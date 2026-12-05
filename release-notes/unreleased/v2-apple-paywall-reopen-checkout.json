@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "While a subscription waits for the payment in the browser, you can open the payment page again.",
+        "pt": "Enquanto a assinatura espera o pagamento no navegador, dá para abrir a página de pagamento de novo.",
+        "es": "Mientras la suscripción espera el pago en el navegador, puedes abrir la página de pago de nuevo."
+      }
+    }
+  ]
+}
