@@ -99,7 +99,7 @@ private struct AccountDetailsList: View {
             } else if let profile = NativeLoadable.shared.valueOrNull(loadable: state.profile) as? UserProfile {
                 AccountIdentityHeader(
                     profile: profile,
-                    name: profile.displayNameOrNull ?? strings.text("account_details_no_name"),
+                    name: ProfileText(localization: strings.localization).accountName(profile),
                     email: profile.email
                 )
             }
