@@ -13,6 +13,7 @@ function fakeEvents() {
     handlePlanSelect: vi.fn<(type: string) => void>(),
     handleSubscribe: vi.fn<() => void>(),
     handleRestore: vi.fn<() => void>(),
+    handleReopenCheckout: vi.fn<() => void>(),
     handleRetry: vi.fn<() => void>(),
     handleLegalLinkClick: vi.fn<(link: 'terms_of_service' | 'privacy_policy') => void>(),
     handleBack: vi.fn<() => void>(),
@@ -23,14 +24,25 @@ function aState(overrides: Partial<PaywallState> = {}): PaywallState {
   return {
     status: 'success',
     plans: [
-      { type: 'annual', isSelected: true, priceDescription: '$29.99', savePercentage: 50 },
-      { type: 'monthly', isSelected: false, priceDescription: '$4.99', savePercentage: null },
+      {
+        type: 'annual',
+        isSelected: true,
+        priceDescription: '$29.99',
+        savePercentage: 50,
+      },
+      {
+        type: 'monthly',
+        isSelected: false,
+        priceDescription: '$4.99',
+        savePercentage: null,
+      },
     ],
     features: [
       { key: 'ai_day_study', maxFreeNotes: null },
       { key: 'unlimited_notes', maxFreeNotes: 5 },
     ],
     isPurchasing: false,
+    billingOperation: null,
     storeName: 'Stripe',
     ...overrides,
   }
@@ -78,13 +90,25 @@ describe('PaywallContent', () => {
   it('says that the selected plan renews at its price until cancelled, before where the payment goes', () => {
     const { rerender } = render(<PaywallContent state={aState()} events={fakeEvents()} />)
     expect(
-      screen.getByText('Renews automatically at $29.99 per year until you cancel. Secure payment via Stripe. Cancel anytime.'),
+      screen.getByText(
+        'Renews automatically at $29.99 per year until you cancel. Secure payment via Stripe. Cancel anytime.',
+      ),
     ).toBeTruthy()
 
     const monthly = aState({
       plans: [
-        { type: 'annual', isSelected: false, priceDescription: '$29.99', savePercentage: 50 },
-        { type: 'monthly', isSelected: true, priceDescription: '$4.99', savePercentage: null },
+        {
+          type: 'annual',
+          isSelected: false,
+          priceDescription: '$29.99',
+          savePercentage: 50,
+        },
+        {
+          type: 'monthly',
+          isSelected: true,
+          priceDescription: '$4.99',
+          savePercentage: null,
+        },
       ],
     })
     rerender(<PaywallContent state={monthly} events={fakeEvents()} />)
@@ -92,7 +116,10 @@ describe('PaywallContent', () => {
   })
 
   it('links the terms of service and the privacy policy in a new tab, and leaves them out without their addresses', () => {
-    const links = { termsOfServiceUrl: 'https://example.test/terms', privacyPolicyUrl: 'https://example.test/privacy' }
+    const links = {
+      termsOfServiceUrl: 'https://example.test/terms',
+      privacyPolicyUrl: 'https://example.test/privacy',
+    }
     const { rerender } = render(<PaywallContent state={aState()} events={fakeEvents()} links={links} />)
 
     const terms = screen.getByRole('link', { name: /^Terms of Service/ })
@@ -105,7 +132,10 @@ describe('PaywallContent', () => {
   })
 
   it('hands a click on a legal link to the ViewModel, by its key, instead of following it', () => {
-    const links = { termsOfServiceUrl: 'https://example.test/terms', privacyPolicyUrl: 'https://example.test/privacy' }
+    const links = {
+      termsOfServiceUrl: 'https://example.test/terms',
+      privacyPolicyUrl: 'https://example.test/privacy',
+    }
     const events = fakeEvents()
     render(<PaywallContent state={aState()} events={events} links={links} />)
 
@@ -117,7 +147,10 @@ describe('PaywallContent', () => {
   })
 
   it('leaves a click with a modifier key on a legal link to the browser', () => {
-    const links = { termsOfServiceUrl: 'https://example.test/terms', privacyPolicyUrl: 'https://example.test/privacy' }
+    const links = {
+      termsOfServiceUrl: 'https://example.test/terms',
+      privacyPolicyUrl: 'https://example.test/privacy',
+    }
     const events = fakeEvents()
     render(<PaywallContent state={aState()} events={events} links={links} />)
     const terms = screen.getByRole('link', { name: /^Terms of Service/ })
@@ -132,63 +165,45 @@ describe('PaywallContent', () => {
     expect(events.handleLegalLinkClick).not.toHaveBeenCalled()
   })
 
-  it('says where to finish the payment while the checkout it opened is awaited, not during a restore', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+  it('says where to finish the payment while a purchase waits for its checkout, and opens it again', () => {
     const events = fakeEvents()
     const { rerender } = render(<PaywallContent state={aState()} events={events} />)
     expect(screen.queryByText(/Finish the payment/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open again' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /Subscribe/ }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-    expect(screen.getByText(/Finish the payment/).closest('[role="status"]')?.textContent).toBe(
+    rerender(<PaywallContent state={aState({ isPurchasing: true, billingOperation: 'purchase' })} events={events} />)
+    expect(screen.getByRole('status').textContent).toBe(
       'Finish the payment in the tab that opened in your browser. Pro unlocks here on its own.',
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Open again' }))
+    expect(events.handleReopenCheckout).toHaveBeenCalledOnce()
 
     rerender(<PaywallContent state={aState()} events={events} />)
     expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockReturnValue(5000)
-    fireEvent.click(screen.getByRole('button', { name: 'Restore your purchase.' }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-    expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockRestore()
+    expect(screen.queryByRole('button', { name: 'Open again' })).toBeNull()
   })
 
-  it('goes by the first of two quick clicks, the one the ViewModel takes', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
-    const events = fakeEvents()
-    const { rerender } = render(<PaywallContent state={aState()} events={events} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Restore your purchase.' }))
-    now.mockReturnValue(200)
-    fireEvent.click(screen.getByRole('button', { name: /Subscribe/ }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
+  it('shows no checkout notice while a restore runs', () => {
+    render(<PaywallContent state={aState({ isPurchasing: true, billingOperation: 'restore' })} events={fakeEvents()} />)
 
     expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockRestore()
-  })
-
-  it('goes by the next click right after a purchase that failed fast', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
-    const events = fakeEvents()
-    const { rerender } = render(<PaywallContent state={aState()} events={events} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /Subscribe/ }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-    rerender(<PaywallContent state={aState()} events={events} />)
-    now.mockReturnValue(300)
-    fireEvent.click(screen.getByRole('button', { name: 'Restore your purchase.' }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-
-    expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockRestore()
+    expect(screen.queryByRole('button', { name: 'Open again' })).toBeNull()
   })
 
   it('turns the actions off while a purchase runs', () => {
-    render(<PaywallContent state={aState({ isPurchasing: true })} events={fakeEvents()} />)
+    render(
+      <PaywallContent state={aState({ isPurchasing: true, billingOperation: 'purchase' })} events={fakeEvents()} />,
+    )
 
-    const busy = screen.getAllByRole<HTMLButtonElement>('button').find((button) => button.getAttribute('aria-busy') === 'true')
+    const busy = screen
+      .getAllByRole<HTMLButtonElement>('button')
+      .find((button) => button.getAttribute('aria-busy') === 'true')
     expect(busy?.disabled).toBe(true)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Restore your purchase.' }).disabled).toBe(true)
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Restore your purchase.',
+      }).disabled,
+    ).toBe(true)
   })
 
   it('tells when the plans did not load and asks the ViewModel to load them again, offering no plan', () => {
@@ -281,6 +296,18 @@ describe('paywall format', () => {
   })
 
   it('has no price while no plan is selected', () => {
-    expect(selectedPlanText([{ type: 'monthly', isSelected: false, priceDescription: '$4.99', savePercentage: null }], strings)).toBeNull()
+    expect(
+      selectedPlanText(
+        [
+          {
+            type: 'monthly',
+            isSelected: false,
+            priceDescription: '$4.99',
+            savePercentage: null,
+          },
+        ],
+        strings,
+      ),
+    ).toBeNull()
   })
 })

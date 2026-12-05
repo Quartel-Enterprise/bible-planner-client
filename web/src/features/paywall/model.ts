@@ -28,6 +28,8 @@ export interface PaywallState {
   readonly plans: readonly PaywallPlan[]
   readonly features: readonly PremiumFeature[]
   readonly isPurchasing: boolean
+  /** What isPurchasing waits for: "purchase" (the browser checkout), "restore", or null when nothing runs. */
+  readonly billingOperation: string | null | undefined
   /** Where the payment goes ("Stripe" on the web). */
   readonly storeName: string
 }
@@ -47,6 +49,8 @@ export interface PaywallEvents {
   handlePlanSelect(type: string): void
   handleSubscribe(): void
   handleRestore(): void
+  /** Opens the waiting purchase's checkout again; the ViewModel ignores it when no purchase waits. */
+  handleReopenCheckout(): void
   /** Loads the plans again; the ViewModel takes it only after they failed to load. */
   handleRetry(): void
   /** Opens a legal text, by its PaywallLegalLink key, which the presenter ignores when it names no link. */

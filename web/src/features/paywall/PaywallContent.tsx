@@ -1,5 +1,5 @@
 import { ArrowRight, Award, Check, CircleAlert, Loader2, Lock, RefreshCw } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { LegalLink } from '@/components/LegalLink'
@@ -129,14 +129,11 @@ function FeaturesSkeleton() {
   )
 }
 
-/** How long after a subscribe or restore click another one is taken for a click the ViewModel drops. */
-const SAME_START_MS = 1000
-
 /*
  * Why: the subscribe button, the restore link and the terms of the purchase: that it renews at the selected plan's
  * price until cancelled, where the payment goes, and the legal texts. The checkout opens in another tab and the app
- * waits for it, so while a purchase the subscribe button started runs, a notice says where to finish it; a restore,
- * which keeps the same state busy, opens no tab and shows none.
+ * waits for it, so while the state says a purchase runs, a notice says where to finish it and offers to open the
+ * checkout again, for a tab that was closed or blocked; a restore opens no tab and shows none.
  */
 function ActionSection({
   state,
@@ -151,23 +148,7 @@ function ActionSection({
   const selected = selectedPlanText(state.plans, strings)
   const price = selected?.price
   const renewal = selected?.renewal
-  const [isCheckoutStarted, setIsCheckoutStarted] = useState(false)
-  /*
-   * Why: the ViewModel takes the first of two quick clicks and drops the second, and turns the buttons off only a
-   * moment later, so the click that says which of the two is running is the first one too: a click right after
-   * another changes nothing here. Once the busy state ends the ViewModel takes the next click whenever it comes, so the
-   * window closes then too, or a purchase that failed fast would hide what the next click started.
-   */
-  const lastStartAt = useRef(Number.NEGATIVE_INFINITY)
-  useEffect(() => {
-    if (!state.isPurchasing) lastStartAt.current = Number.NEGATIVE_INFINITY
-  }, [state.isPurchasing])
-  const start = (isCheckout: boolean) => {
-    const now = performance.now()
-    if (now - lastStartAt.current < SAME_START_MS) return
-    lastStartAt.current = now
-    setIsCheckoutStarted(isCheckout)
-  }
+  const isAwaitingCheckout = state.isPurchasing && state.billingOperation === 'purchase'
   return (
     <div className="flex flex-col items-center gap-2.5">
       <Button
@@ -176,7 +157,6 @@ function ActionSection({
         disabled={state.isPurchasing}
         aria-busy={state.isPurchasing}
         onClick={() => {
-          start(true)
           events.handleSubscribe()
         }}
       >
@@ -192,10 +172,28 @@ function ActionSection({
           </>
         )}
       </Button>
-      {/* Why: the live region is there before its text, which screen readers need to announce the notice. */}
-      <div role="status" className="w-full empty:hidden">
-        {state.isPurchasing && isCheckoutStarted && (
-          <p className="rounded-lg bg-muted px-3 py-2.5 text-xs leading-4">{strings.finishInBrowser}</p>
+      {/*
+       * Why: the live region is there before its text, which screen readers need to announce the notice, so the idle
+       * box is only hidden from sight (display: none would take the region away). The button stays outside the
+       * region, so only the sentence is announced, and is outlined: subscribing is the one filled button.
+       */}
+      <div
+        className={isAwaitingCheckout ? 'flex w-full items-center gap-3 rounded-lg bg-muted px-3 py-2.5' : 'sr-only'}
+      >
+        <p role="status" className="min-w-0 flex-1 text-xs leading-4">
+          {isAwaitingCheckout && strings.finishInBrowser}
+        </p>
+        {isAwaitingCheckout && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => {
+              events.handleReopenCheckout()
+            }}
+          >
+            {strings.openAgain}
+          </Button>
         )}
       </div>
       <p className="text-center text-sm text-muted-foreground">
@@ -205,7 +203,6 @@ function ActionSection({
           className="rounded-sm font-semibold text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
           disabled={state.isPurchasing}
           onClick={() => {
-            start(false)
             events.handleRestore()
           }}
         >
@@ -334,7 +331,14 @@ export function PaywallContent({
       }
     : undefined
   useScreenLabel(title, leave, true)
-  const loading = { status: 'loading', plans: [], features: [], isPurchasing: false, storeName: '' }
+  const loading = {
+    status: 'loading',
+    plans: [],
+    features: [],
+    isPurchasing: false,
+    billingOperation: null,
+    storeName: '',
+  }
   const current = (events && state) ?? loading
   return (
     <>
