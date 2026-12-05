@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "Restoring a purchase now says so next to the restore link instead of spinning the Subscribe button.",
+        "pt": "Restaurar uma compra agora avisa ao lado do link de restauração, em vez de girar o botão Assinar.",
+        "es": "Restaurar una compra ahora lo indica junto al enlace de restauración, en vez de girar el botón Suscribirse."
+      }
+    }
+  ]
+}

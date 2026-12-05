@@ -20,6 +20,7 @@ import com.quare.bibleplanner.feature.paywall.domain.model.SubscriptionPlanType
 import com.quare.bibleplanner.feature.paywall.presentation.factory.PaywallUiStateFactory
 import com.quare.bibleplanner.feature.paywall.presentation.mapper.PaywallAnalyticsReasonMapper
 import com.quare.bibleplanner.feature.paywall.presentation.mapper.PaywallExceptionMapper
+import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallBillingOperation
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallError
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallLegalLink
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallUiAction
@@ -44,6 +45,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -54,6 +56,7 @@ internal class PaywallViewModelTest {
     private lateinit var actions: List<PaywallUiAction>
     private lateinit var commands: List<NavigationCommand>
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
+    private lateinit var reopenedCheckouts: List<StorePackage>
     private lateinit var purchasedPackages: List<StorePackage>
     private lateinit var isProUser: MutableStateFlow<Boolean>
     private var paywallImpressions = 0
@@ -453,7 +456,7 @@ internal class PaywallViewModelTest {
     fun `GIVEN a failed restore WHEN restoring purchases THEN shows a snackbar naming the store`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(restoreResult = Result.failure(BillingException.RestorePurchaseFailed()))
+            prepareScenario(restoreResult = { Result.failure(BillingException.RestorePurchaseFailed()) })
 
             // When
             viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
@@ -501,7 +504,7 @@ internal class PaywallViewModelTest {
             // Given
             prepareScenario(
                 getOfferings = { Result.failure(IllegalStateException("boom")) },
-                restoreResult = Result.failure(BillingException.RestorePurchaseFailed()),
+                restoreResult = { Result.failure(BillingException.RestorePurchaseFailed()) },
             )
 
             // When
@@ -618,7 +621,7 @@ internal class PaywallViewModelTest {
     fun `GIVEN a native UI watches the actions WHEN a restore fails THEN receives the error with the store`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(restoreResult = Result.failure(BillingException.RestorePurchaseFailed()))
+            prepareScenario(restoreResult = { Result.failure(BillingException.RestorePurchaseFailed()) })
             val watchedActions = mutableListOf<PaywallUiAction>()
             viewModel.actionWatcher.observe { watchedActions += it }
 
@@ -1024,6 +1027,596 @@ internal class PaywallViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN the plans just shown WHEN reading the state THEN no billing operation runs`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        val success = assertIs<PaywallUiState.Success>(state)
+        assertNull(success.billingOperation)
+        assertFalse(success.isPurchasing)
+    }
+
+    @Test
+    fun `GIVEN a purchase waiting for its result WHEN reading the state THEN the operation is the purchase`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(purchaseResult = { pendingPurchase.await() })
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            val success = assertIs<PaywallUiState.Success>(state)
+            assertEquals(PaywallBillingOperation.PURCHASE, success.billingOperation)
+            assertTrue(success.isPurchasing)
+        }
+
+    @Test
+    fun `GIVEN a restore waiting for its result WHEN reading the state THEN the operation is the restore`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingRestore = CompletableDeferred<Result<Unit>>()
+            prepareScenario(restoreResult = { pendingRestore.await() })
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            val success = assertIs<PaywallUiState.Success>(state)
+            assertEquals(PaywallBillingOperation.RESTORE, success.billingOperation)
+            assertTrue(success.isPurchasing)
+        }
+
+    @Test
+    fun `GIVEN a purchase waiting for its result WHEN it succeeds THEN no billing operation runs anymore`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(purchaseResult = { pendingPurchase.await() })
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            pendingPurchase.complete(Result.success(Unit))
+
+            // Then
+            assertNull(assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation)
+        }
+
+    @Test
+    fun `GIVEN a purchase waiting for its result WHEN it fails later THEN no billing operation runs anymore`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(purchaseResult = { pendingPurchase.await() })
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            pendingPurchase.complete(Result.failure(BillingException.UserCancelled()))
+
+            // Then
+            val success = assertIs<PaywallUiState.Success>(viewModel.uiState.value)
+            assertNull(success.billingOperation)
+            assertFalse(success.isPurchasing)
+        }
+
+    @Test
+    fun `GIVEN a restore waiting for its result WHEN it succeeds THEN no billing operation runs anymore`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingRestore = CompletableDeferred<Result<Unit>>()
+            prepareScenario(restoreResult = { pendingRestore.await() })
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            pendingRestore.complete(Result.success(Unit))
+
+            // Then
+            assertNull(assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation)
+        }
+
+    @Test
+    fun `GIVEN a restore waiting for its result WHEN it fails THEN no billing operation runs anymore`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingRestore = CompletableDeferred<Result<Unit>>()
+            prepareScenario(restoreResult = { pendingRestore.await() })
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            pendingRestore.complete(Result.failure(BillingException.RestorePurchaseFailed()))
+
+            // Then
+            assertNull(assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation)
+        }
+
+    @Test
+    fun `GIVEN a logged out user WHEN starting the pro journey THEN no billing operation runs`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = null)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // Then
+            assertNull(assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation)
+        }
+
+    @Test
+    fun `GIVEN a logged out user WHEN restoring purchases THEN no billing operation runs`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(userId = null)
+
+        // When
+        viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+        // Then
+        assertNull(assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation)
+    }
+
+    @Test
+    fun `GIVEN an annual purchase waiting on the Mac WHEN reopening the checkout THEN opens and tracks the annual`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage), reopenedCheckouts)
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.PAYWALL_CHECKOUT_REOPENED to mapOf<String, Any>(
+                        AnalyticsParams.SUBSCRIPTION_PLAN to "annual",
+                        AnalyticsParams.STORE to "desktop",
+                    ),
+                ),
+                reopenEvents(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a monthly purchase waiting on the web WHEN reopening the checkout THEN opens and tracks the monthly`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Web,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnPlanSelected(SubscriptionPlanType.Monthly))
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(monthlyPackage), reopenedCheckouts)
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.PAYWALL_CHECKOUT_REOPENED to mapOf<String, Any>(
+                        AnalyticsParams.SUBSCRIPTION_PLAN to "monthly",
+                        AnalyticsParams.STORE to "web",
+                    ),
+                ),
+                reopenEvents(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a purchase waiting for its result WHEN reopening the checkout THEN does not start a second purchase`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage), purchasedPackages)
+            assertEquals(
+                1,
+                trackedEvents.count { it.first == AnalyticsEventNames.PURCHASE_STARTED },
+            )
+        }
+
+    @Test
+    fun `GIVEN a purchase waiting for its result WHEN reopening the checkout THEN the operation stays the purchase`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(
+                PaywallBillingOperation.PURCHASE,
+                assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation,
+            )
+        }
+
+    @Test
+    fun `GIVEN an annual purchase waiting then monthly selected WHEN reopening the checkout THEN opens the annual`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnPlanSelected(SubscriptionPlanType.Monthly))
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage), reopenedCheckouts)
+            assertEquals(
+                listOf<Any>("annual"),
+                reopenEvents().map { it.second[AnalyticsParams.SUBSCRIPTION_PLAN] },
+            )
+        }
+
+    @Test
+    fun `GIVEN a checkout reopened WHEN the purchase succeeds THEN opens congrats and no billing operation runs`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // When
+            pendingPurchase.complete(Result.success(Unit))
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.NavigateReplacingTop(CongratsNavRoute)),
+                commands,
+            )
+            assertNull(assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation)
+        }
+
+    @Test
+    fun `GIVEN no purchase ever started WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Desktop.MacOs)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a logged out user who tried to buy WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                userId = null,
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a restore waiting for its result WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingRestore = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                restoreResult = { pendingRestore.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+            assertEquals(
+                PaywallBillingOperation.RESTORE,
+                assertIs<PaywallUiState.Success>(viewModel.uiState.value).billingOperation,
+            )
+        }
+
+    @Test
+    fun `GIVEN a restore waiting after a failed purchase WHEN reopening the checkout THEN opens nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingRestore = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { Result.failure(BillingException.UserCancelled()) },
+                restoreResult = { pendingRestore.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a purchase that already succeeded WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Desktop.MacOs)
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a purchase that already failed WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { Result.failure(BillingException.UserCancelled()) },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a purchase waiting that fails later WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            pendingPurchase.complete(Result.failure(BillingException.UserCancelled()))
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the plans still loading WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingAnswer = CompletableDeferred<Result<List<StorePackage>>>()
+            prepareScenario(getOfferings = { pendingAnswer.await() })
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+            assertEquals(PaywallUiState.Loading, viewModel.uiState.value)
+        }
+
+    @Test
+    fun `GIVEN the plans failed to load WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getOfferings = { Result.failure(IllegalStateException("boom")) })
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+            assertEquals(PaywallUiState.Error, viewModel.uiState.value)
+        }
+
+    @Test
+    fun `GIVEN a monthly purchase waiting after a failed annual WHEN reopening the checkout THEN opens the monthly`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            var purchase: suspend () -> Result<Unit> = { Result.failure(BillingException.UserCancelled()) }
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { purchase() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            purchase = { pendingPurchase.await() }
+            viewModel.onEvent(PaywallUiEvent.OnPlanSelected(SubscriptionPlanType.Monthly))
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(monthlyPackage), reopenedCheckouts)
+        }
+
+    @Test
+    fun `GIVEN the checkout just reopened WHEN tapping again THEN opens and tracks it only once`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage), reopenedCheckouts)
+            assertEquals(1, reopenEvents().size)
+        }
+
+    @Test
+    fun `GIVEN the checkout reopened half a second ago WHEN tapping again THEN still ignores the tap`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+            advanceTimeBy(halfRepeatGuard)
+            runCurrent()
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage), reopenedCheckouts)
+            assertEquals(1, reopenEvents().size)
+        }
+
+    @Test
+    fun `GIVEN the checkout reopened over a second ago WHEN tapping again THEN opens and tracks it again`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+            advanceTimeBy(pastRepeatGuard)
+            runCurrent()
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage, annualPackage), reopenedCheckouts)
+            assertEquals(2, reopenEvents().size)
+            assertEquals(listOf(annualPackage), purchasedPackages)
+        }
+
+    @Test
+    fun `GIVEN a checkout that fails to open WHEN reopening the checkout THEN does not track it`() =
+        runTest(testDispatcher) {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+                reopenResult = Result.failure(IllegalStateException("no browser")),
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+
+            // Then
+            assertEquals(listOf(annualPackage), reopenedCheckouts)
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    private fun reopenEvents(): List<Pair<String, Map<String, Any>>> =
+        trackedEvents.filter { it.first == AnalyticsEventNames.PAYWALL_CHECKOUT_REOPENED }
+
+    @Test
+    fun `GIVEN a purchase waiting on a store sheet WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Android,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            runCurrent()
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+            runCurrent()
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a checkout that fails to open WHEN reopening the checkout THEN shows the error`() = runTest {
+        // Given
+        val pendingPurchase = CompletableDeferred<Result<Unit>>()
+        prepareScenario(
+            platform = Platform.Desktop.MacOs,
+            purchaseResult = { pendingPurchase.await() },
+            reopenResult = Result.failure(BillingException.NetworkError()),
+        )
+        viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+        runCurrent()
+
+        // When
+        viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+        runCurrent()
+
+        // Then
+        assertIs<PaywallUiAction.ShowError>(actions.single())
+    }
+
     private fun TestScope.prepareScenario(
         platform: Platform = Platform.Android,
         userId: String? = "user-1",
@@ -1032,11 +1625,14 @@ internal class PaywallViewModelTest {
             Result.success(listOf(monthlyPackage, annualPackage))
         },
         purchaseResult: suspend () -> Result<Unit> = { Result.success(Unit) },
-        restoreResult: Result<Unit> = Result.success(Unit),
+        restoreResult: suspend () -> Result<Unit> = { Result.success(Unit) },
+        reopenResult: Result<Unit> = Result.success(Unit),
     ) {
         val navigator = Navigator()
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         val recordedPurchases = mutableListOf<StorePackage>()
+        val recordedReopenedCheckouts = mutableListOf<StorePackage>()
+        reopenedCheckouts = recordedReopenedCheckouts
         trackedEvents = recordedEvents
         purchasedPackages = recordedPurchases
         isProUser = MutableStateFlow(false)
@@ -1050,7 +1646,11 @@ internal class PaywallViewModelTest {
                 recordedPurchases += storePackage
                 purchaseResult()
             },
-            getRestorePurchaseResultUseCase = { restoreResult },
+            getRestorePurchaseResultUseCase = { restoreResult() },
+            reopenCheckoutUseCase = { storePackage ->
+                recordedReopenedCheckouts += storePackage
+                reopenResult
+            },
             getAuthenticatedUserId = { authenticatedUserId() },
             exceptionMapper = PaywallExceptionMapper(),
             analyticsReasonMapper = PaywallAnalyticsReasonMapper(),

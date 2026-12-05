@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProU
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatusUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
@@ -41,6 +42,10 @@ actual val billingProviderModule = module {
     factoryOf(::PackageMapper)
     factoryOf(::ProPlanTypeMapper)
     factoryOf(::GetPurchaseResultMobileUseCase).bind<GetPurchaseResultUseCase>()
+    // Why: a store's own purchase sheet has no checkout to open again, so asking for one fails instead of passing.
+    factory {
+        ReopenCheckout { Result.failure(UnsupportedOperationException("A store purchase has no checkout to reopen")) }
+    }
     factoryOf(::GetOfferingsResultMobileUseCase).bind<GetOfferingsResultUseCase>()
     factoryOf(::GetRestorePurchaseResultMobileUseCase).bind<GetRestorePurchaseResultUseCase>()
     factoryOf(::IsFreeUserUseCaseImpl).bind<IsFreeUserUseCase>()

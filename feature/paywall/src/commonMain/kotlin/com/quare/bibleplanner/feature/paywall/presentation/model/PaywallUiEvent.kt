@@ -46,6 +46,13 @@ sealed interface PaywallUiEvent : UiEvent {
         )
     }
 
+    // Why: tracked in the ViewModel, only when the tap really opens the checkout again.
+    data object OnReopenCheckoutClick : PaywallUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.PAYWALL_CHECKOUT_REOPENED,
+        )
+    }
+
     data object OnRestorePurchases : PaywallUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             setOf(

@@ -1,0 +1,27 @@
+# paywall_checkout_reopened
+
+**Tier:** P2 | **Domain:** Monetization
+
+Counts how often people ask for the browser checkout again while the paywall waits for it. Against [purchase_started](purchase_started.md) on the same `store`, it shows how often the checkout tab is lost before the payment.
+
+## When it fires
+
+The user taps "Open again" on the paywall's "finish in the browser" notice, shown on the Mac and on the web while a purchase waits for its browser checkout.
+
+## Trigger source
+
+`feature/paywall/.../viewmodel/PaywallViewModel.kt` — `PaywallUiEvent.OnReopenCheckoutClick`
+
+## Parameters
+
+| Name | Type | Example | Description |
+|---|---|---|---|
+| `subscription_plan` | string | `annual` | The plan of the waiting purchase: `monthly` \| `annual` |
+| `store` | string | `desktop` | Where the purchase is paid: `desktop` \| `web` |
+
+## Notes
+
+- The ViewModel handles it from this change on; the Mac and web paywalls add the "Open again" button in their own pull requests, so the event stays at zero until those ship.
+- Fires only when the tap opens the checkout: a tap with no purchase waiting, during a restore, or within a second of the previous one is ignored and not tracked. Neither is a tap whose checkout could not be opened (no signed-in user, purchases disabled): that one shows the paywall's error message instead.
+- It never starts a second purchase: the first one keeps waiting for the same checkout.
+- The stores' own purchase sheets (Google Play, App Store) have nothing to open again, so the notice is not shown there.

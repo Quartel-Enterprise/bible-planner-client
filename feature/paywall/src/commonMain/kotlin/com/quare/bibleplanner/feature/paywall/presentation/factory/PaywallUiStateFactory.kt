@@ -67,7 +67,7 @@ class PaywallUiStateFactory(
                     PaywallInitializationResult(
                         uiState = PaywallUiState.Success(
                             subscriptionPlans = initialPlans,
-                            isPurchasing = false,
+                            billingOperation = null,
                             storeName = storeName,
                             premiumFeatures = buildPremiumFeatures(
                                 maxFreeNotes = maxFreeNotes,
