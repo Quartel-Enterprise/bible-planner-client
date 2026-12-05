@@ -88,7 +88,8 @@ internal class ProfileUiStateFactory(
         annotationsSummary = Loadable.Loading,
         currentDate = getCurrentDate(),
         appVersion = ProfileBuildKonfig.APP_VERSION,
-        isUpdateRowVisible = platform !is Platform.Desktop,
+        // Why: only an app installed from a store has a newer version to look for; the web is always the latest.
+        isUpdateRowVisible = platform is Platform.Android || platform is Platform.Ios,
         isCheckingForUpdate = false,
         isPrivacyOptionsVisible = adsConsentService.isPrivacyOptionsRequired.value,
     )

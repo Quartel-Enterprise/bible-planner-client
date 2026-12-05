@@ -103,6 +103,18 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
+    fun `GIVEN the web WHEN creating the initial state THEN hides the update row`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Web)
+
+        // When
+        val state = factory.createInitialState()
+
+        // Then
+        assertFalse(state.isUpdateRowVisible)
+    }
+
+    @Test
     fun `GIVEN a mobile platform WHEN creating the initial state THEN everything loads with the update row visible`() =
         runTest {
             // Given
