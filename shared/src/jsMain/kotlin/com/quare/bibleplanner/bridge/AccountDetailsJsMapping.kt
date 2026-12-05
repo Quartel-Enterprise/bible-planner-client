@@ -2,6 +2,8 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.date.RelativeTime
 import com.quare.bibleplanner.core.date.toDateRepresentation
+import com.quare.bibleplanner.core.profile.domain.model.UserProfile
+import com.quare.bibleplanner.core.profile.domain.model.photoUrl
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountDetailsUiState
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountInfo
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.DeviceUiModel
@@ -18,7 +20,10 @@ import kotlin.time.Instant
  */
 internal fun AccountDetailsUiState.toJs(): JsAccountDetailsState {
     val loadedAccountInfo = accountInfo.loadedOrNull()
+    val loadedProfile = profile.loadedOrNull()
     return JsAccountDetailsState(
+        isIdentityLoading = loadedProfile == null,
+        identity = loadedProfile?.value?.toJsIdentity(),
         isAccountInfoLoading = loadedAccountInfo == null,
         accountInfo = loadedAccountInfo?.value?.toJs(),
         devices = devices.valueOrNull()?.map { device -> device.toJs() }?.toTypedArray(),
@@ -28,6 +33,12 @@ internal fun AccountDetailsUiState.toJs(): JsAccountDetailsState {
 
 internal fun AccountDetailsUiState.findDevice(deviceId: String): DeviceUiModel? =
     devices.valueOrNull()?.firstOrNull { device -> device.id == deviceId }
+
+private fun UserProfile.toJsIdentity(): JsAccountIdentity = JsAccountIdentity(
+    displayName = displayName,
+    email = email,
+    photoUrl = avatar.photoUrl,
+)
 
 // Why: the dates are read in the device's time zone, as the other UIs show them.
 private fun AccountInfo.toJs(): JsAccountInfo {

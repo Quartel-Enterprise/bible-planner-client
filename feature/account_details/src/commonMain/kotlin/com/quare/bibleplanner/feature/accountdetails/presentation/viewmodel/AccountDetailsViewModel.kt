@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.profile.domain.model.UserProfile
+import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -42,6 +44,7 @@ import software.quare.loadable.toLoaded
 class AccountDetailsViewModel internal constructor(
     private val signOutDevice: SignOutDevice,
     private val navigator: Navigator,
+    observeUserProfile: ObserveUserProfile,
     observeCurrentUser: ObserveCurrentUser,
     observeDevices: ObserveDevices,
     deviceUiModelMapper: DeviceUiModelMapper,
@@ -53,6 +56,10 @@ class AccountDetailsViewModel internal constructor(
     private val isDevicesExpanded = MutableStateFlow(false)
     private val signingOutDeviceIds = MutableStateFlow<Set<String>>(emptySet())
 
+    private val profileFlow: Flow<Loadable<UserProfile?>> = observeUserProfile()
+        .map<UserProfile?, Loadable<UserProfile?>> { profile -> Loadable.Loaded(profile) }
+        .onStart { emit(Loadable.Loading) }
+
     private val accountInfoFlow: Flow<Loadable<AccountInfo?>> = observeCurrentUser()
         .map<UserModel?, Loadable<AccountInfo?>> { user -> Loadable.Loaded(user?.toAccountInfo()) }
         .onStart { emit(Loadable.Loading) }
@@ -63,12 +70,14 @@ class AccountDetailsViewModel internal constructor(
         }.onStart { emit(Loadable.Loading) }
 
     val uiState: StateFlow<AccountDetailsUiState> = combine(
+        profileFlow,
         accountInfoFlow,
         devicesFlow,
         isDevicesExpanded,
         signingOutDeviceIds,
-    ) { accountInfo, devices, expanded, signingOutIds ->
+    ) { profile, accountInfo, devices, expanded, signingOutIds ->
         AccountDetailsUiState(
+            profile = profile,
             accountInfo = accountInfo,
             devices = devices.withSigningOut(signingOutIds),
             isDevicesExpanded = expanded,
@@ -169,6 +178,7 @@ class AccountDetailsViewModel internal constructor(
     }
 
     private fun createInitialState(): AccountDetailsUiState = AccountDetailsUiState(
+        profile = Loadable.Loading,
         accountInfo = Loadable.Loading,
         devices = Loadable.Loading,
         isDevicesExpanded = false,

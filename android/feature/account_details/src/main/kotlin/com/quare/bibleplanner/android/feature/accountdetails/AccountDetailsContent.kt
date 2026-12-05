@@ -84,6 +84,7 @@ internal fun AccountDetailsContent(
                     }
                 }
             }
+            AccountIdentityHeader(profile = uiState.profile)
             AccountInfoSection(accountInfo = uiState.accountInfo)
             ConnectedDevicesSection(
                 devices = uiState.devices,

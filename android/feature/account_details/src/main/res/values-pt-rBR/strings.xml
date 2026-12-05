@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_details_title">Detalhes da conta</string>
+    <string name="account_details_no_name">Usuário</string>
     <string name="account_details_login_method">Método de login</string>
     <string name="account_details_login_google">Google</string>
     <string name="account_details_login_apple">Apple</string>
