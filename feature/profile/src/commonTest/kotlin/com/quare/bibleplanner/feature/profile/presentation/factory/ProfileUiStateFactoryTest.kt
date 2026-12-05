@@ -115,6 +115,18 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
+    fun `GIVEN iOS WHEN creating the initial state THEN shows the update row`() = runTest {
+        // Given
+        prepareScenario(platform = Platform.Ios)
+
+        // When
+        val state = factory.createInitialState()
+
+        // Then
+        assertTrue(state.isUpdateRowVisible)
+    }
+
+    @Test
     fun `GIVEN a mobile platform WHEN creating the initial state THEN everything loads with the update row visible`() =
         runTest {
             // Given

@@ -159,7 +159,7 @@ function SupportAndAppSections({ state, events }: SectionProps) {
         />
       </ProfileSection>
       <ProfileSection title={strings.appSection}>
-        {/* Why: no row to check for updates, which the shared state offers here too: the web is always the latest
+        {/* Why: no row to check for updates, which the shared state hides here too: the web is always the latest
             version, so the check could only ever answer that there is nothing to update. */}
         <ProfileRow
           icon={<FileText />}

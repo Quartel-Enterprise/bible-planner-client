@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.isMobile
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.editprofile.domain.usecase.RemoveProfilePhoto
 import com.quare.bibleplanner.feature.editprofile.domain.usecase.UseProviderPhoto
@@ -39,7 +40,7 @@ class ProfilePhotoViewModel internal constructor(
         field = MutableSharedFlow<ProfilePhotoUiAction>()
 
     // Why: neither the Mac app nor the browser has the camera picker the other UIs open.
-    private val isCameraAvailable: Boolean = platform !is Platform.Desktop && platform !is Platform.Web
+    private val isCameraAvailable: Boolean = platform.isMobile()
 
     val uiState: StateFlow<ProfilePhotoUiState> = observeUserProfile()
         .map { profile ->
