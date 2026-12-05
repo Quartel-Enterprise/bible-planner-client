@@ -1864,7 +1864,7 @@ internal class ReadViewModelTest {
         }
 
     @Test
-    fun `GIVEN a chapter in view WHEN chapters load below and above THEN prefetches only the status of that one`() =
+    fun `GIVEN a chapter in view WHEN chapters load around it THEN prefetches the one whose badge is unknown`() =
         runTest(testDispatcher) {
             // Given
             chapterStudyBadges.value = mapOf(
@@ -1885,13 +1885,16 @@ internal class ReadViewModelTest {
 
             // Then
             assertEquals(
-                expected = listOf(genesisTarget(3)),
+                expected = listOf(
+                    genesisTarget(3),
+                    genesisTarget(4),
+                ),
                 actual = prefetchedChapterStudyTargets,
             )
         }
 
     @Test
-    fun `GIVEN a listed badge of a chapter out of view WHEN it has nothing to tell THEN prefetches nothing for it`() =
+    fun `GIVEN a listed badge of a chapter out of view WHEN it is cleared THEN prefetches its status again`() =
         runTest(testDispatcher) {
             // Given
             chapterStudyBadges.value = mapOf(
@@ -1913,7 +1916,10 @@ internal class ReadViewModelTest {
 
             // Then
             assertEquals(
-                expected = listOf(genesisTarget(3)),
+                expected = listOf(
+                    genesisTarget(3),
+                    genesisTarget(4),
+                ),
                 actual = prefetchedChapterStudyTargets,
             )
         }
