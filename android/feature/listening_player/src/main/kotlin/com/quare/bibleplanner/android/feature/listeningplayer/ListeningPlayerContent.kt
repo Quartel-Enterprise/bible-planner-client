@@ -3,7 +3,9 @@ package com.quare.bibleplanner.android.feature.listeningplayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -76,26 +78,42 @@ internal fun ListeningPlayerContent(
         sheetState = sheetState,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
     ) {
-        Column(
-            modifier = Modifier
-                .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    bottom = bottomPadding,
-                ),
-            verticalArrangement = Arrangement.spacedBy(sectionSpacing),
-        ) {
-            shownPlayer?.let { player ->
-                ListeningPlayerHeader(player = player)
-                ListeningPlayerBodyContent(
-                    uiState = uiState,
-                    player = player,
-                    onEvent = onEvent,
-                )
-            }
-        }
+        shownPlayer?.let { player ->
+            ListeningPlayerColumn(
+                modifier = Modifier
+                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
+                    .verticalScroll(rememberScrollState()),
+                uiState = uiState,
+                player = player,
+                onEvent = onEvent,
+            )
+            // Why: a sheet with nothing in it has no height to slide in with.
+        } ?: Spacer(modifier = Modifier.height(bottomPadding))
+    }
+}
+
+// Why: the sheet and the pane beside the reader show the same player; each brings its own scroll and frame.
+@Composable
+internal fun ListeningPlayerColumn(
+    uiState: ChapterListeningPlayerUiState,
+    player: ListeningPlayerUiModel,
+    onEvent: (ChapterListeningPlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(
+            start = horizontalPadding,
+            end = horizontalPadding,
+            bottom = bottomPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+    ) {
+        ListeningPlayerHeader(player = player)
+        ListeningPlayerBodyContent(
+            uiState = uiState,
+            player = player,
+            onEvent = onEvent,
+        )
     }
 }
 

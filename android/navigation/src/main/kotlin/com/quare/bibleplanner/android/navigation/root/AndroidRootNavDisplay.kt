@@ -48,6 +48,8 @@ import com.quare.bibleplanner.android.designsystem.fold.rememberWindowFoldReadin
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
+import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneState
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.strategy.BookPanelSceneStrategy
@@ -192,9 +194,11 @@ fun AndroidRootNavDisplay(
         }
         val navigationTransitions = rememberNavigationTransitions()
         val bottomInsetPx = mainContentBottomInsetPx()
+        val readerSidePane = remember { ReaderSidePaneState() }
         CompositionLocalProvider(
             LocalIsWideLayout provides isWide,
             LocalWindowFold provides fold,
+            LocalReaderSidePane provides readerSidePane,
         ) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {

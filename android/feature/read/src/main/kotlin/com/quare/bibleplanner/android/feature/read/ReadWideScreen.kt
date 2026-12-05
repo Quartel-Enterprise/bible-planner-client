@@ -87,7 +87,7 @@ internal fun ReadWideScreen(
                     onListeningEvent = onListeningEvent,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
-                listening.player?.let { player ->
+                rememberMiniPlayer(listening)?.let { player ->
                     ListeningMiniPlayerCard(
                         player = player,
                         onEvent = onListeningEvent,

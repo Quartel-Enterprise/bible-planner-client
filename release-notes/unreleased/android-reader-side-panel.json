@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On tablets and open foldables, the panel beside the reader now switches between Study and Listen: follow the text with the full player beside it, and the app remembers your choice.",
+        "pt": "Em tablets e dobráveis abertos, o painel ao lado do leitor agora alterna entre Estudo e Ouvir: acompanhe o texto com o player completo ao lado, e o app lembra a sua escolha.",
+        "es": "En tabletas y plegables abiertos, el panel junto al lector ahora alterna entre Estudio y Escuchar: sigue el texto con el reproductor completo al lado, y la app recuerda tu elección."
+      }
+    }
+  ]
+}

@@ -509,6 +509,11 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   none. The listening side is `ListeningPlayerView(embedded:)` over `createEmbeddedListeningPlayer()`, the player
   that never navigates; with nothing playing it offers to start the reader's chapter. On narrow windows nothing
   changes: listening opens the player's sheet.
+  On Android the same pane is the chapter study's entry (`ReaderSidePaneContent`, `android/feature/chapter_study`),
+  and the link is the root's `ReaderSidePaneState` (`LocalReaderSidePane`, `android/designsystem`), which the reader
+  feeds from `ReaderSidePaneLinkEffect`. The study's module can't depend on the player's, so the listening side is a
+  `ReaderListenPane` (`android/navigation`) that `android/feature/listening_player` lists in `META-INF/services`,
+  like a `NativeEntryFactory`. While the pane shows the player, the reader drops its mini player.
 
 - The reader's bar ends in the "More options" menu (`BarSymbol.more`): the annotations, the Bible versions, and
   vertical reading and the reading ruler as menu toggles, checked while on. Each sends

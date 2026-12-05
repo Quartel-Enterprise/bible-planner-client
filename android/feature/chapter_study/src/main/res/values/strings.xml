@@ -24,4 +24,6 @@
     <string name="chapter_study_quota_free">%1$d free</string>
     <string name="chapter_study_exhausted_subtitle">You have used your %1$d free analyses</string>
     <string name="chapter_study_pro_badge">PRO</string>
+    <string name="chapter_study_pane_study">Study</string>
+    <string name="chapter_study_pane_listen">Listen</string>
 </resources>
