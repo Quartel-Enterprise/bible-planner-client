@@ -25,11 +25,18 @@ import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileMessage
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.viewmodel.ProfileViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+private val panelItemTypes = setOf(
+    ProfileOptionItemType.THEME,
+    ProfileOptionItemType.APP_LANGUAGE,
+    ProfileOptionItemType.STUDY_SUGGESTION,
+)
 
 internal fun MainNavRouteDestination.Profile.toNavEntry(): NavEntry<NavKey> = NavEntry(key = this) {
     ProfileTabEntryContent()
@@ -51,10 +58,10 @@ private fun ProfileTabEntryContent() {
             hostedTabBarHeight = LocalHostedTabBarHeight.current ?: 0.dp,
             onEvent = { event ->
                 /*
-                 * Why: whatever the tab opens next replaces what is open in the panel beside it, through the same
-                 * ordered commands, so back closes the panel instead of walking through what was opened before.
+                 * Why: the next item replaces the one open in the panel beside the tab, through the same ordered
+                 * commands, so back closes the panel instead of walking through what was opened before.
                  */
-                if (openPanelRoute != null && event.isOpeningAnotherScreen()) {
+                if (openPanelRoute != null && event.isOpeningPanelItem()) {
                     navigator.navigateBackFrom(openPanelRoute)
                 }
                 viewModel.onEvent(event)
@@ -111,8 +118,6 @@ private fun rememberProfileTransitionScopes(): TransitionScopes? {
     }
 }
 
-private fun ProfileUiEvent.isOpeningAnotherScreen(): Boolean = this is ProfileUiEvent.OnItemClick ||
-    this == ProfileUiEvent.OnAccountCardClick ||
-    this == ProfileUiEvent.OnEditProfileClick ||
-    this == ProfileUiEvent.OnAvatarClick ||
-    this == ProfileUiEvent.OnLogoutClick
+// Why: only these open in the panel; a sheet or a dialog opened from the tab goes over the panel and leaves it open.
+private fun ProfileUiEvent.isOpeningPanelItem(): Boolean = this == ProfileUiEvent.OnAccountCardClick ||
+    (this is ProfileUiEvent.OnItemClick && type in panelItemTypes)
