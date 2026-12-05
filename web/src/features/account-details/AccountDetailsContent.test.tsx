@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { AccountDetailsContent } from './AccountDetailsContent'
 import type { AccountDetailsState } from './model'
-import { aDevice, anAccountInfo, aState, fakeEvents } from './testData'
+import { aDevice, anAccountInfo, anIdentity, aState, fakeEvents } from './testData'
 
 function renderContent(state: AccountDetailsState | null, events = fakeEvents()) {
   render(<AccountDetailsContent state={state} events={events} />)
@@ -26,6 +26,39 @@ describe('AccountDetailsContent', () => {
     expect(dialog.textContent).toContain('Google')
     expect(dialog.textContent).toContain('Today, 14:05')
     expect(dialog.textContent).toContain('Mar 9, 2025')
+  })
+
+  it("shows the account's name and e-mail on top, with its initials when it has no photo", () => {
+    renderContent(aState())
+
+    const name = screen.getByText('Ana Souza')
+    expect(screen.getByText('ana@example.com')).toBeTruthy()
+    expect(screen.getByText('AS').closest('[aria-hidden]')).toBeTruthy()
+    expect(name.compareDocumentPosition(screen.getByText('Login method')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("shows the account's photo when it has one", () => {
+    renderContent(aState({ identity: anIdentity({ photoUrl: 'https://example.com/ana.jpg' }) }))
+
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('https://example.com/ana.jpg')
+  })
+
+  it('names an account without a name, or with a blank one, as the Profile card does', () => {
+    renderContent(aState({ identity: anIdentity({ displayName: '  ' }) }))
+
+    expect(screen.getByText('User')).toBeTruthy()
+  })
+
+  it('shows a skeleton while the identity loads, and nothing for an account without a profile', () => {
+    const { unmount } = render(
+      <AccountDetailsContent state={aState({ isIdentityLoading: true, identity: null })} events={fakeEvents()} />,
+    )
+    expect(screen.getAllByRole('status', { name: 'Loading' })).toHaveLength(1)
+    unmount()
+
+    renderContent(aState({ identity: null }))
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('ana@example.com')).toBeNull()
   })
 
   it('shows the unknown mark for dates the account does not have', () => {

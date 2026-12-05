@@ -25,17 +25,51 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Avatar } from '@/features/profile/Avatar'
 import { SkeletonText } from '@/features/profile/ProfileRow'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { createdAtText, deviceDetailLine, lastLoginText, loginMethodText } from './format'
-import type { AccountDetailsEvents, AccountDetailsState, AccountInfo, Device } from './model'
+import type { AccountDetailsEvents, AccountDetailsState, AccountIdentity, AccountInfo, Device } from './model'
 
 const formFactorIcons: Record<string, LucideIcon> = {
   phone: Smartphone,
   tablet: Tablet,
   computer: Laptop,
+}
+
+/*
+ * Why: who the account is, above its rows: the photo (or the name's initials), the name and the e-mail, as on the
+ * Profile tab's card. It is plain content, nothing to click, and the avatar is hidden from screen readers so the
+ * initials aren't read out before the name they stand for.
+ */
+function IdentityHeader({ identity }: { identity: AccountIdentity }) {
+  const { profile: strings } = useMessages()
+  return (
+    <div className="flex items-center gap-3.5 px-1 pb-4">
+      <span aria-hidden className="shrink-0">
+        <Avatar photoUrl={identity.photoUrl} displayName={identity.displayName} className="size-14 text-lg" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="truncate text-base leading-6 font-semibold">{identity.displayName?.trim() || strings.noName}</p>
+        <p className="truncate text-sm leading-5 text-muted-foreground">{identity.email}</p>
+      </div>
+    </div>
+  )
+}
+
+function IdentitySkeleton() {
+  const { loading } = useMessages()
+  return (
+    <div role="status" aria-label={loading} className="flex items-center gap-3.5 px-1 pb-4">
+      <span aria-hidden className="size-14 shrink-0 animate-pulse rounded-full bg-muted" />
+      <span className="flex flex-1 flex-col gap-2">
+        <SkeletonText className="h-4 w-1/2" />
+        <SkeletonText className="w-2/3" />
+      </span>
+    </div>
+  )
 }
 
 function InfoRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
@@ -202,7 +236,7 @@ interface Props {
 }
 
 /*
- * Why: the account details sheet: how the account signs in, its last login and creation date, the connected devices
+ * Why: the account details sheet: who the account is (photo, name and e-mail), how it signs in, its last login and creation date, the connected devices
  * (each renamed or signed out from its menu) and the sign out row, which only a signed in account shows. Its snackbar
  * shows inside it, since the sheet is modal.
  */
@@ -222,6 +256,11 @@ export function AccountDetailsContent({ state, events }: Props) {
     >
       {state && (
         <div className="flex flex-col divide-y">
+          {state.isIdentityLoading ? (
+            <IdentitySkeleton />
+          ) : (
+            state.identity && <IdentityHeader identity={state.identity} />
+          )}
           {state.isAccountInfoLoading ? (
             <SkeletonRows count={3} />
           ) : (
