@@ -209,8 +209,7 @@ script once `finalize` tagged the version ([release-process.md](release-process.
 
 Every app's "Release notes" screen goes through the shared `ReleaseNotesViewModel` (Compose, the native Android
 screen, SwiftUI on iPhone, iPad and Mac, and the web through `ReleaseNotesPresenter`), and reads the notes from the
-feed the site publishes, `https://www.bibleplanner.app/release-notes/<language>.json` for `en`, `pt` and `es`
-(`www`, since the bare domain answers with a redirect that has no CORS header, which the web app can't follow):
+feed the site publishes, `https://www.bibleplanner.app/release-notes/<language>.json` for `en`, `pt` and `es`:
 
 ```json
 {
@@ -258,7 +257,8 @@ refresh saves a new feed, keeping the tab the person is on.
   its stable version or never became one, and a newer one isn't out for the person reading, and tells of bugs no
   stable version had.
 - **The web app** is served from `web.bibleplanner.app`, another origin: the site has to answer the feed with
-  `Access-Control-Allow-Origin`, or the web keeps reading the bundled files.
+  `Access-Control-Allow-Origin`, or the web keeps reading the bundled files. So the apps ask `www`: the bare domain
+  answers with a redirect to it that has no such header, and a browser won't follow it.
 
 ## Adding a language
 
