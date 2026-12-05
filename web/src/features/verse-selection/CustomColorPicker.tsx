@@ -3,7 +3,9 @@ import { useId, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { ColorCodeErrorKey } from '@/i18n/messages'
 import { customSwatch } from '@/lib/highlightColors'
+import { hasKey } from '@/lib/keyed'
 import type { CustomColorPickerState, VerseSelectionEvents } from './model'
 
 // Why: the other UIs' range: below 30 the text gets hard to read on the color, above 85 the color barely shows.
@@ -72,7 +74,8 @@ function CodeField({
   const strings = useMessages().verseSelection
   const id = useId()
   const errorId = useId()
-  const message = error ? strings.colorCodeErrors[error] : undefined
+  const errors = strings.colorCodeErrors
+  const message = hasKey<ColorCodeErrorKey>(errors, error) ? errors[error] : undefined
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-xs text-muted-foreground">

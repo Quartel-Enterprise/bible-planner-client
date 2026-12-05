@@ -184,7 +184,7 @@ describe('VerseSelectionContent', () => {
     expect(field().value).toBe('#9B6DD7')
 
     fireEvent.change(field(), { target: { value: '#3a7bd5' } })
-    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3A7BD5', input: 'code' }) }))
+    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3A7BD5' }) }))
 
     expect(events.handleCustomColorCodeChange.mock.calls).toEqual([['#3a7bd5']])
     expect(field().value).toBe('#3a7bd5')
@@ -196,7 +196,7 @@ describe('VerseSelectionContent', () => {
     const { events, show } = renderPanel(aSelection({ customColorPicker: aPicker() }))
     const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Color code (hex or RGB)' })
     fireEvent.change(field(), { target: { value: '#3a7bd5' } })
-    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3a7bd5', input: 'code' }) }))
+    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3a7bd5' }) }))
 
     fireEvent.change(screen.getByRole('slider', { name: 'Hue' }), { target: { value: '120' } })
     show(aSelection({ customColorPicker: aPicker({ hue: 120, lightness: 53, code: '#59D959' }) }))
@@ -206,7 +206,7 @@ describe('VerseSelectionContent', () => {
   })
 
   it('says why a typed code names no color, and holds the apply button meanwhile', () => {
-    const invalid = { isApplyEnabled: false, input: 'code' }
+    const invalid = { isApplyEnabled: false }
     const { events, show } = renderPanel(
       aSelection({ customColorPicker: aPicker({ ...invalid, code: 'blue', codeError: 'not_a_code' }) }),
     )

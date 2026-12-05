@@ -26,8 +26,6 @@ export interface CustomColorPickerState {
   /** Why the typed code names no color: "not_a_code" or "rgb_out_of_range"; null while it does, or is unfinished. */
   readonly codeError: string | null | undefined
   readonly isApplyEnabled: boolean
-  /** Which control spoke last: "sliders" or "code". */
-  readonly input: string
 }
 
 export interface VerseSelectionState {

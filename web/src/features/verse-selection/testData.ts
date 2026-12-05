@@ -52,7 +52,6 @@ export function aPicker(overrides: Partial<CustomColorPickerState> = {}): Custom
     code: '#9B6DD7',
     codeError: null,
     isApplyEnabled: true,
-    input: 'sliders',
     ...overrides,
   }
 }

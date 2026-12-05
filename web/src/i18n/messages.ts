@@ -296,6 +296,8 @@ export interface ContactSupportMessages {
 export type AnnotationTypeKey = 'all' | 'highlights' | 'saved' | 'notes'
 export type AnnotationPeriodKey = 'any' | 'today' | 'last_7_days' | 'last_30_days' | 'custom'
 export type HighlightPresetKey = 'teal' | 'green' | 'yellow' | 'pink' | 'orange' | 'purple'
+/** Why a typed color code names no color, by the key VerseSelectionPresenter gives. */
+export type ColorCodeErrorKey = 'not_a_code' | 'rgb_out_of_range'
 
 /** The annotations route, from android/feature/annotations' strings.xml. */
 export interface AnnotationsMessages {
@@ -364,7 +366,7 @@ export interface VerseSelectionMessages {
   hue: string
   lightness: string
   colorCode: string
-  colorCodeErrors: Record<string, string | undefined>
+  colorCodeErrors: Record<ColorCodeErrorKey, string>
   cancel: string
   applyColor: string
 }
