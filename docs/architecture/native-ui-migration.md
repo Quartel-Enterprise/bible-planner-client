@@ -395,7 +395,7 @@ name:
   tile, and Pro is a row with a crown like the others. Red is for the button that confirms: the Sign out button, the
   "Delete account" row and the symbols of the delete sheets are neutral, while a device's "Sign out" and "Remove
   current photo" stay red, since they act at once. Signed out, Sign in is the one filled control; a session
-  error shows no button, since the shared state reports it for a signed-in session too. An account without a photo shows its initials on a neutral circle. The login sheet has a title
+  error shows no button, since the shared state reports it for a signed-in session too. An account without a photo shows its initials on a neutral circle. Account details opens with the account's photo, name and e-mail centered above its rows (`AccountDetailsUiState.profile`, a placeholder while it loads, nothing without a profile); a missing or blank name (`UserProfile.displayNameOrNull`) reads "User" there and on the Profile card. The login sheet has a title
   and two capsules, Apple's own button and Google's on a neutral surface with its logo, the only brand colors in the
   app. The photo crop is pure black, and the expanded photo sits on a plain black scrim.
 - Annotations has no filled control and no accent of its own: the highlight colors are content, and the only strong

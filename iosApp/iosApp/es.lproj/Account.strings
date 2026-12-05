@@ -5,6 +5,7 @@
 "ok" = "OK";
 
 "account_details_title" = "Detalles de la cuenta";
+"account_details_no_name" = "Usuario";
 "account_details_login_method" = "Método de inicio de sesión";
 "account_details_login_google" = "Google";
 "account_details_login_apple" = "Apple";

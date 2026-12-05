@@ -160,7 +160,7 @@ struct ProfileAvatarPhoto: View {
     }
 
     private var initials: some View {
-        let letters = (profile?.displayName ?? "")
+        let letters = (profile?.displayNameOrNull ?? "")
             .split(separator: " ")
             .prefix(2)
             .compactMap(\.first)
