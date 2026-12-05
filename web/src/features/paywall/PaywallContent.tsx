@@ -148,7 +148,7 @@ function ActionSection({
   const selected = selectedPlanText(state.plans, strings)
   const price = selected?.price
   const renewal = selected?.renewal
-  const isAwaitingCheckout = state.isPurchasing && state.billingOperation === 'purchase'
+  const isAwaitingCheckout = state.billingOperation === 'purchase'
   return (
     <div className="flex flex-col items-center gap-2.5">
       <Button
