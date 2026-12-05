@@ -241,9 +241,9 @@ SwiftUI root draws the same screens:
   label ("Genesis 1-3, Mark 1", what the study is generated with) come from the shared Compose resources through
   `NativeBookNames.loadSynopsis` and `loadReadingLabel`. The button over the chapters sends
   `OnToggleAllChapters`: the ViewModel marks the book at once, and on a finished book it asks first
-  (`isConfirmingUnmarkAll`), which the screen shows as a system alert, answering with `OnUnmarkAllConfirm` or, when
-  the alert closes any other way, `OnUnmarkAllDismiss`, so the question's shown and dismissed events come from
-  Apple too.
+  (`isConfirmingUnmarkAll`), which the screen shows as a system alert whose buttons answer with
+  `OnUnmarkAllConfirm` or `OnUnmarkAllDismiss`, so the question's shown and dismissed events come from Apple too,
+  as from Android and the web.
 - The annotations screen (`Annotations`) is a root route too. Its search is the system search field, its type
   filter a segmented control, and its book and period filters SwiftUI `Menu`s, which send only the option picked: the
   menu, row menu and search clear events the Compose dropdowns and field send never come from iOS, and their analytics
@@ -379,15 +379,17 @@ name:
   the savings badge is neutral. Under the button come the terms a store asks for on the screen that sells a
   subscription: that the selected plan renews by itself and for how much, where the payment happens, and links to the
   Terms of Use and the Privacy Policy (`LegalUrl`). The plans load as a skeleton, and when they fail the card has a
-  retry: `PaywallViewModel` loads them once, as it is built, so `PaywallScreenModel.retry` takes a new ViewModel. A
+  retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, whose `OpenLink` action the
+  screen opens, so both taps are tracked. A
   short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
   unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. While the Mac waits
   for the browser checkout, the screen says where to finish it.
 - A sheet that asks for a decision (the paywall teaser, the study unlock, Pro unlocked, donating) has its symbol in
   the tint on a neutral tile (`AccentIconTile`), one filled capsule (`sheetMainButtonStyle()`), a tonal one for the
   second action (`sheetSecondaryButtonStyle()`) and a borderless dismissal. The donation methods take the tint, not
-  each service's brand color. The subscription status ends in "Manage subscription", which opens Apple's
-  subscriptions page for one bought on the App Store, or in a line naming the store that can change it.
+  each service's brand color. The subscription status ends in "Manage subscription", which sends
+  `OnManageSubscriptionClick` and opens the page its `OpenLink` action names (Apple's subscriptions page for one
+  bought on the App Store), or in a line naming the store that can change it.
 - On iOS and iPadOS the Profile tab has no bar: the tab bar names it, and a band of the bar's material stands under
   the status bar for the rows that scroll behind it. The Mac keeps the title in its window toolbar. Its rows carry an outline symbol in the tint (`ProfileRowSymbol`), never a colored
   tile, and Pro is a row with a crown like the others. Red is for the button that confirms: the Sign out button, the
@@ -759,6 +761,8 @@ day's notes removal.
 
 The book details screen follows the SwiftUI one: its synopsis comes from the shared Compose resources through
 `BookDetailsPresenter.loadSynopsis`, and its name and group title through `loadBookNames()` and `loadBookTitles()`.
+Unlike it, the web draws the shared "Mark all as unread" question: the button sends `OnToggleAllChapters`, the alert
+shows while `isConfirmingUnmarkAll`, and its answer is `OnUnmarkAllConfirm` or `OnUnmarkAllDismiss`.
 The day reading complete sheet (`src/features/day-reading-complete`), the pending Bible updates prompt, the delete Bible
 version confirmation (`src/features/delete-version`), the donation sheet and its PIX QR code (`src/features/donation`)
 are dialog routes. The day reading complete's reading label is written from the state's passages and the book names,
@@ -802,10 +806,11 @@ that order in one column on a phone and a tablet, and with the card beside the t
 snackbar for a failed purchase or restore. The subscribe button is its only filled control (the selected plan is a
 primary border on a faint tint, the savings a neutral pill), and skeletons stand for the plans while they load. Under
 the button the paywall says that the selected plan renews at its price until cancelled and links the terms of service and
-the privacy policy (`PaywallPresenter` hands over `LegalUrl`'s addresses). While the checkout the subscribe button
+the privacy policy (`PaywallPresenter` hands over `LegalUrl`'s addresses; a click sends `OnLegalLinkClick`, and the
+page opens from the `OpenLink` action the ViewModel answers with). While the checkout the subscribe button
 opened is awaited, a notice says to finish the payment in the browser's tab; a restore shows none. When the plans don't
-load, the error offers a retry: the shared ViewModel loads them once and has no event for it, so `PaywallScreen` draws
-the paywall anew under another key, with a new presenter and ViewModel. The web graph's billing is the Mac app's
+load, the error offers a retry, which sends `PaywallUiEvent.OnRetryClick` and moves the focus to the card's heading,
+since the skeleton takes the button away. The web graph's billing is the Mac app's
 (RevenueCat's REST API, with the checkout in a new tab), so the paywall names Stripe as where the payment goes. The
 paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`, `src/features/congrats`) are
 `PromptDialog`s, short centered sheets whose buttons are the way out (the teaser's icon on a muted tile,
@@ -813,7 +818,9 @@ paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`
 (`src/features/donation`), with its icon on the same tile and no filled button, whose ways to give are bordered rows
 with each method's icon in its brand's color and whose way out, "Maybe later", stays in view while they scroll, and the
 subscription details (`src/features/subscription-details`) a dialog of bordered cards, the active plan and the purchase's details, whose outlined Close sends
-`SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route.
+`SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route. A Google Play subscription
+ends in a "Manage subscription" row, which sends `OnManageSubscriptionClick` and opens Play's page from the `OpenLink`
+action; one from the App Store names the store instead, and one bought on the website has no page to open yet.
 
 The account routes the Profile tab opens are dialog routes too. Account details (`src/features/account-details`, over
 `AccountDetailsPresenter`) and edit profile (`src/features/edit-profile`) are `SheetDialog`s that close through their
