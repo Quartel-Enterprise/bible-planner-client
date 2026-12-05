@@ -58,8 +58,10 @@ class ReaderSidePaneState {
     }
 
     // Why: the pane turns at once, so the selector doesn't snap back while the ViewModel's state comes round.
+    // Why: a segmented button takes a tap on the side already shown too, which is no choice to save or report.
     fun select(tab: ReaderSidePaneTab) {
         val reader = reader ?: return
+        if (this.tab == tab) return
         this.tab = tab
         reader.onTabSelect(tab)
     }

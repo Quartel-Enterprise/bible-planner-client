@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.read
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,10 +29,23 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 internal fun ReaderSidePaneLinkEffect(
     state: ReadUiState,
     listening: ReadListeningUiState,
+    listState: LazyListState,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
     val pane = LocalReaderSidePane.current
-    val currentState by rememberUpdatedState(state)
+    // Why: in vertical reading the header keeps the route's chapter, so listening starts the one scrolled into view.
+    val visibleChapter = rememberVisibleChapter(
+        chapters = (state.content as? ReadContentUiState.Success)?.chapters.orEmpty(),
+        listState = listState,
+        leadingItemCount = if (state.isLoadingPreviousChapter) CHAPTER_SKELETON_ITEM_COUNT else 0,
+        isChapterStudyBeside = state.isChapterStudyBeside,
+    )?.chapter
+    val currentVisibleChapter by rememberUpdatedState(
+        ChapterLocationModel(
+            bookId = visibleChapter?.bookId ?: state.header.bookId,
+            chapterNumber = visibleChapter?.chapterNumber ?: state.header.chapterNumber,
+        ),
+    )
     val currentOnListeningEvent by rememberUpdatedState(onListeningEvent)
     val reader = remember {
         object : ReaderSidePaneReader {
@@ -40,13 +54,9 @@ internal fun ReaderSidePaneLinkEffect(
             }
 
             override fun onListenClick() {
-                val header = currentState.header
                 currentOnListeningEvent(
                     ReadListeningUiEvent.OnListenClick(
-                        chapter = ChapterLocationModel(
-                            bookId = header.bookId,
-                            chapterNumber = header.chapterNumber,
-                        ),
+                        chapter = currentVisibleChapter,
                         source = ListeningEntrySource.SIDE_PANEL,
                     ),
                 )

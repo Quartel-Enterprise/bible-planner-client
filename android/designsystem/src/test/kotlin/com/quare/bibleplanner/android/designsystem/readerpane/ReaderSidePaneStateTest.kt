@@ -24,6 +24,22 @@ internal class ReaderSidePaneStateTest {
     }
 
     @Test
+    fun `GIVEN the pane on listen WHEN selecting listen again THEN the reader is not told`() {
+        // Given
+        pane.attach(reader)
+        pane.onReaderStateChange(
+            tab = ReaderSidePaneTab.LISTEN,
+            isListeningOffered = true,
+        )
+
+        // When
+        pane.select(ReaderSidePaneTab.LISTEN)
+
+        // Then
+        assertEquals(emptyList(), reader.selectedTabs)
+    }
+
+    @Test
     fun `GIVEN no reader WHEN selecting a tab THEN the pane stays as it is`() {
         // Given
         val tab = ReaderSidePaneTab.LISTEN

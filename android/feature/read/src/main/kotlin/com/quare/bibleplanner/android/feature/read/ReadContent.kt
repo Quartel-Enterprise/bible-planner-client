@@ -24,13 +24,14 @@ internal fun ReadContent(
     } else {
         listening.copy(isAvailable = false)
     }
+    // Why: turning the ruler on, a posture or a width change swaps the layout, which must keep the reading position.
+    val listState = rememberLazyListState()
     ReaderSidePaneLinkEffect(
         state = state,
         listening = listening,
+        listState = listState,
         onListeningEvent = onListeningEvent,
     )
-    // Why: turning the ruler on, a posture or a width change swaps the layout, which must keep the reading position.
-    val listState = rememberLazyListState()
     // Why: the tabletop layout has no room for the reading ruler's band, which only the phone layout draws.
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
         .takeUnless { state.settings.isRulerEnabled }

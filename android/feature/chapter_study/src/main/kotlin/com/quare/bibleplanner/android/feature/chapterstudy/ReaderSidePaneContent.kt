@@ -21,7 +21,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,9 +29,13 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
 import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneTab
+import com.quare.bibleplanner.android.navigation.ReaderListenPane
 import com.quare.bibleplanner.android.navigation.loadReaderListenPane
 
 private val selectorMaxWidth = 360.dp
+
+// Why: looked up once, not again for each study entry the reader puts beside itself.
+private val readerListenPane: ReaderListenPane? by lazy { loadReaderListenPane() }
 
 /*
  * Why: the study the reader keeps beside itself shares its pane with the listening player, behind a selector the
@@ -44,18 +48,20 @@ internal fun ReaderSidePaneContent(
     study: @Composable () -> Unit,
 ) {
     val pane = LocalReaderSidePane.current
-    val listenPane = remember { loadReaderListenPane() }
+    val listenPane = readerListenPane
     if (!isCompanionBesideReader || listenPane == null) {
         study()
         return
     }
+    // Why: turning to the other side and back keeps where each side was scrolled to.
+    val sideStateHolder = rememberSaveableStateHolder()
     // Why: the reader turns the pane to the player instead of opening the player's sheet only while one is here.
     DisposableEffect(pane) {
         pane.onPaneShown()
         onDispose(pane::onPaneHidden)
     }
     if (!pane.isListeningOffered) {
-        study()
+        sideStateHolder.SaveableStateProvider(ReaderSidePaneTab.STUDY) { study() }
         return
     }
     val topInsets = WindowInsets.systemBars.asStable().only(WindowInsetsSides.Top)
@@ -78,11 +84,13 @@ internal fun ReaderSidePaneContent(
                 .weight(1f)
                 .consumeWindowInsets(topInsets),
         ) {
-            if (tab == ReaderSidePaneTab.STUDY) {
-                study()
-            } else {
-                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.asStable())) {
-                    listenPane.Content(onListenClick = pane::listen)
+            sideStateHolder.SaveableStateProvider(tab) {
+                if (tab == ReaderSidePaneTab.STUDY) {
+                    study()
+                } else {
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.asStable())) {
+                        listenPane.Content(onListenClick = pane::listen)
+                    }
                 }
             }
         }
