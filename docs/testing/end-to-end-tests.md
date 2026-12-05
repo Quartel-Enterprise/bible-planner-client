@@ -111,6 +111,9 @@ of `:shared`'s, `Native*FlowUiTest`, with its own matchers: `NativePlanReadingFl
 native reader has: the reading ruler shortcut turns the ruler on and off, and Annotations opens its screen.
 `NativeBookUnmarkAllFlowUiTest` covers the question the native book screen asks before unmarking a finished
 book: cancelling keeps every chapter read, confirming unmarks them all.
+`NativeDayReadFlowUiTest` covers the day's "Mark as read" button, which marks every passage and takes them back,
+and `NativeReaderControlsFlowUiTest` the reader's own controls: the read pill takes a read chapter back to unread,
+and the phone layout's chapter toolbar walks to the next chapter and back.
 
 The test names are backticked sentences, which D8 dexes only from API 30 on, so a build that asks
 for one of `:androidApp`'s `*AndroidTest` tasks raises its minSdk to the catalog's `android-deviceTestMinSdk` (30), as build-logic does for the
