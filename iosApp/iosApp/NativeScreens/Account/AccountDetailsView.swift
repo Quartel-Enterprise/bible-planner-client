@@ -217,7 +217,6 @@ private struct AccountIdentityHeader: View {
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
         }
     }
 }
