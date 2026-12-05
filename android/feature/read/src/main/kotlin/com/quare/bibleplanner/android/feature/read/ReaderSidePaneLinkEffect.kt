@@ -66,9 +66,10 @@ internal fun ReaderSidePaneLinkEffect(
             isListeningOffered = isListeningOffered,
         )
     }
-    val isPaneShown = pane.isShown
-    LaunchedEffect(isPaneShown) {
-        onListeningEvent(ReadListeningUiEvent.OnSidePanelAvailabilityChange(isPaneShown))
+    // Why: a pane that stays the study alone can't take the player, so listening still opens the player's sheet.
+    val canPaneShowPlayer = pane.isShown && isListeningOffered
+    LaunchedEffect(canPaneShowPlayer) {
+        onListeningEvent(ReadListeningUiEvent.OnSidePanelAvailabilityChange(canPaneShowPlayer))
     }
 }
 

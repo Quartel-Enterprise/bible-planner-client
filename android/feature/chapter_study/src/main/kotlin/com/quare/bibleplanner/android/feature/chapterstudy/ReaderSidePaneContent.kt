@@ -45,14 +45,16 @@ internal fun ReaderSidePaneContent(
 ) {
     val pane = LocalReaderSidePane.current
     val listenPane = remember { loadReaderListenPane() }
-    if (isCompanionBesideReader) {
-        // Why: the reader turns the pane to the player instead of opening the player's sheet only while one is here.
-        DisposableEffect(pane) {
-            pane.onPaneShown()
-            onDispose(pane::onPaneHidden)
-        }
+    if (!isCompanionBesideReader || listenPane == null) {
+        study()
+        return
     }
-    if (!isCompanionBesideReader || !pane.isListeningOffered || listenPane == null) {
+    // Why: the reader turns the pane to the player instead of opening the player's sheet only while one is here.
+    DisposableEffect(pane) {
+        pane.onPaneShown()
+        onDispose(pane::onPaneHidden)
+    }
+    if (!pane.isListeningOffered) {
         study()
         return
     }
