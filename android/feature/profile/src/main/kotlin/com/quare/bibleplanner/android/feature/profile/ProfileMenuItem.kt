@@ -32,6 +32,7 @@ internal fun ProfileMenuItem(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     isSubtitleLoading: Boolean = false,
+    isSelected: Boolean = false,
     headlineModifier: Modifier = Modifier,
     trailingContent: @Composable (() -> Unit)? = { ProfileChevronIcon() },
 ) {
@@ -39,6 +40,12 @@ internal fun ProfileMenuItem(
     SegmentedListRow(
         modifier = modifier,
         onClick = onClick,
+        // Why: the row open in the panel beside the tab is marked, as a book is in its list.
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
         minHeight = if (hasSecondLine) rowWithSubtitleMinHeight else rowMinHeight,
     ) {
         SegmentedListIconTile(icon = icon)

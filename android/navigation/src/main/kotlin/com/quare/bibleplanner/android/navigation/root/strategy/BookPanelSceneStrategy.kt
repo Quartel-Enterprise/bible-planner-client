@@ -8,9 +8,10 @@ import androidx.navigation3.runtime.get
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 import com.quare.bibleplanner.android.navigation.BookDetailPaneKey
 import com.quare.bibleplanner.android.navigation.BookListPaneKey
-import com.quare.bibleplanner.android.navigation.root.scene.BookPanelScene
+import com.quare.bibleplanner.android.navigation.root.scene.SidePanelScene
 
 /*
  * Why: on a wide and tall window a book opens beside the list it was picked from instead of covering it. Going back
@@ -27,12 +28,12 @@ internal class BookPanelSceneStrategy(
         val listEntry = entries.getOrNull(entries.lastIndex - 1) ?: return null
         if (BookListPaneKey !in listEntry.metadata) return null
         val bookId = detailEntry.metadata[BookDetailPaneKey] ?: return null
-        return BookPanelScene(
+        return SidePanelScene(
             key = listEntry.contentKey,
             listEntry = listEntry,
             detailEntry = detailEntry,
             previousEntries = entries.dropLast(1),
-            bookId = bookId,
+            openItem = LocalSidePanelItemId provides bookId,
             listPaneWidth = listPaneWidth,
             paneGap = paneGap,
         )

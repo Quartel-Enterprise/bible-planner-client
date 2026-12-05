@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -41,6 +42,7 @@ import software.quare.loadable.valueOrNull
 
 private val cardShape = RoundedCornerShape(segmentedListOuterCorner)
 private val cardMinHeight = 72.dp
+private val sideBySideMinWidth = 480.dp
 
 @Composable
 internal fun ProfileProAndDonateSection(
@@ -56,54 +58,82 @@ internal fun ProfileProAndDonateSection(
                 ),
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val cardModifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            if (state.isProCardVisible.valueOrNull() == true) {
-                when (val subscriptionStatus = state.subscriptionStatus) {
-                    Loadable.Loading -> ProCardSkeleton(modifier = cardModifier)
-
-                    is Loadable.Loaded -> when (subscriptionStatus.value) {
-                        // Why: the invitation to subscribe is the one tonal card of the tab; a subscriber's is neutral.
-                        SubscriptionStatus.Free -> ProfileActionCard(
-                            modifier = cardModifier,
-                            titleContent = { BecomeProTitle(transitionScopes = transitionScopes) },
-                            subtitle = stringResource(R.string.profile_become_pro_subtitle),
-                            icon = Icons.Rounded.WorkspacePremium,
-                            isTonal = true,
-                            onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.BECOME_PRO)) },
-                        )
-
-                        is SubscriptionStatus.Pro -> ProfileActionCard(
-                            modifier = cardModifier,
-                            titleContent = { ActionCardTitle(text = stringResource(R.string.profile_you_re_pro)) },
-                            subtitle = stringResource(R.string.profile_pro_description_simple),
-                            icon = Icons.Rounded.WorkspacePremium,
-                            isTonal = false,
-                            onClick = { onEvent(ProfileUiEvent.OnProCardClick) },
-                        )
-
-                        null -> Unit
-                    }
+        // Why: side by side in a narrow column, each card's text would wrap to a word per line.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth >= sideBySideMinWidth) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ProAndDonateContent(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                        cardModifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        onEvent = onEvent,
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProAndDonateContent(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                        cardModifier = Modifier.fillMaxWidth(),
+                        onEvent = onEvent,
+                    )
                 }
             }
-            if (state.shouldShowDonateOption.valueOrNull() == true) {
-                ProfileActionCard(
+        }
+    }
+}
+
+@Composable
+private fun ProAndDonateContent(
+    state: ProfileUiState,
+    transitionScopes: TransitionScopes?,
+    cardModifier: Modifier,
+    onEvent: (ProfileUiEvent) -> Unit,
+) {
+    if (state.isProCardVisible.valueOrNull() == true) {
+        when (val subscriptionStatus = state.subscriptionStatus) {
+            Loadable.Loading -> ProCardSkeleton(modifier = cardModifier)
+
+            is Loadable.Loaded -> when (subscriptionStatus.value) {
+                // Why: the invitation to subscribe is the one tonal card of the tab; a subscriber's is neutral.
+                SubscriptionStatus.Free -> ProfileActionCard(
                     modifier = cardModifier,
-                    titleContent = { ActionCardTitle(text = stringResource(R.string.profile_donate_option)) },
-                    subtitle = stringResource(R.string.profile_donate_subtitle),
-                    icon = Icons.Rounded.VolunteerActivism,
-                    isTonal = false,
-                    onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.DONATE)) },
+                    titleContent = { BecomeProTitle(transitionScopes = transitionScopes) },
+                    subtitle = stringResource(R.string.profile_become_pro_subtitle),
+                    icon = Icons.Rounded.WorkspacePremium,
+                    isTonal = true,
+                    onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.BECOME_PRO)) },
                 )
+
+                is SubscriptionStatus.Pro -> ProfileActionCard(
+                    modifier = cardModifier,
+                    titleContent = { ActionCardTitle(text = stringResource(R.string.profile_you_re_pro)) },
+                    subtitle = stringResource(R.string.profile_pro_description_simple),
+                    icon = Icons.Rounded.WorkspacePremium,
+                    isTonal = false,
+                    onClick = { onEvent(ProfileUiEvent.OnProCardClick) },
+                )
+
+                null -> Unit
             }
         }
+    }
+    if (state.shouldShowDonateOption.valueOrNull() == true) {
+        ProfileActionCard(
+            modifier = cardModifier,
+            titleContent = { ActionCardTitle(text = stringResource(R.string.profile_donate_option)) },
+            subtitle = stringResource(R.string.profile_donate_subtitle),
+            icon = Icons.Rounded.VolunteerActivism,
+            isTonal = false,
+            onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.DONATE)) },
+        )
     }
 }
 

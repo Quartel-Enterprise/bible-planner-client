@@ -51,6 +51,7 @@ import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInset
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.strategy.BookPanelSceneStrategy
+import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.SheetSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.StudyPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.VerseSelectionSceneStrategy
@@ -201,6 +202,17 @@ fun AndroidRootNavDisplay(
                         backStack = displayBackStack,
                         onBack = onNavigateBack,
                         sceneStrategies = listOf(
+                            remember(
+                                isBookPanelEnabled,
+                                bookListPaneWidth,
+                                bookPaneGap,
+                            ) {
+                                ProfilePanelSceneStrategy(
+                                    isEnabled = isBookPanelEnabled,
+                                    listPaneWidth = bookListPaneWidth,
+                                    paneGap = bookPaneGap,
+                                )
+                            },
                             SheetSceneStrategy(),
                             DialogSceneStrategy(),
                             remember(isWide, readingFraction, readingFractionRange, studyPanelFoldSplit) {

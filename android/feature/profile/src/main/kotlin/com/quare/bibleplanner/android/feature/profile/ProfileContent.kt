@@ -28,6 +28,7 @@ import com.quare.bibleplanner.android.designsystem.fold.FoldColumnSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.toColumnSplit
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
@@ -64,7 +65,8 @@ internal fun ProfileContent(
                 LocalWindowInfo.current.containerSize.width
                     .toDp()
             }
-            val isTwoColumns = windowWidth >= twoColumnsMinWidth
+            // Why: beside the panel of an open preference the tab is one narrow pane, whatever the window's width.
+            val isTwoColumns = windowWidth >= twoColumnsMinWidth && LocalProfilePanelRoute.current == null
             val contentMaxWidth = if (isTwoColumns) twoColumnsMaxWidth else singleColumnMaxWidth
             val availableWidth = maxWidth - screenPadding * 2
             val startInset = innerPadding.calculateStartPadding(layoutDirection)

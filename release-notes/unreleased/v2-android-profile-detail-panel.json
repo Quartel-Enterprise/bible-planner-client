@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On tablets held sideways and on foldables open like a book, Theme, App Language, Study suggestion and Account details now open in a panel beside the Profile tab, with the open row marked, instead of a sheet over it.",
+        "pt": "Em tablets deitados e em dobráveis abertos como livro, Tema, Idioma do Aplicativo, Sugestão de estudo e Detalhes da conta agora abrem em um painel ao lado da aba Perfil, com a linha aberta marcada, em vez de uma folha por cima.",
+        "es": "En tabletas en horizontal y en plegables abiertos como libro, Tema, Idioma de la Aplicación, Sugerencia de estudio y Detalles de la cuenta ahora se abren en un panel junto a la pestaña Perfil, con la fila abierta marcada, en lugar de una hoja encima."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On the Profile tab, the Pro and Donate cards now stack in a narrow column instead of squeezing their text side by side.",
+        "pt": "Na aba Perfil, os cartões Pro e Doar agora ficam um embaixo do outro em colunas estreitas, em vez de espremer o texto lado a lado.",
+        "es": "En la pestaña Perfil, las tarjetas Pro y Donar ahora se apilan en columnas estrechas en lugar de apretar su texto una al lado de la otra."
+      }
+    }
+  ]
+}

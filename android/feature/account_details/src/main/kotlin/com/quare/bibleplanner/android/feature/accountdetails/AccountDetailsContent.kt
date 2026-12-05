@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.android.feature.accountdetails
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -9,13 +11,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
+import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListColumn
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListDefaults
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListIconTile
@@ -37,6 +43,7 @@ import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountD
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountDetailsUiState
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.DeviceUiModel
 import software.quare.loadable.valueOrNull
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,19 +52,9 @@ internal fun AccountDetailsContent(
     onEvent: (AccountDetailsUiEvent) -> Unit,
     onClose: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetCloseGuard = rememberSheetCloseGuard()
     val renameGuard = rememberSheetCloseGuard()
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = { sheetCloseGuard.close(onClose) },
-        sheetState = sheetState,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-    ) {
+    val body: @Composable (Boolean) -> Unit = { hasCloseButton ->
         Column(
             modifier = Modifier
                 .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
@@ -70,12 +67,24 @@ internal fun AccountDetailsContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = stringResource(R.string.account_details_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Medium,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.account_details_title),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                if (hasCloseButton) {
+                    IconButton(onClick = { sheetCloseGuard.close(onClose) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(DesignSystemR.string.sheet_close),
+                        )
+                    }
+                }
+            }
             AccountInfoSection(accountInfo = uiState.accountInfo)
             ConnectedDevicesSection(
                 devices = uiState.devices,
@@ -95,6 +104,23 @@ internal fun AccountDetailsContent(
             }
         }
     }
+    // Why: in the panel beside the Profile tab the same content is the panel's page, closed by its own button.
+    if (LocalIsInSidePanel.current) {
+        Box(modifier = Modifier.padding(top = 16.dp)) { body(true) }
+        return
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    SheetExitAnimationEffect(
+        animateOut = sheetState::hide,
+        animateBackIn = sheetState::show,
+    )
+    ModalBottomSheet(
+        modifier = Modifier.foldHalfSheet(),
+        onDismissRequest = { sheetCloseGuard.close(onClose) },
+        sheetState = sheetState,
+        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+        content = { body(false) },
+    )
 }
 
 private fun handleSignOutClick(

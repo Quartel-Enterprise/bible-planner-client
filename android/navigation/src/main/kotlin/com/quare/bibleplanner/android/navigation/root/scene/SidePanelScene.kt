@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,16 +27,15 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
-import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 
-internal class BookPanelScene(
+internal class SidePanelScene(
     override val key: Any,
     private val listEntry: NavEntry<NavKey>,
     private val detailEntry: NavEntry<NavKey>,
     override val previousEntries: List<NavEntry<NavKey>>,
     private val listPaneWidth: Dp,
     private val paneGap: Dp,
-    bookId: String,
+    openItem: ProvidedValue<*>,
 ) : Scene<NavKey> {
     private val panelShape = RoundedCornerShape(28.dp)
     private val panelOuterPadding = 16.dp
@@ -54,7 +54,7 @@ internal class BookPanelScene(
                     .fillMaxHeight()
                     .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
             ) {
-                CompositionLocalProvider(LocalSidePanelItemId provides bookId) {
+                CompositionLocalProvider(openItem) {
                     listEntry.Content()
                 }
             }
@@ -90,7 +90,7 @@ internal class BookPanelScene(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false
-        other as BookPanelScene
+        other as SidePanelScene
         return key == other.key &&
             listEntry == other.listEntry &&
             detailEntry == other.detailEntry &&
@@ -104,6 +104,6 @@ internal class BookPanelScene(
         detailEntry.hashCode() * 31 +
         previousEntries.hashCode() * 31
 
-    override fun toString(): String = "BookPanelScene(key=$key, listEntry=$listEntry, detailEntry=$detailEntry, " +
+    override fun toString(): String = "SidePanelScene(key=$key, listEntry=$listEntry, detailEntry=$detailEntry, " +
         "previousEntries=$previousEntries)"
 }

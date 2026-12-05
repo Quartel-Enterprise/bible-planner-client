@@ -53,6 +53,7 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeigh
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.profile.domain.model.photoBytes
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
@@ -81,7 +82,7 @@ internal fun MainContent(
     val barHeightOffset = remember(barState) { { barState.heightOffset } }
     val revealBar = remember(barScrollController) { barScrollController::reveal }
     val fold = rememberWindowFold()
-    val isBesideSidePanel = LocalSidePanelItemId.current != null
+    val isBesideSidePanel = LocalSidePanelItemId.current != null || LocalProfilePanelRoute.current != null
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // Why: beside a side panel the main screen is narrow, but the window is still a wide one, so the rail stays.
         val isWide = maxWidth > wideScreenWidth || isBesideSidePanel

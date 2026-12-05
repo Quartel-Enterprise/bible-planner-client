@@ -19,6 +19,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 import com.quare.bibleplanner.android.navigation.LocalMainEntryAnimatedContentScope
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.android.navigation.getBookListPane
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
@@ -76,6 +77,16 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
             navigator.navigateBackFrom(BookDetailsNavRoute(bookId = openBookId))
         }
     }
+    val openProfileRoute = LocalProfilePanelRoute.current
+    // Why: the same for a preference open in the panel beside the Profile tab.
+    LaunchedEffect(
+        selectedTab,
+        openProfileRoute,
+    ) {
+        if (openProfileRoute != null && selectedTab != MainNavRouteDestination.Profile) {
+            navigator.navigateBackFrom(openProfileRoute)
+        }
+    }
     val tabItems by viewModel.mainNavigationItemModels.collectAsState()
     MainContent(
         tabItems = tabItems,
@@ -93,6 +104,11 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
             onBackCompleted = {
                 openBookId?.let { bookId -> navigator.navigateBackFrom(BookDetailsNavRoute(bookId = bookId)) }
             },
+        )
+        NavigationBackHandler(
+            state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+            isBackEnabled = openProfileRoute != null,
+            onBackCompleted = { openProfileRoute?.let(navigator::navigateBackFrom) },
         )
     }
 }

@@ -29,12 +29,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.R
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
+import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 
 private val horizontalPadding = 16.dp
+private val sidePanelTopPadding = 16.dp
 
 /*
  * Why: the content gets the close guard so an action that makes the ViewModel pop the sheet can go
@@ -50,20 +52,9 @@ fun AppModalBottomSheet(
     snackbarHostState: SnackbarHostState? = null,
     content: @Composable ColumnScope.(sheetCloseGuard: SheetCloseGuard) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onClose = { sheetCloseGuard.close(onDismiss) }
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = onClose,
-        sheetState = sheetState,
-        sheetMaxWidth = sheetMaxWidth,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-    ) {
+    val sheetContent: @Composable () -> Unit = {
         // Why: the sheet is a window over the app, so a message shown while it is open needs a host inside it.
         Box {
             Column(
@@ -92,6 +83,24 @@ fun AppModalBottomSheet(
             }
         }
     }
+    // Why: in a panel beside the screen it was opened from, the same content is the panel's page, not a sheet.
+    if (LocalIsInSidePanel.current) {
+        Box(modifier = Modifier.padding(top = sidePanelTopPadding)) { sheetContent() }
+        return
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    SheetExitAnimationEffect(
+        animateOut = sheetState::hide,
+        animateBackIn = sheetState::show,
+    )
+    ModalBottomSheet(
+        modifier = Modifier.foldHalfSheet(),
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        sheetMaxWidth = sheetMaxWidth,
+        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+        content = { sheetContent() },
+    )
 }
 
 @Composable
