@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import type { AccountDetailsEvents, AccountDetailsState, AccountInfo, Device } from './model'
+import type { AccountDetailsEvents, AccountDetailsState, AccountIdentity, AccountInfo, Device } from './model'
 
 export function anAccountInfo(overrides: Partial<AccountInfo> = {}): AccountInfo {
   return {
@@ -8,6 +8,15 @@ export function anAccountInfo(overrides: Partial<AccountInfo> = {}): AccountInfo
     lastSignInDay: { kind: 'today', count: null, date: null },
     lastSignInDateTime: '2026-01-31T14:05:00',
     createdDate: '2025-03-09',
+    ...overrides,
+  }
+}
+
+export function anIdentity(overrides: Partial<AccountIdentity> = {}): AccountIdentity {
+  return {
+    displayName: 'Ana Souza',
+    email: 'ana@example.com',
+    photoUrl: null,
     ...overrides,
   }
 }
@@ -27,6 +36,8 @@ export function aDevice(overrides: Partial<Device> = {}): Device {
 
 export function aState(overrides: Partial<AccountDetailsState> = {}): AccountDetailsState {
   return {
+    isIdentityLoading: false,
+    identity: anIdentity(),
     isAccountInfoLoading: false,
     accountInfo: anAccountInfo(),
     devices: [aDevice({ id: 'this', name: 'Chrome on Mac', formFactor: 'computer', isCurrentDevice: true }), aDevice()],

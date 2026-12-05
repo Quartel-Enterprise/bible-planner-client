@@ -36,7 +36,18 @@ export interface Device {
   readonly isSigningOut: boolean
 }
 
+export interface AccountIdentity {
+  /** null or blank for an account without a name. */
+  readonly displayName: string | null | undefined
+  readonly email: string
+  /** null for an account without a photo, or with one picked and not uploaded yet. */
+  readonly photoUrl: string | null | undefined
+}
+
 export interface AccountDetailsState {
+  /** Tells the loading identity apart from a signed out account's, both without identity. */
+  readonly isIdentityLoading: boolean
+  readonly identity: AccountIdentity | null | undefined
   /** Tells the loading account apart from a signed out one, both without accountInfo. */
   readonly isAccountInfoLoading: boolean
   readonly accountInfo: AccountInfo | null | undefined

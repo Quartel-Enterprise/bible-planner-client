@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "Account details now shows your photo, name and e-mail at the top.",
+        "pt": "Detalhes da conta agora mostra sua foto, seu nome e seu e-mail no topo.",
+        "es": "Detalles de la cuenta ahora muestra tu foto, tu nombre y tu correo en la parte superior."
+      }
+    }
+  ]
+}

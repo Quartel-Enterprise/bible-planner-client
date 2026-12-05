@@ -67,8 +67,13 @@ export function otherVersionsText(summary: AnnotationsSummary, strings: ProfileM
     .join(separator)
 }
 
+/** The account's name, or the no name string for an account without one or with a blank one. */
+export function accountName(displayName: string | null | undefined, strings: ProfileMessages): string {
+  return displayName?.trim() || strings.noName
+}
+
 export function accountTitle(account: ProfileAccount, strings: ProfileMessages): string {
-  if (account.status === 'logged_in') return account.displayName?.trim() || strings.noName
+  if (account.status === 'logged_in') return accountName(account.displayName, strings)
   if (account.status === 'error') return strings.accountErrorTitle
   return strings.loggedOutTitle
 }
