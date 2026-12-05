@@ -324,7 +324,7 @@ private struct PaywallPurchase: View {
                 onEvent(PaywallUiEventOnStartProJourneyClick.shared)
             } label: {
                 Group {
-                    if state.isPurchasing {
+                    if state.billingOperation == .purchase {
                         ProgressView()
                     } else {
                         Text(subscribeText)
@@ -350,7 +350,9 @@ private struct PaywallPurchase: View {
                     Button(strings.text("browser_checkout_open_again")) {
                         onEvent(PaywallUiEventOnReopenCheckoutClick.shared)
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.tint)
+                    .accessibilityAddTraits(.isLink)
                 }
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -371,6 +373,13 @@ private struct PaywallPurchase: View {
             .buttonStyle(.plain)
             .disabled(state.isPurchasing)
             .opacity(state.isPurchasing ? 0.45 : 1)
+            .overlay(alignment: .trailing) {
+                if state.billingOperation == .restore {
+                    ProgressView()
+                        .controlSize(.small)
+                        .alignmentGuide(.trailing) { $0[.leading] - 8 }
+                }
+            }
     }
 
     private var terms: some View {

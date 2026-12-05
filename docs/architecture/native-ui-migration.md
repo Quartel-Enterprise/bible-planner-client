@@ -384,7 +384,8 @@ name:
   short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
   unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. While the Mac waits
   for the browser checkout (`billingOperation` is `PURCHASE`, not a restore), the screen says where to finish it and
-  offers "Open again", a link that sends `OnReopenCheckoutClick`.
+  offers "Open again", a link that sends `OnReopenCheckoutClick`. Subscribe spins only for a purchase; a restore
+  spins beside its own link.
 - A sheet that asks for a decision (the paywall teaser, the study unlock, Pro unlocked, donating) has its symbol in
   the tint on a neutral tile (`AccentIconTile`), one filled capsule (`sheetMainButtonStyle()`), a tonal one for the
   second action (`sheetSecondaryButtonStyle()`) and a borderless dismissal. The donation methods take the tint, not
