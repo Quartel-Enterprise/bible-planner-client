@@ -42,7 +42,7 @@ import software.quare.loadable.valueOrNull
 
 private val cardShape = RoundedCornerShape(segmentedListOuterCorner)
 private val cardMinHeight = 72.dp
-private val sideBySideMinWidth = 480.dp
+private val sideBySideMinWidth = 320.dp
 
 @Composable
 internal fun ProfileProAndDonateSection(

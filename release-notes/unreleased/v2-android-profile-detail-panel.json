@@ -17,9 +17,9 @@
         "android"
       ],
       "text": {
-        "en": "On the Profile tab, the Pro and Donate cards now stack in a narrow column instead of squeezing their text side by side.",
-        "pt": "Na aba Perfil, os cartões Pro e Doar agora ficam um embaixo do outro em colunas estreitas, em vez de espremer o texto lado a lado.",
-        "es": "En la pestaña Perfil, las tarjetas Pro y Donar ahora se apilan en columnas estrechas en lugar de apretar su texto una al lado de la otra."
+        "en": "On the Profile tab, the Pro and Donate cards now stack when their column is very narrow, as on an open foldable, instead of squeezing their text side by side.",
+        "pt": "Na aba Perfil, os cartões Pro e Doar agora ficam um embaixo do outro quando a coluna é muito estreita, como em um dobrável aberto, em vez de espremer o texto lado a lado.",
+        "es": "En la pestaña Perfil, las tarjetas Pro y Donar ahora se apilan cuando su columna es muy estrecha, como en un plegable abierto, en lugar de apretar su texto una al lado de la otra."
       }
     }
   ]

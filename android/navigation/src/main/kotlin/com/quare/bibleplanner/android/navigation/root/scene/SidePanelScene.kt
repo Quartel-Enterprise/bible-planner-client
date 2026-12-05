@@ -28,7 +28,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.contains
 import androidx.navigation3.scene.Scene
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
-import com.quare.bibleplanner.android.navigation.BookListPaneKey
+import com.quare.bibleplanner.android.navigation.MainListPaneKey
 
 /*
  * Why: a book beside the list and a preference beside the Profile tab are the same two panes right over the main
@@ -42,7 +42,7 @@ internal inline fun sidePanelSceneOrNull(
 ): Scene<NavKey>? {
     val detailEntry = entries.lastOrNull() ?: return null
     val listEntry = entries.getOrNull(entries.lastIndex - 1) ?: return null
-    if (BookListPaneKey !in listEntry.metadata) return null
+    if (MainListPaneKey !in listEntry.metadata) return null
     val openItem = openItemOf(detailEntry) ?: return null
     return SidePanelScene(
         key = listEntry.contentKey,

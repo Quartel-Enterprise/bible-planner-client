@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.android.feature.accountdetails
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,9 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,13 +27,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListColumn
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListDefaults
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListIconTile
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListRow
-import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
+import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountDetailsUiEvent
@@ -54,7 +49,11 @@ internal fun AccountDetailsContent(
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     val renameGuard = rememberSheetCloseGuard()
-    val body: @Composable (Boolean) -> Unit = { hasCloseButton ->
+    // Why: in the panel beside the Profile tab the page has no sheet to swipe away, so it gets a close button.
+    SheetOrSidePanel(
+        sheetCloseGuard = sheetCloseGuard,
+        onDismiss = onClose,
+    ) { hasCloseButton ->
         Column(
             modifier = Modifier
                 .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
@@ -104,23 +103,6 @@ internal fun AccountDetailsContent(
             }
         }
     }
-    // Why: in the panel beside the Profile tab the same content is the panel's page, closed by its own button.
-    if (LocalIsInSidePanel.current) {
-        Box(modifier = Modifier.padding(top = 16.dp)) { body(true) }
-        return
-    }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = { sheetCloseGuard.close(onClose) },
-        sheetState = sheetState,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-        content = { body(false) },
-    )
 }
 
 private fun handleSignOutClick(

@@ -148,7 +148,7 @@ fun AndroidRootNavDisplay(
         }
         val isWide = !isTabletop && (maxWidth > studyPanelMinWidth || isBookHalfOpened)
         // Why: standing like a laptop, a book takes the whole window and splits it at the hinge instead.
-        val isBookPanelEnabled = !isTabletop &&
+        val isSidePanelEnabled = !isTabletop &&
             ((maxWidth >= bookPanelMinWidth && maxHeight >= bookPanelMinHeight) || bookFold?.isHalfOpened == true)
         /*
          * Why: on a foldable opened like a book the hinge is the line between the list and the book. The fold's bounds
@@ -203,12 +203,12 @@ fun AndroidRootNavDisplay(
                         onBack = onNavigateBack,
                         sceneStrategies = listOf(
                             remember(
-                                isBookPanelEnabled,
+                                isSidePanelEnabled,
                                 bookListPaneWidth,
                                 bookPaneGap,
                             ) {
                                 ProfilePanelSceneStrategy(
-                                    isEnabled = isBookPanelEnabled,
+                                    isEnabled = isSidePanelEnabled,
                                     listPaneWidth = bookListPaneWidth,
                                     paneGap = bookPaneGap,
                                 )
@@ -226,12 +226,12 @@ fun AndroidRootNavDisplay(
                             },
                             remember(isWide) { VerseSelectionSceneStrategy(isWide = isWide) },
                             remember(
-                                isBookPanelEnabled,
+                                isSidePanelEnabled,
                                 bookListPaneWidth,
                                 bookPaneGap,
                             ) {
                                 BookPanelSceneStrategy(
-                                    isEnabled = isBookPanelEnabled,
+                                    isEnabled = isSidePanelEnabled,
                                     listPaneWidth = bookListPaneWidth,
                                     paneGap = bookPaneGap,
                                 )

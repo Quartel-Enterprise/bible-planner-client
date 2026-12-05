@@ -66,7 +66,7 @@ private fun ProfileTabEntryContent() {
                  * commands, so back closes the panel instead of walking through what was opened before. The row
                  * already open stays as it is instead of closing and opening again.
                  */
-                val panelRoute = event.panelRoute()
+                val panelRoute = event.toPanelRoute()
                 if (openPanelRoute != null && panelRoute != null && panelRoute != openPanelRoute) {
                     navigator.navigateBackFrom(openPanelRoute)
                 }
@@ -125,7 +125,7 @@ private fun rememberProfileTransitionScopes(): TransitionScopes? {
 }
 
 // Why: only these open in the panel; a sheet or a dialog opened from the tab goes over the panel and leaves it open.
-private fun ProfileUiEvent.panelRoute(): NavKey? = when (this) {
+private fun ProfileUiEvent.toPanelRoute(): NavKey? = when (this) {
     ProfileUiEvent.OnAccountCardClick -> AccountDetailsNavRoute
     is ProfileUiEvent.OnItemClick -> panelRoutes[type]
     else -> null

@@ -15,11 +15,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,15 +26,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.R
-import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 
 private val horizontalPadding = 16.dp
-private val sidePanelTopPadding = 16.dp
 
 /*
  * Why: the content gets the close guard so an action that makes the ViewModel pop the sheet can go
@@ -54,7 +49,11 @@ fun AppModalBottomSheet(
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onClose = { sheetCloseGuard.close(onDismiss) }
-    val sheetContent: @Composable () -> Unit = {
+    SheetOrSidePanel(
+        sheetCloseGuard = sheetCloseGuard,
+        onDismiss = onDismiss,
+        sheetMaxWidth = sheetMaxWidth,
+    ) {
         // Why: the sheet is a window over the app, so a message shown while it is open needs a host inside it.
         Box {
             Column(
@@ -83,24 +82,6 @@ fun AppModalBottomSheet(
             }
         }
     }
-    // Why: in a panel beside the screen it was opened from, the same content is the panel's page, not a sheet.
-    if (LocalIsInSidePanel.current) {
-        Box(modifier = Modifier.padding(top = sidePanelTopPadding)) { sheetContent() }
-        return
-    }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = onClose,
-        sheetState = sheetState,
-        sheetMaxWidth = sheetMaxWidth,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-        content = { sheetContent() },
-    )
 }
 
 @Composable

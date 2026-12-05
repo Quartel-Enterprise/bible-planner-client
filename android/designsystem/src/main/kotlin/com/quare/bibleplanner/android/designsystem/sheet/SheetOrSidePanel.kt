@@ -1,0 +1,52 @@
+package com.quare.bibleplanner.android.designsystem.sheet
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
+import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
+
+private val sidePanelTopPadding = 16.dp
+
+/*
+ * Why: a screen that is a bottom sheet over the app is the page of a side panel when the root navigation opens it
+ * beside the screen it came from. One place decides which, so both forms close through the same guard: a swipe or
+ * a tap outside for the sheet, the system back for the panel, which the screen then tracks as its own dismissal.
+ * The content is told when it is in the panel, where it needs a close button of its own.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SheetOrSidePanel(
+    sheetCloseGuard: SheetCloseGuard,
+    onDismiss: () -> Unit,
+    sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
+    content: @Composable (isInSidePanel: Boolean) -> Unit,
+) {
+    val onClose = { sheetCloseGuard.close(onDismiss) }
+    if (LocalIsInSidePanel.current) {
+        BackHandler(onBack = onClose)
+        Box(modifier = Modifier.padding(top = sidePanelTopPadding)) { content(true) }
+        return
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    SheetExitAnimationEffect(
+        animateOut = sheetState::hide,
+        animateBackIn = sheetState::show,
+    )
+    ModalBottomSheet(
+        modifier = Modifier.foldHalfSheet(),
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        sheetMaxWidth = sheetMaxWidth,
+        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+        content = { content(false) },
+    )
+}

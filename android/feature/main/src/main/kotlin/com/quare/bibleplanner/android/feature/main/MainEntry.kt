@@ -20,7 +20,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 import com.quare.bibleplanner.android.navigation.LocalMainEntryAnimatedContentScope
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
-import com.quare.bibleplanner.android.navigation.getBookListPane
+import com.quare.bibleplanner.android.navigation.getMainListPane
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
@@ -37,8 +37,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun MainNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    // Why: a book only opens from the Books tab, so the main screen is the list a book's panel sits beside.
-    metadata = getBookListPane(),
+    // Why: the main screen is the list that a book, or a preference of the Profile tab, opens in a panel beside.
+    metadata = getMainListPane(),
 ) {
     MainEntryContent(animatedContentScope = LocalNavAnimatedContentScope.current)
 }
@@ -78,7 +78,10 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
         }
     }
     val openProfileRoute = LocalProfilePanelRoute.current
-    // Why: the same for a preference open in the panel beside the Profile tab.
+    /*
+     * Why: the same for a preference open in the panel beside the Profile tab. Back is the panel's own: the screen
+     * in it closes itself, so it tracks its dismissal as it does as a sheet.
+     */
     LaunchedEffect(
         selectedTab,
         openProfileRoute,
@@ -104,11 +107,6 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
             onBackCompleted = {
                 openBookId?.let { bookId -> navigator.navigateBackFrom(BookDetailsNavRoute(bookId = bookId)) }
             },
-        )
-        NavigationBackHandler(
-            state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-            isBackEnabled = openProfileRoute != null,
-            onBackCompleted = { openProfileRoute?.let(navigator::navigateBackFrom) },
         )
     }
 }
