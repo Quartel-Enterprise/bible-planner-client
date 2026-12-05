@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Avatar } from '@/features/profile/Avatar'
+import { accountName } from '@/features/profile/format'
 import { SkeletonText } from '@/features/profile/ProfileRow'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
@@ -52,7 +53,7 @@ function IdentityHeader({ identity }: { identity: AccountIdentity }) {
         <Avatar photoUrl={identity.photoUrl} displayName={identity.displayName} className="size-14 text-lg" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="truncate text-base leading-6 font-semibold">{identity.displayName?.trim() || strings.noName}</p>
+        <p className="truncate text-base leading-6 font-semibold">{accountName(identity.displayName, strings)}</p>
         <p className="truncate text-sm leading-5 text-muted-foreground">{identity.email}</p>
       </div>
     </div>
@@ -63,7 +64,7 @@ function IdentitySkeleton() {
   const { loading } = useMessages()
   return (
     <div role="status" aria-label={loading} className="flex items-center gap-3.5 px-1 pb-4">
-      <span aria-hidden className="size-14 shrink-0 animate-pulse rounded-full bg-muted" />
+      <SkeletonText className="size-14 shrink-0 rounded-full" />
       <span className="flex flex-1 flex-col gap-2">
         <SkeletonText className="h-4 w-1/2" />
         <SkeletonText className="w-2/3" />
@@ -236,9 +237,9 @@ interface Props {
 }
 
 /*
- * Why: the account details sheet: who the account is (photo, name and e-mail), how it signs in, its last login and creation date, the connected devices
- * (each renamed or signed out from its menu) and the sign out row, which only a signed in account shows. Its snackbar
- * shows inside it, since the sheet is modal.
+ * Why: the account details sheet: who the account is (photo, name and e-mail), how it signs in, its last login and
+ * creation date, the connected devices (each renamed or signed out from its menu) and the sign out row, which only a
+ * signed in account shows. Its snackbar shows inside it, since the sheet is modal.
  */
 export function AccountDetailsContent({ state, events }: Props) {
   const { account: strings } = useMessages()
