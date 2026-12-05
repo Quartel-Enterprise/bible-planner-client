@@ -77,6 +77,7 @@ internal fun LoginContent(
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onDismiss = { sheetCloseGuard.close { onEvent(LoginUiEvent.DismissClick) } }
+    val onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } }
     val windowWidth = with(LocalDensity.current) {
         LocalWindowInfo.current.containerSize.width
             .toDp()
@@ -97,7 +98,7 @@ internal fun LoginContent(
                 LoginBodyColumn(
                     uiState = uiState,
                     onProviderClick = onProviderClick,
-                    onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } },
+                    onNotNowClick = onNotNowClick,
                     modifier = Modifier
                         .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                         .padding(
@@ -124,7 +125,7 @@ internal fun LoginContent(
             LoginBodyColumn(
                 uiState = uiState,
                 onProviderClick = onProviderClick,
-                onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } },
+                onNotNowClick = onNotNowClick,
                 modifier = Modifier
                     .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                     .padding(
