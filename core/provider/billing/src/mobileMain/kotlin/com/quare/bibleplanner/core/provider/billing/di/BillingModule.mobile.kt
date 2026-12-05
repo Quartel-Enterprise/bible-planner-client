@@ -42,7 +42,10 @@ actual val billingProviderModule = module {
     factoryOf(::PackageMapper)
     factoryOf(::ProPlanTypeMapper)
     factoryOf(::GetPurchaseResultMobileUseCase).bind<GetPurchaseResultUseCase>()
-    factory { ReopenCheckout { Result.success(Unit) } }
+    // Why: a store's own purchase sheet has no checkout to open again, so asking for one fails instead of passing.
+    factory {
+        ReopenCheckout { Result.failure(UnsupportedOperationException("A store purchase has no checkout to reopen")) }
+    }
     factoryOf(::GetOfferingsResultMobileUseCase).bind<GetOfferingsResultUseCase>()
     factoryOf(::GetRestorePurchaseResultMobileUseCase).bind<GetRestorePurchaseResultUseCase>()
     factoryOf(::IsFreeUserUseCaseImpl).bind<IsFreeUserUseCase>()

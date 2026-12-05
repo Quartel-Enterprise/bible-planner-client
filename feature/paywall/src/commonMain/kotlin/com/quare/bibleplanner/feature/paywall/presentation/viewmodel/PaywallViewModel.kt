@@ -279,8 +279,7 @@ class PaywallViewModel internal constructor(
     }
 
     private fun openLegalLink(link: PaywallLegalLink) {
-        if (legalLinkJob?.isActive == true) return
-        legalLinkJob = viewModelScope.launch {
+        legalLinkJob = launchUnlessRepeated(legalLinkJob) {
             trackEvent(
                 name = AnalyticsEventNames.PAYWALL_LEGAL_LINK_CLICKED,
                 params = mapOf(AnalyticsParams.OPTION to link.name.lowercase()),
@@ -293,6 +292,18 @@ class PaywallViewModel internal constructor(
                     },
                 ),
             )
+        }
+    }
+
+    // Why: a second tap while the first one is still opening its page would open it twice.
+    private fun launchUnlessRepeated(
+        running: Job?,
+        open: suspend () -> Unit,
+    ): Job? = if (running?.isActive == true) {
+        running
+    } else {
+        viewModelScope.launch {
+            open()
             delay(linkRepeatGuard)
         }
     }
@@ -304,8 +315,7 @@ class PaywallViewModel internal constructor(
     private fun reopenCheckout() {
         if (!isBrowserCheckout) return
         val checkout = pendingCheckout ?: return
-        if (reopenCheckoutJob?.isActive == true) return
-        reopenCheckoutJob = viewModelScope.launch {
+        reopenCheckoutJob = launchUnlessRepeated(reopenCheckoutJob) {
             reopenCheckoutUseCase(checkout.storePackage)
                 .onSuccess {
                     trackEvent(
@@ -323,7 +333,6 @@ class PaywallViewModel internal constructor(
                         ),
                     )
                 }
-            delay(linkRepeatGuard)
         }
     }
 
