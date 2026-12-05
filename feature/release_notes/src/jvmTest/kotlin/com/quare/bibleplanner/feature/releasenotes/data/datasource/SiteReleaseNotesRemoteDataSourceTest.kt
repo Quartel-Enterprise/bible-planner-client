@@ -45,7 +45,7 @@ internal class SiteReleaseNotesRemoteDataSourceTest {
         // Then
         val request = requests.single()
         assertEquals(HttpMethod.Get, request.method)
-        assertEquals("https://bibleplanner.app/release-notes/en.json", request.url.toString())
+        assertEquals("https://www.bibleplanner.app/release-notes/en.json", request.url.toString())
     }
 
     @Test
@@ -57,7 +57,7 @@ internal class SiteReleaseNotesRemoteDataSourceTest {
         dataSource.fetchFeed("pt")
 
         // Then
-        assertEquals("https://bibleplanner.app/release-notes/pt.json", requests.single().url.toString())
+        assertEquals("https://www.bibleplanner.app/release-notes/pt.json", requests.single().url.toString())
     }
 
     @Test
@@ -69,7 +69,7 @@ internal class SiteReleaseNotesRemoteDataSourceTest {
         dataSource.fetchFeed("es")
 
         // Then
-        assertEquals("https://bibleplanner.app/release-notes/es.json", requests.single().url.toString())
+        assertEquals("https://www.bibleplanner.app/release-notes/es.json", requests.single().url.toString())
     }
 
     @Test
