@@ -3,15 +3,13 @@ package com.quare.bibleplanner.android.navigation.root.strategy
 import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.contains
 import androidx.navigation3.runtime.get
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
-import com.quare.bibleplanner.android.navigation.BookListPaneKey
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.android.navigation.ProfileDetailPaneKey
-import com.quare.bibleplanner.android.navigation.root.scene.SidePanelScene
+import com.quare.bibleplanner.android.navigation.root.scene.sidePanelSceneOrNull
 
 /*
  * Why: on a wide and tall window a preference or the account opens beside the Profile tab instead of as a sheet
@@ -25,18 +23,12 @@ internal class ProfilePanelSceneStrategy(
 ) : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(entries: List<NavEntry<NavKey>>): Scene<NavKey>? {
         if (!isEnabled) return null
-        val detailEntry = entries.lastOrNull() ?: return null
-        val listEntry = entries.getOrNull(entries.lastIndex - 1) ?: return null
-        if (BookListPaneKey !in listEntry.metadata) return null
-        val route = detailEntry.metadata[ProfileDetailPaneKey] ?: return null
-        return SidePanelScene(
-            key = listEntry.contentKey,
-            listEntry = listEntry,
-            detailEntry = detailEntry,
-            previousEntries = entries.dropLast(1),
-            openItem = LocalProfilePanelRoute provides route,
+        return sidePanelSceneOrNull(
+            entries = entries,
             listPaneWidth = listPaneWidth,
             paneGap = paneGap,
-        )
+        ) { detailEntry ->
+            detailEntry.metadata[ProfileDetailPaneKey]?.let { route -> LocalProfilePanelRoute provides route }
+        }
     }
 }

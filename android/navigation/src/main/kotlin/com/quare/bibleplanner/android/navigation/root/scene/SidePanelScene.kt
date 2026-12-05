@@ -25,8 +25,35 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.contains
 import androidx.navigation3.scene.Scene
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
+import com.quare.bibleplanner.android.navigation.BookListPaneKey
+
+/*
+ * Why: a book beside the list and a preference beside the Profile tab are the same two panes right over the main
+ * screen; only the metadata that names the open item differs, which openItemOf reads from the entry on top.
+ */
+internal inline fun sidePanelSceneOrNull(
+    entries: List<NavEntry<NavKey>>,
+    listPaneWidth: Dp,
+    paneGap: Dp,
+    openItemOf: (detailEntry: NavEntry<NavKey>) -> ProvidedValue<*>?,
+): Scene<NavKey>? {
+    val detailEntry = entries.lastOrNull() ?: return null
+    val listEntry = entries.getOrNull(entries.lastIndex - 1) ?: return null
+    if (BookListPaneKey !in listEntry.metadata) return null
+    val openItem = openItemOf(detailEntry) ?: return null
+    return SidePanelScene(
+        key = listEntry.contentKey,
+        listEntry = listEntry,
+        detailEntry = detailEntry,
+        previousEntries = entries.dropLast(1),
+        openItem = openItem,
+        listPaneWidth = listPaneWidth,
+        paneGap = paneGap,
+    )
+}
 
 internal class SidePanelScene(
     override val key: Any,
