@@ -27,6 +27,10 @@ internal fun VerseSelectionUiState.toJs(): JsVerseSelectionState = JsVerseSelect
         JsCustomColorPicker(
             hue = picker.hue,
             lightness = picker.lightness,
+            code = picker.code,
+            codeError = picker.codeError?.name?.lowercase(),
+            isApplyEnabled = picker.isApplyEnabled,
+            input = picker.input.key,
         )
     },
     isProUser = isProUser,

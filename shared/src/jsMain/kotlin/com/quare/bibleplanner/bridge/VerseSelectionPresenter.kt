@@ -34,10 +34,19 @@ class JsHighlightPreset internal constructor(
     val isLocked: Boolean,
 )
 
-// Why: hue from 0 to 360 and lightness from 0 to 100, the color the picker mixes before it is applied.
+/*
+ * Why: hue from 0 to 360 and lightness from 0 to 100, the color the picker mixes before it is applied. code is what the
+ * hex or RGB field shows and codeError why it names no color ("not_a_code", "rgb_out_of_range"), null while it does.
+ * input says which control spoke last ("sliders" or "code"), so the field keeps what is being typed and takes code
+ * back only after the sliders moved.
+ */
 class JsCustomColorPicker internal constructor(
     val hue: Int,
     val lightness: Int,
+    val code: String,
+    val codeError: String?,
+    val isApplyEnabled: Boolean,
+    val input: String,
 )
 
 /*
@@ -101,6 +110,10 @@ class VerseSelectionPresenter {
                 lightness = lightness,
             ),
         )
+    }
+
+    fun handleCustomColorCodeChange(code: String) {
+        send(VerseSelectionUiEvent.OnCustomColorCodeChange(code))
     }
 
     fun handleCustomColorApply() {

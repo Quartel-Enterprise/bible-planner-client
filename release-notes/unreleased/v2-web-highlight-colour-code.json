@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "When creating a custom highlight color, you can now type or paste its hex or RGB code.",
+        "pt": "Ao criar uma cor de destaque personalizada, agora dá para digitar ou colar o código hex ou RGB.",
+        "es": "Al crear un color de resaltado personalizado, ahora puedes escribir o pegar su código hex o RGB."
+      }
+    }
+  ]
+}

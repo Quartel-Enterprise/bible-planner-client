@@ -4,11 +4,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { VerseSelectionContent } from './VerseSelectionContent'
 import type { VerseSelectionState } from './model'
-import { aSelection, bookNames, fakeEvents } from './testData'
+import { aPicker, aSelection, bookNames, fakeEvents } from './testData'
 
 function renderPanel(state: VerseSelectionState, events = fakeEvents()) {
   const view = render(<VerseSelectionContent state={state} bookNames={bookNames} events={events} />)
-  return { events, ...view }
+  const show = (next: VerseSelectionState) => {
+    view.rerender(<VerseSelectionContent state={next} bookNames={bookNames} events={events} />)
+  }
+  return { events, show, ...view }
 }
 
 function palette(): HTMLElement {
@@ -155,7 +158,7 @@ describe('VerseSelectionContent', () => {
   })
 
   it('mixes a custom color from the picker and applies or cancels it', () => {
-    const { events } = renderPanel(aSelection({ customColorPicker: { hue: 265, lightness: 62 } }))
+    const { events } = renderPanel(aSelection({ customColorPicker: aPicker() }))
 
     const hue = screen.getByRole('slider', { name: 'Hue' })
     const lightness = screen.getByRole('slider', { name: 'Lightness' })
@@ -173,6 +176,55 @@ describe('VerseSelectionContent', () => {
     ])
     expect(events.handleCustomColorApply).toHaveBeenCalledOnce()
     expect(events.handleCustomColorCancel).toHaveBeenCalledOnce()
+  })
+
+  it('sends a typed color code, keeping what is typed and moving the sliders to what the ViewModel reads', () => {
+    const { events, show } = renderPanel(aSelection({ customColorPicker: aPicker() }))
+    const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Color code (hex or RGB)' })
+    expect(field().value).toBe('#9B6DD7')
+
+    fireEvent.change(field(), { target: { value: '#3a7bd5' } })
+    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3A7BD5', input: 'code' }) }))
+
+    expect(events.handleCustomColorCodeChange.mock.calls).toEqual([['#3a7bd5']])
+    expect(field().value).toBe('#3a7bd5')
+    expect(screen.getByRole<HTMLInputElement>('slider', { name: 'Hue' }).value).toBe('215')
+    expect(screen.getByRole<HTMLInputElement>('slider', { name: 'Lightness' }).value).toBe('53')
+  })
+
+  it('shows the code of the color the sliders mix once they move after a typed code', () => {
+    const { events, show } = renderPanel(aSelection({ customColorPicker: aPicker() }))
+    const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Color code (hex or RGB)' })
+    fireEvent.change(field(), { target: { value: '#3a7bd5' } })
+    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3a7bd5', input: 'code' }) }))
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Hue' }), { target: { value: '120' } })
+    show(aSelection({ customColorPicker: aPicker({ hue: 120, lightness: 53, code: '#59D959' }) }))
+
+    expect(events.handleCustomColorChange.mock.calls).toEqual([[120, 53]])
+    expect(field().value).toBe('#59D959')
+  })
+
+  it('says why a typed code names no color, and holds the apply button meanwhile', () => {
+    const invalid = { isApplyEnabled: false, input: 'code' }
+    const { events, show } = renderPanel(
+      aSelection({ customColorPicker: aPicker({ ...invalid, code: 'blue', codeError: 'not_a_code' }) }),
+    )
+    const field = screen.getByRole('textbox', { name: 'Color code (hex or RGB)' })
+
+    expect(screen.getByRole('alert').textContent).toBe('Type a code like #3A7BD5')
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    const apply = screen.getByRole<HTMLButtonElement>('button', { name: 'Apply color' })
+    expect(apply.disabled).toBe(true)
+    fireEvent.click(apply)
+    expect(events.handleCustomColorApply).not.toHaveBeenCalled()
+
+    show(
+      aSelection({
+        customColorPicker: aPicker({ ...invalid, code: 'rgb(300, 0, 0)', codeError: 'rgb_out_of_range' }),
+      }),
+    )
+    expect(screen.getByRole('alert').textContent).toBe('Each value goes from 0 to 255')
   })
 
   it('saves, opens the note, shares and copies, showing when saved or noted', () => {

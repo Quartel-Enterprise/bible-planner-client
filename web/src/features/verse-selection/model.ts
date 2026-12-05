@@ -21,6 +21,13 @@ export interface CustomHighlightColor {
 export interface CustomColorPickerState {
   readonly hue: number
   readonly lightness: number
+  /** What the hex or RGB field shows. */
+  readonly code: string
+  /** Why the typed code names no color: "not_a_code" or "rgb_out_of_range"; null while it does, or is unfinished. */
+  readonly codeError: string | null | undefined
+  readonly isApplyEnabled: boolean
+  /** Which control spoke last: "sliders" or "code". */
+  readonly input: string
 }
 
 export interface VerseSelectionState {
@@ -48,6 +55,7 @@ export interface VerseSelectionEvents {
   handleCustomColorRemoveClick(colorKey: string): void
   handleCustomColorPickerOpen(): void
   handleCustomColorChange(hue: number, lightness: number): void
+  handleCustomColorCodeChange(code: string): void
   handleCustomColorApply(): void
   handleCustomColorCancel(): void
   handleToggleSavedClick(): void

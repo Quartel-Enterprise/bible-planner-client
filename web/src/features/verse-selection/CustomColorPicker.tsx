@@ -1,6 +1,7 @@
 import { useId, useState, type CSSProperties } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useMessages } from '@/i18n/I18nProvider'
 import { customSwatch } from '@/lib/highlightColors'
 import type { CustomColorPickerState, VerseSelectionEvents } from './model'
@@ -55,9 +56,58 @@ function Slider({
 }
 
 /*
- * Why: mixes a custom color from a hue and a lightness; the saturation is fixed so every mix stays legible behind verse
- * text. The sliders keep what the user drags and send each step to the ViewModel, whose state arrives after the next
- * input event, so they never wait on its echo; the picker opens anew (remounting) on each color.
+ * Why: the color as a hex or RGB code, for who has one to paste. The ViewModel reads the code and moves the sliders to
+ * the nearest mix; the field keeps its own text while the user types, so the caret never jumps, and shows the
+ * ViewModel's code only after the sliders moved.
+ */
+function CodeField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string
+  error: string | null | undefined
+  onChange: (code: string) => void
+}) {
+  const strings = useMessages().verseSelection
+  const id = useId()
+  const errorId = useId()
+  const message = error ? strings.colorCodeErrors[error] : undefined
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs text-muted-foreground">
+        {strings.colorCode}
+      </label>
+      <Input
+        id={id}
+        value={value}
+        placeholder="#3A7BD5"
+        autoCapitalize="off"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={message ? errorId : undefined}
+        className="bg-background font-mono"
+        onChange={(event) => {
+          onChange(event.target.value)
+        }}
+      />
+      {message && (
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/*
+ * Why: mixes a custom color from a hue and a lightness, or from a typed code; the saturation is fixed so every mix
+ * stays legible behind verse text. The sliders keep what the user drags and send each step to the ViewModel, whose
+ * state arrives after the next input event, so they never wait on its echo; the code field keeps what is typed the same
+ * way. Whichever spoke last is the one kept, and the other follows the ViewModel: the sliders after a code, the code
+ * after a drag. The picker opens anew (remounting) on each color.
  */
 export function CustomColorPicker({
   picker,
@@ -67,8 +117,18 @@ export function CustomColorPicker({
   events: VerseSelectionEvents
 }) {
   const strings = useMessages().verseSelection
-  const [hue, setHue] = useState(picker.hue)
-  const [lightness, setLightness] = useState(picker.lightness)
+  const [isTyping, setIsTyping] = useState(false)
+  const [draggedHue, setDraggedHue] = useState(picker.hue)
+  const [draggedLightness, setDraggedLightness] = useState(picker.lightness)
+  const [typedCode, setTypedCode] = useState(picker.code)
+  const hue = isTyping ? picker.hue : draggedHue
+  const lightness = isTyping ? picker.lightness : draggedLightness
+  const drag = (nextHue: number, nextLightness: number) => {
+    setIsTyping(false)
+    setDraggedHue(nextHue)
+    setDraggedLightness(nextLightness)
+    events.handleCustomColorChange(nextHue, nextLightness)
+  }
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-muted px-4 py-3.5">
       <div className="flex items-center gap-3.5">
@@ -85,8 +145,7 @@ export function CustomColorPicker({
             max={360}
             track={hueTrack}
             onChange={(next) => {
-              setHue(next)
-              events.handleCustomColorChange(next, lightness)
+              drag(next, lightness)
             }}
           />
           <Slider
@@ -96,12 +155,20 @@ export function CustomColorPicker({
             max={MAX_LIGHTNESS}
             track={`linear-gradient(to right, ${customSwatch(hue, MIN_LIGHTNESS)}, ${customSwatch(hue, LIGHTNESS_TRACK_END)})`}
             onChange={(next) => {
-              setLightness(next)
-              events.handleCustomColorChange(hue, next)
+              drag(hue, next)
             }}
           />
         </div>
       </div>
+      <CodeField
+        value={isTyping ? typedCode : picker.code}
+        error={picker.codeError}
+        onChange={(code) => {
+          setIsTyping(true)
+          setTypedCode(code)
+          events.handleCustomColorCodeChange(code)
+        }}
+      />
       <div className="flex gap-2">
         <Button
           variant="outline"
@@ -114,6 +181,7 @@ export function CustomColorPicker({
         </Button>
         <Button
           className="flex-1"
+          disabled={!picker.isApplyEnabled}
           onClick={() => {
             events.handleCustomColorApply()
           }}

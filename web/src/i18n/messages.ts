@@ -363,6 +363,8 @@ export interface VerseSelectionMessages {
   removeCustomColor: string
   hue: string
   lightness: string
+  colorCode: string
+  colorCodeErrors: Record<string, string | undefined>
   cancel: string
   applyColor: string
 }
@@ -1177,6 +1179,8 @@ export const messages: Record<Locale, Messages> = {
       removeCustomColor: 'Remove from the palette',
       hue: 'Hue',
       lightness: 'Lightness',
+      colorCode: 'Color code (hex or RGB)',
+      colorCodeErrors: { not_a_code: 'Type a code like #3A7BD5', rgb_out_of_range: 'Each value goes from 0 to 255' },
       cancel: 'Cancel',
       applyColor: 'Apply color',
     },
@@ -2312,6 +2316,8 @@ export const messages: Record<Locale, Messages> = {
       removeCustomColor: 'Remover da paleta',
       hue: 'Matiz',
       lightness: 'Luminosidade',
+      colorCode: 'Código da cor (hex ou RGB)',
+      colorCodeErrors: { not_a_code: 'Digite um código como #3A7BD5', rgb_out_of_range: 'Cada valor vai de 0 a 255' },
       cancel: 'Cancelar',
       applyColor: 'Aplicar cor',
     },
@@ -3445,6 +3451,8 @@ export const messages: Record<Locale, Messages> = {
       removeCustomColor: 'Quitar de la paleta',
       hue: 'Tono',
       lightness: 'Luminosidad',
+      colorCode: 'Código del color (hex o RGB)',
+      colorCodeErrors: { not_a_code: 'Escribe un código como #3A7BD5', rgb_out_of_range: 'Cada valor va de 0 a 255' },
       cancel: 'Cancelar',
       applyColor: 'Aplicar color',
     },

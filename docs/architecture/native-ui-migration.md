@@ -750,7 +750,9 @@ clicking a verse leaves the focus on the verse. The forward history leaves it ou
 (`BackStackController`): both act on state that leaves with them. Its presenter's `dispose()` clears the selection,
 so it is kept through StrictMode's remount (`usePresenter` with `isLasting`). A custom color applies on a click and asks for its
 removal from its context menu (a right click, a long press on touch, the menu key) or the Delete key, in place of the
-other UIs' long press; the picker mixes the color with two range inputs. Copying starts the clipboard write in the click (`beginCopy`), as Safari
+other UIs' long press; the picker mixes the color with two range inputs or from a typed hex or RGB code
+(`OnCustomColorCodeChange`): the field keeps what is typed and the sliders follow the ViewModel, and the other way
+round after a drag. Copying starts the clipboard write in the click (`beginCopy`), as Safari
 requires, finishes it with the text the ViewModel sends, and says so in the app's snackbar (`RootSnackbar`, the web's take on the root snackbar) once the browser's copy
 succeeds; sharing opens the share sheet. The verse note
 (`src/features/verse-note`) is a dialog with the passage, its text and a textarea that keeps what the user types
