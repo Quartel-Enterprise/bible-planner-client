@@ -5,7 +5,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 
 private const val READ_COUNT_SEPARATOR = " / "
 
@@ -14,6 +16,12 @@ internal fun dayChapterRow(
     book: String,
     chapter: Int,
 ): SemanticsMatcher = hasText("$book $chapter") and hasClickAction()
+
+/** The read checkbox of a chapter row of the native day, which sits inside the row's "Genesis 1" headline. */
+internal fun dayChapterCheckbox(
+    book: String,
+    chapter: Int,
+): SemanticsMatcher = isToggleable() and hasParent(hasText("$book $chapter"))
 
 /**
  * The read count of the native book screen's progress card: the number whose next text on screen is its " / ", so

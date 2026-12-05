@@ -3,14 +3,13 @@ package com.quare.bibleplanner.e2e
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
+import com.quare.bibleplanner.e2e.harness.awaitGone
 import com.quare.bibleplanner.e2e.harness.awaitNode
 import com.quare.bibleplanner.e2e.harness.awaitText
 import com.quare.bibleplanner.e2e.harness.clickText
@@ -65,11 +64,15 @@ internal class NativeDayReadFlowUiTest {
     private fun ComposeUiTest.assertTheDayGoesBackToUnread() {
         clickText("Mark as unread")
         (1..DAY_CHAPTERS).forEach { chapter -> awaitNode(chapterCheckbox(chapter) and isOff()) }
-        awaitText("Planned read date")
+        // Why: the planned date stays on screen either way; only the completed date goes away.
+        awaitGone(hasText("Completed date"))
+        awaitText("Mark as read")
     }
 
-    private fun chapterCheckbox(chapter: Int): SemanticsMatcher =
-        isToggleable() and hasParent(hasText("$BOOK $chapter"))
+    private fun chapterCheckbox(chapter: Int): SemanticsMatcher = dayChapterCheckbox(
+        book = BOOK,
+        chapter = chapter,
+    )
 
     private suspend fun ComposeUiTest.prepareScenario(window: E2eWindow) {
         with(app) {
