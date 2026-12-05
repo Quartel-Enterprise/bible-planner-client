@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "On a foldable standing half open, the Profile tab, the Daily study and the AI study of a chapter now keep what you read on the upright half and what you tap on the flat one.",
+        "pt": "Em um dobrável meio aberto sobre a mesa, a aba Perfil, o Estudo do dia e o Estudo com IA do capítulo agora deixam o que você lê na metade de pé e o que você toca na metade deitada.",
+        "es": "En un plegable medio abierto sobre la mesa, la pestaña Perfil, el Estudio del día y el Estudio con IA del capítulo ahora dejan lo que lees en la mitad vertical y lo que tocas en la mitad apoyada."
+      }
+    }
+  ]
+}

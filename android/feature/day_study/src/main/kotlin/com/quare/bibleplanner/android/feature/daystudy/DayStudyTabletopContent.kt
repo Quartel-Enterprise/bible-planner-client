@@ -1,0 +1,204 @@
+package com.quare.bibleplanner.android.feature.daystudy
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.TabletopHalvesLayout
+import com.quare.bibleplanner.android.designsystem.fold.WindowFold
+import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
+import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
+import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
+
+private val halfPadding = 24.dp
+private val columnSpacing = 16.dp
+
+/*
+ * Why: on a foldable standing like a laptop the upright half holds what is read (the text of the tab in view) and
+ * the half lying flat what is touched: Back, the tabs and the cards that open. A study that isn't there yet shows
+ * its progress above, and its offer or its error, which have a button, below.
+ */
+@Composable
+internal fun DayStudyTabletopContent(
+    fold: WindowFold,
+    passageLabel: String?,
+    openStudy: DayStudyModel?,
+    pagerState: PagerState,
+    isPendingRead: Boolean,
+    pendingContent: @Composable () -> Unit,
+    onAskAiClick: () -> Unit,
+    onNavigateBack: () -> Unit,
+) {
+    TabletopHalvesLayout(
+        fold = fold,
+        yieldsToKeyboard = false,
+        reading = {
+            Column(modifier = Modifier.fillMaxSize()) {
+                DayStudyHeader(
+                    passageLabel = openStudy?.passageLabel ?: passageLabel,
+                    showIcon = true,
+                    modifier = Modifier.padding(
+                        start = halfPadding,
+                        top = 16.dp,
+                        end = halfPadding,
+                        bottom = 12.dp,
+                    ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    if (openStudy != null) {
+                        val tab = DayStudyTab.entries[pagerState.currentPage]
+                        // Why: each tab's text starts at its top instead of where the previous one was scrolled to.
+                        key(tab) {
+                            DayStudyTabletopReadingColumn(
+                                study = openStudy,
+                                tab = tab,
+                            )
+                        }
+                    } else if (isPendingRead) {
+                        pendingContent()
+                    }
+                }
+            }
+        },
+        controls = {
+            Row {
+                IconButton(
+                    onClick = onNavigateBack,
+                    modifier = Modifier.padding(start = 12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(DesignSystemR.string.study_back),
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                if (openStudy != null) {
+                    DayStudyTabletopControlsColumn(
+                        study = openStudy,
+                        pagerState = pagerState,
+                        onAskAiClick = onAskAiClick,
+                    )
+                } else if (!isPendingRead) {
+                    pendingContent()
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun DayStudyTabletopReadingColumn(
+    study: DayStudyModel,
+    tab: DayStudyTab,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = halfPadding,
+                end = halfPadding,
+                bottom = 16.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        when (tab) {
+            DayStudyTab.SUMMARY -> ReadingText(text = study.overview)
+
+            DayStudyTab.CONTEXT -> {
+                ContextTitleRow()
+                ReadingText(text = study.context.body)
+            }
+
+            DayStudyTab.QUESTIONS -> {
+                QuestionsTitleRow()
+                AiDisclaimerText()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
+private fun DayStudyTabletopControlsColumn(
+    study: DayStudyModel,
+    pagerState: PagerState,
+    onAskAiClick: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        DayStudyTabRow(pagerState = pagerState)
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            beyondViewportPageCount = DayStudyTab.entries.size,
+        ) { page ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = halfPadding,
+                        vertical = 16.dp,
+                    ),
+            ) {
+                when (DayStudyTab.entries[page]) {
+                    DayStudyTab.SUMMARY -> Row(horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
+                        Column(modifier = Modifier.weight(1f)) { ChapterSummariesColumn(study = study) }
+                        Column(modifier = Modifier.weight(1f)) { TakeawaysSurface(takeaways = study.takeaways) }
+                    }
+
+                    DayStudyTab.CONTEXT -> FactsSurface(facts = study.context.facts)
+
+                    DayStudyTab.QUESTIONS -> QuestionsColumn(
+                        questions = study.commonQuestions,
+                        passageLabel = study.passageLabel,
+                        onAskAiClick = onAskAiClick,
+                    )
+                }
+                if (DayStudyTab.entries[page] != DayStudyTab.QUESTIONS) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    AiDisclaimerText()
+                }
+            }
+        }
+    }
+}

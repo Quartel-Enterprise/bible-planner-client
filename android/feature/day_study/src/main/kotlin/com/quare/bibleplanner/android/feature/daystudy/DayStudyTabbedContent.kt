@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,11 +84,10 @@ private val DayStudyTab.titleRes: Int
 @Composable
 internal fun DayStudyTabbedContent(
     study: DayStudyModel,
+    pagerState: PagerState,
     showHeader: Boolean,
     onAskAiClick: () -> Unit,
 ) {
-    val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
-    val coroutineScope = rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -108,26 +107,7 @@ internal fun DayStudyTabbedContent(
                     ),
             )
         }
-        SecondaryTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Transparent,
-        ) {
-            DayStudyTab.entries.forEach { tab ->
-                Tab(
-                    selected = tab.ordinal == pagerState.currentPage,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
-                    text = {
-                        Text(
-                            text = stringResource(tab.titleRes),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        DayStudyTabRow(pagerState = pagerState)
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -167,9 +147,41 @@ internal fun DayStudyTabbedContent(
 }
 
 @Composable
+internal fun DayStudyTabRow(pagerState: PagerState) {
+    val coroutineScope = rememberCoroutineScope()
+    SecondaryTabRow(
+        selectedTabIndex = pagerState.currentPage,
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = Color.Transparent,
+    ) {
+        DayStudyTab.entries.forEach { tab ->
+            Tab(
+                selected = tab.ordinal == pagerState.currentPage,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
+                text = {
+                    Text(
+                        text = stringResource(tab.titleRes),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
+                selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SummaryTabContent(study: DayStudyModel) {
     ExpandableText(text = study.overview)
     Spacer(modifier = Modifier.height(14.dp))
+    ChapterSummariesColumn(study = study)
+    Spacer(modifier = Modifier.height(14.dp))
+    TakeawaysSurface(takeaways = study.takeaways)
+}
+
+@Composable
+internal fun ChapterSummariesColumn(study: DayStudyModel) {
     Text(
         text = stringResource(R.string.day_study_summary_by_chapter),
         modifier = Modifier.semantics { heading() },
@@ -188,7 +200,10 @@ private fun SummaryTabContent(study: DayStudyModel) {
             )
         }
     }
-    Spacer(modifier = Modifier.height(14.dp))
+}
+
+@Composable
+internal fun TakeawaysSurface(takeaways: List<String>) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -203,7 +218,7 @@ private fun SummaryTabContent(study: DayStudyModel) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            study.takeaways.forEach { takeaway ->
+            takeaways.forEach { takeaway ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircleOutline,
@@ -225,10 +240,7 @@ private fun SummaryTabContent(study: DayStudyModel) {
 
 @Composable
 private fun ContextTabContent(context: HistoricalContextModel) {
-    TabTitleRow(
-        icon = Icons.Rounded.HistoryEdu,
-        title = stringResource(R.string.day_study_context_title),
-    )
+    ContextTitleRow()
     Spacer(modifier = Modifier.height(14.dp))
     ExpandableText(
         text = context.body,
@@ -239,7 +251,7 @@ private fun ContextTabContent(context: HistoricalContextModel) {
 }
 
 @Composable
-private fun FactsSurface(facts: List<FactModel>) {
+internal fun FactsSurface(facts: List<FactModel>) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -278,11 +290,37 @@ private fun QuestionsTabContent(
     passageLabel: String,
     onAskAiClick: () -> Unit,
 ) {
+    QuestionsTitleRow()
+    Spacer(modifier = Modifier.height(14.dp))
+    QuestionsColumn(
+        questions = questions,
+        passageLabel = passageLabel,
+        onAskAiClick = onAskAiClick,
+    )
+}
+
+@Composable
+internal fun QuestionsTitleRow() {
     TabTitleRow(
         icon = Icons.AutoMirrored.Rounded.HelpOutline,
         title = stringResource(R.string.day_study_questions_title),
     )
-    Spacer(modifier = Modifier.height(14.dp))
+}
+
+@Composable
+internal fun ContextTitleRow() {
+    TabTitleRow(
+        icon = Icons.Rounded.HistoryEdu,
+        title = stringResource(R.string.day_study_context_title),
+    )
+}
+
+@Composable
+internal fun QuestionsColumn(
+    questions: List<QaModel>,
+    passageLabel: String,
+    onAskAiClick: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         questions.forEach { question ->
             ExpandableCard(

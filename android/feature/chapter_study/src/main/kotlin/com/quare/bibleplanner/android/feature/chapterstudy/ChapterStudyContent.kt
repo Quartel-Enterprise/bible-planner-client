@@ -23,6 +23,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
 import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
@@ -49,6 +51,17 @@ internal fun ChapterStudyContent(
         chapterNumber = state.chapterNumber,
         verseNumbers = emptyList(),
     )
+    val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
+    if (tabletopFold != null && !isBesideReader) {
+        ChapterStudyTabletopContent(
+            fold = tabletopFold,
+            state = state,
+            chapterLabel = chapterLabel,
+            onEvent = onEvent,
+            onNavigateBack = onNavigateBack,
+        )
+        return
+    }
     // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
     Scaffold(
         topBar = {
@@ -79,27 +92,9 @@ internal fun ChapterStudyContent(
         },
         floatingActionButton = {
             if (state.content is ChapterStudyContentUiState.Loaded) {
-                val label = stringResource(R.string.chapter_study_chat)
-                ExtendedFloatingActionButton(
+                ChapterStudyChatButton(
+                    isTonal = isBesideReader,
                     onClick = { onEvent(ChapterStudyUiEvent.OnAskAiClick) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Forum,
-                            contentDescription = null,
-                        )
-                    },
-                    text = { Text(text = label) },
-                    // Why: beside the reader its read pill is the one filled action, so this one steps down to tonal.
-                    containerColor = if (isBesideReader) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    contentColor = if (isBesideReader) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onPrimary
-                    },
                 )
             }
         },
@@ -120,7 +115,35 @@ internal fun ChapterStudyContent(
 }
 
 @Composable
-private fun ChapterStudyStateContent(
+internal fun ChapterStudyChatButton(
+    isTonal: Boolean,
+    onClick: () -> Unit,
+) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.Forum,
+                contentDescription = null,
+            )
+        },
+        text = { Text(text = stringResource(R.string.chapter_study_chat)) },
+        // Why: beside the reader its read pill is the one filled action, so this one steps down to tonal.
+        containerColor = if (isTonal) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
+        contentColor = if (isTonal) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onPrimary
+        },
+    )
+}
+
+@Composable
+internal fun ChapterStudyStateContent(
     state: ChapterStudyUiState,
     chapterLabel: String,
     onEvent: (ChapterStudyUiEvent) -> Unit,

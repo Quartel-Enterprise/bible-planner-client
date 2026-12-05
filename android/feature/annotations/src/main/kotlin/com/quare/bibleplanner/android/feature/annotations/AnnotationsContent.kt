@@ -23,6 +23,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.fold.FoldColumnSplit
+import com.quare.bibleplanner.android.designsystem.fold.TabletopHalvesLayout
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
@@ -68,8 +69,9 @@ internal fun AnnotationsContent(
             )
         }
         if (tabletopFold != null) {
-            AnnotationsTabletopContent(
+            TabletopHalvesLayout(
                 fold = tabletopFold,
+                yieldsToKeyboard = true,
                 reading = {
                     AnnotationsLoadedContent(
                         loaded = loaded,

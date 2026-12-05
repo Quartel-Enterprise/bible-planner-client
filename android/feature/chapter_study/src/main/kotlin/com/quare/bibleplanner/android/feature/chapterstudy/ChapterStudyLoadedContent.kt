@@ -48,6 +48,7 @@ import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
 import com.quare.bibleplanner.android.designsystem.study.ExpandableText
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
 import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.CrossReferenceModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.KeyVerseModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.OutlineSectionModel
@@ -85,71 +86,115 @@ internal fun ChapterStudyLoadedContent(
                 .fillMaxWidth()
                 .padding(contentPadding),
         ) {
-            SectionLabel(
-                text = stringResource(R.string.chapter_study_section_summary),
-                isFirst = true,
+            ChapterStudyLeadSection(
+                study = study,
+                isSummaryCollapsible = true,
             )
-            ExpandableText(text = study.summary)
-            SectionLabel(text = stringResource(R.string.chapter_study_section_context))
-            Text(
-                text = study.context,
-                style = MaterialTheme.typography.bodyLarge,
+            ChapterStudyStructureSection(
+                state = state,
+                content = content,
+                onEvent = onEvent,
             )
-            if (study.outline.isNotEmpty()) {
-                SectionLabel(text = stringResource(R.string.chapter_study_section_outline))
-                OutlineCard(
-                    outline = study.outline,
-                    onSectionClick = { section -> onEvent(ChapterStudyUiEvent.OnOutlineSectionClick(section)) },
-                )
-            }
-            if (study.peopleAndPlaces.isNotEmpty()) {
-                SectionLabel(text = stringResource(R.string.chapter_study_section_people_and_places))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(chipSpacing),
-                    verticalArrangement = Arrangement.spacedBy(chipSpacing),
-                ) {
-                    study.peopleAndPlaces.forEach { name -> NameChip(name = name) }
-                }
-            }
-            study.keyVerse?.let { keyVerse ->
-                SectionLabel(
-                    text = stringResource(
-                        R.string.chapter_study_section_key_verse,
-                        keyVerse.toShortReference(state.chapterNumber),
-                    ),
-                )
-                KeyVerseCard(
-                    bookId = state.bookId,
-                    chapterNumber = state.chapterNumber,
-                    keyVerse = keyVerse,
-                    text = content.keyVerseText,
-                    onShareClick = { onEvent(ChapterStudyUiEvent.OnShareKeyVerseClick) },
-                )
-            }
-            if (study.crossReferences.isNotEmpty()) {
-                SectionLabel(text = stringResource(R.string.chapter_study_section_cross_references))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(chipSpacing),
-                    verticalArrangement = Arrangement.spacedBy(chipSpacing),
-                ) {
-                    study.crossReferences.forEach { reference ->
-                        CrossReferenceChip(
-                            reference = reference,
-                            onClick = { onEvent(ChapterStudyUiEvent.OnCrossReferenceClick(reference)) },
-                        )
-                    }
-                }
-            }
-            if (study.reflectionQuestions.isNotEmpty()) {
-                SectionLabel(text = stringResource(R.string.chapter_study_section_reflection))
-                Column(verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
-                    study.reflectionQuestions.forEach { question -> ReflectionQuestionCard(question = question) }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            AiDisclaimerText()
+            ChapterStudyFollowUpSection(
+                study = study,
+                onEvent = onEvent,
+            )
         }
     }
+}
+
+// Why: the two texts of the study, what the upright half of a foldable standing like a laptop shows on its own.
+@Composable
+internal fun ChapterStudyLeadSection(
+    study: ChapterStudyModel,
+    isSummaryCollapsible: Boolean,
+) {
+    SectionLabel(
+        text = stringResource(R.string.chapter_study_section_summary),
+        isFirst = true,
+    )
+    if (isSummaryCollapsible) {
+        ExpandableText(text = study.summary)
+    } else {
+        Text(
+            text = study.summary,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    SectionLabel(text = stringResource(R.string.chapter_study_section_context))
+    Text(
+        text = study.context,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
+internal fun ChapterStudyStructureSection(
+    state: ChapterStudyUiState,
+    content: ChapterStudyContentUiState.Loaded,
+    onEvent: (ChapterStudyUiEvent) -> Unit,
+) {
+    val study = content.study
+    if (study.outline.isNotEmpty()) {
+        SectionLabel(text = stringResource(R.string.chapter_study_section_outline))
+        OutlineCard(
+            outline = study.outline,
+            onSectionClick = { section -> onEvent(ChapterStudyUiEvent.OnOutlineSectionClick(section)) },
+        )
+    }
+    if (study.peopleAndPlaces.isNotEmpty()) {
+        SectionLabel(text = stringResource(R.string.chapter_study_section_people_and_places))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(chipSpacing),
+            verticalArrangement = Arrangement.spacedBy(chipSpacing),
+        ) {
+            study.peopleAndPlaces.forEach { name -> NameChip(name = name) }
+        }
+    }
+    study.keyVerse?.let { keyVerse ->
+        SectionLabel(
+            text = stringResource(
+                R.string.chapter_study_section_key_verse,
+                keyVerse.toShortReference(state.chapterNumber),
+            ),
+        )
+        KeyVerseCard(
+            bookId = state.bookId,
+            chapterNumber = state.chapterNumber,
+            keyVerse = keyVerse,
+            text = content.keyVerseText,
+            onShareClick = { onEvent(ChapterStudyUiEvent.OnShareKeyVerseClick) },
+        )
+    }
+}
+
+@Composable
+internal fun ChapterStudyFollowUpSection(
+    study: ChapterStudyModel,
+    onEvent: (ChapterStudyUiEvent) -> Unit,
+) {
+    if (study.crossReferences.isNotEmpty()) {
+        SectionLabel(text = stringResource(R.string.chapter_study_section_cross_references))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(chipSpacing),
+            verticalArrangement = Arrangement.spacedBy(chipSpacing),
+        ) {
+            study.crossReferences.forEach { reference ->
+                CrossReferenceChip(
+                    reference = reference,
+                    onClick = { onEvent(ChapterStudyUiEvent.OnCrossReferenceClick(reference)) },
+                )
+            }
+        }
+    }
+    if (study.reflectionQuestions.isNotEmpty()) {
+        SectionLabel(text = stringResource(R.string.chapter_study_section_reflection))
+        Column(verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
+            study.reflectionQuestions.forEach { question -> ReflectionQuestionCard(question = question) }
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    AiDisclaimerText()
 }
 
 @Composable
