@@ -19,14 +19,28 @@ import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.navigation.LocalMainEntryAnimatedContentScope
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
+import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
+import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
+import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileMessage
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
+import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.viewmodel.ProfileViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+private val panelRoutes: Map<ProfileOptionItemType, NavKey> = mapOf(
+    ProfileOptionItemType.THEME to ThemeNavRoute,
+    ProfileOptionItemType.APP_LANGUAGE to AppLanguageNavRoute,
+    ProfileOptionItemType.STUDY_SUGGESTION to StudySuggestionNavRoute,
+)
 
 internal fun MainNavRouteDestination.Profile.toNavEntry(): NavEntry<NavKey> = NavEntry(key = this) {
     ProfileTabEntryContent()
@@ -39,12 +53,25 @@ private fun ProfileTabEntryContent() {
     ProfileUiActionCollector(viewModel = viewModel)
     ReserveHostedTabBarHeightEffect()
     val transitionScopes = rememberProfileTransitionScopes()
+    val openPanelRoute = LocalProfilePanelRoute.current
+    val navigator = koinInject<Navigator>()
     ExpressiveTheme {
         ProfileContent(
             state = state,
             transitionScopes = transitionScopes,
             hostedTabBarHeight = LocalHostedTabBarHeight.current ?: 0.dp,
-            onEvent = viewModel::onEvent,
+            onEvent = { event ->
+                /*
+                 * Why: the next item replaces the one open in the panel beside the tab, through the same ordered
+                 * commands, so back closes the panel instead of walking through what was opened before. The row
+                 * already open stays as it is instead of closing and opening again.
+                 */
+                val panelRoute = event.toPanelRoute()
+                if (openPanelRoute != null && panelRoute != null && panelRoute != openPanelRoute) {
+                    navigator.navigateBackFrom(openPanelRoute)
+                }
+                viewModel.onEvent(event)
+            },
         )
     }
 }
@@ -95,4 +122,11 @@ private fun rememberProfileTransitionScopes(): TransitionScopes? {
             animatedVisibilityScope = animatedVisibilityScope,
         )
     }
+}
+
+// Why: only these open in the panel; a sheet or a dialog opened from the tab goes over the panel and leaves it open.
+private fun ProfileUiEvent.toPanelRoute(): NavKey? = when (this) {
+    ProfileUiEvent.OnAccountCardClick -> AccountDetailsNavRoute
+    is ProfileUiEvent.OnItemClick -> panelRoutes[type]
+    else -> null
 }

@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -28,6 +30,8 @@ import com.quare.bibleplanner.android.designsystem.fold.FoldColumnSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.toColumnSplit
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
+import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
@@ -44,6 +48,8 @@ private val twoColumnsMaxWidth = 1040.dp
 private val foldColumnMinWidth = 280.dp
 private val screenPadding = 16.dp
 private val sectionSpacing = 16.dp
+private const val ACCOUNT_ITEM_INDEX = 0
+private const val PREFERENCES_ITEM_INDEX = 3
 
 @Composable
 internal fun ProfileContent(
@@ -64,7 +70,8 @@ internal fun ProfileContent(
                 LocalWindowInfo.current.containerSize.width
                     .toDp()
             }
-            val isTwoColumns = windowWidth >= twoColumnsMinWidth
+            // Why: beside the panel of an open preference the tab is one narrow pane, whatever the window's width.
+            val isTwoColumns = windowWidth >= twoColumnsMinWidth && LocalProfilePanelRoute.current == null
             val contentMaxWidth = if (isTwoColumns) twoColumnsMaxWidth else singleColumnMaxWidth
             val availableWidth = maxWidth - screenPadding * 2
             val startInset = innerPadding.calculateStartPadding(layoutDirection)
@@ -85,8 +92,23 @@ internal fun ProfileContent(
             } else {
                 0.dp
             }
+            val listState = rememberLazyListState()
+            val openPanelRoute = LocalProfilePanelRoute.current
+            /*
+             * Why: opening the panel turns two columns into one, whose items are others, so the list would land
+             * somewhere else. It goes to what was just picked instead: the account card or the preferences, by
+             * their place in the single column (account, annotations, Pro and donate, preferences).
+             */
+            LaunchedEffect(openPanelRoute) {
+                when (openPanelRoute) {
+                    null -> Unit
+                    AccountDetailsNavRoute -> listState.scrollToItem(ACCOUNT_ITEM_INDEX)
+                    else -> listState.scrollToItem(PREFERENCES_ITEM_INDEX)
+                }
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 /*
                  * Why: the insets go into the content padding instead of around the list, so the profile scrolls
                  * under the status bar edge to edge and its first and last rows still clear the system bars.

@@ -51,6 +51,7 @@ import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInset
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.strategy.BookPanelSceneStrategy
+import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.SheetSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.StudyPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.VerseSelectionSceneStrategy
@@ -147,7 +148,7 @@ fun AndroidRootNavDisplay(
         }
         val isWide = !isTabletop && (maxWidth > studyPanelMinWidth || isBookHalfOpened)
         // Why: standing like a laptop, a book takes the whole window and splits it at the hinge instead.
-        val isBookPanelEnabled = !isTabletop &&
+        val isSidePanelEnabled = !isTabletop &&
             ((maxWidth >= bookPanelMinWidth && maxHeight >= bookPanelMinHeight) || bookFold?.isHalfOpened == true)
         /*
          * Why: on a foldable opened like a book the hinge is the line between the list and the book. The fold's bounds
@@ -201,6 +202,17 @@ fun AndroidRootNavDisplay(
                         backStack = displayBackStack,
                         onBack = onNavigateBack,
                         sceneStrategies = listOf(
+                            remember(
+                                isSidePanelEnabled,
+                                bookListPaneWidth,
+                                bookPaneGap,
+                            ) {
+                                ProfilePanelSceneStrategy(
+                                    isEnabled = isSidePanelEnabled,
+                                    listPaneWidth = bookListPaneWidth,
+                                    paneGap = bookPaneGap,
+                                )
+                            },
                             SheetSceneStrategy(),
                             DialogSceneStrategy(),
                             remember(isWide, readingFraction, readingFractionRange, studyPanelFoldSplit) {
@@ -214,12 +226,12 @@ fun AndroidRootNavDisplay(
                             },
                             remember(isWide) { VerseSelectionSceneStrategy(isWide = isWide) },
                             remember(
-                                isBookPanelEnabled,
+                                isSidePanelEnabled,
                                 bookListPaneWidth,
                                 bookPaneGap,
                             ) {
                                 BookPanelSceneStrategy(
-                                    isEnabled = isBookPanelEnabled,
+                                    isEnabled = isSidePanelEnabled,
                                     listPaneWidth = bookListPaneWidth,
                                     paneGap = bookPaneGap,
                                 )

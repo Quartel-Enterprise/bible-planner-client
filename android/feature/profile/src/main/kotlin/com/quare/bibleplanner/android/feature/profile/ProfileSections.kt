@@ -41,6 +41,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
+import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
+import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
+import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
@@ -54,12 +58,14 @@ internal fun ProfilePreferencesSection(
     state: ProfileUiState,
     onEvent: (ProfileUiEvent) -> Unit,
 ) {
+    val openRoute = LocalProfilePanelRoute.current
     ProfileMenuSection(title = stringResource(R.string.profile_preferences)) {
         ProfileMenuItem(
             title = stringResource(R.string.profile_theme_option),
             icon = rememberVectorPainter(Icons.Default.Palette),
             subtitle = themeSubtitle(state),
             isSubtitleLoading = state.theme.isLoading(),
+            isSelected = openRoute == ThemeNavRoute,
             onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.THEME)) },
         )
         ProfileMenuItem(
@@ -67,6 +73,7 @@ internal fun ProfilePreferencesSection(
             icon = rememberVectorPainter(Icons.Default.Translate),
             subtitle = languageSubtitle(state),
             isSubtitleLoading = state.selectedLanguage.isLoading(),
+            isSelected = openRoute == AppLanguageNavRoute,
             onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.APP_LANGUAGE)) },
         )
         ProfileMenuItem(
@@ -88,6 +95,7 @@ internal fun ProfilePreferencesSection(
             icon = rememberVectorPainter(Icons.Default.AutoAwesome),
             subtitle = studySuggestionSubtitle(state),
             isSubtitleLoading = state.studySuggestion.isLoading(),
+            isSelected = openRoute == StudySuggestionNavRoute,
             onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.STUDY_SUGGESTION)) },
         )
     }

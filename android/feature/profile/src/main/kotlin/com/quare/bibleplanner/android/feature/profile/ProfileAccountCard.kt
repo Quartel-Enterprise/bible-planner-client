@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.avatar.ProfileAvatarImage
+import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
+import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.profile.domain.model.photoBytes
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
@@ -89,7 +91,12 @@ internal fun ProfileAccountCard(
             onClick = { onEvent(ProfileUiEvent.OnAccountCardClick) },
             modifier = modifier.fillMaxWidth(),
             shape = cardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            // Why: the account open in the panel beside the tab is marked, as the rows are.
+            color = if (LocalProfilePanelRoute.current == AccountDetailsNavRoute) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         ) { content() }
     } else {
         Surface(
