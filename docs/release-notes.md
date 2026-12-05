@@ -209,7 +209,8 @@ script once `finalize` tagged the version ([release-process.md](release-process.
 
 Every app's "Release notes" screen goes through the shared `ReleaseNotesViewModel` (Compose, the native Android
 screen, SwiftUI on iPhone, iPad and Mac, and the web through `ReleaseNotesPresenter`), and reads the notes from the
-feed the site publishes, `https://bibleplanner.app/release-notes/<language>.json` for `en`, `pt` and `es`:
+feed the site publishes, `https://www.bibleplanner.app/release-notes/<language>.json` for `en`, `pt` and `es`
+(`www`, since the bare domain answers with a redirect that has no CORS header, which the web app can't follow):
 
 ```json
 {

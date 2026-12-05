@@ -10,9 +10,10 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.withContext
 
 /*
- * Why: bibleplanner.app/release-notes/<language>.json, every version's notes in one language. Any answer but a
+ * Why: www.bibleplanner.app/release-notes/<language>.json, every version's notes in one language. Any answer but a
  * success is "no feed" (a 404 for a language the site doesn't write them in), and a success may still be the site's
- * HTML page, which ReleaseNotesFeedParser tells apart.
+ * HTML page, which ReleaseNotesFeedParser tells apart. The host is www on purpose: the bare domain answers with a
+ * redirect to it that carries no Access-Control-Allow-Origin, which a browser refuses for the web app.
  */
 internal class SiteReleaseNotesRemoteDataSource(
     private val httpClient: HttpClient,
@@ -30,6 +31,6 @@ internal class SiteReleaseNotesRemoteDataSource(
     }
 
     companion object {
-        private const val BASE_URL = "https://bibleplanner.app/release-notes"
+        private const val BASE_URL = "https://www.bibleplanner.app/release-notes"
     }
 }
