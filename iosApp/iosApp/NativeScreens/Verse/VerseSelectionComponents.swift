@@ -225,7 +225,7 @@ struct CustomHighlightColorPicker: View {
         .onAppear { codeText = picker.code }
         .onChange(of: picker.code) { _, code in
             // The sliders write the code; a typed code stays as typed, or the caret would jump.
-            if CustomColorInputKind(picker.input) == .sliders {
+            if picker.input == CustomColorInput.sliders {
                 codeText = code
             }
         }
@@ -234,7 +234,13 @@ struct CustomHighlightColorPicker: View {
     /// The color as a hex or RGB code, in step with the sliders: typing a whole code moves them, and moving them
     /// rewrites it.
     private var codeField: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let error = CustomColorCodeErrorKind(picker.codeError).map(strings.colorCodeError)
+        return VStack(alignment: .leading, spacing: 4) {
+            // The field always holds a code, so its placeholder never shows: this keeps "hex or RGB" in sight.
+            Text(strings.text("color_code"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             TextField(
                 strings.text("color_code"),
                 text: Binding(
@@ -254,8 +260,10 @@ struct CustomHighlightColorPicker: View {
             .keyboardType(.asciiCapable)
             #endif
             .accessibilityLabel(strings.text("color_code"))
-            if let error = CustomColorCodeErrorKind(picker.codeError) {
-                Text(strings.colorCodeError(error))
+            // VoiceOver reads the error with the field, where the person is typing.
+            .accessibilityHint(error ?? "")
+            if let error {
+                Text(error)
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
@@ -278,19 +286,7 @@ struct CustomHighlightColorPicker: View {
     ]
 }
 
-/*
- * Kotlin enums reach Swift as classes, so these Swift enums mirror them by `name` to get exhaustive switches.
- */
-
-enum CustomColorInputKind: String {
-    case sliders = "SLIDERS"
-    case code = "CODE"
-
-    init(_ input: CustomColorInput) {
-        self = CustomColorInputKind(rawValue: input.name) ?? .sliders
-    }
-}
-
+/// Kotlin enums reach Swift as classes, so this mirrors `CustomColorCodeError` by `name` for an exhaustive switch.
 enum CustomColorCodeErrorKind: String {
     case notACode = "NOT_A_CODE"
     case rgbOutOfRange = "RGB_OUT_OF_RANGE"
