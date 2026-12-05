@@ -19,7 +19,9 @@ import com.quare.bibleplanner.feature.accountdetails.presentation.model.DeviceUi
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.LoginMethod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,6 +44,7 @@ internal class AccountDetailsViewModelTest {
     private val closeSheet: NavigationCommand = NavigationCommand.NavigateBackFrom(AccountDetailsNavRoute)
     private val mapper = DeviceUiModelMapper()
     private val profileFlow = MutableStateFlow<UserProfile?>(null)
+    private var profileSource: Flow<UserProfile?> = profileFlow
     private val userFlow = MutableStateFlow<UserModel?>(null)
     private val devicesFlow = MutableStateFlow<List<DeviceModel>>(emptyList())
     private val signedOutIds = mutableListOf<String>()
@@ -52,8 +55,12 @@ internal class AccountDetailsViewModelTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        createViewModel()
+    }
+
+    private fun createViewModel() {
         viewModel = AccountDetailsViewModel(
-            observeUserProfile = { profileFlow },
+            observeUserProfile = { profileSource },
             observeCurrentUser = { userFlow },
             observeDevices = { devicesFlow },
             deviceUiModelMapper = mapper,
@@ -111,6 +118,58 @@ internal class AccountDetailsViewModelTest {
             actual = states.last().profile,
         )
     }
+
+    @Test
+    fun `GIVEN a profile on screen WHEN it is edited THEN the state carries the new name and photo`() =
+        runTest(testDispatcher) {
+            // Given
+            profileFlow.value = profile()
+            val states = collectStates()
+            runCurrent()
+            val edited = profile().copy(
+                displayName = "Pierre Vieira",
+                avatar = AvatarSource.Remote(url = "https://example.com/new.png"),
+            )
+
+            // When
+            profileFlow.value = edited
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = Loadable.Loaded(edited),
+                actual = states.last().profile,
+            )
+        }
+
+    @Test
+    fun `GIVEN a profile that fails to load WHEN observing THEN the header is empty and the devices still load`() =
+        runTest(testDispatcher) {
+            // Given
+            profileSource = flow { throw IllegalStateException("database closed") }
+            devicesFlow.value = listOf(
+                device(
+                    id = "row-1",
+                    isCurrent = true,
+                ),
+            )
+            createViewModel()
+
+            // When
+            val states = collectStates()
+            runCurrent()
+
+            // Then
+            val state = states.last()
+            assertEquals(
+                expected = Loadable.Loaded(null),
+                actual = state.profile,
+            )
+            assertEquals(
+                expected = 1,
+                actual = assertIs<Loadable.Loaded<List<DeviceUiModel>>>(state.devices).value.size,
+            )
+        }
 
     @Test
     fun `GIVEN no profile WHEN observing THEN the state has a loaded empty profile`() = runTest(testDispatcher) {

@@ -2,6 +2,7 @@
 <resources>
     <string name="progress_dialog_loading">Cargando</string>
     <string name="sheet_close">Cerrar</string>
+    <string name="account_no_name">Usuario</string>
     <string name="sync_across_devices_title">Sincronizar entre dispositivos</string>
     <string name="language_name_english">Inglés</string>
     <string name="language_name_portuguese_brazil">Portugués (Brasil)</string>

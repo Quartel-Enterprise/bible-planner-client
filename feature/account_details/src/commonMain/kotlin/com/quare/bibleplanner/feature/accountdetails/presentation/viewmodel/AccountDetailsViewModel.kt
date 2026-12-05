@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -59,6 +60,8 @@ class AccountDetailsViewModel internal constructor(
     private val profileFlow: Flow<Loadable<UserProfile?>> = observeUserProfile()
         .map<UserProfile?, Loadable<UserProfile?>> { profile -> Loadable.Loaded(profile) }
         .onStart { emit(Loadable.Loading) }
+        // Why: the header is an extra; a profile that can't be read hides it instead of freezing the whole sheet.
+        .catch { emit(Loadable.Loaded(null)) }
 
     private val accountInfoFlow: Flow<Loadable<AccountInfo?>> = observeCurrentUser()
         .map<UserModel?, Loadable<AccountInfo?>> { user -> Loadable.Loaded(user?.toAccountInfo()) }

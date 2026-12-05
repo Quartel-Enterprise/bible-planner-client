@@ -43,7 +43,6 @@
     <string name="profile_app_version_disclaimer">Versão %1$s</string>
     <string name="profile_login_card_title">Você não está logado</string>
     <string name="profile_login_card_subtitle">Faça login para ter uma melhor experiência.</string>
-    <string name="profile_login_card_no_name">Usuário</string>
     <string name="profile_edit_profile_action">Editar perfil</string>
     <string name="profile_login_card_error_title">Erro</string>
     <string name="profile_login_card_error_subtitle">Ocorreu um erro ao entrar na sua conta.</string>
