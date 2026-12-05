@@ -34,17 +34,11 @@ describe('AccountDetailsContent', () => {
     const name = screen.getByText('Ana Souza')
     expect(screen.getByText('ana@example.com')).toBeTruthy()
     expect(screen.getByText('AS').closest('[aria-hidden]')).toBeTruthy()
-    expect(
-      name.compareDocumentPosition(screen.getByText('Login method')) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(name.compareDocumentPosition(screen.getByText('Login method')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("shows the account's photo when it has one", () => {
-    renderContent(
-      aState({
-        identity: anIdentity({ photoUrl: 'https://example.com/ana.jpg' }),
-      }),
-    )
+    renderContent(aState({ identity: anIdentity({ photoUrl: 'https://example.com/ana.jpg' }) }))
 
     expect(document.querySelector('img')?.getAttribute('src')).toBe('https://example.com/ana.jpg')
   })
@@ -61,15 +55,8 @@ describe('AccountDetailsContent', () => {
   })
 
   it('announces loading once while the identity and the account rows both load', () => {
-    renderContent(
-      aState({
-        isIdentityLoading: true,
-        identity: null,
-        isAccountInfoLoading: true,
-        accountInfo: null,
-        isDevicesExpanded: false,
-      }),
-    )
+    const loading = { isIdentityLoading: true, identity: null, isAccountInfoLoading: true, accountInfo: null }
+    renderContent(aState({ ...loading, isDevicesExpanded: false }))
 
     expect(screen.getAllByRole('status', { name: 'Loading' })).toHaveLength(1)
   })
@@ -87,15 +74,7 @@ describe('AccountDetailsContent', () => {
   })
 
   it('shows the unknown mark for dates the account does not have', () => {
-    renderContent(
-      aState({
-        accountInfo: anAccountInfo({
-          loginMethod: 'other',
-          lastSignInDay: null,
-          createdDate: null,
-        }),
-      }),
-    )
+    renderContent(aState({ accountInfo: anAccountInfo({ loginMethod: 'other', lastSignInDay: null, createdDate: null }) }))
 
     expect(screen.getByText('Email')).toBeTruthy()
     expect(screen.getAllByText('—')).toHaveLength(2)
@@ -132,16 +111,8 @@ describe('AccountDetailsContent', () => {
   it('renames or signs out a device from its menu', () => {
     const events = renderContent(aState())
 
-    fireEvent.click(
-      within(openMenu('Device options, Pixel 9')).getByRole('menuitem', {
-        name: 'Rename',
-      }),
-    )
-    fireEvent.click(
-      within(openMenu('Device options, Pixel 9')).getByRole('menuitem', {
-        name: 'Sign out',
-      }),
-    )
+    fireEvent.click(within(openMenu('Device options, Pixel 9')).getByRole('menuitem', { name: 'Rename' }))
+    fireEvent.click(within(openMenu('Device options, Pixel 9')).getByRole('menuitem', { name: 'Sign out' }))
 
     expect(events.handleRenameDeviceClick).toHaveBeenCalledWith('device-1')
     expect(events.handleSignOutDeviceClick).toHaveBeenCalledWith('device-1')

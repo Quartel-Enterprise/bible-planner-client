@@ -1,5 +1,5 @@
 import { ArrowRight, Award, Check, CircleAlert, Loader2, Lock, RefreshCw } from 'lucide-react'
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { LegalLink } from '@/components/LegalLink'
@@ -133,7 +133,7 @@ function FeaturesSkeleton() {
  * Why: the subscribe button, the restore link and the terms of the purchase: that it renews at the selected plan's
  * price until cancelled, where the payment goes, and the legal texts. The checkout opens in another tab and the app
  * waits for it, so while the state says a purchase runs, a notice says where to finish it and offers to open the
- * checkout again, for a tab that was closed or blocked; a restore opens no tab and shows none.
+ * checkout again, for a tab that was closed; a restore opens no tab and shows none.
  */
 function ActionSection({
   state,
@@ -149,18 +149,32 @@ function ActionSection({
   const price = selected?.price
   const renewal = selected?.renewal
   const isAwaitingCheckout = state.billingOperation === 'purchase'
+  const subscribeRef = useRef<HTMLButtonElement>(null)
+  const isReopenFocused = useRef(false)
+  /*
+   * Why: "Open again" leaves with the notice when the purchase ends, and a focus that was on it would fall to the top
+   * of the page. It goes to the subscribe button instead, which is enabled again by then. Only when nothing else took
+   * the focus meanwhile: the browser leaves it on the body when it removes the focused button.
+   */
+  useLayoutEffect(() => {
+    if (isAwaitingCheckout || !isReopenFocused.current) return
+    isReopenFocused.current = false
+    if (document.activeElement === document.body) subscribeRef.current?.focus()
+  }, [isAwaitingCheckout])
   return (
     <div className="flex flex-col items-center gap-2.5">
       <Button
+        ref={subscribeRef}
         size="lg"
         className="w-full"
         disabled={state.isPurchasing}
-        aria-busy={state.isPurchasing}
+        aria-busy={isAwaitingCheckout}
         onClick={() => {
           events.handleSubscribe()
         }}
       >
-        {state.isPurchasing ? (
+        {/* Why: the spinner is the purchase's; a restore turns the button off and leaves its label, as on Android. */}
+        {isAwaitingCheckout ? (
           <Loader2 aria-hidden className="animate-spin" />
         ) : (
           <>
@@ -188,6 +202,12 @@ function ActionSection({
             variant="outline"
             size="sm"
             className="shrink-0"
+            onFocus={() => {
+              isReopenFocused.current = true
+            }}
+            onBlur={() => {
+              isReopenFocused.current = false
+            }}
             onClick={() => {
               events.handleReopenCheckout()
             }}

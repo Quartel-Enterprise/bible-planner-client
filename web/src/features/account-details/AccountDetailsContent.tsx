@@ -19,7 +19,12 @@ import { RootSnackbarHost } from '@/components/RootSnackbar'
 import { SheetDialog } from '@/components/SheetDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Avatar } from '@/features/profile/Avatar'
 import { accountName } from '@/features/profile/format'
 import { SkeletonText } from '@/features/profile/ProfileRow'
