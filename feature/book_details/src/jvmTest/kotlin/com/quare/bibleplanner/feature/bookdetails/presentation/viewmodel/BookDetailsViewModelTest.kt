@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
@@ -758,12 +759,91 @@ internal class BookDetailsViewModelTest {
         )
     }
 
+    @Test
+    fun `GIVEN the unmark question on screen WHEN the process is recreated THEN the question is still asked`() =
+        runTest(testDispatcher) {
+            // Given
+            val savedStateHandle = SavedStateHandle()
+            prepareScenario(
+                book = finishedGenesis,
+                savedStateHandle = savedStateHandle,
+            )
+            sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
+
+            // When
+            recreateAfterProcessDeath(
+                book = finishedGenesis,
+                savedStateHandle = savedStateHandle,
+            )
+
+            // Then
+            assertTrue(successState().isConfirmingUnmarkAll)
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the unmark question dismissed WHEN the process is recreated THEN the question is not asked`() =
+        runTest(testDispatcher) {
+            // Given
+            val savedStateHandle = SavedStateHandle()
+            prepareScenario(
+                book = finishedGenesis,
+                savedStateHandle = savedStateHandle,
+            )
+            sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
+            sendEvent(BookDetailsUiEvent.OnUnmarkAllDismiss)
+
+            // When
+            recreateAfterProcessDeath(
+                book = finishedGenesis,
+                savedStateHandle = savedStateHandle,
+            )
+
+            // Then
+            assertFalse(successState().isConfirmingUnmarkAll)
+        }
+
+    @Test
+    fun `GIVEN the unmark question saved WHEN the book comes back unfinished THEN the question is not asked`() =
+        runTest(testDispatcher) {
+            // Given
+            val savedStateHandle = SavedStateHandle()
+            prepareScenario(
+                book = finishedGenesis,
+                savedStateHandle = savedStateHandle,
+            )
+            sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
+
+            // When
+            recreateAfterProcessDeath(
+                book = genesis,
+                savedStateHandle = savedStateHandle,
+            )
+
+            // Then
+            assertFalse(successState().isConfirmingUnmarkAll)
+        }
+
+    // Why: a killed process comes back as a new ViewModel given the saved state of the one that died.
+    private suspend fun TestScope.recreateAfterProcessDeath(
+        book: BookDataModel,
+        savedStateHandle: SavedStateHandle,
+    ) {
+        prepareScenario(
+            book = book,
+            savedStateHandle = savedStateHandle,
+        )
+    }
+
     private fun TestScope.sendEvent(event: BookDetailsUiEvent) {
         viewModel.onEvent(event)
         runCurrent()
     }
 
-    private suspend fun TestScope.prepareScenario(book: BookDataModel? = genesis) {
+    private suspend fun TestScope.prepareScenario(
+        book: BookDataModel? = genesis,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ) {
         val navigator = Navigator()
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = recordedEvents
@@ -784,6 +864,7 @@ internal class BookDetailsViewModelTest {
             ),
             requestLoginNudgeIfNeeded = { loginNudgeRequests.value++ },
             navigator = navigator,
+            savedStateHandle = savedStateHandle,
             platform = Platform.Android,
             route = BookDetailsNavRoute(BookId.GEN.name),
             bookGroupMapper = BookGroupMapper(),
