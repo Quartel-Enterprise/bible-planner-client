@@ -31,8 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -78,10 +77,8 @@ internal fun LoginContent(
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onDismiss = { sheetCloseGuard.close { onEvent(LoginUiEvent.DismissClick) } }
     val onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } }
-    val windowWidth = with(LocalDensity.current) {
-        LocalWindowInfo.current.containerSize.width
-            .toDp()
-    }
+    // Why: the configuration knows the width on the first frame, so the login never opens as the wrong one first.
+    val windowWidth = LocalConfiguration.current.screenWidthDp.dp
     if (windowWidth >= cardMinWindowWidth) {
         // Why: a sheet across a wide window leaves its two buttons far apart, so there the login is a card.
         BasicAlertDialog(
@@ -92,6 +89,7 @@ internal fun LoginContent(
         ) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
+                // Why: the sheet's own color, so the login looks the same as a card and as a sheet.
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shadowElevation = 6.dp,
             ) {
