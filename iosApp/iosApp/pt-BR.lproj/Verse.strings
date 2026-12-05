@@ -66,3 +66,6 @@
 "share_background_sunset" = "Pôr do sol";
 "share_background_sky" = "Céu";
 "share_background_graphite" = "Grafite";
+"color_code" = "Código da cor (hex ou RGB)";
+"color_code_not_a_code" = "Digite um código como #3A7BD5";
+"color_code_out_of_range" = "Cada valor vai de 0 a 255";

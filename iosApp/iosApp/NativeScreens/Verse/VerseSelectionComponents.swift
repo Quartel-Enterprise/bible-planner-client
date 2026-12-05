@@ -161,6 +161,17 @@ struct CustomHighlightColorPicker: View {
     let strings: VerseText
     let onEvent: (any VerseSelectionUiEvent) -> Void
 
+    /// What the code field shows: the person's own typing, which the state never rewrites while they type. A picker
+    /// built again (a window that widens) starts from the code the state holds, typed or not.
+    @State private var codeText: String
+
+    init(picker: CustomColorUiModel, strings: VerseText, onEvent: @escaping (any VerseSelectionUiEvent) -> Void) {
+        self.picker = picker
+        self.strings = strings
+        self.onEvent = onEvent
+        _codeText = State(initialValue: picker.code)
+    }
+
     var body: some View {
         let hue = Int(picker.hue)
         let lightness = Int(picker.lightness)
@@ -193,6 +204,7 @@ struct CustomHighlightColorPicker: View {
                     }
                 }
             }
+            codeField
             HStack(spacing: 8) {
                 Button {
                     onEvent(VerseSelectionUiEventOnCustomColorCancelClick.shared)
@@ -209,12 +221,62 @@ struct CustomHighlightColorPicker: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                // An unfinished or wrong code is no color to apply.
+                .disabled(!picker.isApplyEnabled)
             }
             .controlSize(.large)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        // The sliders write the code; a typed code stays as typed, or the caret would jump.
+        .onChange(of: picker.code) { takeCodeFromSliders() }
+        .onChange(of: picker.input) { takeCodeFromSliders() }
+    }
+
+    private func takeCodeFromSliders() {
+        if picker.input == CustomColorInput.sliders {
+            codeText = picker.code
+        }
+    }
+
+    /// The color as a hex or RGB code, in step with the sliders: typing a whole code moves them, and moving them
+    /// rewrites it.
+    private var codeField: some View {
+        let error = CustomColorCodeErrorKind(picker.codeError).map(strings.colorCodeError)
+        return VStack(alignment: .leading, spacing: 4) {
+            // The field always holds a code, so its placeholder never shows: this keeps "hex or RGB" in sight.
+            Text(strings.text("color_code"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(
+                strings.text("color_code"),
+                text: Binding(
+                    get: { codeText },
+                    set: { code in
+                        guard code != codeText else { return }
+                        codeText = code
+                        onEvent(VerseSelectionUiEventOnCustomColorCodeChange(code: code))
+                    }
+                )
+            )
+            .textFieldStyle(.roundedBorder)
+            .autocorrectionDisabled()
+            .monospaced()
+            #if os(iOS)
+            .textInputAutocapitalization(.characters)
+            .keyboardType(.asciiCapable)
+            #endif
+            .accessibilityLabel(strings.text("color_code"))
+            // VoiceOver reads the error with the field, where the person is typing.
+            .accessibilityHint(error ?? "")
+            if let error {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
     }
 
     private func change(hue: Int, lightness: Int) {
@@ -231,6 +293,17 @@ struct CustomHighlightColorPicker: View {
         Color(kotlinArgb: Int32(bitPattern: 0xFFFF_55FF)),
         Color(kotlinArgb: Int32(bitPattern: 0xFFFF_5555)),
     ]
+}
+
+/// Kotlin enums reach Swift as classes, so this mirrors `CustomColorCodeError` by `name` for an exhaustive switch.
+enum CustomColorCodeErrorKind: String {
+    case notACode = "NOT_A_CODE"
+    case rgbOutOfRange = "RGB_OUT_OF_RANGE"
+
+    init?(_ error: CustomColorCodeError?) {
+        guard let error else { return nil }
+        self.init(rawValue: error.name)
+    }
 }
 
 /// A slider over a gradient track, for a value the track's colors show better than a plain bar does.
