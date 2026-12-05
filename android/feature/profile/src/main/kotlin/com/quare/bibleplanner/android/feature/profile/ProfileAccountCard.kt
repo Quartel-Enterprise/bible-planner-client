@@ -35,10 +35,12 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.avatar.ProfileAvatarImage
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
+import com.quare.bibleplanner.core.profile.domain.model.displayNameOrNull
 import com.quare.bibleplanner.core.profile.domain.model.photoBytes
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
 import com.quare.bibleplanner.feature.profile.domain.model.AccountStatusModel
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private val avatarSize = 56.dp
 private val statusIconSize = 28.dp
@@ -185,7 +187,7 @@ private fun AccountHeadlineText(accountStatusModel: AccountStatusModel) {
         }
 
         is AccountStatusModel.LoggedIn ->
-            accountStatusModel.profile.displayName ?: stringResource(R.string.profile_login_card_no_name)
+            accountStatusModel.profile.displayNameOrNull ?: stringResource(DesignSystemR.string.account_no_name)
 
         AccountStatusModel.LoggedOut -> stringResource(R.string.profile_login_card_title)
     }

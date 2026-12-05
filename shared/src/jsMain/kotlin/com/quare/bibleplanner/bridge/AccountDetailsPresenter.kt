@@ -11,13 +11,23 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't use a Loadable, an Instant or the sealed RelativeTime, so the account crosses as plain values.
  * isAccountInfoLoading tells the loading account apart from a signed out one (accountInfo null for both), and devices
- * is null while they load.
+ * is null while they load. identity is the signed in account's name, e-mail and photo for the header, null while the
+ * profile loads (isIdentityLoading) and when there is none.
  */
 class JsAccountDetailsState internal constructor(
+    val isIdentityLoading: Boolean,
+    val identity: JsAccountIdentity?,
     val isAccountInfoLoading: Boolean,
     val accountInfo: JsAccountInfo?,
     val devices: Array<JsDevice>?,
     val isDevicesExpanded: Boolean,
+)
+
+// Why: photoUrl is the remote photo, null for a photo picked and not uploaded yet (the initials show), as on Profile.
+class JsAccountIdentity internal constructor(
+    val displayName: String?,
+    val email: String,
+    val photoUrl: String?,
 )
 
 /*

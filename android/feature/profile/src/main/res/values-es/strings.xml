@@ -43,7 +43,6 @@
     <string name="profile_app_version_disclaimer">Versión %1$s</string>
     <string name="profile_login_card_title">No has iniciado sesión</string>
     <string name="profile_login_card_subtitle">Inicie sesión para disfrutar de una mejor experiencia.</string>
-    <string name="profile_login_card_no_name">Usuario</string>
     <string name="profile_edit_profile_action">Editar perfil</string>
     <string name="profile_login_card_error_title">Error</string>
     <string name="profile_login_card_error_subtitle">Se produjo un error al iniciar sesión.</string>

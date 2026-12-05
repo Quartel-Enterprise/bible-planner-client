@@ -7,6 +7,8 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.RenameDeviceNavRoute
+import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
+import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.user.domain.model.UserModel
 import com.quare.bibleplanner.feature.accountdetails.presentation.mapper.DeviceUiModelMapper
@@ -17,7 +19,9 @@ import com.quare.bibleplanner.feature.accountdetails.presentation.model.DeviceUi
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.LoginMethod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -39,6 +43,8 @@ internal class AccountDetailsViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val closeSheet: NavigationCommand = NavigationCommand.NavigateBackFrom(AccountDetailsNavRoute)
     private val mapper = DeviceUiModelMapper()
+    private val profileFlow = MutableStateFlow<UserProfile?>(null)
+    private var profileSource: Flow<UserProfile?> = profileFlow
     private val userFlow = MutableStateFlow<UserModel?>(null)
     private val devicesFlow = MutableStateFlow<List<DeviceModel>>(emptyList())
     private val signedOutIds = mutableListOf<String>()
@@ -49,7 +55,12 @@ internal class AccountDetailsViewModelTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        createViewModel()
+    }
+
+    private fun createViewModel() {
         viewModel = AccountDetailsViewModel(
+            observeUserProfile = { profileSource },
             observeCurrentUser = { userFlow },
             observeDevices = { devicesFlow },
             deviceUiModelMapper = mapper,
@@ -90,6 +101,103 @@ internal class AccountDetailsViewModelTest {
             val devices = assertIs<Loadable.Loaded<List<DeviceUiModel>>>(state.devices).value
             assertEquals(1, devices.size)
         }
+
+    @Test
+    fun `GIVEN a profile WHEN observing THEN the state carries it for the identity header`() = runTest(testDispatcher) {
+        // Given
+        val profile = profile()
+        profileFlow.value = profile
+
+        // When
+        val states = collectStates()
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = Loadable.Loaded(profile),
+            actual = states.last().profile,
+        )
+    }
+
+    @Test
+    fun `GIVEN a profile on screen WHEN it is edited THEN the state carries the new name and photo`() =
+        runTest(testDispatcher) {
+            // Given
+            profileFlow.value = profile()
+            val states = collectStates()
+            runCurrent()
+            val edited = profile().copy(
+                displayName = "Pierre Vieira",
+                avatar = AvatarSource.Remote(url = "https://example.com/new.png"),
+            )
+
+            // When
+            profileFlow.value = edited
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = Loadable.Loaded(edited),
+                actual = states.last().profile,
+            )
+        }
+
+    @Test
+    fun `GIVEN a profile that fails to load WHEN observing THEN the header is empty and the devices still load`() =
+        runTest(testDispatcher) {
+            // Given
+            profileSource = flow { throw IllegalStateException("database closed") }
+            devicesFlow.value = listOf(
+                device(
+                    id = "row-1",
+                    isCurrent = true,
+                ),
+            )
+            createViewModel()
+
+            // When
+            val states = collectStates()
+            runCurrent()
+
+            // Then
+            val state = states.last()
+            assertEquals(
+                expected = Loadable.Loaded(null),
+                actual = state.profile,
+            )
+            assertEquals(
+                expected = 1,
+                actual = assertIs<Loadable.Loaded<List<DeviceUiModel>>>(state.devices).value.size,
+            )
+        }
+
+    @Test
+    fun `GIVEN no profile WHEN observing THEN the state has a loaded empty profile`() = runTest(testDispatcher) {
+        // Given
+        profileFlow.value = null
+
+        // When
+        val states = collectStates()
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = Loadable.Loaded(null),
+            actual = states.last().profile,
+        )
+    }
+
+    @Test
+    fun `GIVEN nobody observing yet WHEN reading the state THEN the profile is loading`() {
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals(
+            expected = Loadable.Loading,
+            actual = state.profile,
+        )
+    }
 
     @Test
     fun `GIVEN collapsed devices WHEN toggling THEN expands`() = runTest(testDispatcher) {
@@ -254,6 +362,17 @@ internal class AccountDetailsViewModelTest {
         backgroundScope.launch { navigator.commands.collect { commands += it } }
         return commands
     }
+
+    private fun profile(): UserProfile = UserProfile(
+        userId = "user-1",
+        displayName = "Pierre",
+        email = "pierre@example.com",
+        avatar = AvatarSource.Remote(url = "https://example.com/pierre.png"),
+        hasVisiblePhoto = true,
+        hasProviderPhoto = true,
+        isUsingProviderPhoto = true,
+        provider = "google",
+    )
 
     private fun user(provider: String): UserModel = UserModel(
         id = "user-1",
