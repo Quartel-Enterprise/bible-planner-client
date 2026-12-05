@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import type { VerseSelectionEvents, VerseSelectionState } from './model'
+import type { CustomColorPickerState, VerseSelectionEvents, VerseSelectionState } from './model'
 
 export const bookNames: ReadonlyMap<string, string> = new Map([['GEN', 'Genesis']])
 
@@ -35,6 +35,7 @@ export function fakeEvents() {
     handleCustomColorRemoveClick: vi.fn<(colorKey: string) => void>(),
     handleCustomColorPickerOpen: vi.fn<() => void>(),
     handleCustomColorChange: vi.fn<(hue: number, lightness: number) => void>(),
+    handleCustomColorCodeChange: vi.fn<(code: string) => void>(),
     handleCustomColorApply: vi.fn<() => void>(),
     handleCustomColorCancel: vi.fn<() => void>(),
     handleToggleSavedClick: vi.fn<() => void>(),
@@ -42,4 +43,15 @@ export function fakeEvents() {
     handleShareClick: vi.fn<() => void>(),
     handleCopyClick: vi.fn<() => void>(),
   } satisfies VerseSelectionEvents
+}
+
+export function aPicker(overrides: Partial<CustomColorPickerState> = {}): CustomColorPickerState {
+  return {
+    hue: 265,
+    lightness: 62,
+    code: '#9B6DD7',
+    codeError: null,
+    isApplyEnabled: true,
+    ...overrides,
+  }
 }
