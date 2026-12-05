@@ -23,10 +23,15 @@ struct ProfileText: Equatable, LocalizedStringTable {
 
     func accountTitle(_ account: AccountStatusModel) -> String {
         switch account {
-        case let loggedIn as AccountStatusModelLoggedIn: loggedIn.profile.displayName ?? text("no_name")
+        case let loggedIn as AccountStatusModelLoggedIn: accountName(loggedIn.profile)
         case is AccountStatusModelError: text("account_error_title")
         default: text("logged_out_title")
         }
+    }
+
+    /// The account's name, or "User" for one without a name; Account details shows the same.
+    func accountName(_ profile: UserProfile) -> String {
+        profile.displayNameOrNull ?? text("no_name")
     }
 
     func accountSubtitle(_ account: AccountStatusModel) -> String {

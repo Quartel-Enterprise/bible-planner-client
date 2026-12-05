@@ -92,6 +92,17 @@ private struct AccountDetailsList: View {
 
     var body: some View {
         List {
+            if NativeLoadable.shared.isLoading(loadable: state.profile) {
+                AccountIdentityHeader(profile: nil, name: "Placeholder name", email: "placeholder@example.com")
+                    .redacted(reason: .placeholder)
+                    .accessibilityHidden(true)
+            } else if let profile = NativeLoadable.shared.valueOrNull(loadable: state.profile) as? UserProfile {
+                AccountIdentityHeader(
+                    profile: profile,
+                    name: ProfileText(localization: strings.localization).accountName(profile),
+                    email: profile.email
+                )
+            }
             if NativeLoadable.shared.isLoading(loadable: state.accountInfo) {
                 Section {
                     ForEach(0..<3, id: \.self) { _ in
@@ -176,6 +187,36 @@ private struct AccountDetailsList: View {
             }
         } icon: {
             Image(systemName: "laptopcomputer.and.iphone")
+        }
+    }
+}
+
+/// Whose account this is: the photo, the name and the e-mail, centered above the account's rows.
+private struct AccountIdentityHeader: View {
+    let profile: UserProfile?
+    let name: String
+    let email: String
+    @ScaledMetric(relativeTo: .title3) private var avatarSize: CGFloat = 72
+
+    var body: some View {
+        Section {
+            VStack(spacing: 4) {
+                ProfileAvatarPhoto(profile: profile, initialsFont: .title2)
+                    .frame(width: avatarSize, height: avatarSize)
+                    .clipShape(Circle())
+                    .padding(.bottom, 6)
+                    .accessibilityHidden(true)
+                Text(name)
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                Text(email)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            .listRowBackground(Color.clear)
         }
     }
 }
