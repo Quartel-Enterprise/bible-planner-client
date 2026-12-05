@@ -299,13 +299,11 @@ class PaywallViewModel internal constructor(
 
     /*
      * Why: only a purchase still waiting on a browser checkout has something to open again (a store's own purchase
-     * sheet has not), and a second tap would open it twice.
+     * sheet has not), and a second tap would open it twice. pendingCheckout is set only while that purchase waits.
      */
     private fun reopenCheckout() {
         if (!isBrowserCheckout) return
         val checkout = pendingCheckout ?: return
-        val currentState = uiState.value as? PaywallUiState.Success ?: return
-        if (currentState.billingOperation != PaywallBillingOperation.PURCHASE) return
         if (reopenCheckoutJob?.isActive == true) return
         reopenCheckoutJob = viewModelScope.launch {
             reopenCheckoutUseCase(checkout.storePackage)
