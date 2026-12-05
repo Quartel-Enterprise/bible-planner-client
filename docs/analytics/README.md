@@ -458,6 +458,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [restore_failed](events/restore_failed.md) | P1 | Monetization |
 | [paywall_dismissed](events/paywall_dismissed.md) | P2 | Monetization |
 | [paywall_retry_clicked](events/paywall_retry_clicked.md) | P2 | Monetization |
+| [paywall_checkout_reopened](events/paywall_checkout_reopened.md) | P2 | Monetization |
 | [paywall_legal_link_clicked](events/paywall_legal_link_clicked.md) | P2 | Monetization |
 | [donation_method_copied](events/donation_method_copied.md) | P1 | Monetization |
 | [github_sponsors_opened](events/github_sponsors_opened.md) | P1 | Monetization |

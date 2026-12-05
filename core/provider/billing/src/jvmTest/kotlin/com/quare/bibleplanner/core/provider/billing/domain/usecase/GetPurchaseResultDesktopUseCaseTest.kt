@@ -91,9 +91,11 @@ internal class GetPurchaseResultDesktopUseCaseTest {
         )
         openedUrls = mutableListOf()
         useCase = GetPurchaseResultDesktopUseCase(
-            getAuthenticatedUserId = { authenticatedUserId },
-            repository = repository,
-            openUrl = { url -> openedUrls += url },
+            openBrowserCheckout = OpenBrowserCheckoutUseCase(
+                getAuthenticatedUserId = { authenticatedUserId },
+                repository = repository,
+                openUrl = { url -> openedUrls += url },
+            ),
             awaitProEntitlement = AwaitProEntitlementUseCase(repository),
         )
     }

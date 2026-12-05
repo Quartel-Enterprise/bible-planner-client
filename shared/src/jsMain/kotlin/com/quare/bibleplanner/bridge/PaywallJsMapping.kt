@@ -23,6 +23,7 @@ internal fun PaywallUiState.toJs(): JsPaywallState = when (this) {
         plans = subscriptionPlans.map { plan -> plan.toJs() }.toTypedArray(),
         features = premiumFeatures.map { feature -> feature.toJs() }.toTypedArray(),
         isPurchasing = isPurchasing,
+        billingOperation = billingOperation?.name?.lowercase(),
         storeName = storeName,
     )
 }
@@ -43,6 +44,7 @@ private fun createEmptyPaywallState(status: String): JsPaywallState = JsPaywallS
     plans = emptyArray(),
     features = emptyArray(),
     isPurchasing = false,
+    billingOperation = null,
     storeName = "",
 )
 

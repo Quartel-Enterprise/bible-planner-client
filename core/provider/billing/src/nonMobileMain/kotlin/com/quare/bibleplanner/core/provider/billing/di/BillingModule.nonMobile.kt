@@ -40,7 +40,9 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProU
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatusDesktopUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.OpenBrowserCheckoutUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.OpenUrl
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
@@ -76,6 +78,7 @@ actual val billingProviderModule = module {
     factoryOf(::WebPurchaseLinkBuilder)
     factoryOf(::SystemBrowserUrlOpener).bind<OpenUrl>()
     factoryOf(::AwaitProEntitlementUseCase)
+    factoryOf(::OpenBrowserCheckoutUseCase).bind<ReopenCheckout>()
     factoryOf(::GetOfferingsResultDesktopUseCase).bind<GetOfferingsResultUseCase>()
     factoryOf(::GetPurchaseResultDesktopUseCase).bind<GetPurchaseResultUseCase>()
     factoryOf(::GetRestorePurchaseResultDesktopUseCase).bind<GetRestorePurchaseResultUseCase>()

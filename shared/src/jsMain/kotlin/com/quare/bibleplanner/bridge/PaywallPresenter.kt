@@ -13,13 +13,15 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't use the sealed PaywallUiState, so it crosses as plain values: status is "loading", "success"
  * or "error", and the plans and features are empty until it is "success". storeName names where the payment goes
- * ("Stripe" on the web, which pays through a browser checkout).
+ * ("Stripe" on the web, which pays through a browser checkout). billingOperation says what isPurchasing waits for:
+ * "purchase" (the browser checkout), "restore", or null when nothing runs.
  */
 class JsPaywallState internal constructor(
     val status: String,
     val plans: Array<JsPaywallPlan>,
     val features: Array<JsPremiumFeature>,
     val isPurchasing: Boolean,
+    val billingOperation: String?,
     val storeName: String,
 )
 
@@ -108,6 +110,11 @@ class PaywallPresenter(
 
     fun handleRestore() {
         send(PaywallUiEvent.OnRestorePurchases)
+    }
+
+    // Why: opens the waiting purchase's checkout again; ignored when no purchase is waiting for it.
+    fun handleReopenCheckout() {
+        send(PaywallUiEvent.OnReopenCheckoutClick)
     }
 
     fun handleRetry() {

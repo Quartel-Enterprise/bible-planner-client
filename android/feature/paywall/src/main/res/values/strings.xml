@@ -2,6 +2,7 @@
 <resources>
     <string name="paywall_already_subscribed">Already subscribed?</string>
     <string name="paywall_restore_purchase">Restore your purchase.</string>
+    <string name="paywall_restoring_purchase">Restoring your purchase…</string>
     <string name="paywall_error_message">Unable to load subscription options.</string>
     <string name="paywall_title_part_1">Become</string>
     <string name="paywall_title_part_2">Pro</string>

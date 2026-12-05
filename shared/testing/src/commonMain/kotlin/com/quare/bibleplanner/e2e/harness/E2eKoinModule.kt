@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBil
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.supabase.testing.createFakeSupabaseClient
@@ -75,6 +76,7 @@ internal fun e2eKoinModule(
     factory { ObserveStoreSubscriptionStatus { flowOf(SubscriptionStatus.Free) } }
     factory { GetOfferingsResultUseCase { Result.success(emptyList()) } }
     factory { GetPurchaseResultUseCase { Result.failure(IllegalStateException(NO_STORE_MESSAGE)) } }
+    factory { ReopenCheckout { Result.success(Unit) } }
     factory { GetRestorePurchaseResultUseCase { Result.failure(IllegalStateException(NO_STORE_MESSAGE)) } }
     factory { TrackCustomPaywallImpression {} }
     factory { ObserveInstagramLinkVisible { flowOf(false) } }

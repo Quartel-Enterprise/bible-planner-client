@@ -48,6 +48,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.sheet.SheetActionButtonText
+import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallBillingOperation
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallLegalLink
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallUiState
 
@@ -72,7 +73,7 @@ internal fun PaywallActionSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = buttonHeight),
-                isLoading = uiState.isPurchasing,
+                billingOperation = uiState.billingOperation,
                 priceDescription = selectedPlanPriceText(uiState),
                 onClick = onStartProClick,
             )
@@ -93,7 +94,7 @@ internal fun PaywallActionSection(
 
 @Composable
 internal fun StartProButton(
-    isLoading: Boolean,
+    billingOperation: PaywallBillingOperation?,
     priceDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -101,8 +102,10 @@ internal fun StartProButton(
     Button(
         modifier = modifier,
         onClick = onClick,
+        // Why: a restore is not this button's work, so it only steps back while it runs instead of spinning for it.
+        enabled = billingOperation != PaywallBillingOperation.RESTORE,
     ) {
-        if (isLoading) {
+        if (billingOperation == PaywallBillingOperation.PURCHASE) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
                 color = MaterialTheme.colorScheme.onPrimary,
@@ -146,7 +149,10 @@ internal fun PaywallLegalFooter(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        RestorePurchaseText(onClick = onRestoreClick)
+        RestorePurchaseText(
+            billingOperation = uiState.billingOperation,
+            onClick = onRestoreClick,
+        )
         Spacer(modifier = Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
@@ -293,32 +299,64 @@ internal fun selectedPlanPriceText(uiState: PaywallUiState.Success): String? {
 }
 
 @Composable
-private fun RestorePurchaseText(onClick: () -> Unit) {
+private fun RestorePurchaseText(
+    billingOperation: PaywallBillingOperation?,
+    onClick: () -> Unit,
+) {
+    if (billingOperation == PaywallBillingOperation.RESTORE) {
+        RestoringPurchaseRow()
+        return
+    }
     val question = stringResource(R.string.paywall_already_subscribed)
     val action = stringResource(R.string.paywall_restore_purchase)
-    val linkStyles = TextLinkStyles(
-        style = SpanStyle(
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-        ),
+    val actionStyle = SpanStyle(
+        color = MaterialTheme.colorScheme.primary,
+        fontWeight = FontWeight.SemiBold,
     )
     Text(
         modifier = Modifier.fillMaxWidth(),
         text = buildAnnotatedString {
             withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
                 append("$question ")
+                // Why: while a purchase runs the restore can't start, so its action is plain text, not a link.
+                if (billingOperation != null) append(action)
             }
-            withLink(
-                LinkAnnotation.Clickable(
-                    tag = RESTORE_LINK_TAG,
-                    styles = linkStyles,
-                    linkInteractionListener = { onClick() },
-                ),
-            ) {
-                append(action)
+            if (billingOperation == null) {
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = RESTORE_LINK_TAG,
+                        styles = TextLinkStyles(style = actionStyle),
+                        linkInteractionListener = { onClick() },
+                    ),
+                ) {
+                    append(action)
+                }
             }
         },
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )
+}
+
+@Composable
+private fun RestoringPurchaseRow() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            space = 8.dp,
+            alignment = Alignment.CenterHorizontally,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(14.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            strokeWidth = 2.dp,
+        )
+        Text(
+            text = stringResource(R.string.paywall_restoring_purchase),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

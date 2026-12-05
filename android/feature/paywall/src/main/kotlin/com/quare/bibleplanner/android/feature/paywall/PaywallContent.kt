@@ -407,7 +407,7 @@ private fun PaywallLandscapePlanSection(
                 modifier = contentModifier
                     .padding(top = dimensions.actionButtonTopPadding)
                     .heightIn(min = dimensions.actionButtonHeight),
-                isLoading = uiState.isPurchasing,
+                billingOperation = uiState.billingOperation,
                 priceDescription = selectedPlanPriceText(uiState),
                 onClick = actions.onStartProClick,
             )

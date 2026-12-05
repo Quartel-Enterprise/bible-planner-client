@@ -66,7 +66,7 @@ internal class PaywallUiStateFactoryTest {
                             type = SubscriptionPlanType.Annual,
                         ),
                     ),
-                    isPurchasing = false,
+                    billingOperation = null,
                     storeName = STORE_NAME,
                     premiumFeatures = listOf(
                         FixedPremiumFeature.AI_DAY_STUDY,

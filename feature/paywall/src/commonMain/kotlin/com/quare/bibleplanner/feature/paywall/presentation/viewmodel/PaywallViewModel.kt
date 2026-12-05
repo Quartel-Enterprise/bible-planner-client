@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePack
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.isApple
@@ -25,6 +26,7 @@ import com.quare.bibleplanner.feature.paywall.domain.model.SubscriptionPlanType
 import com.quare.bibleplanner.feature.paywall.presentation.factory.PaywallUiStateFactory
 import com.quare.bibleplanner.feature.paywall.presentation.mapper.PaywallAnalyticsReasonMapper
 import com.quare.bibleplanner.feature.paywall.presentation.mapper.PaywallExceptionMapper
+import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallBillingOperation
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallLegalLink
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallUiAction
 import com.quare.bibleplanner.feature.paywall.presentation.model.PaywallUiEvent
@@ -44,6 +46,7 @@ import kotlin.time.Duration.Companion.seconds
 class PaywallViewModel internal constructor(
     private val getPurchaseResultUseCase: GetPurchaseResultUseCase,
     private val getRestorePurchaseResultUseCase: GetRestorePurchaseResultUseCase,
+    private val reopenCheckoutUseCase: ReopenCheckout,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val exceptionMapper: PaywallExceptionMapper,
     private val analyticsReasonMapper: PaywallAnalyticsReasonMapper,
@@ -67,8 +70,10 @@ class PaywallViewModel internal constructor(
     val actionWatcher: FlowWatcher<PaywallUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     // Why: the web pays through the same browser checkout (Stripe) as the Mac app, not through a store.
+    private val isBrowserCheckout: Boolean = platform.isDesktop() || platform is Platform.Web
+
     private val storeName: String = when {
-        platform.isDesktop() || platform is Platform.Web -> BROWSER_CHECKOUT_STORE_NAME
+        isBrowserCheckout -> BROWSER_CHECKOUT_STORE_NAME
         platform.isApple() -> APP_STORE_NAME
         else -> PLAY_STORE_NAME
     }
@@ -84,12 +89,15 @@ class PaywallViewModel internal constructor(
 
     private var purchaseInitiated = false
 
-    // Why: isPurchasing is set only after the suspending login check, so a second tap in between would start twice.
+    // Why: billingOperation is set only after the suspending login check, so a second tap in between would start twice.
     private var billingJob: Job? = null
 
     // Why: a second tap on a legal link while the first page opens would open it twice.
     private var legalLinkJob: Job? = null
-    private val legalLinkRepeatGuard = 1.seconds
+    private val linkRepeatGuard = 1.seconds
+
+    private var pendingCheckout: PendingCheckout? = null
+    private var reopenCheckoutJob: Job? = null
 
     init {
         trackEvent(
@@ -167,16 +175,21 @@ class PaywallViewModel internal constructor(
                             plan = selectedPlan.type,
                             storePackage = packageToPurchase,
                         )
-                        uiState.update { currentState.copy(isPurchasing = true) }
+                        pendingCheckout = PendingCheckout(
+                            plan = selectedPlan.type,
+                            storePackage = packageToPurchase,
+                        )
+                        setBillingOperation(PaywallBillingOperation.PURCHASE)
 
                         getPurchaseResultUseCase(packageToPurchase)
+                            .also { forgetPendingCheckout() }
                             .onSuccess {
                                 trackPurchaseEvent(
                                     name = AnalyticsEventNames.PURCHASE_COMPLETED,
                                     plan = selectedPlan.type,
                                     storePackage = packageToPurchase,
                                 )
-                                uiState.update { currentState.copy(isPurchasing = false) }
+                                setBillingOperation(null)
                                 navigator.navigateReplacingTop(CongratsNavRoute)
                             }.onFailure { error ->
                                 trackEvent(
@@ -187,7 +200,7 @@ class PaywallViewModel internal constructor(
                                         AnalyticsParams.STORE to store,
                                     ),
                                 )
-                                uiState.update { currentState.copy(isPurchasing = false) }
+                                setBillingOperation(null)
                                 uiAction.emit(
                                     PaywallUiAction.ShowError(
                                         error = exceptionMapper.map(error),
@@ -230,13 +243,12 @@ class PaywallViewModel internal constructor(
 
             is PaywallUiEvent.OnLegalLinkClick -> openLegalLink(event.link)
 
+            PaywallUiEvent.OnReopenCheckoutClick -> reopenCheckout()
+
             PaywallUiEvent.OnRestorePurchases -> launchBillingJob {
                 if (!ensureLoggedIn()) return@launchBillingJob
                 purchaseInitiated = true
-                val currentState = uiState.value
-                if (currentState is PaywallUiState.Success) {
-                    uiState.update { currentState.copy(isPurchasing = true) }
-                }
+                setBillingOperation(PaywallBillingOperation.RESTORE)
 
                 getRestorePurchaseResultUseCase()
                     .onSuccess {
@@ -244,9 +256,7 @@ class PaywallViewModel internal constructor(
                             name = AnalyticsEventNames.RESTORE_COMPLETED,
                             params = mapOf(AnalyticsParams.STORE to store),
                         )
-                        if (currentState is PaywallUiState.Success) {
-                            uiState.update { currentState.copy(isPurchasing = false) }
-                        }
+                        setBillingOperation(null)
                         navigator.navigateReplacingTop(CongratsNavRoute)
                     }.onFailure { error ->
                         trackEvent(
@@ -256,9 +266,7 @@ class PaywallViewModel internal constructor(
                                 AnalyticsParams.STORE to store,
                             ),
                         )
-                        if (currentState is PaywallUiState.Success) {
-                            uiState.update { currentState.copy(isPurchasing = false) }
-                        }
+                        setBillingOperation(null)
                         uiAction.emit(
                             PaywallUiAction.ShowError(
                                 error = exceptionMapper.map(error),
@@ -285,7 +293,56 @@ class PaywallViewModel internal constructor(
                     },
                 ),
             )
-            delay(legalLinkRepeatGuard)
+            delay(linkRepeatGuard)
+        }
+    }
+
+    /*
+     * Why: only a purchase still waiting on a browser checkout has something to open again (a store's own purchase
+     * sheet has not), and a second tap would open it twice.
+     */
+    private fun reopenCheckout() {
+        if (!isBrowserCheckout) return
+        val checkout = pendingCheckout ?: return
+        val currentState = uiState.value as? PaywallUiState.Success ?: return
+        if (currentState.billingOperation != PaywallBillingOperation.PURCHASE) return
+        if (reopenCheckoutJob?.isActive == true) return
+        reopenCheckoutJob = viewModelScope.launch {
+            reopenCheckoutUseCase(checkout.storePackage)
+                .onSuccess {
+                    trackEvent(
+                        name = AnalyticsEventNames.PAYWALL_CHECKOUT_REOPENED,
+                        params = mapOf(
+                            AnalyticsParams.SUBSCRIPTION_PLAN to checkout.plan.toAnalyticsValue(),
+                            AnalyticsParams.STORE to store,
+                        ),
+                    )
+                }.onFailure { error ->
+                    uiAction.emit(
+                        PaywallUiAction.ShowError(
+                            error = exceptionMapper.map(error),
+                            storeName = storeName,
+                        ),
+                    )
+                }
+            delay(linkRepeatGuard)
+        }
+    }
+
+    // Why: a reopen still on its way when the purchase settles would open a checkout nobody is waiting for.
+    private fun forgetPendingCheckout() {
+        pendingCheckout = null
+        reopenCheckoutJob?.cancel()
+        reopenCheckoutJob = null
+    }
+
+    /*
+     * Why: applied to the state as it is now, not to the one read before the operation started, so a plan picked
+     * while it ran is kept.
+     */
+    private fun setBillingOperation(operation: PaywallBillingOperation?) {
+        uiState.update { state ->
+            (state as? PaywallUiState.Success)?.copy(billingOperation = operation) ?: state
         }
     }
 
@@ -320,6 +377,11 @@ class PaywallViewModel internal constructor(
         ?.type
 
     private fun SubscriptionPlanType.toAnalyticsValue(): String = name.lowercase()
+
+    private data class PendingCheckout(
+        val plan: SubscriptionPlanType,
+        val storePackage: StorePackage,
+    )
 
     private companion object {
         const val APP_STORE = "app_store"
