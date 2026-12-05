@@ -30,28 +30,32 @@ internal class NativeDayReadFlowUiTest {
     }
 
     @Test
-    fun `GIVEN the first day WHEN marking the day as read and back THEN every passage follows`() = runComposeUiTest {
-        // Given
-        prepareScenario(window = E2eWindow.PORTRAIT)
+    fun `GIVEN a day marked as read WHEN marking it as unread THEN every passage goes back to unread`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.PORTRAIT)
+            markTheDayAsRead()
 
-        // When
-        markTheDayAsRead()
+            // When
+            clickText("Mark as unread")
 
-        // Then
-        assertTheDayGoesBackToUnread()
-    }
+            // Then
+            assertTheDayGoesBackToUnread()
+        }
 
     @Test
-    fun `GIVEN a wide window WHEN marking the day as read and back THEN every passage follows`() = runComposeUiTest {
-        // Given
-        prepareScenario(window = E2eWindow.WIDE)
+    fun `GIVEN a wide window WHEN marking a read day as unread THEN every passage goes back to unread`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.WIDE)
+            markTheDayAsRead()
 
-        // When
-        markTheDayAsRead()
+            // When
+            clickText("Mark as unread")
 
-        // Then
-        assertTheDayGoesBackToUnread()
-    }
+            // Then
+            assertTheDayGoesBackToUnread()
+        }
 
     private fun ComposeUiTest.markTheDayAsRead() {
         clickText("Start reading")
@@ -62,7 +66,6 @@ internal class NativeDayReadFlowUiTest {
     }
 
     private fun ComposeUiTest.assertTheDayGoesBackToUnread() {
-        clickText("Mark as unread")
         (1..DAY_CHAPTERS).forEach { chapter -> awaitNode(chapterCheckbox(chapter) and isOff()) }
         // Why: the planned date stays on screen either way; only the completed date goes away.
         awaitGone(hasText("Completed date"))

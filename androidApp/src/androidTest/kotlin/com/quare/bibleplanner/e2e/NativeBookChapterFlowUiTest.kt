@@ -2,14 +2,10 @@ package com.quare.bibleplanner.e2e
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
 import com.quare.bibleplanner.e2e.harness.awaitNode
-import com.quare.bibleplanner.e2e.harness.awaitText
-import com.quare.bibleplanner.e2e.harness.click
 import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
 import kotlin.test.AfterTest
@@ -52,11 +48,7 @@ internal class NativeBookChapterFlowUiTest {
         }
 
     private fun ComposeUiTest.readAChapterFromTheBooksTab() {
-        clickText("Books")
-        clickText("Genesis")
-        awaitNode(bookReadCount(readChapters = 0))
-        click(hasText("3") and hasClickAction())
-        awaitText("WEB Gn 3:1")
+        openGenesisChapterFromTheBooksTab(chapter = 3)
         clickText("Mark as Read")
         clickDescription("Back")
     }
