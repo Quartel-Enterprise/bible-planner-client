@@ -28,6 +28,7 @@ internal class ReaderSidePaneStateTest {
         // Given
         pane.attach(reader)
         pane.onReaderStateChange(
+            reader = reader,
             tab = ReaderSidePaneTab.LISTEN,
             isListeningOffered = true,
         )
@@ -70,13 +71,16 @@ internal class ReaderSidePaneStateTest {
     @Test
     fun `GIVEN the pane on listen WHEN a reader that knows no choice yet reports THEN the pane keeps its side`() {
         // Given
+        pane.attach(reader)
         pane.onReaderStateChange(
+            reader = reader,
             tab = ReaderSidePaneTab.LISTEN,
             isListeningOffered = true,
         )
 
         // When
         pane.onReaderStateChange(
+            reader = reader,
             tab = null,
             isListeningOffered = true,
         )
@@ -101,7 +105,9 @@ internal class ReaderSidePaneStateTest {
     @Test
     fun `GIVEN the listen side chosen WHEN no pane is shown THEN the player is not showing`() {
         // Given
+        pane.attach(reader)
         pane.onReaderStateChange(
+            reader = reader,
             tab = ReaderSidePaneTab.LISTEN,
             isListeningOffered = true,
         )
@@ -116,16 +122,36 @@ internal class ReaderSidePaneStateTest {
     @Test
     fun `GIVEN a pane shown on the listen side WHEN listening is offered THEN the player is showing`() {
         // Given
+        pane.attach(reader)
         pane.onPaneShown()
 
         // When
         pane.onReaderStateChange(
+            reader = reader,
             tab = ReaderSidePaneTab.LISTEN,
             isListeningOffered = true,
         )
 
         // Then
         assertTrue(pane.isShowingPlayer)
+    }
+
+    @Test
+    fun `GIVEN a newer reader attached WHEN the older one reports its state THEN the pane ignores it`() {
+        // Given
+        pane.attach(reader)
+        pane.attach(RecordingReader())
+
+        // When
+        pane.onReaderStateChange(
+            reader = reader,
+            tab = ReaderSidePaneTab.LISTEN,
+            isListeningOffered = true,
+        )
+
+        // Then
+        assertNull(pane.tab)
+        assertFalse(pane.isListeningOffered)
     }
 
     private class RecordingReader : ReaderSidePaneReader {

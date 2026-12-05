@@ -22,7 +22,11 @@ class ReaderSidePaneState {
         private set
 
     private var shownCount by mutableIntStateOf(0)
-    private var reader: ReaderSidePaneReader? = null
+
+    // Why: while one chapter replaces another both readers are composed, and the newest is the one beside the pane.
+    private val readers = mutableListOf<ReaderSidePaneReader>()
+    private val reader: ReaderSidePaneReader?
+        get() = readers.lastOrNull()
 
     val isShown: Boolean
         get() = shownCount > 0
@@ -40,19 +44,23 @@ class ReaderSidePaneState {
     }
 
     fun attach(reader: ReaderSidePaneReader) {
-        this.reader = reader
+        readers += reader
     }
 
-    // Why: a reader pushed over another attaches before the first one leaves, and must stay the one attached.
     fun detach(reader: ReaderSidePaneReader) {
-        if (this.reader === reader) this.reader = null
+        readers -= reader
     }
 
-    // Why: a reader that doesn't know its remembered choice yet leaves the pane on the side the last one showed.
+    /*
+     * Why: only the reader beside the pane speaks for it, so one on its way out can't write its own state back. A
+     * reader that doesn't know its remembered choice yet leaves the pane on the side the last one showed.
+     */
     fun onReaderStateChange(
+        reader: ReaderSidePaneReader,
         tab: ReaderSidePaneTab?,
         isListeningOffered: Boolean,
     ) {
+        if (this.reader !== reader) return
         tab?.let { this.tab = it }
         this.isListeningOffered = isListeningOffered
     }

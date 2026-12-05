@@ -32,10 +32,9 @@ import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneTab
 import com.quare.bibleplanner.android.navigation.ReaderListenPane
 import com.quare.bibleplanner.android.navigation.loadReaderListenPane
 
-private val selectorMaxWidth = 360.dp
-
 // Why: looked up once, not again for each study entry the reader puts beside itself.
 private val readerListenPane: ReaderListenPane? by lazy { loadReaderListenPane() }
+private val selectorMaxWidth = 360.dp
 
 /*
  * Why: the study the reader keeps beside itself shares its pane with the listening player, behind a selector the

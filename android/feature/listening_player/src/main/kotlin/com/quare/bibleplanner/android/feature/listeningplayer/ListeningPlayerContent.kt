@@ -3,7 +3,9 @@ package com.quare.bibleplanner.android.feature.listeningplayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -85,7 +87,8 @@ internal fun ListeningPlayerContent(
                 player = player,
                 onEvent = onEvent,
             )
-        }
+            // Why: a sheet with nothing in it has no height to slide in with.
+        } ?: Spacer(modifier = Modifier.height(bottomPadding))
     }
 }
 

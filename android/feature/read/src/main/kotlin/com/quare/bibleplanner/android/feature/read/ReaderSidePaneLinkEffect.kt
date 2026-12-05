@@ -14,6 +14,7 @@ import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneTab
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningEntrySource
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
@@ -68,10 +69,14 @@ internal fun ReaderSidePaneLinkEffect(
         onDispose { pane.detach(reader) }
     }
     val tab = listening.sidePanel?.toTab()
-    // Why: there is nothing to read aloud from a chapter that failed to load, so its pane stays the study alone.
+    /*
+     * Why: there is nothing to read aloud from a chapter that failed to load, so its pane stays the study alone. A
+     * chapter still loading counts as offered, or the pane would turn to the study and back on every chapter opened.
+     */
     val isListeningOffered = listening.isAvailable && state.content !is ReadContentUiState.Error
     SideEffect {
         pane.onReaderStateChange(
+            reader = reader,
             tab = tab,
             isListeningOffered = isListeningOffered,
         )
@@ -94,3 +99,8 @@ private fun ReaderSidePanel.toTab(): ReaderSidePaneTab = if (this == ReaderSideP
 } else {
     ReaderSidePaneTab.LISTEN
 }
+
+// Why: with the full player in the pane beside it, a reader drops its mini player instead of showing the session twice.
+@Composable
+internal fun rememberMiniPlayer(listening: ReadListeningUiState): ListeningPlayerUiModel? =
+    listening.player?.takeUnless { LocalReaderSidePane.current.isShowingPlayer }
