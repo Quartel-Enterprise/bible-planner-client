@@ -1,0 +1,16 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "You can now type a custom highlight color as a hex or RGB code (such as #3A7BD5); the sliders and the code follow each other.",
+        "pt": "Agora dá para digitar a cor de destaque personalizada como um código hex ou RGB (como #3A7BD5); os controles e o código andam juntos.",
+        "es": "Ahora puedes escribir el color de resaltado personalizado como un código hex o RGB (como #3A7BD5); los controles y el código van juntos."
+      }
+    }
+  ]
+}

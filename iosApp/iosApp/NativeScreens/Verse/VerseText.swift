@@ -9,6 +9,13 @@ struct VerseText: Equatable, LocalizedStringTable {
     /// Book names by `BookId` name, loaded from the shared Compose resources through `NativeBookNames`.
     var bookNames: [String: String] = [:]
 
+    func colorCodeError(_ error: CustomColorCodeErrorKind) -> String {
+        switch error {
+        case .notACode: text("color_code_not_a_code")
+        case .rgbOutOfRange: text("color_code_out_of_range")
+        }
+    }
+
     /// The selection's reference, such as "Genesis 3:1-2, 5".
     func reference(_ state: VerseSelectionUiState) -> String {
         let bookName = bookNames[state.chapter.bookId.name] ?? ""

@@ -66,3 +66,6 @@
 "share_background_sunset" = "Sunset";
 "share_background_sky" = "Sky";
 "share_background_graphite" = "Graphite";
+"color_code" = "Color code (hex or RGB)";
+"color_code_not_a_code" = "Type a code like #3A7BD5";
+"color_code_out_of_range" = "Each value goes from 0 to 255";
