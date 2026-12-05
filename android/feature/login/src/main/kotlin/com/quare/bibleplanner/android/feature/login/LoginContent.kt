@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -44,6 +48,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.dialog.AppAlertDialog
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
@@ -59,6 +64,8 @@ private val progressSize = 20.dp
 private val providerIconSize = 18.dp
 private val buttonMinHeight = 48.dp
 private val progressStrokeWidth = 2.dp
+private val cardMinWindowWidth = 600.dp
+private val cardWidth = 460.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,70 +74,64 @@ internal fun LoginContent(
     onEvent: (LoginUiEvent) -> Unit,
     onProviderClick: (LoginProvider) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
     val sheetCloseGuard = rememberSheetCloseGuard()
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = { sheetCloseGuard.close { onEvent(LoginUiEvent.DismissClick) } },
-        sheetState = sheetState,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val onDismiss = { sheetCloseGuard.close { onEvent(LoginUiEvent.DismissClick) } }
+    val onNotNowClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } }
+    // Why: the configuration knows the width on the first frame, so the login never opens as the wrong one first.
+    val windowWidth = LocalConfiguration.current.screenWidthDp.dp
+    if (windowWidth >= cardMinWindowWidth) {
+        // Why: a sheet across a wide window leaves its two buttons far apart, so there the login is a card.
+        BasicAlertDialog(
+            onDismissRequest = onDismiss,
             modifier = Modifier
-                .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    bottom = 16.dp,
-                ),
+                .foldHalfDialog()
+                .width(cardWidth),
         ) {
-            Text(
-                text = stringResource(R.string.login_title),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            LoginProvidersColumn(
-                providers = uiState.enabledProviders,
-                loadingProvider = uiState.loadingProvider,
-                onProviderClick = onProviderClick,
-            )
-            uiState.error?.let { error ->
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(error.toMessage()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = termsText(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            TextButton(
-                modifier = Modifier.heightIn(min = buttonMinHeight),
-                onClick = { sheetCloseGuard.close { onEvent(LoginUiEvent.NotNowClick) } },
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                // Why: the sheet's own color, so the login looks the same as a card and as a sheet.
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = 6.dp,
             ) {
-                Text(
-                    text = stringResource(R.string.login_not_now),
-                    fontWeight = FontWeight.SemiBold,
+                LoginBodyColumn(
+                    uiState = uiState,
+                    onProviderClick = onProviderClick,
+                    onNotNowClick = onNotNowClick,
+                    modifier = Modifier
+                        .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
+                        .padding(
+                            start = 24.dp,
+                            top = 24.dp,
+                            end = 24.dp,
+                            bottom = 8.dp,
+                        ),
                 )
             }
+        }
+    } else {
+        val sheetState = rememberModalBottomSheetState()
+        SheetExitAnimationEffect(
+            animateOut = sheetState::hide,
+            animateBackIn = sheetState::show,
+        )
+        ModalBottomSheet(
+            modifier = Modifier.foldHalfSheet(),
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+        ) {
+            LoginBodyColumn(
+                uiState = uiState,
+                onProviderClick = onProviderClick,
+                onNotNowClick = onNotNowClick,
+                modifier = Modifier
+                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
+                    .padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        bottom = 16.dp,
+                    ),
+            )
         }
     }
     if (uiState.showGoogleSignInUnavailableDialog) {
@@ -142,6 +143,62 @@ internal fun LoginContent(
             dismissText = stringResource(R.string.login_google_sign_in_unavailable_dismiss),
             onDismiss = { onEvent(LoginUiEvent.DismissAddGoogleAccountDialog) },
         )
+    }
+}
+
+@Composable
+private fun LoginBodyColumn(
+    uiState: LoginUiState,
+    onProviderClick: (LoginProvider) -> Unit,
+    onNotNowClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            text = stringResource(R.string.login_title),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Medium,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        LoginProvidersColumn(
+            providers = uiState.enabledProviders,
+            loadingProvider = uiState.loadingProvider,
+            onProviderClick = onProviderClick,
+        )
+        uiState.error?.let { error ->
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(error.toMessage()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = termsText(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        TextButton(
+            modifier = Modifier.heightIn(min = buttonMinHeight),
+            onClick = onNotNowClick,
+        ) {
+            Text(
+                text = stringResource(R.string.login_not_now),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 

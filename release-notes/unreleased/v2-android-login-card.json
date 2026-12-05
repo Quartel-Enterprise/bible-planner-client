@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On tablets and other wide windows, Sign in now opens as a card in the middle of the screen instead of a sheet across the bottom. On foldables it stays on one half.",
+        "pt": "Em tablets e outras janelas largas, Entrar agora abre como um cartão no meio da tela em vez de uma folha na parte de baixo. Em dobráveis, fica em uma metade.",
+        "es": "En tabletas y otras ventanas anchas, Iniciar sesión ahora se abre como una tarjeta en el centro de la pantalla en lugar de una hoja en la parte inferior. En plegables, se queda en una mitad."
+      }
+    }
+  ]
+}
