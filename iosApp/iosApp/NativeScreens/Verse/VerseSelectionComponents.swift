@@ -161,8 +161,16 @@ struct CustomHighlightColorPicker: View {
     let strings: VerseText
     let onEvent: (any VerseSelectionUiEvent) -> Void
 
-    /// What the code field shows: the person's own typing, which the state never rewrites while they type.
-    @State private var codeText = ""
+    /// What the code field shows: the person's own typing, which the state never rewrites while they type. A picker
+    /// built again (a window that widens) starts from the code the state holds, typed or not.
+    @State private var codeText: String
+
+    init(picker: CustomColorUiModel, strings: VerseText, onEvent: @escaping (any VerseSelectionUiEvent) -> Void) {
+        self.picker = picker
+        self.strings = strings
+        self.onEvent = onEvent
+        _codeText = State(initialValue: picker.code)
+    }
 
     var body: some View {
         let hue = Int(picker.hue)
@@ -221,13 +229,14 @@ struct CustomHighlightColorPicker: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
-        // A picker built again (a window that widens) shows the code the state holds, typed or not.
-        .onAppear { codeText = picker.code }
-        .onChange(of: picker.code) { _, code in
-            // The sliders write the code; a typed code stays as typed, or the caret would jump.
-            if picker.input == CustomColorInput.sliders {
-                codeText = code
-            }
+        // The sliders write the code; a typed code stays as typed, or the caret would jump.
+        .onChange(of: picker.code) { takeCodeFromSliders() }
+        .onChange(of: picker.input) { takeCodeFromSliders() }
+    }
+
+    private func takeCodeFromSliders() {
+        if picker.input == CustomColorInput.sliders {
+            codeText = picker.code
         }
     }
 
