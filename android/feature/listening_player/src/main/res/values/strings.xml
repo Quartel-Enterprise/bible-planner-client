@@ -39,4 +39,7 @@
     <string name="listening_player_audio_unavailable_body">This chapter couldn\'t be loaded right now</string>
     <string name="listening_player_narration_paused_title">Narration paused for now</string>
     <string name="listening_player_narration_paused_body">New chapters come back next month. Chapters already narrated still play.</string>
+    <string name="listening_player_pane_empty_title">Listen</string>
+    <string name="listening_player_pane_empty_text">Listen to the chapter while you follow the text.</string>
+    <string name="listening_player_pane_listen">Listen to the chapter</string>
 </resources>

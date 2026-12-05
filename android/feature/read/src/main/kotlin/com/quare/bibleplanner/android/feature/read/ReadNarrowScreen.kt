@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.layout.ReserveBottomOverlayHeightEffect
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.DayReadingCompleteBanner
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -85,7 +86,9 @@ internal fun ReadNarrowScreen(
     )
     // Why: vertical reading drops the bottom bar, so its last measured height must not count anymore.
     val isBottomBarShown = !state.settings.isVerticalReadingEnabled
-    val hasPlayer = listening.player != null
+    // Why: a narrow reader can still have the pane beside it, on a foldable half opened like a book.
+    val miniPlayer = listening.player?.takeUnless { LocalReaderSidePane.current.isShowingPlayer }
+    val hasPlayer = miniPlayer != null
     // Why: the effect keeps its first lambda, so the values that change later are read through state.
     val currentIsBottomBarShown by rememberUpdatedState(isBottomBarShown)
     val currentHasPlayer by rememberUpdatedState(hasPlayer)
@@ -115,7 +118,7 @@ internal fun ReadNarrowScreen(
             },
             bottomBar = {
                 Column {
-                    listening.player?.let { player ->
+                    miniPlayer?.let { player ->
                         val navigationBarPadding = WindowInsets.navigationBars
                             .asStable()
                             .asPaddingValues()

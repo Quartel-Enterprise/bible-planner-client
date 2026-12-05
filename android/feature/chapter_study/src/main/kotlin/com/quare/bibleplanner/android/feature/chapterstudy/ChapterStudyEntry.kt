@@ -29,11 +29,13 @@ internal fun ChapterStudyNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
         viewModel.onEvent(ChapterStudyUiEvent.OnWidthClassChanged(isWide))
     }
     ExpressiveTheme {
-        ChapterStudyContent(
-            state = uiState,
-            isBesideReader = isWide,
-            onEvent = viewModel::onEvent,
-            onNavigateBack = navigator::navigateBack,
-        )
+        ReaderSidePaneContent(isCompanionBesideReader = isCompanion && isWide) {
+            ChapterStudyContent(
+                state = uiState,
+                isBesideReader = isWide,
+                onEvent = viewModel::onEvent,
+                onNavigateBack = navigator::navigateBack,
+            )
+        }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
+import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
 import com.quare.bibleplanner.core.books.util.verseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -87,7 +88,7 @@ internal fun ReadWideScreen(
                     onListeningEvent = onListeningEvent,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
-                listening.player?.let { player ->
+                listening.player?.takeUnless { LocalReaderSidePane.current.isShowingPlayer }?.let { player ->
                     ListeningMiniPlayerCard(
                         player = player,
                         onEvent = onListeningEvent,

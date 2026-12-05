@@ -1,0 +1,70 @@
+package com.quare.bibleplanner.android.designsystem.readerpane
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/*
+ * Why: a wide reader and the pane beside it are separate screens of separate modules. The pane shows the chapter's
+ * study or the listening player as the reader's listening ViewModel says (it remembers the choice and turns the pane
+ * when listening starts), and the reader learns from here whether a pane is there to turn.
+ */
+@Stable
+class ReaderSidePaneState {
+    // Why: null until a reader has read the remembered choice, so the pane draws neither side before it knows.
+    var tab: ReaderSidePaneTab? by mutableStateOf(null)
+        private set
+
+    // Why: where remote config doesn't offer listening the pane is the study alone, with no selector.
+    var isListeningOffered: Boolean by mutableStateOf(false)
+        private set
+
+    private var shownCount by mutableIntStateOf(0)
+    private var reader: ReaderSidePaneReader? = null
+
+    val isShown: Boolean
+        get() = shownCount > 0
+
+    // Why: with the full player beside it, the reader drops its mini player instead of showing the session twice.
+    val isShowingPlayer: Boolean
+        get() = isShown && isListeningOffered && tab == ReaderSidePaneTab.LISTEN
+
+    fun onPaneShown() {
+        shownCount++
+    }
+
+    fun onPaneHidden() {
+        shownCount = (shownCount - 1).coerceAtLeast(0)
+    }
+
+    fun attach(reader: ReaderSidePaneReader) {
+        this.reader = reader
+    }
+
+    // Why: a reader pushed over another attaches before the first one leaves, and must stay the one attached.
+    fun detach(reader: ReaderSidePaneReader) {
+        if (this.reader === reader) this.reader = null
+    }
+
+    // Why: a reader that doesn't know its remembered choice yet leaves the pane on the side the last one showed.
+    fun onReaderStateChange(
+        tab: ReaderSidePaneTab?,
+        isListeningOffered: Boolean,
+    ) {
+        tab?.let { this.tab = it }
+        this.isListeningOffered = isListeningOffered
+    }
+
+    // Why: the pane turns at once, so the selector doesn't snap back while the ViewModel's state comes round.
+    fun select(tab: ReaderSidePaneTab) {
+        val reader = reader ?: return
+        this.tab = tab
+        reader.onTabSelect(tab)
+    }
+
+    fun listen() {
+        reader?.onListenClick()
+    }
+}

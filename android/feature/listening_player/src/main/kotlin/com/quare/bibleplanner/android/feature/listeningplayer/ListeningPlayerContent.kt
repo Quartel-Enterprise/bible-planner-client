@@ -76,26 +76,41 @@ internal fun ListeningPlayerContent(
         sheetState = sheetState,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
     ) {
-        Column(
-            modifier = Modifier
-                .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    bottom = bottomPadding,
-                ),
-            verticalArrangement = Arrangement.spacedBy(sectionSpacing),
-        ) {
-            shownPlayer?.let { player ->
-                ListeningPlayerHeader(player = player)
-                ListeningPlayerBodyContent(
-                    uiState = uiState,
-                    player = player,
-                    onEvent = onEvent,
-                )
-            }
+        shownPlayer?.let { player ->
+            ListeningPlayerColumn(
+                modifier = Modifier
+                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
+                    .verticalScroll(rememberScrollState()),
+                uiState = uiState,
+                player = player,
+                onEvent = onEvent,
+            )
         }
+    }
+}
+
+// Why: the sheet and the pane beside the reader show the same player; each brings its own scroll and frame.
+@Composable
+internal fun ListeningPlayerColumn(
+    uiState: ChapterListeningPlayerUiState,
+    player: ListeningPlayerUiModel,
+    onEvent: (ChapterListeningPlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(
+            start = horizontalPadding,
+            end = horizontalPadding,
+            bottom = bottomPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+    ) {
+        ListeningPlayerHeader(player = player)
+        ListeningPlayerBodyContent(
+            uiState = uiState,
+            player = player,
+            onEvent = onEvent,
+        )
     }
 }
 
