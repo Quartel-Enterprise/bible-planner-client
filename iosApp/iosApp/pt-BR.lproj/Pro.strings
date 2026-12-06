@@ -109,6 +109,7 @@
 "subscription_store_web" = "Site";
 "subscription_manage" = "Gerenciar assinatura";
 "subscription_manage_app_store_hint" = "Abre suas assinaturas da App Store";
+"subscription_manage_web_hint" = "Abre a página da assinatura no navegador";
 "subscription_manage_elsewhere_store" = "Para alterar ou cancelar, use a %@, onde a assinatura foi feita.";
 "subscription_manage_elsewhere_web" = "Para alterar ou cancelar, use o site do Bible Planner, onde a assinatura foi feita.";
 "close" = "Fechar";

@@ -109,6 +109,7 @@
 "subscription_store_web" = "Website";
 "subscription_manage" = "Manage subscription";
 "subscription_manage_app_store_hint" = "Opens your App Store subscriptions";
+"subscription_manage_web_hint" = "Opens the subscription page in the browser";
 "subscription_manage_elsewhere_store" = "To change or cancel, use %@, where the subscription was made.";
 "subscription_manage_elsewhere_web" = "To change or cancel, use the Bible Planner website, where the subscription was made.";
 "close" = "Close";

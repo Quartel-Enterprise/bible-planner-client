@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios", "mac"],
+      "text": {
+        "en": "A subscription made on the website can now be changed or cancelled from the app: \"Manage subscription\" opens its page in the browser.",
+        "pt": "Uma assinatura feita no site agora pode ser alterada ou cancelada pelo app: \"Gerenciar assinatura\" abre a página dela no navegador.",
+        "es": "Una suscripción hecha en el sitio web ahora se puede cambiar o cancelar desde la app: \"Gestionar suscripción\" abre su página en el navegador."
+      }
+    }
+  ]
+}

@@ -75,19 +75,21 @@ struct SubscriptionDetailsView: View {
                 }
             }
             if let store = PurchaseStoreKind(loaded.store) {
-                manageSection(store, strings: strings)
+                manageSection(store, hasWebPage: loaded.webManagementUrl != nil, strings: strings)
             }
         }
         .groupedList()
     }
 
     /// Where to change or cancel the subscription: Apple's own subscriptions page for one bought on the App Store,
-    /// and for any other store the name of the place it was bought at, which is the only one that can change it.
+    /// the customer portal of one made on the website, which opens in the browser, and for any other the name of
+    /// the place it was bought at, which is the only one that can change it. A website subscription whose portal
+    /// the store didn't send (`hasWebPage` false) names the website too.
     @ViewBuilder
-    private func manageSection(_ store: PurchaseStoreKind, strings: ProText) -> some View {
-        if store == .appStore {
+    private func manageSection(_ store: PurchaseStoreKind, hasWebPage: Bool, strings: ProText) -> some View {
+        if let hint = manageHint(store, hasWebPage: hasWebPage, strings: strings) {
             Section {
-                // Through the ViewModel, which tracks the tap and hands back Apple's subscriptions page to open.
+                // Through the ViewModel, which tracks the tap and hands back the page to open.
                 Button {
                     model.send(SubscriptionDetailsUiEventOnManageSubscriptionClick.shared)
                 } label: {
@@ -95,7 +97,7 @@ struct SubscriptionDetailsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(strings.text("subscription_manage"))
                                 .foregroundStyle(Color.accentColor)
-                            Text(strings.text("subscription_manage_app_store_hint"))
+                            Text(hint)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -114,6 +116,15 @@ struct SubscriptionDetailsView: View {
             } footer: {
                 Text(strings.manageElsewhereText(store))
             }
+        }
+    }
+
+    /// What the manage row says it opens, or nil when this device has no page to open for the subscription.
+    private func manageHint(_ store: PurchaseStoreKind, hasWebPage: Bool, strings: ProText) -> String? {
+        switch store {
+        case .appStore: strings.text("subscription_manage_app_store_hint")
+        case .web: hasWebPage ? strings.text("subscription_manage_web_hint") : nil
+        case .playStore: nil
         }
     }
 
