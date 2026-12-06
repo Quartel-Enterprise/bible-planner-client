@@ -829,9 +829,10 @@ paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`
 (`src/features/donation`), with its icon on the same tile and no filled button, whose ways to give are bordered rows
 with each method's icon in its brand's color and whose way out, "Maybe later", stays in view while they scroll, and the
 subscription details (`src/features/subscription-details`) a dialog of bordered cards, the active plan and the purchase's details, whose outlined Close sends
-`SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route. A Google Play subscription
-ends in a "Manage subscription" row, which sends `OnManageSubscriptionClick` and opens Play's page from the `OpenLink`
-action; one from the App Store names the store instead, and one bought on the website has no page to open yet.
+`SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route. A Google Play subscription,
+or one made on the website whose `hasWebManagementPage` is set, ends in a "Manage subscription" row, which sends
+`OnManageSubscriptionClick` and opens the page from the `OpenLink` action (Play's, or the website's customer portal);
+one from the App Store names the store instead, and a website one without its portal shows neither.
 
 The account routes the Profile tab opens are dialog routes too. Account details (`src/features/account-details`, over
 `AccountDetailsPresenter`) and edit profile (`src/features/edit-profile`) are `SheetDialog`s that close through their

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "A subscription made on the website can now be changed or cancelled here: the subscription status has \"Manage subscription\", which opens its page.",
+        "pt": "Uma assinatura feita no site agora pode ser alterada ou cancelada por aqui: o status da assinatura tem \"Gerenciar assinatura\", que abre a página dela.",
+        "es": "Una suscripción hecha en el sitio web ahora se puede cambiar o cancelar desde aquí: el estado de la suscripción tiene \"Gestionar suscripción\", que abre su página."
+      }
+    }
+  ]
+}

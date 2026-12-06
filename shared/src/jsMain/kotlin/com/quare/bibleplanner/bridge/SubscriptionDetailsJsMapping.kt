@@ -18,6 +18,7 @@ internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = whe
         expirationDate = expirationDate?.toString(),
         willRenew = willRenew,
         store = store?.name?.lowercase(),
+        hasWebManagementPage = webManagementUrl != null,
     )
 }
 
@@ -29,4 +30,5 @@ private fun createEmptySubscriptionDetailsState(status: String): JsSubscriptionD
         expirationDate = null,
         willRenew = false,
         store = null,
+        hasWebManagementPage = false,
     )

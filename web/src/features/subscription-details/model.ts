@@ -13,6 +13,8 @@ export interface SubscriptionDetailsState {
   readonly willRenew: boolean
   /** The PurchaseStore key ("app_store", "play_store", "web"). */
   readonly store: string | null | undefined
+  /** Whether a subscription made on the website came with its customer portal, which managing it opens. */
+  readonly hasWebManagementPage: boolean
 }
 
 /** The events the dialog sends: SubscriptionDetailsPresenter's handle methods, or a test's fake. */
