@@ -301,12 +301,6 @@ private struct PaywallPurchase: View {
     let strings: ProText
     let onEvent: (any PaywallUiEvent) -> Void
 
-    #if os(macOS)
-    /// Whether the last action was Subscribe, which waits on the browser checkout, rather than Restore, which only asks
-    /// the server: both set `isPurchasing`, and only the checkout has a browser tab to finish in.
-    @State private var isCheckingOut = false
-    #endif
-
     private var selectedPlan: SubscriptionPlanPresentationModel? {
         state.subscriptionPlans.first(where: { $0.isSelected })
     }
@@ -327,13 +321,10 @@ private struct PaywallPurchase: View {
     @ViewBuilder
     private var subscribeButton: some View {
             Button {
-                #if os(macOS)
-                isCheckingOut = true
-                #endif
                 onEvent(PaywallUiEventOnStartProJourneyClick.shared)
             } label: {
                 Group {
-                    if state.isPurchasing {
+                    if state.billingOperation == .purchase {
                         ProgressView()
                     } else {
                         Text(subscribeText)
@@ -350,21 +341,27 @@ private struct PaywallPurchase: View {
             .disabled(state.isPurchasing)
             .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
             #if os(macOS)
-            if state.isPurchasing && isCheckingOut {
-                // The checkout is a browser tab: say where to finish it, since this window only waits.
-                Label(strings.text("browser_checkout_waiting"), systemImage: "safari")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if state.billingOperation == .purchase {
+                // The checkout is a browser tab: say where to finish it, since this window only waits, and offer
+                // the tab again for whoever closed it.
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(strings.text("browser_checkout_waiting"), systemImage: "safari")
+                        .foregroundStyle(.secondary)
+                    Button(strings.text("browser_checkout_open_again")) {
+                        onEvent(PaywallUiEventOnReopenCheckoutClick.shared)
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.tint)
+                    .accessibilityAddTraits(.isLink)
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             #endif
     }
 
     private var restoreButton: some View {
             Button {
-                #if os(macOS)
-                isCheckingOut = false
-                #endif
                 onEvent(PaywallUiEventOnRestorePurchases.shared)
             } label: {
                 (Text(strings.text("already_subscribed")).foregroundStyle(.secondary)
@@ -376,6 +373,13 @@ private struct PaywallPurchase: View {
             .buttonStyle(.plain)
             .disabled(state.isPurchasing)
             .opacity(state.isPurchasing ? 0.45 : 1)
+            .overlay(alignment: .trailing) {
+                if state.billingOperation == .restore {
+                    ProgressView()
+                        .controlSize(.small)
+                        .alignmentGuide(.trailing) { $0[.leading] - 8 }
+                }
+            }
     }
 
     private var terms: some View {
