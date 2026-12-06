@@ -753,12 +753,6 @@ internal class ChatDaoTest {
         return dao.observeQuotes(message.conversationId).first().map { it.messageId to it.position }
     }
 
-    private companion object {
-        const val CONVERSATION_ID = "conversation-1"
-        const val OTHER_CONVERSATION_ID = "conversation-2"
-        const val REFERENCE = "John 3:16"
-    }
-
     private fun ChatDao.observeMessages(conversationId: String): Flow<List<ChatMessageEntity>> =
         observeMessagesWithQuotes(conversationId).map { rows -> rows.map(ChatMessageWithQuotes::message) }
 
@@ -769,4 +763,10 @@ internal class ChatDaoTest {
                 .sortedBy { row -> row.message.id }
                 .flatMap { row -> row.quotes.sortedBy(ChatMessageQuoteEntity::position) }
         }
+
+    private companion object {
+        const val CONVERSATION_ID = "conversation-1"
+        const val OTHER_CONVERSATION_ID = "conversation-2"
+        const val REFERENCE = "John 3:16"
+    }
 }

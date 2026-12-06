@@ -53,6 +53,8 @@ internal class FakeChatDao : ChatDao {
 
     override suspend fun deleteConversationsNotIn(conversationIds: List<String>) {
         conversations.value = conversations.value.filter { it.id in conversationIds }
+        messages.value = messages.value.filter { it.conversationId in conversationIds }
+        deleteOrphanQuotes()
     }
 
     override suspend fun deleteAllConversations() {

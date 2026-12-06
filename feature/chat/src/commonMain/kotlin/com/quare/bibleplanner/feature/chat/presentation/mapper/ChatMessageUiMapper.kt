@@ -23,8 +23,8 @@ class ChatMessageUiMapper {
 
     /*
      * Why: the quotations are kept on this device while the text can be refreshed from the server, and the UIs cut
-     * the text at them: one that falls outside the text, runs backwards, cuts a character or starts before the previous one ended is
-     * dropped, and the rest stays.
+     * the text at them: one that falls outside the text, runs backwards, cuts a character or starts before the
+     * previous one ended is dropped, and the rest stays.
      */
     private fun ChatMessageModel.toQuotes(): List<ChatQuoteUiModel> {
         var previousEnd = 0
