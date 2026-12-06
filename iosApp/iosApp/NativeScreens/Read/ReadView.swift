@@ -128,9 +128,12 @@ private struct ReadContent: View {
             .onChange(of: state.settings.isRulerEnabled) { _, _ in
                 rulerBand.offset = nil
             }
-            .navigationTitle(isTitleShown ? visibleChapterTitle : "")
-            .inlineNavigationTitle()
-            .toolbar { toolbarContent }
+            .pageBar { bar in
+                bar
+                    .navigationTitle(isTitleShown ? visibleChapterTitle : "")
+                    .inlineNavigationTitle()
+                    .toolbar { toolbarContent }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ReadBottomStack(
                     model: model,

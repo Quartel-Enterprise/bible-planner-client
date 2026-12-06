@@ -1,0 +1,49 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "When you open a plan day, a book or the reader, the window's bar now shows a single back button and only that screen's title and buttons, with nothing left over from the previous screen.",
+        "pt": "Ao abrir um dia do plano, um livro ou a leitura, a barra da janela agora mostra só um botão de voltar e só o título e os botões daquela tela, sem sobras da tela anterior.",
+        "es": "Al abrir un día del plan, un libro o la lectura, la barra de la ventana ahora muestra un solo botón de volver y solo el título y los botones de esa pantalla, sin restos de la pantalla anterior."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "Fixed a problem that closed the app when going back from the reader to the plan day.",
+        "pt": "Corrigimos um problema que fechava o app ao voltar da leitura para o dia do plano.",
+        "es": "Corregimos un problema que cerraba la app al volver de la lectura al día del plan."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["mac"],
+      "text": {
+        "en": "The sidebar with Plans, Books and Profile now stays beside a plan day, a book or the reader, and going back returns you to where you were in the list.",
+        "pt": "A barra lateral com Planos, Livros e Perfil agora continua ao lado de um dia do plano, de um livro ou da leitura, e ao voltar você fica onde estava na lista.",
+        "es": "La barra lateral con Planes, Libros y Perfil ahora sigue al lado de un día del plan, de un libro o de la lectura, y al volver quedas donde estabas en la lista."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["ios", "mac"],
+      "text": {
+        "en": "On the Books screen, long book names are no longer cut off.",
+        "pt": "Na tela Livros, nomes longos de livros não ficam mais cortados.",
+        "es": "En la pantalla Libros, los nombres largos de los libros ya no se cortan."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "With VoiceOver, you can now open a book from the Books screen.",
+        "pt": "Com o VoiceOver, agora você consegue abrir um livro na tela Livros.",
+        "es": "Con VoiceOver, ahora puedes abrir un libro desde la pantalla Libros."
+      }
+    }
+  ]
+}

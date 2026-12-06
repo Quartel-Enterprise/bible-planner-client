@@ -60,6 +60,8 @@ struct NativeRootText: LocalizedStringTable {
 @Observable
 final class NativeRootTabsModel {
     private(set) var selected: RootTab = .plans
+    /// Whether a page covers the tabs on the Mac, where the tabs then leave the window's bar to it (`PageCover`).
+    var isCovered = false
 
     @ObservationIgnored private let connection: ViewModelConnection<MainScreenViewModel>
     @ObservationIgnored private let screenFactory: NativeScreenFactory
@@ -69,6 +71,11 @@ final class NativeRootTabsModel {
     @ObservationIgnored private var bottomInsets: [RootTab: CGFloat] = [:]
     /// How wide each tab's content is once the sidebar and the window's safe area are left out, in points (the Mac).
     @ObservationIgnored private var contentWidths: [RootTab: CGFloat] = [:]
+    /// Where each tab's content sits across the window, its left and right edges in points (the Mac), which leave the
+    /// sidebar's room on the leading side.
+    @ObservationIgnored private var contentEdges: [RootTab: ClosedRange<CGFloat>] = [:]
+    /// Runs on a click on a tab in the Mac's sidebar while a page covers the tabs, so the root brings them back.
+    @ObservationIgnored var onSelectWhileCovered: (() -> Void)?
     /// Runs when the shown tab's bottom inset or content width changes, so the root moves its snackbar and card above
     /// the tab bar and beside the Mac's sidebar.
     @ObservationIgnored var onBottomInsetChange: (() -> Void)?
@@ -91,6 +98,9 @@ final class NativeRootTabsModel {
 
     /// A tap on a tab: it shows at once, and the ViewModel tracks the click and confirms the switch.
     func select(_ tab: RootTab) {
+        if isCovered {
+            onSelectWhileCovered?()
+        }
         show(tab)
         connection.viewModel?.onEvent(event: MainScreenUiEventBottomNavItemClicked(route: tab.destination))
     }
@@ -136,6 +146,22 @@ final class NativeRootTabsModel {
         }
     }
 
+    /// How wide the Mac's sidebar is beside the shown tab in a window `windowWidth` wide, nil until a tab reports where
+    /// its content sits (only the Mac does). The room the content leaves on its leading side: the left, or the right in
+    /// a right-to-left language. Not the other side, where a book beside the list or a profile screen narrows it.
+    func sidebarWidth(inWindowWidth windowWidth: CGFloat, isRightToLeft: Bool) -> CGFloat? {
+        guard let edges = contentEdges[selected] ?? contentEdges.values.first else { return nil }
+        return max(isRightToLeft ? windowWidth - edges.upperBound : edges.lowerBound, 0)
+    }
+
+    func reportContentEdges(_ edges: ClosedRange<CGFloat>, for tab: RootTab) {
+        guard contentEdges[tab] != edges else { return }
+        contentEdges[tab] = edges
+        if tab == selected {
+            onBottomInsetChange?()
+        }
+    }
+
     func clear() {
         screens.values.forEach { $0.dispose() }
         screens = [:]
@@ -166,6 +192,8 @@ struct NativeRootTabsView: View {
         // The Mac's tabs in the sidebar, the Mac's counterpart of a navigation rail, as in Blitz Split, instead of
         // segments in the toolbar.
         .tabViewStyle(.sidebarAdaptable)
+        // Under a page the tabs stay in the window with their state, and their `pageBar`s leave the window's bar to it.
+        .environment(\.isPageCovered, model.isCovered)
         #endif
         .followingAppLanguage($localization)
     }
@@ -187,10 +215,7 @@ struct NativeRootTabsView: View {
                 }
                 .ignoresSafeArea()
                 NativeTabScreenView(tab: tab, model: model)
-                    #if os(macOS)
-                    // Only the top and bottom: the screen stays beside the sidebar where it floats over the content.
-                    .ignoresSafeArea(edges: .vertical)
-                    #else
+                    #if os(iOS)
                     .ignoresSafeArea()
                     #endif
             }
@@ -218,68 +243,39 @@ private struct NativeTabScreenView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
 #else
-/// Hosts a tab's screen in AppKit, as above.
-private struct NativeTabScreenView: NSViewControllerRepresentable {
+/// Draws a tab's SwiftUI view in the TabView itself (`SwiftUITabScreen.rootView`), built when its view is first
+/// needed; the model keeps and disposes it.
+private struct NativeTabScreenView: View {
     let tab: RootTab
     let model: NativeRootTabsModel
 
-    func makeNSViewController(context: Context) -> NSViewController {
-        /*
-         * Why: the sidebar style builds each tab's content twice, and an AppKit view has one superview, so handing both
-         * the model's screen let one host take its view and the other's teardown leave it in no window: a blank pane.
-         * Each host gets its own container, and the one in the window takes the screen.
-         */
-        TabScreenContainerController(screen: model.screen(for: tab).viewController)
+    var body: some View {
+        NavigationStack {
+            rootView
+        }
+        // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
+        .formStyle(.grouped)
+        // The sidebar takes the leading side, so the root keeps the pages beside it.
+        .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+            let frame = proxy.frame(in: .global)
+            return frame.minX...max(frame.minX, frame.maxX)
+        } action: { edges in
+            model.reportContentEdges(edges, for: tab)
+        }
+        // Under a page beside the sidebar the tab stays, with its state, out of sight, of the pointer and of VoiceOver.
+        .opacity(model.isCovered ? 0 : 1)
+        .allowsHitTesting(!model.isCovered)
+        .accessibilityHidden(model.isCovered)
     }
 
-    func updateNSViewController(_ nsViewController: NSViewController, context: Context) {}
-}
-
-/// Holds a tab's screen while its own view is in a window.
-private final class TabScreenContainerController: NSViewController {
-    private let screen: NSViewController
-
-    init(screen: NSViewController) {
-        self.screen = screen
-        super.init(nibName: nil, bundle: nil)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override func loadView() {
-        view = WindowObservingView { [weak self] in self?.takeScreen() }
-    }
-
-    private func takeScreen() {
-        guard view.window != nil, screen.view.superview !== view else { return }
-        screen.removeFromParent()
-        addChild(screen)
-        screen.view.frame = view.bounds
-        screen.view.autoresizingMask = [.width, .height]
-        view.addSubview(screen.view)
-    }
-}
-
-/// Tells its owner when it moves into a window.
-private final class WindowObservingView: NSView {
-    private let onWindowChange: () -> Void
-
-    init(onWindowChange: @escaping () -> Void) {
-        self.onWindowChange = onWindowChange
-        super.init(frame: .zero)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        onWindowChange()
+    private var rootView: AnyView? {
+        guard let screen = model.screen(for: tab) as? SwiftUITabScreen else {
+            // Why: the Mac draws a tab only from a `SwiftUITabScreen`'s view; any other screen would leave it blank.
+            assertionFailure("The \(tab) tab's screen isn't a SwiftUITabScreen")
+            dlog("The \(tab) tab's screen isn't a SwiftUITabScreen", tag: "NATIVE_ROOT")
+            return nil
+        }
+        return screen.rootView
     }
 }
 #endif

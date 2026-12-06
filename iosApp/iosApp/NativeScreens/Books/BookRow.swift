@@ -36,6 +36,7 @@ struct BookRow: View {
             .accessibilityLabel(book.name)
             .accessibilityValue(strings.progressAccessibilityValue(book))
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onEvent(BooksUiEventOnBookClick(book: book)) }
             BookFavoriteButton(book: book, strings: strings, onEvent: onEvent)
                 .font(.title3)
         }
@@ -115,6 +116,8 @@ struct BookCard: View {
                 strings.highlightedName(book.name, query: searchQuery)
                     .font(.headline)
                     .lineLimit(2, reservesSpace: true)
+                    // Why: a long one-word name ("Tessalonicenses") can't wrap, so it shrinks instead of truncating.
+                    .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.leading)
                 BookProgress(book: book)
             }
@@ -131,6 +134,8 @@ struct BookCard: View {
         .accessibilityLabel(book.name)
         .accessibilityValue(strings.progressAccessibilityValue(book))
         .accessibilityAddTraits(.isButton)
+        // Why: ignoring the children drops the button's own press, which VoiceOver on the Mac needs to open the book.
+        .accessibilityAction { onEvent(BooksUiEventOnBookClick(book: book)) }
         .accessibilityAction(named: Text(strings.favoriteActionTitle(isFavorite: book.isFavorite))) {
             onEvent(BooksUiEventOnToggleFavorite(bookId: book.id))
         }

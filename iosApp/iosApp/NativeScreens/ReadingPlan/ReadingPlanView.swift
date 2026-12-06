@@ -10,7 +10,9 @@ struct ReadingPlanView: View {
     var body: some View {
         let strings = ReadingPlanText(localization: localization, bookNames: bookNames)
         ReadingPlanContent(state: model.state, strings: strings, onEvent: model.send)
-            .navigationTitle(strings.text("title"))
+            .pageBar { bar in
+                bar.navigationTitle(strings.text("title"))
+            }
             .alert(Text(strings.text("no_progress_to_delete")), isPresented: noProgressAlertBinding) {}
             .environment(\.locale, localization.locale)
             .task(id: localization.languageTag) {
@@ -132,11 +134,14 @@ private struct ReadingPlanContent: View {
                 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
-        .toolbar { toolbarContent }
-        #if os(iOS)
-        // Why: removing the title also removes a principal item, which stands in the title's place.
-        .toolbar(removing: showsOrderInBar ? nil : .title)
-        #endif
+        .pageBar { bar in
+            bar
+                .toolbar { toolbarContent }
+                #if os(iOS)
+                // Why: removing the title also removes a principal item, which stands in the title's place.
+                .toolbar(removing: showsOrderInBar ? nil : .title)
+                #endif
+        }
     }
 
     private var lists: some View {

@@ -42,13 +42,12 @@ final class SwiftUIBookDetailsScreen: NativeScreen, BesideListScreen {
         viewController = makePageController(rootView: BookDetailsView(model: model))
     }
 
+    /// Beside the list the window's title and toolbar stay the list's: on the Mac the root keeps the book's `pageBar`
+    /// out (`NativeRootPageController.setCovered`) rather than turning its bridging off, which crashes while it is in
+    /// the window.
     func setBesideList(_ isBeside: Bool) {
         guard model.isBesideList != isBeside else { return }
         model.isBesideList = isBeside
-        #if os(macOS)
-        // Beside the list the window's title and toolbar stay the list's, as a study beside its reader leaves them.
-        (viewController as? NSHostingController<AnyView>)?.sceneBridgingOptions = isBeside ? [] : [.title, .toolbars]
-        #endif
     }
 
     func dispose() {

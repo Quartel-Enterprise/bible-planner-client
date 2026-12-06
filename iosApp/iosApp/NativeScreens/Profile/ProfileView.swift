@@ -15,7 +15,9 @@ struct ProfileView: View {
                 ProfileSkeleton(label: strings.text("loading"))
             }
         }
-        .navigationTitle(strings.text("title"))
+        .pageBar { bar in
+            bar.navigationTitle(strings.text("title"))
+        }
         // The tab bar names the screen, so it has no bar of its own: a band of the bar's material stands under the
         // status bar, for the rows that scroll behind it.
         #if os(iOS)
