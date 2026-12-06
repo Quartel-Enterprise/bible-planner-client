@@ -368,7 +368,8 @@ export interface VerseSelectionMessages {
   customColorHint: string
   removeCustomColor: string
   hue: string
-  lightness: string
+  saturationBrightness: string
+  saturationBrightnessState: (saturation: number, brightness: number) => string
   colorCode: string
   colorCodeErrors: Record<ColorCodeErrorKey, string>
   cancel: string
@@ -1189,7 +1190,9 @@ export const messages: Record<Locale, Messages> = {
       customColorHint: 'Right-click or press and hold a custom color to remove it from the palette',
       removeCustomColor: 'Remove from the palette',
       hue: 'Hue',
-      lightness: 'Lightness',
+      saturationBrightness: 'Saturation and brightness',
+      saturationBrightnessState: (saturation, brightness) =>
+        `Saturation ${String(saturation)}%, brightness ${String(brightness)}%`,
       colorCode: 'Color code (hex or RGB)',
       colorCodeErrors: { not_a_code: 'Type a code like #3A7BD5', rgb_out_of_range: 'Each value goes from 0 to 255' },
       cancel: 'Cancel',
@@ -2331,7 +2334,9 @@ export const messages: Record<Locale, Messages> = {
       customColorHint: 'Clique com o botão direito ou segure uma cor personalizada para removê-la da paleta',
       removeCustomColor: 'Remover da paleta',
       hue: 'Matiz',
-      lightness: 'Luminosidade',
+      saturationBrightness: 'Saturação e brilho',
+      saturationBrightnessState: (saturation, brightness) =>
+        `Saturação ${String(saturation)}%, brilho ${String(brightness)}%`,
       colorCode: 'Código da cor (hex ou RGB)',
       colorCodeErrors: { not_a_code: 'Digite um código como #3A7BD5', rgb_out_of_range: 'Cada valor vai de 0 a 255' },
       cancel: 'Cancelar',
@@ -3471,7 +3476,9 @@ export const messages: Record<Locale, Messages> = {
       customColorHint: 'Haz clic derecho o mantén pulsado un color personalizado para quitarlo de la paleta',
       removeCustomColor: 'Quitar de la paleta',
       hue: 'Tono',
-      lightness: 'Luminosidad',
+      saturationBrightness: 'Saturación y brillo',
+      saturationBrightnessState: (saturation, brightness) =>
+        `Saturación ${String(saturation)}%, brillo ${String(brightness)}%`,
       colorCode: 'Código del color (hex o RGB)',
       colorCodeErrors: { not_a_code: 'Escribe un código como #3A7BD5', rgb_out_of_range: 'Cada valor va de 0 a 255' },
       cancel: 'Cancelar',

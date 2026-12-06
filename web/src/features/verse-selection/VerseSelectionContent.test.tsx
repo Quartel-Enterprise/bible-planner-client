@@ -161,48 +161,109 @@ describe('VerseSelectionContent', () => {
     const { events } = renderPanel(aSelection({ customColorPicker: aPicker() }))
 
     const hue = screen.getByRole('slider', { name: 'Hue' })
-    const lightness = screen.getByRole('slider', { name: 'Lightness' })
+    const square = screen.getByRole('slider', { name: 'Saturation and brightness' })
     expect((hue as HTMLInputElement).value).toBe('265')
-    expect(lightness.getAttribute('min')).toBe('30')
-    expect(lightness.getAttribute('max')).toBe('85')
+    expect(square.getAttribute('aria-valuetext')).toBe('Saturation 80%, brightness 62%')
     fireEvent.change(hue, { target: { value: '120' } })
-    fireEvent.change(lightness, { target: { value: '40' } })
+    fireEvent.keyDown(square, { key: 'ArrowLeft' })
+    fireEvent.keyDown(square, { key: 'ArrowUp', shiftKey: true })
     fireEvent.click(screen.getByRole('button', { name: 'Apply color' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(events.handleCustomColorChange.mock.calls).toEqual([
       [120, 80, 62],
-      [120, 80, 40],
+      [120, 79, 62],
+      [120, 79, 72],
     ])
+    expect(square.getAttribute('aria-valuetext')).toBe('Saturation 79%, brightness 72%')
     expect(events.handleCustomColorApply).toHaveBeenCalledOnce()
     expect(events.handleCustomColorCancel).toHaveBeenCalledOnce()
   })
 
-  it('sends a typed color code, keeping what is typed and moving the sliders to what the ViewModel reads', () => {
+  it('keeps the square inside the ranges the ViewModel gives', () => {
+    const { events } = renderPanel(
+      aSelection({ customColorPicker: aPicker({ saturation: 100, lightness: 85, code: '#DCC2FF' }) }),
+    )
+    const square = screen.getByRole('slider', { name: 'Saturation and brightness' })
+
+    fireEvent.keyDown(square, { key: 'ArrowRight' })
+    fireEvent.keyDown(square, { key: 'ArrowUp', shiftKey: true })
+    fireEvent.keyDown(square, { key: 'ArrowDown', shiftKey: true })
+
+    expect(events.handleCustomColorChange.mock.calls).toEqual([[265, 100, 75]])
+  })
+
+  it('picks the saturation and the lightness where the pointer presses and drags on the square', () => {
+    const { events } = renderPanel(aSelection({ customColorPicker: aPicker() }))
+    const square = screen.getByRole('slider', { name: 'Saturation and brightness' })
+    square.getBoundingClientRect = () => new DOMRect(10, 20, 200, 110)
+    let isCaptured = false
+    square.setPointerCapture = () => {
+      isCaptured = true
+    }
+    square.hasPointerCapture = () => isCaptured
+
+    fireEvent.pointerMove(square, { pointerId: 1, clientX: 60, clientY: 75 })
+    fireEvent.pointerDown(square, { pointerId: 1, clientX: 60, clientY: 75 })
+    fireEvent.pointerMove(square, { pointerId: 1, clientX: 500, clientY: -40 })
+
+    expect(events.handleCustomColorChange.mock.calls).toEqual([
+      [265, 25, 58],
+      [265, 100, 85],
+    ])
+  })
+
+  it('takes the color back from a typed code when the square is pressed where its thumb already is', () => {
+    const { events } = renderPanel(aSelection({ customColorPicker: aPicker({ code: '#9b6dd', isApplyEnabled: false }) }))
+    const square = screen.getByRole('slider', { name: 'Saturation and brightness' })
+    square.getBoundingClientRect = () => new DOMRect(0, 0, 100, 55)
+    square.setPointerCapture = () => undefined
+
+    fireEvent.pointerDown(square, { pointerId: 1, clientX: 80, clientY: 23 })
+
+    expect(events.handleCustomColorChange.mock.calls).toEqual([[265, 80, 62]])
+  })
+
+  it('leaves the square alone on a right click and on an arrow with a modifier', () => {
+    const { events } = renderPanel(aSelection({ customColorPicker: aPicker() }))
+    const square = screen.getByRole('slider', { name: 'Saturation and brightness' })
+    square.getBoundingClientRect = () => new DOMRect(0, 0, 100, 55)
+    square.setPointerCapture = () => undefined
+
+    fireEvent.pointerDown(square, { pointerId: 1, pointerType: 'mouse', button: 2, clientX: 10, clientY: 10 })
+    fireEvent.keyDown(square, { key: 'ArrowLeft', metaKey: true })
+    fireEvent.keyDown(square, { key: 'ArrowLeft', altKey: true })
+
+    expect(events.handleCustomColorChange).not.toHaveBeenCalled()
+  })
+
+  it('sends a typed color code, keeping what is typed and moving the square and the hue bar to what the ViewModel reads', () => {
     const { events, show } = renderPanel(aSelection({ customColorPicker: aPicker() }))
     const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Color code (hex or RGB)' })
     expect(field().value).toBe('#9B6DD7')
 
     fireEvent.change(field(), { target: { value: '#3a7bd5' } })
-    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3A7BD5' }) }))
+    show(aSelection({ customColorPicker: aPicker({ hue: 215, saturation: 65, lightness: 53, code: '#3A7BD5' }) }))
 
     expect(events.handleCustomColorCodeChange.mock.calls).toEqual([['#3a7bd5']])
     expect(field().value).toBe('#3a7bd5')
     expect(screen.getByRole<HTMLInputElement>('slider', { name: 'Hue' }).value).toBe('215')
-    expect(screen.getByRole<HTMLInputElement>('slider', { name: 'Lightness' }).value).toBe('53')
+    expect(screen.getByRole('slider', { name: 'Saturation and brightness' }).getAttribute('aria-valuetext')).toBe(
+      'Saturation 65%, brightness 53%',
+    )
   })
 
-  it('shows the code of the color the sliders mix once they move after a typed code', () => {
+  it('shows the code of the color the hue bar mixes once it moves after a typed code', () => {
     const { events, show } = renderPanel(aSelection({ customColorPicker: aPicker() }))
     const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Color code (hex or RGB)' })
     fireEvent.change(field(), { target: { value: '#3a7bd5' } })
-    show(aSelection({ customColorPicker: aPicker({ hue: 215, lightness: 53, code: '#3a7bd5' }) }))
+    show(aSelection({ customColorPicker: aPicker({ hue: 215, saturation: 65, lightness: 53, code: '#3a7bd5' }) }))
 
     fireEvent.change(screen.getByRole('slider', { name: 'Hue' }), { target: { value: '120' } })
-    show(aSelection({ customColorPicker: aPicker({ hue: 120, lightness: 53, code: '#59D959' }) }))
+    show(aSelection({ customColorPicker: aPicker({ hue: 120, saturation: 65, lightness: 53, code: '#59C959' }) }))
 
-    expect(events.handleCustomColorChange.mock.calls).toEqual([[120, 80, 53]])
-    expect(field().value).toBe('#59D959')
+    expect(events.handleCustomColorChange.mock.calls).toEqual([[120, 65, 53]])
+    expect(field().value).toBe('#59C959')
   })
 
   it('says why a typed code names no color, and holds the apply button meanwhile', () => {

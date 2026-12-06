@@ -23,6 +23,11 @@ export interface CustomColorPickerState {
   readonly hue: number
   /** From 0 to 100. */
   readonly saturation: number
+  /** The ranges the picker's square moves in: saturation left to right, lightness bottom to top. */
+  readonly minSaturation: number
+  readonly maxSaturation: number
+  readonly minLightness: number
+  readonly maxLightness: number
   readonly lightness: number
   /** What the hex or RGB field shows. */
   readonly code: string
