@@ -12,44 +12,33 @@ import {
   Smartphone,
   Tablet,
   type LucideIcon,
-} from "lucide-react";
-import { useId, type ReactNode } from "react";
+} from 'lucide-react'
+import { useId, type ReactNode } from 'react'
 
-import { RootSnackbarHost } from "@/components/RootSnackbar";
-import { SheetDialog } from "@/components/SheetDialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { RootSnackbarHost } from '@/components/RootSnackbar'
+import { SheetDialog } from '@/components/SheetDialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Avatar } from "@/features/profile/Avatar";
-import { accountName } from "@/features/profile/format";
-import { SkeletonText } from "@/features/profile/ProfileRow";
-import { useLocale, useMessages } from "@/i18n/I18nProvider";
-import { useOnce } from "@/lib/useOnce";
-import { cn } from "@/lib/utils";
-import {
-  createdAtText,
-  deviceDetailLine,
-  lastLoginText,
-  loginMethodText,
-} from "./format";
-import type {
-  AccountDetailsEvents,
-  AccountDetailsState,
-  AccountIdentity,
-  AccountInfo,
-  Device,
-} from "./model";
+} from '@/components/ui/dropdown-menu'
+import { Avatar } from '@/features/profile/Avatar'
+import { accountName } from '@/features/profile/format'
+import { SkeletonText } from '@/features/profile/ProfileRow'
+import { useLocale, useMessages } from '@/i18n/I18nProvider'
+import { useOnce } from '@/lib/useOnce'
+import { cn } from '@/lib/utils'
+import { createdAtText, deviceDetailLine, lastLoginText, loginMethodText } from './format'
+import type { AccountDetailsEvents, AccountDetailsState, AccountIdentity, AccountInfo, Device } from './model'
 
 const formFactorIcons: Record<string, LucideIcon> = {
   phone: Smartphone,
   tablet: Tablet,
   computer: Laptop,
-};
+}
 
 /*
  * Why: who the account is, above its rows: the photo (or the name's initials), the name and the e-mail, as on the
@@ -57,26 +46,18 @@ const formFactorIcons: Record<string, LucideIcon> = {
  * initials aren't read out before the name they stand for.
  */
 function IdentityHeader({ identity }: { identity: AccountIdentity }) {
-  const { profile: strings } = useMessages();
+  const { profile: strings } = useMessages()
   return (
     <div className="flex items-center gap-3.5 px-1 pb-4">
       <span aria-hidden className="shrink-0">
-        <Avatar
-          photoUrl={identity.photoUrl}
-          displayName={identity.displayName}
-          className="size-14 text-lg"
-        />
+        <Avatar photoUrl={identity.photoUrl} displayName={identity.displayName} className="size-14 text-lg" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="truncate text-base leading-6 font-semibold">
-          {accountName(identity.displayName, strings)}
-        </p>
-        <p className="truncate text-sm leading-5 text-muted-foreground">
-          {identity.email}
-        </p>
+        <p className="truncate text-base leading-6 font-semibold">{accountName(identity.displayName, strings)}</p>
+        <p className="truncate text-sm leading-5 text-muted-foreground">{identity.email}</p>
       </div>
     </div>
-  );
+  )
 }
 
 /*
@@ -84,10 +65,10 @@ function IdentityHeader({ identity }: { identity: AccountIdentity }) {
  * instead of being announced a second time.
  */
 function IdentitySkeleton({ isAnnounced }: { isAnnounced: boolean }) {
-  const { loading } = useMessages();
+  const { loading } = useMessages()
   return (
     <div
-      role={isAnnounced ? "status" : undefined}
+      role={isAnnounced ? 'status' : undefined}
       aria-label={isAnnounced ? loading : undefined}
       aria-hidden={!isAnnounced || undefined}
       className="flex items-center gap-3.5 px-1 pb-4"
@@ -98,18 +79,10 @@ function IdentitySkeleton({ isAnnounced }: { isAnnounced: boolean }) {
         <SkeletonText className="w-2/3" />
       </span>
     </div>
-  );
+  )
 }
 
-function InfoRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-}) {
+function InfoRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3.5 px-1 py-3">
       <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
@@ -118,13 +91,13 @@ function InfoRow({
         <dd className="truncate">{children}</dd>
       </div>
     </div>
-  );
+  )
 }
 
 function AccountInfoSection({ info }: { info: AccountInfo }) {
-  const messages = useMessages();
-  const locale = useLocale();
-  const strings = messages.account;
+  const messages = useMessages()
+  const locale = useLocale()
+  const strings = messages.account
   return (
     <dl>
       <InfoRow icon={ShieldCheck} label={strings.details.loginMethod}>
@@ -137,11 +110,11 @@ function AccountInfoSection({ info }: { info: AccountInfo }) {
         {createdAtText(info, strings, locale)}
       </InfoRow>
     </dl>
-  );
+  )
 }
 
 function SkeletonRows({ count }: { count: number }) {
-  const { loading } = useMessages();
+  const { loading } = useMessages()
   return (
     <div role="status" aria-label={loading}>
       {Array.from({ length: count }, (_, index) => (
@@ -154,17 +127,11 @@ function SkeletonRows({ count }: { count: number }) {
         </div>
       ))}
     </div>
-  );
+  )
 }
 
-function DeviceMenu({
-  device,
-  events,
-}: {
-  device: Device;
-  events: AccountDetailsEvents;
-}) {
-  const { account: strings } = useMessages();
+function DeviceMenu({ device, events }: { device: Device; events: AccountDetailsEvents }) {
+  const { account: strings } = useMessages()
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -180,7 +147,7 @@ function DeviceMenu({
       <DropdownMenuContent align="end">
         <DropdownMenuItem
           onSelect={() => {
-            events.handleRenameDeviceClick(device.id);
+            events.handleRenameDeviceClick(device.id)
           }}
         >
           <Pencil aria-hidden />
@@ -189,7 +156,7 @@ function DeviceMenu({
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => {
-            events.handleSignOutDeviceClick(device.id);
+            events.handleSignOutDeviceClick(device.id)
           }}
         >
           <LogOut aria-hidden />
@@ -197,76 +164,42 @@ function DeviceMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }
 
-function DeviceRow({
-  device,
-  events,
-}: {
-  device: Device;
-  events: AccountDetailsEvents;
-}) {
-  const messages = useMessages();
-  const locale = useLocale();
-  const Icon = formFactorIcons[device.formFactor] ?? MonitorSmartphone;
+function DeviceRow({ device, events }: { device: Device; events: AccountDetailsEvents }) {
+  const messages = useMessages()
+  const locale = useLocale()
+  const Icon = formFactorIcons[device.formFactor] ?? MonitorSmartphone
   return (
-    <li
-      className="flex items-center gap-3.5 px-1 py-2.5"
-      aria-busy={device.isSigningOut}
-    >
-      <Icon
-        aria-hidden
-        className={cn(
-          "size-5 shrink-0 text-muted-foreground",
-          device.isSigningOut && "opacity-50",
-        )}
-      />
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 flex-col",
-          device.isSigningOut && "opacity-50",
-        )}
-      >
+    <li className="flex items-center gap-3.5 px-1 py-2.5" aria-busy={device.isSigningOut}>
+      <Icon aria-hidden className={cn('size-5 shrink-0 text-muted-foreground', device.isSigningOut && 'opacity-50')} />
+      <div className={cn('flex min-w-0 flex-1 flex-col', device.isSigningOut && 'opacity-50')}>
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate">{device.name}</span>
           {device.isCurrentDevice && (
-            <Badge
-              variant="secondary"
-              className="shrink-0 text-[0.65rem] font-semibold"
-            >
+            <Badge variant="secondary" className="shrink-0 text-[0.65rem] font-semibold">
               {messages.account.details.thisDevice}
             </Badge>
           )}
         </span>
-        <span className="truncate text-xs text-muted-foreground">
-          {deviceDetailLine(device, messages, locale)}
-        </span>
+        <span className="truncate text-xs text-muted-foreground">{deviceDetailLine(device, messages, locale)}</span>
       </div>
       {device.isSigningOut ? (
         <span className="flex size-9 items-center justify-center">
-          <LoaderCircle
-            aria-hidden
-            className="size-4 animate-spin text-muted-foreground"
-          />
+          <LoaderCircle aria-hidden className="size-4 animate-spin text-muted-foreground" />
         </span>
       ) : (
         <DeviceMenu device={device} events={events} />
       )}
     </li>
-  );
+  )
 }
 
-function DevicesSection({
-  state,
-  events,
-}: {
-  state: AccountDetailsState;
-  events: AccountDetailsEvents;
-}) {
-  const { account: strings } = useMessages();
-  const listId = useId();
-  const devices = state.devices;
+function DevicesSection({ state, events }: { state: AccountDetailsState; events: AccountDetailsEvents }) {
+  const { account: strings } = useMessages()
+  const listId = useId()
+  const devices = state.devices
   return (
     <section className="flex flex-col">
       <button
@@ -275,29 +208,21 @@ function DevicesSection({
         aria-controls={listId}
         className="flex items-center gap-3.5 rounded-md px-1 py-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         onClick={() => {
-          events.handleToggleDevices();
+          events.handleToggleDevices()
         }}
       >
-        <MonitorSmartphone
-          aria-hidden
-          className="size-5 shrink-0 text-muted-foreground"
-        />
+        <MonitorSmartphone aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <span className="flex flex-1 flex-col gap-0.5">
           <span>{strings.details.connectedDevices}</span>
           {devices ? (
-            <span className="text-xs text-muted-foreground">
-              {strings.details.devicesActive(devices.length)}
-            </span>
+            <span className="text-xs text-muted-foreground">{strings.details.devicesActive(devices.length)}</span>
           ) : (
             <SkeletonText className="h-3 w-1/4" />
           )}
         </span>
         <ChevronDown
           aria-hidden
-          className={cn(
-            "size-5 text-muted-foreground transition-transform",
-            state.isDevicesExpanded && "rotate-180",
-          )}
+          className={cn('size-5 text-muted-foreground transition-transform', state.isDevicesExpanded && 'rotate-180')}
         />
       </button>
       <div id={listId} hidden={!state.isDevicesExpanded}>
@@ -312,12 +237,12 @@ function DevicesSection({
         )}
       </div>
     </section>
-  );
+  )
 }
 
 interface Props {
-  state: AccountDetailsState | null;
-  events: AccountDetailsEvents;
+  state: AccountDetailsState | null
+  events: AccountDetailsEvents
 }
 
 /*
@@ -326,17 +251,17 @@ interface Props {
  * signed in account shows. Its snackbar shows inside it, since the sheet is modal.
  */
 export function AccountDetailsContent({ state, events }: Props) {
-  const { account: strings } = useMessages();
+  const { account: strings } = useMessages()
   // Why: Done pops the route, so a second click before the stack's new state renders would pop the screen below too.
-  const once = useOnce();
+  const once = useOnce()
   return (
     <SheetDialog
       title={strings.details.title}
       doneLabel={strings.done}
       onDismiss={() => {
         once(() => {
-          events.handleDismiss();
-        });
+          events.handleDismiss()
+        })
       }}
     >
       {state && (
@@ -357,7 +282,7 @@ export function AccountDetailsContent({ state, events }: Props) {
               type="button"
               className="flex items-center gap-3.5 rounded-md px-1 py-3.5 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
               onClick={() => {
-                events.handleLogoutClick();
+                events.handleLogoutClick()
               }}
             >
               <LogOut aria-hidden className="size-5" />
@@ -368,5 +293,5 @@ export function AccountDetailsContent({ state, events }: Props) {
       )}
       <RootSnackbarHost />
     </SheetDialog>
-  );
+  )
 }

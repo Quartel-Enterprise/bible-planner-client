@@ -816,8 +816,9 @@ snackbar for a failed purchase or restore. The subscribe button is its only fill
 primary border on a faint tint, the savings a neutral pill), and skeletons stand for the plans while they load. Under
 the button the paywall says that the selected plan renews at its price until cancelled and links the terms of service and
 the privacy policy (`PaywallPresenter` hands over `LegalUrl`'s addresses; a click sends `OnLegalLinkClick`, and the
-page opens from the `OpenLink` action the ViewModel answers with). While the checkout the subscribe button
-opened is awaited, a notice says to finish the payment in the browser's tab; a restore shows none. When the plans don't
+page opens from the `OpenLink` action the ViewModel answers with). While the state's `billingOperation` is
+`"purchase"`, a notice says to finish the payment in the browser's tab, with an "Open again" button that sends
+`OnReopenCheckoutClick` for a tab that was closed or blocked; a restore shows none. When the plans don't
 load, the error offers a retry, which sends `PaywallUiEvent.OnRetryClick` and moves the focus to the card's heading,
 since the skeleton takes the button away. The web graph's billing is the Mac app's
 (RevenueCat's REST API, with the checkout in a new tab), so the paywall names Stripe as where the payment goes. The

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "While a payment waits in another browser tab, the Become Pro screen now offers \"Open again\" in case that tab was closed.",
+        "pt": "Enquanto o pagamento espera em outra aba do navegador, a tela Seja Pro agora oferece \"Abrir de novo\", caso essa aba tenha sido fechada.",
+        "es": "Mientras el pago espera en otra pestaña del navegador, la pantalla Hazte Pro ahora ofrece \"Abrir de nuevo\", por si esa pestaña se cerró."
+      }
+    }
+  ]
+}
