@@ -31,6 +31,9 @@ class SubscriptionDetailsViewModel(
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
+    // Why: declared before uiState, whose mapping reads it, since a class body initializes top to bottom.
+    private val appStorePagePrefixes = listOf("https://play.google.com/", "https://apps.apple.com/")
+
     val uiState: StateFlow<SubscriptionDetailsUiState> = (getSubscriptionStatusFlow?.invoke() ?: flowOf(null))
         .map { status ->
             if (status is SubscriptionStatus.Pro) {
@@ -118,10 +121,14 @@ class SubscriptionDetailsViewModel(
      * follows another subscription of theirs when it ends later. An app store's page can't change a website one.
      */
     private fun SubscriptionStatus.Pro.toWebManagementUrl(): String? = managementUrl?.takeIf { url ->
-        store == PurchaseStore.WEB && appStorePagePrefixes.none(url::startsWith)
+        store == PurchaseStore.WEB &&
+            appStorePagePrefixes.none { prefix ->
+                url.startsWith(
+                    prefix = prefix,
+                    ignoreCase = true,
+                )
+            }
     }
-
-    private val appStorePagePrefixes = listOf("https://play.google.com/", "https://apps.apple.com/")
 
     private companion object {
         const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions"
