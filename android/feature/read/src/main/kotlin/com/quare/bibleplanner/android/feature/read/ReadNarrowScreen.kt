@@ -110,9 +110,11 @@ internal fun ReadNarrowScreen(
     val rulerBandState = rememberReadingRulerBandState()
     val rulerListReserve = if (isPaneRulerShown) rulerBarReserve else 0.dp
     val systemBarInsets = WindowInsets.systemBars.asStable()
+    // Why: the pointer follow keeps its first lambdas until the band's size changes, so the insets are read as state.
+    val currentSystemBarInsets by rememberUpdatedState(systemBarInsets)
     // Why: with the bars slid away the text still keeps clear of the system bars, and so do the band and its bar.
-    val rulerLitTopPx = { maxOf(contentTopOffsetPx, systemBarInsets.getTop(density).toFloat()) }
-    val rulerLitBottomPx = { maxOf(bottomBarsHeightPx(), systemBarInsets.getBottom(density).toFloat()) }
+    val rulerLitTopPx = { maxOf(contentTopOffsetPx, currentSystemBarInsets.getTop(density).toFloat()) }
+    val rulerLitBottomPx = { maxOf(bottomBarsHeightPx(), currentSystemBarInsets.getBottom(density).toFloat()) }
     Box(
         modifier = if (isPaneRulerShown) {
             Modifier.fillMaxSize().readingRulerPointerFollow(

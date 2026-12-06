@@ -45,7 +45,6 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import kotlin.math.roundToInt
 
-private const val LINE_HEIGHT_RATIO = 1.75f
 private val bandExtraHeight = 14.dp
 private val initialBandInset = 24.dp
 private val handleTouchWidth = 44.dp
@@ -252,7 +251,7 @@ internal val ReadUiState.isRulerOverText: Boolean
 
 // Why: in sp, as the verses' own line height, so the band still covers whole lines at a larger system font size.
 internal fun Density.toRulerLineHeight(settings: ReaderSettingsModel): Dp =
-    (settings.fontSizeSp * LINE_HEIGHT_RATIO).sp.toDp()
+    (settings.fontSizeSp * VERSE_LINE_HEIGHT_RATIO).sp.toDp()
 
 internal fun Density.toRulerBandHeight(settings: ReaderSettingsModel): Dp =
     toRulerLineHeight(settings) * settings.rulerLines + bandExtraHeight
