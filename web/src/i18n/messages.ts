@@ -369,7 +369,8 @@ export interface VerseSelectionMessages {
   removeCustomColor: string
   hue: string
   saturationBrightness: string
-  saturationBrightnessState: (saturation: number, brightness: number) => string
+  saturation: string
+  brightness: string
   colorCode: string
   colorCodeErrors: Record<ColorCodeErrorKey, string>
   cancel: string
@@ -1191,8 +1192,8 @@ export const messages: Record<Locale, Messages> = {
       removeCustomColor: 'Remove from the palette',
       hue: 'Hue',
       saturationBrightness: 'Saturation and brightness',
-      saturationBrightnessState: (saturation, brightness) =>
-        `Saturation ${String(saturation)}%, brightness ${String(brightness)}%`,
+      saturation: 'Saturation',
+      brightness: 'Brightness',
       colorCode: 'Color code (hex or RGB)',
       colorCodeErrors: { not_a_code: 'Type a code like #3A7BD5', rgb_out_of_range: 'Each value goes from 0 to 255' },
       cancel: 'Cancel',
@@ -2335,8 +2336,8 @@ export const messages: Record<Locale, Messages> = {
       removeCustomColor: 'Remover da paleta',
       hue: 'Matiz',
       saturationBrightness: 'Saturação e brilho',
-      saturationBrightnessState: (saturation, brightness) =>
-        `Saturação ${String(saturation)}%, brilho ${String(brightness)}%`,
+      saturation: 'Saturação',
+      brightness: 'Brilho',
       colorCode: 'Código da cor (hex ou RGB)',
       colorCodeErrors: { not_a_code: 'Digite um código como #3A7BD5', rgb_out_of_range: 'Cada valor vai de 0 a 255' },
       cancel: 'Cancelar',
@@ -3477,8 +3478,8 @@ export const messages: Record<Locale, Messages> = {
       removeCustomColor: 'Quitar de la paleta',
       hue: 'Tono',
       saturationBrightness: 'Saturación y brillo',
-      saturationBrightnessState: (saturation, brightness) =>
-        `Saturación ${String(saturation)}%, brillo ${String(brightness)}%`,
+      saturation: 'Saturación',
+      brightness: 'Brillo',
       colorCode: 'Código del color (hex o RGB)',
       colorCodeErrors: { not_a_code: 'Escribe un código como #3A7BD5', rgb_out_of_range: 'Cada valor va de 0 a 255' },
       cancel: 'Cancelar',

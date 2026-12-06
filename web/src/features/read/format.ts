@@ -1,6 +1,7 @@
 import type { Locale, ReadMessages, StudyMessages } from '@/i18n/messages'
 import { studyBadgeLabel } from '@/features/study/format'
 import { bookName } from '@/lib/format'
+import { clamp } from '@/lib/clamp'
 import { customBackground, customKeySaturation, isHighlightPreset, presetBackground } from '@/lib/highlightColors'
 import type { BookNames, ReadChapterLink, ReadMissingChapter, ReadStudyBadge } from './model'
 
@@ -32,10 +33,6 @@ export function studyBadgeText(
   const badge = badges.find((candidate) => chapterKey(candidate) === key)
   if (!badge) return null
   return studyBadgeLabel(badge.kind, badge.freeLeft, strings)
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
 }
 
 /** The background of a highlighted verse, from its HighlightColor key; null for an unknown key. */

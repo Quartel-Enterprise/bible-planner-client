@@ -1,26 +1,16 @@
-import { useId, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { ColorCodeErrorKey } from '@/i18n/messages'
+import { clamp } from '@/lib/clamp'
 import { customSwatch } from '@/lib/highlightColors'
 import { hasKey } from '@/lib/keyed'
 import type { CustomColorPickerState, VerseSelectionEvents } from './model'
 
 const hueTrack = 'linear-gradient(to right, #FF5555, #FFFF55, #55FF55, #55FFFF, #5555FF, #FF55FF, #FF5555)'
 const MID_LIGHTNESS = 50
-// Why: how far an arrow key moves the square's color, and with Shift.
-const KEY_STEP = 1
-const KEY_LARGE_STEP = 10
-// Why: which way each arrow moves the square's color, as saturation and lightness.
-const keySteps: Partial<Record<string, readonly [number, number]>> = {
-  ArrowRight: [1, 0],
-  ArrowLeft: [-1, 0],
-  ArrowUp: [0, 1],
-  ArrowDown: [0, -1],
-}
-
 const sliderClass =
   'h-3 w-full cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-moz-range-thumb]:size-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow [&::-webkit-slider-thumb]:size-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow'
 
@@ -70,8 +60,9 @@ interface SquareRanges {
   maxLightness: number
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
+// Why: where a value sits in its range, from 0 to 1; an empty range puts it at the start.
+function fraction(value: number, min: number, max: number): number {
+  return max > min ? clamp((value - min) / (max - min), 0, 1) : 0
 }
 
 function overlay(lightness: number): string {
@@ -85,7 +76,7 @@ function overlay(lightness: number): string {
  * no opacity, since fading white straight into black greys the middle.
  */
 function squareBackground(hue: number, ranges: SquareRanges): string {
-  const middle = ((ranges.maxLightness - MID_LIGHTNESS) / (ranges.maxLightness - ranges.minLightness)) * 100
+  const middle = (1 - fraction(MID_LIGHTNESS, ranges.minLightness, ranges.maxLightness)) * 100
   const stops =
     middle > 0 && middle < 100
       ? `${overlay(ranges.maxLightness)}, rgb(255 255 255 / 0) ${String(middle)}%, rgb(0 0 0 / 0) ${String(middle)}%, ${overlay(ranges.minLightness)}`
@@ -95,86 +86,96 @@ function squareBackground(hue: number, ranges: SquareRanges): string {
 
 /*
  * Why: the saturation and brightness of the color, picked by pointer: saturation grows to the right and lightness to
- * the top. It shows only the colors the ranges allow, so every point can be kept and the thumb never jumps back. With
- * the keyboard the arrows move it, ten at a time with Shift; a screen reader hears it as a slider with both values.
+ * the top. It shows only the colors the ranges allow, so every point can be kept and the thumb never jumps back. The
+ * keyboard and screen readers get the same two values as two range inputs hidden over it, which every assistive
+ * technology knows how to adjust; the square shows their focus.
  */
 function SaturationLightnessSquare({
   hue,
   saturation,
   lightness,
   ranges,
-  label,
-  valueText,
   onChange,
 }: {
   hue: number
   saturation: number
   lightness: number
   ranges: SquareRanges
-  label: string
-  valueText: string
   onChange: (saturation: number, lightness: number) => void
 }) {
-  // Why: a press is sent even when nothing moved, since on the thumb after a typed code it takes the color back.
-  const move = (nextSaturation: number, nextLightness: number, isPress = false) => {
-    const clampedSaturation = clamp(Math.round(nextSaturation), ranges.minSaturation, ranges.maxSaturation)
-    const clampedLightness = clamp(Math.round(nextLightness), ranges.minLightness, ranges.maxLightness)
-    if (isPress || clampedSaturation !== saturation || clampedLightness !== lightness) {
-      onChange(clampedSaturation, clampedLightness)
-    }
-  }
-  const pick = (event: PointerEvent<HTMLDivElement>, isPress = false) => {
+  const strings = useMessages().verseSelection
+  // Why: the one pointer that is picking, so a second finger on the square doesn't fight it.
+  const activePointer = useRef<number | null>(null)
+  const pick = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     if (box.width === 0 || box.height === 0) return
     const right = clamp((event.clientX - box.left) / box.width, 0, 1)
     const up = clamp(1 - (event.clientY - box.top) / box.height, 0, 1)
-    move(
-      ranges.minSaturation + right * (ranges.maxSaturation - ranges.minSaturation),
-      ranges.minLightness + up * (ranges.maxLightness - ranges.minLightness),
-      isPress,
+    // Why: sent even when nothing moved, since a press on the thumb after a typed code takes the color back.
+    onChange(
+      Math.round(ranges.minSaturation + right * (ranges.maxSaturation - ranges.minSaturation)),
+      Math.round(ranges.minLightness + up * (ranges.maxLightness - ranges.minLightness)),
     )
   }
-  const left = (saturation - ranges.minSaturation) / (ranges.maxSaturation - ranges.minSaturation)
-  const top = 1 - (lightness - ranges.minLightness) / (ranges.maxLightness - ranges.minLightness)
+  const release = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerId === activePointer.current) activePointer.current = null
+  }
   // Why: the thumb stays whole inside the square, so at an edge it sits up to half its size off the pointer.
   const thumbStyle: CSSProperties = {
-    left: `calc((100% - 1.375rem) * ${String(clamp(left, 0, 1))})`,
-    top: `calc((100% - 1.375rem) * ${String(clamp(top, 0, 1))})`,
+    left: `calc((100% - 1.375rem) * ${String(fraction(saturation, ranges.minSaturation, ranges.maxSaturation))})`,
+    top: `calc((100% - 1.375rem) * ${String(1 - fraction(lightness, ranges.minLightness, ranges.maxLightness))})`,
   }
   return (
-    <div
-      role="slider"
-      tabIndex={0}
-      dir="ltr"
-      aria-label={label}
-      aria-valuemin={ranges.minSaturation}
-      aria-valuemax={ranges.maxSaturation}
-      aria-valuenow={saturation}
-      aria-valuetext={valueText}
-      className="relative h-40 w-full cursor-crosshair touch-none rounded-2xl select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      style={{ background: squareBackground(hue, ranges) }}
-      onPointerDown={(event) => {
-        // Why: a right or middle click opens a menu or scrolls, it never picks a color.
-        if (event.pointerType === 'mouse' && event.button !== 0) return
-        event.currentTarget.setPointerCapture(event.pointerId)
-        pick(event, true)
-      }}
-      onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) pick(event)
-      }}
-      onKeyDown={(event) => {
-        const step = keySteps[event.key]
-        // Why: with Alt, Ctrl or Meta an arrow is the browser's or the system's shortcut, not a step.
-        if (!step || event.altKey || event.ctrlKey || event.metaKey) return
-        event.preventDefault()
-        const size = event.shiftKey ? KEY_LARGE_STEP : KEY_STEP
-        move(saturation + step[0] * size, lightness + step[1] * size)
-      }}
-    >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute size-[1.375rem] rounded-full border-[3px] border-white ring-1 ring-black"
-        style={thumbStyle}
+    <div role="group" aria-label={strings.saturationBrightness} dir="ltr" className="group relative">
+      <div
+        data-square
+        className="relative h-40 w-full cursor-crosshair touch-none rounded-2xl select-none group-has-[:focus-visible]:ring-[3px] group-has-[:focus-visible]:ring-ring/50"
+        style={{ background: squareBackground(hue, ranges) }}
+        onPointerDown={(event) => {
+          // Why: a right or middle click opens a menu or scrolls, it never picks a color.
+          if (event.pointerType === 'mouse' && event.button !== 0) return
+          if (activePointer.current !== null) return
+          activePointer.current = event.pointerId
+          event.currentTarget.setPointerCapture(event.pointerId)
+          pick(event)
+        }}
+        onPointerMove={(event) => {
+          if (event.pointerId === activePointer.current) pick(event)
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute size-[1.375rem] rounded-full border-[3px] border-white ring-1 ring-black"
+          style={thumbStyle}
+        />
+      </div>
+      <input
+        type="range"
+        aria-label={strings.saturation}
+        aria-valuetext={`${String(saturation)}%`}
+        min={ranges.minSaturation}
+        max={ranges.maxSaturation}
+        step={1}
+        value={saturation}
+        className="sr-only"
+        onChange={(event) => {
+          onChange(Number(event.target.value), lightness)
+        }}
+      />
+      <input
+        type="range"
+        aria-label={strings.brightness}
+        aria-valuetext={`${String(lightness)}%`}
+        min={ranges.minLightness}
+        max={ranges.maxLightness}
+        step={1}
+        value={lightness}
+        className="sr-only"
+        onChange={(event) => {
+          onChange(saturation, Number(event.target.value))
+        }}
       />
     </div>
   )
@@ -264,8 +265,6 @@ export function CustomColorPicker({
         saturation={saturation}
         lightness={lightness}
         ranges={picker}
-        label={strings.saturationBrightness}
-        valueText={strings.saturationBrightnessState(saturation, lightness)}
         onChange={(nextSaturation, nextLightness) => {
           drag({ hue, saturation: nextSaturation, lightness: nextLightness })
         }}
