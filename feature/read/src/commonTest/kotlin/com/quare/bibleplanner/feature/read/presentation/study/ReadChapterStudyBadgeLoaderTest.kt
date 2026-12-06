@@ -84,7 +84,7 @@ internal class ReadChapterStudyBadgeLoaderTest {
     }
 
     @Test
-    fun `GIVEN neighbours with nothing to tell WHEN the chapter in view goes back and forth THEN asks once for each`() =
+    fun `GIVEN neighbours with no badge WHEN the view goes back and forth THEN asks again the one that left`() =
         runTest {
             // Given
             prepareScenario(shownChapterNumbers = (1..7).toList())
@@ -98,7 +98,8 @@ internal class ReadChapterStudyBadgeLoaderTest {
 
             // Then
             assertEquals(
-                expected = listOf(1, 1, 1, 1),
+                // Chapter 1 left the window while chapter 4 was in view and came back; 2, 5 and 6 never left it or came once.
+                expected = listOf(2, 1, 1, 1),
                 actual = listOf(1, 2, 5, 6).map(::countRequestsFor),
             )
         }

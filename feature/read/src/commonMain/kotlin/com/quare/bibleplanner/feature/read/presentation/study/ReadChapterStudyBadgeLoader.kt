@@ -5,8 +5,12 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgesUiModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -15,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.withIndex
+import kotlinx.coroutines.launch
 
 internal class ReadChapterStudyBadgeLoader(
     private val studyUseCases: ReadStudyUseCases,
@@ -59,83 +64,107 @@ internal class ReadChapterStudyBadgeLoader(
      * in view show their badge too instead of only that one having a badge. Only its two neighbours on each side are
      * observed: they are the ones that can share the screen with it, and a long session would otherwise watch every
      * chapter it has loaded. A neighbour whose badge is not known yet has its status prefetched, so a chapter that
-     * was just loaded below (or above) shows its badge before it reaches the top. That request is made once per
-     * chapter until its badge shows: the window moves with every chapter scrolled, and asking again each time would
-     * repeat the request for chapters with nothing to tell (signed out, offline). A badge that showed and was
-     * cleared by a generation is asked for again, and so is one told again while observed (a login).
+     * was just loaded below (or above) shows its badge before it reaches the top.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeShownBadges(
         chapterWithStudyEntry: Flow<ChapterLocationModel?>,
         shownChapters: Flow<List<ChapterLocationModel>>,
-    ): Flow<List<ReadChapterStudyBadgeUiModel>> {
-        val prefetchedNeighbours = mutableSetOf<ChapterLocationModel>()
-        return combine(
-            chapterWithStudyEntry,
-            shownChapters,
-        ) { visible, chapters ->
-            val visibleIndex = chapters.indexOf(visible)
-            val window = if (visibleIndex < 0) {
-                emptyList()
+    ): Flow<List<ReadChapterStudyBadgeUiModel>> = channelFlow {
+        // Why: made here, so each collection has its own and none answers for what another one asked.
+        val prefetches = NeighbourPrefetches(scope = this)
+        observeShownWindow(
+            chapterWithStudyEntry = chapterWithStudyEntry,
+            shownChapters = shownChapters,
+        ).collectLatest { window ->
+            prefetches.keepOnly(window.chapters)
+            if (window.chapters.isEmpty()) {
+                send(emptyList())
             } else {
-                chapters.subList(
-                    fromIndex = (visibleIndex - NEIGHBOUR_COUNT).coerceAtLeast(0),
-                    toIndex = (visibleIndex + NEIGHBOUR_COUNT + 1).coerceAtMost(chapters.size),
-                )
+                combine(
+                    window.chapters.map { chapter ->
+                        // Why: the chapter in view is prefetched by its own badge, so it is only read here.
+                        if (chapter == window.visible) {
+                            observeKnownBadge(chapter)
+                        } else {
+                            observeNeighbourBadge(
+                                chapter = chapter,
+                                prefetches = prefetches,
+                            )
+                        }
+                    },
+                ) { badges -> badges.filterNotNull() }.collect { badges -> send(badges) }
             }
-            ShownChapterWindow(
-                visible = visible,
-                chapters = window,
-            )
-        }.distinctUntilChanged()
-            .flatMapLatest { window ->
-                if (window.chapters.isEmpty()) {
-                    flowOf(emptyList())
-                } else {
-                    combine(
-                        window.chapters.map { chapter ->
-                            // Why: the chapter in view is prefetched by its own badge, so it is only read here.
-                            if (chapter == window.visible) {
-                                observeKnownBadge(chapter)
-                            } else {
-                                observeNeighbourBadge(
-                                    chapter = chapter,
-                                    prefetchedNeighbours = prefetchedNeighbours,
-                                )
-                            }
-                        },
-                    ) { badges -> badges.filterNotNull() }
-                }
-            }
-    }
-
-    private fun observeNeighbourBadge(
-        chapter: ChapterLocationModel,
-        prefetchedNeighbours: MutableSet<ChapterLocationModel>,
-    ): Flow<ReadChapterStudyBadgeUiModel?> = observeKnownBadge(chapter).withIndex().transform { (index, badge) ->
-        emit(badge)
-        // Why: a null told again while observed means a login, a Bible version or a language changed its status.
-        if (badge != null) {
-            prefetchedNeighbours -= chapter
-        } else if (prefetchedNeighbours.add(chapter) || index > 0) {
-            prefetchNeighbour(
-                chapter = chapter,
-                prefetchedNeighbours = prefetchedNeighbours,
-            )
         }
     }
 
-    // Why: the window moving cancels a request on its way; one that never answered is asked again by the next window.
-    private suspend fun prefetchNeighbour(
+    private fun observeShownWindow(
+        chapterWithStudyEntry: Flow<ChapterLocationModel?>,
+        shownChapters: Flow<List<ChapterLocationModel>>,
+    ): Flow<ShownChapterWindow> = combine(
+        chapterWithStudyEntry,
+        shownChapters,
+    ) { visible, chapters ->
+        val visibleIndex = chapters.indexOf(visible)
+        val window = if (visibleIndex < 0) {
+            emptyList()
+        } else {
+            chapters.subList(
+                fromIndex = (visibleIndex - NEIGHBOUR_COUNT).coerceAtLeast(0),
+                toIndex = (visibleIndex + NEIGHBOUR_COUNT + 1).coerceAtMost(chapters.size),
+            )
+        }
+        ShownChapterWindow(
+            visible = visible,
+            chapters = window,
+        )
+    }.distinctUntilChanged()
+
+    // Why: a null told again while observed means a login, a Bible version or a language changed its status.
+    private fun observeNeighbourBadge(
         chapter: ChapterLocationModel,
-        prefetchedNeighbours: MutableSet<ChapterLocationModel>,
+        prefetches: NeighbourPrefetches,
+    ): Flow<ReadChapterStudyBadgeUiModel?> = observeKnownBadge(chapter).withIndex().map { (index, badge) ->
+        prefetches.onBadge(
+            chapter = chapter,
+            hasBadge = badge != null,
+            isToldAgain = index > 0,
+        )
+        badge
+    }
+
+    /*
+     * Why: the requests run beside the badges instead of inside their flows, so a slow one never holds back a badge
+     * that changes meanwhile, and the window moving doesn't restart the request of a chapter that is still in it.
+     * A neighbour is asked once per stay in the window: the window moves with every chapter scrolled, and asking
+     * each time would repeat the request for chapters with nothing to tell (signed out, offline). One that left the
+     * window is forgotten, its request cancelled, so it is asked again when it comes back, which is also how a
+     * chapter asked while offline gets its badge later.
+     */
+    private inner class NeighbourPrefetches(
+        private val scope: CoroutineScope,
     ) {
-        var hasAnswered = false
-        try {
-            studyUseCases.prefetchChapterStudyStatus(chapter.toStudyTarget())
-            hasAnswered = true
-        } finally {
-            if (!hasAnswered) prefetchedNeighbours -= chapter
+        private val askedChapters = mutableSetOf<ChapterLocationModel>()
+        private val requests = mutableMapOf<ChapterLocationModel, Job>()
+
+        fun keepOnly(chapters: List<ChapterLocationModel>) {
+            askedChapters.retainAll(chapters.toSet())
+            requests.keys.filterNot(chapters::contains).forEach { chapter -> requests.remove(chapter)?.cancel() }
+        }
+
+        fun onBadge(
+            chapter: ChapterLocationModel,
+            hasBadge: Boolean,
+            isToldAgain: Boolean,
+        ) {
+            // Why: a badge that showed and is cleared later (a generation clears every status) is asked for again.
+            if (hasBadge) {
+                askedChapters -= chapter
+                return
+            }
+            val isFirstAsk = askedChapters.add(chapter)
+            if (!isFirstAsk && !isToldAgain) return
+            requests.remove(chapter)?.cancel()
+            requests[chapter] = scope.launch { studyUseCases.prefetchChapterStudyStatus(chapter.toStudyTarget()) }
         }
     }
 
