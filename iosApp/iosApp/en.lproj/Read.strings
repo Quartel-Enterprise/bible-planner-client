@@ -32,6 +32,9 @@
 "reading_ruler" = "Reading Ruler";
 "reading_ruler_hint" = "Swipe up or down to move it along the text";
 "dismiss_ruler" = "Turn Off the Reading Ruler";
+"ruler_height" = "Band Height";
+"ruler_decrease_height" = "Decrease the Band Height";
+"ruler_increase_height" = "Increase the Band Height";
 "previous" = "Previous";
 "next" = "Next";
 "loading" = "Loading…";
