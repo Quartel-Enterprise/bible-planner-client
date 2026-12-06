@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.android.designsystem.layout
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -77,13 +79,16 @@ fun ProvideTabBarClearanceToMiniPlayerEffect(clearancePx: () -> Float) {
 
 /*
  * Why: a screen other than the main one is laid out above the mini player, so its own bottom bar, FAB or buttons stay
- * clear of it. The gesture bar is under the mini player, so the screen no longer pads for it.
+ * clear of it. The gesture bar is under the mini player, so the screen no longer pads for it. The mini player's room
+ * counts as consumed too, so a screen's imePadding doesn't leave that gap again between the keyboard and its field.
  */
 @Composable
 fun Modifier.aboveRootMiniPlayer(): Modifier {
     val state = LocalRootMiniPlayerState.current
     if (!state.isPushingContent) return this
     val height = with(LocalDensity.current) { state.heightPx.toDp() }
+    val miniPlayerPadding = PaddingValues(bottom = height)
     return windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-        .padding(bottom = height)
+        .padding(miniPlayerPadding)
+        .consumeWindowInsets(miniPlayerPadding)
 }
