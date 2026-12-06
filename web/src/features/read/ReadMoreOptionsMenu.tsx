@@ -15,7 +15,6 @@ import type { ReadEvents, ReaderSettings } from './model'
 /*
  * Why: the reader's shortcuts, at the end of its header as the apps draw them at the end of their top bar. The
  * ViewModel navigates or flips the setting and tracks both, so an option only names itself by ReaderMoreOption's key.
- * The reading ruler isn't listed: the web reader doesn't draw it, as its appearance settings don't offer it.
  * Non-modal, since an option opens the Bible versions dialog while the menu still closes (see useReportedMenu).
  */
 export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSettings; events: ReadEvents }) {
@@ -54,6 +53,14 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
           }}
         >
           {strings.verticalReading}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={settings.isRulerEnabled}
+          onSelect={() => {
+            events.handleMoreOptionSelect('reading_ruler')
+          }}
+        >
+          {strings.readingRuler}
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>

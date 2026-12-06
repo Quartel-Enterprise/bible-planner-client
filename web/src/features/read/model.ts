@@ -43,6 +43,11 @@ export interface ReaderSettings {
   readonly font: string
   readonly isVerticalReadingEnabled: boolean
   readonly isNoteIconEnabled: boolean
+  readonly isRulerEnabled: boolean
+  /** The ruler's band height in lines, between minRulerLines and maxRulerLines. */
+  readonly rulerLines: number
+  readonly minRulerLines: number
+  readonly maxRulerLines: number
 }
 
 export interface ReadVerseFocus {
@@ -59,11 +64,8 @@ export interface ReadStudyBadge {
   readonly freeLeft: number
 }
 
-/*
- * Why: the keys of the shared ReaderMoreOption the web's menu offers, typed so a misspelled one doesn't compile. The
- * reading ruler's isn't among them, since the web reader doesn't draw the ruler.
- */
-export type ReaderMoreOptionKey = 'annotations' | 'bible_versions' | 'vertical_reading'
+// Why: the keys of the shared ReaderMoreOption the web's menu offers, typed so a misspelled one doesn't compile.
+export type ReaderMoreOptionKey = 'annotations' | 'bible_versions' | 'vertical_reading' | 'reading_ruler'
 
 export interface ReadState {
   /** The route's chapter, which the bottom bar acts on. */
@@ -103,6 +105,9 @@ export interface ReadEvents {
   /** The More options menu opened. */
   handleMoreOptionsClick(): void
   handleMoreOptionSelect(option: ReaderMoreOptionKey): void
+  /** The ruler bar's minus (-1) or plus (1): the ViewModel counts from the saved height. */
+  handleRulerLinesStep(delta: number): void
+  handleRulerDismissClick(): void
   handleDownloadClick(): void
   handleChapterStudyClick(bookId: string, chapterNumber: number, isFromChapterEnd: boolean): void
   handleNoteClick(bookId: string, chapterNumber: number, verseNumber: number): void

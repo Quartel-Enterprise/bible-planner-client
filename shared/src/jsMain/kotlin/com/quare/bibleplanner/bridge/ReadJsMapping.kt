@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeMo
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
+import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
@@ -20,7 +21,7 @@ import software.quare.loadable.Loadable
  * React.memo skips a chapter or verse whose props keep their identity, so a verse whose mapped values didn't change
  * keeps the JS object it was mapped to, a chapter keeps its object while its read state and every verse object stay the
  * same (found by its ChapterRef, since vertical reading adds chapters above), and the settings keep theirs. Comparing
- * the mapped values rather than the Kotlin models ignores what the web doesn't draw (the ruler, a note's id). Only the
+ * the mapped values rather than the Kotlin models ignores what the web doesn't draw (the focused verse, a note's id). Only the
  * current state's chapters stay cached, so the cache never grows past what the screen shows.
  */
 internal class ReadJsMapper {
@@ -72,7 +73,9 @@ private fun JsReadVerse.hasSameValues(other: JsReadVerse): Boolean = number == o
 private fun JsReaderSettings.hasSameValues(other: JsReaderSettings): Boolean = fontSize == other.fontSize &&
     font == other.font &&
     isVerticalReadingEnabled == other.isVerticalReadingEnabled &&
-    isNoteIconEnabled == other.isNoteIconEnabled
+    isNoteIconEnabled == other.isNoteIconEnabled &&
+    isRulerEnabled == other.isRulerEnabled &&
+    rulerLines == other.rulerLines
 
 private fun ReadUiState.toJs(
     chapters: Array<JsReadChapter>,
@@ -154,6 +157,10 @@ private fun ReaderSettingsModel.toJs(): JsReaderSettings = JsReaderSettings(
     font = font.name,
     isVerticalReadingEnabled = isVerticalReadingEnabled,
     isNoteIconEnabled = isNoteIconEnabled,
+    isRulerEnabled = isRulerEnabled,
+    rulerLines = rulerLines,
+    minRulerLines = ReaderRulerLines.MIN,
+    maxRulerLines = ReaderRulerLines.MAX,
 )
 
 private fun VerseFocusUiModel.toJs(): JsReadVerseFocus = JsReadVerseFocus(

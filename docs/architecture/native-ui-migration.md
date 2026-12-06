@@ -700,8 +700,7 @@ the phone's bottom. Both hold the read button, the reader's only filled one unti
 (a tint of the primary given over the secondary variant, since shadcn/ui's components stay as they come), the Bible
 version and the appearance. The header ends with the More options menu (shadcn/ui's `DropdownMenu`), which sends
 `ReadUiEvent.OnMoreOptionsClick` as it opens and `OnMoreOptionSelect` with the entry picked: Annotations, Manage Bible
-Versions and Vertical reading, checked while on. The reading ruler's entry is left out, since the web reader doesn't
-draw the ruler. The text ends
+Versions, and Vertical reading and Reading ruler, checked while on. The text ends
 with the AI study card, on a tinted surface, with what the study costs beside its title (`JsReadState.studyBadges`:
 the free analyses left, Pro or generated, known for the chapter in view and the two on each side, so each card of
 vertical reading keeps its own), and the chapters before and after, each named. Vertical
@@ -712,8 +711,15 @@ A click, Enter or Space on a verse selects it (a click that ends selecting text 
 underline the apps draw. `ReadPresenter` keeps each chapter's mapped object while the chapter is unchanged (by its
 `ChapterRef`), a changed chapter's unchanged verses and the settings likewise, so the memoized `ChapterSection` and
 verse rows skip a state change that leaves them alone. The reader leaves out listening, whose audio player has no web implementation
-(`UnsupportedChapterAudioPlayer`), the ruler and focused verse aids, and the day completion banner, whose content
+(`UnsupportedChapterAudioPlayer`), the focused verse aid, and the day completion banner, whose content
 comes from the banner's own ViewModel.
+The reading ruler (`ReadingRuler`) is drawn fixed over the viewport. Under 768 pixels it covers the whole screen,
+bars included, and carries a handle and a close button on its band; its height is set in the appearance sheet. From
+768 it lights the reading pane alone, under the row of actions, which stays lit with the header; the band follows a
+mouse over the text, a bar at the bottom of the pane steps its height (`ReadUiEvent.OnRulerLinesStep`) and turns it
+off, the arrows move it a line and Escape turns it off while the reader is the top screen. A tablet keeps a handle at
+the pane's edge (and the text a wider margin up to 1024); a desktop with a mouse has none. The handle is a vertical
+slider that the arrows move too. The dimmed parts take no clicks, so a verse under them can still be selected.
 The Profile tab's annotations row opens the annotations route (`src/features/annotations`, over
 `AnnotationsPresenter`), a screen inside the frame with no accent of its own (neutral filters, no filled button), so the
 highlights' colors are the only strong ones: the search field stays visible as in the other UIs' wide layout, so the web
@@ -754,8 +760,8 @@ outlined Done button under it, both kept in view while the content scrolls) whos
 ViewModel's dismiss event: the Bible versions (`src/features/bible-version`), whose downloads run in the page through
 the web graph's `InProcessBibleVersionDownloader`, the study suggestion (`src/features/study-suggestion`), with its
 snackbar inside the dialog and the theme sheet's sync switch (`SyncToggle`), and the reader's appearance
-(`src/features/reader-appearance`), which offers only what the one-column web reader draws (no reading ruler or focused
-verse). The plan start date (`src/features/edit-plan-start-date`) is a dialog with the browser's date input, closed like
+(`src/features/reader-appearance`), with the reading ruler and its band's height (no focused verse, which no reader
+draws yet). The plan start date (`src/features/edit-plan-start-date`) is a dialog with the browser's date input, closed like
 the sheets while a screen pushed over it covers it (`useIsTopScreen`). Each sheet sends its first dismissal only
 (`useOnce`), since a second would pop the entry below.
 

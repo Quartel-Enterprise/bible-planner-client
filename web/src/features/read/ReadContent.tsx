@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Play, Sparkles } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { LoadingState } from '@/components/LoadingState'
@@ -16,6 +16,7 @@ import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
 import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText } from './format'
 import { displayFont, loadReaderFont } from './readerFonts'
+import { ReadingRuler } from './ReadingRuler'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
@@ -103,11 +104,13 @@ function ReaderActions({
   visibleChapter,
   events,
   isPhoneBar,
+  rowRef,
 }: {
   state: ReadState
   visibleChapter: ReadChapter | undefined
   events: ReadEvents
   isPhoneBar: boolean
+  rowRef?: RefObject<HTMLDivElement | null>
 }) {
   const { read: strings } = useMessages()
   // Why: the snackbar stands on the phone's bar instead of covering it; hidden (wider, or under another screen), it
@@ -189,6 +192,7 @@ function ReaderActions({
   }
   return (
     <div
+      ref={rowRef}
       role="toolbar"
       aria-label={strings.actions}
       className="sticky top-(--header-height,0px) z-[5] flex flex-wrap justify-center gap-2 bg-background/90 py-3 backdrop-blur max-md:hidden"
@@ -321,6 +325,8 @@ export function ReadContent({ state, bookNames, events }: Props) {
   const strings = useMessages()
   const isTopScreen = useIsTopScreen()
   const rootRef = useRef<HTMLElement>(null)
+  const paneRef = useRef<HTMLDivElement>(null)
+  const actionsRowRef = useRef<HTMLDivElement>(null)
   const startRef = useRef<HTMLDivElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const { chapters, settings } = state
@@ -369,7 +375,7 @@ export function ReadContent({ state, bookNames, events }: Props) {
 
   return (
     // Why: the phone's bar stands at the page's bottom under a short chapter too; wider, the frame sets the height.
-    <div className="flex min-h-dvh flex-col md:min-h-0">
+    <div ref={paneRef} className="flex min-h-dvh flex-col md:min-h-0">
       <FrameHeader>
         <ScreenBreadcrumb current={title} />
         <ReadMoreOptionsMenu settings={settings} events={events} />
@@ -381,9 +387,19 @@ export function ReadContent({ state, bookNames, events }: Props) {
        */}
       <main
         ref={rootRef}
-        className="mx-auto w-full max-w-[42.5rem] flex-1 px-5 pt-1 pb-[calc(2.5rem+var(--bottom-overlay-height,0px))] [overflow-anchor:none] md:pt-3"
+        className={cn(
+          'mx-auto w-full max-w-[42.5rem] flex-1 px-5 pt-1 pb-[calc(2.5rem+var(--bottom-overlay-height,0px))] [overflow-anchor:none] md:pt-3',
+          // Why: the ruler's controls ride on the edges, which a phone's and a tablet's text reach; wider, there is room.
+          settings.isRulerEnabled && 'max-md:px-10 md:max-lg:px-12',
+        )}
       >
-        <ReaderActions state={state} visibleChapter={visibleChapter} events={events} isPhoneBar={false} />
+        <ReaderActions
+          state={state}
+          visibleChapter={visibleChapter}
+          events={events}
+          isPhoneBar={false}
+          rowRef={actionsRowRef}
+        />
         {state.content === 'success' ? (
           <>
             {/*
@@ -416,6 +432,9 @@ export function ReadContent({ state, bookNames, events }: Props) {
         )}
       </main>
       <ReaderActions state={state} visibleChapter={visibleChapter} events={events} isPhoneBar />
+      {settings.isRulerEnabled && state.content === 'success' && (
+        <ReadingRuler settings={settings} events={events} paneRef={paneRef} litTopRef={actionsRowRef} />
+      )}
     </div>
   )
 }

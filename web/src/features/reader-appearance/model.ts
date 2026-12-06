@@ -15,6 +15,10 @@ export interface ReaderAppearance {
   readonly isFontMenuExpanded: boolean
   readonly isNoteIconEnabled: boolean
   readonly isVerticalReadingEnabled: boolean
+  readonly isRulerEnabled: boolean
+  readonly rulerLines: number
+  readonly minRulerLines: number
+  readonly maxRulerLines: number
 }
 
 /** The events the sheet sends: ReaderAppearancePresenter's handle methods, or a test's fake. */
@@ -25,5 +29,7 @@ export interface ReaderAppearanceEvents {
   handleFontMenuToggle(isExpanded: boolean): void
   handleNoteIconChange(isEnabled: boolean): void
   handleVerticalReadingChange(isEnabled: boolean): void
+  handleRulerChange(isEnabled: boolean): void
+  handleRulerLinesChange(lines: number): void
   handleDismiss(): void
 }

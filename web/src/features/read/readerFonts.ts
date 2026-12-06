@@ -25,6 +25,9 @@ const readerFonts: Record<string, { file: string | null; fallback: 'serif' | 'sa
 /** The font of the chapter headers, Lora, as in the apps. */
 export const displayFont = 'LORA'
 
+/** The reader's line spacing, in times the text size; the reading ruler's band counts lines by it. */
+export const readerLineHeight = 1.75
+
 const loaded = new Map<string, Promise<void>>()
 
 function familyName(font: string): string {
@@ -67,3 +70,6 @@ export function readerFontReady(font: string): Promise<void> {
   loaded.set(font, loading)
   return loading
 }
+
+/** From the tablet up the reader shows its row of actions and the ruler lights the reading pane alone. */
+export const readerWideQuery = '(min-width: 768px)'

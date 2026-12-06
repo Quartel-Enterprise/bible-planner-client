@@ -111,6 +111,10 @@ class JsReaderSettings internal constructor(
     val font: String,
     val isVerticalReadingEnabled: Boolean,
     val isNoteIconEnabled: Boolean,
+    val isRulerEnabled: Boolean,
+    val rulerLines: Int,
+    val minRulerLines: Int,
+    val maxRulerLines: Int,
 )
 
 // Why: the verses a note or study link opened the reader on, which the screen scrolls to once and then reports.
@@ -203,6 +207,15 @@ class ReadPresenter(
     fun handleMoreOptionSelect(option: String) {
         val selected = ReaderMoreOption.entries.firstOrNull { it.key == option } ?: return
         send(ReadUiEvent.OnMoreOptionSelect(selected))
+    }
+
+    // Why: the ruler bar's minus (-1) and plus (1); the ViewModel counts from the saved height.
+    fun handleRulerLinesStep(delta: Int) {
+        send(ReadUiEvent.OnRulerLinesStep(delta))
+    }
+
+    fun handleRulerDismissClick() {
+        send(ReadUiEvent.OnRulerDismissClick)
     }
 
     fun handleDownloadClick() {

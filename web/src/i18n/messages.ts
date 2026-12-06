@@ -161,6 +161,16 @@ export interface ReadMessages {
   moreOptions: string
   annotations: string
   verticalReading: string
+  readingRuler: string
+  /** The reading ruler's own controls: its handle, the band's height and the way out. */
+  rulerHandle: string
+  rulerHeight: string
+  rulerLines: (lines: number) => string
+  rulerDecreaseHeight: string
+  rulerIncreaseHeight: string
+  rulerDismiss: string
+  /** The band's place, as the handle's slider reads it out: its line and how many it can be on. */
+  rulerPosition: (line: number, lines: number) => string
   previousChapter: string
   nextChapter: string
   markAsRead: string
@@ -723,6 +733,14 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'More options',
       annotations: 'Annotations',
       verticalReading: 'Vertical reading',
+      readingRuler: 'Reading ruler',
+      rulerHandle: 'Drag the reading ruler',
+      rulerHeight: 'Band height',
+      rulerLines: (lines) => (lines === 1 ? `${String(lines)} line` : `${String(lines)} lines`),
+      rulerDecreaseHeight: 'Decrease the band height',
+      rulerIncreaseHeight: 'Increase the band height',
+      rulerDismiss: 'Turn off the reading ruler',
+      rulerPosition: (line, lines) => `Line ${String(line)} of ${String(lines)}`,
       previousChapter: 'Previous',
       nextChapter: 'Next',
       markAsRead: 'Mark as Read',
@@ -962,6 +980,9 @@ export const messages: Record<Locale, Messages> = {
       noteIconDescription: 'Marks the verses you wrote notes on; tap it to open the note',
       verticalReading: 'Vertical reading',
       verticalReadingDescription: 'Keep going into the next or previous chapter without leaving the screen',
+      ruler: 'Reading ruler',
+      rulerDescription: 'Starts at the chapter title; drag the handle to move it',
+      rulerDescriptionWide: 'The line under the cursor stays in focus',
     },
     login: {
       title: 'Log in',
@@ -1853,6 +1874,14 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'Mais opções',
       annotations: 'Marcações',
       verticalReading: 'Leitura vertical',
+      readingRuler: 'Régua de leitura',
+      rulerHandle: 'Arrastar a régua de leitura',
+      rulerHeight: 'Altura da faixa',
+      rulerLines: (lines) => (lines === 1 ? `${String(lines)} linha` : `${String(lines)} linhas`),
+      rulerDecreaseHeight: 'Diminuir a altura da faixa',
+      rulerIncreaseHeight: 'Aumentar a altura da faixa',
+      rulerDismiss: 'Desligar a régua de leitura',
+      rulerPosition: (line, lines) => `Linha ${String(line)} de ${String(lines)}`,
       previousChapter: 'Anterior',
       nextChapter: 'Próximo',
       markAsRead: 'Marcar como Lido',
@@ -2092,6 +2121,9 @@ export const messages: Record<Locale, Messages> = {
       noteIconDescription: 'Marca os versículos anotados; toque para abrir',
       verticalReading: 'Leitura vertical',
       verticalReadingDescription: 'Continue no capítulo seguinte ou no anterior sem sair da tela',
+      ruler: 'Régua de leitura',
+      rulerDescription: 'Começa no título do capítulo; arraste a alça para mover',
+      rulerDescriptionWide: 'A linha sob o cursor fica em foco',
     },
     login: {
       title: 'Fazer login',
@@ -2993,6 +3025,14 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'Más opciones',
       annotations: 'Anotaciones',
       verticalReading: 'Lectura vertical',
+      readingRuler: 'Regla de lectura',
+      rulerHandle: 'Arrastrar la regla de lectura',
+      rulerHeight: 'Altura de la banda',
+      rulerLines: (lines) => (lines === 1 ? `${String(lines)} línea` : `${String(lines)} líneas`),
+      rulerDecreaseHeight: 'Reducir la altura de la banda',
+      rulerIncreaseHeight: 'Aumentar la altura de la banda',
+      rulerDismiss: 'Apagar la regla de lectura',
+      rulerPosition: (line, lines) => `Línea ${String(line)} de ${String(lines)}`,
       previousChapter: 'Anterior',
       nextChapter: 'Siguiente',
       markAsRead: 'Marcar como Leído',
@@ -3232,6 +3272,9 @@ export const messages: Record<Locale, Messages> = {
       noteIconDescription: 'Marca los versículos con notas; tócalo para abrir la nota',
       verticalReading: 'Lectura vertical',
       verticalReadingDescription: 'Sigue en el capítulo siguiente o en el anterior sin salir de la pantalla',
+      ruler: 'Regla de lectura',
+      rulerDescription: 'Empieza en el título del capítulo; arrastra el asa para moverla',
+      rulerDescriptionWide: 'La línea bajo el cursor queda en foco',
     },
     login: {
       title: 'Iniciar sesión',
@@ -4049,6 +4092,11 @@ export interface ReaderAppearanceMessages {
   noteIconDescription: string
   verticalReading: string
   verticalReadingDescription: string
+  ruler: string
+  /** Under the switch on a phone, where the band has a handle. */
+  rulerDescription: string
+  /** Under the switch on a wider screen. */
+  rulerDescriptionWide: string
 }
 
 /** The book details screen, from the SwiftUI screen's BookDetails.strings. */

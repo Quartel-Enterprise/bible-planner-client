@@ -34,7 +34,17 @@ export function aChapter(overrides: Partial<ReadChapter> = {}): ReadChapter {
 }
 
 export function someSettings(overrides: Partial<ReaderSettings> = {}): ReaderSettings {
-  return { fontSize: 17.5, font: 'LORA', isVerticalReadingEnabled: false, isNoteIconEnabled: true, ...overrides }
+  return {
+    fontSize: 17.5,
+    font: 'LORA',
+    isVerticalReadingEnabled: false,
+    isNoteIconEnabled: true,
+    isRulerEnabled: false,
+    rulerLines: 1,
+    minRulerLines: 1,
+    maxRulerLines: 4,
+    ...overrides,
+  }
 }
 
 export function aMissingChapter(overrides: Partial<ReadMissingChapter> = {}): ReadMissingChapter {
@@ -80,6 +90,8 @@ export function fakeEvents() {
     handleBibleVersionClick: vi.fn<() => void>(),
     handleMoreOptionsClick: vi.fn<() => void>(),
     handleMoreOptionSelect: vi.fn<(option: ReaderMoreOptionKey) => void>(),
+    handleRulerLinesStep: vi.fn<(delta: number) => void>(),
+    handleRulerDismissClick: vi.fn<() => void>(),
     handleDownloadClick: vi.fn<() => void>(),
     handleChapterStudyClick: vi.fn<(bookId: string, chapterNumber: number, isFromChapterEnd: boolean) => void>(),
     handleNoteClick: vi.fn<(bookId: string, chapterNumber: number, verseNumber: number) => void>(),
