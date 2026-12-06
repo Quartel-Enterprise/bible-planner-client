@@ -49,6 +49,10 @@ export function aPicker(overrides: Partial<CustomColorPickerState> = {}): Custom
   return {
     hue: 265,
     saturation: 80,
+    minSaturation: 0,
+    maxSaturation: 100,
+    minLightness: 30,
+    maxLightness: 85,
     lightness: 62,
     code: '#9B6DD7',
     codeError: null,
