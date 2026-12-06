@@ -77,8 +77,6 @@ class BookDetailsViewModel internal constructor(
                 val isSynopsisExpanded = previous?.isSynopsisExpanded ?: false
                 // Why: the first state after the process was killed has no previous one, so the saved answer stands.
                 val wasConfirmingUnmarkAll = previous?.isConfirmingUnmarkAll ?: isConfirmingUnmarkAllSaved
-                val isConfirmingUnmarkAll = areAllChaptersRead && wasConfirmingUnmarkAll
-                isConfirmingUnmarkAllSaved = isConfirmingUnmarkAll
                 BookDetailsUiState.Success(
                     id = book.id,
                     chapters = book.chapters,
@@ -91,9 +89,10 @@ class BookDetailsViewModel internal constructor(
                     bookGroup = bookGroup,
                     isSynopsisExpanded = isSynopsisExpanded,
                     // Why: a sync can unmark a chapter while the question stands, and there is no finished book left.
-                    isConfirmingUnmarkAll = isConfirmingUnmarkAll,
+                    isConfirmingUnmarkAll = areAllChaptersRead && wasConfirmingUnmarkAll,
                 )
             }
+            isConfirmingUnmarkAllSaved = successState?.isConfirmingUnmarkAll == true
 
             if (justCompletedBook) {
                 requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED)

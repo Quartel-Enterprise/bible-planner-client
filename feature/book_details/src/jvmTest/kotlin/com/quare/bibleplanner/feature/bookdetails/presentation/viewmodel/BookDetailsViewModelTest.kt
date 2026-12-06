@@ -769,15 +769,16 @@ internal class BookDetailsViewModelTest {
                 savedStateHandle = savedStateHandle,
             )
             sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
-
-            // When
-            recreateAfterProcessDeath(
+            prepareScenario(
                 book = finishedGenesis,
-                savedStateHandle = savedStateHandle,
+                savedStateHandle = savedStateHandle.copyAfterProcessDeath(),
             )
 
+            // When
+            val isConfirmingUnmarkAll = successState().isConfirmingUnmarkAll
+
             // Then
-            assertTrue(successState().isConfirmingUnmarkAll)
+            assertTrue(isConfirmingUnmarkAll)
             assertTrue(trackedEvents.isEmpty())
         }
 
@@ -792,15 +793,16 @@ internal class BookDetailsViewModelTest {
             )
             sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
             sendEvent(BookDetailsUiEvent.OnUnmarkAllDismiss)
-
-            // When
-            recreateAfterProcessDeath(
+            prepareScenario(
                 book = finishedGenesis,
-                savedStateHandle = savedStateHandle,
+                savedStateHandle = savedStateHandle.copyAfterProcessDeath(),
             )
 
+            // When
+            val isConfirmingUnmarkAll = successState().isConfirmingUnmarkAll
+
             // Then
-            assertFalse(successState().isConfirmingUnmarkAll)
+            assertFalse(isConfirmingUnmarkAll)
         }
 
     @Test
@@ -813,27 +815,21 @@ internal class BookDetailsViewModelTest {
                 savedStateHandle = savedStateHandle,
             )
             sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
-
-            // When
-            recreateAfterProcessDeath(
+            prepareScenario(
                 book = genesis,
-                savedStateHandle = savedStateHandle,
+                savedStateHandle = savedStateHandle.copyAfterProcessDeath(),
             )
 
+            // When
+            val isConfirmingUnmarkAll = successState().isConfirmingUnmarkAll
+
             // Then
-            assertFalse(successState().isConfirmingUnmarkAll)
+            assertFalse(isConfirmingUnmarkAll)
         }
 
-    // Why: a killed process comes back as a new ViewModel given the saved state of the one that died.
-    private suspend fun TestScope.recreateAfterProcessDeath(
-        book: BookDataModel,
-        savedStateHandle: SavedStateHandle,
-    ) {
-        prepareScenario(
-            book = book,
-            savedStateHandle = savedStateHandle,
-        )
-    }
+    // Why: a killed process comes back as a new ViewModel given a copy of the values the one that died saved.
+    private fun SavedStateHandle.copyAfterProcessDeath(): SavedStateHandle =
+        SavedStateHandle(keys().associateWith { key -> get<Any>(key) })
 
     private fun TestScope.sendEvent(event: BookDetailsUiEvent) {
         viewModel.onEvent(event)
