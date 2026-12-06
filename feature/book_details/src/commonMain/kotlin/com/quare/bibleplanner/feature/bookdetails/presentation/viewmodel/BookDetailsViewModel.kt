@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
@@ -31,6 +32,7 @@ class BookDetailsViewModel internal constructor(
     private val markBookRead: UpdateBookReadStatusUseCase,
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
+    private val savedStateHandle: SavedStateHandle,
     val platform: Platform,
     route: BookDetailsNavRoute,
     bookGroupMapper: BookGroupMapper,
@@ -50,6 +52,13 @@ class BookDetailsViewModel internal constructor(
 
     private var previousAllChaptersRead: Boolean? = null
 
+    // Why: the question is on screen, so it comes back with the screen after the system kills the process.
+    private var isConfirmingUnmarkAllSaved: Boolean
+        get() = savedStateHandle[CONFIRMING_UNMARK_ALL_KEY] ?: false
+        set(value) {
+            savedStateHandle[CONFIRMING_UNMARK_ALL_KEY] = value
+        }
+
     init {
         observe(getBookByIdFlow(bookId)) { fetchedBook ->
             val book = fetchedBook ?: return@observe
@@ -66,6 +75,8 @@ class BookDetailsViewModel internal constructor(
             uiState.update { currentState ->
                 val previous = currentState as? BookDetailsUiState.Success
                 val isSynopsisExpanded = previous?.isSynopsisExpanded ?: false
+                // Why: the first state after the process was killed has no previous one, so the saved answer stands.
+                val wasConfirmingUnmarkAll = previous?.isConfirmingUnmarkAll ?: isConfirmingUnmarkAllSaved
                 BookDetailsUiState.Success(
                     id = book.id,
                     chapters = book.chapters,
@@ -78,9 +89,10 @@ class BookDetailsViewModel internal constructor(
                     bookGroup = bookGroup,
                     isSynopsisExpanded = isSynopsisExpanded,
                     // Why: a sync can unmark a chapter while the question stands, and there is no finished book left.
-                    isConfirmingUnmarkAll = areAllChaptersRead && previous?.isConfirmingUnmarkAll == true,
+                    isConfirmingUnmarkAll = areAllChaptersRead && wasConfirmingUnmarkAll,
                 )
             }
+            isConfirmingUnmarkAllSaved = successState?.isConfirmingUnmarkAll == true
 
             if (justCompletedBook) {
                 requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED)
@@ -196,6 +208,7 @@ class BookDetailsViewModel internal constructor(
     }
 
     private fun setConfirmingUnmarkAll(isConfirming: Boolean) {
+        isConfirmingUnmarkAllSaved = isConfirming
         uiState.update { currentState ->
             (currentState as? BookDetailsUiState.Success)?.copy(isConfirmingUnmarkAll = isConfirming) ?: currentState
         }
@@ -221,5 +234,6 @@ class BookDetailsViewModel internal constructor(
     private companion object {
         const val SOURCE_BOOK_DETAILS = "book_details"
         const val PERCENT = 100
+        const val CONFIRMING_UNMARK_ALL_KEY = "is_confirming_unmark_all"
     }
 }
