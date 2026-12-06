@@ -19,23 +19,21 @@ struct ChatBubble: View {
     #endif
 
     let text: String
-    /// Where the text quotes Scripture, as UTF-16 offsets into it: sorted, apart from each other and inside the text.
-    let quotes: [ChatQuoteUiModel]
     let isFromUser: Bool
     let isStreaming: Bool
+    /// Where the text quotes Scripture, as UTF-16 offsets into it: sorted, apart from each other and inside the text.
+    var quotes: [ChatQuoteUiModel] = []
+    /// Lora's PostScript name once the screen registered it; until then, and if it can't be, the system serif stands
+    /// in. The screen loads it once, so a bubble the lazy thread draws again doesn't flash the system serif and change
+    /// its height.
+    var quotePostScriptName: String? = nil
     @ScaledMetric(relativeTo: .body) private var quoteSize: CGFloat = ChatBubble.bodyPointSize
-    /// Lora's PostScript name once it is registered; until then, and if it can't be, the system serif stands in.
-    @State private var quotePostScriptName: String?
 
     var body: some View {
         content
             .font(.body)
             .foregroundStyle(.primary)
             .textSelection(.enabled)
-            .task(id: quotes.isEmpty) {
-                guard !quotes.isEmpty else { return }
-                quotePostScriptName = await ReaderFontRegistry.shared.postScriptName(for: ReaderFaces.displayFontName)
-            }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(
@@ -66,11 +64,11 @@ struct ChatBubble: View {
     private var message: Text {
         guard !quotes.isEmpty else { return Text(verbatim: text) }
         var attributed = AttributedString(text)
+        let font = quoteFont
         for quote in quotes {
             let range = NSRange(location: Int(quote.start), length: Int(quote.end - quote.start))
-            guard let stringRange = Range(range, in: text),
-                  let attributedRange = Range(stringRange, in: attributed) else { continue }
-            attributed[attributedRange].font = quoteFont
+            guard let attributedRange = Range(range, in: attributed) else { continue }
+            attributed[attributedRange].font = font
         }
         return Text(attributed)
     }
