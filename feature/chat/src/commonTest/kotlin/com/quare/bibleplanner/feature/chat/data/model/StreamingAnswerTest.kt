@@ -112,6 +112,7 @@ internal class StreamingAnswerTest {
         id = id,
         role = ChatRoleModel.USER,
         content = content,
+        quotes = emptyList(),
         isStreaming = false,
         isFailed = false,
         createdAt = createdAt,

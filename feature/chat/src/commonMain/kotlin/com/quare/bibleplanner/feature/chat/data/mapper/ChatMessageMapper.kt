@@ -10,6 +10,8 @@ internal class ChatMessageMapper {
         id = dto.id,
         role = if (dto.role == ASSISTANT_ROLE) ChatRoleModel.ASSISTANT else ChatRoleModel.USER,
         content = dto.content,
+        // Why: the server keeps no quotations; the ones that came with the answer are saved apart, on this device.
+        quotes = emptyList(),
         isStreaming = false,
         isFailed = dto.status == FAILED_STATUS,
         createdAt = Instant.parse(dto.createdAt),

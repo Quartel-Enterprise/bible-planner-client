@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "In the Assistant's answers, the words quoted from the Bible now appear in the same serif font as the Scripture you read.",
+        "pt": "Nas respostas do Assistente, as palavras citadas da Bíblia agora aparecem na mesma fonte com serifa das Escrituras que você lê.",
+        "es": "En las respuestas del Asistente, las palabras citadas de la Biblia ahora aparecen en la misma fuente con serifa de las Escrituras que lees."
+      }
+    }
+  ]
+}

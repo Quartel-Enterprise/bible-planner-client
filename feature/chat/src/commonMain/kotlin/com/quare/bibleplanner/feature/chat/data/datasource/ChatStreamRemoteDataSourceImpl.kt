@@ -36,6 +36,9 @@ internal class ChatStreamRemoteDataSourceImpl(
     private val json: Json,
 ) : ChatStreamRemoteDataSource {
     private val requestJson = Json { explicitNulls = false }
+
+    // Why: an answer from before the server marked the quotations has no quotes, and an absent key then reads as null.
+    private val doneJson = Json(json) { explicitNulls = false }
     private val retryDelay: Duration = 1.seconds
     private val streamIdleTimeout: Duration = 60.seconds
 
@@ -84,7 +87,7 @@ internal class ChatStreamRemoteDataSourceImpl(
 
             RESTART_EVENT -> ChatStreamEvent.Restart
 
-            DONE_EVENT -> ChatStreamEvent.Done(json.decodeFromString(ChatDoneDto.serializer(), data))
+            DONE_EVENT -> ChatStreamEvent.Done(doneJson.decodeFromString(ChatDoneDto.serializer(), data))
 
             TITLE_EVENT -> json.decodeFromString(ChatTitleDto.serializer(), data).let { title ->
                 ChatStreamEvent.Title(

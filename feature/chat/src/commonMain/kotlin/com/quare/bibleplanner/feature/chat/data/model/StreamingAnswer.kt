@@ -14,6 +14,8 @@ internal data class StreamingAnswer(
         id = messageId,
         role = ChatRoleModel.ASSISTANT,
         content = content,
+        // Why: the quotations only arrive with the finished answer.
+        quotes = emptyList(),
         isStreaming = true,
         isFailed = false,
         createdAt = createdAt,

@@ -344,6 +344,7 @@ private fun ChatMessageList(
                 message = ChatMessageUiModel(
                     id = WELCOME_KEY,
                     text = welcomeText,
+                    quotes = emptyList(),
                     isFromUser = false,
                     isStreaming = false,
                     isFailed = false,
@@ -375,6 +376,7 @@ private fun ChatMessageList(
                     message = ChatMessageUiModel(
                         id = PENDING_QUESTION_KEY,
                         text = question,
+                        quotes = emptyList(),
                         isFromUser = true,
                         isStreaming = false,
                         isFailed = false,

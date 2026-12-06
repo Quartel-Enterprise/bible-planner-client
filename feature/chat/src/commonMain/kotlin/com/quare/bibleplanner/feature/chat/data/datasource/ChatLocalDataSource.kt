@@ -23,6 +23,15 @@ internal interface ChatLocalDataSource {
         message: ChatMessageModel,
     )
 
+    /*
+     * Why: saving or replacing a message never touches its quotations, which only the answer's own stream brings.
+     * This is the one write that keeps them, together with the answer they belong to.
+     */
+    suspend fun saveAnswer(
+        conversationId: String,
+        message: ChatMessageModel,
+    )
+
     suspend fun deleteMessage(messageId: String)
 
     suspend fun deleteConversation(conversationId: String)

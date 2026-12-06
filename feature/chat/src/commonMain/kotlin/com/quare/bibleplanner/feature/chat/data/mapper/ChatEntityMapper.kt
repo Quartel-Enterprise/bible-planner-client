@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.provider.room.entity.ChatMessageEntity
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
+import com.quare.bibleplanner.feature.chat.domain.model.ChatQuoteModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatRoleModel
 import kotlin.time.Instant
 
@@ -35,10 +36,14 @@ internal class ChatEntityMapper {
         updatedAtEpochMillis = model.updatedAt.toEpochMilliseconds(),
     )
 
-    fun mapMessage(entity: ChatMessageEntity): ChatMessageModel = ChatMessageModel(
+    fun mapMessage(
+        entity: ChatMessageEntity,
+        quotes: List<ChatQuoteModel>,
+    ): ChatMessageModel = ChatMessageModel(
         id = entity.id,
         role = if (entity.isFromUser) ChatRoleModel.USER else ChatRoleModel.ASSISTANT,
         content = entity.content,
+        quotes = quotes,
         isStreaming = false,
         isFailed = entity.isFailed,
         createdAt = Instant.fromEpochMilliseconds(entity.createdAtEpochMillis),

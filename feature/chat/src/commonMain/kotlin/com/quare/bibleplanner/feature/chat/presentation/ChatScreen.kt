@@ -317,6 +317,7 @@ private fun ChatMessageList(
                     text = uiState.contextLabel
                         ?.let { stringResource(Res.string.chat_welcome_with_context, it) }
                         ?: stringResource(Res.string.chat_welcome_generic),
+                    quotes = emptyList(),
                     isFromUser = false,
                     isStreaming = false,
                     isFailed = false,
@@ -348,6 +349,7 @@ private fun ChatMessageList(
                     message = ChatMessageUiModel(
                         id = PENDING_QUESTION_KEY,
                         text = question,
+                        quotes = emptyList(),
                         isFromUser = true,
                         isStreaming = false,
                         isFailed = false,

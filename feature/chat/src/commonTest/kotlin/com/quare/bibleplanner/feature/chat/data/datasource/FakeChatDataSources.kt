@@ -8,20 +8,30 @@ import com.quare.bibleplanner.feature.chat.data.model.ChatRemoteChange
 import com.quare.bibleplanner.feature.chat.data.model.ChatStreamEvent
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
+import com.quare.bibleplanner.feature.chat.domain.model.ChatQuoteModel
 import com.quare.bibleplanner.feature.chat.domain.model.PendingDraftModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 internal class FakeChatLocalDataSource : ChatLocalDataSource {
     val conversations: MutableStateFlow<List<ChatConversationModel>> = MutableStateFlow(emptyList())
     val messages: MutableStateFlow<Map<String, List<ChatMessageModel>>> = MutableStateFlow(emptyMap())
+    val quotes: MutableStateFlow<Map<String, List<ChatQuoteModel>>> = MutableStateFlow(emptyMap())
 
     override fun observeConversations(): Flow<List<ChatConversationModel>> = conversations
 
-    override fun observeMessages(conversationId: String): Flow<List<ChatMessageModel>> = messages
-        .map { current -> current[conversationId].orEmpty() }
+    // Why: as in Room, a message's quotations are the ones saved for it, whatever the saved message carried.
+    override fun observeMessages(conversationId: String): Flow<List<ChatMessageModel>> = combine(
+        messages,
+        quotes,
+    ) { currentMessages, currentQuotes ->
+        currentMessages[conversationId].orEmpty().map { message ->
+            message.copy(quotes = currentQuotes[message.id].orEmpty())
+        }
+    }
 
     override suspend fun replaceConversations(conversations: List<ChatConversationModel>) {
         this.conversations.value = conversations
@@ -44,6 +54,17 @@ internal class FakeChatLocalDataSource : ChatLocalDataSource {
     ) {
         val thread = messages.value[conversationId].orEmpty().filterNot { it.id == message.id }
         messages.value = messages.value + (conversationId to thread + message)
+    }
+
+    override suspend fun saveAnswer(
+        conversationId: String,
+        message: ChatMessageModel,
+    ) {
+        saveMessage(
+            conversationId = conversationId,
+            message = message,
+        )
+        quotes.value += (message.id to message.quotes)
     }
 
     override suspend fun deleteMessage(messageId: String) {
