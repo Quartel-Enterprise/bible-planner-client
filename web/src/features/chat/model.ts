@@ -4,9 +4,17 @@
  */
 import type { RelativeDate } from '@/lib/relativeDate'
 
+/** Where a message's text quotes Scripture: text.slice(start, end). */
+export interface ChatQuote {
+  readonly start: number
+  readonly end: number
+}
+
 export interface ChatMessage {
   readonly id: string
   readonly text: string
+  /** Sorted, apart from each other and inside the text. */
+  readonly quotes: readonly ChatQuote[]
   readonly isFromUser: boolean
   readonly isStreaming: boolean
   /** Drawn as the offline card with a retry. */

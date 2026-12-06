@@ -15,8 +15,11 @@ import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { ChatComposer } from './ChatComposer'
 import { ChatHistoryPane } from './ChatHistory'
 import { ChatBubble, ChatFailureCard, ChatSuggestionList, ChatThinkingRow } from './ChatMessageViews'
-import type { ChatEvents, ChatHistory, ChatState } from './model'
+import type { ChatEvents, ChatHistory, ChatQuote, ChatState } from './model'
 import { useFollowEnd } from './useFollowEnd'
+
+// Why: the welcome and the question still being sent are written here, and quote nothing.
+const NO_QUOTES: readonly ChatQuote[] = []
 
 /** From this width the history is a side panel next to the thread, as the Compose chat's sidebar layout. */
 const WIDE_LAYOUT_QUERY = '(min-width: 840px)'
@@ -74,6 +77,7 @@ function ChatThread({ state, events, scrollRequests }: { state: ChatState; event
       <div ref={contentRef} className={cn(COLUMN, 'flex flex-col gap-3 py-3')}>
         <ChatBubble
           text={state.contextLabel ? strings.welcomeWithContext(state.contextLabel) : strings.welcomeGeneric}
+          quotes={NO_QUOTES}
           isFromUser={false}
           isStreaming={false}
         />
@@ -84,12 +88,13 @@ function ChatThread({ state, events, scrollRequests }: { state: ChatState; event
             <ChatBubble
               key={message.id}
               text={message.text}
+              quotes={message.quotes}
               isFromUser={message.isFromUser}
               isStreaming={message.isStreaming}
             />
           ),
         )}
-        {state.pendingQuestion && <ChatBubble text={state.pendingQuestion} isFromUser isStreaming={false} />}
+        {state.pendingQuestion && <ChatBubble text={state.pendingQuestion} quotes={NO_QUOTES} isFromUser isStreaming={false} />}
         {state.isThinking && <ChatThinkingRow />}
         {state.failure && <ChatFailureCard kind={state.failure} cooldownSeconds={state.cooldownSeconds} onRetry={retry} />}
         {state.showInitialSuggestions && <ChatSuggestionList suggestions={state.suggestions} onClick={suggest} />}

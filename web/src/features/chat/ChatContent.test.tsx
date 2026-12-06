@@ -91,6 +91,23 @@ describe('ChatContent', () => {
       expect(screen.getAllByTestId('streaming-caret')).toHaveLength(1)
     })
 
+    it('draws the words an answer quotes from Scripture in the serif, without changing the text', () => {
+      const text = 'God warned Cain: “sin is crouching at your door” (Genesis 4:7).'
+      const start = text.indexOf('sin')
+      renderContent(
+        aState({
+          messages: [
+            aMessage({ id: 'm2', text, quotes: [{ start, end: text.indexOf('”') }], isFromUser: false }),
+          ],
+        }),
+      )
+
+      const quote = screen.getByTestId('scripture-quote')
+      expect(quote.textContent).toBe('sin is crouching at your door')
+      expect(quote.style.fontFamily).toContain('serif')
+      expect(quote.parentElement?.textContent).toBe(text)
+    })
+
     it('shows the pending question and that the assistant is thinking', () => {
       renderContent(aState({ pendingQuestion: 'Who was Seth?', isThinking: true, isAnswering: true }))
 

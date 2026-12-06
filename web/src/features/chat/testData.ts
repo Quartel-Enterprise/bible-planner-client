@@ -5,7 +5,7 @@ import type { ChatConversation, ChatConversationGroup, ChatEvents, ChatHistory, 
 /** Builders of the presenter's plain values, so each test states only what it is about. */
 
 export function aMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
-  return { id: 'm1', text: 'Why did Cain kill Abel?', isFromUser: true, isStreaming: false, isFailed: false, ...overrides }
+  return { id: 'm1', text: 'Why did Cain kill Abel?', quotes: [], isFromUser: true, isStreaming: false, isFailed: false, ...overrides }
 }
 
 export function aConversation(overrides: Partial<ChatConversation> = {}): ChatConversation {

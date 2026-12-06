@@ -1,15 +1,34 @@
 import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, WifiOff } from 'lucide-react'
+import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { displayFont, loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
+import type { ChatQuote } from './model'
+import { splitByQuotes } from './quotePieces'
 
 /*
  * Why: one message of the thread, the user's on the trailing side on a tint of the primary, the assistant's on the
  * leading side, with a caret while its answer streams. Neither is filled, so the composer's button stays the chat's
- * only accent. The AI writes plain text, so nothing reads as Markdown.
+ * only accent. The AI writes plain text, so nothing reads as Markdown. The words an answer quotes from Scripture take
+ * the reader's serif, in spans of the same paragraph: what is selected, copied or read aloud doesn't change.
  */
-export function ChatBubble({ text, isFromUser, isStreaming }: { text: string; isFromUser: boolean; isStreaming: boolean }) {
+export function ChatBubble({
+  text,
+  quotes,
+  isFromUser,
+  isStreaming,
+}: {
+  text: string
+  quotes: readonly ChatQuote[]
+  isFromUser: boolean
+  isStreaming: boolean
+}) {
+  const hasQuotes = quotes.length > 0
+  useEffect(() => {
+    if (hasQuotes) loadReaderFont(displayFont)
+  }, [hasQuotes])
   return (
     <div className={cn('flex', isFromUser ? 'justify-end pl-[15%]' : 'justify-start pr-[15%]')}>
       <p
@@ -18,7 +37,17 @@ export function ChatBubble({ text, isFromUser, isStreaming }: { text: string; is
           isFromUser ? 'rounded-br-sm bg-primary/15' : 'rounded-tl-sm bg-muted',
         )}
       >
-        {text}
+        {hasQuotes
+          ? splitByQuotes(text, quotes).map((piece, index) =>
+              piece.isQuote ? (
+                <span key={index} data-testid="scripture-quote" style={{ fontFamily: readerFontFamily(displayFont) }}>
+                  {piece.text}
+                </span>
+              ) : (
+                piece.text
+              ),
+            )
+          : text}
         {isStreaming && (
           <span aria-hidden data-testid="streaming-caret" className="text-primary">
             {' ▌'}
