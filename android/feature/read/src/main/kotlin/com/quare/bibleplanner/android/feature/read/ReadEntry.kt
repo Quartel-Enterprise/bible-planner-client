@@ -41,6 +41,7 @@ internal fun ReadNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
             )
         }
     }
+    ShownReaderEffect()
     val isWindowWide = LocalIsWideLayout.current
     LaunchedEffect(isWindowWide) {
         viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWindowWide))

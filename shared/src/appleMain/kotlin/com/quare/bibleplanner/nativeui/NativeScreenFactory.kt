@@ -144,6 +144,8 @@ interface NativeScreenFactory {
 
     fun createDayStudyBackgroundGenerationScreen(host: NativeOverlayCardHost): NativeScreen
 
+    fun createListeningMiniPlayerScreen(host: NativeOverlayCardHost): NativeScreen
+
     fun createChatScreen(
         route: ChatNavRoute,
         host: NativeBottomOverlayHost,

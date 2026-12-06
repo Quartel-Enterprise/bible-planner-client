@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android", "ios", "mac"],
+      "text": {
+        "en": "A chapter you're listening to keeps playing when you leave the reader, and its mini player stays on every screen.",
+        "pt": "O capítulo que você está ouvindo continua tocando quando você sai da leitura, e o mini player fica em todas as telas.",
+        "es": "El capítulo que estás escuchando sigue sonando cuando sales de la lectura, y su minirreproductor se queda en todas las pantallas."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "Tapping the mini player opens the full player at full height, with an X to close it.",
+        "pt": "Tocar no mini player abre o player completo em tela cheia, com um X para fechar.",
+        "es": "Al tocar el minirreproductor, el reproductor completo se abre a pantalla completa, con una X para cerrarlo."
+      }
+    }
+  ]
+}

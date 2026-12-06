@@ -46,6 +46,7 @@ import com.quare.bibleplanner.android.designsystem.fold.WindowFoldOrientation
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberWindowFoldReading
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.layout.aboveRootMiniPlayer
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
@@ -200,7 +201,7 @@ fun AndroidRootNavDisplay(
             LocalWindowFold provides fold,
             LocalReaderSidePane provides readerSidePane,
         ) {
-            SharedTransitionLayout {
+            SharedTransitionLayout(modifier = Modifier.aboveRootMiniPlayer()) {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                     NavDisplay(
                         backStack = displayBackStack,

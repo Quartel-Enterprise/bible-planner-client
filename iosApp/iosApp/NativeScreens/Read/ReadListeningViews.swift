@@ -182,7 +182,7 @@ struct ReadBottomStack: View {
         let miniPlayer = model.listening?.player
         VStack(spacing: 0) {
             if let miniPlayer {
-                ListeningMiniPlayer(player: miniPlayer, strings: listeningStrings, onEvent: model.sendListening)
+                ListeningMiniPlayer(player: miniPlayer, strings: listeningStrings) { model.sendListening($0) }
                     // With no bar under it, the card keeps clear of the screen's edge.
                     .padding(.bottom, showsBottomBar ? 0 : 8)
             }

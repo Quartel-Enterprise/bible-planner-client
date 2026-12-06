@@ -36,7 +36,6 @@ internal class FakeChapterListeningController(
     val startedChapters = mutableListOf<Pair<ChapterLocationModel, Boolean>>()
     val startedDays = mutableListOf<Pair<ListeningDayModel, ChapterLocationModel>>()
     val followedChapters = mutableListOf<ChapterLocationModel>()
-    var attachedReaders = 0
 
     fun setSession(session: ListeningSessionModel?) {
         state.update { it.copy(session = session) }
@@ -127,13 +126,5 @@ internal class FakeChapterListeningController(
 
     override fun dismissFinishOffer() {
         calls += "dismissFinishOffer"
-    }
-
-    override fun attachReader() {
-        attachedReaders++
-    }
-
-    override fun detachReader() {
-        attachedReaders--
     }
 }

@@ -36,6 +36,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.ListeningFollo
 import com.quare.bibleplanner.feature.read.presentation.listening.ListeningPlaybackActions
 import com.quare.bibleplanner.feature.read.presentation.listening.ReadListeningViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
+import com.quare.bibleplanner.feature.read.presentation.listening.miniplayer.ListeningMiniPlayerViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerViewModel
 import com.quare.bibleplanner.feature.read.presentation.mapper.ChapterVersesUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
@@ -81,6 +82,7 @@ val featureReadModule = module {
     factoryOf(::ListeningPlayerUiModelMapper)
     viewModelOf(::ReadViewModel)
     viewModelOf(::ReadListeningViewModel)
+    viewModelOf(::ListeningMiniPlayerViewModel)
     viewModel { parameters ->
         ChapterListeningPlayerViewModel(
             // Why: only the panel beside the reader asks for the embedded player; every other caller passes nothing.

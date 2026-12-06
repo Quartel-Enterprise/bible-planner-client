@@ -115,7 +115,7 @@ struct ListeningMiniPlayer: View {
 
     let player: ListeningPlayerUiModel
     let strings: ListeningText
-    let onEvent: (any ReadListeningUiEvent) -> Void
+    let onEvent: (any ListeningMiniPlayerUiEvent) -> Void
 
     var body: some View {
         VStack(spacing: 0) {

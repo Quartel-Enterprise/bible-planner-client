@@ -74,7 +74,8 @@ fun ReserveHostedTabBarHeightEffect(extraHeight: () -> Dp = { 0.dp }) {
 
 /*
  * Why: read inside a layout, draw or snapshotFlow lambda, so the bar sliding away doesn't recompose the caller.
- * It is the visible part of the host's bar, and never less than the gesture bar it rests above once hidden.
+ * It is the visible part of the host's bar, and never less than the gesture bar it rests above once hidden, plus the
+ * root's mini player resting on it.
  */
 @Composable
 fun rememberVisibleHostedTabBarClearancePx(): () -> Float {
@@ -82,23 +83,25 @@ fun rememberVisibleHostedTabBarClearancePx(): () -> Float {
     val hostedTabBarHeightPx = with(density) { (LocalHostedTabBarHeight.current ?: 0.dp).toPx() }
     val heightOffset = LocalHostedTabBarHeightOffset.current
     val navigationBarInsets = WindowInsets.navigationBars
+    val miniPlayerState = LocalRootMiniPlayerState.current
     val currentHeightPx by rememberUpdatedState(hostedTabBarHeightPx)
     return remember(
         heightOffset,
         navigationBarInsets,
         density,
+        miniPlayerState,
     ) {
         {
             getVisibleBarClearancePx(
                 barHeightPx = currentHeightPx,
                 heightOffsetPx = heightOffset(),
                 navigationBarBottomPx = navigationBarInsets.getBottom(density).toFloat(),
-            )
+            ) + miniPlayerState.heightPx
         }
     }
 }
 
-internal fun getVisibleBarClearancePx(
+fun getVisibleBarClearancePx(
     barHeightPx: Float,
     heightOffsetPx: Float,
     navigationBarBottomPx: Float,
@@ -114,14 +117,32 @@ internal fun getVisibleBarClearancePx(
 @Composable
 fun mainContentBottomInsetPx(): () -> Float {
     val state = LocalMainBottomBarState.current
+    val miniPlayerState = LocalRootMiniPlayerState.current
+    val navigationBarBottomPx = rememberNavigationBarBottomPx()
+    return remember(
+        state,
+        miniPlayerState,
+        navigationBarBottomPx,
+    ) {
+        {
+            miniPlayerState.getOverlaysBottomPx(
+                navigationBarBottomPx = navigationBarBottomPx(),
+                reservedPx = state.visibleHeightPx,
+            )
+        }
+    }
+}
+
+// Why: read in layout lambdas, so the gesture bar's height changing doesn't recompose the caller.
+@Composable
+fun rememberNavigationBarBottomPx(): () -> Float {
     val navigationBarInsets = WindowInsets.navigationBars
     val density = LocalDensity.current
     return remember(
-        state,
         navigationBarInsets,
         density,
     ) {
-        { maxOf(navigationBarInsets.getBottom(density).toFloat(), state.visibleHeightPx) }
+        { navigationBarInsets.getBottom(density).toFloat() }
     }
 }
 

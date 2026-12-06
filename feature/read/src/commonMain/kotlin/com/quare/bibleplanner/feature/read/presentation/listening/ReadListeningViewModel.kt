@@ -27,7 +27,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningFinishOfferUiModel
-import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSurface
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiAction
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -142,7 +142,6 @@ class ReadListeningViewModel internal constructor(
     }
 
     init {
-        controller.attachReader()
         if (!isFollowingSession) controller.followReader(routeChapter)
         viewModelScope.launch {
             todayDay.update { suspendRunCatching { getTodayListeningDay(routeChapter) }.getOrNull() }
@@ -158,31 +157,14 @@ class ReadListeningViewModel internal constructor(
         }
     }
 
-    override fun onCleared() {
-        controller.detachReader()
-        super.onCleared()
-    }
-
     override fun handleEvent(event: ReadListeningUiEvent) {
         when (event) {
             is ReadListeningUiEvent.OnListenClick -> listen(event)
 
-            ReadListeningUiEvent.OnMiniPlayerClick -> openPlayer()
-
-            ReadListeningUiEvent.OnPlayPauseClick -> playbackActions.togglePlayPause(ListeningSurface.MINI_PLAYER)
-
-            ReadListeningUiEvent.OnNextVerseClick -> controller.nextVerse()
-
-            ReadListeningUiEvent.OnCloseClick -> controller.stop()
-
-            ReadListeningUiEvent.OnUnavailableActionClick -> playbackActions.handleUnavailableAction(
+            is ListeningMiniPlayerUiEvent -> playbackActions.handleMiniPlayerEvent(
+                event = event,
                 scope = viewModelScope,
-                surface = ListeningSurface.MINI_PLAYER,
-            )
-
-            ReadListeningUiEvent.OnUnlockNextClick -> playbackActions.unlockLockedChapter(
-                scope = viewModelScope,
-                surface = ListeningSurface.MINI_PLAYER,
+                openPlayer = ::openPlayer,
             )
 
             ReadListeningUiEvent.OnFinishOfferDismissClick -> controller.dismissFinishOffer()

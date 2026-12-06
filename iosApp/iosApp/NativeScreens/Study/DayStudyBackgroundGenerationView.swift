@@ -74,69 +74,29 @@ final class SwiftUIDayStudyBackgroundGenerationScreen: NativeScreen {
 /// background and away once none is left to show.
 struct DayStudyBackgroundGenerationView: View {
     private let cornerRadius: CGFloat = 26
-    /// How far below its place the card starts, past the spacing Compose leaves under it.
-    private let enterDistanceExtra: CGFloat = 32
 
     let model: DayStudyBackgroundGenerationModel
     /// Read once: the app language screen opens only from the Profile tab, and the card is gone by the time it closes
     /// unless a study is still generating; a new card reads the language again.
     @State private var localization = NativeLocalization.current()
-    @State private var cardHeight: CGFloat = 0
-    @State private var isEntered = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let strings = StudyText(localization: localization, bookNames: [:])
         let jobs = model.state?.jobs ?? []
-        VStack(spacing: 0) {
+        RootOverlayCard(
+            isVisible: model.isVisible,
+            // A study sent to the background meanwhile keeps the card.
+            isStillVisible: { model.isVisible },
+            reportHeight: model.reportHeight,
+            onShow: { localization = NativeLocalization.current() }
+        ) {
             if let state = model.state, !jobs.isEmpty {
                 DayStudyBackgroundCard(state: state, strings: strings, onEvent: model.send)
                     .glassCard(cornerRadius: cornerRadius)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onGeometryChange(for: CGFloat.self) { geometry in
-                        geometry.size.height
-                    } action: { height in
-                        cardHeight = height
-                    }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .offset(y: isEntered || reduceMotion ? 0 : cardHeight + enterDistanceExtra)
-        .opacity(isEntered ? 1 : 0)
         .animation(.snappy, value: jobs)
         .environment(\.locale, localization.locale)
-        .ignoresSafeArea()
-        .onChange(of: model.isVisible ? cardHeight : 0, initial: true) { _, height in
-            guard height > 0 else { return }
-            model.reportHeight(height)
-            guard !isEntered else { return }
-            withAnimation(.snappy) {
-                isEntered = true
-            }
-        }
-        .onChange(of: model.isVisible) { _, isVisible in
-            if isVisible {
-                localization = NativeLocalization.current()
-            } else {
-                leave()
-            }
-        }
-    }
-
-    /// Slides the card away first: Compose drops its view only once the card is out of sight.
-    private func leave() {
-        guard isEntered else {
-            model.reportHeight(0)
-            return
-        }
-        withAnimation(.easeIn(duration: 0.2)) {
-            isEntered = false
-        } completion: {
-            // A study sent to the background meanwhile keeps the card.
-            if !model.isVisible {
-                model.reportHeight(0)
-            }
-        }
     }
 }
 

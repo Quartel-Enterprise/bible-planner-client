@@ -1,0 +1,89 @@
+package com.quare.bibleplanner.android.designsystem.layout
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+
+/*
+ * Why: the root's mini player stays over every screen while a chapter plays. On the main screen it floats right above
+ * the tab bar, whose visible top the main screen hands over here, and the tabs pad their lists and lift their FABs by
+ * its height. Any other screen is laid out above it instead (isPushingContent), so the screen's own bottom bar, FAB or
+ * buttons stay clear of it without each screen knowing about it.
+ */
+class RootMiniPlayerState {
+    // Why: zero while it is hidden.
+    var heightPx by mutableFloatStateOf(0f)
+
+    internal var tabBarClearancePx: (() -> Float)? by mutableStateOf(null)
+
+    val isPushingContent: Boolean
+        get() = heightPx > 0f && tabBarClearancePx == null
+
+    // Why: where the mini player rests: on the main screen's bar, or on the gesture bar under any other screen.
+    fun getBaseInsetPx(navigationBarBottomPx: Float): Float = tabBarClearancePx?.invoke() ?: navigationBarBottomPx
+
+    /*
+     * Why: where the snackbar and the cards over the screens go. A screen laid out above the mini player reserves its
+     * bar from its own bottom edge, which now sits on the mini player.
+     */
+    fun getOverlaysBottomPx(
+        navigationBarBottomPx: Float,
+        reservedPx: Float,
+    ): Float {
+        val screenInsetPx = maxOf(navigationBarBottomPx, reservedPx)
+        return when {
+            heightPx <= 0f -> screenInsetPx
+            isPushingContent -> navigationBarBottomPx + heightPx + reservedPx
+            else -> maxOf(screenInsetPx, getBaseInsetPx(navigationBarBottomPx) + heightPx)
+        }
+    }
+}
+
+val LocalRootMiniPlayerState = staticCompositionLocalOf { RootMiniPlayerState() }
+
+// Why: the room a tab of the main screen keeps clear for the mini player at the end of its list.
+@Composable
+fun rememberRootMiniPlayerHeight(): Dp = with(LocalDensity.current) {
+    LocalRootMiniPlayerState.current.heightPx.toDp()
+}
+
+// Why: the main screen hands over its bar's visible top while it shows; once a page covers it, the page goes above.
+@Composable
+fun ProvideTabBarClearanceToMiniPlayerEffect(clearancePx: () -> Float) {
+    val state = LocalRootMiniPlayerState.current
+    val currentClearancePx by rememberUpdatedState(clearancePx)
+    DisposableEffect(state) {
+        val provided: () -> Float = { currentClearancePx() }
+        state.tabBarClearancePx = provided
+        onDispose {
+            if (state.tabBarClearancePx === provided) state.tabBarClearancePx = null
+        }
+    }
+}
+
+/*
+ * Why: a screen other than the main one is laid out above the mini player, so its own bottom bar, FAB or buttons stay
+ * clear of it. The gesture bar is under the mini player, so the screen no longer pads for it.
+ */
+@Composable
+fun Modifier.aboveRootMiniPlayer(): Modifier {
+    val state = LocalRootMiniPlayerState.current
+    if (!state.isPushingContent) return this
+    val height = with(LocalDensity.current) { state.heightPx.toDp() }
+    return windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+        .padding(bottom = height)
+}

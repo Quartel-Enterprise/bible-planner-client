@@ -55,7 +55,6 @@ internal class ChapterListeningControllerImpl(
     private val sleepTimer: ListeningSleepTimer,
     private val prefetcher: ChapterAudioPrefetcher,
     private val cacheKeeper: ChapterAudioCacheKeeper,
-    private val readerAttachments: ListeningReaderAttachments,
     private val mediaSession: ListeningMediaSession,
     private val settingsRepository: ChapterListeningSettingsRepository,
     private val getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
@@ -237,7 +236,6 @@ internal class ChapterListeningControllerImpl(
         prefetcher.cancel()
         cacheKeeper.cancelRefresh()
         sleepTimer.cancel()
-        readerAttachments.cancelPendingStop()
         playback.release()
         loader.forgetRetryStart()
         mediaSession.deactivate()
@@ -279,14 +277,6 @@ internal class ChapterListeningControllerImpl(
 
     override fun dismissFinishOffer() {
         store.updateSession { it.copy(finishedChapter = null) }
-    }
-
-    override fun attachReader() {
-        readerAttachments.attach()
-    }
-
-    override fun detachReader() {
-        readerAttachments.detach(::stop)
     }
 
     /*

@@ -110,7 +110,8 @@ private final class ListeningPlayerPresenter: UIViewController, UIAdaptivePresen
         let hostingController = UIHostingController(rootView: ListeningPlayerView(model: model))
         hostingController.modalPresentationStyle = .pageSheet
         if let sheetController = hostingController.sheetPresentationController {
-            sheetController.detents = [.medium(), .large()]
+            // Opened from the mini player, the player is the whole point, so it comes in at full height.
+            sheetController.detents = [.large()]
             sheetController.prefersGrabberVisible = true
         }
         hostingController.presentationController?.delegate = self
@@ -173,7 +174,7 @@ private final class ListeningPlayerPresenter: UIViewController, UIAdaptivePresen
 
 #else
 /// Presents the player as a sheet of the window once its point-sized view is on screen; the player closes it through
-/// its own Done button or Escape, which reach the ViewModel.
+/// its own close button or Escape, which reach the ViewModel.
 private final class ListeningPlayerPresenter: NSViewController {
     private let model: ListeningPlayerScreenModel
     private var sheet: NSViewController?

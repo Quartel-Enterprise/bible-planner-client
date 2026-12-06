@@ -111,7 +111,7 @@ internal class ReadListeningViewModelTest {
     }
 
     @Test
-    fun `GIVEN a reader the person opened WHEN it starts THEN attaches and pulls the player to its chapter`() =
+    fun `GIVEN a reader the person opened WHEN it starts THEN pulls the player to its chapter`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -120,7 +120,6 @@ internal class ReadListeningViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(1, controller.attachedReaders)
             assertEquals(listOf(genesisOne), controller.followedChapters)
             assertTrue(state.isAvailable)
             assertEquals(listOf(genesisOne, genesisTwo), state.todayChapters)
@@ -140,15 +139,21 @@ internal class ReadListeningViewModelTest {
         }
 
     @Test
-    fun `GIVEN the reader is cleared WHEN it leaves THEN detaches from the player`() = runTest(testDispatcher) {
+    fun `GIVEN a chapter playing WHEN the reader is cleared THEN keeps listening`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
+        viewModel.onEvent(
+            ReadListeningUiEvent.OnListenClick(
+                chapter = genesisOne,
+                source = ListeningEntrySource.BOTTOM_BAR,
+            ),
+        )
 
         // When
         viewModelStore.clear()
 
         // Then
-        assertEquals(0, controller.attachedReaders)
+        assertFalse("stop" in controller.calls)
     }
 
     @Test

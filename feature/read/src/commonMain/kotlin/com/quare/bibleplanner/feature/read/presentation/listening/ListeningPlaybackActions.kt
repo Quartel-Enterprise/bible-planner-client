@@ -10,7 +10,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningControl
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSurface
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -74,6 +76,36 @@ internal class ListeningPlaybackActions(
                 params = mapOf(AnalyticsParams.SURFACE to surface.key),
             )
             navigator.navigate(LoginNavRoute(notifyResultViaSnackbar = true))
+        }
+    }
+
+    /*
+     * Why: the reader's mini player and the root's one send the same controls; only where a tap on the card opens the
+     * player differs (the pane beside the reader, or the sheet).
+     */
+    fun handleMiniPlayerEvent(
+        event: ListeningMiniPlayerUiEvent,
+        scope: CoroutineScope,
+        openPlayer: () -> Unit,
+    ) {
+        when (event) {
+            ReadListeningUiEvent.OnMiniPlayerClick -> openPlayer()
+
+            ReadListeningUiEvent.OnPlayPauseClick -> togglePlayPause(ListeningSurface.MINI_PLAYER)
+
+            ReadListeningUiEvent.OnNextVerseClick -> controller.nextVerse()
+
+            ReadListeningUiEvent.OnCloseClick -> controller.stop()
+
+            ReadListeningUiEvent.OnUnavailableActionClick -> handleUnavailableAction(
+                scope = scope,
+                surface = ListeningSurface.MINI_PLAYER,
+            )
+
+            ReadListeningUiEvent.OnUnlockNextClick -> unlockLockedChapter(
+                scope = scope,
+                surface = ListeningSurface.MINI_PLAYER,
+            )
         }
     }
 

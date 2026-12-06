@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -52,6 +53,8 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeigh
 import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeightOffset
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
+import com.quare.bibleplanner.android.designsystem.layout.ProvideTabBarClearanceToMiniPlayerEffect
+import com.quare.bibleplanner.android.designsystem.layout.getVisibleBarClearancePx
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
@@ -81,6 +84,7 @@ internal fun MainContent(
     val barState = barScrollController.state
     val barHeightOffset = remember(barState) { { barState.heightOffset } }
     val revealBar = remember(barScrollController) { barScrollController::reveal }
+    val navigationBarInsets = WindowInsets.navigationBars
     val fold = rememberWindowFold()
     val isBesideSidePanel = LocalSidePanelItemId.current != null || LocalProfilePanelRoute.current != null
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -99,6 +103,19 @@ internal fun MainContent(
             isWide,
         ) {
             barScrollController.show()
+        }
+        // Why: the root's mini player rests on the bar, which is gone beside a rail.
+        ProvideTabBarClearanceToMiniPlayerEffect {
+            val navigationBarBottomPx = navigationBarInsets.getBottom(density).toFloat()
+            if (isWide) {
+                navigationBarBottomPx
+            } else {
+                getVisibleBarClearancePx(
+                    barHeightPx = with(density) { barHeight.toPx() },
+                    heightOffsetPx = barState.heightOffset,
+                    navigationBarBottomPx = navigationBarBottomPx,
+                )
+            }
         }
         /*
          * Why: the tabs stay in the same slot whether the rail or the bar shows, so rotating the device keeps

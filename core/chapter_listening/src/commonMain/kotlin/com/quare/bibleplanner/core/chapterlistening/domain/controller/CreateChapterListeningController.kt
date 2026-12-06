@@ -87,7 +87,6 @@ internal fun createChapterListeningController(
         sleepTimer = sleepTimer,
         prefetcher = prefetcher,
         cacheKeeper = cacheKeeper,
-        readerAttachments = ListeningReaderAttachments(scope),
         mediaSession = mediaSession,
         settingsRepository = settingsRepository,
         getSelectedVersionIdFlow = getSelectedVersionIdFlow,

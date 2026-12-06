@@ -88,6 +88,19 @@ final class NativeRootPageController: PlatformViewController {
     }
     #endif
 
+    /// The root's mini player under this page, which the page's content keeps clear of as safe area.
+    func setMiniPlayerInset(_ inset: CGFloat) {
+        #if os(iOS)
+        if additionalSafeAreaInsets.bottom != inset {
+            additionalSafeAreaInsets.bottom = inset
+        }
+        #else
+        if view.additionalSafeAreaInsets.bottom != inset {
+            view.additionalSafeAreaInsets.bottom = inset
+        }
+        #endif
+    }
+
     #if os(iOS)
     override func viewDidLoad() {
         super.viewDidLoad()

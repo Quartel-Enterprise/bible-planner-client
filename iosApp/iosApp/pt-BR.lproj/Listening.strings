@@ -65,4 +65,4 @@
 "word_highlight" = "Destacar a Palavra Lida";
 "word_highlight_on" = "Acompanhe no texto enquanto ouve";
 "word_highlight_off" = "Só o versículo lido fica marcado";
-"done" = "Concluir";
+"close_player" = "Fechar";
