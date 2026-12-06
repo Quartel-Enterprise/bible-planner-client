@@ -124,6 +124,8 @@ export function CustomColorPicker({
   const [isTyping, setIsTyping] = useState(false)
   const [draggedHue, setDraggedHue] = useState(picker.hue)
   const [draggedLightness, setDraggedLightness] = useState(picker.lightness)
+  // Why: a picker that opens again on a typed color shows its saturation until the sliders mix another.
+  const [draggedSaturation, setDraggedSaturation] = useState(picker.saturation)
   const [typedCode, setTypedCode] = useState(picker.code)
   const hue = isTyping ? picker.hue : draggedHue
   const lightness = isTyping ? picker.lightness : draggedLightness
@@ -131,6 +133,7 @@ export function CustomColorPicker({
     setIsTyping(false)
     setDraggedHue(nextHue)
     setDraggedLightness(nextLightness)
+    setDraggedSaturation(SATURATION)
     events.handleCustomColorChange(nextHue, SATURATION, nextLightness)
   }
   return (
@@ -139,7 +142,7 @@ export function CustomColorPicker({
         <span
           aria-hidden
           className="size-12 shrink-0 rounded-full border-2 border-black/10"
-          style={{ backgroundColor: customSwatch(hue, isTyping ? picker.saturation : SATURATION, lightness) }}
+          style={{ backgroundColor: customSwatch(hue, isTyping ? picker.saturation : draggedSaturation, lightness) }}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Slider

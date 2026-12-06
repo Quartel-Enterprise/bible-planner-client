@@ -470,7 +470,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 240,
-                saturation = 100,
+                saturation = 84,
                 lightness = 30,
                 code = "#000080",
                 codeError = null,
@@ -496,7 +496,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 60,
-                saturation = 100,
+                saturation = 67,
                 lightness = 85,
                 code = "#FFFFCC",
                 codeError = null,
@@ -752,7 +752,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 240,
-                saturation = 100,
+                saturation = 84,
                 lightness = 30,
                 code = "#00008",
                 codeError = null,
@@ -1378,7 +1378,33 @@ internal class CustomColorCodeEditorTest {
     }
 
     @Test
-    fun `GIVEN a too dark muted colour WHEN typing its code THEN keeps the saturation it had before the clamp`() {
+    fun `GIVEN an almost white colour WHEN typing its code THEN keeps it pale instead of vivid`() {
+        // Given
+        val code = "#FEFEFF"
+
+        // When
+        val result = editor.fromCode(
+            code = code,
+            current = current,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 240,
+                saturation = 1,
+                lightness = 85,
+                code = "#FEFEFF",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.CODE,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a too dark muted colour WHEN typing its code THEN keeps its chroma at the clamped lightness`() {
         // Given
         val code = "#1A0D0D"
 
@@ -1392,7 +1418,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 0,
-                saturation = 33,
+                saturation = 8,
                 lightness = 30,
                 code = "#1A0D0D",
                 codeError = null,
@@ -1404,7 +1430,7 @@ internal class CustomColorCodeEditorTest {
     }
 
     @Test
-    fun `GIVEN a too light muted colour WHEN typing its code THEN keeps the saturation it had before the clamp`() {
+    fun `GIVEN a too light muted colour WHEN typing its code THEN keeps its chroma at the clamped lightness`() {
         // Given
         val code = "242, 230, 230"
 
@@ -1418,7 +1444,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 0,
-                saturation = 32,
+                saturation = 16,
                 lightness = 85,
                 code = "242, 230, 230",
                 codeError = null,

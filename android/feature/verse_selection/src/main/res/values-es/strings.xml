@@ -14,6 +14,7 @@
     <string name="verse_selection_copied_to_clipboard">Copiado al portapapeles</string>
     <string name="verse_selection_color_code">Código del color (hex o RGB)</string>
     <string name="verse_selection_saturation_brightness">Saturación y brillo</string>
+    <string name="verse_selection_saturation_brightness_state">Saturación %1$d%%, brillo %2$d%%</string>
     <string name="verse_selection_more_saturation">Más saturación</string>
     <string name="verse_selection_less_saturation">Menos saturación</string>
     <string name="verse_selection_lighter">Más claro</string>

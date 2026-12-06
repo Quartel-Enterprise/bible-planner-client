@@ -70,9 +70,11 @@ fun SaturationLightnessPicker(
             },
         )
     }
-    val lightnessBrush = remember(lightnessRange) { getLightnessBrush(lightnessRange) }
+    val lightnessBrush = remember(lightnessRange) { createLightnessBrush(lightnessRange) }
     val currentOnColorChange by rememberUpdatedState(onColorChange)
     val currentSaturationRange by rememberUpdatedState(saturationRange)
+    val currentSaturation by rememberUpdatedState(saturation)
+    val currentLightness by rememberUpdatedState(lightness)
     val currentLightnessRange by rememberUpdatedState(lightnessRange)
     BoxWithConstraints(
         modifier = modifier
@@ -80,17 +82,18 @@ fun SaturationLightnessPicker(
             .height(squareHeight)
             .semantics {
                 contentDescription = labels.description
-                stateDescription = "$saturation%, $lightness%"
+                stateDescription = labels.state
                 customActions = listOf(
                     labels.moreSaturation to (ACCESSIBILITY_STEP to 0),
                     labels.lessSaturation to (-ACCESSIBILITY_STEP to 0),
                     labels.lighter to (0 to ACCESSIBILITY_STEP),
                     labels.darker to (0 to -ACCESSIBILITY_STEP),
                 ).map { (label, step) ->
+                    // Why: the latest values, so two quick steps before a recomposition add up.
                     CustomAccessibilityAction(label) {
-                        onColorChange(
-                            (saturation + step.first).coerceIn(saturationRange),
-                            (lightness + step.second).coerceIn(lightnessRange),
+                        currentOnColorChange(
+                            (currentSaturation + step.first).coerceIn(currentSaturationRange),
+                            (currentLightness + step.second).coerceIn(currentLightnessRange),
                         )
                         true
                     }
@@ -153,7 +156,7 @@ fun SaturationLightnessPicker(
 }
 
 // Why: each half fades to its own colour at no opacity, since fading white straight into black greys the middle.
-private fun getLightnessBrush(lightnessRange: IntRange): Brush {
+private fun createLightnessBrush(lightnessRange: IntRange): Brush {
     val middle = (lightnessRange.last - MID_LIGHTNESS).toFloat() / (lightnessRange.last - lightnessRange.first)
     val top = 0f to getLightnessOverlay(lightnessRange.last)
     val bottom = 1f to getLightnessOverlay(lightnessRange.first)

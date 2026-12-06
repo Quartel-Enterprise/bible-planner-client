@@ -22,7 +22,7 @@ The user taps Apply colour in the custom colour picker. The colour is added to t
 
 ## Notes
 
-- A typed code is kept as the nearest colour the palette can hold (its hue, its saturation, its lightness brought into 30–85), so `color` is that colour, not the typed one.
+- A typed code is kept as the nearest colour the palette can hold (its hue, its lightness brought into 30–85, and the saturation that keeps its chroma there), so `color` is that colour, not the typed one.
 - App versions up to 2.15 only read a key shaped `c:<int>:<int>`, so a saturation other than 80 is written as leading zeros they ignore: the tens of `(saturation - 80) mod 101` before the hue and its units before the lightness (`c:00240:30` is hue 240, lightness 30, saturation 100). Read `saturation` instead of decoding the key.
 - Always immediately followed by [verse_highlight_applied](verse_highlight_applied.md) with `is_custom=true`.
 - The palette keeps only the four most recent mixes; an evicted colour is not reported, and highlights made with it keep rendering because the colour components live in the highlight itself.

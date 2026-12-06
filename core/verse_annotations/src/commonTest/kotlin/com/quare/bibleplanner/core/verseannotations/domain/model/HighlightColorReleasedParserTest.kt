@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 /*
  * Why: versions 2.9 to 2.15 are in the stores and keep reading the highlights this version syncs. Their parser is
- * copied below as it shipped, so every key this version can write is proved to still give them the same hue and
+ * copied below as it shipped, so the keys this version writes are proved to still give them the same hue and
  * lightness, which they draw at the saturation they always used.
  */
 internal class HighlightColorReleasedParserTest {
@@ -96,8 +96,33 @@ internal class HighlightColorReleasedParserTest {
         )
     }
 
-    // Why: two million colours, so they are walked one at a time and only the wrong ones are kept.
-    private fun getEveryColor(): Sequence<HighlightColor.Custom> = hues.asSequence().flatMap { hue ->
+    /*
+     * Why: the zeros of a key depend on the saturation alone, and the digits after them on the hue and the lightness
+     * alone. So every hue and lightness at the saturations around the default and at both ends, plus every saturation
+     * at the shortest and longest hues and lightnesses, covers every shape a key takes at a fraction of the two
+     * million colours.
+     */
+    private fun getEveryColor(): Sequence<HighlightColor.Custom> = createColors(
+        hues = hues,
+        saturations = listOf(
+            HighlightColor.Custom.MIN_SATURATION,
+            HighlightColor.Custom.DEFAULT_SATURATION - 1,
+            HighlightColor.Custom.DEFAULT_SATURATION,
+            HighlightColor.Custom.DEFAULT_SATURATION + 1,
+            HighlightColor.Custom.MAX_SATURATION,
+        ),
+        lightnesses = lightnesses,
+    ) + createColors(
+        hues = listOf(0, 7, 45, 265, 360),
+        saturations = saturations,
+        lightnesses = listOf(0, 5, lightnesses.first, lightnesses.last, 100),
+    )
+
+    private fun createColors(
+        hues: Iterable<Int>,
+        saturations: Iterable<Int>,
+        lightnesses: Iterable<Int>,
+    ): Sequence<HighlightColor.Custom> = hues.asSequence().flatMap { hue ->
         saturations.asSequence().flatMap { saturation ->
             lightnesses.asSequence().map { lightness ->
                 HighlightColor.Custom(

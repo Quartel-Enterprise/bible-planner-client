@@ -724,7 +724,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = CustomColorUiModel(
                     hue = 240,
-                    saturation = 100,
+                    saturation = 84,
                     lightness = 30,
                     code = "#000080",
                     codeError = null,
@@ -909,7 +909,7 @@ internal class VerseSelectionViewModelTest {
             // Then
             val nearestColor = HighlightColor.Custom(
                 hue = 240,
-                saturation = 100,
+                saturation = 84,
                 lightness = 30,
             )
             assertEquals(
@@ -923,8 +923,8 @@ internal class VerseSelectionViewModelTest {
             assertNull(viewModel.uiState.value?.customColorPicker)
             assertEquals(
                 expected = mapOf<String, Any>(
-                    "color" to "c:00240:30",
-                    "saturation" to 100,
+                    "color" to "c:240:000030",
+                    "saturation" to 84,
                     "input" to "code",
                 ),
                 actual = trackedParams["highlight_custom_color_created"],

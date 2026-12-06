@@ -14,6 +14,7 @@
     <string name="verse_selection_copied_to_clipboard">Copied to the clipboard</string>
     <string name="verse_selection_color_code">Color code (hex or RGB)</string>
     <string name="verse_selection_saturation_brightness">Saturation and brightness</string>
+    <string name="verse_selection_saturation_brightness_state">Saturation %1$d%%, brightness %2$d%%</string>
     <string name="verse_selection_more_saturation">More saturation</string>
     <string name="verse_selection_less_saturation">Less saturation</string>
     <string name="verse_selection_lighter">Lighter</string>

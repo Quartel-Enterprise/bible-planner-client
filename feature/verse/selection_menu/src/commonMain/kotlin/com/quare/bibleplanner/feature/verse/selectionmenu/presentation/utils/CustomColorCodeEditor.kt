@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 /*
  * Why: a highlight colour is stored as a whole hue, saturation and lightness, with the lightness kept where verse
  * text stays legible over it. A typed code is therefore read for the three, the lightness is brought into that
- * range, and the colour kept is the nearest one the palette can hold.
+ * range with the colour's chroma kept, and the colour kept is the nearest one the palette can hold.
  */
 internal class CustomColorCodeEditor {
     private val saturationRange = HighlightColor.Custom.MIN_SATURATION..HighlightColor.Custom.MAX_SATURATION
@@ -61,12 +61,18 @@ internal class CustomColorCodeEditor {
 
             channels.size < CHANNEL_COUNT -> typed
 
-            else -> typed.copy(
-                hue = getHue(channels) ?: current.hue,
-                saturation = getSaturation(channels),
-                lightness = getLightness(channels).coerceIn(lightnessRange),
-                isApplyEnabled = true,
-            )
+            else -> {
+                val lightness = getLightness(channels).coerceIn(lightnessRange)
+                typed.copy(
+                    hue = getHue(channels) ?: current.hue,
+                    saturation = getSaturation(
+                        channels = channels,
+                        lightness = lightness,
+                    ),
+                    lightness = lightness,
+                    isApplyEnabled = true,
+                )
+            }
         }
     }
 
@@ -126,12 +132,17 @@ internal class CustomColorCodeEditor {
     private fun getLightness(channels: List<Int>): Int =
         ((channels.max() + channels.min()) / (2 * MAX_CHANNEL.toFloat()) * PERCENT).roundToInt()
 
-    // Why: the saturation of the colour as typed, before its lightness is brought into range; black and white have none.
-    private fun getSaturation(channels: List<Int>): Int {
-        val max = channels.max() / MAX_CHANNEL.toFloat()
-        val min = channels.min() / MAX_CHANNEL.toFloat()
-        val room = 1 - abs(max + min - 1)
-        return if (room == 0f) 0 else ((max - min) / room * PERCENT).roundToInt().coerceIn(saturationRange)
+    /*
+     * Why: the saturation that keeps the typed colour's chroma at the lightness it is stored with. The typed colour's
+     * own saturation is unstable near black and white, where an almost white code would be kept as a vivid colour.
+     */
+    private fun getSaturation(
+        channels: List<Int>,
+        lightness: Int,
+    ): Int {
+        val chroma = (channels.max() - channels.min()) / MAX_CHANNEL.toFloat()
+        val room = 1 - abs(2 * lightness / PERCENT - 1)
+        return (chroma / room * PERCENT).roundToInt().coerceIn(saturationRange)
     }
 
     private fun toHex(

@@ -71,6 +71,11 @@ internal fun CustomColorPicker(
                 lightnessRange = HighlightColor.Custom.MIN_LIGHTNESS..HighlightColor.Custom.MAX_LIGHTNESS,
                 labels = SaturationLightnessLabels(
                     description = stringResource(R.string.verse_selection_saturation_brightness),
+                    state = stringResource(
+                        R.string.verse_selection_saturation_brightness_state,
+                        color.saturation,
+                        color.lightness,
+                    ),
                     moreSaturation = stringResource(R.string.verse_selection_more_saturation),
                     lessSaturation = stringResource(R.string.verse_selection_less_saturation),
                     lighter = stringResource(R.string.verse_selection_lighter),

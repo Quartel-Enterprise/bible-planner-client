@@ -39,7 +39,7 @@ private const val PREVIEW_RING_ALPHA = 0.12f
 private val previewSize = 46.dp
 private val previewRingWidth = 2.dp
 
-// Why: this Compose picker has no saturation control: its sliders mix at the default one and show a typed one.
+// Why: this Compose picker has no saturation control: its sliders mix at the default one; only the preview shows a typed one.
 @Composable
 internal fun CustomColorPicker(
     color: CustomColorUiModel,
@@ -87,7 +87,7 @@ internal fun CustomColorPicker(
                     lightness = color.lightness,
                     lightnessRange = MIN_LIGHTNESS..MAX_LIGHTNESS,
                     lightnessTrackEnd = MAX_LIGHTNESS_TRACK,
-                    saturation = color.saturation / PERCENT,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION / PERCENT,
                     onColorChange = onColorChange,
                 )
             }
