@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.mapper
 
+import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,7 @@ internal class ManagementUrlMapperTest {
 
         // When
         val url = mapper.map(
+            store = PurchaseStore.WEB,
             subscriptionUrl = subscriptionUrl,
             customerUrl = customerUrl,
         )
@@ -35,6 +37,7 @@ internal class ManagementUrlMapperTest {
         // When
         val urls = unusableCustomerUrls.map { customerUrl ->
             mapper.map(
+                store = PurchaseStore.WEB,
                 subscriptionUrl = SUBSCRIPTION_URL,
                 customerUrl = customerUrl,
             )
@@ -54,6 +57,7 @@ internal class ManagementUrlMapperTest {
 
         // When
         val url = mapper.map(
+            store = PurchaseStore.WEB,
             subscriptionUrl = subscriptionUrl,
             customerUrl = CUSTOMER_URL,
         )
@@ -159,6 +163,7 @@ internal class ManagementUrlMapperTest {
 
         // When
         val url = mapper.map(
+            store = PurchaseStore.WEB,
             subscriptionUrl = subscriptionUrl,
             customerUrl = customerUrl,
         )
@@ -181,6 +186,7 @@ internal class ManagementUrlMapperTest {
         // When
         val urls = pairs.map { (subscriptionUrl, customerUrl) ->
             mapper.map(
+                store = PurchaseStore.WEB,
                 subscriptionUrl = subscriptionUrl,
                 customerUrl = customerUrl,
             )
@@ -200,6 +206,7 @@ internal class ManagementUrlMapperTest {
 
         // When
         val url = mapper.map(
+            store = PurchaseStore.WEB,
             subscriptionUrl = subscriptionUrl,
             customerUrl = null,
         )
@@ -218,6 +225,7 @@ internal class ManagementUrlMapperTest {
 
         // When
         val url = mapper.map(
+            store = PurchaseStore.WEB,
             subscriptionUrl = "http://pay.rev.cat/subscription",
             customerUrl = customerUrl,
         )
@@ -237,6 +245,7 @@ internal class ManagementUrlMapperTest {
         // When
         val urls = mixedCaseUrls.map { subscriptionUrl ->
             mapper.map(
+                store = PurchaseStore.WEB,
                 subscriptionUrl = subscriptionUrl,
                 customerUrl = CUSTOMER_URL,
             )
@@ -264,12 +273,65 @@ internal class ManagementUrlMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN a website subscription with an app store page of its own WHEN mapping THEN returns the customer one`() {
+        // Given
+        val appStorePages = listOf(PLAY_PAGE, APP_STORE_PAGE, "https://Play.Google.com/store/account/subscriptions")
+
+        // When
+        val urls = appStorePages.map(::mapWithUsableCustomerUrl)
+
+        // Then
+        assertEquals(
+            expected = appStorePages.map { CUSTOMER_URL },
+            actual = urls,
+        )
+    }
+
+    @Test
+    fun `GIVEN a website subscription with only app store pages WHEN mapping THEN returns null`() {
+        // Given
+        val subscriptionUrl = APP_STORE_PAGE
+
+        // When
+        val url = mapper.map(
+            store = PurchaseStore.WEB,
+            subscriptionUrl = subscriptionUrl,
+            customerUrl = PLAY_PAGE,
+        )
+
+        // Then
+        assertNull(url)
+    }
+
+    @Test
+    fun `GIVEN a subscription of an app store or an unknown one WHEN mapping THEN keeps the page of the app store`() {
+        // Given
+        val stores = listOf(PurchaseStore.PLAY_STORE, PurchaseStore.APP_STORE, null)
+
+        // When
+        val urls = stores.map { store ->
+            mapper.map(
+                store = store,
+                subscriptionUrl = PLAY_PAGE,
+                customerUrl = null,
+            )
+        }
+
+        // Then
+        assertEquals(
+            expected = stores.map { PLAY_PAGE },
+            actual = urls,
+        )
+    }
+
     @BeforeTest
     fun setUp() {
         mapper = ManagementUrlMapper()
     }
 
     private fun mapWithUsableCustomerUrl(subscriptionUrl: String?): String? = mapper.map(
+        store = PurchaseStore.WEB,
         subscriptionUrl = subscriptionUrl,
         customerUrl = CUSTOMER_URL,
     )
@@ -277,5 +339,7 @@ internal class ManagementUrlMapperTest {
     private companion object {
         const val SUBSCRIPTION_URL = "https://pay.rev.cat/subscription"
         const val CUSTOMER_URL = "https://pay.rev.cat/customer"
+        const val PLAY_PAGE = "https://play.google.com/store/account/subscriptions"
+        const val APP_STORE_PAGE = "https://apps.apple.com/account/subscriptions"
     }
 }

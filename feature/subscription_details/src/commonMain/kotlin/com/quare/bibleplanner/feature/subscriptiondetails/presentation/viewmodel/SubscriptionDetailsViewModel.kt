@@ -31,9 +31,6 @@ class SubscriptionDetailsViewModel(
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
-    // Why: declared before uiState, whose mapping reads it, since a class body initializes top to bottom.
-    private val appStorePagePrefixes = listOf("https://play.google.com/", "https://apps.apple.com/")
-
     val uiState: StateFlow<SubscriptionDetailsUiState> = (getSubscriptionStatusFlow?.invoke() ?: flowOf(null))
         .map { status ->
             if (status is SubscriptionStatus.Pro) {
@@ -43,7 +40,7 @@ class SubscriptionDetailsViewModel(
                     expirationDate = status.expirationDate,
                     willRenew = status.willRenew,
                     store = status.store,
-                    webManagementUrl = status.toWebManagementUrl(),
+                    webManagementUrl = status.managementUrl.takeIf { status.store == PurchaseStore.WEB },
                 )
             } else {
                 SubscriptionDetailsUiState.Error
@@ -114,20 +111,6 @@ class SubscriptionDetailsViewModel(
             uiAction.emit(SubscriptionDetailsUiAction.OpenLink(url))
             delay(manageRepeatGuard)
         }
-    }
-
-    /*
-     * Why: when RevenueCat sends no page for the subscription itself, the customer's is the one left, and that one
-     * follows another subscription of theirs when it ends later. An app store's page can't change a website one.
-     */
-    private fun SubscriptionStatus.Pro.toWebManagementUrl(): String? = managementUrl?.takeIf { url ->
-        store == PurchaseStore.WEB &&
-            appStorePagePrefixes.none { prefix ->
-                url.startsWith(
-                    prefix = prefix,
-                    ignoreCase = true,
-                )
-            }
     }
 
     private companion object {

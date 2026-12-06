@@ -577,57 +577,6 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a website subscription with the Google Play page WHEN observing the details THEN exposes no portal`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(
-                getSubscriptionStatusFlow = {
-                    flowOf(
-                        createProStatus(
-                            store = PurchaseStore.WEB,
-                            managementUrl = "https://play.google.com/store/account/subscriptions",
-                        ),
-                    )
-                },
-            )
-
-            // When
-            val state = viewModel.uiState.value
-
-            // Then
-            assertEquals(
-                createLoadedState(
-                    store = PurchaseStore.WEB,
-                    webManagementUrl = null,
-                ),
-                state,
-            )
-        }
-
-    @Test
-    fun `GIVEN a website subscription with the page of the App Store WHEN asking to manage it THEN opens nothing`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(
-                getSubscriptionStatusFlow = {
-                    flowOf(
-                        createProStatus(
-                            store = PurchaseStore.WEB,
-                            managementUrl = "https://apps.apple.com/account/subscriptions",
-                        ),
-                    )
-                },
-            )
-
-            // When
-            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
-
-            // Then
-            assertEquals(emptyList<SubscriptionDetailsUiAction>(), actions)
-            assertEquals(emptyList<String>(), trackedEvents)
-        }
-
-    @Test
     fun `GIVEN a Google Play subscription with a management page WHEN observing the details THEN exposes no portal`() =
         runTest(testDispatcher) {
             // Given

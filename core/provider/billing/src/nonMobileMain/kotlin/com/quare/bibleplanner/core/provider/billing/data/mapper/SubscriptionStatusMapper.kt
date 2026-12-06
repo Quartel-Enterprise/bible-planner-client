@@ -20,6 +20,7 @@ internal class SubscriptionStatusMapper(
             ?.let(proEntitlementMapper::mapActiveEntitlement)
             ?: return SubscriptionStatus.Free
         val subscription = response.subscriber.subscriptions[entitlement.productIdentifier]
+        val store = purchaseStoreMapper.map(subscription?.store)
         return SubscriptionStatus.Pro(
             planType = proPlanTypeMapper.map(entitlement.productIdentifier),
             purchaseDate = entitlement.purchaseDate?.toLocalDateTime(),
@@ -28,8 +29,9 @@ internal class SubscriptionStatusMapper(
                 response = response,
                 productIdentifier = entitlement.productIdentifier,
             ),
-            store = purchaseStoreMapper.map(subscription?.store),
+            store = store,
             managementUrl = managementUrlMapper.map(
+                store = store,
                 subscriptionUrl = subscription?.managementUrl,
                 customerUrl = response.subscriber.managementUrl,
             ),

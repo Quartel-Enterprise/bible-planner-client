@@ -28,13 +28,15 @@ internal class ObserveStoreSubscriptionStatusUseCase(
             val purchaseDate = entitlement.latestPurchaseDateMillis?.let {
                 localDateTimeProvider.getLocalDateTime(it)
             }
+            val store = entitlement.store.toPurchaseStore()
             SubscriptionStatus.Pro(
                 planType = proPlanTypeMapper.map(entitlement.productIdentifier),
                 purchaseDate = purchaseDate,
                 expirationDate = expirationDate,
                 willRenew = entitlement.willRenew,
-                store = entitlement.store.toPurchaseStore(),
+                store = store,
                 managementUrl = managementUrlMapper.map(
+                    store = store,
                     subscriptionUrl = subscriptionsByProductIdentifier[entitlement.productIdentifier]
                         ?.managementUrlString,
                     customerUrl = managementUrlString,
