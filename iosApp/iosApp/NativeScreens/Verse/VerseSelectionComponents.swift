@@ -202,6 +202,8 @@ struct CustomHighlightColorPicker: View {
                     .fill(ReadHighlight.customSwatch(hue: hue, saturation: saturation, lightness: lightness))
                     .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
                     .frame(width: previewSize, height: previewSize)
+                    // Centered on the field itself, which sits under its small label.
+                    .padding(.top, 17)
                     .accessibilityHidden(true)
                 codeField
             }

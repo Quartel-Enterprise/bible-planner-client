@@ -18,6 +18,11 @@ struct SaturationLightnessSquare: View {
     let strings: VerseText
     let onChange: (_ saturation: Int, _ lightness: Int) -> Void
 
+    /// The last color sent, until the state brings it back: quick VoiceOver steps add up from it, and a drag sends
+    /// each color once.
+    @State private var sent: SentColor?
+    @State private var isPressed = false
+
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
@@ -47,10 +52,14 @@ struct SaturationLightnessSquare: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { gesture in
                         pick(at: gesture.location, in: proxy.size)
+                        isPressed = true
                     }
+                    .onEnded { _ in isPressed = false }
             )
         }
         .frame(height: height)
+        .onChange(of: saturation) { sent = nil }
+        .onChange(of: lightness) { sent = nil }
         .accessibilityElement()
         .accessibilityLabel(strings.text("saturation_brightness"))
         .accessibilityValue(strings.format("saturation_brightness_state", saturation, lightness))
@@ -104,17 +113,42 @@ struct SaturationLightnessSquare: View {
 
     private func pick(at location: CGPoint, in size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
-        // Sent even when nothing moved: a press on the thumb after a typed code takes the color back from the code.
-        onChange(
-            value(at: location.x / size.width, in: saturationRange),
-            value(at: 1 - location.y / size.height, in: lightnessRange)
+        let color = SentColor(
+            saturation: value(at: location.x / size.width, in: saturationRange),
+            lightness: value(at: 1 - location.y / size.height, in: lightnessRange)
         )
+        // The press is sent even when nothing moved: on the thumb, after a typed code, it takes the color back.
+        if !isPressed || color != current {
+            send(color)
+        }
     }
 
     private func step(saturation saturationStep: Int = 0, lightness lightnessStep: Int = 0) {
-        onChange(
-            min(max(saturation + saturationStep, saturationRange.lowerBound), saturationRange.upperBound),
-            min(max(lightness + lightnessStep, lightnessRange.lowerBound), lightnessRange.upperBound)
+        send(
+            SentColor(
+                saturation: min(
+                    max(current.saturation + saturationStep, saturationRange.lowerBound),
+                    saturationRange.upperBound
+                ),
+                lightness: min(
+                    max(current.lightness + lightnessStep, lightnessRange.lowerBound),
+                    lightnessRange.upperBound
+                )
+            )
         )
+    }
+
+    private var current: SentColor {
+        sent ?? SentColor(saturation: saturation, lightness: lightness)
+    }
+
+    private func send(_ color: SentColor) {
+        sent = color
+        onChange(color.saturation, color.lightness)
+    }
+
+    private struct SentColor: Equatable {
+        let saturation: Int
+        let lightness: Int
     }
 }
