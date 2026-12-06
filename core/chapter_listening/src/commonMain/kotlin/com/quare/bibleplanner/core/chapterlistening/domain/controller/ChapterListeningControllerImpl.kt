@@ -74,6 +74,7 @@ internal class ChapterListeningControllerImpl(
     private val chapterGap: Duration = 1.5.seconds
     private var loadJob: Job? = null
     private var moveJob: Job? = null
+    private var authenticatedUserId: String? = null
 
     private val session: ListeningSessionModel?
         get() = store.session
@@ -86,8 +87,7 @@ internal class ChapterListeningControllerImpl(
         scope.launch {
             observeAuthenticatedUserId()
                 .distinctUntilChanged()
-                .filterNotNull()
-                .collect { resumeAfterSignIn() }
+                .collect(::onAuthenticatedUserChanged)
         }
         scope.launch {
             state
@@ -333,6 +333,21 @@ internal class ChapterListeningControllerImpl(
 
     private fun applySettings(settings: ChapterListeningSettingsModel) {
         store.update { it.copy(settings = settings) }
+    }
+
+    /*
+     * Why: a session lives on outside the reader now, so it ends with the account it was started on: a sign-out or a
+     * switch to another account stops it. Only one that expired mid-listening waits for the next sign-in.
+     */
+    private fun onAuthenticatedUserChanged(userId: String?) {
+        val previousUserId = authenticatedUserId
+        authenticatedUserId = userId
+        val isWaitingForSignIn = session?.status == ListeningStatusModel.NEEDS_SIGN_IN
+        if (previousUserId != null && previousUserId != userId && !isWaitingForSignIn) {
+            stop()
+            return
+        }
+        if (userId != null) resumeAfterSignIn()
     }
 
     /*

@@ -142,7 +142,6 @@ class ReadListeningViewModel internal constructor(
     }
 
     init {
-        if (!isFollowingSession) controller.followReader(routeChapter)
         viewModelScope.launch {
             todayDay.update { suspendRunCatching { getTodayListeningDay(routeChapter) }.getOrNull() }
         }

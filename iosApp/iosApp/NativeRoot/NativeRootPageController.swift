@@ -88,15 +88,23 @@ final class NativeRootPageController: PlatformViewController {
     }
     #endif
 
-    /// The root's mini player under this page, which the page's content keeps clear of as safe area.
-    func setMiniPlayerInset(_ inset: CGFloat) {
+    /// The root's mini player under this page, which each pane keeps clear of as safe area: the main one (not on the
+    /// main page, whose tabs make room themselves) and the book or profile pane beside it.
+    func setMiniPlayerInset(main: CGFloat, trailing: CGFloat) {
+        Self.setBottomInset(main, of: mainController)
+        if let paneController = trailingPane?.screen?.viewController {
+            Self.setBottomInset(trailing, of: paneController)
+        }
+    }
+
+    private static func setBottomInset(_ inset: CGFloat, of controller: PlatformViewController) {
         #if os(iOS)
-        if additionalSafeAreaInsets.bottom != inset {
-            additionalSafeAreaInsets.bottom = inset
+        if controller.additionalSafeAreaInsets.bottom != inset {
+            controller.additionalSafeAreaInsets.bottom = inset
         }
         #else
-        if view.additionalSafeAreaInsets.bottom != inset {
-            view.additionalSafeAreaInsets.bottom = inset
+        if controller.view.additionalSafeAreaInsets.bottom != inset {
+            controller.view.additionalSafeAreaInsets.bottom = inset
         }
         #endif
     }

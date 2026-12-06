@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.navigation.root
 
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +32,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.get
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
@@ -52,6 +55,7 @@ import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInset
 import com.quare.bibleplanner.android.designsystem.readerpane.LocalReaderSidePane
 import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneState
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
+import com.quare.bibleplanner.android.navigation.MainListPaneKey
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.strategy.BookPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
@@ -62,6 +66,7 @@ import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTr
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.SheetPaneKey
 import com.quare.bibleplanner.core.model.route.navigationSavedStateConfiguration
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.resolveText
@@ -201,7 +206,7 @@ fun AndroidRootNavDisplay(
             LocalWindowFold provides fold,
             LocalReaderSidePane provides readerSidePane,
         ) {
-            SharedTransitionLayout(modifier = Modifier.aboveRootMiniPlayer()) {
+            SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                     NavDisplay(
                         backStack = displayBackStack,
@@ -251,6 +256,7 @@ fun AndroidRootNavDisplay(
                         entryDecorators = listOf(
                             rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator(),
+                            rememberRootMiniPlayerNavEntryDecorator(),
                         ),
                         entryProvider = entryFor,
                     )
@@ -348,6 +354,29 @@ private fun Modifier.mouseBackForwardNavigation(): Modifier {
                     }
                 }
             }
+        }
+    }
+}
+
+/*
+ * Why: every screen but the main one, which floats the mini player over its tab bar, and the sheets and dialogs, which
+ * sit over it in their own window, is laid out above the root's mini player; per entry, so each side of a transition or
+ * a panel beside the main screen keeps its own room.
+ */
+@Composable
+private fun rememberRootMiniPlayerNavEntryDecorator(): NavEntryDecorator<NavKey> = remember {
+    val dialogKeys = DialogSceneStrategy.dialog().keys
+    NavEntryDecorator { entry ->
+        val metadata = entry.metadata
+        val isAboveMiniPlayer = metadata[MainListPaneKey] != true &&
+            metadata[SheetPaneKey] != true &&
+            !metadata.keys.containsAll(dialogKeys)
+        if (isAboveMiniPlayer) {
+            Box(modifier = Modifier.aboveRootMiniPlayer()) {
+                entry.Content()
+            }
+        } else {
+            entry.Content()
         }
     }
 }

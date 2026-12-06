@@ -642,7 +642,9 @@ final class NativeRootController: PlatformViewController {
         let miniPlayerHost = overlays.miniPlayerHost
         let top = pages.last
         let isReaderOnTop = top?.main.entry.isReader == true
-        (overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.setReaderShown(isReaderOnTop)
+        let miniPlayerScreen = overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen
+        // A reader still in the stack, even under another page, tells the end of the sleep timer itself.
+        miniPlayerScreen?.setReaderShown(pages.contains { $0.main.entry.isReader })
         let isMainOnTop = top?.main.entry.isMain ?? true
         // Over the tabs the tab bar's accessory shows it where the system supports one, and keeps the tabs clear of it.
         #if os(iOS)
@@ -650,25 +652,29 @@ final class NativeRootController: PlatformViewController {
         #else
         let isInTabBar = false
         #endif
+        // Stepping aside lets the card slide away, so it slides in again once it shows instead of snapping in.
+        miniPlayerScreen?.setSuppressed(isReaderOnTop || isInTabBar)
         let isShown = miniPlayerHost.isHosted && !isReaderOnTop && !isInTabBar
         miniPlayerView.isHidden = !isShown
         let height = isShown ? CGFloat(miniPlayerHost.heightPoints) : 0
         tabsModel?.setMiniPlayerInset(isMainOnTop ? height : 0)
         for page in pages {
-            page.setMiniPlayerInset(page === top && !isMainOnTop ? height : 0)
+            let isTop = page === top
+            page.setMiniPlayerInset(main: isTop && !isMainOnTop ? height : 0, trailing: isTop ? height : 0)
         }
-        guard isShown else { return bottomInset }
         let base = isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
         let availableWidth = bounds.width - leading - trailing
         let width = min(availableWidth, Self.miniPlayerMaxWidth)
-        // At least a point until SwiftUI reports its height, so the hosted view is laid out to measure.
-        let frameHeight = max(height, 1)
+        // Sized even while hidden, so the card is measured at its width before it shows. At least a point until SwiftUI
+        // reports its height, so the hosted view is laid out to measure.
+        let frameHeight = max(CGFloat(miniPlayerHost.heightPoints), 1)
         miniPlayerView.frame = CGRect(
             x: leading + (availableWidth - width) / 2,
             y: bounds.height - base - frameHeight,
             width: width,
             height: frameHeight
         )
+        guard isShown else { return bottomInset }
         return max(bottomInset, base + height)
     }
 

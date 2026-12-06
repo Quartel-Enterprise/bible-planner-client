@@ -61,6 +61,7 @@ import bibleplanner.feature.read.generated.resources.listening_resume
 import bibleplanner.feature.read.generated.resources.listening_unlock
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.toUnavailableCopy
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningUnavailableCopy
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
@@ -76,9 +77,9 @@ private val actionButtonHeight = 34.dp
 private val contentMaxWidth = 640.dp
 
 @Composable
-internal fun ListeningMiniPlayerBar(
+fun ListeningMiniPlayerBar(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val progress by animateFloatAsState(targetValue = player.progress)
@@ -136,7 +137,7 @@ internal fun ListeningMiniPlayerBar(
 @Composable
 private fun RowScope.PlaybackContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     val isPlaying = player.status == ListeningStatusModel.PLAYING
     FilledIconButton(
@@ -192,7 +193,7 @@ private fun RowScope.PlaybackContent(
 @Composable
 private fun RowScope.PreparingContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     LeadingBox(color = MaterialTheme.colorScheme.primary.copy(alpha = SOFT_PRIMARY_ALPHA)) {
         CircularProgressIndicator(
@@ -212,7 +213,7 @@ private fun RowScope.PreparingContent(
 private fun RowScope.UnavailableContent(
     player: ListeningPlayerUiModel,
     copy: ListeningUnavailableCopy,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     LeadingIcon(
         imageVector = copy.icon,
@@ -238,7 +239,7 @@ private fun RowScope.UnavailableContent(
 @Composable
 private fun RowScope.InterruptedContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     LeadingBox(color = MaterialTheme.colorScheme.primary.copy(alpha = SOFT_PRIMARY_ALPHA)) {
         IconButton(onClick = { onEvent(ReadListeningUiEvent.OnPlayPauseClick) }) {
@@ -273,7 +274,7 @@ private fun RowScope.InterruptedContent(
 @Composable
 private fun RowScope.LockedContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     val lockedChapter = player.lockedChapter ?: player.chapter
     LeadingIcon(
@@ -330,7 +331,7 @@ private fun RowScope.PlayerTitleColumn(
     title: String,
     subtitle: String,
     isAnimating: Boolean?,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     Column(
         modifier = Modifier

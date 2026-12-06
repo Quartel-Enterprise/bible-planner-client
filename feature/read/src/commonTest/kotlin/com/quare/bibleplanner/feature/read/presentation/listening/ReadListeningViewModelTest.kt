@@ -111,19 +111,34 @@ internal class ReadListeningViewModelTest {
     }
 
     @Test
-    fun `GIVEN a reader the person opened WHEN it starts THEN pulls the player to its chapter`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
+    fun `GIVEN a reader the person opened WHEN it starts THEN offers listening to it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
 
-            // When
-            val state = viewModel.uiState.value
+        // When
+        val state = viewModel.uiState.value
 
-            // Then
-            assertEquals(listOf(genesisOne), controller.followedChapters)
-            assertTrue(state.isAvailable)
-            assertEquals(listOf(genesisOne, genesisTwo), state.todayChapters)
-        }
+        // Then
+        assertTrue(state.isAvailable)
+        assertEquals(listOf(genesisOne, genesisTwo), state.todayChapters)
+    }
+
+    @Test
+    fun `GIVEN another chapter paused WHEN a reader opens THEN leaves the player on it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            session = listeningSession(
+                chapter = genesisTwo,
+                status = ListeningStatusModel.PAUSED,
+            ),
+        )
+
+        // When
+        val followed = controller.followedChapters
+
+        // Then
+        assertTrue(followed.isEmpty())
+    }
 
     @Test
     fun `GIVEN a reader opened because the player moved on WHEN it starts THEN leaves the player alone`() =

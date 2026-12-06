@@ -79,13 +79,13 @@ fun ProvideTabBarClearanceToMiniPlayerEffect(clearancePx: () -> Float) {
 
 /*
  * Why: a screen other than the main one is laid out above the mini player, so its own bottom bar, FAB or buttons stay
- * clear of it. The gesture bar is under the mini player, so the screen no longer pads for it. The mini player's room
+ * clear of it. Each screen keeps its own room while it slides in or out, so nothing jumps at the end of a transition. The gesture bar is under the mini player, so the screen no longer pads for it. The mini player's room
  * counts as consumed too, so a screen's imePadding doesn't leave that gap again between the keyboard and its field.
  */
 @Composable
 fun Modifier.aboveRootMiniPlayer(): Modifier {
     val state = LocalRootMiniPlayerState.current
-    if (!state.isPushingContent) return this
+    if (state.heightPx <= 0f) return this
     val height = with(LocalDensity.current) { state.heightPx.toDp() }
     val miniPlayerPadding = PaddingValues(bottom = height)
     return windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))

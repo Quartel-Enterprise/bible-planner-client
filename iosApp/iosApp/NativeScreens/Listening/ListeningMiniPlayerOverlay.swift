@@ -14,8 +14,10 @@ final class ListeningMiniPlayerOverlayModel {
     @ObservationIgnored private let connection: ViewModelConnection<ListeningMiniPlayerViewModel>
     @ObservationIgnored private var reportedHeight: CGFloat?
     @ObservationIgnored private var reportedVisibility: Bool?
-    /// Whether a reader's page is on top, which tells the end of the sleep timer itself.
+    /// Whether a reader is in the stack, which tells the end of the sleep timer itself.
     @ObservationIgnored var isReaderShown = false
+    /// Whether the root shows the chapter elsewhere (a reader on top, the tab bar's accessory), so the card stays away.
+    private(set) var isSuppressed = false
 
     init(host: NativeOverlayCardHost) {
         self.host = host
@@ -30,6 +32,16 @@ final class ListeningMiniPlayerOverlayModel {
 
     var isVisible: Bool {
         player != nil
+    }
+
+    var isCardVisible: Bool {
+        isVisible && !isSuppressed
+    }
+
+    func setSuppressed(_ isSuppressed: Bool) {
+        if self.isSuppressed != isSuppressed {
+            self.isSuppressed = isSuppressed
+        }
     }
 
     func send(_ event: any ListeningMiniPlayerUiEvent) {
@@ -90,6 +102,10 @@ final class SwiftUIListeningMiniPlayerScreen: NativeScreen {
         model.isReaderShown = isShown
     }
 
+    func setSuppressed(_ isSuppressed: Bool) {
+        model.setSuppressed(isSuppressed)
+    }
+
     func dispose() {
         model.clear()
     }
@@ -105,9 +121,9 @@ struct ListeningMiniPlayerOverlayView: View {
     var body: some View {
         let strings = ListeningText(localization: localization, bookNames: bookNames)
         RootOverlayCard(
-            isVisible: model.isVisible,
-            // Listening started again meanwhile keeps the card.
-            isStillVisible: { model.isVisible },
+            isVisible: model.isCardVisible,
+            // Listening started again, or the reader closed, meanwhile keeps the card.
+            isStillVisible: { model.isCardVisible },
             reportHeight: model.reportHeight
         ) {
             if let player = model.shownPlayer {

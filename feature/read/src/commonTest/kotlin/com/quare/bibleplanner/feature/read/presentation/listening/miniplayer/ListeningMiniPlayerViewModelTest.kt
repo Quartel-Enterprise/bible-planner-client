@@ -164,6 +164,22 @@ internal class ListeningMiniPlayerViewModelTest {
     }
 
     @Test
+    fun `GIVEN a chapter playing and listening off from the start WHEN the state arrives THEN keeps playing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = listeningSession(chapter = genesisOne),
+                isEnabled = false,
+            )
+
+            // When
+            val calls = controller.calls
+
+            // Then
+            assertFalse("stop" in calls)
+        }
+
+    @Test
     fun `GIVEN a chapter playing WHEN listening is turned off THEN stops it`() = runTest(testDispatcher) {
         // Given
         prepareScenario(session = listeningSession(chapter = genesisOne))

@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /*
@@ -35,8 +35,20 @@ class ListeningMiniPlayerViewModel internal constructor(
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ListeningMiniPlayerUiEvent>(trackEvent) {
+    // Why: one subscription to the remote config and the version for both the state and the switch-off stop.
+    private val isEnabled: SharedFlow<Boolean> = observeIsChapterListeningEnabled()
+        .distinctUntilChanged()
+        .shareIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            replay = 1,
+        )
+
+    // Why: a value read before the remote config arrives may say off; only a switch from on to off ends a session.
+    private var wasEnabled = false
+
     val uiState: StateFlow<ListeningMiniPlayerUiState> = combine(
-        observeIsChapterListeningEnabled(),
+        isEnabled,
         controller.state,
     ) { isEnabled, state ->
         ListeningMiniPlayerUiState(
@@ -74,7 +86,7 @@ class ListeningMiniPlayerViewModel internal constructor(
     }
 
     init {
-        stopWhenSwitchedOff(observeIsChapterListeningEnabled)
+        stopWhenSwitchedOff()
         observe(controller.events) { event ->
             when (event) {
                 ChapterListeningEventModel.SleepTimerEnded -> uiAction.emit(
@@ -96,13 +108,10 @@ class ListeningMiniPlayerViewModel internal constructor(
      * Why: once the reader closes, nothing else stops a session, so the console's switch turning listening off mid-way
      * ends it here rather than leaving it playing with its controls hidden.
      */
-    private fun stopWhenSwitchedOff(observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled) {
-        observe(
-            observeIsChapterListeningEnabled()
-                .distinctUntilChanged()
-                .filter { isEnabled -> !isEnabled },
-        ) {
-            if (controller.state.value.session != null) controller.stop()
+    private fun stopWhenSwitchedOff() {
+        observe(isEnabled) { isEnabled ->
+            if (wasEnabled && !isEnabled && controller.state.value.session != null) controller.stop()
+            wasEnabled = isEnabled
         }
     }
 }
