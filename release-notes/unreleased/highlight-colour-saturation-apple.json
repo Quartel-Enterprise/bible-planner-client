@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["ios", "mac"],
+      "text": {
+        "en": "Custom highlight colors (Pro) now have a saturation and brightness square, next to the hue bar and the color code.",
+        "pt": "As cores de destaque personalizadas (Pro) agora têm um quadro de saturação e brilho, junto da barra de matiz e do código da cor.",
+        "es": "Los colores de resaltado personalizados (Pro) ahora tienen un cuadro de saturación y brillo, junto a la barra de matiz y el código del color."
+      }
+    }
+  ]
+}
