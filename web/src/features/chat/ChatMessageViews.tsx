@@ -1,8 +1,7 @@
 import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, WifiOff } from 'lucide-react'
-import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { displayFont, loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
+import { displayFont, readerFontFamily } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import type { ChatQuote } from './model'
@@ -31,9 +30,6 @@ export function ChatBubble({
   isStreaming: boolean
 }) {
   const hasQuotes = quotes.length > 0
-  useEffect(() => {
-    if (hasQuotes) loadReaderFont(displayFont)
-  }, [hasQuotes])
   return (
     <div className={cn('flex', isFromUser ? 'justify-end pl-[15%]' : 'justify-start pr-[15%]')}>
       <p

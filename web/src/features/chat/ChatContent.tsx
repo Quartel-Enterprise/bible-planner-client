@@ -7,6 +7,7 @@ import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { displayFont, loadReaderFont } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { useMediaQuery } from '@/lib/useMediaQuery'
@@ -202,6 +203,10 @@ interface Props {
  * a sheet, and the context pill sits under it. The thread scrolls between the heading and the composer.
  */
 export function ChatContent({ state, events, scrollRequests, onBack }: Props) {
+  // Why: the serif of quoted Scripture loads with the screen, so the first quoted answer doesn't reflow when it lands.
+  useEffect(() => {
+    loadReaderFont(displayFont)
+  }, [])
   const strings = useMessages().chat
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY)
   // Why: a screen the chat opens (the paywall) names it, and going back one screen sends the chat's own back.
