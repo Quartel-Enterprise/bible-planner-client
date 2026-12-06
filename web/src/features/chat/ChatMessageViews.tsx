@@ -8,6 +8,11 @@ import { cn } from '@/lib/utils'
 import type { ChatQuote } from './model'
 import { splitByQuotes } from './quotePieces'
 
+const QUOTE_FONT_FAMILY = readerFontFamily(displayFont)
+
+// Why: the welcome and the question still being sent quote nothing.
+const NO_QUOTES: readonly ChatQuote[] = []
+
 /*
  * Why: one message of the thread, the user's on the trailing side on a tint of the primary, the assistant's on the
  * leading side, with a caret while its answer streams. Neither is filled, so the composer's button stays the chat's
@@ -16,12 +21,12 @@ import { splitByQuotes } from './quotePieces'
  */
 export function ChatBubble({
   text,
-  quotes,
+  quotes = NO_QUOTES,
   isFromUser,
   isStreaming,
 }: {
   text: string
-  quotes: readonly ChatQuote[]
+  quotes?: readonly ChatQuote[]
   isFromUser: boolean
   isStreaming: boolean
 }) {
@@ -40,7 +45,7 @@ export function ChatBubble({
         {hasQuotes
           ? splitByQuotes(text, quotes).map((piece, index) =>
               piece.isQuote ? (
-                <span key={index} data-testid="scripture-quote" style={{ fontFamily: readerFontFamily(displayFont) }}>
+                <span key={index} data-testid="scripture-quote" style={{ fontFamily: QUOTE_FONT_FAMILY }}>
                   {piece.text}
                 </span>
               ) : (

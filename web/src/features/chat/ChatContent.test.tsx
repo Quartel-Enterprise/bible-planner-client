@@ -104,7 +104,7 @@ describe('ChatContent', () => {
 
       const quote = screen.getByTestId('scripture-quote')
       expect(quote.textContent).toBe('sin is crouching at your door')
-      expect(quote.style.fontFamily).toContain('serif')
+      expect(quote.style.fontFamily).toContain('LORA')
       expect(quote.parentElement?.textContent).toBe(text)
     })
 
