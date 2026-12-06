@@ -24,7 +24,7 @@ fun HighlightColor.toBackgroundColor(): Color = when (this) {
 
 private fun HighlightColor.Custom.toColor(alpha: Float): Color = Color.hsl(
     hue = hue.toFloat(),
-    saturation = HighlightColor.Custom.SATURATION,
+    saturation = saturation / PERCENT,
     lightness = lightness / PERCENT,
     alpha = alpha,
 )

@@ -21,6 +21,7 @@ internal class RemoveCustomHighlightColorUseCaseTest {
 
     private val customColor = HighlightColor.Custom(
         hue = 265,
+        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
         lightness = 62,
     )
     private val highlightedRef = VerseRef(

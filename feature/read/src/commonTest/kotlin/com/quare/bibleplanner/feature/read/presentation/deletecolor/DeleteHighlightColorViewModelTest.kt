@@ -50,6 +50,7 @@ internal class DeleteHighlightColorViewModelTest {
         assertEquals(
             expected = HighlightColor.Custom(
                 hue = 120,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = 50,
             ),
             actual = color,

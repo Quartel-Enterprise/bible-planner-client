@@ -3,7 +3,7 @@ import { useRef } from 'react'
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useMessages } from '@/i18n/I18nProvider'
-import { customSwatch, isHighlightPreset, presetSwatch } from '@/lib/highlightColors'
+import { customSwatch, DEFAULT_CUSTOM_SATURATION, isHighlightPreset, presetSwatch } from '@/lib/highlightColors'
 import { cn } from '@/lib/utils'
 import type { CustomHighlightColor, HighlightPreset, VerseSelectionEvents, VerseSelectionState } from './model'
 
@@ -88,7 +88,7 @@ function CustomSwatch({
           aria-pressed={isActive}
           aria-keyshortcuts="Delete"
           className={swatchClass}
-          style={{ backgroundColor: customSwatch(color.hue ?? 0, color.lightness ?? 0) }}
+          style={{ backgroundColor: customSwatch(color.hue ?? 0, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness ?? 0) }}
           onClick={() => {
             if (!isMenuOpen.current) events.handleColorClick(color.key)
           }}

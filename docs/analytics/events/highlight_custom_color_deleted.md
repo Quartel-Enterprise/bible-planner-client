@@ -16,7 +16,7 @@ The user confirms either option in the delete-colour dialog.
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `color` | string | `yellow` | The colour key: a preset name, or `c:<hue>:<lightness>` for a custom mix |
+| `color` | string | `yellow` | The colour key: a preset name, or `c:<hue>:<lightness>` for a custom mix (leading zeros in a custom key carry its saturation when it is not 80, see `highlight_custom_color_created`) |
 | `kept_highlights` | string | `"true"` | Whether the highlights made with the colour survived its deletion |
 
 ## Notes

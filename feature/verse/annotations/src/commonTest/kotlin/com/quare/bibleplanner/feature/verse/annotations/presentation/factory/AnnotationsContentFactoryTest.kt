@@ -181,6 +181,7 @@ internal class AnnotationsContentFactoryTest {
         // Given
         val custom = HighlightColor.Custom(
             hue = 200,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = 50,
         )
         val customEntry = samplePassage(

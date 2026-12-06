@@ -1,6 +1,13 @@
 import type { AnnotationsMessages, HighlightPresetKey, Locale } from '@/i18n/messages'
 import { formatPlanDate, labelOf, parsePlanDate, verseReference } from '@/lib/format'
-import { customBackground, customSwatch, isHighlightPreset, presetBackground, presetSwatch } from '@/lib/highlightColors'
+import {
+  customBackground,
+  customSwatch,
+  DEFAULT_CUSTOM_SATURATION,
+  isHighlightPreset,
+  presetBackground,
+  presetSwatch,
+} from '@/lib/highlightColors'
 import type { AnnotationGroup, AnnotationItem, AnnotationsContent, BookNames, HighlightColor } from './model'
 
 /** A passage's reference as the other UIs write it ("John 3:16-17"). */
@@ -68,12 +75,12 @@ function presetOf(color: HighlightColor): HighlightPresetKey | null {
 
 /*
  * Why: the same colors the shared UI's HighlightColorExtensions draw, so a highlight looks alike on every platform: a
- * preset's swatch, or a custom color's hue and lightness at 80% saturation. An unknown preset shows as grey.
+ * preset's swatch, or a custom color's hue, saturation and lightness. An unknown preset shows as grey.
  */
 export function swatchColor(color: HighlightColor): string {
   const preset = presetOf(color)
   if (preset) return presetSwatch(preset)
-  if (color.hue != null && color.lightness != null) return customSwatch(color.hue, color.lightness)
+  if (color.hue != null && color.lightness != null) return customSwatch(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
   return 'rgb(128 128 128)'
 }
 
@@ -81,7 +88,9 @@ export function swatchColor(color: HighlightColor): string {
 export function highlightBackground(color: HighlightColor): string {
   const preset = presetOf(color)
   if (preset) return presetBackground(preset)
-  if (color.hue != null && color.lightness != null) return customBackground(color.hue, color.lightness)
+  if (color.hue != null && color.lightness != null) {
+    return customBackground(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
+  }
   return 'rgb(128 128 128 / 0.3)'
 }
 

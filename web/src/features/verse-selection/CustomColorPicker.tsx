@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { ColorCodeErrorKey } from '@/i18n/messages'
-import { customSwatch } from '@/lib/highlightColors'
+import { customSwatch, DEFAULT_CUSTOM_SATURATION } from '@/lib/highlightColors'
 import { hasKey } from '@/lib/keyed'
 import type { CustomColorPickerState, VerseSelectionEvents } from './model'
 
+// Why: the sliders have no saturation control yet, so they mix at the one every custom color had before.
+const SATURATION = DEFAULT_CUSTOM_SATURATION
 // Why: the other UIs' range: below 30 the text gets hard to read on the color, above 85 the color barely shows.
 const MIN_LIGHTNESS = 30
 const MAX_LIGHTNESS = 85
@@ -106,8 +108,7 @@ function CodeField({
 }
 
 /*
- * Why: mixes a custom color from a hue and a lightness, or from a typed code; the saturation is fixed so every mix
- * stays legible behind verse text. The sliders keep what the user drags and send each step to the ViewModel, whose
+ * Why: mixes a custom color from a hue and a lightness, or from a typed code. The sliders keep what the user drags and send each step to the ViewModel, whose
  * state arrives after the next input event, so they never wait on its echo; the code field keeps what is typed the same
  * way. Whichever spoke last is the one kept, and the other follows the ViewModel: the sliders after a code, the code
  * after a drag. The picker opens anew (remounting) on each color.
@@ -130,7 +131,7 @@ export function CustomColorPicker({
     setIsTyping(false)
     setDraggedHue(nextHue)
     setDraggedLightness(nextLightness)
-    events.handleCustomColorChange(nextHue, nextLightness)
+    events.handleCustomColorChange(nextHue, SATURATION, nextLightness)
   }
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-muted px-4 py-3.5">
@@ -138,7 +139,7 @@ export function CustomColorPicker({
         <span
           aria-hidden
           className="size-12 shrink-0 rounded-full border-2 border-black/10"
-          style={{ backgroundColor: customSwatch(hue, lightness) }}
+          style={{ backgroundColor: customSwatch(hue, isTyping ? picker.saturation : SATURATION, lightness) }}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Slider
@@ -156,7 +157,7 @@ export function CustomColorPicker({
             value={lightness}
             min={MIN_LIGHTNESS}
             max={MAX_LIGHTNESS}
-            track={`linear-gradient(to right, ${customSwatch(hue, MIN_LIGHTNESS)}, ${customSwatch(hue, LIGHTNESS_TRACK_END)})`}
+            track={`linear-gradient(to right, ${customSwatch(hue, SATURATION, MIN_LIGHTNESS)}, ${customSwatch(hue, SATURATION, LIGHTNESS_TRACK_END)})`}
             onChange={(next) => {
               drag(hue, next)
             }}

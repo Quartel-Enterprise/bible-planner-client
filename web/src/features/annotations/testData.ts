@@ -17,8 +17,8 @@ export const bookNames: BookNames = new Map([
   ['GEN', 'Genesis'],
 ])
 
-export const yellow: HighlightColor = { key: 'yellow', preset: 'yellow', hue: null, lightness: null }
-export const customColor: HighlightColor = { key: 'c:200:50', preset: null, hue: 200, lightness: 50 }
+export const yellow: HighlightColor = { key: 'yellow', preset: 'yellow', hue: null, saturation: null, lightness: null }
+export const customColor: HighlightColor = { key: 'c:200:50', preset: null, hue: 200, saturation: 80, lightness: 50 }
 
 export function anItem(overrides: Partial<AnnotationItem> = {}): AnnotationItem {
   return {

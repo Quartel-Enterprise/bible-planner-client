@@ -64,6 +64,7 @@ internal class VerseHighlightRepositoryImplTest {
                     1 to yellow,
                     2 to HighlightColor.Custom(
                         hue = 120,
+                        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                         lightness = 50,
                     ),
                 ),

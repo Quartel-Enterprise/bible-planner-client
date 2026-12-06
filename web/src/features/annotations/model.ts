@@ -3,12 +3,13 @@
  * AnnotationsPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-/** A highlight color: a preset's key ("teal"), or a custom color's hue (0 to 360) and lightness (0 to 100). */
+/** A highlight color: a preset's key ("teal"), or a custom color's hue (0 to 360), saturation and lightness (0 to 100). */
 export interface HighlightColor {
   /** The stored key, which the color filter sends back. */
   readonly key: string
   readonly preset: string | null | undefined
   readonly hue: number | null | undefined
+  readonly saturation: number | null | undefined
   readonly lightness: number | null | undefined
 }
 

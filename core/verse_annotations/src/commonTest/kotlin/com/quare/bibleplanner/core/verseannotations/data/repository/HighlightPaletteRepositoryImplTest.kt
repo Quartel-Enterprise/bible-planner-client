@@ -36,10 +36,63 @@ internal class HighlightPaletteRepositoryImplTest {
             expected = listOf(
                 HighlightColor.Custom(
                     hue = 100,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = LIGHTNESS,
                 ),
                 HighlightColor.Custom(
                     hue = 200,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
+                    lightness = LIGHTNESS,
+                ),
+            ),
+            actual = colors,
+        )
+    }
+
+    @Test
+    fun `GIVEN a stored color at another saturation WHEN observing THEN reads the saturation from its key`() = runTest {
+        // Given
+        val color = HighlightColor.Custom(
+            hue = 200,
+            saturation = 35,
+            lightness = LIGHTNESS,
+        )
+        prepareScenario()
+        repository.add(color)
+
+        // When
+        val colors = repository.observeCustomColors().first()
+
+        // Then
+        assertEquals(
+            expected = listOf(color),
+            actual = colors,
+        )
+    }
+
+    @Test
+    fun `GIVEN a stored color whose key is unreadable WHEN observing THEN builds it from its columns`() = runTest {
+        // Given
+        prepareScenario(
+            initialColors = listOf(
+                HighlightPaletteColorEntity(
+                    colorKey = "unreadable",
+                    hue = 200,
+                    lightness = LIGHTNESS,
+                    createdAtEpochMillis = 1L,
+                ),
+            ),
+        )
+
+        // When
+        val colors = repository.observeCustomColors().first()
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                HighlightColor.Custom(
+                    hue = 200,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = LIGHTNESS,
                 ),
             ),
@@ -56,6 +109,7 @@ internal class HighlightPaletteRepositoryImplTest {
         repository.add(
             HighlightColor.Custom(
                 hue = 30,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = LIGHTNESS,
             ),
         )
@@ -88,6 +142,7 @@ internal class HighlightPaletteRepositoryImplTest {
         repository.add(
             HighlightColor.Custom(
                 hue = 50,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = LIGHTNESS,
             ),
         )
@@ -120,6 +175,7 @@ internal class HighlightPaletteRepositoryImplTest {
             HighlightColor
                 .Custom(
                     hue = 10,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = LIGHTNESS,
                 ).key,
         )
@@ -138,6 +194,7 @@ internal class HighlightPaletteRepositoryImplTest {
         colorKey = HighlightColor
             .Custom(
                 hue = hue,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = LIGHTNESS,
             ).key,
         hue = hue,

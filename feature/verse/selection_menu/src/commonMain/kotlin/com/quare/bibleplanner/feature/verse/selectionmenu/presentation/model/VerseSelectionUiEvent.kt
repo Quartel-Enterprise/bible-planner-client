@@ -41,6 +41,7 @@ sealed interface VerseSelectionUiEvent : UiEvent {
 
     data class OnCustomColorChange(
         val hue: Int,
+        val saturation: Int,
         val lightness: Int,
     ) : VerseSelectionUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked

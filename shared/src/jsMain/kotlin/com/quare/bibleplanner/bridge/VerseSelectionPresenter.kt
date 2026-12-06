@@ -35,13 +35,19 @@ class JsHighlightPreset internal constructor(
 )
 
 /*
- * Why: hue from 0 to 360 and lightness from 0 to 100, the color the picker mixes before it is applied. code is what the
+ * Why: hue from 0 to 360, saturation and lightness from 0 to 100, the color the picker mixes before it is applied; the
+ * ranges are the ones its square may move in. code is what the
  * hex or RGB field shows and codeError why it names no color ("not_a_code", "rgb_out_of_range"), null while it does or
  * is still being typed, when isApplyEnabled alone holds the color back.
  */
 class JsCustomColorPicker internal constructor(
     val hue: Int,
+    val saturation: Int,
     val lightness: Int,
+    val minSaturation: Int,
+    val maxSaturation: Int,
+    val minLightness: Int,
+    val maxLightness: Int,
     val code: String,
     val codeError: String?,
     val isApplyEnabled: Boolean,
@@ -100,11 +106,13 @@ class VerseSelectionPresenter {
 
     fun handleCustomColorChange(
         hue: Int,
+        saturation: Int,
         lightness: Int,
     ) {
         send(
             VerseSelectionUiEvent.OnCustomColorChange(
                 hue = hue,
+                saturation = saturation,
                 lightness = lightness,
             ),
         )

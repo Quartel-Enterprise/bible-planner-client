@@ -77,12 +77,13 @@ class JsAnnotationPeriodFilter internal constructor(
 
 /*
  * Why: key is the color's stored key, which the screen sends back; preset is a preset's key ("teal"), null for a
- * custom color, which has its hue (0 to 360) and lightness (0 to 100) instead.
+ * custom color, which has its hue (0 to 360), saturation and lightness (0 to 100) instead.
  */
 class JsHighlightColor internal constructor(
     val key: String,
     val preset: String?,
     val hue: Int?,
+    val saturation: Int?,
     val lightness: Int?,
 )
 

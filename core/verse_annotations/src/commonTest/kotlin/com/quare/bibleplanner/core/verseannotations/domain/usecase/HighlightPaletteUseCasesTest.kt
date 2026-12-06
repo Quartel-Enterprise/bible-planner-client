@@ -13,10 +13,12 @@ import kotlin.test.assertEquals
 internal class HighlightPaletteUseCasesTest {
     private val existingColor = HighlightColor.Custom(
         hue = 10,
+        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
         lightness = 50,
     )
     private val newColor = HighlightColor.Custom(
         hue = 200,
+        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
         lightness = 70,
     )
     private lateinit var addCustomHighlightColor: AddCustomHighlightColorUseCase

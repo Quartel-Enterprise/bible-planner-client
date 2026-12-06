@@ -32,7 +32,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.colorpicker.HueLightnessPicker
+import com.quare.bibleplanner.android.designsystem.colorpicker.HueBar
+import com.quare.bibleplanner.android.designsystem.colorpicker.SaturationLightnessLabels
+import com.quare.bibleplanner.android.designsystem.colorpicker.SaturationLightnessPicker
 import com.quare.bibleplanner.android.designsystem.highlight.toSwatchColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorCodeError
@@ -40,12 +42,10 @@ import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.Cus
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorUiModel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
 
-private const val MAX_LIGHTNESS_TRACK = 88
 private const val PREVIEW_RING_ALPHA = 0.12f
 private val previewSize = 46.dp
 private val previewRingWidth = 2.dp
 
-// Why: saturation is fixed so every mix stays legible behind verse text.
 @Composable
 internal fun CustomColorPicker(
     color: CustomColorUiModel,
@@ -63,8 +63,44 @@ internal fun CustomColorPicker(
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            SaturationLightnessPicker(
+                hue = color.hue,
+                saturation = color.saturation,
+                lightness = color.lightness,
+                saturationRange = HighlightColor.Custom.MIN_SATURATION..HighlightColor.Custom.MAX_SATURATION,
+                lightnessRange = HighlightColor.Custom.MIN_LIGHTNESS..HighlightColor.Custom.MAX_LIGHTNESS,
+                labels = SaturationLightnessLabels(
+                    description = stringResource(R.string.verse_selection_saturation_brightness),
+                    moreSaturation = stringResource(R.string.verse_selection_more_saturation),
+                    lessSaturation = stringResource(R.string.verse_selection_less_saturation),
+                    lighter = stringResource(R.string.verse_selection_lighter),
+                    darker = stringResource(R.string.verse_selection_darker),
+                ),
+                onColorChange = { saturation, lightness ->
+                    onEvent(
+                        VerseSelectionUiEvent.OnCustomColorChange(
+                            hue = color.hue,
+                            saturation = saturation,
+                            lightness = lightness,
+                        ),
+                    )
+                },
+            )
+            HueBar(
+                modifier = Modifier.padding(vertical = 4.dp),
+                hue = color.hue,
+                onHueChange = { hue ->
+                    onEvent(
+                        VerseSelectionUiEvent.OnCustomColorChange(
+                            hue = hue,
+                            saturation = color.saturation,
+                            lightness = color.lightness,
+                        ),
+                    )
+                },
+            )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -74,6 +110,7 @@ internal fun CustomColorPicker(
                             color = HighlightColor
                                 .Custom(
                                     hue = color.hue,
+                                    saturation = color.saturation,
                                     lightness = color.lightness,
                                 ).toSwatchColor(),
                             shape = CircleShape,
@@ -83,27 +120,12 @@ internal fun CustomColorPicker(
                             shape = CircleShape,
                         ),
                 )
-                HueLightnessPicker(
+                CustomColorCodeField(
                     modifier = Modifier.weight(1f),
-                    hue = color.hue,
-                    lightness = color.lightness,
-                    lightnessRange = HighlightColor.Custom.MIN_LIGHTNESS..HighlightColor.Custom.MAX_LIGHTNESS,
-                    lightnessTrackEnd = MAX_LIGHTNESS_TRACK,
-                    saturation = HighlightColor.Custom.SATURATION,
-                    onColorChange = { hue, lightness ->
-                        onEvent(
-                            VerseSelectionUiEvent.OnCustomColorChange(
-                                hue = hue,
-                                lightness = lightness,
-                            ),
-                        )
-                    },
+                    color = color,
+                    onEvent = onEvent,
                 )
             }
-            CustomColorCodeField(
-                color = color,
-                onEvent = onEvent,
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -128,12 +150,13 @@ internal fun CustomColorPicker(
 
 /*
  * Why: the field keeps its own text so the caret stays put while typing, and takes the colour's code back only
- * when the sliders moved it.
+ * when the square or the hue bar moved it.
  */
 @Composable
 private fun CustomColorCodeField(
     color: CustomColorUiModel,
     onEvent: (VerseSelectionUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var text by remember { mutableStateOf(color.code) }
     LaunchedEffect(color.code, color.input) {
@@ -141,7 +164,7 @@ private fun CustomColorCodeField(
     }
     val error = color.codeError
     OutlinedTextField(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         value = text,
         onValueChange = { newText ->
             text = newText

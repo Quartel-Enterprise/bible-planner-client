@@ -21,6 +21,7 @@ import bibleplanner.feature.verse.selection_menu.generated.resources.close
 import bibleplanner.feature.verse.selection_menu.generated.resources.custom_color_hint
 import com.quare.bibleplanner.core.books.util.verseReferenceLabel
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiState
 import com.quare.bibleplanner.ui.component.icon.CommonIconButton
@@ -93,6 +94,7 @@ internal fun SelectionPanel(
                     onEvent(
                         VerseSelectionUiEvent.OnCustomColorChange(
                             hue = hue,
+                            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                             lightness = lightness,
                         ),
                     )

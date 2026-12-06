@@ -148,9 +148,10 @@ struct HighlightPaletteView: View {
     ]
 }
 
-/// Mixes a custom highlight color from a hue and a lightness; the saturation is fixed so every mix stays legible
-/// behind verse text.
+/// Mixes a custom highlight color from a hue and a lightness. It has no saturation control yet, so its sliders mix at
+/// the saturation every custom color had before one could be stored.
 struct CustomHighlightColorPicker: View {
+    private static let saturation = 80
     private static let minLightness = 30
     private static let maxLightness = 85
     /// The lightness track runs past the range, so its light end doesn't look washed out at the thumb.
@@ -178,7 +179,7 @@ struct CustomHighlightColorPicker: View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
                 Circle()
-                    .fill(ReadHighlight.customSwatch(hue: hue, lightness: lightness))
+                    .fill(ReadHighlight.customSwatch(hue: hue, saturation: Int(picker.saturation), lightness: lightness))
                     .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 2))
                     .frame(width: previewSize, height: previewSize)
                     .accessibilityHidden(true)
@@ -195,8 +196,12 @@ struct CustomHighlightColorPicker: View {
                         value: lightness,
                         range: Self.minLightness...Self.maxLightness,
                         colors: [
-                            ReadHighlight.customSwatch(hue: hue, lightness: Self.minLightness),
-                            ReadHighlight.customSwatch(hue: hue, lightness: Self.lightnessTrackEnd),
+                            ReadHighlight.customSwatch(hue: hue, saturation: Self.saturation, lightness: Self.minLightness),
+                            ReadHighlight.customSwatch(
+                                hue: hue,
+                                saturation: Int32(Self.saturation),
+                                lightness: Self.lightnessTrackEnd
+                            ),
                         ],
                         label: strings.text("lightness")
                     ) { newLightness in
@@ -280,7 +285,13 @@ struct CustomHighlightColorPicker: View {
     }
 
     private func change(hue: Int, lightness: Int) {
-        onEvent(VerseSelectionUiEventOnCustomColorChange(hue: Int32(hue), lightness: Int32(lightness)))
+        onEvent(
+            VerseSelectionUiEventOnCustomColorChange(
+                hue: Int32(hue),
+                saturation: Int32(Self.saturation),
+                lightness: Int32(lightness)
+            )
+        )
     }
 
     /// The hue track's colors, shared with the share card's custom color.

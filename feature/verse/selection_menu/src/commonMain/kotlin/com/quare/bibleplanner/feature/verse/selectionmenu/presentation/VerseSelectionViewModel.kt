@@ -71,6 +71,7 @@ class VerseSelectionViewModel internal constructor(
 ) : TrackedViewModel<VerseSelectionUiEvent>(trackEvent) {
     private val defaultCustomColor = customColorCodeEditor.fromSliders(
         hue = 265,
+        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
         lightness = 62,
     )
     private val customColorPicker = MutableStateFlow<CustomColorUiModel?>(null)
@@ -163,6 +164,7 @@ class VerseSelectionViewModel internal constructor(
                     picker?.let {
                         customColorCodeEditor.fromSliders(
                             hue = event.hue,
+                            saturation = event.saturation,
                             lightness = event.lightness,
                         )
                     }
@@ -247,6 +249,7 @@ class VerseSelectionViewModel internal constructor(
         val picker = customColorPicker.value?.takeIf(CustomColorUiModel::isApplyEnabled) ?: return
         val color = HighlightColor.Custom(
             hue = picker.hue,
+            saturation = picker.saturation,
             lightness = picker.lightness,
         )
         customColorPicker.update { null }
@@ -256,6 +259,7 @@ class VerseSelectionViewModel internal constructor(
                 name = AnalyticsEventNames.HIGHLIGHT_CUSTOM_COLOR_CREATED,
                 params = mapOf(
                     AnalyticsParams.COLOR to color.key,
+                    AnalyticsParams.SATURATION to color.saturation,
                     AnalyticsParams.INPUT to picker.input.key,
                 ),
             )

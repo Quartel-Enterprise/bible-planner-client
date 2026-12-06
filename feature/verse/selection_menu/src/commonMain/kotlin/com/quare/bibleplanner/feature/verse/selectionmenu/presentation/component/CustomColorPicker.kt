@@ -34,12 +34,12 @@ import org.jetbrains.compose.resources.stringResource
 private const val MIN_LIGHTNESS = 30
 private const val MAX_LIGHTNESS = 85
 private const val MAX_LIGHTNESS_TRACK = 88
-private const val SATURATION = 0.8f
+private const val PERCENT = 100f
 private const val PREVIEW_RING_ALPHA = 0.12f
 private val previewSize = 46.dp
 private val previewRingWidth = 2.dp
 
-// Why: saturation is fixed so every mix stays legible behind verse text.
+// Why: this Compose picker has no saturation control: its sliders mix at the default one and show a typed one.
 @Composable
 internal fun CustomColorPicker(
     color: CustomColorUiModel,
@@ -72,6 +72,7 @@ internal fun CustomColorPicker(
                             HighlightColor
                                 .Custom(
                                     hue = color.hue,
+                                    saturation = color.saturation,
                                     lightness = color.lightness,
                                 ).toSwatchColor(),
                         ).border(
@@ -86,7 +87,7 @@ internal fun CustomColorPicker(
                     lightness = color.lightness,
                     lightnessRange = MIN_LIGHTNESS..MAX_LIGHTNESS,
                     lightnessTrackEnd = MAX_LIGHTNESS_TRACK,
-                    saturation = SATURATION,
+                    saturation = color.saturation / PERCENT,
                     onColorChange = onColorChange,
                 )
             }

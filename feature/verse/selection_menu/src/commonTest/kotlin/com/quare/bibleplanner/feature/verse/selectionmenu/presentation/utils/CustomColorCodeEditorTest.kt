@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.verse.selectionmenu.presentation.utils
 
+import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorCodeError
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorInput
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.CustomColorUiModel
@@ -12,6 +13,7 @@ internal class CustomColorCodeEditorTest {
     // The picker as it opens: hue 265, lightness 62, set by the sliders.
     private val current = CustomColorUiModel(
         hue = 265,
+        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
         lightness = 62,
         code = "#9151EC",
         codeError = null,
@@ -28,6 +30,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -35,6 +38,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 0,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = 50,
                 code = "#E61A1A",
                 codeError = null,
@@ -54,6 +58,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -73,6 +78,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -92,6 +98,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -111,6 +118,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -130,6 +138,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -149,6 +158,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -168,6 +178,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -187,6 +198,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = lightness,
         )
 
@@ -198,7 +210,7 @@ internal class CustomColorCodeEditorTest {
     }
 
     @Test
-    fun `GIVEN a complete hex code WHEN typing it THEN takes its hue and lightness and enables apply`() {
+    fun `GIVEN a complete hex code WHEN typing it THEN takes its hue - saturation and lightness - and enables apply`() {
         // Given
         val code = "#3A7BD5"
 
@@ -212,6 +224,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 215,
+                saturation = 65,
                 lightness = 53,
                 code = "#3A7BD5",
                 codeError = null,
@@ -347,6 +360,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 0,
+                saturation = 100,
                 lightness = 50,
                 code = "  #FF0000  ",
                 codeError = null,
@@ -372,6 +386,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 0,
+                saturation = 100,
                 lightness = 50,
                 code = "  255, 0, 0  ",
                 codeError = null,
@@ -455,6 +470,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 240,
+                saturation = 100,
                 lightness = 30,
                 code = "#000080",
                 codeError = null,
@@ -480,6 +496,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 60,
+                saturation = 100,
                 lightness = 85,
                 code = "#FFFFCC",
                 codeError = null,
@@ -505,6 +522,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 265,
+                saturation = 0,
                 lightness = 50,
                 code = "#808080",
                 codeError = null,
@@ -530,6 +548,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 265,
+                saturation = 0,
                 lightness = 85,
                 code = "#FFFFFF",
                 codeError = null,
@@ -555,6 +574,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 265,
+                saturation = 0,
                 lightness = 30,
                 code = "0, 0, 0",
                 codeError = null,
@@ -732,6 +752,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 240,
+                saturation = 100,
                 lightness = 30,
                 code = "#00008",
                 codeError = null,
@@ -946,6 +967,7 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 60,
+                saturation = 100,
                 lightness = 50,
                 code = "255, 255, 0",
                 codeError = null,
@@ -967,6 +989,7 @@ internal class CustomColorCodeEditorTest {
         // When
         val result = editor.fromSliders(
             hue = wrong.hue,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = 70,
         )
 
@@ -974,8 +997,553 @@ internal class CustomColorCodeEditorTest {
         assertEquals(
             expected = CustomColorUiModel(
                 hue = 265,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = 70,
                 code = "#A875F0",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN full saturation at middle lightness WHEN the square sets it THEN shows the pure colour of the hue`() {
+        // Given
+        val hue = 0
+        val saturation = 100
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 100,
+                lightness = 50,
+                code = "#FF0000",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN no saturation at middle lightness WHEN the square sets it THEN shows a grey and keeps the hue`() {
+        // Given
+        val hue = 200
+        val saturation = 0
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 200,
+                saturation = 0,
+                lightness = 50,
+                code = "#808080",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN no saturation at another hue WHEN the square sets it THEN shows the same grey`() {
+        // Given
+        val hue = 30
+        val saturation = 0
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = "#808080",
+            actual = result.code,
+        )
+    }
+
+    @Test
+    fun `GIVEN half saturation WHEN the square sets it THEN shows the muted colour of the hue`() {
+        // Given
+        val hue = 120
+        val saturation = 50
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 120,
+                saturation = 50,
+                lightness = 50,
+                code = "#40BF40",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN full saturation at the lightest lightness WHEN the square sets it THEN keeps both limits as they are`() {
+        // Given
+        val hue = 240
+        val saturation = HighlightColor.Custom.MAX_SATURATION
+        val lightness = HighlightColor.Custom.MAX_LIGHTNESS
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 240,
+                saturation = 100,
+                lightness = 85,
+                code = "#B3B3FF",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN no saturation at the darkest lightness WHEN the square sets it THEN keeps both limits as they are`() {
+        // Given
+        val hue = 240
+        val saturation = HighlightColor.Custom.MIN_SATURATION
+        val lightness = HighlightColor.Custom.MIN_LIGHTNESS
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 240,
+                saturation = 0,
+                lightness = 30,
+                code = "#4D4D4D",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag past the vivid edge of the square WHEN it reports the colour THEN stops at full saturation`() {
+        // Given
+        val hue = 0
+        val saturation = 150
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 100,
+                lightness = 50,
+                code = "#FF0000",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag past the grey edge of the square WHEN it reports the colour THEN stops at no saturation`() {
+        // Given
+        val hue = 200
+        val saturation = -20
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 200,
+                saturation = 0,
+                lightness = 50,
+                code = "#808080",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag past the dark edge of the square WHEN it reports the colour THEN stops at lightness 30`() {
+        // Given
+        val hue = 0
+        val saturation = 100
+        val lightness = 10
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 100,
+                lightness = 30,
+                code = "#990000",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag past the light edge of the square WHEN it reports the colour THEN stops at lightness 85`() {
+        // Given
+        val hue = 0
+        val saturation = 100
+        val lightness = 100
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 100,
+                lightness = 85,
+                code = "#FFB3B3",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag past the end of the hue bar WHEN it reports the colour THEN stops at the end of the bar`() {
+        // Given
+        val hue = 400
+        val saturation = 100
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 360,
+                saturation = 100,
+                lightness = 50,
+                code = "#FF0000",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag before the start of the hue bar WHEN it reports the colour THEN stops at the start of the bar`() {
+        // Given
+        val hue = -10
+        val saturation = 100
+        val lightness = 50
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 100,
+                lightness = 50,
+                code = "#FF0000",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a drag outside every range WHEN it reports the colour THEN shows the hex of the clamped colour`() {
+        // Given
+        val hue = 500
+        val saturation = -5
+        val lightness = 120
+
+        // When
+        val result = editor.fromSliders(
+            hue = hue,
+            saturation = saturation,
+            lightness = lightness,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 360,
+                saturation = 0,
+                lightness = 85,
+                code = "#D9D9D9",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.SLIDERS,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a too dark muted colour WHEN typing its code THEN keeps the saturation it had before the clamp`() {
+        // Given
+        val code = "#1A0D0D"
+
+        // When
+        val result = editor.fromCode(
+            code = code,
+            current = current,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 33,
+                lightness = 30,
+                code = "#1A0D0D",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.CODE,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a too light muted colour WHEN typing its code THEN keeps the saturation it had before the clamp`() {
+        // Given
+        val code = "242, 230, 230"
+
+        // When
+        val result = editor.fromCode(
+            code = code,
+            current = current,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 0,
+                saturation = 32,
+                lightness = 85,
+                code = "242, 230, 230",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.CODE,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a picker moved to another hue WHEN typing a grey THEN keeps that hue and drops the saturation`() {
+        // Given
+        val code = "#808080"
+        val moved = editor.fromSliders(
+            hue = 120,
+            saturation = 35,
+            lightness = 70,
+        )
+
+        // When
+        val result = editor.fromCode(
+            code = code,
+            current = moved,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 120,
+                saturation = 0,
+                lightness = 50,
+                code = "#808080",
+                codeError = null,
+                isApplyEnabled = true,
+                input = CustomColorInput.CODE,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a picker at another saturation WHEN typing an unfinished code THEN the colour stays as it was`() {
+        // Given
+        val code = "#3A7"
+        val moved = editor.fromSliders(
+            hue = 120,
+            saturation = 35,
+            lightness = 70,
+        )
+
+        // When
+        val result = editor.fromCode(
+            code = code,
+            current = moved,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 120,
+                saturation = 35,
+                lightness = 70,
+                code = "#3A7",
+                codeError = null,
+                isApplyEnabled = false,
+                input = CustomColorInput.CODE,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a picker at another saturation WHEN typing a wrong code THEN the colour stays as it was`() {
+        // Given
+        val code = "300, 0, 0"
+        val moved = editor.fromSliders(
+            hue = 120,
+            saturation = 35,
+            lightness = 70,
+        )
+
+        // When
+        val result = editor.fromCode(
+            code = code,
+            current = moved,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 120,
+                saturation = 35,
+                lightness = 70,
+                code = "300, 0, 0",
+                codeError = CustomColorCodeError.RGB_OUT_OF_RANGE,
+                isApplyEnabled = false,
+                input = CustomColorInput.CODE,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a valid typed code WHEN the square moves to another saturation THEN the code follows the square`() {
+        // Given
+        val typed = editor.fromCode(
+            code = "#3A7BD5",
+            current = current,
+        )
+
+        // When
+        val result = editor.fromSliders(
+            hue = typed.hue,
+            saturation = 50,
+            lightness = 50,
+        )
+
+        // Then
+        assertEquals(
+            expected = CustomColorUiModel(
+                hue = 215,
+                saturation = 50,
+                lightness = 50,
+                code = "#4075BF",
                 codeError = null,
                 isApplyEnabled = true,
                 input = CustomColorInput.SLIDERS,
