@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 
 import { verseElementId } from './format'
 import type { ReadVerseFocus } from './model'
+import { readerWideQuery } from './readerFonts'
 
 /*
  * The reader's scrolling: which chapter is at the top of the text, the ends of vertical reading, and the verses a link
@@ -14,7 +15,7 @@ import type { ReadVerseFocus } from './model'
  * observed rather than from the CSS variable.
  */
 function stickyTopHeight(): number {
-  const isWide = typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 768px)').matches
+  const isWide = typeof window.matchMedia === 'function' && window.matchMedia(readerWideQuery).matches
   return isWide ? 140 : 80
 }
 

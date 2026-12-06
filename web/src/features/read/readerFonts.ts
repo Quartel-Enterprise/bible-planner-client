@@ -70,3 +70,6 @@ export function readerFontReady(font: string): Promise<void> {
   loaded.set(font, loading)
   return loading
 }
+
+/** From the tablet up the reader shows its row of actions and the ruler lights the reading pane alone. */
+export const readerWideQuery = '(min-width: 768px)'

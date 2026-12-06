@@ -983,10 +983,6 @@ export const messages: Record<Locale, Messages> = {
       ruler: 'Reading ruler',
       rulerDescription: 'Starts at the chapter title; drag the handle to move it',
       rulerDescriptionWide: 'The line under the cursor stays in focus',
-      rulerHeight: 'Band height',
-      rulerLines: (lines) => (lines === 1 ? `${String(lines)} line` : `${String(lines)} lines`),
-      rulerDecreaseHeight: 'Decrease the band height',
-      rulerIncreaseHeight: 'Increase the band height',
     },
     login: {
       title: 'Log in',
@@ -2128,10 +2124,6 @@ export const messages: Record<Locale, Messages> = {
       ruler: 'Régua de leitura',
       rulerDescription: 'Começa no título do capítulo; arraste a alça para mover',
       rulerDescriptionWide: 'A linha sob o cursor fica em foco',
-      rulerHeight: 'Altura da faixa',
-      rulerLines: (lines) => (lines === 1 ? `${String(lines)} linha` : `${String(lines)} linhas`),
-      rulerDecreaseHeight: 'Diminuir a altura da faixa',
-      rulerIncreaseHeight: 'Aumentar a altura da faixa',
     },
     login: {
       title: 'Fazer login',
@@ -3283,10 +3275,6 @@ export const messages: Record<Locale, Messages> = {
       ruler: 'Regla de lectura',
       rulerDescription: 'Empieza en el título del capítulo; arrastra el asa para moverla',
       rulerDescriptionWide: 'La línea bajo el cursor queda en foco',
-      rulerHeight: 'Altura de la banda',
-      rulerLines: (lines) => (lines === 1 ? `${String(lines)} línea` : `${String(lines)} líneas`),
-      rulerDecreaseHeight: 'Reducir la altura de la banda',
-      rulerIncreaseHeight: 'Aumentar la altura de la banda',
     },
     login: {
       title: 'Iniciar sesión',
@@ -4109,10 +4097,6 @@ export interface ReaderAppearanceMessages {
   rulerDescription: string
   /** Under the switch on a wider screen. */
   rulerDescriptionWide: string
-  rulerHeight: string
-  rulerLines: (lines: number) => string
-  rulerDecreaseHeight: string
-  rulerIncreaseHeight: string
 }
 
 /** The book details screen, from the SwiftUI screen's BookDetails.strings. */

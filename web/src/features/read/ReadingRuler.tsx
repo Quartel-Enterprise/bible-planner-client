@@ -7,7 +7,7 @@ import { clamp } from '@/lib/clamp'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { readerLineHeight } from './readerFonts'
+import { readerLineHeight, readerWideQuery } from './readerFonts'
 import type { ReadEvents, ReaderSettings } from './model'
 
 /** The room the band adds around the lines it lights, which the reader spaces by readerLineHeight. */
@@ -16,8 +16,6 @@ const BAND_EXTRA_HEIGHT = 14
 const INITIAL_BAND_INSET = 24
 /** The room the floating bar takes at the bottom of the pane, which the band stops above. */
 const BAR_RESERVE = 72
-/** From the tablet up the band lights the reading pane alone; the appearance sheet's caption follows the same width. */
-export const RULER_WIDE_QUERY = '(min-width: 768px)'
 /** A desktop: wide enough for the side navigation and driven by a mouse, where the band follows the pointer alone. */
 const DESKTOP_QUERY = '(min-width: 1024px) and (pointer: fine)'
 
@@ -29,7 +27,7 @@ interface Bounds {
   readonly right: number
   readonly litTop: number
   readonly litBottom: number
-  /** Where the band starts until it is moved: a little under the top of the text. */
+  /** Where the band starts until it is moved: a little under the top of the text. Read once, so it isn't compared. */
   readonly start: number
   /** What floats over the page's bottom (the verse selection panel), which the ruler's bar stands on. */
   readonly overlayHeight: number
@@ -58,6 +56,12 @@ function useBounds(
   useEffect(() => {
     const pane = paneRef.current
     if (!pane || !isActive) return
+    // Why: read from the style only when it changes, not on every scroll, which would recalculate the styles.
+    let overlayHeight = bottomOverlayHeight()
+    const measureOverlay = () => {
+      overlayHeight = bottomOverlayHeight()
+      measure()
+    }
     const measure = () => {
       const paneRect = pane.getBoundingClientRect()
       const litTop = Math.max(0, isWide ? (litTopRef.current?.getBoundingClientRect().bottom ?? paneRect.top) : 0)
@@ -73,7 +77,7 @@ function useBounds(
           litTop,
           litBottom: window.innerHeight,
           start: textTop + INITIAL_BAND_INSET,
-          overlayHeight: bottomOverlayHeight(),
+          overlayHeight,
           viewportWidth: document.documentElement.clientWidth || window.innerWidth,
         }
         const isSame =
@@ -82,7 +86,6 @@ function useBounds(
           current.right === next.right &&
           current.litTop === next.litTop &&
           current.litBottom === next.litBottom &&
-          current.start === next.start &&
           current.overlayHeight === next.overlayHeight &&
           current.viewportWidth === next.viewportWidth
         return isSame ? current : next
@@ -93,14 +96,14 @@ function useBounds(
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     observer?.observe(pane)
     // Why: the verse selection panel's height arrives as a style on <html>, which nothing else reports.
-    const styleObserver = new MutationObserver(measure)
+    const styleObserver = new MutationObserver(measureOverlay)
     styleObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
-    window.addEventListener('resize', measure)
+    window.addEventListener('resize', measureOverlay)
     window.addEventListener('scroll', measure, { capture: true, passive: true })
     return () => {
       observer?.disconnect()
       styleObserver.disconnect()
-      window.removeEventListener('resize', measure)
+      window.removeEventListener('resize', measureOverlay)
       window.removeEventListener('scroll', measure, { capture: true })
     }
   }, [paneRef, litTopRef, isWide, isActive])
@@ -124,12 +127,31 @@ function isInDialog(target: EventTarget | null): boolean {
   return isInside || document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
 }
 
+/*
+ * Why: the arrows scroll whatever scrollable area has the focus (the verse selection panel, say), so they stay its own
+ * there. The areas that hold the reader, which scroll the text itself, don't count.
+ */
+function isInScrollableArea(target: EventTarget | null, pane: HTMLElement | null): boolean {
+  let element = target instanceof Element ? target : null
+  while (element && element !== document.body && element !== document.documentElement) {
+    if (!pane || !element.contains(pane)) {
+      const { overflowY } = getComputedStyle(element)
+      const scrolls = overflowY === 'auto' || overflowY === 'scroll'
+      if (scrolls && element.scrollHeight > element.clientHeight) return true
+    }
+    element = element.parentElement
+  }
+  return false
+}
+
 function RulerHandle({
   className,
   style,
   label,
   position,
+  bandTop,
   onMove,
+  onMoveTo,
   lineHeight,
 }: {
   className?: string
@@ -137,13 +159,15 @@ function RulerHandle({
   label: string
   /** The band's line within the stretch it may light, from 0, and the last one, read out by screen readers. */
   position: { readonly line: number; readonly lastLine: number; readonly text: string }
+  bandTop: number
   onMove: (delta: number) => void
+  onMoveTo: (top: number) => void
   lineHeight: number
 }) {
   // Why: the pointer that took the handle, so a second finger or a right click can't take over or leave it stuck.
   const [dragPointerId, setDragPointerId] = useState<number | null>(null)
-  // Why: where the pointer was last seen, kept outside the state so moves that land before a render each count once.
-  const lastY = useRef(0)
+  // Why: where the drag began, so the band follows the pointer from there and stays under it past an edge.
+  const dragStart = useRef({ y: 0, top: 0 })
   const endDrag = () => {
     setDragPointerId(null)
   }
@@ -166,13 +190,12 @@ function RulerHandle({
       onPointerDown={(event) => {
         if (dragPointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return
         event.currentTarget.setPointerCapture(event.pointerId)
-        lastY.current = event.clientY
+        dragStart.current = { y: event.clientY, top: bandTop }
         setDragPointerId(event.pointerId)
       }}
       onPointerMove={(event) => {
         if (dragPointerId !== event.pointerId) return
-        onMove(event.clientY - lastY.current)
-        lastY.current = event.clientY
+        onMoveTo(dragStart.current.top + event.clientY - dragStart.current.y)
       }}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
@@ -193,44 +216,68 @@ function RulerHandle({
   )
 }
 
+/** The band's height as a stepper: the ruler's own bar and the appearance sheet both draw it. */
+export function RulerHeightStepper({
+  lines,
+  minLines,
+  maxLines,
+  onStep,
+}: {
+  lines: number
+  minLines: number
+  maxLines: number
+  onStep: (delta: number) => void
+}) {
+  const { read: strings } = useMessages()
+  return (
+    <div role="group" aria-label={strings.rulerHeight} className="flex">
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-8 rounded-e-none"
+        aria-label={strings.rulerDecreaseHeight}
+        disabled={lines <= minLines}
+        onClick={() => {
+          onStep(-1)
+        }}
+      >
+        <Minus aria-hidden />
+      </Button>
+      <span
+        aria-live="polite"
+        className="-ms-px flex h-8 min-w-[4.5rem] items-center justify-center border-y px-2.5 text-sm font-medium whitespace-nowrap"
+      >
+        {strings.rulerLines(lines)}
+      </span>
+      <Button
+        variant="outline"
+        size="icon"
+        className="-ms-px size-8 rounded-s-none"
+        aria-label={strings.rulerIncreaseHeight}
+        disabled={lines >= maxLines}
+        onClick={() => {
+          onStep(1)
+        }}
+      >
+        <Plus aria-hidden />
+      </Button>
+    </div>
+  )
+}
+
 /** The band's height and the way out of the ruler, floating at the bottom of a wider reading pane. */
 function RulerBar({ settings, events }: { settings: ReaderSettings; events: ReadEvents }) {
   const { read: strings } = useMessages()
-  const lines = settings.rulerLines
   return (
     <div className="pointer-events-auto flex items-center gap-1 rounded-[10px] border bg-background p-1 shadow-[0_4px_12px_rgba(0,0,0,0.12)]">
-      <div role="group" aria-label={strings.rulerHeight} className="flex">
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-8 rounded-e-none"
-          aria-label={strings.rulerDecreaseHeight}
-          disabled={lines <= settings.minRulerLines}
-          onClick={() => {
-            events.handleRulerLinesStep(-1)
-          }}
-        >
-          <Minus aria-hidden />
-        </Button>
-        <span
-          aria-live="polite"
-          className="-ms-px flex h-8 min-w-[4.5rem] items-center justify-center border-y px-2.5 text-sm font-medium whitespace-nowrap"
-        >
-          {strings.rulerLines(lines)}
-        </span>
-        <Button
-          variant="outline"
-          size="icon"
-          className="-ms-px size-8 rounded-s-none"
-          aria-label={strings.rulerIncreaseHeight}
-          disabled={lines >= settings.maxRulerLines}
-          onClick={() => {
-            events.handleRulerLinesStep(1)
-          }}
-        >
-          <Plus aria-hidden />
-        </Button>
-      </div>
+      <RulerHeightStepper
+        lines={settings.rulerLines}
+        minLines={settings.minRulerLines}
+        maxLines={settings.maxRulerLines}
+        onStep={(delta) => {
+          events.handleRulerLinesStep(delta)
+        }}
+      />
       <Button
         variant="ghost"
         size="icon"
@@ -268,7 +315,7 @@ export function ReadingRuler({
   litTopRef: RefObject<HTMLElement | null>
 }) {
   const { read: strings } = useMessages()
-  const isWide = useMediaQuery(RULER_WIDE_QUERY)
+  const isWide = useMediaQuery(readerWideQuery)
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const isTopScreen = useIsTopScreen()
   const bounds = useBounds(paneRef, litTopRef, isWide, isTopScreen)
@@ -298,12 +345,17 @@ export function ReadingRuler({
     [bounds, reserve, bandHeight],
   )
   const bandTop = clampTop(offset ?? bounds?.start ?? 0)
-  const start = bounds?.start ?? 0
   const move = useCallback(
     (delta: number) => {
-      setOffset((current) => clampTop(clampTop(current ?? start) + delta))
+      setOffset((current) => (current === null ? current : clampTop(clampTop(current) + delta)))
     },
-    [clampTop, start],
+    [clampTop],
+  )
+  const moveTo = useCallback(
+    (top: number) => {
+      setOffset(clampTop(top))
+    },
+    [clampTop],
   )
 
   useEffect(() => {
@@ -328,7 +380,10 @@ export function ReadingRuler({
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isElsewhere) return
       if (event.key === 'Escape') {
         events.handleRulerDismissClick()
-      } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      } else if (
+        (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+        !isInScrollableArea(event.target, paneRef.current)
+      ) {
         event.preventDefault()
         move(event.key === 'ArrowUp' ? -lineHeight : lineHeight)
       }
@@ -337,7 +392,7 @@ export function ReadingRuler({
     return () => {
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [isWide, isTopScreen, events, move, lineHeight])
+  }, [isWide, isTopScreen, events, move, lineHeight, paneRef])
 
   if (!bounds) return null
   const width = bounds.right - bounds.left
@@ -371,7 +426,9 @@ export function ReadingRuler({
               style={{ left: bounds.left, top: bandTop + bandHeight / 2 - 22 }}
               label={strings.rulerHandle}
               position={position}
+              bandTop={bandTop}
               onMove={move}
+              onMoveTo={moveTo}
               lineHeight={lineHeight}
             />
           )}
@@ -392,7 +449,9 @@ export function ReadingRuler({
             style={{ top: bandTop + bandHeight / 2 - 22 }}
             label={strings.rulerHandle}
             position={position}
+            bandTop={bandTop}
             onMove={move}
+            onMoveTo={moveTo}
             lineHeight={lineHeight}
           />
           <Button
