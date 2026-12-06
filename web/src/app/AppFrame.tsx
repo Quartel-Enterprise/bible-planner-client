@@ -25,7 +25,11 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
   return (
     <AppFrameContent
       // Why: a tab the shared ViewModel lists but the web doesn't draw yet would be an item that opens nothing.
-      tabs={tabs?.flatMap(({ key, profileName }) => (isTabKey(key) ? [{ key, profileName }] : [])) ?? []}
+      tabs={
+        tabs?.flatMap(({ key, profileName, profilePhotoUrl }) =>
+          isTabKey(key) ? [{ key, profileName, profilePhotoUrl }] : [],
+        ) ?? []
+      }
       shownKind={shownKind}
       stackSize={stackSize}
       ownerTab={ownerTab}

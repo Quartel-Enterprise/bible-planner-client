@@ -6,9 +6,9 @@ import { MainNavigation, type MainTab } from './MainNavigation'
 import type { TabKey } from './mainTabs'
 
 const allTabs: MainTab[] = [
-  { key: 'plans', profileName: null },
-  { key: 'books', profileName: null },
-  { key: 'profile', profileName: null },
+  { key: 'plans', profileName: null, profilePhotoUrl: null },
+  { key: 'books', profileName: null, profilePhotoUrl: null },
+  { key: 'profile', profileName: null, profilePhotoUrl: null },
 ]
 
 function renderNavigation({
@@ -154,13 +154,50 @@ describe('MainNavigation', () => {
   })
 
   it('labels the profile tab with the signed in name', () => {
-    renderNavigation({ tabs: [{ key: 'plans', profileName: null }, { key: 'profile', profileName: 'Ana' }] })
+    renderNavigation({
+      tabs: [
+        { key: 'plans', profileName: null, profilePhotoUrl: null },
+        { key: 'profile', profileName: 'Ana', profilePhotoUrl: null },
+      ],
+    })
 
     expect(buttonTexts(navigations().rail)).toEqual(['Plans', 'Ana'])
   })
 
+  it('shows the signed in photo on the profile tab, in both navigations', () => {
+    const { container } = renderNavigation({
+      tabs: [
+        { key: 'plans', profileName: null, profilePhotoUrl: null },
+        { key: 'profile', profileName: 'Ana', profilePhotoUrl: 'https://storage.example/ana.jpg' },
+      ],
+    })
+
+    const photos = Array.from(container.querySelectorAll('img')).map((image) => image.getAttribute('src'))
+    expect(photos).toEqual(['https://storage.example/ana.jpg', 'https://storage.example/ana.jpg'])
+  })
+
+  it('shows the profile icon again when the signed in photo fails to load', () => {
+    const { container } = renderNavigation({
+      tabs: [{ key: 'profile', profileName: 'Ana', profilePhotoUrl: 'https://storage.example/ana.jpg' }],
+      currentKey: 'profile',
+    })
+
+    container.querySelectorAll('img').forEach((image) => fireEvent.error(image))
+
+    expect(container.querySelectorAll('img')).toHaveLength(0)
+    const { rail, bottomBar } = navigations()
+    expect(rail.querySelector('button svg')).not.toBeNull()
+    expect(bottomBar.querySelector('button svg')).not.toBeNull()
+  })
+
+  it('shows the profile icon, not a photo, without a signed in photo', () => {
+    const { container } = renderNavigation()
+
+    expect(container.querySelectorAll('img')).toHaveLength(0)
+  })
+
   it('labels the profile tab Profile when the signed in name is blank', () => {
-    renderNavigation({ tabs: [{ key: 'profile', profileName: '  ' }], currentKey: 'profile' })
+    renderNavigation({ tabs: [{ key: 'profile', profileName: '  ', profilePhotoUrl: null }], currentKey: 'profile' })
 
     expect(buttonTexts(navigations().bottomBar)).toEqual(['Profile'])
   })

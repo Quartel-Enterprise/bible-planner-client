@@ -62,11 +62,14 @@ final class NativeRootTabsModel {
     private(set) var selected: RootTab = .plans
     /// Whether a page covers the tabs on the Mac, where the tabs then leave the window's bar to it (`PageCover`).
     var isCovered = false
+    /// The signed in account's photo, which the Profile tab shows instead of its symbol; nil without one.
+    private(set) var profilePhoto: PlatformImage?
 
     @ObservationIgnored private let connection: ViewModelConnection<MainScreenViewModel>
     @ObservationIgnored private let screenFactory: NativeScreenFactory
     @ObservationIgnored private let onTabShown: (RootTab) -> Void
     @ObservationIgnored private var screens: [RootTab: any NativeScreen] = [:]
+    @ObservationIgnored private var profilePhotoLoader: ProfileTabPhoto?
     /// How far each tab's bottom is covered by the tab bar and the home indicator, in points.
     @ObservationIgnored private var bottomInsets: [RootTab: CGFloat] = [:]
     /// How wide each tab's content is once the sidebar and the window's safe area are left out, in points (the Mac).
@@ -84,8 +87,17 @@ final class NativeRootTabsModel {
         self.screenFactory = screenFactory
         self.onTabShown = onTabShown
         connection = ViewModelConnection { try NativeViewModels.shared.createMain() }
+        profilePhotoLoader = ProfileTabPhoto { [weak self] photo in self?.profilePhoto = photo }
         connection.watch { viewModel in
             [
+                viewModel.stateWatcher.observe { [weak self] items in
+                    let profileIcon = items
+                        .compactMap { ($0 as? MainNavigationItemModel<AnyObject>)?.presentationModel.icon }
+                        .compactMap { $0 as? MainNavigationIconProfile }
+                        .first
+                    guard let profileIcon else { return }
+                    self?.profilePhotoLoader?.show(profileIcon.avatar)
+                },
                 viewModel.actionWatcher.observe { [weak self] action in
                     guard let switchTab = action as? MainScreenUiActionNavigateToBottomRoute,
                           let tab = RootTab(route: switchTab.route) else { return }
@@ -163,6 +175,7 @@ final class NativeRootTabsModel {
     }
 
     func clear() {
+        profilePhotoLoader?.clear()
         screens.values.forEach { $0.dispose() }
         screens = [:]
         connection.clear()
@@ -199,7 +212,7 @@ struct NativeRootTabsView: View {
     }
 
     private func tab(_ tab: RootTab, strings: NativeRootText) -> some TabContent<RootTab> {
-        SwiftUI.Tab(strings.tabTitle(tab), systemImage: tab.symbol, value: tab) {
+        SwiftUI.Tab(value: tab) {
             ZStack {
                 // The tab's safe area ends above the tab bar, which the root's snackbar and card stay above.
                 GeometryReader { proxy in
@@ -218,6 +231,17 @@ struct NativeRootTabsView: View {
                     #if os(iOS)
                     .ignoresSafeArea()
                     #endif
+            }
+        } label: {
+            Label {
+                Text(strings.tabTitle(tab))
+            } icon: {
+                if tab == .profile, let photo = model.profilePhoto {
+                    Image(platformImage: photo)
+                        .renderingMode(.original)
+                } else {
+                    Image(systemName: tab.symbol)
+                }
             }
         }
     }

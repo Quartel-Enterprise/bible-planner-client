@@ -4,6 +4,7 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.profile.domain.model.photoUrl
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationIcon
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationItemModel
 import com.quare.bibleplanner.feature.main.presentation.viewmodel.MainScreenViewModel
@@ -11,11 +12,13 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use a sealed type, a generic NavKey or a Kotlin List, so the tab crosses as plain values:
- * key is "plans", "books" or "profile", and profileName is the signed in user's display name on the profile tab.
+ * key is "plans", "books" or "profile", and profileName and profilePhotoUrl are the signed in user's display name
+ * and remote photo on the profile tab.
  */
 class JsMainTab internal constructor(
     val key: String,
     val profileName: String?,
+    val profilePhotoUrl: String?,
 )
 
 /*
@@ -38,11 +41,15 @@ class MainPresenter {
     }
 }
 
-private fun toJsMainTab(item: MainNavigationItemModel<MainNavRouteDestination>): JsMainTab = JsMainTab(
-    key = when (item.route) {
-        MainNavRouteDestination.Plans -> "plans"
-        MainNavRouteDestination.Books -> "books"
-        MainNavRouteDestination.Profile -> "profile"
-    },
-    profileName = (item.presentationModel.icon as? MainNavigationIcon.Profile)?.displayName,
-)
+private fun toJsMainTab(item: MainNavigationItemModel<MainNavRouteDestination>): JsMainTab {
+    val profileIcon = item.presentationModel.icon as? MainNavigationIcon.Profile
+    return JsMainTab(
+        key = when (item.route) {
+            MainNavRouteDestination.Plans -> "plans"
+            MainNavRouteDestination.Books -> "books"
+            MainNavRouteDestination.Profile -> "profile"
+        },
+        profileName = profileIcon?.displayName,
+        profilePhotoUrl = profileIcon?.avatar?.photoUrl,
+    )
+}
