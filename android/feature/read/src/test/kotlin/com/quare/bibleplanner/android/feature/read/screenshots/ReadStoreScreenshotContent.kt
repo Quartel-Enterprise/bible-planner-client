@@ -34,6 +34,7 @@ internal fun ReadStoreScreenshotContent(locale: String) {
                     state = sampleReadUiState(locale = locale),
                     listening = sampleListeningUiState(locale),
                     listState = rememberLazyListState(),
+                    isPane = false,
                     onEvent = {},
                     onListeningEvent = {},
                 )
