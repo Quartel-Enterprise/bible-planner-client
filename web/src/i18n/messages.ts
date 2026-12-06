@@ -1038,6 +1038,7 @@ export const messages: Record<Locale, Messages> = {
       termsOfService: 'Terms of Service',
       privacyPolicy: 'Privacy Policy',
       finishInBrowser: 'Finish the payment in the tab that opened in your browser. Pro unlocks here on its own.',
+      openAgain: 'Open again',
       loadError: 'Unable to load subscription options.',
       errors: {
         purchase_cancelled: () => 'Purchase was cancelled.',
@@ -2166,6 +2167,7 @@ export const messages: Record<Locale, Messages> = {
       termsOfService: 'Termos de Serviço',
       privacyPolicy: 'Política de Privacidade',
       finishInBrowser: 'Conclua o pagamento na aba que abriu no navegador. O Pro é liberado aqui sozinho.',
+      openAgain: 'Abrir de novo',
       loadError: 'Não foi possível carregar as opções de assinatura.',
       errors: {
         purchase_cancelled: () => 'A compra foi cancelada.',
@@ -3303,6 +3305,7 @@ export const messages: Record<Locale, Messages> = {
       termsOfService: 'Términos de Servicio',
       privacyPolicy: 'Política de Privacidad',
       finishInBrowser: 'Completa el pago en la pestaña que se abrió en el navegador. Pro se activa aquí automáticamente.',
+      openAgain: 'Abrir de nuevo',
       loadError: 'No se pudieron cargar las opciones de suscripción.',
       errors: {
         purchase_cancelled: () => 'La compra fue cancelada.',
@@ -4323,6 +4326,7 @@ export interface PaywallMessages {
   privacyPolicy: string
   /** Shown while the browser's checkout is awaited. */
   finishInBrowser: string
+  openAgain: string
   /** Why the plans didn't load, over the retry. */
   loadError: string
   /** Each takes the store's name, which only the restore message names. */

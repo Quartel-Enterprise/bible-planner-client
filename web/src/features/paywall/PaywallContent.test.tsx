@@ -13,6 +13,7 @@ function fakeEvents() {
     handlePlanSelect: vi.fn<(type: string) => void>(),
     handleSubscribe: vi.fn<() => void>(),
     handleRestore: vi.fn<() => void>(),
+    handleReopenCheckout: vi.fn<() => void>(),
     handleRetry: vi.fn<() => void>(),
     handleLegalLinkClick: vi.fn<(link: 'terms_of_service' | 'privacy_policy') => void>(),
     handleBack: vi.fn<() => void>(),
@@ -31,9 +32,15 @@ function aState(overrides: Partial<PaywallState> = {}): PaywallState {
       { key: 'unlimited_notes', maxFreeNotes: 5 },
     ],
     isPurchasing: false,
+    billingOperation: null,
     storeName: 'Stripe',
     ...overrides,
   }
+}
+
+/** A purchase waiting for its browser checkout. */
+function aPurchase(): PaywallState {
+  return aState({ isPurchasing: true, billingOperation: 'purchase' })
 }
 
 describe('PaywallContent', () => {
@@ -132,59 +139,58 @@ describe('PaywallContent', () => {
     expect(events.handleLegalLinkClick).not.toHaveBeenCalled()
   })
 
-  it('says where to finish the payment while the checkout it opened is awaited, not during a restore', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+  it('says where to finish the payment while a purchase waits for its checkout, and opens it again', () => {
     const events = fakeEvents()
     const { rerender } = render(<PaywallContent state={aState()} events={events} />)
     expect(screen.queryByText(/Finish the payment/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open again' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /Subscribe/ }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-    expect(screen.getByText(/Finish the payment/).closest('[role="status"]')?.textContent).toBe(
+    rerender(<PaywallContent state={aPurchase()} events={events} />)
+    expect(screen.getByRole('status').textContent).toBe(
       'Finish the payment in the tab that opened in your browser. Pro unlocks here on its own.',
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Open again' }))
+    expect(events.handleReopenCheckout).toHaveBeenCalledOnce()
 
     rerender(<PaywallContent state={aState()} events={events} />)
     expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockReturnValue(5000)
-    fireEvent.click(screen.getByRole('button', { name: 'Restore your purchase.' }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-    expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockRestore()
+    expect(screen.queryByRole('button', { name: 'Open again' })).toBeNull()
   })
 
-  it('goes by the first of two quick clicks, the one the ViewModel takes', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+  it('moves the focus from Open again to the subscribe button once the purchase ends', () => {
     const events = fakeEvents()
-    const { rerender } = render(<PaywallContent state={aState()} events={events} />)
+    const { rerender } = render(<PaywallContent state={aPurchase()} events={events} />)
+    screen.getByRole('button', { name: 'Open again' }).focus()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Restore your purchase.' }))
-    now.mockReturnValue(200)
-    fireEvent.click(screen.getByRole('button', { name: /Subscribe/ }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
-
-    expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockRestore()
-  })
-
-  it('goes by the next click right after a purchase that failed fast', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
-    const events = fakeEvents()
-    const { rerender } = render(<PaywallContent state={aState()} events={events} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /Subscribe/ }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
     rerender(<PaywallContent state={aState()} events={events} />)
-    now.mockReturnValue(300)
-    fireEvent.click(screen.getByRole('button', { name: 'Restore your purchase.' }))
-    rerender(<PaywallContent state={aState({ isPurchasing: true })} events={events} />)
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Subscribe/ }))
+  })
+
+  it('leaves the focus where it is when the purchase ends with it elsewhere', () => {
+    const events = fakeEvents()
+    const { rerender } = render(<PaywallContent state={aPurchase()} events={events} />)
+    const reopen = screen.getByRole('button', { name: 'Open again' })
+    reopen.focus()
+    reopen.blur()
+
+    rerender(<PaywallContent state={aState()} events={events} />)
+
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: /Subscribe/ }))
+  })
+
+  it('shows no checkout notice while a restore runs, and keeps the subscribe button its label', () => {
+    render(<PaywallContent state={aState({ isPurchasing: true, billingOperation: 'restore' })} events={fakeEvents()} />)
 
     expect(screen.queryByText(/Finish the payment/)).toBeNull()
-    now.mockRestore()
+    expect(screen.queryByRole('button', { name: 'Open again' })).toBeNull()
+    const subscribe = screen.getByRole<HTMLButtonElement>('button', { name: /Subscribe/ })
+    expect(subscribe.disabled).toBe(true)
+    expect(subscribe.getAttribute('aria-busy')).toBe('false')
   })
 
   it('turns the actions off while a purchase runs', () => {
-    render(<PaywallContent state={aState({ isPurchasing: true })} events={fakeEvents()} />)
+    render(<PaywallContent state={aPurchase()} events={fakeEvents()} />)
 
     const busy = screen.getAllByRole<HTMLButtonElement>('button').find((button) => button.getAttribute('aria-busy') === 'true')
     expect(busy?.disabled).toBe(true)
