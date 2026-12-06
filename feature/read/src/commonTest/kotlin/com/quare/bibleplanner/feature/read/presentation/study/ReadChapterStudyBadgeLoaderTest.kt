@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -33,6 +34,7 @@ internal class ReadChapterStudyBadgeLoaderTest {
     private val freeBadge = ChapterStudyBadgeModel.Free(remaining = 2)
 
     private lateinit var knownBadges: MutableStateFlow<Map<ChapterStudyTargetModel, ChapterStudyBadgeModel>>
+    private lateinit var statusKey: MutableStateFlow<String?>
     private lateinit var isStudyBeside: MutableStateFlow<Boolean>
     private lateinit var visibleChapter: MutableStateFlow<ChapterLocationModel?>
     private lateinit var shownChapters: MutableStateFlow<List<ChapterLocationModel>>
@@ -118,6 +120,23 @@ internal class ReadChapterStudyBadgeLoaderTest {
                 actual = countRequestsFor(4),
             )
         }
+
+    @Test
+    fun `GIVEN a neighbour with nothing to tell WHEN the user logs in THEN asks for it again`() = runTest {
+        // Given
+        prepareScenario(shownChapterNumbers = listOf(3, 4))
+        runCurrent()
+
+        // When
+        statusKey.value = LOGGED_IN_STATUS_KEY
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = 2,
+            actual = countRequestsFor(4),
+        )
+    }
 
     @Test
     fun `GIVEN a neighbour that got its badge from the prefetch WHEN a generation clears it THEN asks for it again`() =
@@ -494,6 +513,7 @@ internal class ReadChapterStudyBadgeLoaderTest {
         onPrefetch: suspend (ChapterStudyTargetModel) -> Unit = {},
     ) {
         knownBadges = MutableStateFlow(badgedChapterNumbers.associate { genesisTarget(it) to freeBadge })
+        statusKey = MutableStateFlow(null)
         isStudyBeside = MutableStateFlow(isBeside)
         visibleChapter = MutableStateFlow(visibleChapterNumber?.let(::genesisChapter))
         shownChapters = MutableStateFlow(shownChapterNumbers.map(::genesisChapter))
@@ -508,7 +528,14 @@ internal class ReadChapterStudyBadgeLoaderTest {
                 },
                 getChapterStudyAccess = { error("unused") },
                 getChapterStudyQuota = { error("unused") },
-                observeChapterStudyBadge = { target -> knownBadges.map { it[target] }.distinctUntilChanged() },
+                observeChapterStudyBadge = { target ->
+                    combine(
+                        statusKey,
+                        knownBadges,
+                    ) { key, badges -> key to badges[target] }
+                        .distinctUntilChanged()
+                        .map { (_, badge) -> badge }
+                },
                 pendingVerseFocusStore = PendingVerseFocusStore(),
                 chapterStudyGenerationCoordinator = FakeChapterStudyGenerationCoordinator(),
                 prepareRewardedUnlockOffer = { error("unused") },
@@ -525,5 +552,9 @@ internal class ReadChapterStudyBadgeLoaderTest {
                     ).collect { badges -> collected += badges }
             }
         }
+    }
+
+    private companion object {
+        const val LOGGED_IN_STATUS_KEY = "user-1"
     }
 }

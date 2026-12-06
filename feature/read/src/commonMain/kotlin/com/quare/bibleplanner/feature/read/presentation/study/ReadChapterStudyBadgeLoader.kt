@@ -62,7 +62,7 @@ internal class ReadChapterStudyBadgeLoader(
      * was just loaded below (or above) shows its badge before it reaches the top. That request is made once per
      * chapter until its badge shows: the window moves with every chapter scrolled, and asking again each time would
      * repeat the request for chapters with nothing to tell (signed out, offline). A badge that showed and was
-     * cleared by a generation is asked for again.
+     * cleared by a generation is asked for again, and so is one told again while observed (a login).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeShownBadges(
@@ -112,11 +112,12 @@ internal class ReadChapterStudyBadgeLoader(
     private fun observeNeighbourBadge(
         chapter: ChapterLocationModel,
         prefetchedNeighbours: MutableSet<ChapterLocationModel>,
-    ): Flow<ReadChapterStudyBadgeUiModel?> = observeKnownBadge(chapter).transform { badge ->
+    ): Flow<ReadChapterStudyBadgeUiModel?> = observeKnownBadge(chapter).withIndex().transform { (index, badge) ->
         emit(badge)
+        // Why: a null told again while observed means a login, a Bible version or a language changed its status.
         if (badge != null) {
             prefetchedNeighbours -= chapter
-        } else if (prefetchedNeighbours.add(chapter)) {
+        } else if (prefetchedNeighbours.add(chapter) || index > 0) {
             prefetchNeighbour(
                 chapter = chapter,
                 prefetchedNeighbours = prefetchedNeighbours,
