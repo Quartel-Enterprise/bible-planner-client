@@ -134,7 +134,11 @@ describe('account', () => {
 describe('profileMessageText', () => {
   it('translates the snackbars by key, and ignores a key the web lacks', () => {
     expect(profileMessageText('no_progress_to_delete', strings)).toBe('No progress to delete')
+    expect(profileMessageText('login_requires_internet', strings)).toBe('You need an internet connection to sign in')
     expect(profileMessageText('up_to_date', strings)).toBe("You're already on the latest version")
+    expect(profileMessageText('update_check_failed', strings)).toBe(
+      "Couldn't check for updates. Check your connection and try again.",
+    )
     expect(profileMessageText('something_new', strings)).toBeNull()
   })
 })

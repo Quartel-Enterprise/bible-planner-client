@@ -172,7 +172,10 @@ function SupportAndAppSections({ state, events }: SectionProps) {
                 : strings.checkForUpdatesSubtitle(state.appVersion)
             }
             accessory={state.isCheckingForUpdate ? 'progress' : 'chevron'}
-            onClick={itemClick(events, 'CHECK_FOR_UPDATE')}
+            // Why: like the Compose row, a click while it checks sends nothing, so it isn't tracked a second time.
+            onClick={() => {
+              if (!state.isCheckingForUpdate) events.handleItemClick('CHECK_FOR_UPDATE')
+            }}
           />
         )}
         <ProfileRow
