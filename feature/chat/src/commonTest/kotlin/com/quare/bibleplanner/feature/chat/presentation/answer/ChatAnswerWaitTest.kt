@@ -269,6 +269,7 @@ internal class ChatAnswerWaitTest {
         id = id,
         role = role,
         content = "Por que Caim matou Abel?",
+        quotes = emptyList(),
         isStreaming = false,
         isFailed = false,
         createdAt = Clock.System.now() - age,

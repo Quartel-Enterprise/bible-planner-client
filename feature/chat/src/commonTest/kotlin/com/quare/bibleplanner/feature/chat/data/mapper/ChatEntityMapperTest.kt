@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.chat.data.mapper
 
+import com.quare.bibleplanner.core.provider.room.entity.ChatMessageEntity
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
@@ -62,6 +63,7 @@ internal class ChatEntityMapperTest {
             id = "message-1",
             role = ChatRoleModel.ASSISTANT,
             content = "Caim matou Abel por inveja.",
+            quotes = emptyList(),
             isStreaming = true,
             isFailed = false,
             createdAt = updatedAt,
@@ -74,8 +76,8 @@ internal class ChatEntityMapperTest {
         )
 
         // Then
-        assertEquals(message.copy(isStreaming = false), mapper.mapMessage(cached))
-        assertFalse(mapper.mapMessage(cached).isStreaming)
+        assertEquals(message.copy(isStreaming = false), mapMessageWithoutQuotes(cached))
+        assertFalse(mapMessageWithoutQuotes(cached).isStreaming)
     }
 
     @Test
@@ -85,6 +87,7 @@ internal class ChatEntityMapperTest {
             id = "message-2",
             role = ChatRoleModel.USER,
             content = "Por que Caim matou Abel?",
+            quotes = emptyList(),
             isStreaming = false,
             isFailed = false,
             createdAt = updatedAt,
@@ -98,6 +101,11 @@ internal class ChatEntityMapperTest {
 
         // Then
         assertEquals("conversation-1", cached.conversationId)
-        assertEquals(message, mapper.mapMessage(cached))
+        assertEquals(message, mapMessageWithoutQuotes(cached))
     }
+
+    private fun mapMessageWithoutQuotes(entity: ChatMessageEntity): ChatMessageModel = mapper.mapMessage(
+        entity = entity,
+        quotes = emptyList(),
+    )
 }

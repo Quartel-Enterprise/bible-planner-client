@@ -22,6 +22,7 @@ import com.quare.bibleplanner.feature.chat.data.mapper.ChatContextRequestMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatConversationMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatMessageMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatQuotaMapper
+import com.quare.bibleplanner.feature.chat.data.mapper.ChatQuoteMapper
 import com.quare.bibleplanner.feature.chat.data.model.ChatRemoteChange
 import com.quare.bibleplanner.feature.chat.data.model.ChatStreamEvent
 import com.quare.bibleplanner.feature.chat.data.model.StreamingAnswer
@@ -30,6 +31,7 @@ import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatMessageModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatQuotaModel
+import com.quare.bibleplanner.feature.chat.domain.model.ChatQuoteModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatRoleModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendEventModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendRequestModel
@@ -68,6 +70,7 @@ internal class ChatRepositoryImpl(
     private val conversationMapper: ChatConversationMapper,
     private val messageMapper: ChatMessageMapper,
     private val quotaMapper: ChatQuotaMapper,
+    private val quoteMapper: ChatQuoteMapper,
     private val contextRequestMapper: ChatContextRequestMapper,
     private val languageCodeMapper: LanguageCodeMapper,
     private val bibleRepository: BibleRepository,
@@ -232,6 +235,7 @@ internal class ChatRepositoryImpl(
                 conversationId = event.payload.conversationId,
                 messageId = event.payload.assistantMessageId,
                 content = event.payload.content,
+                quotes = quoteMapper.map(event.payload.quotes),
             )
             quota.value = quotaMapper.map(event.payload)
             emit(ChatSendEventModel.Completed)
@@ -264,6 +268,7 @@ internal class ChatRepositoryImpl(
                 id = payload.userMessageId,
                 role = ChatRoleModel.USER,
                 content = question,
+                quotes = emptyList(),
                 isStreaming = false,
                 isFailed = false,
                 createdAt = now,
@@ -293,13 +298,15 @@ internal class ChatRepositoryImpl(
         conversationId: String,
         messageId: String,
         content: String,
+        quotes: List<ChatQuoteModel>,
     ) {
-        localDataSource.saveMessage(
+        localDataSource.saveAnswer(
             conversationId = conversationId,
             message = ChatMessageModel(
                 id = messageId,
                 role = ChatRoleModel.ASSISTANT,
                 content = content,
+                quotes = quotes,
                 isStreaming = false,
                 isFailed = false,
                 createdAt = Clock.System.now(),

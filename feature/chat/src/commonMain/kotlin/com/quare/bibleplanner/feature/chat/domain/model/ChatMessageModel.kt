@@ -6,6 +6,7 @@ data class ChatMessageModel(
     val id: String,
     val role: ChatRoleModel,
     val content: String,
+    val quotes: List<ChatQuoteModel>,
     val isStreaming: Boolean,
     val isFailed: Boolean,
     val createdAt: Instant,

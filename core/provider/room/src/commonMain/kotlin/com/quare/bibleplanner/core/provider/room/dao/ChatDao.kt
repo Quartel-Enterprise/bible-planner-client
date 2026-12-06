@@ -1,11 +1,14 @@
 package com.quare.bibleplanner.core.provider.room.dao
 
 import androidx.room3.Dao
+import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import com.quare.bibleplanner.core.provider.room.entity.ChatConversationEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChatMessageEntity
+import com.quare.bibleplanner.core.provider.room.entity.ChatMessageQuoteEntity
+import com.quare.bibleplanner.core.provider.room.relation.ChatMessageWithQuotes
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,12 +16,14 @@ interface ChatDao {
     @Query("SELECT * FROM chat_conversations ORDER BY updatedAtEpochMillis DESC")
     fun observeConversations(): Flow<List<ChatConversationEntity>>
 
+    // Why: one read for a message and its quotes, so an answer never shows up a moment before them.
+    @Transaction
     @Query(
         // Why: isFromUser breaks ties so on equal timestamps the question comes before its answer.
         "SELECT * FROM chat_messages WHERE conversationId = :conversationId " +
             "ORDER BY createdAtEpochMillis ASC, isFromUser DESC, id ASC",
     )
-    fun observeMessages(conversationId: String): Flow<List<ChatMessageEntity>>
+    fun observeMessagesWithQuotes(conversationId: String): Flow<List<ChatMessageWithQuotes>>
 
     @Upsert
     suspend fun upsertConversations(conversations: List<ChatConversationEntity>)
@@ -71,6 +76,42 @@ interface ChatDao {
             messageIds = messages.map(ChatMessageEntity::id),
         )
         upsertMessages(messages)
+    }
+
+    @Insert
+    suspend fun insertQuotes(quotes: List<ChatMessageQuoteEntity>)
+
+    @Query("DELETE FROM chat_message_quotes WHERE messageId = :messageId")
+    suspend fun deleteQuotesOf(messageId: String)
+
+    // Why: the quotes get their ids and their message here, so the ones passed in are ignored.
+    @Transaction
+    suspend fun replaceQuotes(
+        messageId: String,
+        quotes: List<ChatMessageQuoteEntity>,
+    ) {
+        deleteQuotesOf(messageId)
+        insertQuotes(
+            quotes.map { quote ->
+                quote.copy(
+                    id = 0,
+                    messageId = messageId,
+                )
+            },
+        )
+    }
+
+    // Why: the quotes come once, with the answer; saved apart from it, a write cut in between would lose them for good.
+    @Transaction
+    suspend fun saveMessageWithQuotes(
+        message: ChatMessageEntity,
+        quotes: List<ChatMessageQuoteEntity>,
+    ) {
+        upsertMessages(listOf(message))
+        replaceQuotes(
+            messageId = message.id,
+            quotes = quotes,
+        )
     }
 
     @Transaction

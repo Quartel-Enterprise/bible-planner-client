@@ -35,6 +35,7 @@ import com.quare.bibleplanner.core.provider.room.entity.ChapterStudyQuestionEnti
 import com.quare.bibleplanner.core.provider.room.entity.ChatConversationEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChatDraftEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChatMessageEntity
+import com.quare.bibleplanner.core.provider.room.entity.ChatMessageQuoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyChapterSummaryEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyEntity
@@ -72,6 +73,7 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         ProfileEntity::class,
         ChatConversationEntity::class,
         ChatMessageEntity::class,
+        ChatMessageQuoteEntity::class,
         ChatDraftEntity::class,
         VerseHighlightEntity::class,
         SavedVerseEntity::class,
@@ -86,7 +88,7 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         ReleaseNotesReleaseEntity::class,
         ReleaseNotesNoteEntity::class,
     ],
-    version = 20,
+    version = 21,
     autoMigrations = [
         AutoMigration(
             from = 5,
@@ -150,6 +152,10 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         AutoMigration(
             from = 19,
             to = 20,
+        ),
+        AutoMigration(
+            from = 20,
+            to = 21,
         ),
     ],
     exportSchema = true,

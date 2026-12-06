@@ -17,17 +17,20 @@ import com.quare.bibleplanner.feature.chat.data.dto.ChatAcceptedDto
 import com.quare.bibleplanner.feature.chat.data.dto.ChatConversationDto
 import com.quare.bibleplanner.feature.chat.data.dto.ChatDoneDto
 import com.quare.bibleplanner.feature.chat.data.dto.ChatMessageDto
+import com.quare.bibleplanner.feature.chat.data.dto.ChatQuoteDto
 import com.quare.bibleplanner.feature.chat.data.dto.ChatStatusDto
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatContextRequestMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatConversationMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatMessageMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatQuotaMapper
+import com.quare.bibleplanner.feature.chat.data.mapper.ChatQuoteMapper
 import com.quare.bibleplanner.feature.chat.data.model.ChatRemoteChange
 import com.quare.bibleplanner.feature.chat.data.model.ChatStreamEvent
 import com.quare.bibleplanner.feature.chat.domain.model.ChatContextModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatConversationModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatQuotaModel
+import com.quare.bibleplanner.feature.chat.domain.model.ChatQuoteModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendRequestModel
 import com.quare.bibleplanner.feature.chat.domain.model.PendingDraftModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -497,6 +500,237 @@ internal class ChatRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `GIVEN a finished answer that quotes Scripture WHEN observing THEN it carries its quotes`() = runTest {
+        // Given
+        val repository = createRepository()
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+        streamDataSource.emit(done(quotes = listOf(quoteDto(), secondQuoteDto())))
+
+        // When
+        val thread = repository.observeMessages("conversation-1").first()
+
+        // Then
+        assertEquals(
+            expected = listOf(quote(), secondQuote()),
+            actual = thread.last().quotes,
+        )
+        assertEquals(
+            expected = mapOf("answer-1" to listOf(quote(), secondQuote())),
+            actual = localDataSource.quotes.value,
+        )
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN a finished answer that quotes Scripture WHEN observing THEN its question has no quotes`() = runTest {
+        // Given
+        val repository = createRepository()
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+        streamDataSource.emit(done(quotes = listOf(quoteDto())))
+
+        // When
+        val thread = repository.observeMessages("conversation-1").first()
+
+        // Then
+        assertEquals(
+            expected = "question-1",
+            actual = thread.first().id,
+        )
+        assertTrue(thread.first().quotes.isEmpty())
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN an answer from a server that sends no quotes WHEN it finishes THEN it is saved without any`() = runTest {
+        // Given
+        val repository = createRepository()
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+
+        // When
+        streamDataSource.emit(done(quotes = null))
+
+        // Then
+        val thread = repository.observeMessages("conversation-1").first()
+        assertEquals(
+            expected = "Caim matou Abel por inveja.",
+            actual = thread.last().content,
+        )
+        assertTrue(thread.last().quotes.isEmpty())
+        assertEquals(
+            expected = mapOf("answer-1" to emptyList()),
+            actual = localDataSource.quotes.value,
+        )
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN an answer that quotes nothing WHEN it finishes THEN an empty list of quotes is saved`() = runTest {
+        // Given
+        val repository = createRepository()
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+
+        // When
+        streamDataSource.emit(done(quotes = emptyList()))
+
+        // Then
+        assertEquals(
+            expected = mapOf("answer-1" to emptyList()),
+            actual = localDataSource.quotes.value,
+        )
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN a quote missing its end WHEN the answer finishes THEN the other quotes are saved`() = runTest {
+        // Given
+        val repository = createRepository()
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+
+        // When
+        streamDataSource.emit(done(quotes = listOf(quoteDto().copy(end = null), secondQuoteDto())))
+
+        // Then
+        assertEquals(
+            expected = listOf(secondQuote()),
+            actual = repository
+                .observeMessages("conversation-1")
+                .first()
+                .last()
+                .quotes,
+        )
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN an answer still being written WHEN observing THEN it has no quotes`() = runTest {
+        // Given
+        val repository = createRepository()
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).first { false } }
+        streamDataSource.emit(accepted())
+        streamDataSource.emit(ChatStreamEvent.Delta("Caim matou"))
+
+        // When
+        val thread = repository.observeMessages("conversation-1").first()
+
+        // Then
+        assertTrue(thread.last().isStreaming)
+        assertTrue(thread.last().quotes.isEmpty())
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN an answer saved with quotes WHEN refreshing the thread THEN the quotes are kept`() = runTest {
+        // Given
+        val repository = createRepository()
+        messagesDataSource.remoteMessages = mapOf("conversation-1" to listOf(questionDto(), answerDto()))
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+        streamDataSource.emit(done(quotes = listOf(quoteDto(), secondQuoteDto())))
+
+        // When
+        repository.refreshMessages("conversation-1")
+
+        // Then
+        val thread = repository.observeMessages("conversation-1").first()
+        assertEquals(
+            expected = listOf("question-1", "answer-1"),
+            actual = thread.map { it.id },
+        )
+        assertEquals(
+            expected = listOf(quote(), secondQuote()),
+            actual = thread.last().quotes,
+        )
+        send.cancel()
+    }
+
+    @Test
+    fun `GIVEN an answer saved with quotes WHEN realtime pushes it again THEN the quotes are kept`() = runTest {
+        // Given
+        val repository = createRepository()
+        val sync = launch(UnconfinedTestDispatcher(testScheduler)) { repository.syncRemoteChanges() }
+        val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+        streamDataSource.emit(accepted())
+        streamDataSource.emit(done(quotes = listOf(quoteDto(), secondQuoteDto())))
+
+        // When
+        realtimeDataSource.messageChanges.emit(ChatRemoteChange.MessageUpserted(answerDto()))
+
+        // Then
+        val thread = repository.observeMessages("conversation-1").first()
+        assertEquals(
+            expected = listOf("question-1", "answer-1"),
+            actual = thread.map { it.id },
+        )
+        assertEquals(
+            expected = listOf(quote(), secondQuote()),
+            actual = thread.last().quotes,
+        )
+        send.cancel()
+        sync.cancel()
+    }
+
+    @Test
+    fun `GIVEN an answer with quotes WHEN another answer finishes without any THEN the first keeps its own`() =
+        runTest {
+            // Given
+            val repository = createRepository()
+            val send = launch(UnconfinedTestDispatcher(testScheduler)) { repository.sendMessage(request()).collect {} }
+            streamDataSource.emit(accepted())
+            streamDataSource.emit(done(quotes = listOf(quoteDto())))
+            send.cancel()
+            val followUp = launch(UnconfinedTestDispatcher(testScheduler)) {
+                repository.sendMessage(request().copy(conversationId = "conversation-1")).collect {}
+            }
+            streamDataSource.emit(
+                ChatStreamEvent.Accepted(
+                    ChatAcceptedDto(
+                        conversationId = "conversation-1",
+                        userMessageId = "question-2",
+                        assistantMessageId = "answer-2",
+                        isNewConversation = false,
+                        contextLabel = null,
+                        title = "Caim e Abel",
+                    ),
+                ),
+            )
+
+            // When
+            streamDataSource.emit(
+                ChatStreamEvent.Done(
+                    ChatDoneDto(
+                        conversationId = "conversation-1",
+                        assistantMessageId = "answer-2",
+                        content = "Deus o advertiu antes.",
+                        quotes = emptyList(),
+                        usedCount = 2,
+                        freeLimit = 10,
+                        isPro = false,
+                    ),
+                ),
+            )
+
+            // Then
+            assertEquals(
+                expected = mapOf(
+                    "question-1" to emptyList(),
+                    "answer-1" to listOf(quote()),
+                    "question-2" to emptyList(),
+                    "answer-2" to emptyList(),
+                ),
+                actual = repository
+                    .observeMessages("conversation-1")
+                    .first()
+                    .associate { message -> message.id to message.quotes },
+            )
+            followUp.cancel()
+        }
+
     private fun createRepository(): ChatRepositoryImpl = ChatRepositoryImpl(
         localDataSource = localDataSource,
         draftDataSource = draftDataSource,
@@ -507,6 +741,7 @@ internal class ChatRepositoryImplTest {
         conversationMapper = ChatConversationMapper(),
         messageMapper = ChatMessageMapper(),
         quotaMapper = ChatQuotaMapper(),
+        quoteMapper = ChatQuoteMapper(),
         contextRequestMapper = ChatContextRequestMapper(BookIdWireNameMapper()),
         languageCodeMapper = LanguageCodeMapper(),
         bibleRepository = FakeBibleRepository(
@@ -535,11 +770,12 @@ internal class ChatRepositoryImplTest {
         ),
     )
 
-    private fun done(): ChatStreamEvent.Done = ChatStreamEvent.Done(
+    private fun done(quotes: List<ChatQuoteDto>? = null): ChatStreamEvent.Done = ChatStreamEvent.Done(
         ChatDoneDto(
             conversationId = "conversation-1",
             assistantMessageId = "answer-1",
             content = "Caim matou Abel por inveja.",
+            quotes = quotes,
             usedCount = 1,
             freeLimit = 10,
             isPro = false,
@@ -553,6 +789,39 @@ internal class ChatRepositoryImplTest {
         content = "Por que Caim matou Abel?",
         createdAt = "2026-08-14T12:00:00Z",
         status = "complete",
+    )
+
+    private fun answerDto(): ChatMessageDto = ChatMessageDto(
+        id = "answer-1",
+        conversationId = "conversation-1",
+        role = "assistant",
+        content = "Caim matou Abel por inveja.",
+        createdAt = "2026-08-14T12:00:05Z",
+        status = "complete",
+    )
+
+    private fun quoteDto(): ChatQuoteDto = ChatQuoteDto(
+        start = 0,
+        end = 4,
+        reference = "Gênesis 4:8",
+    )
+
+    private fun secondQuoteDto(): ChatQuoteDto = ChatQuoteDto(
+        start = 16,
+        end = 26,
+        reference = null,
+    )
+
+    private fun quote(): ChatQuoteModel = ChatQuoteModel(
+        start = 0,
+        end = 4,
+        reference = "Gênesis 4:8",
+    )
+
+    private fun secondQuote(): ChatQuoteModel = ChatQuoteModel(
+        start = 16,
+        end = 26,
+        reference = null,
     )
 
     private fun conversationDto(): ChatConversationDto = ChatConversationDto(

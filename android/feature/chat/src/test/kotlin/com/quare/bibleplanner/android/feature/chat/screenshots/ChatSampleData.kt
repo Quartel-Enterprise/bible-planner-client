@@ -84,6 +84,7 @@ internal fun sampleChatUiState(locale: String): ChatUiState = ChatUiState(
         ChatMessageUiModel(
             id = "question",
             text = questionByLocale.getValue(locale),
+            quotes = emptyList(),
             isFromUser = true,
             isStreaming = false,
             isFailed = false,
@@ -91,6 +92,7 @@ internal fun sampleChatUiState(locale: String): ChatUiState = ChatUiState(
         ChatMessageUiModel(
             id = "answer",
             text = answerByLocale.getValue(locale),
+            quotes = emptyList(),
             isFromUser = false,
             isStreaming = false,
             isFailed = false,

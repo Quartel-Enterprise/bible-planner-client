@@ -21,6 +21,7 @@ import com.quare.bibleplanner.feature.chat.data.mapper.ChatDraftMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatEntityMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatMessageMapper
 import com.quare.bibleplanner.feature.chat.data.mapper.ChatQuotaMapper
+import com.quare.bibleplanner.feature.chat.data.mapper.ChatQuoteMapper
 import com.quare.bibleplanner.feature.chat.data.repository.ChatRepositoryImpl
 import com.quare.bibleplanner.feature.chat.data.sync.ChatDraftLocalStore
 import com.quare.bibleplanner.feature.chat.data.sync.ChatDraftRemoteStore
@@ -65,6 +66,7 @@ val chatModule = module {
     factoryOf(::ChatConversationMapper)
     factoryOf(::ChatMessageMapper)
     factoryOf(::ChatQuotaMapper)
+    factoryOf(::ChatQuoteMapper)
     factoryOf(::ChatContextRequestMapper)
     factoryOf(::ChatEntityMapper)
     factoryOf(::ChatMessageUiMapper)

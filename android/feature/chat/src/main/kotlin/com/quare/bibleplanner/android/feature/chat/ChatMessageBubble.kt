@@ -25,9 +25,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
 
 private const val BUBBLE_MAX_WIDTH_FRACTION = 0.85f
@@ -91,18 +93,27 @@ internal fun ChatMessageBubble(
     }
 }
 
+/*
+ * Why: Scripture reads in the serif face wherever the app shows it, so the words an answer quotes take it too. It
+ * is only a style over the same string: what is selected, copied or read aloud doesn't change.
+ */
 @Composable
-private fun ChatMessageUiModel.annotatedText(): AnnotatedString = remember(text, isStreaming) {
-    if (isStreaming) {
-        buildAnnotatedString {
-            append(text)
+private fun ChatMessageUiModel.annotatedText(): AnnotatedString = remember(text, quotes, isStreaming) {
+    buildAnnotatedString {
+        append(text)
+        quotes.forEach { quote ->
+            addStyle(
+                style = SpanStyle(fontFamily = displaySerifFontFamily),
+                start = quote.start,
+                end = quote.end,
+            )
+        }
+        if (isStreaming) {
             appendInlineContent(
                 id = CARET_ID,
                 alternateText = CARET,
             )
         }
-    } else {
-        AnnotatedString(text)
     }
 }
 
