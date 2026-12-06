@@ -39,8 +39,6 @@ struct SaturationLightnessSquare: View {
                         y: (proxy.size.height - thumbSize) * (1 - fraction(lightness, in: lightnessRange))
                     )
             }
-            // Left to right in every language, as the touch is.
-            .environment(\.layoutDirection, .leftToRight)
             .contentShape(Rectangle())
             // The press itself picks the color. Seen on iOS 27: a vertical drag here does not scroll the panel.
             .gesture(
@@ -50,6 +48,9 @@ struct SaturationLightnessSquare: View {
                     }
             )
         }
+        // Left to right in every language, for the drawing and the touch alike, so the gesture's location is never
+        // read in a mirrored space.
+        .environment(\.layoutDirection, .leftToRight)
         .frame(height: height)
         .accessibilityElement()
         .accessibilityLabel(strings.text("saturation_brightness"))
@@ -113,8 +114,14 @@ struct SaturationLightnessSquare: View {
 
     private func step(saturation saturationStep: Int = 0, lightness lightnessStep: Int = 0) {
         onChange(
-            min(max(saturation + saturationStep, saturationRange.lowerBound), saturationRange.upperBound),
-            min(max(lightness + lightnessStep, lightnessRange.lowerBound), lightnessRange.upperBound)
+            (saturation + saturationStep).clamped(to: saturationRange),
+            (lightness + lightnessStep).clamped(to: lightnessRange)
         )
+    }
+}
+
+private extension Int {
+    func clamped(to range: ClosedRange<Int>) -> Int {
+        Swift.min(Swift.max(self, range.lowerBound), range.upperBound)
     }
 }
