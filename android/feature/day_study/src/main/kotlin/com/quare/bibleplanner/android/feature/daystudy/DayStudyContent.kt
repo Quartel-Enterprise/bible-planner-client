@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -74,12 +75,15 @@ internal fun DayStudyContent(
     onNavigateBack: () -> Unit,
 ) {
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth).takeUnless { isWide }
+    // Why: held above both branches, so the tab in view survives the fold moving between the two layouts.
+    val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
     if (isWide || tabletopFold != null) {
         // Why: beside the day there is no top bar, and the panel still shows its messages at its own bottom.
         Box(modifier = Modifier.fillMaxSize()) {
             DayStudyPane(
                 state = state,
                 showStudyHeader = true,
+                pagerState = pagerState,
                 onEvent = onEvent,
                 tabletopFold = tabletopFold,
                 onNavigateBack = onNavigateBack,
@@ -120,6 +124,7 @@ internal fun DayStudyContent(
             DayStudyPane(
                 state = state,
                 showStudyHeader = false,
+                pagerState = pagerState,
                 onEvent = onEvent,
                 tabletopFold = null,
                 onNavigateBack = onNavigateBack,
@@ -133,6 +138,7 @@ internal fun DayStudyContent(
 private fun DayStudyPane(
     state: DayStudyRouteUiState,
     showStudyHeader: Boolean,
+    pagerState: PagerState,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
     tabletopFold: WindowFold?,
     onNavigateBack: () -> Unit,
@@ -158,8 +164,6 @@ private fun DayStudyPane(
     }
     val isAutoOpening = mode == DayStudyCardMode.VIEW && (state.isOpeningStudy || !hasTriedAutoOpen)
     val isHeroShown = cardState is Loadable.Loaded && !isAutoOpening
-    // Why: held here so the tab in view survives the fold moving between the two layouts.
-    val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
     // Why: everything but an open study, which the two layouts place differently.
     val pendingContent: @Composable () -> Unit = {
         when {

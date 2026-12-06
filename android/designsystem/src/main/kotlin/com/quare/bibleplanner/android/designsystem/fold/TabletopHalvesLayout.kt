@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.insets.asStable
 
 /*
  * Why: standing half open, the half that stands is for reading and the half lying flat is for touching. What is read
@@ -37,6 +38,13 @@ fun TabletopHalvesLayout(
     val density = LocalDensity.current
     // Why: the keyboard takes most of the half lying flat, so the reading gives up its room and the controls stay whole.
     val isKeyboardShown = yieldsToKeyboard && WindowInsets.ime.getBottom(density) > 0
+    // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes, as it does the studies.
+    val readingInsets = WindowInsets.safeDrawing
+        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        .asStable()
+    val controlsInsets = WindowInsets.safeDrawing
+        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+        .asStable()
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -51,9 +59,7 @@ fun TabletopHalvesLayout(
                         } else {
                             Modifier.height(with(density) { fold.bounds.top.toDp() })
                         },
-                    ).windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    ),
+                    ).windowInsetsPadding(readingInsets),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 reading()
@@ -67,9 +73,7 @@ fun TabletopHalvesLayout(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (isKeyboardShown) Modifier else Modifier.weight(1f))
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                    ),
+                    .windowInsetsPadding(controlsInsets),
                 content = controls,
             )
         }
