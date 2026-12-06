@@ -3,21 +3,39 @@ import SwiftUI
 
 /// One message of the thread: the user's on the trailing side on a light wash of the accent, the assistant's on the
 /// leading side on a card, with a caret while its answer streams. Neither is filled with the accent, which the send
-/// button keeps to itself. The AI writes plain text, so nothing reads as Markdown.
+/// button keeps to itself. The AI writes plain text, so nothing reads as Markdown. The words an answer quotes from
+/// Scripture take the reader's serif, as a font over the same text: what is selected, copied or read by VoiceOver
+/// doesn't change.
 struct ChatBubble: View {
     /// The corner the bubble points with, toward whoever wrote it.
     private static let tailRadius: CGFloat = 4
     private static let userWashOpacity = 0.4
 
+    /// The point size of `.body` at the default text size, which the quoted words' serif follows.
+    #if os(macOS)
+    private static let bodyPointSize: CGFloat = 13
+    #else
+    private static let bodyPointSize: CGFloat = 17
+    #endif
+
     let text: String
+    /// Where the text quotes Scripture, as UTF-16 offsets into it: sorted, apart from each other and inside the text.
+    let quotes: [ChatQuoteUiModel]
     let isFromUser: Bool
     let isStreaming: Bool
+    @ScaledMetric(relativeTo: .body) private var quoteSize: CGFloat = ChatBubble.bodyPointSize
+    /// Lora's PostScript name once it is registered; until then, and if it can't be, the system serif stands in.
+    @State private var quotePostScriptName: String?
 
     var body: some View {
         content
             .font(.body)
             .foregroundStyle(.primary)
             .textSelection(.enabled)
+            .task(id: quotes.isEmpty) {
+                guard !quotes.isEmpty else { return }
+                quotePostScriptName = await ReaderFontRegistry.shared.postScriptName(for: ReaderFaces.displayFontName)
+            }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(
@@ -39,8 +57,25 @@ struct ChatBubble: View {
         )
     }
 
+    private var quoteFont: Font {
+        guard let quotePostScriptName else { return .system(size: quoteSize, design: .serif) }
+        return .custom(quotePostScriptName, fixedSize: quoteSize)
+    }
+
+    /// The message with the serif over its quotations; a range that doesn't land on the text is left as it is.
+    private var message: Text {
+        guard !quotes.isEmpty else { return Text(verbatim: text) }
+        var attributed = AttributedString(text)
+        for quote in quotes {
+            let range = NSRange(location: Int(quote.start), length: Int(quote.end - quote.start))
+            guard let stringRange = Range(range, in: text),
+                  let attributedRange = Range(stringRange, in: attributed) else { continue }
+            attributed[attributedRange].font = quoteFont
+        }
+        return Text(attributed)
+    }
+
     private var content: Text {
-        let message = Text(verbatim: text)
         guard isStreaming else { return message }
         return message + Text(verbatim: " ▌").foregroundStyle(Color.accentColor)
     }

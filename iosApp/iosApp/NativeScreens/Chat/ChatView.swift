@@ -138,16 +138,26 @@ private struct ChatThreadView: View {
         ScrollView {
             LazyVStack(spacing: 12) {
                 ChatContextPill(contextLabel: state.contextLabel, strings: strings)
-                ChatBubble(text: strings.welcome(contextLabel: state.contextLabel), isFromUser: false, isStreaming: false)
+                ChatBubble(
+                    text: strings.welcome(contextLabel: state.contextLabel),
+                    quotes: [],
+                    isFromUser: false,
+                    isStreaming: false
+                )
                 ForEach(state.messages, id: \.id) { message in
                     if message.isFailed {
                         failureCard(.offline)
                     } else {
-                        ChatBubble(text: message.text, isFromUser: message.isFromUser, isStreaming: message.isStreaming)
+                        ChatBubble(
+                            text: message.text,
+                            quotes: message.quotes,
+                            isFromUser: message.isFromUser,
+                            isStreaming: message.isStreaming
+                        )
                     }
                 }
                 if let question = state.visiblePendingQuestion {
-                    ChatBubble(text: question, isFromUser: true, isStreaming: false)
+                    ChatBubble(text: question, quotes: [], isFromUser: true, isStreaming: false)
                 }
                 if state.isThinking {
                     ChatThinkingRow(strings: strings)
