@@ -48,24 +48,20 @@ internal class FakeChatDao : ChatDao {
 
     override suspend fun deleteMessage(messageId: String) {
         messages.value = messages.value.filterNot { it.id == messageId }
-        deleteOrphanQuotes()
     }
 
     override suspend fun deleteConversationsNotIn(conversationIds: List<String>) {
         conversations.value = conversations.value.filter { it.id in conversationIds }
         messages.value = messages.value.filter { it.conversationId in conversationIds }
-        deleteOrphanQuotes()
     }
 
     override suspend fun deleteAllConversations() {
         conversations.value = emptyList()
         messages.value = emptyList()
-        deleteOrphanQuotes()
     }
 
     override suspend fun deleteMessagesOf(conversationId: String) {
         messages.value = messages.value.filterNot { it.conversationId == conversationId }
-        deleteOrphanQuotes()
     }
 
     override suspend fun deleteMessagesNotIn(
@@ -73,7 +69,6 @@ internal class FakeChatDao : ChatDao {
         messageIds: List<String>,
     ) {
         messages.value = messages.value.filter { it.conversationId != conversationId || it.id in messageIds }
-        deleteOrphanQuotes()
     }
 
     override suspend fun insertQuotes(quotes: List<ChatMessageQuoteEntity>) {
@@ -84,9 +79,12 @@ internal class FakeChatDao : ChatDao {
         quotes.value = quotes.value.filterNot { it.messageId == messageId }
     }
 
-    // Why: as the table's cascade does, deleting a message deletes its quotes, so saving it again brings none back.
-    private fun deleteOrphanQuotes() {
-        val messageIds = messages.value.map(ChatMessageEntity::id).toSet()
-        quotes.value = quotes.value.filter { it.messageId in messageIds }
+    override suspend fun deleteQuotesOfConversation(conversationId: String) {
+        val messageIds = messages.value.filter { it.conversationId == conversationId }.map(ChatMessageEntity::id)
+        quotes.value = quotes.value.filterNot { it.messageId in messageIds }
+    }
+
+    override suspend fun deleteAllQuotes() {
+        quotes.value = emptyList()
     }
 }

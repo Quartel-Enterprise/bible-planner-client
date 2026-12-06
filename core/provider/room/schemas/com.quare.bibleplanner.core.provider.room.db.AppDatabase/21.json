@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 21,
-    "identityHash": "fedf841dc16339ce537149c006bd5528",
+    "identityHash": "c892d6b57c72ef05f81ed81ee3e089e5",
     "entities": [
       {
         "tableName": "books",
@@ -1025,7 +1025,7 @@
       },
       {
         "tableName": "chat_message_quotes",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `messageId` TEXT NOT NULL, `position` INTEGER NOT NULL, `startIndex` INTEGER NOT NULL, `endIndex` INTEGER NOT NULL, `reference` TEXT, FOREIGN KEY(`messageId`) REFERENCES `chat_messages`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `messageId` TEXT NOT NULL, `position` INTEGER NOT NULL, `startIndex` INTEGER NOT NULL, `endIndex` INTEGER NOT NULL, `reference` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -1078,19 +1078,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_chat_message_quotes_messageId` ON `${TABLE_NAME}` (`messageId`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "chat_messages",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "messageId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
           }
         ]
       },
@@ -1873,7 +1860,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fedf841dc16339ce537149c006bd5528')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c892d6b57c72ef05f81ed81ee3e089e5')"
     ]
   }
 }

@@ -309,7 +309,7 @@ internal class ChatLocalDataSourceImplTest {
     }
 
     @Test
-    fun `GIVEN an answer the replaced thread dropped WHEN it is saved again THEN its quotes are gone`() = runTest {
+    fun `GIVEN an answer an older snapshot dropped WHEN it comes back THEN it has its quotes again`() = runTest {
         // Given
         dataSource.saveMessage(
             conversationId = "conversation-1",
@@ -331,11 +331,13 @@ internal class ChatLocalDataSourceImplTest {
         )
 
         // Then
-        assertTrue(
-            dataSource
+        assertEquals(
+            expected = listOf(firstQuote),
+            actual = dataSource
                 .observeMessages("conversation-1")
                 .first()
-                .all { message -> message.quotes.isEmpty() },
+                .single { message -> message.id == "answer-1" }
+                .quotes,
         )
     }
 

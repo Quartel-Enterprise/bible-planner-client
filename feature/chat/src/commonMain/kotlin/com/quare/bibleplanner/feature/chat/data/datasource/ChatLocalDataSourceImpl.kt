@@ -82,11 +82,11 @@ internal class ChatLocalDataSourceImpl(
     }
 
     override suspend fun deleteMessage(messageId: String) {
-        chatDao.deleteMessage(messageId)
+        chatDao.deleteMessageWithQuotes(messageId)
     }
 
     override suspend fun deleteConversation(conversationId: String) {
-        chatDao.deleteConversation(conversationId)
+        chatDao.deleteConversationWithQuotes(conversationId)
     }
 
     override suspend fun deleteAll() {

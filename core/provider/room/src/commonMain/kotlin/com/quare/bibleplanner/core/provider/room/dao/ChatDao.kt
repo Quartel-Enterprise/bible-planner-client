@@ -84,6 +84,28 @@ interface ChatDao {
     @Query("DELETE FROM chat_message_quotes WHERE messageId = :messageId")
     suspend fun deleteQuotesOf(messageId: String)
 
+    @Query(
+        "DELETE FROM chat_message_quotes WHERE messageId IN " +
+            "(SELECT id FROM chat_messages WHERE conversationId = :conversationId)",
+    )
+    suspend fun deleteQuotesOfConversation(conversationId: String)
+
+    @Query("DELETE FROM chat_message_quotes")
+    suspend fun deleteAllQuotes()
+
+    // Why: the quotes have no foreign key (see ChatMessageQuoteEntity), so a message deleted for good takes them here.
+    @Transaction
+    suspend fun deleteMessageWithQuotes(messageId: String) {
+        deleteQuotesOf(messageId)
+        deleteMessage(messageId)
+    }
+
+    @Transaction
+    suspend fun deleteConversationWithQuotes(conversationId: String) {
+        deleteQuotesOfConversation(conversationId)
+        deleteConversation(conversationId)
+    }
+
     // Why: the quotes get their ids and their message here, so the ones passed in are ignored.
     @Transaction
     suspend fun replaceQuotes(
@@ -116,6 +138,7 @@ interface ChatDao {
 
     @Transaction
     suspend fun deleteAll() {
+        deleteAllQuotes()
         deleteAllConversations()
     }
 }

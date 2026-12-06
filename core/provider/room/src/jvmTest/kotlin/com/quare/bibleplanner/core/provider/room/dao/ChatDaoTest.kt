@@ -240,33 +240,31 @@ internal class ChatDaoTest {
     }
 
     @Test
-    fun `GIVEN quotes inserted out of order WHEN observing them THEN orders them by message and then position`() =
-        runTest {
-            // Given
-            insertMessageWithQuotes(
-                message = otherAnswer,
-                positions = listOf(1, 0),
-            )
-            insertMessageWithQuotes(
-                message = answer,
-                positions = listOf(2, 0, 1),
-            )
+    fun `GIVEN quotes inserted out of order WHEN observing them THEN each message carries all of its own`() = runTest {
+        // Given
+        insertMessageWithQuotes(
+            message = otherAnswer,
+            positions = listOf(1, 0),
+        )
+        insertMessageWithQuotes(
+            message = answer,
+            positions = listOf(2, 0, 1),
+        )
 
-            // When
-            val quotes = dao.observeQuotes(CONVERSATION_ID).first()
+        // When
+        val rows = dao.observeMessagesWithQuotes(CONVERSATION_ID).first()
 
-            // Then
-            assertEquals(
-                expected = listOf(
-                    answer.id to 0,
-                    answer.id to 1,
-                    answer.id to 2,
-                    otherAnswer.id to 0,
-                    otherAnswer.id to 1,
-                ),
-                actual = quotes.map { it.messageId to it.position },
-            )
-        }
+        // Then
+        assertEquals(
+            expected = mapOf(
+                answer.id to setOf(0, 1, 2),
+                otherAnswer.id to setOf(0, 1),
+            ),
+            actual = rows
+                .filter { row -> row.quotes.isNotEmpty() }
+                .associate { row -> row.message.id to row.quotes.map(ChatMessageQuoteEntity::position).toSet() },
+        )
+    }
 
     @Test
     fun `GIVEN an observer of a conversation without quotes WHEN a quote is inserted THEN emits it`() = runTest {
@@ -346,24 +344,28 @@ internal class ChatDaoTest {
     }
 
     @Test
-    fun `GIVEN no such message WHEN inserting a quote of it THEN fails and stores nothing`() = runTest {
-        // Given
-        insertMessageWithQuotes(
-            message = answer,
-            positions = emptyList(),
-        )
-        val orphan = quote(
-            messageId = "missing",
-            position = 0,
-        )
+    fun `GIVEN a message not saved yet WHEN inserting a quote of it THEN it shows once the message is saved`() =
+        runTest {
+            // Given
+            insertMessageWithQuotes(
+                message = otherAnswer,
+                positions = emptyList(),
+            )
+            val early = quote(
+                messageId = answer.id,
+                position = 0,
+            )
+            dao.insertQuotes(listOf(early))
 
-        // When
-        val result = runCatching { dao.insertQuotes(listOf(orphan)) }
+            // When
+            val quotes = quotesAfterRestoring(answer)
 
-        // Then
-        assertTrue(result.isFailure)
-        assertTrue(dao.observeQuotes(CONVERSATION_ID).first().isEmpty())
-    }
+            // Then
+            assertEquals(
+                expected = listOf(answer.id to 0),
+                actual = quotes,
+            )
+        }
 
     @Test
     fun `GIVEN quotes of two messages WHEN replacing the quotes of one THEN replaces only its own`() = runTest {
@@ -549,7 +551,7 @@ internal class ChatDaoTest {
         }
 
     @Test
-    fun `GIVEN messages with quotes WHEN replacing the messages without one THEN deletes only its quotes`() = runTest {
+    fun `GIVEN messages with quotes WHEN a snapshot leaves one out THEN its quotes come back with it`() = runTest {
         // Given
         insertMessageWithQuotes(
             message = answer,
@@ -569,13 +571,13 @@ internal class ChatDaoTest {
 
         // Then
         assertEquals(
-            expected = listOf(otherAnswer.id to 0),
-            actual = quotesAfterRestoring(answer),
+            expected = setOf(answer.id to 0, answer.id to 1, otherAnswer.id to 0),
+            actual = quotesAfterRestoring(answer).toSet(),
         )
     }
 
     @Test
-    fun `GIVEN messages with quotes WHEN replacing the messages with none THEN deletes their quotes`() = runTest {
+    fun `GIVEN messages with quotes WHEN a snapshot has none THEN their quotes come back with them`() = runTest {
         // Given
         insertMessageWithQuotes(
             message = answer,
@@ -590,11 +592,14 @@ internal class ChatDaoTest {
         )
 
         // Then
-        assertTrue(quotesAfterRestoring(answer).isEmpty())
+        assertEquals(
+            expected = setOf(answer.id to 0, answer.id to 1),
+            actual = quotesAfterRestoring(answer).toSet(),
+        )
     }
 
     @Test
-    fun `GIVEN messages with quotes WHEN deleting one message THEN deletes only its quotes`() = runTest {
+    fun `GIVEN messages with quotes WHEN deleting one message for good THEN deletes only its quotes`() = runTest {
         // Given
         insertMessageWithQuotes(
             message = answer,
@@ -606,7 +611,7 @@ internal class ChatDaoTest {
         )
 
         // When
-        dao.deleteMessage(answer.id)
+        dao.deleteMessageWithQuotes(answer.id)
 
         // Then
         assertEquals(
@@ -616,7 +621,7 @@ internal class ChatDaoTest {
     }
 
     @Test
-    fun `GIVEN two conversations with quotes WHEN deleting the messages of one THEN deletes only its quotes`() =
+    fun `GIVEN two conversations with quotes WHEN a snapshot drops the messages of one THEN the quotes come back`() =
         runTest {
             // Given
             insertMessageWithQuotes(
@@ -632,7 +637,10 @@ internal class ChatDaoTest {
             dao.deleteMessagesOf(CONVERSATION_ID)
 
             // Then
-            assertTrue(quotesAfterRestoring(answer).isEmpty())
+            assertEquals(
+                expected = setOf(answer.id to 0, answer.id to 1),
+                actual = quotesAfterRestoring(answer).toSet(),
+            )
             assertEquals(
                 expected = listOf(foreignAnswer.id to 0),
                 actual = dao.observeQuotes(OTHER_CONVERSATION_ID).first().map { it.messageId to it.position },
@@ -640,7 +648,7 @@ internal class ChatDaoTest {
         }
 
     @Test
-    fun `GIVEN two conversations with quotes WHEN deleting one conversation THEN deletes only its quotes`() = runTest {
+    fun `GIVEN two conversations with quotes WHEN deleting one for good THEN deletes only its quotes`() = runTest {
         // Given
         insertMessageWithQuotes(
             message = answer,
@@ -652,7 +660,7 @@ internal class ChatDaoTest {
         )
 
         // When
-        dao.deleteConversation(CONVERSATION_ID)
+        dao.deleteConversationWithQuotes(CONVERSATION_ID)
 
         // Then
         assertTrue(quotesAfterRestoring(answer).isEmpty())
@@ -756,7 +764,7 @@ internal class ChatDaoTest {
     private fun ChatDao.observeMessages(conversationId: String): Flow<List<ChatMessageEntity>> =
         observeMessagesWithQuotes(conversationId).map { rows -> rows.map(ChatMessageWithQuotes::message) }
 
-    // Why: by message and then by position, the order the chat reads a conversation's quotes in.
+    // Why: a fixed order to compare against; the order the chat shows them in is ChatQuoteMapper's, tested there.
     private fun ChatDao.observeQuotes(conversationId: String): Flow<List<ChatMessageQuoteEntity>> =
         observeMessagesWithQuotes(conversationId).map { rows ->
             rows
