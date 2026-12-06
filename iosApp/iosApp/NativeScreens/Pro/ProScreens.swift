@@ -95,7 +95,8 @@ enum ProScreens {
                 }
             }
         }
-        // The store's page the ViewModel opens for "Manage subscription", after tracking the tap.
+        // The page the ViewModel opens for "Manage subscription" (the App Store's, or the website's customer portal),
+        // after tracking the tap.
         model.followActions { viewModel in
             viewModel.actionWatcher.observe { action in
                 if let openLink = action as? SubscriptionDetailsUiActionOpenLink, let url = URL(string: openLink.url) {

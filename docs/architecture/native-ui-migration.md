@@ -391,7 +391,8 @@ name:
   second action (`sheetSecondaryButtonStyle()`) and a borderless dismissal. The donation methods take the tint, not
   each service's brand color. The subscription status ends in "Manage subscription", which sends
   `OnManageSubscriptionClick` and opens the page its `OpenLink` action names (Apple's subscriptions page for one
-  bought on the App Store), or in a line naming the store that can change it.
+  bought on the App Store, the customer portal in the browser for one made on the website whose `webManagementUrl`
+  is set), or in a line naming the store that can change it.
 - On iOS and iPadOS the Profile tab has no bar: the tab bar names it, and a band of the bar's material stands under
   the status bar for the rows that scroll behind it. The Mac keeps the title in its window toolbar. Its rows carry an outline symbol in the tint (`ProfileRowSymbol`), never a colored
   tile, and Pro is a row with a crown like the others. Red is for the button that confirms: the Sign out button, the
