@@ -4,9 +4,9 @@
       "kind": "improved",
       "platforms": ["android"],
       "text": {
-        "en": "In the Assistant's answers, the words quoted from the Bible now appear in the same serif font as the Scripture you read.",
-        "pt": "Nas respostas do Assistente, as palavras citadas da Bíblia agora aparecem na mesma fonte com serifa das Escrituras que você lê.",
-        "es": "En las respuestas del Asistente, las palabras citadas de la Biblia ahora aparecen en la misma fuente con serifa de las Escrituras que lees."
+        "en": "In the Assistant's answers, the words quoted from the Bible now appear in a serif font that sets them apart from the rest of the answer.",
+        "pt": "Nas respostas do Assistente, as palavras citadas da Bíblia agora aparecem em uma fonte com serifa, que as destaca do resto da resposta.",
+        "es": "En las respuestas del Asistente, las palabras citadas de la Biblia ahora aparecen en una fuente con serifa, que las distingue del resto de la respuesta."
       }
     }
   ]

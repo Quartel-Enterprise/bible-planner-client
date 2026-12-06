@@ -17,6 +17,9 @@ struct ChatView: View {
     /// doesn't cross the threshold doesn't redraw the screen. It starts from the screen's or the window's width, so
     /// the first frame already has the layout the first measure confirms.
     @State private var isWideEnoughForHistoryColumn = WideLayout.isLikely(atLeast: ChatLayout.historyColumnMinWidth)
+    /// Lora's PostScript name for the words the answers quote, loaded while the thread loads so the bubbles open in
+    /// it rather than switching from the system serif, which would change their height under the scroll position.
+    @State private var quotePostScriptName: String?
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -43,7 +46,12 @@ struct ChatView: View {
                         Divider()
                             .ignoresSafeArea(edges: .bottom)
                     }
-                    ChatThreadView(model: model, state: state, strings: strings)
+                    ChatThreadView(
+                        model: model,
+                        state: state,
+                        strings: strings,
+                        quotePostScriptName: quotePostScriptName
+                    )
                 }
             } else {
                 ChatSkeleton(label: strings.text("loading"))
@@ -52,6 +60,9 @@ struct ChatView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ChatLayout.background)
         .readsWidth(atLeast: ChatLayout.historyColumnMinWidth, $isWideEnoughForHistoryColumn)
+        .task {
+            quotePostScriptName = await ReaderFontRegistry.shared.postScriptName(for: ReaderFaces.displayFontName)
+        }
         // The column shows the history already, so a sheet left open as the window widens closes rather than coming
         // back when the window narrows again.
         .onChange(of: showsHistoryColumn && model.state?.history.isOpen == true) { _, isSheetLeftOpen in
@@ -129,6 +140,7 @@ private struct ChatThreadView: View {
     let model: ChatScreenModel
     let state: ChatUiState
     let strings: ChatText
+    let quotePostScriptName: String?
 
     @State private var position = ScrollPosition(idType: String.self)
     @State private var isFollowing = true
@@ -143,7 +155,13 @@ private struct ChatThreadView: View {
                     if message.isFailed {
                         failureCard(.offline)
                     } else {
-                        ChatBubble(text: message.text, isFromUser: message.isFromUser, isStreaming: message.isStreaming)
+                        ChatBubble(
+                            text: message.text,
+                            isFromUser: message.isFromUser,
+                            isStreaming: message.isStreaming,
+                            quotes: message.quotes,
+                            quotePostScriptName: quotePostScriptName
+                        )
                     }
                 }
                 if let question = state.visiblePendingQuestion {
