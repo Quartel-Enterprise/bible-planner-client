@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "The reading ruler is now on the web: turn it on in Reading appearance or in More options. With a mouse the band follows the pointer, the arrow keys move it a line and Esc turns it off.",
+        "pt": "A régua de leitura chegou à web: ligue em Aparência da leitura ou em Mais opções. Com o mouse a faixa segue o cursor, as setas a movem uma linha e Esc a desliga.",
+        "es": "La regla de lectura llegó a la web: actívala en Apariencia de la lectura o en Más opciones. Con el ratón la banda sigue el puntero, las flechas la mueven una línea y Esc la apaga."
+      }
+    }
+  ]
+}

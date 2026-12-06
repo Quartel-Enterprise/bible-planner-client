@@ -4,7 +4,9 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.font.ReaderFont
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
+import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceUiEvent
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceViewModel
 import org.koin.mp.KoinPlatform
@@ -12,8 +14,8 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: the reader's appearance as plain values. fontSize is in sp, which the web draws as CSS pixels, between
  * minFontSize and maxFontSize in fontSizeStep steps; font is the ReaderFont name ("LORA"), and fonts lists every one
- * in the order to show them. The web reader is always one column, so the options it doesn't draw (the reading ruler,
- * the focused verse of the wide layout) aren't offered.
+ * in the order to show them. rulerLines is the ruler's band height, between minRulerLines and maxRulerLines. The focused
+ * verse isn't offered: no reader draws it yet.
  */
 class JsReaderAppearance internal constructor(
     val fontSize: Double,
@@ -25,6 +27,10 @@ class JsReaderAppearance internal constructor(
     val isFontMenuExpanded: Boolean,
     val isNoteIconEnabled: Boolean,
     val isVerticalReadingEnabled: Boolean,
+    val isRulerEnabled: Boolean,
+    val rulerLines: Int,
+    val minRulerLines: Int,
+    val maxRulerLines: Int,
 )
 
 /*
@@ -52,6 +58,10 @@ class ReaderAppearancePresenter {
                     isFontMenuExpanded = state.isFontMenuExpanded,
                     isNoteIconEnabled = settings.isNoteIconEnabled,
                     isVerticalReadingEnabled = settings.isVerticalReadingEnabled,
+                    isRulerEnabled = settings.isRulerEnabled,
+                    rulerLines = settings.rulerLines,
+                    minRulerLines = ReaderRulerLines.MIN,
+                    maxRulerLines = ReaderRulerLines.MAX,
                 ),
             )
         }
@@ -86,6 +96,17 @@ class ReaderAppearancePresenter {
 
     fun handleVerticalReadingChange(isEnabled: Boolean) {
         send(ReaderAppearanceUiEvent.OnVerticalReadingChange(isEnabled))
+    }
+
+    // Why: the ruler and the focused verse are one choice in the shared settings; the web offers the ruler alone.
+    fun handleRulerChange(isEnabled: Boolean) {
+        send(ReaderAppearanceUiEvent.OnFocusAidChange(if (isEnabled) ReaderFocusAid.RULER else ReaderFocusAid.NONE))
+    }
+
+    // Why: a count outside the band's range (a stale render) is ignored.
+    fun handleRulerLinesChange(lines: Int) {
+        if (lines !in ReaderRulerLines.MIN..ReaderRulerLines.MAX) return
+        send(ReaderAppearanceUiEvent.OnRulerLinesChange(lines))
     }
 
     fun handleDismiss() {

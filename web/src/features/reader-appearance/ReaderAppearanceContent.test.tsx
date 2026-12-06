@@ -13,6 +13,8 @@ function fakeEvents() {
     handleFontMenuToggle: vi.fn<(isExpanded: boolean) => void>(),
     handleNoteIconChange: vi.fn<(isEnabled: boolean) => void>(),
     handleVerticalReadingChange: vi.fn<(isEnabled: boolean) => void>(),
+    handleRulerChange: vi.fn<(isEnabled: boolean) => void>(),
+    handleRulerLinesChange: vi.fn<(lines: number) => void>(),
     handleDismiss: vi.fn<() => void>(),
   } satisfies ReaderAppearanceEvents
 }
@@ -28,6 +30,10 @@ function anAppearance(overrides: Partial<ReaderAppearance> = {}): ReaderAppearan
     isFontMenuExpanded: false,
     isNoteIconEnabled: true,
     isVerticalReadingEnabled: false,
+    isRulerEnabled: false,
+    rulerLines: 1,
+    minRulerLines: 1,
+    maxRulerLines: 4,
     ...overrides,
   }
 }
@@ -109,6 +115,26 @@ describe('ReaderAppearanceContent', () => {
 
     expect(events.handleNoteIconChange.mock.calls).toEqual([[false]])
     expect(events.handleVerticalReadingChange.mock.calls).toEqual([[true]])
+  })
+
+  it('switches the reading ruler on, with no band height until it is on', () => {
+    const events = fakeEvents()
+    render(<ReaderAppearanceContent appearance={anAppearance()} events={events} />)
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Reading ruler' }))
+
+    expect(events.handleRulerChange.mock.calls).toEqual([[true]])
+    expect(screen.queryByRole('group', { name: 'Band height' })).toBeNull()
+  })
+
+  it('steps the band height while the ruler is on, within its bounds', () => {
+    const events = fakeEvents()
+    render(<ReaderAppearanceContent appearance={anAppearance({ isRulerEnabled: true, rulerLines: 4 })} events={events} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease the band height' }))
+
+    expect(events.handleRulerLinesChange.mock.calls).toEqual([[3]])
+    expect(screen.getByRole('button', { name: 'Increase the band height' })).toHaveProperty('disabled', true)
   })
 
   it('dismisses once from Done', () => {

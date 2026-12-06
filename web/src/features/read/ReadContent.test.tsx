@@ -102,19 +102,23 @@ describe('ReadContent', () => {
         'Annotations',
         'Manage Bible Versions',
         'Vertical reading',
+        'Reading ruler',
       ])
       fireEvent.click(screen.getByRole('menuitem', { name: 'Annotations' }))
       open()
       fireEvent.click(screen.getByRole('menuitem', { name: 'Manage Bible Versions' }))
       open()
       fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Vertical reading' }))
+      open()
+      fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Reading ruler' }))
 
       expect(events.handleMoreOptionSelect.mock.calls).toEqual([
         ['annotations'],
         ['bible_versions'],
         ['vertical_reading'],
+        ['reading_ruler'],
       ])
-      expect(events.handleMoreOptionsClick).toHaveBeenCalledTimes(3)
+      expect(events.handleMoreOptionsClick).toHaveBeenCalledTimes(4)
     })
 
     it('checks the vertical reading option while the setting is on', () => {
@@ -377,6 +381,115 @@ describe('ReadContent', () => {
       expect(within(chapterLinks()).getByRole('button', { name: 'Next, Genesis 2' })).toBeTruthy()
       rerender(aState({ previous: null, next: null }))
       expect(screen.queryByRole('navigation', { name: 'Chapters' })).toBeNull()
+    })
+  })
+
+  describe('reading ruler', () => {
+    // Why: the setup's media queries never match, so the ruler draws its phone layout unless a test widens it.
+    const widen = () => {
+      const spy = vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: query === '(min-width: 768px)',
+            media: query,
+            onchange: null,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+            dispatchEvent: () => false,
+          }) as unknown as MediaQueryList,
+      )
+      return () => {
+        spy.mockRestore()
+      }
+    }
+
+    it('draws no ruler while it is off', () => {
+      renderContent(aState())
+
+      expect(screen.queryByTestId('reading-ruler')).toBeNull()
+    })
+
+    it('draws the ruler on the text of a loaded chapter only', () => {
+      const { rerender } = renderContent(aState({ content: 'loading', settings: someSettings({ isRulerEnabled: true }) }))
+      expect(screen.queryByTestId('reading-ruler')).toBeNull()
+
+      rerender(aState({ settings: someSettings({ isRulerEnabled: true }) }))
+
+      expect(screen.getByTestId('reading-ruler')).toBeTruthy()
+    })
+
+    it('on a phone, turns the ruler off from the close button on its band', () => {
+      const { events } = renderContent(aState({ settings: someSettings({ isRulerEnabled: true }) }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Turn off the reading ruler' }))
+
+      expect(events.handleRulerDismissClick).toHaveBeenCalledOnce()
+      expect(screen.getByRole('slider', { name: 'Drag the reading ruler' }).getAttribute('aria-valuetext')).toMatch(
+        /^Line \d+ of \d+$/,
+      )
+      expect(screen.queryByRole('button', { name: 'Increase the band height' })).toBeNull()
+    })
+
+    it('on a wider screen, steps the band from its bar within the band heights', () => {
+      const restore = widen()
+      try {
+        const { events } = renderContent(aState({ settings: someSettings({ isRulerEnabled: true, rulerLines: 1 }) }))
+
+        fireEvent.click(screen.getByRole('button', { name: 'Increase the band height' }))
+
+        expect(events.handleRulerLinesStep.mock.calls).toEqual([[1]])
+        expect(screen.getByRole('button', { name: 'Decrease the band height' })).toHaveProperty('disabled', true)
+        expect(screen.getByText('1 line')).toBeTruthy()
+      } finally {
+        restore()
+      }
+    })
+
+    it('on a wider screen, turns the ruler off from its bar and from the Escape key', () => {
+      const restore = widen()
+      try {
+        const { events } = renderContent(aState({ settings: someSettings({ isRulerEnabled: true }) }))
+
+        fireEvent.click(screen.getByRole('button', { name: 'Turn off the reading ruler' }))
+        fireEvent.keyDown(window, { key: 'Escape' })
+
+        expect(events.handleRulerDismissClick).toHaveBeenCalledTimes(2)
+      } finally {
+        restore()
+      }
+    })
+
+    it('leaves the arrows and the Escape key alone while a dialog is open over the reader', () => {
+      const restore = widen()
+      const dialog = document.createElement('div')
+      dialog.setAttribute('role', 'dialog')
+      dialog.setAttribute('aria-modal', 'true')
+      document.body.append(dialog)
+      try {
+        const { events } = renderContent(aState({ settings: someSettings({ isRulerEnabled: true }) }))
+
+        fireEvent.keyDown(window, { key: 'Escape' })
+        const arrow = fireEvent.keyDown(window, { key: 'ArrowDown' })
+
+        expect(events.handleRulerDismissClick).not.toHaveBeenCalled()
+        expect(arrow).toBe(true)
+      } finally {
+        dialog.remove()
+        restore()
+      }
+    })
+
+    it('leaves the Escape key alone while another screen is over the reader', () => {
+      const restore = widen()
+      try {
+        const { events } = renderContent(aState({ settings: someSettings({ isRulerEnabled: true }) }), fakeEvents(), false)
+
+        fireEvent.keyDown(window, { key: 'Escape' })
+
+        expect(events.handleRulerDismissClick).not.toHaveBeenCalled()
+      } finally {
+        restore()
+      }
     })
   })
 

@@ -1,14 +1,17 @@
-import { ChevronDown, NotebookPen, Rows3, Type } from 'lucide-react'
+import { ChevronDown, Minus, NotebookPen, Plus, Rows3, Ruler, Type } from 'lucide-react'
 import { useEffect, useId, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
+import { Button } from '@/components/ui/button'
 import { SheetDialog } from '@/components/SheetDialog'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
+import { RULER_WIDE_QUERY } from '@/features/read/ReadingRuler'
 import { loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { ReaderAppearanceMessages } from '@/i18n/messages'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { FontSizeSlider } from './FontSizeSlider'
@@ -112,8 +115,50 @@ function SwitchCard({
   )
 }
 
+/** The band's height, under the ruler's switch while it is on: the same stepper as the ruler's own bar. */
+function RulerHeightRow({ appearance, events }: { appearance: ReaderAppearance; events: ReaderAppearanceEvents }) {
+  const { readerAppearance: strings } = useMessages()
+  const lines = appearance.rulerLines
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3">
+      <span className="flex-1 text-sm font-medium">{strings.rulerHeight}</span>
+      <div role="group" aria-label={strings.rulerHeight} className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-8"
+          aria-label={strings.rulerDecreaseHeight}
+          disabled={lines <= appearance.minRulerLines}
+          onClick={() => {
+            events.handleRulerLinesChange(lines - 1)
+          }}
+        >
+          <Minus aria-hidden />
+        </Button>
+        <span aria-live="polite" className="min-w-[4.5rem] text-center text-sm whitespace-nowrap">
+          {strings.rulerLines(lines)}
+        </span>
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-8"
+          aria-label={strings.rulerIncreaseHeight}
+          disabled={lines >= appearance.maxRulerLines}
+          onClick={() => {
+            events.handleRulerLinesChange(lines + 1)
+          }}
+        >
+          <Plus aria-hidden />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function AppearanceSettings({ appearance, events }: { appearance: ReaderAppearance; events: ReaderAppearanceEvents }) {
   const { readerAppearance: strings } = useMessages()
+  // Why: the ruler's caption; a phone moves the band by its handle, a wider screen also by the pointer.
+  const isWide = useMediaQuery(RULER_WIDE_QUERY)
   return (
     <div className="flex flex-col gap-2">
       <FontSizeSlider appearance={appearance} events={events} />
@@ -136,13 +181,24 @@ function AppearanceSettings({ appearance, events }: { appearance: ReaderAppearan
           events.handleVerticalReadingChange(checked)
         }}
       />
+      <SwitchCard
+        icon={<Ruler aria-hidden />}
+        title={strings.ruler}
+        description={isWide ? strings.rulerDescriptionWide : strings.rulerDescription}
+        checked={appearance.isRulerEnabled}
+        onCheckedChange={(checked) => {
+          events.handleRulerChange(checked)
+        }}
+      />
+      {appearance.isRulerEnabled && <RulerHeightRow appearance={appearance} events={events} />}
     </div>
   )
 }
 
 /**
  * The reader's appearance sheet: the text size, the font, the note icons and vertical reading, which the reader below
- * follows as they change. The web reader is one column, so the reading ruler and the focused verse aren't offered.
+ * follows as they change, and the reading ruler with its band's height. The focused verse isn't offered: no reader
+ * draws it yet.
  */
 export function ReaderAppearanceContent({
   appearance,
