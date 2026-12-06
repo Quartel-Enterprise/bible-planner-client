@@ -33,6 +33,8 @@ export function aProfile(overrides: Partial<ProfileState> = {}): ProfileState {
     annotations: aSummary(),
     currentDate: '2026-03-01',
     appVersion: '3.4.0',
+    isUpdateRowVisible: false,
+    isCheckingForUpdate: false,
     isPrivacyOptionsVisible: false,
     ...overrides,
   }

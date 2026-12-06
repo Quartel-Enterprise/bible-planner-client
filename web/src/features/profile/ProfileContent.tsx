@@ -3,6 +3,7 @@ import {
   Bookmark,
   CalendarDays,
   Camera,
+  CircleArrowDown,
   Crown,
   FileText,
   Heart,
@@ -159,8 +160,21 @@ function SupportAndAppSections({ state, events }: SectionProps) {
         />
       </ProfileSection>
       <ProfileSection title={strings.appSection}>
-        {/* Why: no row to check for updates, which the shared state hides here too: the web is always the latest
-            version, so the check could only ever answer that there is nothing to update. */}
+        {/* Why: the shared state decides whether there is a check for updates. It offers none on the web, which is
+            always the latest version, so the row shows only if that ever changes. */}
+        {state.isUpdateRowVisible && (
+          <ProfileRow
+            icon={<CircleArrowDown />}
+            title={strings.checkForUpdatesOption}
+            subtitle={
+              state.isCheckingForUpdate
+                ? strings.checkForUpdatesChecking
+                : strings.checkForUpdatesSubtitle(state.appVersion)
+            }
+            accessory={state.isCheckingForUpdate ? 'progress' : 'chevron'}
+            onClick={itemClick(events, 'CHECK_FOR_UPDATE')}
+          />
+        )}
         <ProfileRow
           icon={<FileText />}
           title={strings.releaseNotesOption}
