@@ -362,6 +362,8 @@ class ReadViewModel internal constructor(
 
             ReadUiEvent.OnRulerDismissClick -> viewModelScope.launch { shortcutsHandler.dismissRuler() }
 
+            is ReadUiEvent.OnRulerLinesStep -> viewModelScope.launch { shortcutsHandler.stepRulerLines(event.delta) }
+
             ReadUiEvent.OnMoreOptionsClick -> Unit
 
             is ReadUiEvent.OnMoreOptionSelect -> viewModelScope.launch { shortcutsHandler.select(event.option) }

@@ -229,7 +229,12 @@ internal class ReaderAppearanceViewModelTest {
             actual = writes,
         )
         assertEquals(
-            expected = listOf("reader_ruler_height_changed" to mapOf<String, Any>("line_count" to 2)),
+            expected = listOf(
+                "reader_ruler_height_changed" to mapOf<String, Any>(
+                    "line_count" to 2,
+                    "source" to "appearance_sheet",
+                ),
+            ),
             actual = trackedEvents,
         )
     }
@@ -307,7 +312,10 @@ internal class ReaderAppearanceViewModelTest {
             setReaderFontSize = { fontSizeSp -> collectedWrites += fontSizeSp },
             setReaderFont = { font -> collectedWrites += font },
             setReaderFocusAid = { focusAid -> collectedWrites += focusAid },
-            setReaderRulerLines = { lines -> collectedWrites += lines },
+            setReaderRulerLines = { lines ->
+                collectedWrites += lines
+                lines
+            },
             setReaderVerticalReading = { isEnabled -> collectedWrites += isEnabled },
             setReaderNoteIcon = { isEnabled -> collectedWrites += NOTE_ICON_WRITE to isEnabled },
             navigator = navigator,

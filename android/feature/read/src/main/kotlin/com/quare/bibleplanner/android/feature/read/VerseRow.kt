@@ -53,7 +53,8 @@ import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 
-private const val LINE_HEIGHT_RATIO = 1.75f
+// Why: the reading ruler sizes its band from it, so the band keeps covering whole lines.
+internal const val VERSE_LINE_HEIGHT_RATIO = 1.75f
 private const val HEADING_FONT_SIZE_RATIO = 0.94f
 private const val VERSE_NUMBER_ALPHA = 0.55f
 private const val DIMMED_ALPHA = 0.22f
@@ -85,7 +86,7 @@ internal fun VerseRow(
     val textStyle = TextStyle(
         fontFamily = settings.font.toFontFamily(),
         fontSize = fontSize,
-        lineHeight = fontSize * LINE_HEIGHT_RATIO,
+        lineHeight = fontSize * VERSE_LINE_HEIGHT_RATIO,
         /*
          * Why: Compose trims leading above the first and below the last line by default, so
          * verses sat closer than their own lines; Trim.None keeps one even rhythm.

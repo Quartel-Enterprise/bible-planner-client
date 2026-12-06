@@ -109,7 +109,10 @@ class ReaderAppearanceViewModel internal constructor(
             is ReaderAppearanceUiEvent.OnRulerLinesChange -> {
                 trackEvent(
                     name = AnalyticsEventNames.READER_RULER_HEIGHT_CHANGED,
-                    params = mapOf(AnalyticsParams.LINE_COUNT to event.lines),
+                    params = mapOf(
+                        AnalyticsParams.LINE_COUNT to event.lines,
+                        AnalyticsParams.SOURCE to SOURCE_APPEARANCE,
+                    ),
                 )
                 viewModelScope.launch { setReaderRulerLines(event.lines) }
             }

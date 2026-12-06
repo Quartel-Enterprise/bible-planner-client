@@ -53,4 +53,17 @@ internal class SetReaderRulerLinesUseCaseTest {
             actual = repository.settings.value.rulerLines,
         )
     }
+
+    @Test
+    fun `GIVEN a line count above the maximum WHEN setting the ruler lines THEN returns the count it stored`() =
+        runTest {
+            // When
+            val savedLines = useCase(10)
+
+            // Then
+            assertEquals(
+                expected = ReaderRulerLines.MAX,
+                actual = savedLines,
+            )
+        }
 }

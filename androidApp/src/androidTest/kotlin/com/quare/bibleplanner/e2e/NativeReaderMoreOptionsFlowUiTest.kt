@@ -58,6 +58,35 @@ internal class NativeReaderMoreOptionsFlowUiTest {
         }
 
     @Test
+    fun `GIVEN a wide window WHEN choosing the reading ruler THEN its floating bar shows`() = runComposeUiTest {
+        // Given
+        prepareScenario(window = E2eWindow.WIDE)
+        openChapterThree()
+
+        // When
+        chooseOption("Reading ruler")
+
+        // Then
+        awaitNode(hasContentDescription("Increase the band height"))
+    }
+
+    @Test
+    fun `GIVEN the ruler on in a wide window WHEN closing it from its floating bar THEN the ruler goes away`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.WIDE)
+            openChapterThree()
+            chooseOption("Reading ruler")
+            awaitNode(rulerCloseButton)
+
+            // When
+            clickDescription("Turn off the reading ruler")
+
+            // Then
+            awaitGone(rulerCloseButton)
+        }
+
+    @Test
     fun `GIVEN a chapter open WHEN choosing annotations in the menu THEN opens the annotations screen`() =
         runComposeUiTest {
             // Given

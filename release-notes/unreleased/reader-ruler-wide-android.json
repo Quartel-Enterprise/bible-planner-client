@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "The reading ruler was redesigned for tablets, foldables and a phone on its side: only the text dims, and a small bar sets the band's height and turns the ruler off.",
+        "pt": "A régua de leitura foi redesenhada para tablets, dobráveis e o celular deitado: só o texto escurece, e uma barrinha ajusta a altura da faixa e desliga a régua.",
+        "es": "La regla de lectura se rediseñó para tabletas, plegables y el teléfono en horizontal: solo el texto se atenúa, y una pequeña barra ajusta la altura de la banda y apaga la regla."
+      }
+    }
+  ]
+}

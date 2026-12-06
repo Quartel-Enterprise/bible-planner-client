@@ -141,6 +141,7 @@ internal class ReadViewModelTest {
     private lateinit var trackedEvents: MutableList<String>
     private lateinit var prefetchedDays: MutableList<PlanDayLocationModel>
     private lateinit var focusAidWrites: MutableList<ReaderFocusAid>
+    private lateinit var rulerLinesWrites: MutableList<Int>
     private lateinit var verticalReadingWrites: MutableList<Boolean>
     private lateinit var trackedEventParams: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var pendingVerseFocusStore: PendingVerseFocusStore
@@ -1003,6 +1004,28 @@ internal class ReadViewModelTest {
         )
         assertTrue(trackedEvents.contains("reader_focus_aid_changed"))
     }
+
+    @Test
+    fun `GIVEN an open chapter WHEN stepping the ruler band THEN saves the height and leaves the ruler on`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(ReadUiEvent.OnRulerLinesStep(delta = 1))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(ReaderRulerLines.DEFAULT + 1),
+                actual = rulerLinesWrites,
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = focusAidWrites,
+            )
+            assertTrue(trackedEvents.contains("reader_ruler_height_changed"))
+        }
 
     @Test
     fun `GIVEN an open chapter WHEN opening more options THEN only tracks the menu opening`() =
@@ -2270,6 +2293,7 @@ internal class ReadViewModelTest {
         prefetchedChapterStudyTargets = mutableListOf()
         prefetchedDays = mutableListOf()
         focusAidWrites = mutableListOf()
+        rulerLinesWrites = mutableListOf()
         verticalReadingWrites = mutableListOf()
         trackedEventParams = mutableListOf()
         notificationPermissionRequests = 0
@@ -2383,6 +2407,10 @@ internal class ReadViewModelTest {
                             navigator = navigator,
                             observeReaderSettings = { settings },
                             setReaderFocusAid = { focusAid -> focusAidWrites += focusAid },
+                            setReaderRulerLines = { lines ->
+                                rulerLinesWrites += lines
+                                lines
+                            },
                             setReaderVerticalReading = { isEnabled -> verticalReadingWrites += isEnabled },
                             trackEvent = trackEvent,
                         ),

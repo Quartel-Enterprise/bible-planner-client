@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -45,8 +47,8 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 // Why: the baseline profile journeys (tools/baseline-profile Journeys.kt) find and fling the verse list by this tag.
 internal const val READ_CHAPTERS_TAG = "read_chapters"
 private const val TITLE_VISIBLE_ITEM_INDEX = 1
-private const val LINE_HEIGHT_RATIO = 1.75f
 private val contentPadding = 20.dp
+private val listBottomPadding = 16.dp
 private val rulerContentPadding = 32.dp
 private val bandOffsetBelowTopBar = 24.dp
 private val bannerHorizontalPadding = 12.dp
@@ -58,6 +60,7 @@ internal fun ReadNarrowScreen(
     state: ReadUiState,
     listening: ReadListeningUiState,
     listState: LazyListState,
+    isPane: Boolean,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
@@ -91,13 +94,44 @@ internal fun ReadNarrowScreen(
     // Why: the effect keeps its first lambda, so the values that change later are read through state.
     val currentIsBottomBarShown by rememberUpdatedState(isBottomBarShown)
     val currentHasPlayer by rememberUpdatedState(hasPlayer)
-    ReserveBottomOverlayHeightEffect {
+    val bottomBarsHeightPx = {
         // Why: the bar's measured height already shrinks as it slides away, so the offset isn't taken off again.
         val bottomBarHeight = if (currentIsBottomBarShown) bottomOverlayHeightPx else 0f
         bottomBarHeight + if (currentHasPlayer) miniPlayerHeightPx else 0f
     }
+    ReserveBottomOverlayHeightEffect(bottomBarsHeightPx)
     var contentTopOffsetPx by remember { mutableFloatStateOf(0f) }
-    Box(modifier = Modifier.fillMaxSize()) {
+    val isPaneRulerShown = state.isRulerOverText && isPane
+    val rulerListReserve = if (isPaneRulerShown) rulerBarReserve else 0.dp
+    val systemBarInsets = WindowInsets.systemBars.asStable()
+    // Why: with the bars slid away the text still keeps clear of the system bars, and so do the band and its bar.
+    val rulerBandState = rememberReadingRulerBandState(
+        isRulerShown = isPaneRulerShown,
+        litTopPx = {
+            maxOf(
+                a = contentTopOffsetPx,
+                b = systemBarInsets.getTop(density).toFloat(),
+            )
+        },
+        litBottomPx = {
+            maxOf(
+                a = bottomBarsHeightPx(),
+                b = systemBarInsets.getBottom(density).toFloat(),
+            )
+        },
+    )
+    var shownBannerHeightPx by remember { mutableFloatStateOf(0f) }
+    Box(
+        modifier = if (isPaneRulerShown) {
+            Modifier.fillMaxSize().readingRulerPointerFollow(
+                settings = state.settings,
+                bandState = rulerBandState,
+                reservesBarRoom = true,
+            )
+        } else {
+            Modifier.fillMaxSize()
+        },
+    ) {
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
@@ -158,6 +192,10 @@ internal fun ReadNarrowScreen(
              * Why: scaffold padding shrinks to zero as the bars auto-hide; consuming it and
              * re-applying the remaining system-bar insets keeps text clear without double padding.
              */
+            val contentPaddingModifier = Modifier
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .windowInsetsPadding(systemBarInsets)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -171,9 +209,7 @@ internal fun ReadNarrowScreen(
                                 y = 0,
                             )
                         }
-                    }.padding(paddingValues)
-                    .consumeWindowInsets(paddingValues)
-                    .windowInsetsPadding(WindowInsets.systemBars.asStable()),
+                    }.then(contentPaddingModifier),
             ) {
                 when (val content = state.content) {
                     ReadContentUiState.Loading -> ReadLoadingContent(Modifier.fillMaxSize())
@@ -199,7 +235,8 @@ internal fun ReadNarrowScreen(
                                 .fillMaxSize()
                                 .padding(horizontal = horizontalPadding),
                             state = listState,
-                            contentPadding = PaddingValues(bottom = 16.dp),
+                            // Why: the chapter's end scrolls clear of the ruler's floating bar.
+                            contentPadding = PaddingValues(bottom = listBottomPadding + rulerListReserve),
                         ) {
                             if (state.isLoadingPreviousChapter) {
                                 chapterSkeletonContent(
@@ -232,6 +269,25 @@ internal fun ReadNarrowScreen(
                         }
                     }
                 }
+            }
+            val sideInsetsModifier = Modifier.windowInsetsPadding(systemBarInsets.only(WindowInsetsSides.Horizontal))
+            /*
+             * Why: this layout in a wide window is a pane (beside the study, or a half of a foldable opened like a
+             * book), where only the text dims: over the text and under the listening overlay, whose chip and
+             * finish offer are controls and stay lit. It is not inside the padded box, which moves as the bars
+             * slide away and would take the band with it. On its side a device may have its navigation bar at
+             * the pane's edge, which the handle and the bar keep clear of.
+             */
+            if (isPaneRulerShown) {
+                ReadingRulerPaneOverlay(
+                    settings = state.settings,
+                    bandState = rulerBandState,
+                    isPaneNarrow = true,
+                    reservesBarRoom = true,
+                    modifier = sideInsetsModifier,
+                )
+            }
+            Box(modifier = Modifier.fillMaxSize().then(contentPaddingModifier)) {
                 ListeningOverlay(
                     modifier = Modifier.align(Alignment.BottomCenter),
                     listening = listening,
@@ -240,15 +296,26 @@ internal fun ReadNarrowScreen(
                     onListeningEvent = onListeningEvent,
                 )
             }
+            if (isPaneRulerShown) {
+                Box(modifier = Modifier.fillMaxSize().then(sideInsetsModifier)) {
+                    ReadingRulerFloatingBar(
+                        settings = state.settings,
+                        bandState = rulerBandState,
+                        isPaneNarrow = true,
+                        // Why: the day's banner lies right above the bars, where the ruler's bar floats.
+                        liftPx = { if (state.dayCompletionBanner != null) shownBannerHeightPx else 0f },
+                        onEvent = onEvent,
+                    )
+                }
+            }
         }
         /*
-         * Why: drawn over the whole screen, not just the text, so the bars dim too and the
-         * band is the only lit area.
+         * Why: on a phone it is drawn over the whole screen, not just the text, so the bars dim too and the band is
+         * the only lit area.
          */
-        if (state.settings.isRulerEnabled) {
+        if (state.settings.isRulerEnabled && !isPane) {
             ReadingRulerOverlay(
-                lineHeight = (state.settings.fontSizeSp * LINE_HEIGHT_RATIO).dp,
-                lines = state.settings.rulerLines,
+                bandHeight = with(density) { toRulerBandHeight(state.settings) },
                 initialBandOffset = {
                     with(density) { contentTopOffsetPx.toDp() } + bandOffsetBelowTopBar
                 },
@@ -256,10 +323,7 @@ internal fun ReadNarrowScreen(
             )
         }
         state.dayCompletionBanner?.let { day ->
-            val bottomBarHeight = with(density) {
-                val shownBarHeightPx = if (isBottomBarShown) bottomOverlayHeightPx else 0f
-                (shownBarHeightPx + if (hasPlayer) miniPlayerHeightPx else 0f).toDp()
-            }
+            val bottomBarHeight = with(density) { bottomBarsHeightPx().toDp() }
             val navigationBarPadding = WindowInsets.navigationBars
                 .asPaddingValues()
                 .calculateBottomPadding()
@@ -268,6 +332,7 @@ internal fun ReadNarrowScreen(
                 onDismissRequest = { onEvent(ReadUiEvent.OnDayCompletionBannerDismissed) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .onSizeChanged { size -> shownBannerHeightPx = size.height.toFloat() }
                     .padding(horizontal = bannerHorizontalPadding)
                     .padding(bottom = maxOf(bottomBarHeight, navigationBarPadding) + bannerBottomSpacing),
             )
