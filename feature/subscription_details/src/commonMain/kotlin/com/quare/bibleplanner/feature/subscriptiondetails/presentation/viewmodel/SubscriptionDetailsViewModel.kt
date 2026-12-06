@@ -40,6 +40,7 @@ class SubscriptionDetailsViewModel(
                     expirationDate = status.expirationDate,
                     willRenew = status.willRenew,
                     store = status.store,
+                    webManagementUrl = status.managementUrl.takeIf { status.store == PurchaseStore.WEB },
                 )
             } else {
                 SubscriptionDetailsUiState.Error
@@ -87,15 +88,19 @@ class SubscriptionDetailsViewModel(
         navigator.navigateBackFrom(SubscriptionDetailsNavRoute)
     }
 
-    // Why: a subscription can only be changed where it was bought, and only the two app stores have a page to open.
+    /*
+     * Why: a subscription can only be changed where it was bought. The two app stores have a fixed page; one made on
+     * the website has the customer's own portal, which only RevenueCat can hand out.
+     */
     private fun openManagePage() {
         // Why: a tap that lands while the closed dialog animates out must not open the store over the profile.
         if (hasLeft) return
-        val store = (uiState.value as? SubscriptionDetailsUiState.Loaded)?.store
+        val state = uiState.value as? SubscriptionDetailsUiState.Loaded ?: return
+        val store = state.store ?: return
         val url = when (store) {
             PurchaseStore.PLAY_STORE -> PLAY_SUBSCRIPTIONS_URL
             PurchaseStore.APP_STORE -> APP_STORE_SUBSCRIPTIONS_URL
-            PurchaseStore.WEB, null -> return
+            PurchaseStore.WEB -> state.webManagementUrl ?: return
         }
         if (manageJob?.isActive == true) return
         manageJob = viewModelScope.launch {

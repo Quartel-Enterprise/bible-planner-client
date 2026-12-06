@@ -27,7 +27,8 @@ internal fun SubscriptionDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEnt
     val uriHandler = LocalUriHandler.current
     ActionCollector(viewModel.uiAction) { uiAction ->
         when (uiAction) {
-            is SubscriptionDetailsUiAction.OpenLink -> uriHandler.openUri(uiAction.url)
+            // Why: openUri throws when nothing on the device opens the page, such as a profile with no browser.
+            is SubscriptionDetailsUiAction.OpenLink -> runCatching { uriHandler.openUri(uiAction.url) }
         }
     }
     // Why: the pop lands asynchronously, so Close and the Error pop must not both pop, or the profile goes too.

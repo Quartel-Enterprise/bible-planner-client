@@ -53,6 +53,7 @@ internal class BuildSupportEmailBodyImplTest {
                     expirationDate = null,
                     willRenew = true,
                     store = PurchaseStore.PLAY_STORE,
+                    managementUrl = null,
                 ),
             ),
             selectedLanguage = Loadable.Loaded(Language.ENGLISH),

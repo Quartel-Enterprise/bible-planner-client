@@ -304,6 +304,7 @@ internal class DeleteAccountViewModelTest {
         expirationDate = null,
         willRenew = true,
         store = store,
+        managementUrl = null,
     )
 
     private fun typeKeyword() {

@@ -11,4 +11,6 @@ internal data class SubscriberDto(
     val subscriptions: Map<String, SubscriptionDto>,
     @SerialName("original_app_user_id")
     val originalAppUserId: String,
+    @SerialName("management_url")
+    val managementUrl: String?,
 )

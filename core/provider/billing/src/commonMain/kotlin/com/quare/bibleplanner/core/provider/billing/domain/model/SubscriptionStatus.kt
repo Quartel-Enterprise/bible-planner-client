@@ -11,5 +11,7 @@ sealed interface SubscriptionStatus {
         val expirationDate: LocalDateTime?,
         val willRenew: Boolean,
         val store: PurchaseStore?,
+        // Why: the page where the store lets the subscriber change or cancel it, when the store has one to hand out.
+        val managementUrl: String?,
     ) : SubscriptionStatus
 }

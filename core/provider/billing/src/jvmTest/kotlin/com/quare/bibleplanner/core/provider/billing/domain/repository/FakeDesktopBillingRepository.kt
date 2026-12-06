@@ -26,6 +26,7 @@ internal class FakeDesktopBillingRepository(
                 expirationDate = null,
                 willRenew = true,
                 store = PurchaseStore.WEB,
+                managementUrl = null,
             )
         } else {
             SubscriptionStatus.Free

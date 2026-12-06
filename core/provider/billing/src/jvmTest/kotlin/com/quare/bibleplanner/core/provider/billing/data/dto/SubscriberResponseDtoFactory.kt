@@ -12,6 +12,8 @@ internal fun proSubscriberResponse(
     unsubscribeDetectedAt: String? = null,
     productIdentifier: String = TEST_MONTHLY_PRODUCT_ID,
     store: String? = "stripe",
+    subscriptionManagementUrl: String? = null,
+    customerManagementUrl: String? = null,
 ): SubscriberResponseDto = SubscriberResponseDto(
     requestDateMillis = TEST_REQUEST_DATE_MILLIS,
     subscriber = SubscriberDto(
@@ -28,9 +30,11 @@ internal fun proSubscriberResponse(
                 unsubscribeDetectedAt = unsubscribeDetectedAt,
                 billingIssuesDetectedAt = null,
                 store = store,
+                managementUrl = subscriptionManagementUrl,
             ),
         ),
         originalAppUserId = TEST_APP_USER_ID,
+        managementUrl = customerManagementUrl,
     ),
 )
 
@@ -40,5 +44,6 @@ internal fun freeSubscriberResponse(): SubscriberResponseDto = SubscriberRespons
         entitlements = emptyMap(),
         subscriptions = emptyMap(),
         originalAppUserId = TEST_APP_USER_ID,
+        managementUrl = null,
     ),
 )

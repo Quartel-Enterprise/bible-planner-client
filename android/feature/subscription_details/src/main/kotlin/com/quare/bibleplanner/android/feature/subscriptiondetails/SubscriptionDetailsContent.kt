@@ -81,7 +81,7 @@ internal fun SubscriptionDetailsContent(
                 }
             }
             ManageSection(
-                store = state.store,
+                state = state,
                 onManageClick = onManageClick,
             )
         }
@@ -90,36 +90,46 @@ internal fun SubscriptionDetailsContent(
 
 /*
  * Why: a subscription can only be changed or cancelled where it was bought. One from Google Play opens Play's
- * own page; one from another store names that store, since nothing on this device can change it.
+ * own page and one made on the website opens its customer portal, in the browser; one from the App Store, or a
+ * website one whose portal the store didn't send, names where to go, since nothing on this device can change it.
  */
 @Composable
 private fun ManageSection(
-    store: PurchaseStore?,
+    state: SubscriptionDetailsUiState.Loaded,
     onManageClick: () -> Unit,
 ) {
-    when (store) {
-        PurchaseStore.PLAY_STORE -> SegmentedListColumn(modifier = Modifier.padding(top = 8.dp)) {
-            SegmentedListRow(onClick = onManageClick) {
-                Text(
-                    text = stringResource(R.string.subscription_details_manage),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    when (state.store) {
+        PurchaseStore.PLAY_STORE -> ManageRow(onClick = onManageClick)
 
         PurchaseStore.APP_STORE -> ManageElsewhereText(textRes = R.string.subscription_details_manage_app_store)
 
-        PurchaseStore.WEB -> ManageElsewhereText(textRes = R.string.subscription_details_manage_web)
+        PurchaseStore.WEB -> if (state.webManagementUrl != null) {
+            ManageRow(onClick = onManageClick)
+        } else {
+            ManageElsewhereText(textRes = R.string.subscription_details_manage_web)
+        }
 
         null -> Unit
+    }
+}
+
+@Composable
+private fun ManageRow(onClick: () -> Unit) {
+    SegmentedListColumn(modifier = Modifier.padding(top = 8.dp)) {
+        SegmentedListRow(onClick = onClick) {
+            Text(
+                text = stringResource(R.string.subscription_details_manage),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

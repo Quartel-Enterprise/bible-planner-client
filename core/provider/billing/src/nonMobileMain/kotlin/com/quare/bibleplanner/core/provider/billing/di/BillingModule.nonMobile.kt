@@ -46,6 +46,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckou
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
+import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.quare.bibleplanner.core.utils.IsDebugBuild
 import kotlinx.coroutines.flow.flowOf
@@ -73,6 +74,7 @@ actual val billingProviderModule = module {
     factoryOf(::ProEntitlementMapper)
     factoryOf(::StorePackageMapper)
     factoryOf(::ProPlanTypeMapper)
+    factoryOf(::ManagementUrlMapper)
     factoryOf(::PurchaseStoreMapper)
     factoryOf(::SubscriptionStatusMapper)
     factoryOf(::WebPurchaseLinkBuilder)

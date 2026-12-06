@@ -128,6 +128,7 @@ internal class ContactSupportViewModelTest {
                         expirationDate = null,
                         willRenew = true,
                         store = PurchaseStore.PLAY_STORE,
+                        managementUrl = null,
                     ),
                 ),
             )

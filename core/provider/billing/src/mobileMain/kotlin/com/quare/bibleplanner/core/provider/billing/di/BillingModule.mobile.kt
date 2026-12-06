@@ -28,6 +28,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUs
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpressionMobileUseCase
+import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.PackageMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.revenuecat.purchases.kmp.Purchases
@@ -41,6 +42,7 @@ actual val billingProviderModule = module {
     singleOf(::BillingCustomerInfoSource)
     factoryOf(::PackageMapper)
     factoryOf(::ProPlanTypeMapper)
+    factoryOf(::ManagementUrlMapper)
     factoryOf(::GetPurchaseResultMobileUseCase).bind<GetPurchaseResultUseCase>()
     // Why: a store's own purchase sheet has no checkout to open again, so asking for one fails instead of passing.
     factory {
