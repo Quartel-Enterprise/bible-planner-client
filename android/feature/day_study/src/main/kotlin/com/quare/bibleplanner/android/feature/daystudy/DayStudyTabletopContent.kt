@@ -3,13 +3,13 @@ package com.quare.bibleplanner.android.feature.daystudy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.TabletopHalvesLayout
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
@@ -164,40 +165,35 @@ private fun DayStudyTabletopControlsColumn(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         DayStudyTabRow(pagerState = pagerState)
-        HorizontalPager(
-            state = pagerState,
+        DayStudyPagerContent(
+            pagerState = pagerState,
+            pagePadding = PaddingValues(
+                horizontal = halfPadding,
+                vertical = 16.dp,
+            ),
+            pageMaxWidth = Dp.Unspecified,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            beyondViewportPageCount = DayStudyTab.entries.size,
-        ) { page ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        horizontal = halfPadding,
-                        vertical = 16.dp,
-                    ),
-            ) {
-                when (DayStudyTab.entries[page]) {
-                    DayStudyTab.SUMMARY -> Row(horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
-                        Column(modifier = Modifier.weight(1f)) { ChapterSummariesColumn(study = study) }
-                        Column(modifier = Modifier.weight(1f)) { TakeawaysSurface(takeaways = study.takeaways) }
-                    }
-
-                    DayStudyTab.CONTEXT -> FactsSurface(facts = study.context.facts)
-
-                    DayStudyTab.QUESTIONS -> QuestionsColumn(
-                        questions = study.commonQuestions,
-                        passageLabel = study.passageLabel,
-                        onAskAiClick = onAskAiClick,
-                    )
+        ) { tab ->
+            when (tab) {
+                DayStudyTab.SUMMARY -> Row(horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
+                    Column(modifier = Modifier.weight(1f)) { ChapterSummariesColumn(study = study) }
+                    Column(modifier = Modifier.weight(1f)) { TakeawaysSurface(takeaways = study.takeaways) }
                 }
-                if (DayStudyTab.entries[page] != DayStudyTab.QUESTIONS) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    AiDisclaimerText()
-                }
+
+                DayStudyTab.CONTEXT -> FactsSurface(facts = study.context.facts)
+
+                DayStudyTab.QUESTIONS -> QuestionsColumn(
+                    questions = study.commonQuestions,
+                    passageLabel = study.passageLabel,
+                    onAskAiClick = onAskAiClick,
+                )
+            }
+            // Why: on the questions tab the disclaimer is already what the upright half shows.
+            if (tab != DayStudyTab.QUESTIONS) {
+                Spacer(modifier = Modifier.height(14.dp))
+                AiDisclaimerText()
             }
         }
     }

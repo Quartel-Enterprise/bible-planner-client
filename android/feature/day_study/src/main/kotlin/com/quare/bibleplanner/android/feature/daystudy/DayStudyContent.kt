@@ -35,9 +35,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +79,15 @@ internal fun DayStudyContent(
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth).takeUnless { isWide }
     // Why: held above both branches, so the tab in view survives the fold moving between the two layouts.
     val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
+    // Why: a study that arrives after another left (a new generation) opens on its summary, not on the tab left behind.
+    val hasOpenStudy = state.openStudy != null
+    var hadOpenStudy by rememberSaveable { mutableStateOf(hasOpenStudy) }
+    LaunchedEffect(hasOpenStudy) {
+        if (hasOpenStudy && !hadOpenStudy) pagerState.scrollToPage(DayStudyTab.SUMMARY.ordinal)
+        hadOpenStudy = hasOpenStudy
+    }
+    // Why: held above both branches too, or every posture change would open again a study that failed to open.
+    val autoOpenAttempt = remember(state.card.valueOrNull()?.mode) { mutableStateOf(false) }
     if (isWide || tabletopFold != null) {
         // Why: beside the day there is no top bar, and the panel still shows its messages at its own bottom.
         Box(modifier = Modifier.fillMaxSize()) {
@@ -84,6 +95,7 @@ internal fun DayStudyContent(
                 state = state,
                 showStudyHeader = true,
                 pagerState = pagerState,
+                autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
                 tabletopFold = tabletopFold,
                 onNavigateBack = onNavigateBack,
@@ -125,6 +137,7 @@ internal fun DayStudyContent(
                 state = state,
                 showStudyHeader = false,
                 pagerState = pagerState,
+                autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
                 tabletopFold = null,
                 onNavigateBack = onNavigateBack,
@@ -139,6 +152,7 @@ private fun DayStudyPane(
     state: DayStudyRouteUiState,
     showStudyHeader: Boolean,
     pagerState: PagerState,
+    autoOpenAttempt: MutableState<Boolean>,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
     tabletopFold: WindowFold?,
     onNavigateBack: () -> Unit,
@@ -154,7 +168,7 @@ private fun DayStudyPane(
      * since a second click while it opens would open it twice, and a study that fails to open falls back to the
      * "View" hero for the user to try again instead of opening in a loop.
      */
-    var hasTriedAutoOpen by remember(mode) { mutableStateOf(false) }
+    var hasTriedAutoOpen by autoOpenAttempt
     LaunchedEffect(mode, openStudy != null, generation != null, generationError, state.isOpeningStudy) {
         val isIdle = openStudy == null && generation == null && generationError == null && !state.isOpeningStudy
         if (isIdle && mode == DayStudyCardMode.VIEW && !hasTriedAutoOpen) {

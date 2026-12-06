@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
@@ -108,39 +110,58 @@ internal fun DayStudyTabbedContent(
             )
         }
         DayStudyTabRow(pagerState = pagerState)
-        HorizontalPager(
-            state = pagerState,
+        DayStudyPagerContent(
+            pagerState = pagerState,
+            pagePadding = tabContentPadding,
+            pageMaxWidth = contentMaxWidth,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            beyondViewportPageCount = DayStudyTab.entries.size,
-        ) { page ->
+        ) { tab ->
+            when (tab) {
+                DayStudyTab.SUMMARY -> SummaryTabContent(study)
+
+                DayStudyTab.CONTEXT -> ContextTabContent(study.context)
+
+                DayStudyTab.QUESTIONS -> QuestionsTabContent(
+                    questions = study.commonQuestions,
+                    passageLabel = study.passageLabel,
+                    onAskAiClick = onAskAiClick,
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            AiDisclaimerText()
+        }
+    }
+}
+
+// Why: one pager for the page and for the flat half of a tabletop, which fill each tab's page differently.
+@Composable
+internal fun DayStudyPagerContent(
+    pagerState: PagerState,
+    pagePadding: PaddingValues,
+    pageMaxWidth: Dp,
+    modifier: Modifier = Modifier,
+    page: @Composable ColumnScope.(DayStudyTab) -> Unit,
+) {
+    HorizontalPager(
+        state = pagerState,
+        modifier = modifier,
+        beyondViewportPageCount = DayStudyTab.entries.size,
+    ) { pageIndex ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .widthIn(max = pageMaxWidth)
+                    .fillMaxWidth()
+                    .padding(pagePadding),
             ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = contentMaxWidth)
-                        .fillMaxWidth()
-                        .padding(tabContentPadding),
-                ) {
-                    when (DayStudyTab.entries[page]) {
-                        DayStudyTab.SUMMARY -> SummaryTabContent(study)
-
-                        DayStudyTab.CONTEXT -> ContextTabContent(study.context)
-
-                        DayStudyTab.QUESTIONS -> QuestionsTabContent(
-                            questions = study.commonQuestions,
-                            passageLabel = study.passageLabel,
-                            onAskAiClick = onAskAiClick,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    AiDisclaimerText()
-                }
+                page(DayStudyTab.entries[pageIndex])
             }
         }
     }
