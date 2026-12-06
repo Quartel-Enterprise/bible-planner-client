@@ -68,6 +68,7 @@ private struct AnnotationsContent: View {
     /// Whether the search field is active, set at once by SwiftUI and kept in step with the ViewModel's `isSearchOpen`,
     /// which only comes back with the next state.
     @State private var isSearchPresented = false
+    @Environment(\.isPageCovered) private var isPageCovered
 
     var body: some View {
         Group {
@@ -257,7 +258,9 @@ private struct AnnotationsContent: View {
         Binding(
             get: { isSearchPresented },
             set: { isPresented in
-                guard isPresented != isSearchPresented else { return }
+                // Why: on the Mac a page over this one takes the search field out of the window's bar (`pageBar`),
+                // which ends its presentation; the search stays open for when the page goes.
+                guard isPresented != isSearchPresented, isPresented || !isPageCovered else { return }
                 isSearchPresented = isPresented
                 if isPresented {
                     model.send(AnnotationsUiEventOnSearchClick.shared)

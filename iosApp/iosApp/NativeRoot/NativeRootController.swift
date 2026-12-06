@@ -408,6 +408,11 @@ final class NativeRootController: PlatformViewController {
          * left the window and came back crashes AppKit. A page that leaves goes on the next turn, once the page on top
          * put its items in the bar, and the screens that left are disposed after it.
          */
+        guard !leavingPages.isEmpty else {
+            // A screen that left without its page (a study no longer beside its day) is out of the window already.
+            disposeLeavingRecordsIfSettled()
+            return
+        }
         pendingPageRemovals += 1
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -441,7 +446,7 @@ final class NativeRootController: PlatformViewController {
     /// the tab's content starts, so a hidden sidebar gives the pages the whole window.
     private var pagesSidebarInset: CGFloat {
         guard pages.first?.main.entry.isMain == true else { return 0 }
-        return tabsModel?.sidebarWidth ?? 0
+        return tabsModel?.sidebarWidth(inWindowWidth: view.bounds.width, isRightToLeft: view.isRightToLeft) ?? 0
     }
 
     /// Pops every page over the tabs, for a click on a tab in the sidebar beside them.

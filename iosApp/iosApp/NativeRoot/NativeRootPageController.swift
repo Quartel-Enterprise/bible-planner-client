@@ -66,13 +66,15 @@ final class NativeRootPageController: PlatformViewController {
 
     #if os(macOS)
     /// Takes the page's bar away while another page covers it, and hides the page, without taking it out of the
-    /// window (`PageCover`). The study and the verse selection never feed the window's bar; a book beside the list
-    /// does.
+    /// window (`PageCover`). The study and the verse selection never feed the window's bar. A book beside the list
+    /// never does either: its `pageBar` stays out for good, the list's title and items holding the bar, and its own
+    /// header closing it.
     func setCovered(_ isCovered: Bool, isHidden: Bool) {
-        for controller in [mainController, trailingPane?.screen?.viewController] {
+        let covers = [(mainController, isCovered), (trailingPane?.screen?.viewController, true)]
+        for (controller, isScreenCovered) in covers {
             // Only on a change: every assignment of an observed property updates the screen's SwiftUI body.
-            if let cover = (controller as? PageHostingController)?.cover, cover.isCovered != isCovered {
-                cover.isCovered = isCovered
+            if let cover = (controller as? PageHostingController)?.cover, cover.isCovered != isScreenCovered {
+                cover.isCovered = isScreenCovered
             }
         }
         // The tabs stay on screen for their sidebar, but the book beside the list goes under the page with their content.

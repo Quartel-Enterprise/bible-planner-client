@@ -423,26 +423,39 @@ extension View {
     /// on iOS, and on the Mac an empty view behind it, which goes while another page covers this one. The screen keeps
     /// its state (its scroll position) under the page on top, and only its bar leaves the window's toolbar, the one
     /// toolbar every page in the window feeds.
-    func pageBar<Bar: View>(@ViewBuilder _ bar: @escaping (AnyView) -> Bar) -> some View {
+    func pageBar<Bar: View>(@ViewBuilder _ bar: @escaping (PageBarBase<Self>) -> Bar) -> some View {
         #if os(macOS)
         background {
             PageBarCarrier(bar: bar)
         }
         #else
-        bar(AnyView(self))
+        bar(PageBarBase(content: self))
         #endif
+    }
+}
+
+/// What a `pageBar` applies its modifiers to: the screen on iOS, keeping its type, and an empty view on the Mac.
+struct PageBarBase<Content: View>: View {
+    fileprivate let content: Content?
+
+    var body: some View {
+        if let content {
+            content
+        } else {
+            Color.clear
+        }
     }
 }
 
 #if os(macOS)
 /// The empty view a page's bar hangs from on the Mac, there only while the page is on top.
-private struct PageBarCarrier<Bar: View>: View {
-    let bar: (AnyView) -> Bar
+private struct PageBarCarrier<Screen: View, Bar: View>: View {
+    let bar: (PageBarBase<Screen>) -> Bar
     @Environment(\.isPageCovered) private var isPageCovered
 
     var body: some View {
         if !isPageCovered {
-            bar(AnyView(Color.clear))
+            bar(PageBarBase(content: nil))
         }
     }
 }

@@ -71,8 +71,9 @@ final class NativeRootTabsModel {
     @ObservationIgnored private var bottomInsets: [RootTab: CGFloat] = [:]
     /// How wide each tab's content is once the sidebar and the window's safe area are left out, in points (the Mac).
     @ObservationIgnored private var contentWidths: [RootTab: CGFloat] = [:]
-    /// How far each tab's content sits from the window's leading edge, past the sidebar, in points (the Mac).
-    @ObservationIgnored private var sidebarWidths: [RootTab: CGFloat] = [:]
+    /// Where each tab's content sits across the window, its left and right edges in points (the Mac), which leave the
+    /// sidebar's room on the leading side.
+    @ObservationIgnored private var contentEdges: [RootTab: ClosedRange<CGFloat>] = [:]
     /// Runs on a click on a tab in the Mac's sidebar while a page covers the tabs, so the root brings them back.
     @ObservationIgnored var onSelectWhileCovered: (() -> Void)?
     /// Runs when the shown tab's bottom inset or content width changes, so the root moves its snackbar and card above
@@ -145,14 +146,17 @@ final class NativeRootTabsModel {
         }
     }
 
-    /// How wide the Mac's sidebar is beside the shown tab, nil until a tab reports it (only the Mac does).
-    var sidebarWidth: CGFloat? {
-        sidebarWidths[selected] ?? sidebarWidths.values.first
+    /// How wide the Mac's sidebar is beside the shown tab in a window `windowWidth` wide, nil until a tab reports where
+    /// its content sits (only the Mac does). The room the content leaves on its leading side: the left, or the right in
+    /// a right-to-left language. Not the other side, where a book beside the list or a profile screen narrows it.
+    func sidebarWidth(inWindowWidth windowWidth: CGFloat, isRightToLeft: Bool) -> CGFloat? {
+        guard let edges = contentEdges[selected] ?? contentEdges.values.first else { return nil }
+        return max(isRightToLeft ? windowWidth - edges.upperBound : edges.lowerBound, 0)
     }
 
-    func reportSidebarWidth(_ width: CGFloat, for tab: RootTab) {
-        guard sidebarWidths[tab] != width else { return }
-        sidebarWidths[tab] = width
+    func reportContentEdges(_ edges: ClosedRange<CGFloat>, for tab: RootTab) {
+        guard contentEdges[tab] != edges else { return }
+        contentEdges[tab] = edges
         if tab == selected {
             onBottomInsetChange?()
         }
@@ -247,18 +251,31 @@ private struct NativeTabScreenView: View {
 
     var body: some View {
         NavigationStack {
-            (model.screen(for: tab) as? SwiftUITabScreen)?.rootView
+            rootView
         }
         // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
         .formStyle(.grouped)
         // The sidebar takes the leading side, so the root keeps the pages beside it.
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { width in
-            model.reportSidebarWidth(width, for: tab)
+        .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+            let frame = proxy.frame(in: .global)
+            return frame.minX...max(frame.minX, frame.maxX)
+        } action: { edges in
+            model.reportContentEdges(edges, for: tab)
         }
         // Under a page beside the sidebar the tab stays, with its state, out of sight, of the pointer and of VoiceOver.
         .opacity(model.isCovered ? 0 : 1)
         .allowsHitTesting(!model.isCovered)
         .accessibilityHidden(model.isCovered)
+    }
+
+    private var rootView: AnyView? {
+        guard let screen = model.screen(for: tab) as? SwiftUITabScreen else {
+            // Why: the Mac draws a tab only from a `SwiftUITabScreen`'s view; any other screen would leave it blank.
+            assertionFailure("The \(tab) tab's screen isn't a SwiftUITabScreen")
+            dlog("The \(tab) tab's screen isn't a SwiftUITabScreen", tag: "NATIVE_ROOT")
+            return nil
+        }
+        return screen.rootView
     }
 }
 #endif
