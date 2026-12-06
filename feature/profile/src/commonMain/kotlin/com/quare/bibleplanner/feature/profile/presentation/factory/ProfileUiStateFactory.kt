@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscripti
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.isMobile
 import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersionAnnotationCount
@@ -88,7 +89,11 @@ internal class ProfileUiStateFactory(
         annotationsSummary = Loadable.Loading,
         currentDate = getCurrentDate(),
         appVersion = ProfileBuildKonfig.APP_VERSION,
-        isUpdateRowVisible = platform !is Platform.Desktop,
+        /*
+         * Why: only the mobile apps can ask their store for a newer version; the Mac App Store updates the Mac app on
+         * its own, and the web is always the latest.
+         */
+        isUpdateRowVisible = platform.isMobile(),
         isCheckingForUpdate = false,
         isPrivacyOptionsVisible = adsConsentService.isPrivacyOptionsRequired.value,
     )

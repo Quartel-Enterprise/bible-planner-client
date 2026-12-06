@@ -15,6 +15,7 @@ internal class PlatformUtilsTest {
             Platform.Desktop.MacOs,
             Platform.Desktop.Linux,
             Platform.Desktop.Windows,
+            Platform.Web,
         )
     }
 
@@ -46,5 +47,14 @@ internal class PlatformUtilsTest {
             listOf(Platform.Desktop.MacOs, Platform.Desktop.Linux, Platform.Desktop.Windows),
             desktopPlatforms,
         )
+    }
+
+    @Test
+    fun `GIVEN every platform WHEN checking for mobile THEN only Android and iOS are mobile`() {
+        // When
+        val mobilePlatforms = platforms.filter(Platform::isMobile)
+
+        // Then
+        assertEquals(listOf(Platform.Android, Platform.Ios), mobilePlatforms)
     }
 }
