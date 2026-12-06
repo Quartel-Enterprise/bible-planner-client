@@ -214,13 +214,16 @@ describe('VerseSelectionContent', () => {
   })
 
   it('takes the color back from a typed code when the square is pressed where its thumb already is', () => {
-    const { events } = renderPanel(aSelection({ customColorPicker: aPicker({ code: '#9b6dd', isApplyEnabled: false }) }))
+    const { events, show } = renderPanel(aSelection({ customColorPicker: aPicker() }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Color code (hex or RGB)' }), { target: { value: '#9b6dd' } })
+    show(aSelection({ customColorPicker: aPicker({ code: '#9b6dd', isApplyEnabled: false }) }))
     const square = screen.getByRole('slider', { name: 'Saturation and brightness' })
     square.getBoundingClientRect = () => new DOMRect(0, 0, 100, 55)
     square.setPointerCapture = () => undefined
 
     fireEvent.pointerDown(square, { pointerId: 1, clientX: 80, clientY: 23 })
 
+    expect(events.handleCustomColorCodeChange.mock.calls).toEqual([['#9b6dd']])
     expect(events.handleCustomColorChange.mock.calls).toEqual([[265, 80, 62]])
   })
 

@@ -13,6 +13,13 @@ const MID_LIGHTNESS = 50
 // Why: how far an arrow key moves the square's color, and with Shift.
 const KEY_STEP = 1
 const KEY_LARGE_STEP = 10
+// Why: which way each arrow moves the square's color, as saturation and lightness.
+const keySteps: Partial<Record<string, readonly [number, number]>> = {
+  ArrowRight: [1, 0],
+  ArrowLeft: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+}
 
 const sliderClass =
   'h-3 w-full cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-moz-range-thumb]:size-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow [&::-webkit-slider-thumb]:size-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow'
@@ -127,12 +134,6 @@ function SaturationLightnessSquare({
       isPress,
     )
   }
-  const steps: Record<string, readonly [number, number]> = {
-    ArrowRight: [1, 0],
-    ArrowLeft: [-1, 0],
-    ArrowUp: [0, 1],
-    ArrowDown: [0, -1],
-  }
   const left = (saturation - ranges.minSaturation) / (ranges.maxSaturation - ranges.minSaturation)
   const top = 1 - (lightness - ranges.minLightness) / (ranges.maxLightness - ranges.minLightness)
   // Why: the thumb stays whole inside the square, so at an edge it sits up to half its size off the pointer.
@@ -150,7 +151,7 @@ function SaturationLightnessSquare({
       aria-valuemax={ranges.maxSaturation}
       aria-valuenow={saturation}
       aria-valuetext={valueText}
-      className="relative h-40 w-full cursor-crosshair touch-none rounded-2xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="relative h-40 w-full cursor-crosshair touch-none rounded-2xl select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       style={{ background: squareBackground(hue, ranges) }}
       onPointerDown={(event) => {
         // Why: a right or middle click opens a menu or scrolls, it never picks a color.
@@ -162,7 +163,7 @@ function SaturationLightnessSquare({
         if (event.currentTarget.hasPointerCapture(event.pointerId)) pick(event)
       }}
       onKeyDown={(event) => {
-        const step = steps[event.key]
+        const step = keySteps[event.key]
         // Why: with Alt, Ctrl or Meta an arrow is the browser's or the system's shortcut, not a step.
         if (!step || event.altKey || event.ctrlKey || event.metaKey) return
         event.preventDefault()

@@ -23,4 +23,4 @@ No parameters.
 
 - Only fires for a Pro user; a free user gets [highlight_custom_color_locked_clicked](highlight_custom_color_locked_clicked.md) on the same tap instead.
 - Ends in either [highlight_custom_color_created](highlight_custom_color_created.md) or [highlight_color_picker_dismissed](highlight_color_picker_dismissed.md).
-- Dragging the saturation and brightness square or the hue bar is not tracked: those are continuous gestures, not decisions.
+- Dragging the picker's controls (the saturation and brightness square and the hue bar, or the hue and lightness sliders of the Compose UI) is not tracked: those are continuous gestures, not decisions.
