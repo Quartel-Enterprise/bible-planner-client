@@ -25,6 +25,12 @@
 "remove_custom_color" = "Remove from the palette";
 "hue" = "Hue";
 "lightness" = "Lightness";
+"saturation_brightness" = "Saturation and brightness";
+"saturation_brightness_state" = "Saturation %1$ld%%, brightness %2$ld%%";
+"more_saturation" = "More saturation";
+"less_saturation" = "Less saturation";
+"lighter" = "Lighter";
+"darker" = "Darker";
 "cancel" = "Cancel";
 "apply_color" = "Apply color";
 

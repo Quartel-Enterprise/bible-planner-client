@@ -148,15 +148,16 @@ struct HighlightPaletteView: View {
     ]
 }
 
-/// Mixes a custom highlight color from a hue and a lightness. It has no saturation control yet, so its sliders mix at
-/// the saturation every custom color had before one could be stored.
+/// Mixes a custom highlight color with a saturation and brightness square, a hue bar and a hex or RGB code, the
+/// three in step through the shared state. Only the lightness is limited, to where verse text stays legible.
 struct CustomHighlightColorPicker: View {
-    private static let saturation = 80
-    private static let minLightness = 30
-    private static let maxLightness = 85
-    /// The lightness track runs past the range, so its light end doesn't look washed out at the thumb.
-    private static let lightnessTrackEnd = 88
-    private let previewSize: CGFloat = 46
+    private static let saturationRange = Int(HighlightColorCustom.companion.MIN_SATURATION)...Int(
+        HighlightColorCustom.companion.MAX_SATURATION
+    )
+    private static let lightnessRange = Int(HighlightColorCustom.companion.MIN_LIGHTNESS)...Int(
+        HighlightColorCustom.companion.MAX_LIGHTNESS
+    )
+    private let previewSize: CGFloat = 44
 
     let picker: CustomColorUiModel
     let strings: VerseText
@@ -175,43 +176,37 @@ struct CustomHighlightColorPicker: View {
 
     var body: some View {
         let hue = Int(picker.hue)
+        let saturation = Int(picker.saturation)
         let lightness = Int(picker.lightness)
         VStack(spacing: 12) {
-            HStack(spacing: 14) {
-                Circle()
-                    .fill(
-                        ReadHighlight.customSwatch(
-                            hue: hue,
-                            saturation: Int(picker.saturation),
-                            lightness: lightness
-                        )
-                    )
-                    .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 2))
-                    .frame(width: previewSize, height: previewSize)
-                    .accessibilityHidden(true)
-                VStack(spacing: 12) {
-                    GradientSlider(
-                        value: hue,
-                        range: 0...360,
-                        colors: Self.hueStops,
-                        label: strings.text("hue")
-                    ) { newHue in
-                        change(hue: newHue, lightness: lightness)
-                    }
-                    GradientSlider(
-                        value: lightness,
-                        range: Self.minLightness...Self.maxLightness,
-                        colors: [
-                            trackSwatch(hue: hue, lightness: Self.minLightness),
-                            trackSwatch(hue: hue, lightness: Self.lightnessTrackEnd),
-                        ],
-                        label: strings.text("lightness")
-                    ) { newLightness in
-                        change(hue: hue, lightness: newLightness)
-                    }
-                }
+            SaturationLightnessSquare(
+                hue: hue,
+                saturation: saturation,
+                lightness: lightness,
+                saturationRange: Self.saturationRange,
+                lightnessRange: Self.lightnessRange,
+                strings: strings
+            ) { newSaturation, newLightness in
+                change(hue: hue, saturation: newSaturation, lightness: newLightness)
             }
-            codeField
+            GradientSlider(
+                value: hue,
+                range: 0...360,
+                colors: Self.hueStops,
+                label: strings.text("hue")
+            ) { newHue in
+                change(hue: newHue, saturation: saturation, lightness: lightness)
+            }
+            HStack(alignment: .top, spacing: 12) {
+                Circle()
+                    .fill(ReadHighlight.customSwatch(hue: hue, saturation: saturation, lightness: lightness))
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
+                    .frame(width: previewSize, height: previewSize)
+                    // Centered on the field itself, which sits under its small label.
+                    .padding(.top, 17)
+                    .accessibilityHidden(true)
+                codeField
+            }
             HStack(spacing: 8) {
                 Button {
                     onEvent(VerseSelectionUiEventOnCustomColorCancelClick.shared)
@@ -236,7 +231,7 @@ struct CustomHighlightColorPicker: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
-        // The sliders write the code; a typed code stays as typed, or the caret would jump.
+        // The square and the hue bar write the code; a typed code stays as typed, or the caret would jump.
         .onChange(of: picker.code) { takeCodeFromSliders() }
         .onChange(of: picker.input) { takeCodeFromSliders() }
     }
@@ -247,8 +242,8 @@ struct CustomHighlightColorPicker: View {
         }
     }
 
-    /// The color as a hex or RGB code, in step with the sliders: typing a whole code moves them, and moving them
-    /// rewrites it.
+    /// The color as a hex or RGB code, in step with the square and the hue bar: typing a whole code moves them, and
+    /// moving them rewrites it.
     private var codeField: some View {
         let error = CustomColorCodeErrorKind(picker.codeError).map(strings.colorCodeError)
         return VStack(alignment: .leading, spacing: 4) {
@@ -286,15 +281,11 @@ struct CustomHighlightColorPicker: View {
         }
     }
 
-    private func trackSwatch(hue: Int, lightness: Int) -> Color {
-        ReadHighlight.customSwatch(hue: hue, saturation: Self.saturation, lightness: lightness)
-    }
-
-    private func change(hue: Int, lightness: Int) {
+    private func change(hue: Int, saturation: Int, lightness: Int) {
         onEvent(
             VerseSelectionUiEventOnCustomColorChange(
                 hue: Int32(hue),
-                saturation: Int32(Self.saturation),
+                saturation: Int32(saturation),
                 lightness: Int32(lightness)
             )
         )

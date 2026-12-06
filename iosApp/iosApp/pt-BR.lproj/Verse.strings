@@ -25,6 +25,12 @@
 "remove_custom_color" = "Remover da paleta";
 "hue" = "Matiz";
 "lightness" = "Luminosidade";
+"saturation_brightness" = "Saturação e brilho";
+"saturation_brightness_state" = "Saturação %1$ld%%, brilho %2$ld%%";
+"more_saturation" = "Mais saturação";
+"less_saturation" = "Menos saturação";
+"lighter" = "Mais claro";
+"darker" = "Mais escuro";
 "cancel" = "Cancelar";
 "apply_color" = "Aplicar cor";
 
