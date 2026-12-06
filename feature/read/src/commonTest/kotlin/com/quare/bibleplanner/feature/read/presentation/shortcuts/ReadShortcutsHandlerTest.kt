@@ -413,42 +413,12 @@ internal class ReadShortcutsHandlerTest {
     }
 
     @Test
-    fun `GIVEN the ruler bar WHEN stepping the band to two lines THEN saves and tracks it with the ruler as source`() =
-        runTest {
-            // Given
-            prepareScenario(isRulerEnabled = true)
-
-            // When
-            handler.setRulerLines(2)
-            runCurrent()
-
-            // Then
-            assertEquals(
-                expected = listOf(2),
-                actual = rulerLinesWrites,
-            )
-            assertEquals(
-                expected = listOf<Pair<String, Map<String, Any>>>(
-                    "reader_ruler_height_changed" to mapOf(
-                        "line_count" to 2,
-                        "source" to "ruler",
-                    ),
-                ),
-                actual = trackedEvents,
-            )
-            assertEquals(
-                expected = emptyList(),
-                actual = focusAidWrites,
-            )
-        }
-
-    @Test
-    fun `GIVEN the ruler bar WHEN stepping past the tallest band THEN saves and tracks the tallest one`() = runTest {
+    fun `GIVEN a three line band WHEN stepping it up THEN saves four lines with the ruler as source`() = runTest {
         // Given
         prepareScenario(isRulerEnabled = true)
 
         // When
-        handler.setRulerLines(5)
+        handler.stepRulerLines(1)
         runCurrent()
 
         // Then
@@ -457,13 +427,67 @@ internal class ReadShortcutsHandlerTest {
             actual = rulerLinesWrites,
         )
         assertEquals(
-            expected = listOf<Map<String, Any>>(
-                mapOf(
+            expected = listOf<Pair<String, Map<String, Any>>>(
+                "reader_ruler_height_changed" to mapOf(
                     "line_count" to 4,
                     "source" to "ruler",
                 ),
             ),
-            actual = trackedParamsOf("reader_ruler_height_changed"),
+            actual = trackedEvents,
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = focusAidWrites,
+        )
+    }
+
+    @Test
+    fun `GIVEN a three line band WHEN stepping it down twice in a row THEN each step counts from the saved height`() =
+        runTest {
+            // Given
+            prepareScenario(isRulerEnabled = true)
+
+            // When
+            launch { handler.stepRulerLines(-1) }
+            launch { handler.stepRulerLines(-1) }
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<Map<String, Any>>(
+                    mapOf(
+                        "line_count" to 2,
+                        "source" to "ruler",
+                    ),
+                    mapOf(
+                        "line_count" to 1,
+                        "source" to "ruler",
+                    ),
+                ),
+                actual = trackedParamsOf("reader_ruler_height_changed"),
+            )
+        }
+
+    @Test
+    fun `GIVEN the tallest band WHEN stepping it up THEN keeps four lines and tracks nothing`() = runTest {
+        // Given
+        prepareScenario(
+            isRulerEnabled = true,
+            rulerLines = 4,
+        )
+
+        // When
+        handler.stepRulerLines(1)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = 4,
+            actual = rulerLinesWrites.last(),
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = trackedEvents,
         )
     }
 
@@ -474,6 +498,7 @@ internal class ReadShortcutsHandlerTest {
     private fun TestScope.prepareScenario(
         isVerticalReadingEnabled: Boolean = false,
         isRulerEnabled: Boolean = false,
+        rulerLines: Int = 3,
     ) {
         val navigator = Navigator()
         val currentSettings = MutableStateFlow(
@@ -481,7 +506,7 @@ internal class ReadShortcutsHandlerTest {
                 fontSizeSp = 18f,
                 font = ReaderFont.LORA,
                 isRulerEnabled = isRulerEnabled,
-                rulerLines = 3,
+                rulerLines = rulerLines,
                 isFocusedVerseEnabled = false,
                 isVerticalReadingEnabled = isVerticalReadingEnabled,
                 isNoteIconEnabled = true,
@@ -502,7 +527,15 @@ internal class ReadShortcutsHandlerTest {
                 collectedFocusAids += focusAid
                 currentSettings.update { it.copy(isRulerEnabled = focusAid == ReaderFocusAid.RULER) }
             },
-            setReaderRulerLines = { lines -> collectedRulerLines += lines },
+            setReaderRulerLines = { lines ->
+                val savedLines = lines.coerceIn(
+                    minimumValue = 1,
+                    maximumValue = 4,
+                )
+                collectedRulerLines += savedLines
+                currentSettings.update { it.copy(rulerLines = savedLines) }
+                savedLines
+            },
             setReaderVerticalReading = { isEnabled ->
                 collectedVerticalReading += isEnabled
                 currentSettings.update { it.copy(isVerticalReadingEnabled = isEnabled) }

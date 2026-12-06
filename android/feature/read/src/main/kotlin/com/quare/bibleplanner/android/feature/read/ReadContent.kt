@@ -2,6 +2,8 @@ package com.quare.bibleplanner.android.feature.read
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
@@ -33,6 +35,10 @@ internal fun ReadContent(
         onListeningEvent = onListeningEvent,
     )
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
+    val windowWidth = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.width
+            .toDp()
+    }
     if (tabletopFold != null) {
         ReadTabletopScreen(
             state = state,
@@ -55,6 +61,8 @@ internal fun ReadContent(
             state = state,
             listening = shownListening,
             listState = listState,
+            // Why: the phone layout in a window this wide is a pane, beside the study or in a half of a foldable.
+            isPane = windowWidth >= foldLayoutMinWidth,
             onEvent = onEvent,
             onListeningEvent = onListeningEvent,
         )

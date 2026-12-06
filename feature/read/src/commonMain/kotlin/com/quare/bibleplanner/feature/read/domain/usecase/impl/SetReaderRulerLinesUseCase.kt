@@ -7,12 +7,12 @@ import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderRulerLines
 internal class SetReaderRulerLinesUseCase(
     private val readerSettingsRepository: ReaderSettingsRepository,
 ) : SetReaderRulerLines {
-    override suspend fun invoke(lines: Int) {
-        readerSettingsRepository.setRulerLines(
-            lines.coerceIn(
-                minimumValue = ReaderRulerLines.MIN,
-                maximumValue = ReaderRulerLines.MAX,
-            ),
+    override suspend fun invoke(lines: Int): Int {
+        val savedLines = lines.coerceIn(
+            minimumValue = ReaderRulerLines.MIN,
+            maximumValue = ReaderRulerLines.MAX,
         )
+        readerSettingsRepository.setRulerLines(savedLines)
+        return savedLines
     }
 }

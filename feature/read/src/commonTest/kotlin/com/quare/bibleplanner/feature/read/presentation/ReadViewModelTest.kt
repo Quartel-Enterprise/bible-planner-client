@@ -1012,12 +1012,12 @@ internal class ReadViewModelTest {
             prepareScenario()
 
             // When
-            viewModel.onEvent(ReadUiEvent.OnRulerLinesChange(lines = 3))
+            viewModel.onEvent(ReadUiEvent.OnRulerLinesStep(delta = 1))
             runCurrent()
 
             // Then
             assertEquals(
-                expected = listOf(3),
+                expected = listOf(ReaderRulerLines.DEFAULT + 1),
                 actual = rulerLinesWrites,
             )
             assertEquals(
@@ -2407,7 +2407,10 @@ internal class ReadViewModelTest {
                             navigator = navigator,
                             observeReaderSettings = { settings },
                             setReaderFocusAid = { focusAid -> focusAidWrites += focusAid },
-                            setReaderRulerLines = { lines -> rulerLinesWrites += lines },
+                            setReaderRulerLines = { lines ->
+                                rulerLinesWrites += lines
+                                lines
+                            },
                             setReaderVerticalReading = { isEnabled -> verticalReadingWrites += isEnabled },
                             trackEvent = trackEvent,
                         ),

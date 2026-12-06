@@ -7,7 +7,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
-import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderRulerLines
@@ -62,20 +61,25 @@ internal class ReadShortcutsHandler(
         )
     }
 
-    // Why: the same change as the appearance sheet's "Band height" row, tracked with the ruler's own bar as its source.
-    suspend fun setRulerLines(lines: Int) {
-        val savedLines = lines.coerceIn(
-            minimumValue = ReaderRulerLines.MIN,
-            maximumValue = ReaderRulerLines.MAX,
-        )
-        setReaderRulerLines(savedLines)
-        trackEvent(
-            name = AnalyticsEventNames.READER_RULER_HEIGHT_CHANGED,
-            params = mapOf(
-                AnalyticsParams.LINE_COUNT to savedLines,
-                AnalyticsParams.SOURCE to SOURCE_RULER,
-            ),
-        )
+    /*
+     * Why: the same change as the appearance sheet's "Band height" row, tracked with the ruler's own bar as its
+     * source. It counts from the saved height, under the lock, so two taps close together move two lines, and a
+     * step past either end saves and tracks nothing.
+     */
+    suspend fun stepRulerLines(delta: Int) {
+        toggleMutex.withLock {
+            val currentLines = observeReaderSettings().first().rulerLines
+            val savedLines = setReaderRulerLines(currentLines + delta)
+            if (savedLines != currentLines) {
+                trackEvent(
+                    name = AnalyticsEventNames.READER_RULER_HEIGHT_CHANGED,
+                    params = mapOf(
+                        AnalyticsParams.LINE_COUNT to savedLines,
+                        AnalyticsParams.SOURCE to SOURCE_RULER,
+                    ),
+                )
+            }
+        }
     }
 
     private suspend fun toggleVerticalReading() {

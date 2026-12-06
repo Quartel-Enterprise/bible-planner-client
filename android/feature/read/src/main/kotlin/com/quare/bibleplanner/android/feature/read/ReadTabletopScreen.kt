@@ -86,6 +86,7 @@ internal fun ReadTabletopScreen(
                 isListenShortcutShown = state.settings.isVerticalReadingEnabled,
                 // Why: the band stays in the upright half, so its bar goes down with the other controls.
                 isRulerBarShown = false,
+                rulerBarLiftPx = { 0f },
                 onEvent = onEvent,
                 onListeningEvent = onListeningEvent,
                 modifier = Modifier.fillMaxSize(),
@@ -162,8 +163,7 @@ private fun ReadTabletopControlsColumn(
         if (state.isRulerOverText) {
             ReadingRulerBar(
                 lines = state.settings.rulerLines,
-                onLinesChange = { lines -> onEvent(ReadUiEvent.OnRulerLinesChange(lines)) },
-                onDismiss = { onEvent(ReadUiEvent.OnRulerDismissClick) },
+                onEvent = onEvent,
             )
         }
         listening.player?.let { player ->

@@ -20,8 +20,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +66,8 @@ internal fun ReadWideScreen(
         listState = listState,
         onEvent = onEvent,
     )
+    var shownBannerHeightPx by remember { mutableFloatStateOf(0f) }
+    val bannerHeightPx = if (state.dayCompletionBanner != null) shownBannerHeightPx else 0f
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -86,6 +93,8 @@ internal fun ReadWideScreen(
                     // Why: the header's listen button is always there, in both reading modes.
                     isListenShortcutShown = false,
                     isRulerBarShown = true,
+                    // Why: the day's banner lies over the bottom of the pane, where the ruler's bar floats.
+                    rulerBarLiftPx = { bannerHeightPx },
                     onEvent = onEvent,
                     onListeningEvent = onListeningEvent,
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -105,6 +114,7 @@ internal fun ReadWideScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .widthIn(max = readBannerMaxWidth)
+                    .onSizeChanged { size -> shownBannerHeightPx = size.height.toFloat() }
                     .padding(
                         horizontal = 24.dp,
                         vertical = 20.dp,
@@ -122,6 +132,7 @@ internal fun ReadColumnContent(
     listBindings: ReadListBindings,
     isListenShortcutShown: Boolean,
     isRulerBarShown: Boolean,
+    rulerBarLiftPx: () -> Float,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -135,20 +146,27 @@ internal fun ReadColumnContent(
         null
     }
     val isRulerShown = state.isRulerOverText
-    val rulerBandState = rememberReadingRulerBandState()
-    Box(
+    // Why: the column's box holds the text alone, so the whole of it is the band's to light.
+    val rulerBandState = rememberReadingRulerBandState(
+        isRulerShown = isRulerShown,
+        litTopPx = { 0f },
+        litBottomPx = { 0f },
+    )
+    BoxWithConstraints(
         modifier = if (isRulerShown) {
             modifier.readingRulerPointerFollow(
                 settings = state.settings,
                 bandState = rulerBandState,
-                litTopPx = { 0f },
-                litBottomPx = { 0f },
+                reservesBarRoom = isRulerBarShown,
             )
         } else {
             modifier
         },
         contentAlignment = Alignment.TopCenter,
     ) {
+        // Why: the ruler's handle rides on the pane's edge, and only a pane about as wide as the column has it over the text.
+        val isHandleOverColumn = maxWidth < readingColumnMaxWidth + rulerColumnPadding * 2
+        val columnHorizontalPadding = if (isRulerShown && isHandleOverColumn) rulerColumnPadding else columnPadding
         when (val content = state.content) {
             ReadContentUiState.Loading -> ReadLoadingContent(
                 modifier = Modifier
@@ -168,8 +186,7 @@ internal fun ReadColumnContent(
                     .testTag(READ_CHAPTERS_TAG)
                     .widthIn(max = readingColumnMaxWidth)
                     .fillMaxHeight()
-                    // Why: the ruler's handle rides on the pane's edge and would cover the text of a narrow pane.
-                    .padding(horizontal = if (state.settings.isRulerEnabled) rulerColumnPadding else columnPadding),
+                    .padding(horizontal = columnHorizontalPadding),
                 state = listState,
                 // Why: the chapter's end scrolls clear of the ruler's floating bar.
                 contentPadding = PaddingValues(
@@ -210,11 +227,8 @@ internal fun ReadColumnContent(
             ReadingRulerPaneOverlay(
                 settings = state.settings,
                 bandState = rulerBandState,
-                litTopPx = { 0f },
-                litBottomPx = { 0f },
                 isPaneNarrow = false,
-                isBarShown = isRulerBarShown,
-                onEvent = onEvent,
+                reservesBarRoom = isRulerBarShown,
             )
         }
         ListeningOverlay(
@@ -226,6 +240,15 @@ internal fun ReadColumnContent(
             onEvent = onEvent,
             onListeningEvent = onListeningEvent,
         )
+        if (isRulerShown && isRulerBarShown) {
+            ReadingRulerFloatingBar(
+                settings = state.settings,
+                bandState = rulerBandState,
+                isPaneNarrow = false,
+                liftPx = rulerBarLiftPx,
+                onEvent = onEvent,
+            )
+        }
     }
 }
 

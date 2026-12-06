@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -56,21 +57,18 @@ private val barMargin = 16.dp
 internal val rulerBarReserve = 72.dp
 
 /*
- * Why: on a wide window the band belongs to Scripture, not to the screen. Only the text between litTopPx and
- * litBottomPx dims, so the top bar, the chapter controls, the mini player and the pane beside the reader stay lit,
- * and the band runs from edge to edge of the reading pane. The handle sits at the pane's outer edge, away from the
- * side pane and from a hinge, and the band's height and the way out are in a floating bar, since such a reader has
- * no room for them on the band. The scrims take no taps, so a dimmed verse can still be selected.
+ * Why: on a wide window the band belongs to Scripture, not to the screen. Only the text inside the state's lit range
+ * dims, so the top bar, the chapter controls, the mini player and the pane beside the reader stay lit, and the band
+ * runs from edge to edge of the reading pane. The handle sits at the pane's outer edge, away from the side pane and
+ * from a hinge. The band's height and the way out are in ReadingRulerFloatingBar, which each screen draws over its
+ * other overlays. The scrims take no taps, so a dimmed verse can still be selected.
  */
 @Composable
 internal fun ReadingRulerPaneOverlay(
     settings: ReaderSettingsModel,
     bandState: ReadingRulerBandState,
-    litTopPx: () -> Float,
-    litBottomPx: () -> Float,
     isPaneNarrow: Boolean,
-    isBarShown: Boolean,
-    onEvent: (ReadUiEvent) -> Unit,
+    reservesBarRoom: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = RULER_SCRIM_ALPHA)
@@ -79,24 +77,24 @@ internal fun ReadingRulerPaneOverlay(
     val lineHeightPx = with(density) { toRulerLineHeight(settings).toPx() }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val heightPx = constraints.maxHeight.toFloat()
-        val barReservePx = if (isBarShown) with(density) { rulerBarReserve.toPx() } else 0f
+        val barReservePx = if (reservesBarRoom) with(density) { rulerBarReserve.toPx() } else 0f
         val initialInsetPx = with(density) { initialBandInset.toPx() }
         val clampTopPx = { topPx: Float ->
-            val litTop = litTopPx()
+            val litTop = bandState.litTopPx()
             // Why: the band stops above its own bar, which would otherwise cover the lines it lights.
-            val lastTop = (heightPx - litBottomPx() - barReservePx - bandHeightPx).coerceAtLeast(litTop)
+            val lastTop = (heightPx - bandState.litBottomPx() - barReservePx - bandHeightPx).coerceAtLeast(litTop)
             topPx.coerceIn(
                 minimumValue = litTop,
                 maximumValue = lastTop,
             )
         }
-        val bandTopPx = { clampTopPx(bandState.offsetPx ?: (litTopPx() + initialInsetPx)) }
+        val bandTopPx = { clampTopPx(bandState.offsetPx ?: (bandState.litTopPx() + initialInsetPx)) }
         Spacer(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    val litTop = litTopPx()
-                    val litEnd = size.height - litBottomPx()
+                    val litTop = bandState.litTopPx()
+                    val litEnd = size.height - bandState.litBottomPx()
                     val bandTop = bandTopPx()
                     val bandEnd = bandTop + bandHeightPx
                     drawRect(
@@ -136,47 +134,65 @@ internal fun ReadingRulerPaneOverlay(
             onMove = { delta -> bandState.offsetPx = clampTopPx(bandTopPx() + delta) },
             lineHeightPx = lineHeightPx,
         )
-        if (isBarShown) {
-            ReadingRulerBar(
-                modifier = Modifier
-                    // Why: a narrow pane ends at a hinge or at the side pane, so its bar keeps to the outer edge.
-                    .align(if (isPaneNarrow) Alignment.BottomStart else Alignment.BottomEnd)
-                    .offset {
-                        IntOffset(
-                            x = 0,
-                            y = -litBottomPx().roundToInt(),
-                        )
-                    }.padding(barMargin),
-                lines = settings.rulerLines,
-                onLinesChange = { lines -> onEvent(ReadUiEvent.OnRulerLinesChange(lines)) },
-                onDismiss = { onEvent(ReadUiEvent.OnRulerDismissClick) },
-            )
-        }
     }
+}
+
+/*
+ * Why: a wide reader has no bottom bar and its band has no room for controls, so they float at the bottom of the
+ * reading pane, above whatever the lit range leaves to the bars. Drawn last by each screen, over the listening
+ * overlay, and lifted by liftPx over a banner at the bottom, so its buttons are never covered. A narrow pane ends at
+ * a hinge or at the side pane, so its bar keeps to the outer edge.
+ */
+@Composable
+internal fun BoxScope.ReadingRulerFloatingBar(
+    settings: ReaderSettingsModel,
+    bandState: ReadingRulerBandState,
+    isPaneNarrow: Boolean,
+    liftPx: () -> Float,
+    onEvent: (ReadUiEvent) -> Unit,
+) {
+    ReadingRulerBar(
+        modifier = Modifier
+            .align(if (isPaneNarrow) Alignment.BottomStart else Alignment.BottomEnd)
+            .offset {
+                IntOffset(
+                    x = 0,
+                    y = -(bandState.litBottomPx() + liftPx()).roundToInt(),
+                )
+            }.padding(barMargin),
+        lines = settings.rulerLines,
+        onEvent = onEvent,
+    )
 }
 
 /*
  * Why: with a mouse the band follows the pointer over the text, so reading needs no dragging. It listens on the
  * way down to the text and consumes nothing, so hovering, scrolling and selecting a verse work as without the
- * ruler. A finger or a stylus keeps the handle: following a touch would move the band on every scroll.
+ * ruler. A finger or a stylus keeps the handle: following a touch would move the band on every scroll. Over the room
+ * kept for the ruler's bar the band stays where it was, so reaching for the bar doesn't lose the line being read.
  */
 internal fun Modifier.readingRulerPointerFollow(
     settings: ReaderSettingsModel,
     bandState: ReadingRulerBandState,
-    litTopPx: () -> Float,
-    litBottomPx: () -> Float,
+    reservesBarRoom: Boolean,
 ): Modifier = pointerInput(
-    key1 = settings.fontSizeSp,
-    key2 = settings.rulerLines,
+    keys = arrayOf(
+        settings.fontSizeSp,
+        settings.rulerLines,
+        reservesBarRoom,
+        bandState,
+    ),
 ) {
     val bandHeightPx = toRulerBandHeight(settings).toPx()
+    val barReservePx = if (reservesBarRoom) rulerBarReserve.toPx() else 0f
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val pointer = event.changes.firstOrNull() ?: continue
             val isMouseMove = event.type == PointerEventType.Move && pointer.type == PointerType.Mouse
             val y = pointer.position.y
-            if (isMouseMove && !pointer.pressed && y >= litTopPx() && y <= size.height - litBottomPx()) {
+            val isOverText = y >= bandState.litTopPx() && y <= size.height - bandState.litBottomPx() - barReservePx
+            if (isMouseMove && !pointer.pressed && isOverText) {
                 bandState.offsetPx = y - bandHeightPx / 2
             }
         }
