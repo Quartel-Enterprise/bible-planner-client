@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios", "mac", "web"],
+      "text": {
+        "en": "When you're signed in, the Profile tab now shows your profile photo instead of the generic icon.",
+        "pt": "Quando você está conectado, a aba Perfil agora mostra a sua foto de perfil no lugar do ícone padrão.",
+        "es": "Cuando inicias sesión, la pestaña Perfil ahora muestra tu foto de perfil en lugar del ícono genérico."
+      }
+    }
+  ]
+}

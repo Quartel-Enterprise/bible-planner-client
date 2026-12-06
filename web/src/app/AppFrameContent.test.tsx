@@ -7,9 +7,9 @@ import type { MainTab } from './MainNavigation'
 import { useMainTabs, type TabKey } from './mainTabs'
 
 const tabs: MainTab[] = [
-  { key: 'plans', profileName: null },
-  { key: 'books', profileName: null },
-  { key: 'profile', profileName: null },
+  { key: 'plans', profileName: null, profilePhotoUrl: null },
+  { key: 'books', profileName: null, profilePhotoUrl: null },
+  { key: 'profile', profileName: null, profilePhotoUrl: null },
 ]
 
 /** What the main screen does with the frame's tabs: it shows the selected one and hears a switch before it happens. */

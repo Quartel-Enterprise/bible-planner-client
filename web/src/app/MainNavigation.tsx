@@ -1,6 +1,7 @@
 import { BookOpen, CalendarDays, CircleUser } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { ProfilePhoto } from '@/features/profile/Avatar'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 import { cn } from '@/lib/utils'
@@ -11,6 +12,8 @@ import type { TabKey } from './mainTabs'
 export interface MainTab {
   readonly key: TabKey
   readonly profileName: string | null | undefined
+  /** The signed in user's photo, which the profile tab shows instead of its icon. */
+  readonly profilePhotoUrl: string | null | undefined
 }
 
 const tabIcons: Record<TabKey, typeof CircleUser> = {
@@ -22,6 +25,20 @@ const tabIcons: Record<TabKey, typeof CircleUser> = {
 /** A blank display name (a user without one) falls back to the tab's own label instead of an empty item. */
 function getTabLabel(tab: MainTab, labels: Messages['tabs']): string {
   return tab.profileName?.trim() || labels[tab.key]
+}
+
+interface TabIconProps {
+  Icon: typeof CircleUser
+  /** The signed in user's photo, drawn instead of the icon. */
+  photoUrl: string | null | undefined
+  className: string
+}
+
+/** A tab's icon, or the signed in user's photo on the profile tab; the icon comes back if the photo fails to load. */
+function TabIcon({ Icon, photoUrl, className }: TabIconProps) {
+  return (
+    <ProfilePhoto photoUrl={photoUrl} className={className} fallback={<Icon aria-hidden className={className} />} />
+  )
 }
 
 interface Props {
@@ -104,6 +121,7 @@ export function MainNavigation({
     key: tab.key,
     label: getTabLabel(tab, strings.tabs),
     Icon: tabIcons[tab.key],
+    photoUrl: tab.profilePhotoUrl,
     isCurrent: tab.key === currentKey,
   }))
   return (
@@ -135,7 +153,7 @@ export function MainNavigation({
         {/* Why: no navigation landmark, empty, until the shared ViewModel lists the tabs. */}
         {items.length > 0 && (
           <nav aria-label={strings.mainNavigation} className="flex flex-col gap-1 lg:gap-0.5">
-            {items.map(({ key, label, Icon, isCurrent }) => (
+            {items.map(({ key, label, Icon, photoUrl, isCurrent }) => (
               <TabButton
                 key={key}
                 current={isCurrent ? current : undefined}
@@ -156,7 +174,7 @@ export function MainNavigation({
                 labelClassName="md:max-lg:sr-only"
                 title={label}
               >
-                <Icon aria-hidden className="size-[18px] shrink-0" />
+                <TabIcon Icon={Icon} photoUrl={photoUrl} className="size-[18px] shrink-0" />
               </TabButton>
             ))}
           </nav>
@@ -179,7 +197,7 @@ export function MainNavigation({
             aria-label={strings.mainNavigation}
             className="sticky bottom-0 z-10 grid h-16 auto-cols-fr grid-flow-col border-t bg-background md:hidden"
           >
-            {items.map(({ key, label, Icon, isCurrent }) => (
+            {items.map(({ key, label, Icon, photoUrl, isCurrent }) => (
               <TabButton
                 key={key}
                 current={isCurrent ? current : undefined}
@@ -192,7 +210,7 @@ export function MainNavigation({
                   isCurrent ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
-                <Icon aria-hidden className="size-5" />
+                <TabIcon Icon={Icon} photoUrl={photoUrl} className="size-5" />
               </TabButton>
             ))}
           </nav>
