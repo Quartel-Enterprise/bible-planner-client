@@ -7,7 +7,7 @@ import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { bookName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { chapterKey, chapterTitle, highlightBackground, verseElementId } from './format'
-import { displayFont, readerFontFamily } from './readerFonts'
+import { displayFont, readerFontFamily, readerLineHeight } from './readerFonts'
 import type { BookNames, ReadChapter, ReadEvents, ReadVerse, ReaderSettings } from './model'
 
 /**
@@ -217,7 +217,7 @@ export const ChapterSection = memo(function ChapterSection({
   const textStyle: CSSProperties = {
     fontFamily: readerFontFamily(settings.font),
     fontSize: `${String(settings.fontSize)}px`,
-    lineHeight: 1.75,
+    lineHeight: readerLineHeight,
   }
   return (
     <section data-chapter-key={chapterKey(chapter)} aria-label={chapterTitle(chapter, bookNames, strings)}>

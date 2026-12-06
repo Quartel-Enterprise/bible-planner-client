@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefO
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
+import { clamp } from '@/lib/clamp'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import { readerLineHeight } from './readerFonts'
 import type { ReadEvents, ReaderSettings } from './model'
 
-/** The reader spaces lines at 1.75 times the text size (ChapterSection), and the band adds a little room around them. */
-const LINE_HEIGHT_RATIO = 1.75
+/** The room the band adds around the lines it lights, which the reader spaces by readerLineHeight. */
 const BAND_EXTRA_HEIGHT = 14
 /** Where the band starts under the top of what it may light: the chapter's title, as on the apps. */
 const INITIAL_BAND_INSET = 24
@@ -21,6 +22,8 @@ export const RULER_WIDE_QUERY = '(min-width: 768px)'
 const DESKTOP_QUERY = '(min-width: 1024px) and (pointer: fine)'
 
 interface Bounds {
+  /** The layout the bounds were measured for, so a change of layout doesn't place the band by the other one's. */
+  readonly isWide: boolean
   /** The reading pane's left and right edges and the stretch of it the band may light, in the viewport's pixels. */
   readonly left: number
   readonly right: number
@@ -42,12 +45,19 @@ function bottomOverlayHeight(): number {
 /*
  * Why: the band is drawn fixed over the viewport, so it follows the reading pane's place there: the pane moves with
  * the window's size, and on a wider screen its lit top is under the sticky row of actions, which a scroll can move.
+ * Bounds measured for the other layout read as none, until the layout's own are measured. A screen pushed over the
+ * reader hides it, so it stops measuring until it is the top screen again.
  */
-function useBounds(paneRef: RefObject<HTMLElement | null>, litTopRef: RefObject<HTMLElement | null>, isWide: boolean) {
+function useBounds(
+  paneRef: RefObject<HTMLElement | null>,
+  litTopRef: RefObject<HTMLElement | null>,
+  isWide: boolean,
+  isActive: boolean,
+): Bounds | null {
   const [bounds, setBounds] = useState<Bounds | null>(null)
   useEffect(() => {
     const pane = paneRef.current
-    if (!pane) return
+    if (!pane || !isActive) return
     const measure = () => {
       const paneRect = pane.getBoundingClientRect()
       const litTop = Math.max(0, isWide ? (litTopRef.current?.getBoundingClientRect().bottom ?? paneRect.top) : 0)
@@ -57,6 +67,7 @@ function useBounds(paneRef: RefObject<HTMLElement | null>, litTopRef: RefObject<
       const textTop = isWide ? litTop : Math.max(headerBottom, mainTop)
       setBounds((current) => {
         const next = {
+          isWide,
           left: isWide ? paneRect.left : 0,
           right: isWide ? paneRect.right : window.innerWidth,
           litTop,
@@ -66,7 +77,8 @@ function useBounds(paneRef: RefObject<HTMLElement | null>, litTopRef: RefObject<
           viewportWidth: document.documentElement.clientWidth || window.innerWidth,
         }
         const isSame =
-          current?.left === next.left &&
+          current?.isWide === next.isWide &&
+          current.left === next.left &&
           current.right === next.right &&
           current.litTop === next.litTop &&
           current.litBottom === next.litBottom &&
@@ -91,8 +103,8 @@ function useBounds(paneRef: RefObject<HTMLElement | null>, litTopRef: RefObject<
       window.removeEventListener('resize', measure)
       window.removeEventListener('scroll', measure, { capture: true })
     }
-  }, [paneRef, litTopRef, isWide])
-  return bounds
+  }, [paneRef, litTopRef, isWide, isActive])
+  return bounds?.isWide === isWide ? bounds : null
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -104,11 +116,12 @@ function isTyping(target: EventTarget | null): boolean {
 
 /*
  * Why: a dialog route (the appearance sheet, the Bible versions) opens over the reader without making it lose the top
- * screen, so its keys are told apart by where they land and by an open modal.
+ * screen, so its keys are told apart by where they land and by an open dialog: Radix's dialogs don't set aria-modal,
+ * so any open one counts.
  */
 function isInDialog(target: EventTarget | null): boolean {
   const isInside = target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"]') !== null
-  return isInside || document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null
+  return isInside || document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
 }
 
 function RulerHandle({
@@ -128,9 +141,11 @@ function RulerHandle({
   lineHeight: number
 }) {
   // Why: the pointer that took the handle, so a second finger or a right click can't take over or leave it stuck.
-  const [drag, setDrag] = useState<{ readonly pointerId: number; readonly y: number } | null>(null)
+  const [dragPointerId, setDragPointerId] = useState<number | null>(null)
+  // Why: where the pointer was last seen, kept outside the state so moves that land before a render each count once.
+  const lastY = useRef(0)
   const endDrag = () => {
-    setDrag(null)
+    setDragPointerId(null)
   }
   return (
     <span
@@ -145,18 +160,19 @@ function RulerHandle({
       style={style}
       className={cn(
         'pointer-events-auto flex h-11 w-11 cursor-grab touch-none items-center justify-center outline-none focus-visible:[&>span]:ring-[3px] focus-visible:[&>span]:ring-ring/50',
-        drag !== null && 'cursor-grabbing',
+        dragPointerId !== null && 'cursor-grabbing',
         className,
       )}
       onPointerDown={(event) => {
-        if (drag !== null || (event.pointerType === 'mouse' && event.button !== 0)) return
+        if (dragPointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return
         event.currentTarget.setPointerCapture(event.pointerId)
-        setDrag({ pointerId: event.pointerId, y: event.clientY })
+        lastY.current = event.clientY
+        setDragPointerId(event.pointerId)
       }}
       onPointerMove={(event) => {
-        if (drag?.pointerId !== event.pointerId) return
-        onMove(event.clientY - drag.y)
-        setDrag({ pointerId: event.pointerId, y: event.clientY })
+        if (dragPointerId !== event.pointerId) return
+        onMove(event.clientY - lastY.current)
+        lastY.current = event.clientY
       }}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
@@ -178,7 +194,7 @@ function RulerHandle({
 }
 
 /** The band's height and the way out of the ruler, floating at the bottom of a wider reading pane. */
-export function RulerBar({ settings, events }: { settings: ReaderSettings; events: ReadEvents }) {
+function RulerBar({ settings, events }: { settings: ReaderSettings; events: ReadEvents }) {
   const { read: strings } = useMessages()
   const lines = settings.rulerLines
   return (
@@ -255,7 +271,7 @@ export function ReadingRuler({
   const isWide = useMediaQuery(RULER_WIDE_QUERY)
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const isTopScreen = useIsTopScreen()
-  const bounds = useBounds(paneRef, litTopRef, isWide)
+  const bounds = useBounds(paneRef, litTopRef, isWide, isTopScreen)
   const [offset, setOffset] = useState<number | null>(null)
   // Why: the start is measured as the page scrolls; the band keeps the first one, so scrolling moves the text under it.
   if (offset === null && bounds) setOffset(bounds.start)
@@ -265,27 +281,29 @@ export function ReadingRuler({
     setOffsetLayout(isWide)
     setOffset(null)
   }
-  const lineHeight = settings.fontSize * LINE_HEIGHT_RATIO
+  const lineHeight = settings.fontSize * readerLineHeight
   const bandHeight = lineHeight * settings.rulerLines + BAND_EXTRA_HEIGHT
-  // Why: the band stops above the ruler's bar, which stands on the verse selection panel while one shows.
-  const reserve = isWide ? BAR_RESERVE + (bounds?.overlayHeight ?? 0) : 0
+  /*
+   * Why: the band stops above the verse selection panel while one shows, which would cover the phone's handle and close
+   * button, and on a wider screen above the ruler's bar too, which stands on that panel.
+   */
+  const reserve = (isWide ? BAR_RESERVE : 0) + (bounds?.overlayHeight ?? 0)
   const barRef = useRef<HTMLDivElement>(null)
 
-  const clamp = useCallback(
+  const clampTop = useCallback(
     (top: number) => {
       if (!bounds) return top
-      const last = Math.max(bounds.litTop, bounds.litBottom - reserve - bandHeight)
-      return Math.min(Math.max(top, bounds.litTop), last)
+      return clamp(top, bounds.litTop, Math.max(bounds.litTop, bounds.litBottom - reserve - bandHeight))
     },
     [bounds, reserve, bandHeight],
   )
-  const bandTop = clamp(offset ?? bounds?.start ?? 0)
+  const bandTop = clampTop(offset ?? bounds?.start ?? 0)
   const start = bounds?.start ?? 0
   const move = useCallback(
     (delta: number) => {
-      setOffset((current) => clamp(clamp(current ?? start) + delta))
+      setOffset((current) => clampTop(clampTop(current ?? start) + delta))
     },
-    [clamp, start],
+    [clampTop, start],
   )
 
   useEffect(() => {
@@ -295,13 +313,13 @@ export function ReadingRuler({
       if (event.pointerType !== 'mouse' || event.buttons !== 0) return
       if (event.target instanceof Node && barRef.current?.contains(event.target)) return
       const isOverText = event.clientY >= bounds.litTop && event.clientY <= bounds.litBottom - reserve
-      if (isOverText) setOffset(clamp(event.clientY - bandHeight / 2))
+      if (isOverText) setOffset(clampTop(event.clientY - bandHeight / 2))
     }
     pane.addEventListener('pointermove', follow, { passive: true })
     return () => {
       pane.removeEventListener('pointermove', follow)
     }
-  }, [paneRef, isWide, bounds, reserve, bandHeight, clamp])
+  }, [paneRef, isWide, bounds, reserve, bandHeight, clampTop])
 
   useEffect(() => {
     if (!isWide || !isTopScreen) return
@@ -324,7 +342,7 @@ export function ReadingRuler({
   if (!bounds) return null
   const width = bounds.right - bounds.left
   const lastLine = Math.max(0, Math.round((bounds.litBottom - reserve - bandHeight - bounds.litTop) / lineHeight))
-  const line = Math.min(lastLine, Math.max(0, Math.round((bandTop - bounds.litTop) / lineHeight)))
+  const line = clamp(Math.round((bandTop - bounds.litTop) / lineHeight), 0, lastLine)
   const position = { line, lastLine, text: strings.rulerPosition(line + 1, lastLine + 1) }
   const scrim = 'pointer-events-none fixed bg-black/40 dark:bg-black/60'
   return (

@@ -6,7 +6,7 @@ The reading ruler or the focused-verse dimming was turned on or off. They are mu
 
 ## When it fires
 
-The user flips either switch in the appearance sheet, chooses Reading ruler in the reader's "More options" menu, or dismisses the ruler with the close button on the ruler band itself.
+The user flips either switch in the appearance sheet, chooses Reading ruler in the reader's "More options" menu, or dismisses the ruler with the close button on the ruler band itself (or, on the web from 768 pixels wide, the close button of the ruler's bar or the Escape key, also `source=ruler`).
 
 ## Trigger source
 

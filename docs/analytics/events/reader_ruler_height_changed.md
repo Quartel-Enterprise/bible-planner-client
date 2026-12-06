@@ -6,7 +6,7 @@ Captures the reader resizing the reading ruler's band. The band covers one line 
 
 ## When it fires
 
-The user drags the "Band height" slider in the reading appearance sheet, or steps the band with the minus and plus buttons of the ruler's own bar. The native readers show that bar while the ruler is on in a wide window: floating at the bottom of the reading pane, or among the controls below the hinge of a foldable standing half open. Both only exist while the ruler is on, so every occurrence comes from someone actively reading with it.
+The user drags the "Band height" slider in the reading appearance sheet (on the web, steps its minus and plus buttons, one event per step), or steps the band with the minus and plus buttons of the ruler's own bar. The native readers show that bar while the ruler is on in a wide window: floating at the bottom of the reading pane, or among the controls below the hinge of a foldable standing half open; the web shows it floating at the bottom of the reading pane from 768 pixels wide. Both only exist while the ruler is on, so every occurrence comes from someone actively reading with it.
 
 ## Trigger source
 
