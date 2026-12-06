@@ -214,7 +214,6 @@ export interface ProfileMessages {
   appSection: string
   checkForUpdatesOption: string
   checkForUpdatesChecking: string
-  checkForUpdatesSubtitle: (version: string) => string
   releaseNotesOption: string
   releaseNotesSubtitle: string
   socialSection: string
@@ -760,7 +759,6 @@ export const messages: Record<Locale, Messages> = {
       appSection: 'App',
       checkForUpdatesOption: 'Check for updates',
       checkForUpdatesChecking: 'Checking…',
-      checkForUpdatesSubtitle: (version) => `Version ${version}`,
       releaseNotesOption: 'Release Notes',
       releaseNotesSubtitle: 'See what changed',
       socialSection: 'Social',
@@ -1889,7 +1887,6 @@ export const messages: Record<Locale, Messages> = {
       appSection: 'App',
       checkForUpdatesOption: 'Buscar atualizações',
       checkForUpdatesChecking: 'Buscando…',
-      checkForUpdatesSubtitle: (version) => `Versão ${version}`,
       releaseNotesOption: 'Notas de Atualização',
       releaseNotesSubtitle: 'Veja o que mudou',
       socialSection: 'Social',
@@ -3028,7 +3025,6 @@ export const messages: Record<Locale, Messages> = {
       appSection: 'App',
       checkForUpdatesOption: 'Buscar actualizaciones',
       checkForUpdatesChecking: 'Buscando…',
-      checkForUpdatesSubtitle: (version) => `Versión ${version}`,
       releaseNotesOption: 'Notas de la Versión',
       releaseNotesSubtitle: 'Mira qué cambió',
       socialSection: 'Social',

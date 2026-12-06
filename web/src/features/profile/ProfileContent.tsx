@@ -167,9 +167,7 @@ function SupportAndAppSections({ state, events }: SectionProps) {
             icon={<CircleArrowDown />}
             title={strings.checkForUpdatesOption}
             subtitle={
-              state.isCheckingForUpdate
-                ? strings.checkForUpdatesChecking
-                : strings.checkForUpdatesSubtitle(state.appVersion)
+              state.isCheckingForUpdate ? strings.checkForUpdatesChecking : strings.appVersion(state.appVersion)
             }
             accessory={state.isCheckingForUpdate ? 'progress' : 'chevron'}
             // Why: like the Compose row, a click while it checks sends nothing, so it isn't tracked a second time.
