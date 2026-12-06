@@ -527,10 +527,11 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
 - The reading ruler (`ReadingRulerOverlay`) has two layouts. On an iPhone held upright the band dims the bottom bar
   too and carries its tinted grip and close button. Laid out wide (`model.isWide`) only the text dims: the band
   spans the reading pane under the listening overlay, its grip is neutral glass at the pane's outer edge (none on
-  the Mac, where the band follows the pointer over the text), and `ReadingRulerBar` floats at the bottom of the pane
+  the Mac, where the band follows the pointer over the text, as it does on an iPad with a pointer or a Pencil
+  hovering), and `ReadingRulerBar` floats at the bottom of the pane
   with the band's height (`ReadUiEvent.OnRulerLinesStep`) and the close button, lifted over the listening chip and
   the day's banner. On the Mac the arrows move the band a line and Escape turns the ruler off
-  (`ReadingRulerKeys`). On an iPhone Duo held open upright the band never rests on the fold, and standing half
+  (`ReadingRulerKeys`), while the keys go to the reader and not to a control or a field. On an iPhone Duo held open upright the band never rests on the fold, and standing half
   open it stays above it (`ReaderFold`, from `onHingeChange` on iOS 27.1 and later).
 
 What the SwiftUI root doesn't do yet that the Compose root does:

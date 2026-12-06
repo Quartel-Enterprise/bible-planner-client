@@ -104,8 +104,13 @@ private struct ReadContent: View {
                     }
                 }
                 .frame(maxWidth: readingColumnMaxWidth)
+                // Only kept while the wide ruler is shown, which lifts its bar by it: this view doesn't follow
+                // listening otherwise, and the height changes only as a notice comes or goes, not as words are read.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                    bottomOverlayHeight = height
+                    let shownHeight = isPaneRulerShown ? height : 0
+                    if shownHeight != bottomOverlayHeight {
+                        bottomOverlayHeight = shownHeight
+                    }
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 12)
@@ -222,7 +227,8 @@ private struct ReadContent: View {
     }
 
     private func chapters(_ chapters: [ReadChapterUiModel], style: ReadTextStyle) -> some View {
-        let horizontalPadding: CGFloat = state.settings.isRulerEnabled ? 32 : 20
+        // The grip rides on the edge of the text; the Mac, whose band follows the pointer, has none to make room for.
+        let horizontalPadding: CGFloat = state.settings.isRulerEnabled && Self.showsRulerGrip ? 32 : 20
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -235,7 +241,7 @@ private struct ReadContent: View {
                 .padding(.horizontal, horizontalPadding)
                 .frame(maxWidth: .infinity)
                 // The chapter's end scrolls clear of the ruler's floating bar.
-                .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve : 16)
+                .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
             }
             .scrollPosition(id: $topItem, anchor: .top)
             // A low threshold, so a verse taller than the screen still counts as in view.

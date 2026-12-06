@@ -2,7 +2,8 @@ import SwiftUI
 
 extension View {
     /// Moves the reading ruler's band to the line under the pointer while it is over the text, and leaves it where
-    /// the pointer left. Hovering takes no click, so selecting a verse and scrolling work as without the ruler. Over
+    /// the pointer left: a Mac's, and on an iPad a mouse's or a trackpad's, as the design asks of a tablet with a
+    /// pointer (an Apple Pencil's hover counts too, which SwiftUI doesn't tell apart). Hovering takes no click, so selecting a verse and scrolling work as without the ruler. Over
     /// the room kept for the ruler's bar the band stays put, so reaching for the bar doesn't lose the line being read.
     /// Always attached and checked inside, so turning the ruler on or off keeps the view, and the text's scroll.
     func rulerPointerFollow(isEnabled: Bool, bandHeight: CGFloat, band: Binding<ReadingRulerBand>) -> some View {
@@ -14,9 +15,9 @@ extension View {
 }
 
 /// The reading ruler's keys on a Mac: the arrows move the band one line and Escape turns the ruler off. They are read
-/// from the window's key events, and left alone while a text field has the keys (a colour code beside the reader,
-/// say) or a sheet is open, so editing there works as without the ruler. Nothing on iOS and iPadOS, where the arrows
-/// of a hardware keyboard keep scrolling the text.
+/// from the window's key events, and only while the keys go to the reader itself: a control or a text field that has
+/// the focus (a slider or a colour code in the pane beside the reader, say) and an open sheet keep theirs. Nothing on
+/// iOS and iPadOS, where the arrows of a hardware keyboard keep scrolling the text.
 struct ReadingRulerKeys: View {
     let lineHeight: CGFloat
     @Binding var band: ReadingRulerBand
@@ -38,9 +39,7 @@ struct ReadingRulerKeys: View {
 
     /// Whether the key was the ruler's, which the window then doesn't see.
     private func handle(_ event: NSEvent) -> Bool {
-        guard let window = event.window, window.attachedSheet == nil, !(window.firstResponder is NSText) else {
-            return false
-        }
+        guard let window = event.window, window.attachedSheet == nil else { return false }
         guard event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function]).isEmpty
         else { return false }
         switch event.keyCode {
@@ -89,9 +88,76 @@ private struct KeyMonitor: NSViewRepresentable {
             }
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self, event.window === self.window else { return event }
+                guard let self, event.window === self.window, self.hasReaderTheKeys else { return event }
                 return self.onKey(event) ? nil : event
             }
+        }
+
+        /// Whether the keys go to the reader: to the window, or to the reader's own page and not a control in it.
+        private var hasReaderTheKeys: Bool {
+            guard let window, let responder = window.firstResponder else { return true }
+            if responder === window { return true }
+            guard let view = responder as? NSView, !(view is NSControl), !(view is NSText) else { return false }
+            return readerPage.map { view === $0 || view.isDescendant(of: $0) } ?? false
+        }
+
+        /// The SwiftUI page the reader is drawn in, which a window beside a study pane shares with other pages.
+        private var readerPage: NSView? {
+            var view = superview
+            while let current = view {
+                if String(describing: type(of: current)).contains("HostingView") { return current }
+                view = current.superview
+            }
+            return nil
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+/// Reports the size of the window the reader is drawn in, as it lays out: a rotation and a fold both change it.
+private struct WindowSizeReader: UIViewRepresentable {
+    let onChange: (CGSize) -> Void
+
+    func makeUIView(context: Context) -> ReaderView {
+        ReaderView(onChange: onChange)
+    }
+
+    func updateUIView(_ view: ReaderView, context: Context) {
+        view.onChange = onChange
+    }
+
+    final class ReaderView: UIView {
+        var onChange: (CGSize) -> Void
+        private var reportedSize: CGSize?
+
+        init(onChange: @escaping (CGSize) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) is not supported")
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+
+        private func report() {
+            guard let size = window?.bounds.size, size != reportedSize else { return }
+            reportedSize = size
+            let onChange = onChange
+            // Why: reported after the layout pass, since changing SwiftUI state during it is not allowed.
+            DispatchQueue.main.async { onChange(size) }
         }
     }
 }
@@ -108,13 +174,6 @@ struct ReaderFold: Equatable {
     var isHalfOpen = false
     /// The window's size, which an open Duo's fold crosses at the middle.
     var windowSize = CGSize.zero
-
-    #if os(iOS)
-    @MainActor static var currentWindowSize: CGSize {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return scenes.compactMap(\.keyWindow).first?.bounds.size ?? .zero
-    }
-    #endif
 
     /// The fold in the points of a view whose frame in the window is `frame`, when the device is open and held
     /// upright, so the fold runs across the text. Held on its side the fold runs between the reader and the pane
@@ -137,11 +196,10 @@ extension View {
                 fold.wrappedValue.isOpen = context.hinge.map { $0.status != .closed } ?? false
                 fold.wrappedValue.isHalfOpen = context.hinge?.status == .partiallyOpen
             }
-            // Read whenever the reader's own geometry changes, which a rotation and a fold both do.
-            .onGeometryChange(for: CGSize.self) { _ in
-                ReaderFold.currentWindowSize
-            } action: { size in
-                fold.wrappedValue.windowSize = size
+            .background {
+                WindowSizeReader { size in
+                    fold.wrappedValue.windowSize = size
+                }
             }
         } else {
             self
