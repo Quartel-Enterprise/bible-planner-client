@@ -346,14 +346,104 @@ extension ImageRenderer {
 /// margin, which pins the title to the screen edge, and a UIKit navigation controller does not. On the Mac the window
 /// draws the bar: the hosting controller hands it the screen's title and toolbar items. The exception is a tab under
 /// the SwiftUI root, which `SwiftUITabScreen` hosts in a NavigationStack instead.
-func makePageController(rootView: some View, prefersLargeTitles: Bool = false) -> PlatformViewController {
+///
+/// `bridgesToWindow` false keeps a Mac screen out of the window's bar for good: one that can sit in a pane beside
+/// another draws its own header instead, since the window has one toolbar for every pane.
+func makePageController(
+    rootView: some View,
+    prefersLargeTitles: Bool = false,
+    bridgesToWindow: Bool = true
+) -> PlatformViewController {
     #if os(iOS)
     let navigationController = UINavigationController(rootViewController: UIHostingController(rootView: rootView))
     navigationController.navigationBar.prefersLargeTitles = prefersLargeTitles
     return navigationController
     #else
-    let controller = NSHostingController(rootView: AnyView(NavigationStack { rootView }))
+    if !bridgesToWindow {
+        let controller = NSHostingController(rootView: AnyView(rootView))
+        controller.sceneBridgingOptions = []
+        return controller
+    }
+    let cover = PageCover()
+    let controller = PageHostingController(
+        // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
+        rootView: AnyView(CoverableContent(cover: cover) { NavigationStack { rootView } }.formStyle(.grouped)),
+        cover: cover
+    )
     controller.sceneBridgingOptions = [.title, .toolbars]
     return controller
     #endif
 }
+
+#if os(macOS)
+/// Whether a page sits under the one on top. The root keeps a covered page in the window, hidden, rather than taking
+/// it out: a hosting view that fed the window's toolbar, left and came back crashes AppKit (SwiftUI removes a toolbar
+/// observer it registered on a toolbar since replaced). A hidden view still feeds the bar, so the page's `pageBar`
+/// drops its title and items while it's covered.
+@Observable
+final class PageCover {
+    var isCovered = false
+}
+
+/// A page's hosting controller, with the switch that takes its bar away while another page covers it.
+final class PageHostingController: NSHostingController<AnyView> {
+    let cover: PageCover
+
+    init(rootView: AnyView, cover: PageCover) {
+        self.cover = cover
+        super.init(rootView: rootView)
+    }
+
+    @available(*, unavailable)
+    @MainActor dynamic required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+}
+
+/// The page's content, told whether another page covers it, so its `pageBar` leaves the window's bar meanwhile.
+private struct CoverableContent<Content: View>: View {
+    let cover: PageCover
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .environment(\.isPageCovered, cover.isCovered)
+    }
+}
+#endif
+
+extension EnvironmentValues {
+    /// Whether another page covers this one on the Mac (`PageCover`), where its title, toolbar items and search field
+    /// would otherwise stay in the window's bar under the page on top.
+    @Entry var isPageCovered = false
+}
+
+extension View {
+    /// Applies a page's title, toolbar items and search field. `bar` gets the view to apply them to: the screen itself
+    /// on iOS, and on the Mac an empty view behind it, which goes while another page covers this one. The screen keeps
+    /// its state (its scroll position) under the page on top, and only its bar leaves the window's toolbar, the one
+    /// toolbar every page in the window feeds.
+    func pageBar<Bar: View>(@ViewBuilder _ bar: @escaping (AnyView) -> Bar) -> some View {
+        #if os(macOS)
+        background {
+            PageBarCarrier(bar: bar)
+        }
+        #else
+        bar(AnyView(self))
+        #endif
+    }
+}
+
+#if os(macOS)
+/// The empty view a page's bar hangs from on the Mac, there only while the page is on top.
+private struct PageBarCarrier<Bar: View>: View {
+    let bar: (AnyView) -> Bar
+    @Environment(\.isPageCovered) private var isPageCovered
+
+    var body: some View {
+        if !isPageCovered {
+            bar(AnyView(Color.clear))
+        }
+    }
+}
+#endif

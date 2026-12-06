@@ -11,16 +11,19 @@ struct PaywallView: View {
     var body: some View {
         let strings = ProText(localization: localization)
         PaywallContent(state: model.state, strings: strings, onEvent: model.send)
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .leadingBar) {
-                    Button {
-                        model.send(PaywallUiEventOnBackClick.shared)
-                    } label: {
-                        Image(systemName: "chevron.backward")
+            .pageBar { bar in
+                bar
+                    .inlineNavigationTitle()
+                    .toolbar {
+                        ToolbarItem(placement: .leadingBar) {
+                            Button {
+                                model.send(PaywallUiEventOnBackClick.shared)
+                            } label: {
+                                Image(systemName: "chevron.backward")
+                            }
+                            .accessibilityLabel(strings.text("back"))
+                        }
                     }
-                    .accessibilityLabel(strings.text("back"))
-                }
             }
             .alert(model.error.map(strings.errorText) ?? "", isPresented: Bindable(model).isErrorShown) {
                 Button(strings.text("ok"), role: .cancel) {}

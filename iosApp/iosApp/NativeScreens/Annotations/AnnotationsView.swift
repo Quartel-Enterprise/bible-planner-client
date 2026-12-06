@@ -94,9 +94,12 @@ private struct AnnotationsContent: View {
         #if os(macOS)
         .readsRegularWidth($isWideWindow)
         #endif
-        .navigationTitle(strings.text("title"))
-        .inlineNavigationTitle()
-        .toolbar { toolbarContent }
+        .pageBar { bar in
+            bar
+                .navigationTitle(strings.text("title"))
+                .inlineNavigationTitle()
+                .toolbar { toolbarContent }
+        }
         .alert(removalTitle, isPresented: removalBinding, presenting: pendingRemoval) { item in
             Button(strings.text("remove"), role: .destructive) {
                 answeredRemovalKey = item.key
@@ -164,12 +167,15 @@ private struct AnnotationsContent: View {
         }
         .groupedList()
         .readableColumn(maxWidth: AnnotationsLayout.listMaxWidth, isEnabled: showsFilterColumn)
-        .searchable(
-            text: Binding(get: { model.searchText }, set: model.editSearch),
-            isPresented: searchPresentedBinding,
-            placement: .alwaysShown,
-            prompt: Text(strings.text("search_hint"))
-        )
+        .pageBar { bar in
+            bar
+                .searchable(
+                    text: Binding(get: { model.searchText }, set: model.editSearch),
+                    isPresented: searchPresentedBinding,
+                    placement: .alwaysShown,
+                    prompt: Text(strings.text("search_hint"))
+                )
+        }
     }
 
     private var noResults: some View {

@@ -76,8 +76,11 @@ struct ChatView: View {
             if history.renamingId != nil { model.send(ChatUiEventOnRenameCancel.shared) }
             if history.deletingId != nil { model.send(ChatUiEventOnDeleteCancel.shared) }
         }
-        .inlineNavigationTitle()
-        .toolbar { toolbarContent(strings: strings) }
+        .pageBar { bar in
+            bar
+                .inlineNavigationTitle()
+                .toolbar { toolbarContent(strings: strings) }
+        }
         .sheet(isPresented: historyBinding) {
             if let history = model.state?.history {
                 ChatHistoryView(model: model, history: history, strings: strings)

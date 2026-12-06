@@ -38,24 +38,27 @@ struct BookDetailsView: View {
             }
         }
         #endif
-        .navigationTitle(strings.bookName)
-        .inlineNavigationTitle()
-        .toolbar {
-            if showsBarItems {
-                ToolbarItem(placement: .leadingBar) {
-                    Button {
-                        model.send(BookDetailsUiEventOnBackClick.shared)
-                    } label: {
-                        Image(systemName: model.isBesideList ? "xmark" : "chevron.backward")
+        .pageBar { bar in
+            bar
+                .navigationTitle(strings.bookName)
+                .inlineNavigationTitle()
+                .toolbar {
+                    if showsBarItems {
+                        ToolbarItem(placement: .leadingBar) {
+                            Button {
+                                model.send(BookDetailsUiEventOnBackClick.shared)
+                            } label: {
+                                Image(systemName: model.isBesideList ? "xmark" : "chevron.backward")
+                            }
+                            .accessibilityLabel(strings.text(model.isBesideList ? "close" : "back"))
+                        }
+                        ToolbarItem(placement: .trailingBar) {
+                            if let success {
+                                BookFavoriteButton(isFavorite: success.isFavorite, strings: strings, onEvent: model.send)
+                            }
+                        }
                     }
-                    .accessibilityLabel(strings.text(model.isBesideList ? "close" : "back"))
                 }
-                ToolbarItem(placement: .trailingBar) {
-                    if let success {
-                        BookFavoriteButton(isFavorite: success.isFavorite, strings: strings, onEvent: model.send)
-                    }
-                }
-            }
         }
         .environment(\.locale, localization.locale)
         .task(id: success?.id.name) {

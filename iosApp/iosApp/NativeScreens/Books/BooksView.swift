@@ -24,16 +24,19 @@ struct BooksView: View {
                 model.send(event)
             }
         )
-        .navigationTitle(strings.text("title"))
-        #if os(iOS)
-        // The tab bar names the tab, and the search field is the first thing under the bar's buttons.
-        .toolbar(removing: .title)
-        #endif
-        .searchable(
-            text: $searchText,
-            placement: .alwaysShown,
-            prompt: Text(strings.text("search_prompt"))
-        )
+        .pageBar { bar in
+            bar
+                .navigationTitle(strings.text("title"))
+                #if os(iOS)
+                // The tab bar names the tab, and the search field is the first thing under the bar's buttons.
+                .toolbar(removing: .title)
+                #endif
+                .searchable(
+                    text: $searchText,
+                    placement: .alwaysShown,
+                    prompt: Text(strings.text("search_prompt"))
+                )
+        }
         .onChange(of: searchText) { _, query in
             model.send(BooksUiEventOnSearchQueryChange(query: query))
         }
@@ -95,7 +98,9 @@ private struct BooksContent: View {
                         }
                     }
             }
-            .toolbar { toolbarContent(state: success) }
+            .pageBar { bar in
+                bar.toolbar { toolbarContent(state: success) }
+            }
         } else {
             BooksSkeleton(label: strings.text("loading"), maxWidth: regularContentMaxWidth)
         }
@@ -202,7 +207,7 @@ private struct BooksContent: View {
                         .id(RowID.top)
                 }
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 150), spacing: 12)],
+                    columns: [GridItem(.adaptive(minimum: 160), spacing: 12)],
                     alignment: .leading,
                     spacing: 12
                 ) {

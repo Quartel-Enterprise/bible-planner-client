@@ -55,6 +55,7 @@ final class StudyPaneWidth {
 /// Hosts a SwiftUI study in place of its shared entry; Compose disposes it when the entry leaves the back stack.
 final class SwiftUIStudyScreen: NativeWideLayoutScreen {
     let viewController: PlatformViewController
+    private let bar: StudyBarVisibility
     private let onWideLayout: (Bool) -> Void
     private let onDispose: () -> Void
 
@@ -65,7 +66,8 @@ final class SwiftUIStudyScreen: NativeWideLayoutScreen {
         onWideLayoutChange: @escaping (Bool) -> Void,
         onDispose: @escaping () -> Void
     ) {
-        viewController = makePageController(rootView: rootView)
+        bar = StudyBarVisibility(isHidden: isWide)
+        viewController = makePageController(rootView: rootView.environment(bar), bridgesToWindow: false)
         Self.setBarHidden(isWide, of: viewController)
         onWideLayout = onWideLayoutChange
         self.onDispose = onDispose
@@ -75,20 +77,29 @@ final class SwiftUIStudyScreen: NativeWideLayoutScreen {
     /// bar goes away.
     func onWideLayoutChange(isWide: Bool) {
         Self.setBarHidden(isWide, of: viewController)
+        bar.isHidden = isWide
         onWideLayout(isWide)
     }
 
-    /// On the Mac the pane beside the reader or the day leaves the window's bar to that screen.
+    /// The Mac's study has no bar of its own to hide: `StudyBarVisibility` drops its header instead.
     private static func setBarHidden(_ isHidden: Bool, of controller: PlatformViewController) {
         #if os(iOS)
         (controller as? UINavigationController)?.setNavigationBarHidden(isHidden, animated: false)
-        #else
-        (controller as? NSHostingController<AnyView>)?.sceneBridgingOptions =
-            isHidden ? [] : [.title, .toolbars]
         #endif
     }
 
     func dispose() {
         onDispose()
+    }
+}
+
+/// Whether the study shows its back button and title, which it doesn't beside the reader or the day. On the Mac the
+/// study never feeds the window's toolbar (`makePageController`'s `bridgesToWindow`), so it draws them in a header.
+@Observable
+final class StudyBarVisibility {
+    var isHidden: Bool
+
+    init(isHidden: Bool) {
+        self.isHidden = isHidden
     }
 }

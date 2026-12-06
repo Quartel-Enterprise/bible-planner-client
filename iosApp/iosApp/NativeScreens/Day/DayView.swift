@@ -49,17 +49,25 @@ private struct DayContent: View {
 
     @FocusState private var isNotesFocused: Bool
 
+    private var title: String {
+        guard let loaded = model.state as? DayUiStateLoaded else { return "" }
+        return strings.format("day_title", Int(loaded.dayIndex))
+    }
+
     var body: some View {
         Group {
             if let loaded = model.state as? DayUiStateLoaded {
                 list(loaded: loaded)
-                    .navigationTitle(strings.format("day_title", Int(loaded.dayIndex)))
             } else {
                 DaySkeleton(label: strings.text("loading"), isWide: model.isWide)
             }
         }
-        .inlineNavigationTitle()
-        .toolbar { toolbarContent }
+        .pageBar { bar in
+            bar
+                .navigationTitle(title)
+                .inlineNavigationTitle()
+                .toolbar { toolbarContent }
+        }
         .onChange(of: model.focusClearCount) {
             isNotesFocused = false
         }
