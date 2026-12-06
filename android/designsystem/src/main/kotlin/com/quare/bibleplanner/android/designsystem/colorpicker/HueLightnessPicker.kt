@@ -14,8 +14,6 @@ import androidx.compose.ui.unit.dp
  * screens, until :ui:component is deleted.
  */
 
-private const val MIN_HUE = 0f
-private const val MAX_HUE = 360f
 private const val PERCENT = 100f
 private val sliderSpacing = 4.dp
 val hueColorStops: List<Color> = listOf(
@@ -27,7 +25,6 @@ val hueColorStops: List<Color> = listOf(
     Color(0xFFFF55FF),
     Color(0xFFFF5555),
 )
-private val hueBrush = Brush.horizontalGradient(hueColorStops)
 
 /*
  * Why: the 4dp spacer gives the design's 12dp track gap because each thumb overhangs its track by 4dp;
@@ -59,11 +56,9 @@ fun HueLightnessPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(sliderSpacing),
     ) {
-        ColorPickerSlider(
-            value = hue.toFloat(),
-            valueRange = MIN_HUE..MAX_HUE,
-            trackBrush = hueBrush,
-            onValueChange = { newHue -> onColorChange(newHue.toInt(), lightness) },
+        HueBar(
+            hue = hue,
+            onHueChange = { newHue -> onColorChange(newHue, lightness) },
         )
         ColorPickerSlider(
             value = lightness.toFloat(),

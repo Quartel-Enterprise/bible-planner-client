@@ -12,14 +12,17 @@ internal class HighlightPaletteRepositoryImpl(
     private val highlightPaletteColorDao: HighlightPaletteColorDao,
     private val currentTimestampProvider: CurrentTimestampProvider,
 ) : HighlightPaletteRepository {
+    // Why: the saturation lives in the colour key alone, so the palette table keeps the columns it shipped with.
     override fun observeCustomColors(): Flow<List<HighlightColor.Custom>> = highlightPaletteColorDao
         .getPaletteColorsFlow()
         .map { entities ->
             entities.map { entity ->
-                HighlightColor.Custom(
-                    hue = entity.hue,
-                    lightness = entity.lightness,
-                )
+                HighlightColor.fromKey(entity.colorKey) as? HighlightColor.Custom
+                    ?: HighlightColor.Custom(
+                        hue = entity.hue,
+                        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
+                        lightness = entity.lightness,
+                    )
             }
         }
 

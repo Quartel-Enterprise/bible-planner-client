@@ -8,25 +8,37 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
- * Why: a highlight colour is stored as a hue and a lightness only, with one fixed saturation and a lightness kept
- * where verse text stays legible over it. A typed code is therefore read for its hue and its lightness, the
- * lightness is brought into that range, and the colour kept is the nearest one the palette can hold.
+ * Why: a highlight colour is stored as a whole hue, saturation and lightness, with the lightness kept where verse
+ * text stays legible over it. A typed code is therefore read for the three, the lightness is brought into that
+ * range with the colour's chroma kept, and the colour kept is the nearest one the palette can hold.
  */
 internal class CustomColorCodeEditor {
+    private val saturationRange = HighlightColor.Custom.MIN_SATURATION..HighlightColor.Custom.MAX_SATURATION
+    private val lightnessRange = HighlightColor.Custom.MIN_LIGHTNESS..HighlightColor.Custom.MAX_LIGHTNESS
+
+    // Why: a drag that ends outside the square or the bar still lands on a colour the palette can hold.
     fun fromSliders(
         hue: Int,
+        saturation: Int,
         lightness: Int,
-    ): CustomColorUiModel = CustomColorUiModel(
-        hue = hue,
-        lightness = lightness,
-        code = toHex(
-            hue = hue,
-            lightness = lightness,
-        ),
-        codeError = null,
-        isApplyEnabled = true,
-        input = CustomColorInput.SLIDERS,
-    )
+    ): CustomColorUiModel {
+        val storedHue = hue.coerceIn(0..FULL_TURN)
+        val storedSaturation = saturation.coerceIn(saturationRange)
+        val storedLightness = lightness.coerceIn(lightnessRange)
+        return CustomColorUiModel(
+            hue = storedHue,
+            saturation = storedSaturation,
+            lightness = storedLightness,
+            code = toHex(
+                hue = storedHue,
+                saturation = storedSaturation,
+                lightness = storedLightness,
+            ),
+            codeError = null,
+            isApplyEnabled = true,
+            input = CustomColorInput.SLIDERS,
+        )
+    }
 
     // Why: an unfinished code is not an error yet, it only keeps the colour from being applied.
     fun fromCode(
@@ -49,13 +61,18 @@ internal class CustomColorCodeEditor {
 
             channels.size < CHANNEL_COUNT -> typed
 
-            else -> typed.copy(
-                hue = getHue(channels) ?: current.hue,
-                lightness = getLightness(
-                    channels,
-                ).coerceIn(HighlightColor.Custom.MIN_LIGHTNESS..HighlightColor.Custom.MAX_LIGHTNESS),
-                isApplyEnabled = true,
-            )
+            else -> {
+                val lightness = getLightness(channels).coerceIn(lightnessRange)
+                typed.copy(
+                    hue = getHue(channels) ?: current.hue,
+                    saturation = getSaturation(
+                        channels = channels,
+                        lightness = lightness,
+                    ),
+                    lightness = lightness,
+                    isApplyEnabled = true,
+                )
+            }
         }
     }
 
@@ -115,12 +132,26 @@ internal class CustomColorCodeEditor {
     private fun getLightness(channels: List<Int>): Int =
         ((channels.max() + channels.min()) / (2 * MAX_CHANNEL.toFloat()) * PERCENT).roundToInt()
 
+    /*
+     * Why: the saturation that keeps the typed colour's chroma at the lightness it is stored with. The typed colour's
+     * own saturation is unstable near black and white, where an almost white code would be kept as a vivid colour.
+     */
+    private fun getSaturation(
+        channels: List<Int>,
+        lightness: Int,
+    ): Int {
+        val chroma = (channels.max() - channels.min()) / MAX_CHANNEL.toFloat()
+        val room = 1 - abs(2 * lightness / PERCENT - 1)
+        return (chroma / room * PERCENT).roundToInt().coerceIn(saturationRange)
+    }
+
     private fun toHex(
         hue: Int,
+        saturation: Int,
         lightness: Int,
     ): String {
         val light = lightness / PERCENT
-        val chroma = (1 - abs(2 * light - 1)) * HighlightColor.Custom.SATURATION
+        val chroma = (1 - abs(2 * light - 1)) * saturation / PERCENT
         val sector = hue.mod(FULL_TURN) / SECTOR_DEGREES
         val second = chroma * (1 - abs(sector.mod(2f) - 1))
         val (red, green, blue) = when (sector.toInt()) {

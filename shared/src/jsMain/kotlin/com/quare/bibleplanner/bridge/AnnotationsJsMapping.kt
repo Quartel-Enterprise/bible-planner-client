@@ -107,6 +107,7 @@ internal fun HighlightColor.toJs(): JsHighlightColor = JsHighlightColor(
     key = key,
     preset = (this as? HighlightColor.Preset)?.preset?.key,
     hue = (this as? HighlightColor.Custom)?.hue,
+    saturation = (this as? HighlightColor.Custom)?.saturation,
     lightness = (this as? HighlightColor.Custom)?.lightness,
 )
 

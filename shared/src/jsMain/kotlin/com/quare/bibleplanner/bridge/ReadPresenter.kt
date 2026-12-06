@@ -81,8 +81,8 @@ class JsReadChapter internal constructor(
 )
 
 /*
- * Why: highlight is the HighlightColor key, a preset ("yellow") or a custom hue and lightness ("c:200:60"), null when
- * the verse isn't highlighted. hasNoteIcon is true on the first verse a note covers, where its icon goes. isSelected is
+ * Why: highlight is the HighlightColor key, a preset ("yellow") or a custom hue and lightness ("c:200:60") whose leading
+ * zeros carry the saturation as HighlightColor.fromKey reads them, null when the verse isn't highlighted. hasNoteIcon is true on the first verse a note covers, where its icon goes. isSelected is
  * true while the verse is in the selection the verse selection panel acts on.
  */
 class JsReadVerse internal constructor(

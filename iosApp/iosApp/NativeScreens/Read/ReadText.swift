@@ -155,7 +155,6 @@ enum PresetHighlightKind: String {
 }
 
 enum ReadHighlight {
-    private static let customSaturation = 0.8
     private static let customOpacity = 0.35
 
     /// The marker color behind a highlighted verse's words.
@@ -178,15 +177,16 @@ enum ReadHighlight {
         guard let custom = color as? HighlightColorCustom else { return nil }
         return hsl(
             hue: Double(custom.hue),
-            saturation: customSaturation,
+            saturation: Double(custom.saturation) / 100,
             lightness: Double(custom.lightness) / 100,
             opacity: opacity
         )
     }
 
-    /// A custom color's swatch from its hue (0 to 360) and lightness (0 to 100), as the color picker previews it.
-    static func customSwatch(hue: Int, lightness: Int) -> Color {
-        hsl(hue: Double(hue), saturation: customSaturation, lightness: Double(lightness) / 100, opacity: 1)
+    /// A custom color's swatch from its hue (0 to 360), saturation and lightness (0 to 100), as the color picker
+    /// previews it.
+    static func customSwatch(hue: Int, saturation: Int, lightness: Int) -> Color {
+        hsl(hue: Double(hue), saturation: Double(saturation) / 100, lightness: Double(lightness) / 100, opacity: 1)
     }
 
     /// Compose's `Color.hsl`, which a custom highlight stores its color as.

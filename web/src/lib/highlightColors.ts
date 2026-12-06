@@ -10,8 +10,9 @@ const presetHighlights: Record<HighlightPresetKey, { swatch: string; alpha: numb
   purple: { swatch: '#B388F5', alpha: 0.32 },
 }
 
-// Why: a custom color keeps its hue and lightness and is drawn at this saturation, as HighlightColorExtensions does.
-const CUSTOM_SATURATION = 80
+// Why: the saturation every custom color had before one could be stored, which a key without leading zeros still means.
+export const DEFAULT_CUSTOM_SATURATION = 80
+const SATURATION_CODES = 101
 const CUSTOM_BACKGROUND_ALPHA = 0.35
 
 /** Whether a HighlightColor key or preset names one of the presets. */
@@ -33,12 +34,29 @@ export function presetBackground(preset: HighlightPresetKey): string {
   return `rgb(${String(red)} ${String(green)} ${String(blue)} / ${String(alpha)})`
 }
 
-/** A custom color's solid swatch, from its hue (0-360) and lightness (0-100). */
-export function customSwatch(hue: number, lightness: number): string {
-  return `hsl(${String(hue)} ${String(CUSTOM_SATURATION)}% ${String(lightness)}%)`
+/** A custom color's solid swatch, from its hue (0-360), saturation and lightness (0-100). */
+export function customSwatch(hue: number, saturation: number, lightness: number): string {
+  return `hsl(${String(hue)} ${String(saturation)}% ${String(lightness)}%)`
 }
 
 /** The translucent background a passage highlighted with a custom color is drawn on. */
-export function customBackground(hue: number, lightness: number): string {
-  return `hsl(${String(hue)} ${String(CUSTOM_SATURATION)}% ${String(lightness)}% / ${String(CUSTOM_BACKGROUND_ALPHA)})`
+export function customBackground(hue: number, saturation: number, lightness: number): string {
+  return `hsl(${String(hue)} ${String(saturation)}% ${String(lightness)}% / ${String(CUSTOM_BACKGROUND_ALPHA)})`
+}
+
+// Why: the last digit is the number itself, so "000" is a zero with two leading zeros.
+function leadingZeros(part: string): number {
+  return /^0*/.exec(part.slice(0, -1))?.[0].length ?? 0
+}
+
+/*
+ * Why: as HighlightColor.fromKey reads it. App versions up to 2.15 only read "c:<int>:<int>", so the saturation is
+ * written as leading zeros they ignore: the tens of (saturation - 80) mod 101 before the hue, its units before the
+ * lightness. Zeros no version writes mean the default.
+ */
+export function customKeySaturation(huePart: string, lightnessPart: string): number {
+  const units = leadingZeros(lightnessPart)
+  const code = leadingZeros(huePart) * 10 + units
+  if (units >= 10 || code >= SATURATION_CODES) return DEFAULT_CUSTOM_SATURATION
+  return (DEFAULT_CUSTOM_SATURATION + code) % SATURATION_CODES
 }

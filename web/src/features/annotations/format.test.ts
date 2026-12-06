@@ -80,7 +80,7 @@ describe('colors', () => {
   })
 
   it('draws an unknown preset grey', () => {
-    const unknown = { key: 'blue', preset: 'blue', hue: null, lightness: null }
+    const unknown = { key: 'blue', preset: 'blue', hue: null, saturation: null, lightness: null }
 
     expect(swatchColor(unknown)).toBe('rgb(128 128 128)')
     expect(highlightBackground(unknown)).toBe('rgb(128 128 128 / 0.3)')

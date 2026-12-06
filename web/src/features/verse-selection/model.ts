@@ -10,16 +10,19 @@ export interface HighlightPreset {
   readonly isLocked: boolean
 }
 
-/** A custom color: key is its HighlightColor key ("c:200:60"), hue from 0 to 360 and lightness from 0 to 100. */
+/** A custom color: key is its HighlightColor key ("c:200:60"), hue from 0 to 360, saturation and lightness from 0 to 100. */
 export interface CustomHighlightColor {
   readonly key: string
   readonly hue: number | null | undefined
+  readonly saturation: number | null | undefined
   readonly lightness: number | null | undefined
 }
 
 /** The color the custom color picker mixes before it is applied. */
 export interface CustomColorPickerState {
   readonly hue: number
+  /** From 0 to 100. */
+  readonly saturation: number
   readonly lightness: number
   /** What the hex or RGB field shows. */
   readonly code: string
@@ -52,7 +55,7 @@ export interface VerseSelectionEvents {
   handleLockedColorClick(): void
   handleCustomColorRemoveClick(colorKey: string): void
   handleCustomColorPickerOpen(): void
-  handleCustomColorChange(hue: number, lightness: number): void
+  handleCustomColorChange(hue: number, saturation: number, lightness: number): void
   handleCustomColorCodeChange(code: string): void
   handleCustomColorApply(): void
   handleCustomColorCancel(): void

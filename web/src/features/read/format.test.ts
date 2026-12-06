@@ -23,9 +23,14 @@ describe('highlightBackground', () => {
     expect(highlightBackground('c:200:60')).toBe('hsl(200 80% 60% / 0.35)')
   })
 
+  it('draws a custom color at the saturation its leading zeros carry', () => {
+    expect(highlightBackground('c:00240:30')).toBe('hsl(240 100% 30% / 0.35)')
+    expect(highlightBackground('c:00210:050')).toBe('hsl(210 0% 50% / 0.35)')
+  })
+
   it('reads a custom key with any integer, as HighlightColor does, and clamps it', () => {
     expect(highlightBackground('c:1000:-5')).toBe('hsl(360 80% 0% / 0.35)')
-    expect(highlightBackground('c:+20:0150')).toBe('hsl(20 80% 100% / 0.35)')
+    expect(highlightBackground('c:+20:0150')).toBe('hsl(20 81% 100% / 0.35)')
   })
 
   it('leaves an unknown key undrawn', () => {

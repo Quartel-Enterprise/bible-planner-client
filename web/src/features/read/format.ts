@@ -1,7 +1,7 @@
 import type { Locale, ReadMessages, StudyMessages } from '@/i18n/messages'
 import { studyBadgeLabel } from '@/features/study/format'
 import { bookName } from '@/lib/format'
-import { customBackground, isHighlightPreset, presetBackground } from '@/lib/highlightColors'
+import { customBackground, customKeySaturation, isHighlightPreset, presetBackground } from '@/lib/highlightColors'
 import type { BookNames, ReadChapterLink, ReadMissingChapter, ReadStudyBadge } from './model'
 
 /** A chapter's name, such as "Genesis 3". */
@@ -44,9 +44,10 @@ export function highlightBackground(key: string): string | null {
   // Why: as HighlightColor.fromKey, which reads any integer, so values out of range are clamped instead of dropped.
   const match = /^c:([+-]?\d+):([+-]?\d+)$/.exec(key)
   if (!match) return null
-  const hue = clamp(Number(match[1]), 0, 360)
-  const lightness = clamp(Number(match[2]), 0, 100)
-  return customBackground(hue, lightness)
+  const [, huePart = '', lightnessPart = ''] = match
+  const hue = clamp(Number(huePart), 0, 360)
+  const lightness = clamp(Number(lightnessPart), 0, 100)
+  return customBackground(hue, customKeySaturation(huePart, lightnessPart), lightness)
 }
 
 const bytesInMegabyte = 1024 * 1024

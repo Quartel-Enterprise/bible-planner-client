@@ -16,7 +16,7 @@ The user taps the palette colour that every selected verse already carries.
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `color` | string | `yellow` | The colour key: a preset name, or `c:<hue>:<lightness>` for a custom mix |
+| `color` | string | `yellow` | The colour key: a preset name, or `c:<hue>:<lightness>` for a custom mix (leading zeros in a custom key carry its saturation when it is not 80, see `highlight_custom_color_created`) |
 | `is_custom` | string | `"false"` | Whether the colour was one the user mixed rather than a preset |
 | `verse_count` | integer | 3 | How many verses the selection covered |
 

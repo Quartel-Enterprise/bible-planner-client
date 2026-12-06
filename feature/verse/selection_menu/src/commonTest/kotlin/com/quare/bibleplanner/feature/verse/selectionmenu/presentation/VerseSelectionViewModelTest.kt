@@ -475,6 +475,7 @@ internal class VerseSelectionViewModelTest {
             viewModel.onEvent(
                 VerseSelectionUiEvent.OnCustomColorChange(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                 ),
             )
@@ -486,6 +487,7 @@ internal class VerseSelectionViewModelTest {
             // Then
             val customColor = HighlightColor.Custom(
                 hue = 120,
+                saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                 lightness = 60,
             )
             assertEquals(
@@ -528,6 +530,7 @@ internal class VerseSelectionViewModelTest {
             viewModel.onEvent(
                 VerseSelectionUiEvent.OnCustomColorChange(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 50,
                 ),
             )
@@ -543,6 +546,7 @@ internal class VerseSelectionViewModelTest {
         prepareScenario()
         val customColor = HighlightColor.Custom(
             hue = 200,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
             lightness = 40,
         )
 
@@ -662,6 +666,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = CustomColorUiModel(
                     hue = 265,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 62,
                     code = "#9151EC",
                     codeError = null,
@@ -683,6 +688,7 @@ internal class VerseSelectionViewModelTest {
             viewModel.onEvent(
                 VerseSelectionUiEvent.OnCustomColorChange(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                 ),
             )
@@ -692,6 +698,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = CustomColorUiModel(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                     code = "#47EB47",
                     codeError = null,
@@ -717,6 +724,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = CustomColorUiModel(
                     hue = 240,
+                    saturation = 84,
                     lightness = 30,
                     code = "#000080",
                     codeError = null,
@@ -742,6 +750,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = CustomColorUiModel(
                     hue = 265,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 62,
                     code = "300, 10, 10",
                     codeError = CustomColorCodeError.RGB_OUT_OF_RANGE,
@@ -779,6 +788,7 @@ internal class VerseSelectionViewModelTest {
             viewModel.onEvent(
                 VerseSelectionUiEvent.OnCustomColorChange(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                 ),
             )
@@ -788,6 +798,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = CustomColorUiModel(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                     code = "#47EB47",
                     codeError = null,
@@ -898,6 +909,7 @@ internal class VerseSelectionViewModelTest {
             // Then
             val nearestColor = HighlightColor.Custom(
                 hue = 240,
+                saturation = 84,
                 lightness = 30,
             )
             assertEquals(
@@ -911,7 +923,8 @@ internal class VerseSelectionViewModelTest {
             assertNull(viewModel.uiState.value?.customColorPicker)
             assertEquals(
                 expected = mapOf<String, Any>(
-                    "color" to "c:240:30",
+                    "color" to "c:240:000030",
+                    "saturation" to 84,
                     "input" to "code",
                 ),
                 actual = trackedParams["highlight_custom_color_created"],
@@ -927,6 +940,7 @@ internal class VerseSelectionViewModelTest {
             viewModel.onEvent(
                 VerseSelectionUiEvent.OnCustomColorChange(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                 ),
             )
@@ -939,6 +953,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = mapOf<String, Any>(
                     "color" to "c:120:60",
+                    "saturation" to 80,
                     "input" to "sliders",
                 ),
                 actual = trackedParams["highlight_custom_color_created"],
@@ -961,6 +976,7 @@ internal class VerseSelectionViewModelTest {
                 expected = listOf(
                     HighlightColor.Custom(
                         hue = 265,
+                        saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                         lightness = 62,
                     ),
                 ),
@@ -969,6 +985,7 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = mapOf<String, Any>(
                     "color" to "c:265:62",
+                    "saturation" to 80,
                     "input" to "sliders",
                 ),
                 actual = trackedParams["highlight_custom_color_created"],
@@ -985,6 +1002,7 @@ internal class VerseSelectionViewModelTest {
             viewModel.onEvent(
                 VerseSelectionUiEvent.OnCustomColorChange(
                     hue = 120,
+                    saturation = HighlightColor.Custom.DEFAULT_SATURATION,
                     lightness = 60,
                 ),
             )
@@ -997,9 +1015,453 @@ internal class VerseSelectionViewModelTest {
             assertEquals(
                 expected = mapOf<String, Any>(
                     "color" to "c:120:60",
+                    "saturation" to 80,
                     "input" to "sliders",
                 ),
                 actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN an open custom color picker WHEN moving the square to another saturation THEN the picker takes it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+
+            // When
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 120,
+                    saturation = 50,
+                    lightness = 50,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = CustomColorUiModel(
+                    hue = 120,
+                    saturation = 50,
+                    lightness = 50,
+                    code = "#40BF40",
+                    codeError = null,
+                    isApplyEnabled = true,
+                    input = CustomColorInput.SLIDERS,
+                ),
+                actual = viewModel.uiState.value?.customColorPicker,
+            )
+        }
+
+    @Test
+    fun `GIVEN an open custom color picker WHEN a drag ends above every range THEN lands on the nearest color`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+
+            // When
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 400,
+                    saturation = 150,
+                    lightness = 100,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = CustomColorUiModel(
+                    hue = 360,
+                    saturation = 100,
+                    lightness = 85,
+                    code = "#FFB3B3",
+                    codeError = null,
+                    isApplyEnabled = true,
+                    input = CustomColorInput.SLIDERS,
+                ),
+                actual = viewModel.uiState.value?.customColorPicker,
+            )
+        }
+
+    @Test
+    fun `GIVEN an open custom color picker WHEN a drag ends below every range THEN lands on the nearest color`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+
+            // When
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = -10,
+                    saturation = -20,
+                    lightness = 10,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = CustomColorUiModel(
+                    hue = 0,
+                    saturation = 0,
+                    lightness = 30,
+                    code = "#4D4D4D",
+                    codeError = null,
+                    isApplyEnabled = true,
+                    input = CustomColorInput.SLIDERS,
+                ),
+                actual = viewModel.uiState.value?.customColorPicker,
+            )
+        }
+
+    @Test
+    fun `GIVEN a valid typed code WHEN moving the square THEN the code follows the square again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorCodeChange("#3A7BD5"))
+
+            // When
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 215,
+                    saturation = 50,
+                    lightness = 50,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = CustomColorUiModel(
+                    hue = 215,
+                    saturation = 50,
+                    lightness = 50,
+                    code = "#4075BF",
+                    codeError = null,
+                    isApplyEnabled = true,
+                    input = CustomColorInput.SLIDERS,
+                ),
+                actual = viewModel.uiState.value?.customColorPicker,
+            )
+        }
+
+    @Test
+    fun `GIVEN a picker cancelled at another saturation WHEN opening it again THEN opens with the default color`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 120,
+                    saturation = 20,
+                    lightness = 45,
+                ),
+            )
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorCancelClick)
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = CustomColorUiModel(
+                    hue = 265,
+                    saturation = 80,
+                    lightness = 62,
+                    code = "#9151EC",
+                    codeError = null,
+                    isApplyEnabled = true,
+                    input = CustomColorInput.SLIDERS,
+                ),
+                actual = viewModel.uiState.value?.customColorPicker,
+            )
+        }
+
+    @Test
+    fun `GIVEN a square moved to another saturation WHEN applying THEN stores and tracks that saturation`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 120,
+                    saturation = 35,
+                    lightness = 60,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+            runCurrent()
+
+            // Then
+            val mutedGreen = HighlightColor.Custom(
+                hue = 120,
+                saturation = 35,
+                lightness = 60,
+            )
+            assertEquals(
+                expected = listOf(mutedGreen),
+                actual = addedCustomColors,
+            )
+            assertEquals(
+                expected = mutedGreen,
+                actual = appliedHighlights.single().second,
+            )
+            assertNull(viewModel.uiState.value?.customColorPicker)
+            assertEquals(
+                expected = mapOf<String, Any>(
+                    "color" to mutedGreen.key,
+                    "saturation" to 35,
+                    "input" to "sliders",
+                ),
+                actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN a square at no saturation and the darkest lightness WHEN applying THEN stores and tracks that grey`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 200,
+                    saturation = HighlightColor.Custom.MIN_SATURATION,
+                    lightness = HighlightColor.Custom.MIN_LIGHTNESS,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+            runCurrent()
+
+            // Then
+            val darkGrey = HighlightColor.Custom(
+                hue = 200,
+                saturation = 0,
+                lightness = 30,
+            )
+            assertEquals(
+                expected = listOf(darkGrey),
+                actual = addedCustomColors,
+            )
+            assertEquals(
+                expected = darkGrey,
+                actual = appliedHighlights.single().second,
+            )
+            assertEquals(
+                expected = mapOf<String, Any>(
+                    "color" to darkGrey.key,
+                    "saturation" to 0,
+                    "input" to "sliders",
+                ),
+                actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN full saturation at the lightest lightness WHEN applying THEN stores and tracks that color`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 200,
+                    saturation = HighlightColor.Custom.MAX_SATURATION,
+                    lightness = HighlightColor.Custom.MAX_LIGHTNESS,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+            runCurrent()
+
+            // Then
+            val paleBlue = HighlightColor.Custom(
+                hue = 200,
+                saturation = 100,
+                lightness = 85,
+            )
+            assertEquals(
+                expected = listOf(paleBlue),
+                actual = addedCustomColors,
+            )
+            assertEquals(
+                expected = paleBlue,
+                actual = appliedHighlights.single().second,
+            )
+            assertEquals(
+                expected = mapOf<String, Any>(
+                    "color" to paleBlue.key,
+                    "saturation" to 100,
+                    "input" to "sliders",
+                ),
+                actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN a drag that ended outside every range WHEN applying THEN stores and tracks the clamped color`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 120,
+                    saturation = 150,
+                    lightness = 10,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+            runCurrent()
+
+            // Then
+            val clamped = HighlightColor.Custom(
+                hue = 120,
+                saturation = 100,
+                lightness = 30,
+            )
+            assertEquals(
+                expected = listOf(clamped),
+                actual = addedCustomColors,
+            )
+            assertEquals(
+                expected = clamped,
+                actual = appliedHighlights.single().second,
+            )
+            assertEquals(
+                expected = mapOf<String, Any>(
+                    "color" to clamped.key,
+                    "saturation" to 100,
+                    "input" to "sliders",
+                ),
+                actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN a typed code of a muted color WHEN applying THEN stores and tracks the saturation of the typed color`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorCodeChange("#3A7BD5"))
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+            runCurrent()
+
+            // Then
+            val typedBlue = HighlightColor.Custom(
+                hue = 215,
+                saturation = 65,
+                lightness = 53,
+            )
+            assertEquals(
+                expected = listOf(typedBlue),
+                actual = addedCustomColors,
+            )
+            assertEquals(
+                expected = typedBlue,
+                actual = appliedHighlights.single().second,
+            )
+            assertEquals(
+                expected = mapOf<String, Any>(
+                    "color" to typedBlue.key,
+                    "saturation" to 65,
+                    "input" to "code",
+                ),
+                actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN a typed grey WHEN applying THEN stores it without saturation at the hue the picker had`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorCodeChange("128, 128, 128"))
+
+            // When
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+            runCurrent()
+
+            // Then
+            val typedGrey = HighlightColor.Custom(
+                hue = 265,
+                saturation = 0,
+                lightness = 50,
+            )
+            assertEquals(
+                expected = listOf(typedGrey),
+                actual = addedCustomColors,
+            )
+            assertEquals(
+                expected = typedGrey,
+                actual = appliedHighlights.single().second,
+            )
+            assertEquals(
+                expected = mapOf<String, Any>(
+                    "color" to typedGrey.key,
+                    "saturation" to 0,
+                    "input" to "code",
+                ),
+                actual = trackedParams["highlight_custom_color_created"],
+            )
+        }
+
+    @Test
+    fun `GIVEN an applied custom color WHEN a late square change arrives THEN stays closed and adds nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorPickerOpen)
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 120,
+                    saturation = 35,
+                    lightness = 60,
+                ),
+            )
+            viewModel.onEvent(VerseSelectionUiEvent.OnCustomColorApplyClick)
+
+            // When
+            viewModel.onEvent(
+                VerseSelectionUiEvent.OnCustomColorChange(
+                    hue = 120,
+                    saturation = 10,
+                    lightness = 60,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertNull(viewModel.uiState.value?.customColorPicker)
+            assertEquals(
+                expected = listOf(
+                    HighlightColor.Custom(
+                        hue = 120,
+                        saturation = 35,
+                        lightness = 60,
+                    ),
+                ),
+                actual = addedCustomColors,
             )
         }
 

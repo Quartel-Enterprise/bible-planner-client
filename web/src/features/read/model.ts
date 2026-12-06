@@ -12,7 +12,7 @@ export interface ReadVerse {
   readonly number: number
   readonly heading: string | null | undefined
   readonly text: string
-  /** A HighlightColor key: a preset ("yellow") or a custom hue and lightness ("c:200:60"). */
+  /** A HighlightColor key: a preset ("yellow") or a custom hue and lightness ("c:200:60"), whose leading zeros carry the saturation. */
   readonly highlight: string | null | undefined
   /** True on the first verse a note covers. */
   readonly hasNoteIcon: boolean

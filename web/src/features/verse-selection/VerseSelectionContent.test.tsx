@@ -18,7 +18,7 @@ function palette(): HTMLElement {
   return screen.getByRole('group', { name: 'Highlight color' })
 }
 
-const custom = { key: 'c:200:60', hue: 200, lightness: 60 }
+const custom = { key: 'c:200:60', hue: 200, saturation: 80, lightness: 60 }
 
 describe('VerseSelectionContent', () => {
   afterEach(() => {
@@ -123,7 +123,7 @@ describe('VerseSelectionContent', () => {
   })
 
   it('names each custom color apart from the others and from the picker button', () => {
-    const other = { key: 'c:20:50', hue: 20, lightness: 50 }
+    const other = { key: 'c:20:50', hue: 20, saturation: 80, lightness: 50 }
     renderPanel(aSelection({ customColors: [custom, other], isProUser: true }))
 
     const names = within(palette())
@@ -171,8 +171,8 @@ describe('VerseSelectionContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(events.handleCustomColorChange.mock.calls).toEqual([
-      [120, 62],
-      [120, 40],
+      [120, 80, 62],
+      [120, 80, 40],
     ])
     expect(events.handleCustomColorApply).toHaveBeenCalledOnce()
     expect(events.handleCustomColorCancel).toHaveBeenCalledOnce()
@@ -201,7 +201,7 @@ describe('VerseSelectionContent', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Hue' }), { target: { value: '120' } })
     show(aSelection({ customColorPicker: aPicker({ hue: 120, lightness: 53, code: '#59D959' }) }))
 
-    expect(events.handleCustomColorChange.mock.calls).toEqual([[120, 53]])
+    expect(events.handleCustomColorChange.mock.calls).toEqual([[120, 80, 53]])
     expect(field().value).toBe('#59D959')
   })
 

@@ -80,6 +80,7 @@ object AnalyticsParams {
 
     const val VERSE_COUNT = "verse_count"
     const val COLOR = "color"
+    const val SATURATION = "saturation"
     const val IS_CUSTOM = "is_custom"
     const val KEPT_HIGHLIGHTS = "kept_highlights"
     const val IS_SAVED = "is_saved"

@@ -34,7 +34,7 @@ export function fakeEvents() {
     handleLockedColorClick: vi.fn<() => void>(),
     handleCustomColorRemoveClick: vi.fn<(colorKey: string) => void>(),
     handleCustomColorPickerOpen: vi.fn<() => void>(),
-    handleCustomColorChange: vi.fn<(hue: number, lightness: number) => void>(),
+    handleCustomColorChange: vi.fn<(hue: number, saturation: number, lightness: number) => void>(),
     handleCustomColorCodeChange: vi.fn<(code: string) => void>(),
     handleCustomColorApply: vi.fn<() => void>(),
     handleCustomColorCancel: vi.fn<() => void>(),
@@ -48,6 +48,7 @@ export function fakeEvents() {
 export function aPicker(overrides: Partial<CustomColorPickerState> = {}): CustomColorPickerState {
   return {
     hue: 265,
+    saturation: 80,
     lightness: 62,
     code: '#9B6DD7',
     codeError: null,
