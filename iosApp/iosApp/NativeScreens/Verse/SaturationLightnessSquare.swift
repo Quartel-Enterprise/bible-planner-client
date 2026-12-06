@@ -44,8 +44,6 @@ struct SaturationLightnessSquare: View {
                         y: (proxy.size.height - thumbSize) * (1 - fraction(lightness, in: lightnessRange))
                     )
             }
-            // Left to right in every language, as the touch is.
-            .environment(\.layoutDirection, .leftToRight)
             .contentShape(Rectangle())
             // The press itself picks the color. Seen on iOS 27: a vertical drag here does not scroll the panel.
             .gesture(
@@ -57,6 +55,9 @@ struct SaturationLightnessSquare: View {
                     .onEnded { _ in isPressed = false }
             )
         }
+        // Left to right in every language, for the drawing and the touch alike, so the gesture's location is never
+        // read in a mirrored space.
+        .environment(\.layoutDirection, .leftToRight)
         .frame(height: height)
         .onChange(of: saturation) { sent = nil }
         .onChange(of: lightness) { sent = nil }
@@ -126,14 +127,8 @@ struct SaturationLightnessSquare: View {
     private func step(saturation saturationStep: Int = 0, lightness lightnessStep: Int = 0) {
         send(
             SentColor(
-                saturation: min(
-                    max(current.saturation + saturationStep, saturationRange.lowerBound),
-                    saturationRange.upperBound
-                ),
-                lightness: min(
-                    max(current.lightness + lightnessStep, lightnessRange.lowerBound),
-                    lightnessRange.upperBound
-                )
+                saturation: (current.saturation + saturationStep).clamped(to: saturationRange),
+                lightness: (current.lightness + lightnessStep).clamped(to: lightnessRange)
             )
         )
     }
@@ -150,5 +145,11 @@ struct SaturationLightnessSquare: View {
     private struct SentColor: Equatable {
         let saturation: Int
         let lightness: Int
+    }
+}
+
+private extension Int {
+    func clamped(to range: ClosedRange<Int>) -> Int {
+        Swift.min(Swift.max(self, range.lowerBound), range.upperBound)
     }
 }
