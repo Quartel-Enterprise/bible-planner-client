@@ -35,6 +35,13 @@ internal fun ChatUiState.toJs(history: JsChatHistory): JsChatState = JsChatState
 private fun ChatMessageUiModel.toJs(): JsChatMessage = JsChatMessage(
     id = id,
     text = text,
+    quotes = quotes
+        .map { quote ->
+            JsChatQuote(
+                start = quote.start,
+                end = quote.end,
+            )
+        }.toTypedArray(),
     isFromUser = isFromUser,
     isStreaming = isStreaming,
     isFailed = isFailed,

@@ -46,10 +46,20 @@ class JsChatState internal constructor(
     val history: JsChatHistory,
 )
 
-// Why: a failed message is drawn as the offline card with a retry, as on the other UIs.
+// Why: offsets into the message's text as JavaScript counts them (UTF-16), for text.slice(start, end).
+class JsChatQuote internal constructor(
+    val start: Int,
+    val end: Int,
+)
+
+/*
+ * Why: a failed message is drawn as the offline card with a retry, as on the other UIs. quotes are where the text
+ * quotes Scripture, which the bubble draws in the reader's serif: sorted, apart from each other and inside the text.
+ */
 class JsChatMessage internal constructor(
     val id: String,
     val text: String,
+    val quotes: Array<JsChatQuote>,
     val isFromUser: Boolean,
     val isStreaming: Boolean,
     val isFailed: Boolean,
