@@ -28,6 +28,9 @@ final class NativeRootController: PlatformViewController {
     #else
     /// Holds the view of the page on top, under the overlays.
     private let pagesView = FlippedView()
+    /// How many renders' leaving pages still wait for the next turn to leave the window, before their screens are
+    /// disposed: a count, since a second render can retire another page before the first one's turn comes.
+    private var pendingPageRemovals = 0
     #endif
     private var overlays: NativeRootOverlays?
     private let snackbar = NativeRootSnackbarModel()
@@ -142,8 +145,13 @@ final class NativeRootController: PlatformViewController {
     }
 
     private func didLayout() {
-        // RootAppNavDisplay's rule: wider than 700 points once the horizontal safe area is left out.
-        let width = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        // RootAppNavDisplay's rule: wider than 700 points once the horizontal safe area is left out, and on the Mac the
+        // tabs' sidebar beside the pages.
+        var width = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        #if os(macOS)
+        width -= pagesSidebarInset
+        layoutPages()
+        #endif
         let isWide = width > 700
         if isWide != self.isWide {
             self.isWide = isWide
@@ -369,20 +377,91 @@ final class NativeRootController: PlatformViewController {
     }
 
     #else
-    /// Only the page on top is in the window, so only its screens hand their title and toolbar to the window.
+    /// Only the page on top shows, beside the tabs' sidebar, which stays as on a Mac's split view, so only its screens
+    /// hand their title and toolbar to the window. The pages under it stay in the window, covered (`PageCover`), and
+    /// only a page that left the stack leaves the window.
     private func show(_ newPages: [NativeRootPageController]) {
-        let previousTop = pages.last
+        let previousPages = pages
         pages = newPages
         let top = newPages.last
-        guard top !== previousTop else { return }
-        if let previousTop, previousTop.parent === self {
-            unembed(previousTop)
+        let leavingPages = previousPages.filter { page in !newPages.contains { $0 === page } }
+        // Before the pages that stay, so a screen that moved from a leaving page to one that stays (a book joining
+        // the list beside it) ends up covered or not as the page it now sits in.
+        leavingPages.forEach { $0.setCovered(true, isHidden: true) }
+        let isMainCovered = top?.main.entry.isMain != true
+        if let tabsModel, tabsModel.isCovered != isMainCovered {
+            tabsModel.isCovered = isMainCovered
         }
-        guard let top else { return }
-        top.view.frame = pagesView.bounds
-        top.view.autoresizingMask = [.width, .height]
-        embed(top, in: pagesView)
-        disposeLeavingRecordsIfSettled()
+        for page in newPages where page !== top {
+            // The tabs keep their sidebar on screen; their content hides under the page (`isPageCovered`).
+            page.setCovered(true, isHidden: !page.main.entry.isMain)
+        }
+        if let top {
+            if top.parent !== self {
+                embed(top, in: pagesView)
+            }
+            top.setCovered(false, isHidden: false)
+        }
+        layoutPages()
+        /*
+         * Why: SwiftUI updates the window's toolbar from every hosting view in it, hidden or not, and one that fed it,
+         * left the window and came back crashes AppKit. A page that leaves goes on the next turn, once the page on top
+         * put its items in the bar, and the screens that left are disposed after it.
+         */
+        guard !leavingPages.isEmpty else {
+            // A screen that left without its page (a study no longer beside its day) is out of the window already.
+            disposeLeavingRecordsIfSettled()
+            return
+        }
+        pendingPageRemovals += 1
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            for page in leavingPages where page.parent === self && !self.pages.contains(where: { $0 === page }) {
+                self.unembed(page)
+            }
+            self.pendingPageRemovals -= 1
+            self.disposeLeavingRecordsIfSettled()
+        }
+    }
+
+    /// The tabs fill the window; a page above them takes the room beside their sidebar, all of it once it's hidden.
+    private func layoutPages() {
+        let bounds = pagesView.bounds
+        let inset = pagesSidebarInset
+        for page in pages {
+            guard !page.main.entry.isMain else {
+                page.view.frame = bounds
+                continue
+            }
+            page.view.frame = CGRect(
+                x: view.isRightToLeft ? 0 : inset,
+                y: 0,
+                width: max(bounds.width - inset, 0),
+                height: bounds.height
+            )
+        }
+    }
+
+    /// How far the tabs' sidebar covers the leading side of the window while the tabs are on the stack, measured where
+    /// the tab's content starts, so a hidden sidebar gives the pages the whole window.
+    private var pagesSidebarInset: CGFloat {
+        guard pages.first?.main.entry.isMain == true else { return 0 }
+        return tabsModel?.sidebarWidth(inWindowWidth: view.bounds.width, isRightToLeft: view.isRightToLeft) ?? 0
+    }
+
+    /// Pops every page over the tabs, for a click on a tab in the sidebar beside them.
+    private func showTabs() {
+        guard let lastState else { return }
+        /*
+         * Why: a page can hold several routes (the reader's selection panel, the study beside it), and one back pops
+         * only the panel, so counting pages would leave the reader up. Each route pops only while it is on top, from
+         * the top down: a second click before the state arrives, or the screen a study companion took with it, pops
+         * nothing more. The book beside the Books list is drawn with the tabs, so it stays.
+         */
+        let bookBeside = bookBesideList(in: lastState)?.record.entry
+        for page in lastState.pages.dropFirst().reversed() where page.main !== bookBeside {
+            [page.panel, page.detail, page.main].compactMap { $0 }.forEach { $0.popRoute() }
+        }
     }
     #endif
 
@@ -400,6 +479,9 @@ final class NativeRootController: PlatformViewController {
             self?.navigation.onTabSelected(tab: tab.destination)
         }
         model.onBottomInsetChange = { [weak self] in self?.view.invalidateLayout() }
+        #if os(macOS)
+        model.onSelectWhileCovered = { [weak self] in self?.showTabs() }
+        #endif
         let controller = PlatformHostingController(rootView: NativeRootTabsView(model: model))
         tabsModel = model
         tabsController = controller
@@ -467,6 +549,9 @@ final class NativeRootController: PlatformViewController {
     private func disposeLeavingRecordsIfSettled() {
         #if os(iOS)
         guard stack.transitionCoordinator == nil else { return }
+        #else
+        // The leaving page's screens stay until it's out of the window (`show`).
+        guard pendingPageRemovals == 0 else { return }
         #endif
         let leaving = leavingRecords
         leavingRecords = []
@@ -523,6 +608,12 @@ final class NativeRootController: PlatformViewController {
 
     /// How far the Mac's tab sidebar covers the leading side of the main page, so the overlays stay beside it.
     private var overlayLeadingInset: CGFloat {
+        #if os(macOS)
+        // A page sits beside the sidebar too.
+        if let top = pages.last, !top.main.entry.isMain {
+            return pagesSidebarInset
+        }
+        #endif
         guard let top = pages.last, top.main.entry.isMain, let contentWidth = tabsModel?.contentWidth else { return 0 }
         let safeArea = view.safeAreaInsets
         // A book beside the Books list narrows the tab view, which is not the sidebar growing.

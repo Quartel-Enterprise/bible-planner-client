@@ -1055,6 +1055,20 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   `MacosAvatarImageCropper` decodes, orients and crops the picked image with AppKit.
 - The Mac root shows the page on top of the stack only, without a push animation, and has no back swipe: each
   screen's back button, or Command-[ (the View menu's Back), pops it. Escape closes a sheet the way a swipe down does.
+- The tabs' sidebar stays beside every page, as in a Mac split view: a page takes the room beside it (all of the
+  window once the sidebar is hidden), and a click on a tab in the sidebar pops the pages over the tabs. The tabs draw
+  their SwiftUI views in the `TabView` itself (`SwiftUITabScreen.rootView`), with no hosting controller of their own.
+- The window has one toolbar, which every SwiftUI hosting view in it feeds, hidden or not. A page under the one on
+  top, and the tabs (with a book or a profile screen beside them) under a page, stay in the window with their state
+  (their scroll position) rather than leave it: a hosting view that fed the toolbar, left and came back crashes
+  AppKit, as SwiftUI then removes a toolbar observer it never registered on the current toolbar. So each page and tab
+  applies its title, toolbar items and search field through `pageBar`, which on the Mac hangs them from an empty view
+  behind the screen that goes while `isPageCovered` (`PageCover`, the tabs' `isCovered`). Neither turning a hosting
+  controller's `sceneBridgingOptions` off (which crashes while it is in the window), hiding it nor taking it out
+  takes its items out of the bar. Only a page that left the stack leaves the window, on the next turn, and its
+  screens are disposed after it. A study never feeds the toolbar (`makePageController(bridgesToWindow: false)`):
+  beside the day or the reader it shows no back button or title, and alone it draws them in its own header, so the
+  window never shows two back buttons.
 
 The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see
 [CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of

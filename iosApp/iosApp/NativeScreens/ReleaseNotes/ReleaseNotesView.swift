@@ -12,25 +12,28 @@ struct ReleaseNotesView: View {
         ReleaseNotesContentView(state: model.state, strings: strings, onEvent: model.send)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(strings.text("title"))
-            .largeNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .leadingBar) {
-                    Button {
-                        model.send(ReleaseNotesUiEventOnBackClicked.shared)
-                    } label: {
-                        Image(systemName: "chevron.backward")
+            .pageBar { bar in
+                bar
+                    .navigationTitle(strings.text("title"))
+                    .largeNavigationTitle()
+                    .toolbar {
+                        ToolbarItem(placement: .leadingBar) {
+                            Button {
+                                model.send(ReleaseNotesUiEventOnBackClicked.shared)
+                            } label: {
+                                Image(systemName: "chevron.backward")
+                            }
+                            .accessibilityLabel(strings.text("back"))
+                        }
+                        ToolbarItem(placement: .trailingBar) {
+                            Button {
+                                model.send(ReleaseNotesUiEventOnGithubAllReleasesClicked.shared)
+                            } label: {
+                                Image(systemName: "arrow.up.right.square")
+                            }
+                            .accessibilityLabel(strings.text("view_all_github"))
+                        }
                     }
-                    .accessibilityLabel(strings.text("back"))
-                }
-                ToolbarItem(placement: .trailingBar) {
-                    Button {
-                        model.send(ReleaseNotesUiEventOnGithubAllReleasesClicked.shared)
-                    } label: {
-                        Image(systemName: "arrow.up.right.square")
-                    }
-                    .accessibilityLabel(strings.text("view_all_github"))
-                }
             }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
