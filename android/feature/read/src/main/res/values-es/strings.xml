@@ -45,6 +45,15 @@
     <string name="read_reader_appearance">Apariencia de la lectura</string>
     <string name="read_resume_download">Reanudar descarga</string>
     <string name="read_retry">Reintentar</string>
+    <string name="read_ruler_decrease_height">Reducir la altura de la banda</string>
+    <string name="read_ruler_handle">Arrastrar la regla de lectura</string>
+    <string name="read_ruler_increase_height">Aumentar la altura de la banda</string>
+    <plurals name="read_ruler_lines">
+        <item quantity="one">%1$d línea</item>
+        <item quantity="other">%1$d líneas</item>
+    </plurals>
+    <string name="read_ruler_move_down">Mover una línea hacia abajo</string>
+    <string name="read_ruler_move_up">Mover una línea hacia arriba</string>
     <string name="read_size_progress">%1$s de %2$s</string>
     <string name="read_status_read">Leído</string>
     <string name="read_status_with_size">%1$s · %2$s</string>

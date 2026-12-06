@@ -7,8 +7,10 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
+import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderFocusAid
+import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderVerticalReading
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import kotlinx.coroutines.flow.first
@@ -19,6 +21,7 @@ internal class ReadShortcutsHandler(
     private val navigator: Navigator,
     private val observeReaderSettings: ObserveReaderSettings,
     private val setReaderFocusAid: SetReaderFocusAid,
+    private val setReaderRulerLines: SetReaderRulerLines,
     private val setReaderVerticalReading: SetReaderVerticalReading,
     private val trackEvent: TrackEvent,
 ) {
@@ -56,6 +59,22 @@ internal class ReadShortcutsHandler(
         setFocusAid(
             focusAid = ReaderFocusAid.NONE,
             source = SOURCE_RULER,
+        )
+    }
+
+    // Why: the same change as the appearance sheet's "Band height" row, tracked with the ruler's own bar as its source.
+    suspend fun setRulerLines(lines: Int) {
+        val savedLines = lines.coerceIn(
+            minimumValue = ReaderRulerLines.MIN,
+            maximumValue = ReaderRulerLines.MAX,
+        )
+        setReaderRulerLines(savedLines)
+        trackEvent(
+            name = AnalyticsEventNames.READER_RULER_HEIGHT_CHANGED,
+            params = mapOf(
+                AnalyticsParams.LINE_COUNT to savedLines,
+                AnalyticsParams.SOURCE to SOURCE_RULER,
+            ),
         )
     }
 

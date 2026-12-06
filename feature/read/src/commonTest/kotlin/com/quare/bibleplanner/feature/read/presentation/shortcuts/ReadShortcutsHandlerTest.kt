@@ -25,6 +25,7 @@ internal class ReadShortcutsHandlerTest {
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
     private lateinit var focusAidWrites: List<ReaderFocusAid>
     private lateinit var verticalReadingWrites: List<Boolean>
+    private lateinit var rulerLinesWrites: List<Int>
 
     @Test
     fun `GIVEN the menu WHEN selecting annotations THEN opens the annotations screen`() = runTest {
@@ -411,6 +412,61 @@ internal class ReadShortcutsHandlerTest {
         )
     }
 
+    @Test
+    fun `GIVEN the ruler bar WHEN stepping the band to two lines THEN saves and tracks it with the ruler as source`() =
+        runTest {
+            // Given
+            prepareScenario(isRulerEnabled = true)
+
+            // When
+            handler.setRulerLines(2)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(2),
+                actual = rulerLinesWrites,
+            )
+            assertEquals(
+                expected = listOf<Pair<String, Map<String, Any>>>(
+                    "reader_ruler_height_changed" to mapOf(
+                        "line_count" to 2,
+                        "source" to "ruler",
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = focusAidWrites,
+            )
+        }
+
+    @Test
+    fun `GIVEN the ruler bar WHEN stepping past the tallest band THEN saves and tracks the tallest one`() = runTest {
+        // Given
+        prepareScenario(isRulerEnabled = true)
+
+        // When
+        handler.setRulerLines(5)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(4),
+            actual = rulerLinesWrites,
+        )
+        assertEquals(
+            expected = listOf<Map<String, Any>>(
+                mapOf(
+                    "line_count" to 4,
+                    "source" to "ruler",
+                ),
+            ),
+            actual = trackedParamsOf("reader_ruler_height_changed"),
+        )
+    }
+
     private fun trackedParamsOf(eventName: String): List<Map<String, Any>> = trackedEvents
         .filter { (name, _) -> name == eventName }
         .map { (_, params) -> params }
@@ -437,6 +493,8 @@ internal class ReadShortcutsHandlerTest {
         focusAidWrites = collectedFocusAids
         val collectedVerticalReading = mutableListOf<Boolean>()
         verticalReadingWrites = collectedVerticalReading
+        val collectedRulerLines = mutableListOf<Int>()
+        rulerLinesWrites = collectedRulerLines
         handler = ReadShortcutsHandler(
             navigator = navigator,
             observeReaderSettings = { currentSettings },
@@ -444,6 +502,7 @@ internal class ReadShortcutsHandlerTest {
                 collectedFocusAids += focusAid
                 currentSettings.update { it.copy(isRulerEnabled = focusAid == ReaderFocusAid.RULER) }
             },
+            setReaderRulerLines = { lines -> collectedRulerLines += lines },
             setReaderVerticalReading = { isEnabled ->
                 collectedVerticalReading += isEnabled
                 currentSettings.update { it.copy(isVerticalReadingEnabled = isEnabled) }

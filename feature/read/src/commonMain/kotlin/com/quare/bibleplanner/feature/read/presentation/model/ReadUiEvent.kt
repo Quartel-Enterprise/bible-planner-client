@@ -121,6 +121,15 @@ sealed interface ReadUiEvent : UiEvent {
         )
     }
 
+    // Why: the floating ruler bar of a wide reader steps the band's height without opening the appearance sheet.
+    data class OnRulerLinesChange(
+        val lines: Int,
+    ) : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.READER_RULER_HEIGHT_CHANGED,
+        )
+    }
+
     // Why: NotTracked because the banner tracks its own dismissal.
     data object OnDayCompletionBannerDismissed : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked

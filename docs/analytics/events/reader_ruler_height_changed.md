@@ -6,20 +6,22 @@ Captures the reader resizing the reading ruler's band. The band covers one line 
 
 ## When it fires
 
-The user drags the "Band height" slider in the reading appearance sheet. The row only exists while the ruler is on, so every occurrence comes from someone actively reading with it.
+The user drags the "Band height" slider in the reading appearance sheet, or steps the band with the minus and plus buttons of the ruler's floating bar, which a wide reader (landscape, tablet, foldable, desktop) shows over the text. Both only exist while the ruler is on, so every occurrence comes from someone actively reading with it.
 
 ## Trigger source
 
-`feature/read/.../presentation/appearance/ReaderAppearanceViewModel.kt` — `ReaderAppearanceUiEvent.OnRulerLinesChange`
+- `feature/read/.../presentation/appearance/ReaderAppearanceViewModel.kt` — `ReaderAppearanceUiEvent.OnRulerLinesChange`
+- `feature/read/.../presentation/shortcuts/ReadShortcutsHandler.kt` — `ReadUiEvent.OnRulerLinesChange`
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `line_count` | number | `2` | Lines of text the band now covers, 1 to 4. |
+| `source` | string | `ruler` | Where it was changed: `appearance_sheet` or `ruler` (the floating bar over the text). |
 
 ## Notes
 
-- Fires once per committed value, not continuously while the slider moves.
+- Fires once per committed value, not continuously while the slider moves, and once per step of the floating bar.
 - Turning the ruler itself on or off is [reader_focus_aid_changed](reader_focus_aid_changed.md), which also covers the focused-verse aid the ruler competes with.
 - Where the band sits is not tracked: it is dragged constantly while reading, and the position means nothing without the scroll offset it was dropped at.

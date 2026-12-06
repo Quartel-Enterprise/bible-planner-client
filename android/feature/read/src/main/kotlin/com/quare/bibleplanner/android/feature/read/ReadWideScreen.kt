@@ -43,6 +43,8 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 
 private val readingColumnMaxWidth = 640.dp
 private val titleMinColumnWidth = 520.dp
+private val columnPadding = 24.dp
+private val rulerColumnPadding = 40.dp
 internal val readBannerMaxWidth = 560.dp
 
 @Composable
@@ -83,6 +85,7 @@ internal fun ReadWideScreen(
                     listBindings = listBindings,
                     // Why: the header's listen button is always there, in both reading modes.
                     isListenShortcutShown = false,
+                    isRulerBarShown = true,
                     onEvent = onEvent,
                     onListeningEvent = onListeningEvent,
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -118,6 +121,7 @@ internal fun ReadColumnContent(
     listState: LazyListState,
     listBindings: ReadListBindings,
     isListenShortcutShown: Boolean,
+    isRulerBarShown: Boolean,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -130,8 +134,19 @@ internal fun ReadColumnContent(
     } else {
         null
     }
+    val isRulerShown = state.isRulerOverText
+    val rulerBandState = rememberReadingRulerBandState()
     Box(
-        modifier = modifier,
+        modifier = if (isRulerShown) {
+            modifier.readingRulerPointerFollow(
+                settings = state.settings,
+                bandState = rulerBandState,
+                litTopPx = { 0f },
+                litBottomPx = { 0f },
+            )
+        } else {
+            modifier
+        },
         contentAlignment = Alignment.TopCenter,
     ) {
         when (val content = state.content) {
@@ -153,9 +168,13 @@ internal fun ReadColumnContent(
                     .testTag(READ_CHAPTERS_TAG)
                     .widthIn(max = readingColumnMaxWidth)
                     .fillMaxHeight()
-                    .padding(horizontal = 24.dp),
+                    // Why: the ruler's handle rides on the pane's edge and would cover the text of a narrow pane.
+                    .padding(horizontal = if (state.settings.isRulerEnabled) rulerColumnPadding else columnPadding),
                 state = listState,
-                contentPadding = PaddingValues(bottom = 24.dp),
+                // Why: the chapter's end scrolls clear of the ruler's floating bar.
+                contentPadding = PaddingValues(
+                    bottom = if (isRulerShown && isRulerBarShown) columnPadding + rulerBarReserve else columnPadding,
+                ),
             ) {
                 if (state.isLoadingPreviousChapter) {
                     chapterSkeletonContent(
@@ -185,6 +204,18 @@ internal fun ReadColumnContent(
                     )
                 }
             }
+        }
+        // Why: under the listening overlay, whose chip and finish offer are controls and stay lit.
+        if (isRulerShown) {
+            ReadingRulerPaneOverlay(
+                settings = state.settings,
+                bandState = rulerBandState,
+                litTopPx = { 0f },
+                litBottomPx = { 0f },
+                isPaneNarrow = false,
+                isBarShown = isRulerBarShown,
+                onEvent = onEvent,
+            )
         }
         ListeningOverlay(
             modifier = Modifier

@@ -34,8 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private const val SCRIM_ALPHA = 0.45f
-private val bandExtraHeight = 14.dp
+internal const val RULER_SCRIM_ALPHA = 0.45f
 private val handleWidth = 22.dp
 private val handleHeight = 26.dp
 private val handleGripWidth = 10.dp
@@ -51,14 +50,12 @@ private val dismissInset = 8.dp
  */
 @Composable
 internal fun ReadingRulerOverlay(
-    lineHeight: Dp,
-    lines: Int,
+    bandHeight: Dp,
     initialBandOffset: () -> Dp,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA)
-    val bandHeight = lineHeight * lines + bandExtraHeight
+    val scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = RULER_SCRIM_ALPHA)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val maxOffsetPx = with(density) { (maxHeight - bandHeight).coerceAtLeast(0.dp).toPx() }

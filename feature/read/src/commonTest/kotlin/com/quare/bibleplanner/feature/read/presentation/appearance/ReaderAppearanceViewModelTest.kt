@@ -229,7 +229,12 @@ internal class ReaderAppearanceViewModelTest {
             actual = writes,
         )
         assertEquals(
-            expected = listOf("reader_ruler_height_changed" to mapOf<String, Any>("line_count" to 2)),
+            expected = listOf(
+                "reader_ruler_height_changed" to mapOf<String, Any>(
+                    "line_count" to 2,
+                    "source" to "appearance_sheet",
+                ),
+            ),
             actual = trackedEvents,
         )
     }

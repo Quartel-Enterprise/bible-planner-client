@@ -84,6 +84,8 @@ internal fun ReadTabletopScreen(
                 listBindings = listBindings,
                 // Why: vertical reading acts on the chapter in view, which the toolbar under the hinge can't name.
                 isListenShortcutShown = state.settings.isVerticalReadingEnabled,
+                // Why: the band stays in the upright half, so its bar goes down with the other controls.
+                isRulerBarShown = false,
                 onEvent = onEvent,
                 onListeningEvent = onListeningEvent,
                 modifier = Modifier.fillMaxSize(),
@@ -157,6 +159,13 @@ private fun ReadTabletopControlsColumn(
             alignment = Alignment.CenterVertically,
         ),
     ) {
+        if (state.isRulerOverText) {
+            ReadingRulerBar(
+                lines = state.settings.rulerLines,
+                onLinesChange = { lines -> onEvent(ReadUiEvent.OnRulerLinesChange(lines)) },
+                onDismiss = { onEvent(ReadUiEvent.OnRulerDismissClick) },
+            )
+        }
         listening.player?.let { player ->
             ListeningMiniPlayerCard(
                 player = player,
