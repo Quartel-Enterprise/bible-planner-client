@@ -202,17 +202,18 @@ struct ReadingRulerBounds: Equatable {
     let staysAboveFold: Bool
 
     /// A step from `offset`, which crosses a fold whole: a line's step would otherwise snap back to the side it left.
+    /// A step that only reaches the fold stops beside it first, so no line next to the fold is skipped.
     func stepped(from offset: CGFloat, by distance: CGFloat) -> CGFloat {
-        let wanted = offset + distance
-        guard let foldRange, !staysAboveFold else { return clamped(wanted) }
-        let lastAboveFold = max(0, foldRange.lowerBound - bandHeight)
-        if distance > 0, offset <= lastAboveFold, wanted > lastAboveFold {
-            return foldRange.upperBound <= lastOffset ? foldRange.upperBound : lastAboveFold
+        let wanted = clamped(offset + distance)
+        guard let foldRange, !staysAboveFold else { return wanted }
+        if distance > 0, wanted <= offset, foldRange.upperBound > offset, foldRange.upperBound <= lastOffset {
+            return foldRange.upperBound
         }
-        if distance < 0, offset >= foldRange.upperBound, wanted < foldRange.upperBound {
+        let lastAboveFold = max(0, foldRange.lowerBound - bandHeight)
+        if distance < 0, wanted >= offset, lastAboveFold < offset {
             return lastAboveFold
         }
-        return clamped(wanted)
+        return wanted
     }
 
     private var lastOffset: CGFloat {
