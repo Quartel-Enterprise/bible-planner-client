@@ -479,6 +479,7 @@ final class NativeRootController: PlatformViewController {
             self?.navigation.onTabSelected(tab: tab.destination)
         }
         model.onBottomInsetChange = { [weak self] in self?.view.invalidateLayout() }
+        model.miniPlayer = (overlays?.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model
         #if os(macOS)
         model.onSelectWhileCovered = { [weak self] in self?.showTabs() }
         #endif
@@ -642,10 +643,16 @@ final class NativeRootController: PlatformViewController {
         let top = pages.last
         let isReaderOnTop = top?.main.entry.isReader == true
         (overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.setReaderShown(isReaderOnTop)
-        let isShown = miniPlayerHost.isHosted && !isReaderOnTop
+        let isMainOnTop = top?.main.entry.isMain ?? true
+        // Over the tabs the tab bar's accessory shows it where the system supports one, and keeps the tabs clear of it.
+        #if os(iOS)
+        let isInTabBar = isMainOnTop && ListeningMiniPlayerTabAccessory.isSupported
+        #else
+        let isInTabBar = false
+        #endif
+        let isShown = miniPlayerHost.isHosted && !isReaderOnTop && !isInTabBar
         miniPlayerView.isHidden = !isShown
         let height = isShown ? CGFloat(miniPlayerHost.heightPoints) : 0
-        let isMainOnTop = top?.main.entry.isMain ?? true
         tabsModel?.setMiniPlayerInset(isMainOnTop ? height : 0)
         for page in pages {
             page.setMiniPlayerInset(page === top && !isMainOnTop ? height : 0)

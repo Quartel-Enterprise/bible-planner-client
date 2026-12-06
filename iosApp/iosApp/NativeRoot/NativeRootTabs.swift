@@ -66,6 +66,8 @@ final class NativeRootTabsModel {
     let profilePhoto = ProfileTabPhoto()
     /// The root's mini player over the tabs, which their content keeps clear of as safe area.
     private(set) var miniPlayerInset: CGFloat = 0
+    /// The mini player's model, for the tab bar's accessory (`ListeningMiniPlayerTabAccessory`).
+    @ObservationIgnored var miniPlayer: ListeningMiniPlayerOverlayModel?
 
     @ObservationIgnored private let connection: ViewModelConnection<MainScreenViewModel>
     @ObservationIgnored private let screenFactory: NativeScreenFactory
@@ -221,6 +223,8 @@ struct NativeRootTabsView: View {
         .tabViewStyle(.sidebarAdaptable)
         // Under a page the tabs stay in the window with their state, and their `pageBar`s leave the window's bar to it.
         .environment(\.isPageCovered, model.isCovered)
+        #else
+        .modifier(ListeningMiniPlayerTabAccessory(model: model.miniPlayer))
         #endif
         .followingAppLanguage($localization)
     }

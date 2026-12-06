@@ -70,7 +70,8 @@ final class ListeningMiniPlayerOverlayModel {
 /// Hosts the mini player over the root's pages; it lives as long as the root.
 final class SwiftUIListeningMiniPlayerScreen: NativeScreen {
     let viewController: PlatformViewController
-    private let model: ListeningMiniPlayerOverlayModel
+    /// Also the tab bar's accessory's, which shows the same chapter over the tabs on iOS 26.1 and later.
+    let model: ListeningMiniPlayerOverlayModel
 
     init(host: NativeOverlayCardHost) {
         let model = ListeningMiniPlayerOverlayModel(host: host)
@@ -125,3 +126,47 @@ struct ListeningMiniPlayerOverlayView: View {
         .followingAppLanguage($localization)
     }
 }
+
+#if os(iOS)
+/// Over the tabs on iOS 26.1 and later, the mini player is the tab bar's bottom accessory, as in the system's own
+/// players: the tab bar places it, tucks it in beside the bar when the bar minimizes, and keeps the tabs' content above
+/// it. Earlier versions, and every other page, get the root's card.
+struct ListeningMiniPlayerTabAccessory: ViewModifier {
+    let model: ListeningMiniPlayerOverlayModel?
+    @State private var localization = NativeLocalization.current()
+    @State private var bookNames: [String: String] = [:]
+
+    static var isSupported: Bool {
+        if #available(iOS 26.1, *) {
+            return true
+        }
+        return false
+    }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *), let model {
+            content
+                .tabViewBottomAccessory(isEnabled: model.isVisible) {
+                    if let player = model.shownPlayer {
+                        ListeningMiniPlayer(
+                            player: player,
+                            strings: ListeningText(localization: localization, bookNames: bookNames),
+                            onEvent: model.send
+                        )
+                        .accessory
+                        .environment(\.locale, localization.locale)
+                    }
+                }
+                // Keyed by the language, so the book names follow an in-app language change.
+                .task(id: localization.languageTag) {
+                    // Runs on the main actor, which Kotlin suspend functions called from Swift require.
+                    if let names = try? await NativeBookNames.shared.load() {
+                        bookNames = names
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+#endif
