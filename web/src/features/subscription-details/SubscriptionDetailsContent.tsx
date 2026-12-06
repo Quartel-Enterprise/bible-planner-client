@@ -30,8 +30,9 @@ function DetailRow({ lead, label, value }: { lead?: ReactNode; label: string; va
 
 /*
  * Why: a subscription can only be changed or cancelled where it was bought. Google Play's own page opens in any
- * browser, so a subscription from there gets the row; the App Store's only opens on an Apple device, so one from there
- * names the store instead. One bought on the website has no page to open yet, so it gets neither.
+ * browser, so a subscription from there gets the row, and so does one made on the website that came with its customer
+ * portal; the App Store's only opens on an Apple device, so one from there names the store instead. A website one
+ * without its portal gets neither: there is no page to open, and naming the website here would lead nowhere.
  */
 function ManageSection({
   state,
@@ -43,7 +44,7 @@ function ManageSection({
   events: SubscriptionDetailsEvents
 }) {
   const { opensInNewTab } = useMessages()
-  if (state.store === 'play_store') {
+  if (state.store === 'play_store' || (state.store === 'web' && state.hasWebManagementPage)) {
     return (
       <button
         type="button"

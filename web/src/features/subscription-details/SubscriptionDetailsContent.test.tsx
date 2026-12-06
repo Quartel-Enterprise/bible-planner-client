@@ -21,6 +21,7 @@ function aState(overrides: Partial<SubscriptionDetailsState> = {}): Subscription
     expirationDate: '2027-01-31T07:05',
     willRenew: true,
     store: 'web',
+    hasWebManagementPage: false,
     ...overrides,
   }
 }
@@ -60,7 +61,28 @@ describe('SubscriptionDetailsContent', () => {
     expect(events.handleClose).not.toHaveBeenCalled()
   })
 
-  it('names the App Store for a subscription made there, and offers nothing for the website or an unknown store', () => {
+  it('opens the portal of a subscription made on the website that came with one, leaving the dialog open', () => {
+    const events = fakeEvents()
+    render(<SubscriptionDetailsContent state={aState({ store: 'web', hasWebManagementPage: true })} events={events} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /^Manage subscription/ }))
+
+    expect(events.handleManageSubscription).toHaveBeenCalledOnce()
+    expect(events.handleClose).not.toHaveBeenCalled()
+  })
+
+  it('offers no portal for another store that happens to carry the flag', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ store: 'app_store', hasWebManagementPage: true })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: /Manage subscription/ })).toBeNull()
+  })
+
+  it('names the App Store for a subscription made there, and offers nothing for a website one without its portal or an unknown store', () => {
     const { rerender } = render(
       <SubscriptionDetailsContent state={aState({ store: 'app_store' })} events={fakeEvents()} />,
     )

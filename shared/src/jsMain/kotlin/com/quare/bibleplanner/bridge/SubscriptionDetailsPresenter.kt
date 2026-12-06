@@ -12,7 +12,8 @@ import org.koin.mp.KoinPlatform
  * Why: TypeScript can't use the sealed SubscriptionDetailsUiState, so it crosses as plain values: status is "loading",
  * "loaded" or "error" (no Pro subscription), planType the ProPlanType key ("monthly", "annual", "unknown"), the dates
  * local ISO date-times ("2026-01-31T07:05"), and store the PurchaseStore key ("app_store", "play_store", "web"), each
- * null when unknown or while it isn't "loaded".
+ * null when unknown or while it isn't "loaded". hasWebManagementPage tells whether a subscription made on the website
+ * came with its customer portal, the page handleManageSubscription then opens; the URL itself stays in the ViewModel.
  */
 class JsSubscriptionDetailsState internal constructor(
     val status: String,
@@ -21,6 +22,7 @@ class JsSubscriptionDetailsState internal constructor(
     val expirationDate: String?,
     val willRenew: Boolean,
     val store: String?,
+    val hasWebManagementPage: Boolean,
 )
 
 /*
