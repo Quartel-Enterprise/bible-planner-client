@@ -28,8 +28,9 @@ final class NativeRootController: PlatformViewController {
     #else
     /// Holds the view of the page on top, under the overlays.
     private let pagesView = FlippedView()
-    /// Whether leaving pages wait for the next turn to leave the window, before their screens are disposed.
-    private var isRemovingPages = false
+    /// How many renders' leaving pages still wait for the next turn to leave the window, before their screens are
+    /// disposed: a count, since a second render can retire another page before the first one's turn comes.
+    private var pendingPageRemovals = 0
     #endif
     private var overlays: NativeRootOverlays?
     private let snackbar = NativeRootSnackbarModel()
@@ -383,6 +384,10 @@ final class NativeRootController: PlatformViewController {
         let previousPages = pages
         pages = newPages
         let top = newPages.last
+        let leavingPages = previousPages.filter { page in !newPages.contains { $0 === page } }
+        // Before the pages that stay, so a screen that moved from a leaving page to one that stays (a book joining
+        // the list beside it) ends up covered or not as the page it now sits in.
+        leavingPages.forEach { $0.setCovered(true, isHidden: true) }
         let isMainCovered = top?.main.entry.isMain != true
         if let tabsModel, tabsModel.isCovered != isMainCovered {
             tabsModel.isCovered = isMainCovered
@@ -398,20 +403,18 @@ final class NativeRootController: PlatformViewController {
             top.setCovered(false, isHidden: false)
         }
         layoutPages()
-        let leavingPages = previousPages.filter { page in !newPages.contains { $0 === page } }
-        leavingPages.forEach { $0.setCovered(true, isHidden: true) }
         /*
          * Why: SwiftUI updates the window's toolbar from every hosting view in it, hidden or not, and one that fed it,
          * left the window and came back crashes AppKit. A page that leaves goes on the next turn, once the page on top
          * put its items in the bar, and the screens that left are disposed after it.
          */
-        isRemovingPages = true
+        pendingPageRemovals += 1
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             for page in leavingPages where page.parent === self && !self.pages.contains(where: { $0 === page }) {
                 self.unembed(page)
             }
-            self.isRemovingPages = false
+            self.pendingPageRemovals -= 1
             self.disposeLeavingRecordsIfSettled()
         }
     }
@@ -443,8 +446,16 @@ final class NativeRootController: PlatformViewController {
 
     /// Pops every page over the tabs, for a click on a tab in the sidebar beside them.
     private func showTabs() {
-        for _ in 0..<max(pages.count - 1, 0) {
-            navigation.navigateBack()
+        guard let lastState else { return }
+        /*
+         * Why: a page can hold several routes (the reader's selection panel, the study beside it), and one back pops
+         * only the panel, so counting pages would leave the reader up. Each route pops only while it is on top, from
+         * the top down: a second click before the state arrives, or the screen a study companion took with it, pops
+         * nothing more. The book beside the Books list is drawn with the tabs, so it stays.
+         */
+        let bookBeside = bookBesideList(in: lastState)?.record.entry
+        for page in lastState.pages.dropFirst().reversed() where page.main !== bookBeside {
+            [page.panel, page.detail, page.main].compactMap { $0 }.forEach { $0.popRoute() }
         }
     }
     #endif
@@ -535,7 +546,7 @@ final class NativeRootController: PlatformViewController {
         guard stack.transitionCoordinator == nil else { return }
         #else
         // The leaving page's screens stay until it's out of the window (`show`).
-        guard !isRemovingPages else { return }
+        guard pendingPageRemovals == 0 else { return }
         #endif
         let leaving = leavingRecords
         leavingRecords = []

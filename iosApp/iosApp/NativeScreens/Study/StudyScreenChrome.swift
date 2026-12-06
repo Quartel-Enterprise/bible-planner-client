@@ -24,11 +24,11 @@ struct StudyScreenChrome<Content: View>: View {
                 header
                 Divider()
             }
-            body(of: content)
+            framedContent
         }
         .environment(\.locale, locale)
         #else
-        body(of: content)
+        framedContent
             .inlineNavigationTitle()
             .toolbar {
                 if bar?.isHidden != true {
@@ -39,7 +39,7 @@ struct StudyScreenChrome<Content: View>: View {
         #endif
     }
 
-    private func body(of content: () -> Content) -> some View {
+    private var framedContent: some View {
         Group {
             if isLoaded {
                 content()
