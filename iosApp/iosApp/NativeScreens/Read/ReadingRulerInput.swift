@@ -190,7 +190,8 @@ extension View {
     /// hinge was reported, leaves it closed.
     @ViewBuilder
     func readsReaderFold(_ fold: Binding<ReaderFold>) -> some View {
-        #if os(iOS)
+        // Why: the hinge arrived with the iOS 27.1 SDK; a build with an older Xcode (CI's) leaves the fold out.
+        #if os(iOS) && compiler(>=6.4)
         if #available(iOS 27.1, *) {
             onHingeChange { _, context in
                 fold.wrappedValue.isOpen = context.hinge.map { $0.status != .closed } ?? false
