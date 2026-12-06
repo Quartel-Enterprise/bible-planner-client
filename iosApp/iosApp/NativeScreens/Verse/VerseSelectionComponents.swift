@@ -179,7 +179,13 @@ struct CustomHighlightColorPicker: View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
                 Circle()
-                    .fill(ReadHighlight.customSwatch(hue: hue, saturation: Int(picker.saturation), lightness: lightness))
+                    .fill(
+                        ReadHighlight.customSwatch(
+                            hue: hue,
+                            saturation: Int(picker.saturation),
+                            lightness: lightness
+                        )
+                    )
                     .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 2))
                     .frame(width: previewSize, height: previewSize)
                     .accessibilityHidden(true)
@@ -196,12 +202,8 @@ struct CustomHighlightColorPicker: View {
                         value: lightness,
                         range: Self.minLightness...Self.maxLightness,
                         colors: [
-                            ReadHighlight.customSwatch(hue: hue, saturation: Self.saturation, lightness: Self.minLightness),
-                            ReadHighlight.customSwatch(
-                                hue: hue,
-                                saturation: Int32(Self.saturation),
-                                lightness: Self.lightnessTrackEnd
-                            ),
+                            trackSwatch(hue: hue, lightness: Self.minLightness),
+                            trackSwatch(hue: hue, lightness: Self.lightnessTrackEnd),
                         ],
                         label: strings.text("lightness")
                     ) { newLightness in
@@ -282,6 +284,10 @@ struct CustomHighlightColorPicker: View {
                     .foregroundStyle(.red)
             }
         }
+    }
+
+    private func trackSwatch(hue: Int, lightness: Int) -> Color {
+        ReadHighlight.customSwatch(hue: hue, saturation: Self.saturation, lightness: lightness)
     }
 
     private func change(hue: Int, lightness: Int) {
