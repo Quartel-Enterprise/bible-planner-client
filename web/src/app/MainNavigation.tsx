@@ -1,6 +1,7 @@
 import { BookOpen, CalendarDays, CircleUser } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
+import { ProfilePhoto } from '@/features/profile/Avatar'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 import { cn } from '@/lib/utils'
@@ -35,21 +36,9 @@ interface TabIconProps {
 
 /** A tab's icon, or the signed in user's photo on the profile tab; the icon comes back if the photo fails to load. */
 function TabIcon({ Icon, photoUrl, className }: TabIconProps) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  if (photoUrl && photoUrl !== failedUrl) {
-    return (
-      <img
-        src={photoUrl}
-        alt=""
-        referrerPolicy="no-referrer"
-        className={cn('rounded-full object-cover', className)}
-        onError={() => {
-          setFailedUrl(photoUrl)
-        }}
-      />
-    )
-  }
-  return <Icon aria-hidden className={className} />
+  return (
+    <ProfilePhoto photoUrl={photoUrl} className={className} fallback={<Icon aria-hidden className={className} />} />
+  )
 }
 
 interface Props {
@@ -132,7 +121,7 @@ export function MainNavigation({
     key: tab.key,
     label: getTabLabel(tab, strings.tabs),
     Icon: tabIcons[tab.key],
-    photoUrl: tab.key === 'profile' ? tab.profilePhotoUrl : null,
+    photoUrl: tab.profilePhotoUrl,
     isCurrent: tab.key === currentKey,
   }))
   return (
