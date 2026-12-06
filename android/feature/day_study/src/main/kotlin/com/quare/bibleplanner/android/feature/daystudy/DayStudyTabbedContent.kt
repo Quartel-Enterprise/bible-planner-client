@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
@@ -84,11 +86,10 @@ private val DayStudyTab.titleRes: Int
 @Composable
 internal fun DayStudyTabbedContent(
     study: DayStudyModel,
+    pagerState: PagerState,
     showHeader: Boolean,
     onAskAiClick: () -> Unit,
 ) {
-    val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
-    val coroutineScope = rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -108,60 +109,85 @@ internal fun DayStudyTabbedContent(
                     ),
             )
         }
-        SecondaryTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Transparent,
-        ) {
-            DayStudyTab.entries.forEach { tab ->
-                Tab(
-                    selected = tab.ordinal == pagerState.currentPage,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
-                    text = {
-                        Text(
-                            text = stringResource(tab.titleRes),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        HorizontalPager(
-            state = pagerState,
+        DayStudyTabRow(pagerState = pagerState)
+        DayStudyPagerContent(
+            pagerState = pagerState,
+            pagePadding = tabContentPadding,
+            pageMaxWidth = contentMaxWidth,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            beyondViewportPageCount = DayStudyTab.entries.size,
-        ) { page ->
+        ) { tab ->
+            when (tab) {
+                DayStudyTab.SUMMARY -> SummaryTabContent(study)
+
+                DayStudyTab.CONTEXT -> ContextTabContent(study.context)
+
+                DayStudyTab.QUESTIONS -> QuestionsTabContent(
+                    questions = study.commonQuestions,
+                    passageLabel = study.passageLabel,
+                    onAskAiClick = onAskAiClick,
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            AiDisclaimerText()
+        }
+    }
+}
+
+// Why: one pager for the page and for the flat half of a tabletop, which fill each tab's page differently.
+@Composable
+internal fun DayStudyPagerContent(
+    pagerState: PagerState,
+    pagePadding: PaddingValues,
+    pageMaxWidth: Dp,
+    modifier: Modifier = Modifier,
+    page: @Composable ColumnScope.(DayStudyTab) -> Unit,
+) {
+    HorizontalPager(
+        state = pagerState,
+        modifier = modifier,
+        beyondViewportPageCount = DayStudyTab.entries.size,
+    ) { pageIndex ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .widthIn(max = pageMaxWidth)
+                    .fillMaxWidth()
+                    .padding(pagePadding),
             ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = contentMaxWidth)
-                        .fillMaxWidth()
-                        .padding(tabContentPadding),
-                ) {
-                    when (DayStudyTab.entries[page]) {
-                        DayStudyTab.SUMMARY -> SummaryTabContent(study)
-
-                        DayStudyTab.CONTEXT -> ContextTabContent(study.context)
-
-                        DayStudyTab.QUESTIONS -> QuestionsTabContent(
-                            questions = study.commonQuestions,
-                            passageLabel = study.passageLabel,
-                            onAskAiClick = onAskAiClick,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    AiDisclaimerText()
-                }
+                page(DayStudyTab.entries[pageIndex])
             }
+        }
+    }
+}
+
+@Composable
+internal fun DayStudyTabRow(pagerState: PagerState) {
+    val coroutineScope = rememberCoroutineScope()
+    SecondaryTabRow(
+        selectedTabIndex = pagerState.currentPage,
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = Color.Transparent,
+    ) {
+        DayStudyTab.entries.forEach { tab ->
+            Tab(
+                selected = tab.ordinal == pagerState.currentPage,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
+                text = {
+                    Text(
+                        text = stringResource(tab.titleRes),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
+                selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -170,6 +196,13 @@ internal fun DayStudyTabbedContent(
 private fun SummaryTabContent(study: DayStudyModel) {
     ExpandableText(text = study.overview)
     Spacer(modifier = Modifier.height(14.dp))
+    ChapterSummariesColumn(study = study)
+    Spacer(modifier = Modifier.height(14.dp))
+    TakeawaysSurface(takeaways = study.takeaways)
+}
+
+@Composable
+internal fun ChapterSummariesColumn(study: DayStudyModel) {
     Text(
         text = stringResource(R.string.day_study_summary_by_chapter),
         modifier = Modifier.semantics { heading() },
@@ -188,7 +221,10 @@ private fun SummaryTabContent(study: DayStudyModel) {
             )
         }
     }
-    Spacer(modifier = Modifier.height(14.dp))
+}
+
+@Composable
+internal fun TakeawaysSurface(takeaways: List<String>) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -203,7 +239,7 @@ private fun SummaryTabContent(study: DayStudyModel) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            study.takeaways.forEach { takeaway ->
+            takeaways.forEach { takeaway ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircleOutline,
@@ -225,10 +261,7 @@ private fun SummaryTabContent(study: DayStudyModel) {
 
 @Composable
 private fun ContextTabContent(context: HistoricalContextModel) {
-    TabTitleRow(
-        icon = Icons.Rounded.HistoryEdu,
-        title = stringResource(R.string.day_study_context_title),
-    )
+    ContextTitleRow()
     Spacer(modifier = Modifier.height(14.dp))
     ExpandableText(
         text = context.body,
@@ -239,7 +272,7 @@ private fun ContextTabContent(context: HistoricalContextModel) {
 }
 
 @Composable
-private fun FactsSurface(facts: List<FactModel>) {
+internal fun FactsSurface(facts: List<FactModel>) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -278,11 +311,37 @@ private fun QuestionsTabContent(
     passageLabel: String,
     onAskAiClick: () -> Unit,
 ) {
+    QuestionsTitleRow()
+    Spacer(modifier = Modifier.height(14.dp))
+    QuestionsColumn(
+        questions = questions,
+        passageLabel = passageLabel,
+        onAskAiClick = onAskAiClick,
+    )
+}
+
+@Composable
+internal fun QuestionsTitleRow() {
     TabTitleRow(
         icon = Icons.AutoMirrored.Rounded.HelpOutline,
         title = stringResource(R.string.day_study_questions_title),
     )
-    Spacer(modifier = Modifier.height(14.dp))
+}
+
+@Composable
+internal fun ContextTitleRow() {
+    TabTitleRow(
+        icon = Icons.Rounded.HistoryEdu,
+        title = stringResource(R.string.day_study_context_title),
+    )
+}
+
+@Composable
+internal fun QuestionsColumn(
+    questions: List<QaModel>,
+    passageLabel: String,
+    onAskAiClick: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         questions.forEach { question ->
             ExpandableCard(

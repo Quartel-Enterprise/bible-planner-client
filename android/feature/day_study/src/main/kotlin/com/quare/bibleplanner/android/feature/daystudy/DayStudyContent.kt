@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,14 +35,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.WindowFold
+import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
 import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
@@ -54,6 +61,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenera
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationUiModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
+import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 import software.quare.loadable.Loadable
 import software.quare.loadable.isLoading
 import software.quare.loadable.valueOrNull
@@ -68,13 +76,29 @@ internal fun DayStudyContent(
     onEvent: (DayStudyRouteUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    if (isWide) {
+    val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth).takeUnless { isWide }
+    // Why: held above both branches, so the tab in view survives the fold moving between the two layouts.
+    val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
+    // Why: a study that arrives after another left (a new generation) opens on its summary, not on the tab left behind.
+    val hasOpenStudy = state.openStudy != null
+    var hadOpenStudy by rememberSaveable { mutableStateOf(hasOpenStudy) }
+    LaunchedEffect(hasOpenStudy) {
+        if (hasOpenStudy && !hadOpenStudy) pagerState.scrollToPage(DayStudyTab.SUMMARY.ordinal)
+        hadOpenStudy = hasOpenStudy
+    }
+    // Why: held above both branches too, or every posture change would open again a study that failed to open.
+    val autoOpenAttempt = remember(state.card.valueOrNull()?.mode) { mutableStateOf(false) }
+    if (isWide || tabletopFold != null) {
         // Why: beside the day there is no top bar, and the panel still shows its messages at its own bottom.
         Box(modifier = Modifier.fillMaxSize()) {
             DayStudyPane(
                 state = state,
                 showStudyHeader = true,
+                pagerState = pagerState,
+                autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
+                tabletopFold = tabletopFold,
+                onNavigateBack = onNavigateBack,
             )
             // Why: the app draws edge to edge, so without this the snackbar sits under the navigation bar.
             SnackbarHost(
@@ -112,7 +136,11 @@ internal fun DayStudyContent(
             DayStudyPane(
                 state = state,
                 showStudyHeader = false,
+                pagerState = pagerState,
+                autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
+                tabletopFold = null,
+                onNavigateBack = onNavigateBack,
                 modifier = Modifier.padding(paddingValues),
             )
         }
@@ -123,7 +151,11 @@ internal fun DayStudyContent(
 private fun DayStudyPane(
     state: DayStudyRouteUiState,
     showStudyHeader: Boolean,
+    pagerState: PagerState,
+    autoOpenAttempt: MutableState<Boolean>,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
+    tabletopFold: WindowFold?,
+    onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openStudy = state.openStudy
@@ -136,7 +168,7 @@ private fun DayStudyPane(
      * since a second click while it opens would open it twice, and a study that fails to open falls back to the
      * "View" hero for the user to try again instead of opening in a loop.
      */
-    var hasTriedAutoOpen by remember(mode) { mutableStateOf(false) }
+    var hasTriedAutoOpen by autoOpenAttempt
     LaunchedEffect(mode, openStudy != null, generation != null, generationError, state.isOpeningStudy) {
         val isIdle = openStudy == null && generation == null && generationError == null && !state.isOpeningStudy
         if (isIdle && mode == DayStudyCardMode.VIEW && !hasTriedAutoOpen) {
@@ -145,15 +177,11 @@ private fun DayStudyPane(
         }
     }
     val isAutoOpening = mode == DayStudyCardMode.VIEW && (state.isOpeningStudy || !hasTriedAutoOpen)
-    Box(modifier = modifier.fillMaxSize()) {
+    val isHeroShown = cardState is Loadable.Loaded && !isAutoOpening
+    // Why: everything but an open study, which the two layouts place differently.
+    val pendingContent: @Composable () -> Unit = {
         when {
             generation != null -> DayStudyGeneratingContent(generation = generation)
-
-            openStudy != null -> DayStudyTabbedContent(
-                study = openStudy,
-                showHeader = showStudyHeader,
-                onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
-            )
 
             generationError != null -> AiStudyErrorContent(
                 isOffline = generationError == DayStudyGenerationError.OFFLINE,
@@ -162,13 +190,39 @@ private fun DayStudyPane(
             )
 
             // Why: a study that exists opens by itself (the effect above), so the skeleton stays while it does.
-            cardState is Loadable.Loaded && !isAutoOpening -> DayStudyHeroContent(
+            cardState is Loadable.Loaded && isHeroShown -> DayStudyHeroContent(
                 card = cardState.value,
                 isOpening = state.isOpeningStudy,
                 onClick = { onEvent(DayStudyRouteUiEvent.OnCardClick) },
             )
 
-            else -> DayStudySkeleton(showHeader = showStudyHeader)
+            else -> DayStudySkeleton(showHeader = showStudyHeader && tabletopFold == null)
+        }
+    }
+    if (tabletopFold != null) {
+        DayStudyTabletopContent(
+            fold = tabletopFold,
+            passageLabel = state.passageLabel,
+            openStudy = openStudy.takeIf { generation == null },
+            pagerState = pagerState,
+            // Why: a study on its way has nothing to touch, so it is read above; an error or an offer has a button.
+            isPendingRead = generation != null || (generationError == null && !isHeroShown),
+            pendingContent = pendingContent,
+            onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
+            onNavigateBack = onNavigateBack,
+        )
+        return
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        if (openStudy != null && generation == null) {
+            DayStudyTabbedContent(
+                study = openStudy,
+                pagerState = pagerState,
+                showHeader = showStudyHeader,
+                onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
+            )
+        } else {
+            pendingContent()
         }
     }
 }

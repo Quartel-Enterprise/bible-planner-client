@@ -20,14 +20,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldColumnSplit
+import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
+import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.fold.toColumnSplit
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
@@ -37,6 +45,7 @@ import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionIt
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
 import software.quare.loadable.valueOrNull
+import kotlin.math.roundToInt
 
 /*
  * Why: two columns only from 840dp, the rule Plans and Books follow, so a 600dp window (a tablet upright, an
@@ -63,7 +72,13 @@ internal fun ProfileContent(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
+        var topInWindow by remember { mutableIntStateOf(0) }
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coordinates -> topInWindow = coordinates.positionInWindow().y.roundToInt() },
+        ) {
             // Why: the rule is about the window, so a phone on its side splits even though the rail narrows the tab.
             val density = LocalDensity.current
             val windowWidth = with(density) {
@@ -94,6 +109,23 @@ internal fun ProfileContent(
             }
             val listState = rememberLazyListState()
             val openPanelRoute = LocalProfilePanelRoute.current
+            // Why: beside an open preference the tab is one narrow pane, which has no room for two halves of columns.
+            if (tabletopFold != null && openPanelRoute == null) {
+                ProfileTabletopLayout(
+                    state = state,
+                    transitionScopes = transitionScopes,
+                    foldTop = with(density) { (tabletopFold.bounds.top - topInWindow).coerceAtLeast(0).toDp() },
+                    foldBottom = with(density) { (tabletopFold.bounds.bottom - topInWindow).coerceAtLeast(0).toDp() },
+                    contentPadding = PaddingValues(
+                        start = startInset + screenPadding,
+                        top = innerPadding.calculateTopPadding() + screenPadding,
+                        end = innerPadding.calculateEndPadding(layoutDirection) + screenPadding,
+                        bottom = innerPadding.calculateBottomPadding() + hostedTabBarHeight + screenPadding,
+                    ),
+                    onEvent = onEvent,
+                )
+                return@BoxWithConstraints
+            }
             /*
              * Why: opening the panel turns two columns into one, whose items are others, so the list would land
              * somewhere else. It goes to what was just picked instead: the account card or the preferences, by
