@@ -63,6 +63,10 @@ private struct ReadContent: View {
     @State private var flash = ReadVerseFlash()
     @State private var faces = ReaderFaces()
     @State private var follow = ReadListeningFollow()
+    @State private var rulerBand = ReadingRulerBand()
+    @State private var fold = ReaderFold()
+    /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
+    @State private var bottomOverlayHeight: CGFloat = 0
 
     var body: some View {
         let style = ReadTextStyle(
@@ -71,6 +75,18 @@ private struct ReadContent: View {
             faces: faces
         )
         text(style: style)
+            // Laid out wide only the text dims: under the listening overlay and inside the safe area, so the
+            // navigation bar, the mini player and the pane beside the reader stay lit.
+            .overlay {
+                if isPaneRulerShown {
+                    ruler(style: style, layout: .pane(showsGrip: Self.showsRulerGrip))
+                }
+            }
+            .rulerPointerFollow(
+                isEnabled: isPaneRulerShown,
+                bandHeight: ReadingRulerBand.height(lineHeight: style.lineHeight, lines: Int(state.settings.rulerLines)),
+                band: $rulerBand
+            )
             .overlay(alignment: .bottom) {
                 VStack(spacing: 0) {
                     ReadListeningOverlay(
@@ -88,9 +104,29 @@ private struct ReadContent: View {
                     }
                 }
                 .frame(maxWidth: readingColumnMaxWidth)
+                // Only kept while the wide ruler is shown, which lifts its bar by it: this view doesn't follow
+                // listening otherwise, and the height changes only as a notice comes or goes, not as words are read.
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    let shownHeight = isPaneRulerShown ? height : 0
+                    if shownHeight != bottomOverlayHeight {
+                        bottomOverlayHeight = shownHeight
+                    }
+                }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 12)
                 .animation(.snappy, value: model.dayCompletionBanner.map { ObjectIdentifier($0) })
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isPaneRulerShown {
+                    // Above the listening chip, the finish offer and the day's banner while one shows.
+                    rulerBar
+                        .padding(.bottom, bottomOverlayHeight)
+                        .animation(.snappy, value: bottomOverlayHeight)
+                }
+            }
+            // Turning the ruler on again starts the band under the top of the text.
+            .onChange(of: state.settings.isRulerEnabled) { _, _ in
+                rulerBand.offset = nil
             }
             .navigationTitle(isTitleShown ? visibleChapterTitle : "")
             .inlineNavigationTitle()
@@ -106,17 +142,23 @@ private struct ReadContent: View {
                 )
             }
             .overlay {
-                if state.settings.isRulerEnabled {
-                    // Below the navigation bar, so the band starts over the text rather than under the bar.
-                    ReadingRulerOverlay(
-                        lineHeight: style.lineHeight,
-                        lines: Int(state.settings.rulerLines),
-                        strings: strings,
-                        onDismiss: { model.send(ReadUiEventOnRulerDismissClick.shared) }
-                    )
-                    .ignoresSafeArea(edges: .bottom)
+                if state.settings.isRulerEnabled, !model.isWide {
+                    // Below the navigation bar, so the band starts over the text rather than under the bar; over
+                    // the bottom bar, which an iPhone held upright dims with the text.
+                    ruler(style: style, layout: .phone)
+                        .ignoresSafeArea(edges: .bottom)
                 }
             }
+            .background {
+                if isPaneRulerShown {
+                    ReadingRulerKeys(
+                        lineHeight: style.lineHeight,
+                        band: $rulerBand,
+                        onDismiss: { model.send(ReadUiEventOnRulerDismissClick.shared) }
+                    )
+                }
+            }
+            .readsReaderFold($fold)
             .onChange(of: visibleChapter, initial: true) { _, chapter in
                 model.reportVisibleChapter(chapter)
             }
@@ -126,6 +168,49 @@ private struct ReadContent: View {
             .task(id: state.settings.font.name) {
                 await loadFaces(fontName: state.settings.font.name)
             }
+    }
+
+    // MARK: Ruler
+
+    /// Laid out wide the ruler lights the text of a loaded chapter only; there is nothing to light while it loads.
+    private var isPaneRulerShown: Bool {
+        state.settings.isRulerEnabled && model.isWide && state.content is ReadContentUiStateSuccess
+    }
+
+    /// A Mac's pointer moves the band, so it has no grip; an iPad has both, since it may have no pointer.
+    private static var showsRulerGrip: Bool {
+        #if os(macOS)
+        false
+        #else
+        true
+        #endif
+    }
+
+    private func ruler(style: ReadTextStyle, layout: ReadingRulerOverlay.Layout) -> some View {
+        GeometryReader { proxy in
+            ReadingRulerOverlay(
+                lineHeight: style.lineHeight,
+                lines: Int(state.settings.rulerLines),
+                layout: layout,
+                strings: strings,
+                band: $rulerBand,
+                barLift: bottomOverlayHeight,
+                foldRange: fold.range(in: proxy.frame(in: .global)),
+                staysAboveFold: fold.isHalfOpen,
+                onDismiss: { model.send(ReadUiEventOnRulerDismissClick.shared) }
+            )
+        }
+    }
+
+    /// The ruler's controls on a wide reader.
+    private var rulerBar: some View {
+        ReadingRulerBar(
+            lines: Int(state.settings.rulerLines),
+            strings: strings,
+            onLinesStep: { model.send(ReadUiEventOnRulerLinesStep(delta: Int32($0))) },
+            onDismiss: { model.send(ReadUiEventOnRulerDismissClick.shared) }
+        )
+        .padding(16)
     }
 
     // MARK: Text
@@ -142,7 +227,8 @@ private struct ReadContent: View {
     }
 
     private func chapters(_ chapters: [ReadChapterUiModel], style: ReadTextStyle) -> some View {
-        let horizontalPadding: CGFloat = state.settings.isRulerEnabled ? 32 : 20
+        // The grip rides on the edge of the text; the Mac, whose band follows the pointer, has none to make room for.
+        let horizontalPadding: CGFloat = state.settings.isRulerEnabled && Self.showsRulerGrip ? 32 : 20
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -154,7 +240,8 @@ private struct ReadContent: View {
                 .frame(maxWidth: readingColumnMaxWidth)
                 .padding(.horizontal, horizontalPadding)
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 16)
+                // The chapter's end scrolls clear of the ruler's floating bar.
+                .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
             }
             .scrollPosition(id: $topItem, anchor: .top)
             // A low threshold, so a verse taller than the screen still counts as in view.

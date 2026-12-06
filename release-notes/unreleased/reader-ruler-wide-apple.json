@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios", "mac"],
+      "text": {
+        "en": "The reading ruler was redesigned for the iPad, the Mac and an iPhone on its side: only the text dims, a small bar sets the band's height and turns it off, and on the Mac the band follows the pointer.",
+        "pt": "A régua de leitura foi redesenhada para o iPad, o Mac e o iPhone deitado: só o texto escurece, uma barrinha ajusta a altura da faixa e desliga a régua, e no Mac a faixa segue o cursor.",
+        "es": "La regla de lectura se rediseñó para el iPad, el Mac y el iPhone en horizontal: solo el texto se atenúa, una pequeña barra ajusta la altura de la banda y la apaga, y en el Mac la banda sigue el puntero."
+      }
+    }
+  ]
+}

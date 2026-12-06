@@ -32,6 +32,9 @@
 "reading_ruler" = "Régua de Leitura";
 "reading_ruler_hint" = "Deslize para cima ou para baixo para movê-la pelo texto";
 "dismiss_ruler" = "Desligar a Régua de Leitura";
+"ruler_height" = "Altura da Faixa";
+"ruler_decrease_height" = "Diminuir a Altura da Faixa";
+"ruler_increase_height" = "Aumentar a Altura da Faixa";
 "previous" = "Anterior";
 "next" = "Próximo";
 "loading" = "Carregando…";

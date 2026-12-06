@@ -32,6 +32,9 @@
 "reading_ruler" = "Regla de Lectura";
 "reading_ruler_hint" = "Desliza hacia arriba o hacia abajo para moverla por el texto";
 "dismiss_ruler" = "Apagar la Regla de Lectura";
+"ruler_height" = "Altura de la Banda";
+"ruler_decrease_height" = "Reducir la Altura de la Banda";
+"ruler_increase_height" = "Aumentar la Altura de la Banda";
 "previous" = "Anterior";
 "next" = "Siguiente";
 "loading" = "Cargando…";
