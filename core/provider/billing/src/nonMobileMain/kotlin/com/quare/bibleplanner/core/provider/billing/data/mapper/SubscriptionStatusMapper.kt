@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.provider.billing.data.mapper
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriberResponseDto
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.datetime.LocalDateTime
 
@@ -12,11 +13,13 @@ internal class SubscriptionStatusMapper(
     private val proEntitlementMapper: ProEntitlementMapper,
     private val epochMillisMapper: EpochMillisMapper,
     private val purchaseStoreMapper: PurchaseStoreMapper,
+    private val managementUrlMapper: ManagementUrlMapper,
 ) {
     fun map(response: SubscriberResponseDto?): SubscriptionStatus {
         val entitlement = response
             ?.let(proEntitlementMapper::mapActiveEntitlement)
             ?: return SubscriptionStatus.Free
+        val subscription = response.subscriber.subscriptions[entitlement.productIdentifier]
         return SubscriptionStatus.Pro(
             planType = proPlanTypeMapper.map(entitlement.productIdentifier),
             purchaseDate = entitlement.purchaseDate?.toLocalDateTime(),
@@ -25,8 +28,10 @@ internal class SubscriptionStatusMapper(
                 response = response,
                 productIdentifier = entitlement.productIdentifier,
             ),
-            store = purchaseStoreMapper.map(
-                response.subscriber.subscriptions[entitlement.productIdentifier]?.store,
+            store = purchaseStoreMapper.map(subscription?.store),
+            managementUrl = managementUrlMapper.map(
+                subscriptionUrl = subscription?.managementUrl,
+                customerUrl = response.subscriber.managementUrl,
             ),
         )
     }

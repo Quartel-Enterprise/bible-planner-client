@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.provider.billing.domain.usecase
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.source.BillingCustomerInfoSource
+import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.toProEntitlement
 import com.quare.bibleplanner.core.provider.billing.mapper.toPurchaseStore
@@ -14,6 +15,7 @@ internal class ObserveStoreSubscriptionStatusUseCase(
     private val customerInfoSource: BillingCustomerInfoSource,
     private val localDateTimeProvider: LocalDateTimeProvider,
     private val proPlanTypeMapper: ProPlanTypeMapper,
+    private val managementUrlMapper: ManagementUrlMapper,
 ) : ObserveStoreSubscriptionStatus {
     override fun invoke(): Flow<SubscriptionStatus> = customerInfoSource.customerInfo.map { it.toSubscriptionStatus() }
 
@@ -32,6 +34,11 @@ internal class ObserveStoreSubscriptionStatusUseCase(
                 expirationDate = expirationDate,
                 willRenew = entitlement.willRenew,
                 store = entitlement.store.toPurchaseStore(),
+                managementUrl = managementUrlMapper.map(
+                    subscriptionUrl = subscriptionsByProductIdentifier[entitlement.productIdentifier]
+                        ?.managementUrlString,
+                    customerUrl = managementUrlString,
+                ),
             )
         } else {
             SubscriptionStatus.Free

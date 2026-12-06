@@ -41,6 +41,7 @@ internal class SubscriptionDetailsViewModelTest {
     private val actions = mutableListOf<SubscriptionDetailsUiAction>()
     private val playSubscriptionsUrl = "https://play.google.com/store/account/subscriptions"
     private val appStoreSubscriptionsUrl = "https://apps.apple.com/account/subscriptions"
+    private val webPortalUrl = "https://pay.rev.cat/portal/customer-1"
     private val withinRepeatGuard = 900.milliseconds
     private val pastRepeatGuard = 1100.milliseconds
     private lateinit var viewModel: SubscriptionDetailsViewModel
@@ -82,6 +83,7 @@ internal class SubscriptionDetailsViewModelTest {
                             expirationDate = expirationDate,
                             willRenew = false,
                             store = PurchaseStore.APP_STORE,
+                            managementUrl = null,
                         ),
                     )
                 },
@@ -98,6 +100,7 @@ internal class SubscriptionDetailsViewModelTest {
                     expirationDate = expirationDate,
                     willRenew = false,
                     store = PurchaseStore.APP_STORE,
+                    webManagementUrl = null,
                 ),
                 state,
             )
@@ -162,6 +165,7 @@ internal class SubscriptionDetailsViewModelTest {
                     expirationDate = expirationDate,
                     willRenew = true,
                     store = PurchaseStore.PLAY_STORE,
+                    managementUrl = null,
                 ),
             )
 
@@ -175,6 +179,7 @@ internal class SubscriptionDetailsViewModelTest {
                         expirationDate = expirationDate,
                         willRenew = true,
                         store = PurchaseStore.PLAY_STORE,
+                        webManagementUrl = null,
                     ),
                 ),
                 states,
@@ -350,7 +355,7 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a subscription bought on the web WHEN asking to manage it THEN opens nothing and tracks nothing`() =
+    fun `GIVEN a website subscription without a portal WHEN asking to manage it THEN opens and tracks nothing`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(getSubscriptionStatusFlow = { flowOf(createProStatus(store = PurchaseStore.WEB)) })
@@ -533,12 +538,358 @@ internal class SubscriptionDetailsViewModelTest {
             assertEquals(listOf(closeDetails), commands)
         }
 
-    private fun createProStatus(store: PurchaseStore?): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
+    @Test
+    fun `GIVEN a website subscription with a portal WHEN observing the details THEN exposes the portal page`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createWebStatusWithPortal()) })
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                createLoadedState(
+                    store = PurchaseStore.WEB,
+                    webManagementUrl = webPortalUrl,
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN a website subscription without a portal WHEN observing the details THEN exposes no portal page`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createProStatus(store = PurchaseStore.WEB)) })
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                createLoadedState(
+                    store = PurchaseStore.WEB,
+                    webManagementUrl = null,
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN a website subscription with the Google Play page WHEN observing the details THEN exposes no portal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = PurchaseStore.WEB,
+                            managementUrl = "https://play.google.com/store/account/subscriptions",
+                        ),
+                    )
+                },
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                createLoadedState(
+                    store = PurchaseStore.WEB,
+                    webManagementUrl = null,
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN a website subscription with the page of the App Store WHEN asking to manage it THEN opens nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = PurchaseStore.WEB,
+                            managementUrl = "https://apps.apple.com/account/subscriptions",
+                        ),
+                    )
+                },
+            )
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(emptyList<SubscriptionDetailsUiAction>(), actions)
+            assertEquals(emptyList<String>(), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a Google Play subscription with a management page WHEN observing the details THEN exposes no portal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = PurchaseStore.PLAY_STORE,
+                            managementUrl = webPortalUrl,
+                        ),
+                    )
+                },
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                createLoadedState(
+                    store = PurchaseStore.PLAY_STORE,
+                    webManagementUrl = null,
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN an App Store subscription with a management page WHEN observing the details THEN exposes no portal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = PurchaseStore.APP_STORE,
+                            managementUrl = webPortalUrl,
+                        ),
+                    )
+                },
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                createLoadedState(
+                    store = PurchaseStore.APP_STORE,
+                    webManagementUrl = null,
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN a subscription of an unknown store with a management page WHEN observing THEN exposes no portal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = null,
+                            managementUrl = webPortalUrl,
+                        ),
+                    )
+                },
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                createLoadedState(
+                    store = null,
+                    webManagementUrl = null,
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN a website subscription with a portal WHEN asking to manage it THEN opens the portal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createWebStatusWithPortal()) })
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(
+                listOf<SubscriptionDetailsUiAction>(SubscriptionDetailsUiAction.OpenLink(webPortalUrl)),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a website subscription with a portal WHEN asking to manage it THEN tracks the tap once with the web`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createWebStatusWithPortal()) })
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(listOf(AnalyticsEventNames.SUBSCRIPTION_MANAGE_CLICKED), trackedEvents)
+            assertEquals(listOf<Map<String, Any>>(mapOf(AnalyticsParams.STORE to "web")), trackedParams)
+        }
+
+    @Test
+    fun `GIVEN a website subscription with a portal WHEN asking to manage it THEN keeps the dialog open`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createWebStatusWithPortal()) })
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(emptyList<NavigationCommand>(), commands)
+        }
+
+    @Test
+    fun `GIVEN the portal opened under a second ago WHEN asking to manage again THEN opens and tracks it once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createWebStatusWithPortal()) })
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+            advanceTimeBy(withinRepeatGuard)
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(
+                listOf<SubscriptionDetailsUiAction>(SubscriptionDetailsUiAction.OpenLink(webPortalUrl)),
+                actions,
+            )
+            assertEquals(listOf(AnalyticsEventNames.SUBSCRIPTION_MANAGE_CLICKED), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a website subscription whose dialog was dismissed WHEN asking to manage it THEN opens nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(getSubscriptionStatusFlow = { flowOf(createWebStatusWithPortal()) })
+            viewModel.onEvent(SubscriptionDetailsUiEvent.Dismiss)
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(emptyList<SubscriptionDetailsUiAction>(), actions)
+            assertEquals(listOf(AnalyticsEventNames.SUBSCRIPTION_DETAILS_DISMISSED), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a Google Play subscription with a management page WHEN asking to manage it THEN opens Google Play`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = PurchaseStore.PLAY_STORE,
+                            managementUrl = webPortalUrl,
+                        ),
+                    )
+                },
+            )
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(
+                listOf<SubscriptionDetailsUiAction>(SubscriptionDetailsUiAction.OpenLink(playSubscriptionsUrl)),
+                actions,
+            )
+            assertEquals(listOf<Map<String, Any>>(mapOf(AnalyticsParams.STORE to "play_store")), trackedParams)
+        }
+
+    @Test
+    fun `GIVEN an App Store subscription with a management page WHEN asking to manage it THEN opens the App Store`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = PurchaseStore.APP_STORE,
+                            managementUrl = webPortalUrl,
+                        ),
+                    )
+                },
+            )
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(
+                listOf<SubscriptionDetailsUiAction>(SubscriptionDetailsUiAction.OpenLink(appStoreSubscriptionsUrl)),
+                actions,
+            )
+            assertEquals(listOf<Map<String, Any>>(mapOf(AnalyticsParams.STORE to "app_store")), trackedParams)
+        }
+
+    @Test
+    fun `GIVEN an unknown store with a management page WHEN asking to manage the subscription THEN opens nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                getSubscriptionStatusFlow = {
+                    flowOf(
+                        createProStatus(
+                            store = null,
+                            managementUrl = webPortalUrl,
+                        ),
+                    )
+                },
+            )
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(emptyList<SubscriptionDetailsUiAction>(), actions)
+            assertEquals(emptyList<String>(), trackedEvents)
+        }
+
+    private fun createWebStatusWithPortal(): SubscriptionStatus.Pro = createProStatus(
+        store = PurchaseStore.WEB,
+        managementUrl = webPortalUrl,
+    )
+
+    private fun createLoadedState(
+        store: PurchaseStore?,
+        webManagementUrl: String?,
+    ): SubscriptionDetailsUiState.Loaded = SubscriptionDetailsUiState.Loaded(
         planType = ProPlanType.ANNUAL,
         purchaseDate = null,
         expirationDate = null,
         willRenew = true,
         store = store,
+        webManagementUrl = webManagementUrl,
+    )
+
+    private fun createProStatus(
+        store: PurchaseStore?,
+        managementUrl: String? = null,
+    ): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
+        planType = ProPlanType.ANNUAL,
+        purchaseDate = null,
+        expirationDate = null,
+        willRenew = true,
+        store = store,
+        managementUrl = managementUrl,
     )
 
     private fun TestScope.prepareScenario(

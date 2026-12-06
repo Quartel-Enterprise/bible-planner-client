@@ -11,4 +11,6 @@ internal data class SubscriptionDto(
     val billingIssuesDetectedAt: String?,
     @SerialName("store")
     val store: String?,
+    @SerialName("management_url")
+    val managementUrl: String?,
 )

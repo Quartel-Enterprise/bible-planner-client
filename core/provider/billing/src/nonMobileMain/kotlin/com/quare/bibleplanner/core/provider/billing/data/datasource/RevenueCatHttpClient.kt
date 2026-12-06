@@ -36,6 +36,8 @@ internal fun createRevenueCatHttpClient(
             json = Json {
                 isLenient = true
                 ignoreUnknownKeys = true
+                // Why: RevenueCat leaves out the fields a store doesn't have, such as a subscription's management URL.
+                explicitNulls = false
             },
             contentType = ContentType.Application.Json,
         )

@@ -13,6 +13,8 @@ sealed interface SubscriptionDetailsUiState {
         val expirationDate: LocalDateTime?,
         val willRenew: Boolean,
         val store: PurchaseStore?,
+        // Why: only a subscription made on the website has a page of its own; the app stores' pages are fixed.
+        val webManagementUrl: String?,
     ) : SubscriptionDetailsUiState
 
     data object Error : SubscriptionDetailsUiState

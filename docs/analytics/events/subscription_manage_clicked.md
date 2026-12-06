@@ -6,7 +6,7 @@ Captures a Pro user asking to manage their subscription from the subscription de
 
 ## When it fires
 
-The user taps "Manage subscription" in the subscription details and the ViewModel opens the store's own subscriptions page (Google Play or the App Store); the dialog stays open. A second tap within a second is ignored and not tracked.
+The user taps "Manage subscription" in the subscription details and the ViewModel opens the page where the subscription is managed: the store's own subscriptions page (Google Play or the App Store), or the customer portal of a subscription made on the website; the dialog stays open. A second tap within a second is ignored and not tracked.
 
 ## Trigger source
 
@@ -16,9 +16,9 @@ The user taps "Manage subscription" in the subscription details and the ViewMode
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `store` | string | `play_store` | Where the subscription was bought: `play_store` \| `app_store` (from `PurchaseStore`). |
+| `store` | string | `play_store` | Where the subscription was bought: `play_store` \| `app_store` \| `web` (from `PurchaseStore`). |
 
 ## Notes
 
-- The row only shows where the subscription can be managed from the device in hand (a Google Play subscription on Android, an App Store one on iOS, iPadOS and macOS); bought elsewhere, the dialog names the store instead. A subscription bought on the web or of an unknown store has no page to open, so nothing is tracked.
+- The row only shows where the subscription can be managed from the device in hand (a Google Play subscription on Android, an App Store one on iOS, iPadOS and macOS); bought elsewhere, the dialog names the store instead. A subscription made on the website can be managed from any device, since its customer portal opens in a browser: the row shows as long as RevenueCat sent the portal's URL, and without it the dialog names the website instead. Only the Android dialog shows that row so far; the SwiftUI sheet and the web dialog still name the website or show nothing, so `store = web` only comes from Android until they read `webManagementUrl`. A subscription of an unknown store has no page to open, so nothing is tracked.
 - The native Android dialog, the SwiftUI sheet and the web dialog track it, though the web binds `SilentAnalyticsService`, so nothing is sent from there yet. The web shows the row for a Google Play subscription too, whose page opens in any browser, and names the App Store for one bought there.

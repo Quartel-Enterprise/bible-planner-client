@@ -1,11 +1,15 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
+import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriberResponseDto
+import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriptionDto
+import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_MONTHLY_PRODUCT_ID
 import com.quare.bibleplanner.core.provider.billing.data.dto.freeSubscriberResponse
 import com.quare.bibleplanner.core.provider.billing.data.dto.proSubscriberResponse
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -158,6 +162,246 @@ internal class SubscriptionStatusMapperTest {
         assertNull(pro.store)
     }
 
+    @Test
+    fun `GIVEN a management url at both levels WHEN mapping THEN carries the one of the subscription`() {
+        // Given
+        val response = proSubscriberResponse(
+            subscriptionManagementUrl = SUBSCRIPTION_URL,
+            customerManagementUrl = CUSTOMER_URL,
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = SUBSCRIPTION_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN a management url only for the subscription WHEN mapping THEN carries it`() {
+        // Given
+        val response = proSubscriberResponse(subscriptionManagementUrl = SUBSCRIPTION_URL)
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = SUBSCRIPTION_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN a management url only for the customer WHEN mapping THEN carries it`() {
+        // Given
+        val response = proSubscriberResponse(customerManagementUrl = CUSTOMER_URL)
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = CUSTOMER_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN no management url at either level WHEN mapping THEN returns Pro without one`() {
+        // Given
+        val response = proSubscriberResponse()
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertNull(pro.managementUrl)
+    }
+
+    @Test
+    fun `GIVEN a subscription url that is not an https page WHEN mapping THEN falls back to the one of the customer`() {
+        // Given
+        val response = proSubscriberResponse(
+            subscriptionManagementUrl = "http://pay.rev.cat/subscription",
+            customerManagementUrl = CUSTOMER_URL,
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = CUSTOMER_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN urls that are not https pages at both levels WHEN mapping THEN returns Pro without one`() {
+        // Given
+        val response = proSubscriberResponse(
+            subscriptionManagementUrl = "itms-apps://apps.apple.com/account/subscriptions",
+            customerManagementUrl = "http://pay.rev.cat/customer",
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertNull(pro.managementUrl)
+    }
+
+    @Test
+    fun `GIVEN only a subscription of another product WHEN mapping THEN ignores its url for the one of the customer`() {
+        // Given
+        val response = proSubscriberResponse(customerManagementUrl = CUSTOMER_URL)
+            .withSubscriptions(mapOf(OTHER_PRODUCT_ID to subscription(managementUrl = OTHER_SUBSCRIPTION_URL)))
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = CUSTOMER_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN only a subscription of another product and no customer url WHEN mapping THEN carries no url`() {
+        // Given
+        val response = proSubscriberResponse()
+            .withSubscriptions(mapOf(OTHER_PRODUCT_ID to subscription(managementUrl = OTHER_SUBSCRIPTION_URL)))
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertNull(pro.managementUrl)
+    }
+
+    @Test
+    fun `GIVEN subscriptions of the entitlement product and of another WHEN mapping THEN carries the first one`() {
+        // Given
+        val response = proSubscriberResponse(customerManagementUrl = OTHER_SUBSCRIPTION_URL)
+            .withSubscriptions(
+                mapOf(
+                    OTHER_PRODUCT_ID to subscription(managementUrl = OTHER_SUBSCRIPTION_URL),
+                    TEST_MONTHLY_PRODUCT_ID to subscription(managementUrl = SUBSCRIPTION_URL),
+                ),
+            )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = SUBSCRIPTION_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN no subscriptions and a customer url WHEN mapping THEN carries the one of the customer`() {
+        // Given
+        val response = proSubscriberResponse(customerManagementUrl = CUSTOMER_URL).withSubscriptions(emptyMap())
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = CUSTOMER_URL,
+            actual = pro.managementUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN no subscriptions and no customer url WHEN mapping THEN returns Pro without one`() {
+        // Given
+        val response = proSubscriberResponse().withSubscriptions(emptyMap())
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertNull(pro.managementUrl)
+    }
+
+    @Test
+    fun `GIVEN a subscription url from each store WHEN mapping THEN carries it whatever the store`() {
+        // Given
+        val stores = listOf("rc_billing", "stripe", "app_store")
+
+        // When
+        val urls = stores.map { store ->
+            val status = mapper.map(
+                proSubscriberResponse(
+                    store = store,
+                    subscriptionManagementUrl = SUBSCRIPTION_URL,
+                    customerManagementUrl = CUSTOMER_URL,
+                ),
+            )
+            (status as? SubscriptionStatus.Pro)?.managementUrl
+        }
+
+        // Then
+        assertEquals(
+            expected = List(stores.size) { SUBSCRIPTION_URL },
+            actual = urls,
+        )
+    }
+
+    @Test
+    fun `GIVEN an expired entitlement with management urls WHEN mapping THEN returns Free`() {
+        // Given
+        val response = proSubscriberResponse(
+            expiresDate = "2026-01-06T22:23:11Z",
+            subscriptionManagementUrl = SUBSCRIPTION_URL,
+            customerManagementUrl = CUSTOMER_URL,
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.Free,
+            actual = status,
+        )
+    }
+
+    @Test
+    fun `GIVEN a customer url without entitlements WHEN mapping THEN returns Free`() {
+        // Given
+        val free = freeSubscriberResponse()
+        val response = free.copy(subscriber = free.subscriber.copy(managementUrl = CUSTOMER_URL))
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.Free,
+            actual = status,
+        )
+    }
+
     @BeforeTest
     fun setUp() {
         mapper = SubscriptionStatusMapper(
@@ -168,8 +412,27 @@ internal class SubscriptionStatusMapperTest {
             proEntitlementMapper = ProEntitlementMapper(EpochMillisMapper()),
             epochMillisMapper = EpochMillisMapper(),
             purchaseStoreMapper = PurchaseStoreMapper(),
+            managementUrlMapper = ManagementUrlMapper(),
         )
     }
 
     private fun String.toUtcLocalDateTime(): LocalDateTime = Instant.parse(this).toLocalDateTime(TimeZone.UTC)
+
+    private fun SubscriberResponseDto.withSubscriptions(
+        subscriptions: Map<String, SubscriptionDto>,
+    ): SubscriberResponseDto = copy(subscriber = subscriber.copy(subscriptions = subscriptions))
+
+    private fun subscription(managementUrl: String?): SubscriptionDto = SubscriptionDto(
+        unsubscribeDetectedAt = null,
+        billingIssuesDetectedAt = null,
+        store = "rc_billing",
+        managementUrl = managementUrl,
+    )
+
+    private companion object {
+        const val SUBSCRIPTION_URL = "https://pay.rev.cat/subscription"
+        const val CUSTOMER_URL = "https://pay.rev.cat/customer"
+        const val OTHER_PRODUCT_ID = "com.quare.bibleplanner.premium.annual"
+        const val OTHER_SUBSCRIPTION_URL = "https://apps.apple.com/account/subscriptions"
+    }
 }

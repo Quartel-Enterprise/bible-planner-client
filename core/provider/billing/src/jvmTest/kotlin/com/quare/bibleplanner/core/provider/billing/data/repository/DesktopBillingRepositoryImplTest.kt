@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStat
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingUnavailableException
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -229,6 +230,7 @@ internal class DesktopBillingRepositoryImplTest {
                 proEntitlementMapper = ProEntitlementMapper(EpochMillisMapper()),
                 epochMillisMapper = EpochMillisMapper(),
                 purchaseStoreMapper = PurchaseStoreMapper(),
+                managementUrlMapper = ManagementUrlMapper(),
             ),
             storePackageMapper = StorePackageMapper(PriceFormatter()),
             webPurchaseLinkBuilder = WebPurchaseLinkBuilder(config),
