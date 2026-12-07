@@ -66,6 +66,7 @@ import com.quare.bibleplanner.feature.read.presentation.ReadViewModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceViewModel
 import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.ReadListeningViewModel
+import com.quare.bibleplanner.feature.read.presentation.listening.miniplayer.ListeningMiniPlayerViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerViewModel
 import com.quare.bibleplanner.feature.readingplan.presentation.viewmodel.ReadingPlanViewModel
 import com.quare.bibleplanner.feature.releasenotes.presentation.viewmodel.ReleaseNotesViewModel
@@ -110,6 +111,13 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createListeningPlayer(): ViewModelHolder<ChapterListeningPlayerViewModel> =
         ViewModelHolder(ChapterListeningPlayerViewModel::class) {
+            KoinPlatform.getKoin().get()
+        }
+
+    // Why: the mini player the root keeps over every screen while a chapter plays.
+    @Throws(Exception::class)
+    fun createListeningMiniPlayer(): ViewModelHolder<ListeningMiniPlayerViewModel> =
+        ViewModelHolder(ListeningMiniPlayerViewModel::class) {
             KoinPlatform.getKoin().get()
         }
 

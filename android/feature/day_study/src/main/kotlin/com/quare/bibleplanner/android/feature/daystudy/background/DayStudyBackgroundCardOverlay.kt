@@ -92,7 +92,9 @@ fun DayStudyBackgroundCardOverlay(
             ) {
                 HideMainFabEffect()
                 val cardModifier = if (isWide) {
+                    // Why: above the root's mini player, which sits centered at the bottom on wide windows too.
                     Modifier
+                        .bottomPadding(heightPx = bottomInsetPx)
                         .padding(wideEdgePadding)
                         .width(wideCardWidth)
                 } else {

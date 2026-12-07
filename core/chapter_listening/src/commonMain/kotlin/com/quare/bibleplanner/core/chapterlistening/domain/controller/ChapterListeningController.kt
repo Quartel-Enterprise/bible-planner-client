@@ -59,8 +59,4 @@ interface ChapterListeningController {
     fun setWordHighlightEnabled(isEnabled: Boolean)
 
     fun dismissFinishOffer()
-
-    fun attachReader()
-
-    fun detachReader()
 }

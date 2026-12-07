@@ -9,6 +9,10 @@ struct BooksView: View {
     @State private var testamentTitles: [String: String] = [:]
     @State private var searchText = ""
 
+    private var searchQuery: String {
+        (model.state as? BooksUiStateSuccess)?.searchQuery ?? ""
+    }
+
     var body: some View {
         let strings = BooksText(localization: localization, groupTitles: groupTitles, testamentTitles: testamentTitles)
         BooksContent(
@@ -38,7 +42,12 @@ struct BooksView: View {
                 )
         }
         .onChange(of: searchText) { _, query in
+            // A query the ViewModel already holds came from it (a tapped suggestion), not from typing.
+            guard query != searchQuery else { return }
             model.send(BooksUiEventOnSearchQueryChange(query: query))
+        }
+        .onChange(of: searchQuery, initial: true) { _, query in
+            if query != searchText { searchText = query }
         }
         .environment(\.locale, localization.locale)
         .task(id: localization.languageTag) {
@@ -61,6 +70,7 @@ struct BooksView: View {
 
 private enum RowID {
     static let top = "books_top"
+    static let resultsHeader = "books_results_header"
 }
 
 private struct BooksContent: View {
@@ -147,12 +157,13 @@ private struct BooksContent: View {
                         .id(RowID.top)
                     ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
                         gridHeader(strings.groupTitle(presentationGroup.group))
-                        BookColumns(books: presentationGroup.books, searchQuery: state.searchQuery, strings: strings, onEvent: onEvent)
+                        BookColumns(books: presentationGroup.books, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
                     }
                 } else if !state.filteredBooks.isEmpty {
+                    searchCorrection(state: state)
                     gridHeader(strings.booksCount(state.filteredBooks.count))
-                        .id(RowID.top)
-                    BookColumns(books: state.filteredBooks, searchQuery: state.searchQuery, strings: strings, onEvent: onEvent)
+                        .id(state.searchCorrection == nil ? RowID.top : RowID.resultsHeader)
+                    BookColumns(books: state.filteredBooks, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
                 }
             }
             .padding()
@@ -177,11 +188,17 @@ private struct BooksContent: View {
                     }
                 }
             } else if !state.filteredBooks.isEmpty {
+                if let correction = state.searchCorrection {
+                    Section {
+                        BooksSearchCorrectionView(correction: correction, strings: strings, onEvent: onEvent)
+                            .id(RowID.top)
+                    }
+                }
                 Section {
                     bookRows(state.filteredBooks, state: state)
                 } header: {
                     Text(strings.booksCount(state.filteredBooks.count))
-                        .id(RowID.top)
+                        .id(state.searchCorrection == nil ? RowID.top : RowID.resultsHeader)
                 }
             }
         }
@@ -190,7 +207,7 @@ private struct BooksContent: View {
 
     private func bookRows(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
         ForEach(books, id: \.id) { book in
-            BookRow(book: book, searchQuery: state.searchQuery, strings: strings, onEvent: onEvent)
+            BookRow(book: book, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
         }
     }
 
@@ -203,8 +220,9 @@ private struct BooksContent: View {
                     testamentPicker(state: state)
                         .id(RowID.top)
                 } else if !state.filteredBooks.isEmpty {
+                    searchCorrection(state: state)
                     gridHeader(strings.booksCount(state.filteredBooks.count))
-                        .id(RowID.top)
+                        .id(state.searchCorrection == nil ? RowID.top : RowID.resultsHeader)
                 }
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 160), spacing: 12)],
@@ -233,7 +251,18 @@ private struct BooksContent: View {
 
     private func bookCards(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
         ForEach(books, id: \.id) { book in
-            BookCard(book: book, searchQuery: state.searchQuery, strings: strings, onEvent: onEvent)
+            BookCard(book: book, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
+        }
+    }
+
+    /// The corrected search's card in the grid and the two-column list, which have no list sections to hold it.
+    @ViewBuilder
+    private func searchCorrection(state: BooksUiStateSuccess) -> some View {
+        if let correction = state.searchCorrection {
+            BooksSearchCorrectionView(correction: correction, strings: strings, onEvent: onEvent)
+                .padding()
+                .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
+                .id(RowID.top)
         }
     }
 

@@ -65,4 +65,4 @@
 "word_highlight" = "Resaltar la Palabra Leída";
 "word_highlight_on" = "Sigue el texto mientras escuchas";
 "word_highlight_off" = "Solo se marca el versículo que se lee";
-"done" = "Listo";
+"close_player" = "Cerrar";

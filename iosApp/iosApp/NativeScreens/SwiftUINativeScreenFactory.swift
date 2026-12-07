@@ -206,6 +206,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         SwiftUIDayStudyBackgroundGenerationScreen(host: host)
     }
 
+    func createListeningMiniPlayerScreen(host: NativeOverlayCardHost) -> any NativeScreen {
+        SwiftUIListeningMiniPlayerScreen(host: host)
+    }
+
     func createChatScreen(route: ChatNavRoute, host: NativeBottomOverlayHost) -> any NativeScreen {
         SwiftUIChatScreen(route: route, host: host)
     }

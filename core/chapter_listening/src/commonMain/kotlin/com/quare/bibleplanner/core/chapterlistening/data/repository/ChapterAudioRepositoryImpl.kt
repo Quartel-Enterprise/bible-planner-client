@@ -194,7 +194,7 @@ internal class ChapterAudioRepositoryImpl(
             fileName = toFileName(response.audioUrl),
             readManifest = { manifest.await().first },
             writeAudio = { destination ->
-                remoteDataSource.downloadFile(
+                remoteDataSource.downloadAudio(
                     url = response.audioUrl,
                     destination = destination,
                 )

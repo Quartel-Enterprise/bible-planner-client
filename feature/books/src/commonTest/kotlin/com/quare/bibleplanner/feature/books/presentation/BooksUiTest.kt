@@ -231,6 +231,7 @@ internal class BooksUiTest {
     private fun searchUiState(): BooksUiState.Success = booksUiState().copy(
         filteredBooks = listOf(genesis),
         searchQuery = SEARCH_QUERY,
+        highlightQuery = SEARCH_QUERY,
         shouldShowTestamentToggle = false,
     )
 

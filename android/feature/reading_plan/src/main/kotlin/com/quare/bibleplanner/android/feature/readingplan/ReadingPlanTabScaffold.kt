@@ -26,7 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeight
 import com.quare.bibleplanner.android.designsystem.layout.LocalMainFabVisibilityState
+import com.quare.bibleplanner.android.designsystem.layout.LocalRootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.ReserveHostedTabBarHeightEffect
+import com.quare.bibleplanner.android.designsystem.layout.rememberRootMiniPlayerHeight
 import com.quare.bibleplanner.android.designsystem.layout.rememberVisibleHostedTabBarClearancePx
 
 private val fabBottomSpacing = 16.dp
@@ -43,6 +45,8 @@ internal fun ReadingPlanTabScaffold(
 ) {
     val hostedTabBarHeight = LocalHostedTabBarHeight.current ?: 0.dp
     val visibleHostedTabBarClearancePx = rememberVisibleHostedTabBarClearancePx()
+    val miniPlayerState = LocalRootMiniPlayerState.current
+    val miniPlayerHeight = rememberRootMiniPlayerHeight()
     val density = LocalDensity.current
     val isFabVisible = LocalMainFabVisibilityState.current.isVisible
     var fabAreaHeight by remember { mutableStateOf(0.dp) }
@@ -56,9 +60,16 @@ internal fun ReadingPlanTabScaffold(
         floatingActionButton = {
             AnimatedVisibility(
                 visible = isFabVisible,
-                // Why: the host's bar consumes the gesture bar inset, so the FABs ride on the bar's visible top.
+                /*
+                 * Why: the host's bar consumes the gesture bar inset, so the FABs ride on the bar's visible top and
+                 * the root's mini player on it. Beside a rail they only rise above the mini player.
+                 */
                 modifier = Modifier.graphicsLayer {
-                    if (hostedTabBarHeight > 0.dp) translationY = -visibleHostedTabBarClearancePx()
+                    translationY = if (hostedTabBarHeight > 0.dp) {
+                        -visibleHostedTabBarClearancePx()
+                    } else {
+                        -miniPlayerState.heightPx
+                    }
                 },
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut(),
@@ -80,6 +91,7 @@ internal fun ReadingPlanTabScaffold(
             innerPadding.withBottom(
                 bottom = innerPadding.calculateBottomPadding() +
                     hostedTabBarHeight +
+                    miniPlayerHeight +
                     reservedFabHeightState.value.toFabClearance(),
             ),
         )

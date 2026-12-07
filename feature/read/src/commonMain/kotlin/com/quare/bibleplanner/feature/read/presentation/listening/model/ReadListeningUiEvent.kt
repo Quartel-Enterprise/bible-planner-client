@@ -20,20 +20,20 @@ sealed interface ReadListeningUiEvent : UiEvent {
         )
     }
 
-    data object OnMiniPlayerClick : ReadListeningUiEvent {
+    data object OnMiniPlayerClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.CHAPTER_LISTENING_PLAYER_OPENED,
             params = mapOf(AnalyticsParams.SOURCE to ListeningSurface.MINI_PLAYER.key),
         )
     }
 
-    data object OnPlayPauseClick : ReadListeningUiEvent {
+    data object OnPlayPauseClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.CHAPTER_LISTENING_CONTROL_CLICKED,
         )
     }
 
-    data object OnNextVerseClick : ReadListeningUiEvent {
+    data object OnNextVerseClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.CHAPTER_LISTENING_CONTROL_CLICKED,
             params = mapOf(
@@ -43,14 +43,14 @@ sealed interface ReadListeningUiEvent : UiEvent {
         )
     }
 
-    data object OnCloseClick : ReadListeningUiEvent {
+    data object OnCloseClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.CHAPTER_LISTENING_STOPPED,
             params = mapOf(AnalyticsParams.SURFACE to ListeningSurface.MINI_PLAYER.key),
         )
     }
 
-    data object OnUnavailableActionClick : ReadListeningUiEvent {
+    data object OnUnavailableActionClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             setOf(
                 AnalyticsEventNames.CHAPTER_LISTENING_SIGN_IN_CLICKED,
@@ -59,7 +59,7 @@ sealed interface ReadListeningUiEvent : UiEvent {
         )
     }
 
-    data object OnUnlockNextClick : ReadListeningUiEvent {
+    data object OnUnlockNextClick : ListeningMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             setOf(
                 AnalyticsEventNames.CHAPTER_LISTENING_UNLOCK_CLICKED,
@@ -89,6 +89,13 @@ sealed interface ReadListeningUiEvent : UiEvent {
             name = AnalyticsEventNames.READER_SIDE_PANEL_SELECTED,
             params = mapOf(AnalyticsParams.PANEL to panel.key),
         )
+    }
+
+    // Why: whether the reader is on screen, which the root's mini player steps aside for; sent on each change.
+    data class OnShownChange(
+        val isShown: Boolean,
+    ) : ReadListeningUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
     /*

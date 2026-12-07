@@ -17,9 +17,11 @@ User types in the Books search field. `OnSearchQueryChange` fires on every keyst
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `query_length` | int | `4` | Character count of the debounced query. The query text itself is never logged |
+| `is_corrected` | string | `"true"` | Nothing matched the query as typed, so the results shown are those of the closest book name (a typo was tolerated, e.g. "genezis" → Gênesis) |
 
 ## Notes
 
 - The raw query is deliberately not sent — book names are not sensitive, but `query_length` answers the analytical question without free-text params.
+- `is_corrected` measures how often the typo-tolerant search rescues a query that used to find nothing.
 - Clearing the search field is a separate event: [books_search_cleared](books_search_cleared.md).
 - Related: [books_filter_toggled](books_filter_toggled.md), [testament_switched](testament_switched.md).

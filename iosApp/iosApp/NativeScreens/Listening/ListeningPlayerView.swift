@@ -13,7 +13,7 @@ struct ListeningPlayerEmbedding {
 /// speed, sleep timer, auto-next and word highlight settings.
 struct ListeningPlayerView: View {
     let model: ListeningPlayerScreenModel
-    /// Nil in the sheet, which has a bar with Done and keeps the last chapter while it slides away.
+    /// Nil in the sheet, which has a bar with a close button and keeps the last chapter while it slides away.
     var embedded: ListeningPlayerEmbedding? = nil
     @State private var localization = NativeLocalization.current()
     @State private var bookNames: [String: String] = [:]
@@ -106,10 +106,13 @@ struct ListeningPlayerView: View {
             }
             .inlineNavigationTitle()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(strings.text("done")) {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
                         model.send(ChapterListeningPlayerUiEventOnDismiss.shared)
+                    } label: {
+                        Image(systemName: "xmark")
                     }
+                    .accessibilityLabel(strings.text("close_player"))
                 }
             }
         }

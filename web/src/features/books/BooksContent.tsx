@@ -1,5 +1,5 @@
 import { BookX } from 'lucide-react'
-import { useId, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -7,8 +7,9 @@ import type { BookTitles } from '@/bridge/useBookTitles'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { BookCard, BookRow } from './BookItem'
-import { BooksToolbar } from './BooksToolbar'
-import type { Book, BooksEvents, BooksState } from './model'
+import { BooksSearchCorrectionCard } from './BooksSearchCorrection'
+import { BooksToolbar, type SearchFieldReplacement } from './BooksToolbar'
+import type { Book, BooksEvents, BooksState, BookSuggestion } from './model'
 import type { OpenBook } from './openBook'
 import { TestamentSwitch } from './TestamentSwitch'
 
@@ -102,7 +103,7 @@ function BookSection({
 }: SectionProps & { title: string; books: readonly Book[] }) {
   const titleId = useId()
   const actions: BookItemActions = {
-    searchQuery: state.searchQuery,
+    searchQuery: state.highlightQuery,
     openBookId,
     onFavoriteToggle: (bookId) => {
       events.handleFavoriteToggle(bookId)
@@ -127,17 +128,22 @@ function BookSection({
  * Why: as on the other UIs, a search, filter or sort shows every match in one list with its count and hides the
  * testament toggle; otherwise the books of the selected testament come by group.
  */
-function BookSections({ titles, ...section }: SectionProps & { titles: BookTitles }) {
+function BookSections({
+  titles,
+  onSuggestionClick,
+  ...section
+}: SectionProps & { titles: BookTitles; onSuggestionClick: (suggestion: BookSuggestion) => void }) {
   const { state } = section
   const strings = useMessages().books
   if (!state.showsTestamentToggle) {
     if (state.filteredBooks.length === 0) return <EmptyState />
     return (
-      <BookSection
-        title={strings.booksCount(state.filteredBooks.length)}
-        books={state.filteredBooks}
-        {...section}
-      />
+      <>
+        {state.searchCorrection && (
+          <BooksSearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
+        )}
+        <BookSection title={strings.booksCount(state.filteredBooks.length)} books={state.filteredBooks} {...section} />
+      </>
     )
   }
   if (state.groups.length === 0) return <EmptyState />
@@ -185,7 +191,12 @@ interface Props {
  * events; BooksScreen connects it to the shared ViewModel.
  */
 export function BooksContent({ state, titles, events, openBook }: Props) {
+  const [searchReplacement, setSearchReplacement] = useState<SearchFieldReplacement | null>(null)
   if (!state || !titles) return <BooksSkeleton />
+  const onSuggestionClick = (suggestion: BookSuggestion) => {
+    if (!events.handleSearchSuggestionClick(suggestion.id)) return
+    setSearchReplacement({ version: (searchReplacement?.version ?? 0) + 1, query: suggestion.name })
+  }
   /*
    * Why: the ViewModel pushes a book on every click. With one already open beside the books, the open one is popped
    * first, so the back stack holds one book and closing it returns to the books; the open book's own row does nothing.
@@ -198,7 +209,7 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
   return (
     <div className="@container mx-auto flex max-w-4xl flex-col gap-4">
       <div className="sticky top-(--header-height,0px) z-[5] -mx-4 -mt-3 flex flex-col gap-4 bg-background/90 px-4 py-3 backdrop-blur">
-        <BooksToolbar state={state} events={events} />
+        <BooksToolbar state={state} events={events} searchReplacement={searchReplacement} />
         {state.showsTestamentToggle && (
           <div className="w-fit max-w-full">
             <TestamentSwitch
@@ -216,6 +227,7 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
         titles={titles}
         openBookId={openBook?.bookId ?? null}
         onBookClick={onBookClick}
+        onSuggestionClick={onSuggestionClick}
         events={events}
       />
     </div>

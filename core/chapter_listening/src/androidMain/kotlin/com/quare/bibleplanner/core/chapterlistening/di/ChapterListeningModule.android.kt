@@ -15,6 +15,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 internal actual val platformChapterListeningModule: Module = module {
+    fileChapterAudioCache()
     single { ChapterAudioCacheDirectory(Path(androidContext().cacheDir.path, CHAPTER_AUDIO_DIRECTORY)) }
     single { createListeningExoPlayer(androidContext()) }
     singleOf(::ListeningPlayerEvents)

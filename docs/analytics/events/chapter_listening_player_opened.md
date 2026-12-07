@@ -10,7 +10,7 @@ Tap on the title of the mini player.
 
 ## Trigger source
 
-`feature/read/.../presentation/listening/ReadListeningViewModel.kt` — `ReadListeningUiEvent.OnMiniPlayerClick`.
+`feature/read/.../presentation/listening/ReadListeningViewModel.kt` and `miniplayer/ListeningMiniPlayerViewModel.kt` — `ReadListeningUiEvent.OnMiniPlayerClick`.
 
 ## Parameters
 

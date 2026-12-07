@@ -96,6 +96,7 @@ internal class ReadListeningViewModelTest {
     private lateinit var followRequests: ListeningFollowRequests
     private lateinit var booksRepository: FakeBooksRepository
     private lateinit var sidePanelRepository: FakeReaderSidePanelRepository
+    private lateinit var shownReaders: ShownReaders
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var actions: MutableList<ReadListeningUiAction>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
@@ -111,20 +112,34 @@ internal class ReadListeningViewModelTest {
     }
 
     @Test
-    fun `GIVEN a reader the person opened WHEN it starts THEN attaches and pulls the player to its chapter`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
+    fun `GIVEN a reader the person opened WHEN it starts THEN offers listening to it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
 
-            // When
-            val state = viewModel.uiState.value
+        // When
+        val state = viewModel.uiState.value
 
-            // Then
-            assertEquals(1, controller.attachedReaders)
-            assertEquals(listOf(genesisOne), controller.followedChapters)
-            assertTrue(state.isAvailable)
-            assertEquals(listOf(genesisOne, genesisTwo), state.todayChapters)
-        }
+        // Then
+        assertTrue(state.isAvailable)
+        assertEquals(listOf(genesisOne, genesisTwo), state.todayChapters)
+    }
+
+    @Test
+    fun `GIVEN another chapter paused WHEN a reader opens THEN leaves the player on it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            session = listeningSession(
+                chapter = genesisTwo,
+                status = ListeningStatusModel.PAUSED,
+            ),
+        )
+
+        // When
+        val followed = controller.followedChapters
+
+        // Then
+        assertTrue(followed.isEmpty())
+    }
 
     @Test
     fun `GIVEN a reader opened because the player moved on WHEN it starts THEN leaves the player alone`() =
@@ -140,15 +155,21 @@ internal class ReadListeningViewModelTest {
         }
 
     @Test
-    fun `GIVEN the reader is cleared WHEN it leaves THEN detaches from the player`() = runTest(testDispatcher) {
+    fun `GIVEN a chapter playing WHEN the reader is cleared THEN keeps listening`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
+        viewModel.onEvent(
+            ReadListeningUiEvent.OnListenClick(
+                chapter = genesisOne,
+                source = ListeningEntrySource.BOTTOM_BAR,
+            ),
+        )
 
         // When
         viewModelStore.clear()
 
         // Then
-        assertEquals(0, controller.attachedReaders)
+        assertFalse("stop" in controller.calls)
     }
 
     @Test
@@ -514,6 +535,155 @@ internal class ReadListeningViewModelTest {
 
             // Then
             assertEquals(listOf<ReadListeningUiAction>(ReadListeningUiAction.ShowSleepTimerEnded), actions)
+        }
+
+    @Test
+    fun `GIVEN a reader under another screen WHEN the sleep timer ends THEN leaves the message to that screen`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isShown = false)
+
+            // When
+            controller.events.emit(ChapterListeningEventModel.SleepTimerEnded)
+
+            // Then
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a reader covered after showing WHEN the sleep timer ends THEN shows nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = false))
+
+            // When
+            controller.events.emit(ChapterListeningEventModel.SleepTimerEnded)
+
+            // Then
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a reader not on screen WHEN it reports it is shown THEN counts as a shown reader`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isShown = false)
+
+            // When
+            viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = true))
+
+            // Then
+            assertTrue(shownReaders.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN a reader shown WHEN it reports it is hidden THEN no longer counts`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = false))
+
+        // Then
+        assertFalse(shownReaders.isAnyShown)
+    }
+
+    @Test
+    fun `GIVEN a reader that reported shown twice WHEN it reports hidden once THEN no reader is shown`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = true))
+
+            // When
+            viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = false))
+
+            // Then
+            assertFalse(shownReaders.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN a reader not on screen and another one shown WHEN it reports hidden THEN the other one still counts`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isShown = false)
+            shownReaders.show()
+
+            // When
+            viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = false))
+
+            // Then
+            assertTrue(shownReaders.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN a reader WHEN it reports whether it is shown THEN tracks nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isShown = false)
+
+        // When
+        viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = true))
+        viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = false))
+
+        // Then
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a reader shown WHEN it is cleared without reporting hidden THEN no reader is shown`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModelStore.clear()
+
+            // Then
+            assertFalse(shownReaders.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN a reader shown over another shown one WHEN it is cleared THEN the other one still counts`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            shownReaders.show()
+
+            // When
+            viewModelStore.clear()
+
+            // Then
+            assertTrue(shownReaders.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN a hidden reader and another one shown WHEN the hidden one is cleared THEN the other one still counts`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = false))
+            shownReaders.show()
+
+            // When
+            viewModelStore.clear()
+
+            // Then
+            assertTrue(shownReaders.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN a reader never shown and another one shown WHEN it is cleared THEN the other one still counts`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isShown = false)
+            shownReaders.show()
+
+            // When
+            viewModelStore.clear()
+
+            // Then
+            assertTrue(shownReaders.isAnyShown)
         }
 
     @Test
@@ -890,9 +1060,11 @@ internal class ReadListeningViewModelTest {
         authenticatedUserId: String? = null,
         sidePanel: ReaderSidePanel = ReaderSidePanel.STUDY,
         isSidePanelAvailable: Boolean = false,
+        isShown: Boolean = true,
     ) {
         sidePanelRepository = FakeReaderSidePanelRepository(initialPanel = sidePanel)
         controller = FakeChapterListeningController(session = session)
+        shownReaders = ShownReaders()
         followRequests = ListeningFollowRequests()
         if (isFollowRequested) followRequests.request(genesisOne)
         booksRepository = FakeBooksRepository(
@@ -957,6 +1129,7 @@ internal class ReadListeningViewModelTest {
                         isWholeChapterRead = { chapterNumber, _ -> chapterNumber == 2 },
                         booksRepository = booksRepository,
                         sidePanelRepository = sidePanelRepository,
+                        shownReaders = shownReaders,
                         playerUiModelMapper = ListeningPlayerUiModelMapper(GetListeningTimeUseCase()),
                         observeIsChapterListeningEnabled = { flowOf(isEnabled) },
                         observeReaderSettings = { flowOf(settings) },
@@ -970,6 +1143,7 @@ internal class ReadListeningViewModelTest {
         if (isSidePanelAvailable) {
             viewModel.onEvent(ReadListeningUiEvent.OnSidePanelAvailabilityChange(isAvailable = true))
         }
+        if (isShown) viewModel.onEvent(ReadListeningUiEvent.OnShownChange(isShown = true))
         commands.clear()
     }
 }

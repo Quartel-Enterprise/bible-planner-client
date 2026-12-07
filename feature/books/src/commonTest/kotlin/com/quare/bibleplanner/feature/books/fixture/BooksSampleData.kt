@@ -63,6 +63,8 @@ internal fun booksUiState(): BooksUiState.Success {
         filteredBooks = pentateuch + historical,
         selectedTestamentFilter = BookTestamentFilter.OldTestament,
         searchQuery = "",
+        highlightQuery = "",
+        searchCorrection = null,
         visibleGroups = listOf(
             BookGroupPresentationModel(
                 group = BookGroup.Pentateuch,

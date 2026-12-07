@@ -22,13 +22,16 @@ import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.NativeAppRoot
 import com.quare.bibleplanner.android.designsystem.layout.LocalMainBottomBarState
 import com.quare.bibleplanner.android.designsystem.layout.LocalMainFabVisibilityState
+import com.quare.bibleplanner.android.designsystem.layout.LocalRootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.MainBottomBarState
 import com.quare.bibleplanner.android.designsystem.layout.MainFabVisibilityState
+import com.quare.bibleplanner.android.designsystem.layout.RootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.feature.bibleversion.PendingBibleUpdatesPromptEffect
 import com.quare.bibleplanner.android.feature.daystudy.background.DayStudyBackgroundCardOverlay
 import com.quare.bibleplanner.android.feature.inappupdate.InAppUpdateDownloadOverlay
+import com.quare.bibleplanner.android.feature.read.ListeningMiniPlayerOverlay
 import com.quare.bibleplanner.android.navigation.root.AndroidRootNavDisplay
 import com.quare.bibleplanner.core.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.feature.applanguage.presentation.ApplyAppLocaleEffect
@@ -66,9 +69,11 @@ internal class AndroidAppRoot(
         PendingBibleUpdatesPromptEffect()
         val mainBottomBarState = remember { MainBottomBarState() }
         val mainFabVisibilityState = remember { MainFabVisibilityState() }
+        val rootMiniPlayerState = remember { RootMiniPlayerState() }
         CompositionLocalProvider(
             LocalMainBottomBarState provides mainBottomBarState,
             LocalMainFabVisibilityState provides mainFabVisibilityState,
+            LocalRootMiniPlayerState provides rootMiniPlayerState,
         ) {
             AppTheme(
                 theme = theme,
@@ -97,6 +102,7 @@ internal class AndroidAppRoot(
             onReadingFractionCommit = dayStudyPanelViewModel::onReadingFractionChanged,
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             overlaysBelowSnackbar = { isWide, bottomInsetPx ->
+                ListeningMiniPlayerOverlay()
                 DayStudyBackgroundCardOverlay(
                     isWide = isWide,
                     bottomInsetPx = bottomInsetPx,

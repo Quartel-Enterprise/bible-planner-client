@@ -15,6 +15,7 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 
 internal actual val platformChapterListeningModule: Module = module {
+    fileChapterAudioCache()
     single {
         val caches = NSSearchPathForDirectoriesInDomains(
             directory = NSCachesDirectory,

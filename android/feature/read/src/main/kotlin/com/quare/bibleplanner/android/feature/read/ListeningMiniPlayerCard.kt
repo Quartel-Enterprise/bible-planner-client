@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.toClockText
@@ -61,7 +62,7 @@ private val noticeLeadingMinWidth = 340.dp
 @Composable
 internal fun ListeningMiniPlayerCard(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val progress by animateFloatAsState(targetValue = player.progress)
@@ -133,7 +134,7 @@ private fun ListeningStatusModel.isNotice(): Boolean = toUnavailableCopy() != nu
 private fun MiniPlayerRow(
     player: ListeningPlayerUiModel,
     isLeadingShown: Boolean,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     Row(
         modifier = Modifier.heightIn(min = rowMinHeight),
@@ -183,7 +184,7 @@ private fun MiniPlayerRow(
 @Composable
 private fun RowScope.PlaybackContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     val isPlaying = player.status == ListeningStatusModel.PLAYING
     FilledTonalIconButton(
@@ -239,7 +240,7 @@ private fun RowScope.PlaybackContent(
 @Composable
 private fun RowScope.PreparingContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     LeadingBox {
         CircularProgressIndicator(
@@ -260,7 +261,7 @@ private fun RowScope.UnavailableContent(
     player: ListeningPlayerUiModel,
     copy: ListeningUnavailableCopy,
     isLeadingShown: Boolean,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     // Why: on a narrow phone the icon gives its room to the message when an action button sits beside it.
     if (isLeadingShown || copy.action == null) LeadingIcon(imageVector = copy.icon)
@@ -283,7 +284,7 @@ private fun RowScope.UnavailableContent(
 @Composable
 private fun RowScope.InterruptedContent(
     player: ListeningPlayerUiModel,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     FilledTonalIconButton(
         modifier = Modifier.size(leadingSize),
@@ -318,7 +319,7 @@ private fun RowScope.InterruptedContent(
 private fun RowScope.LockedContent(
     player: ListeningPlayerUiModel,
     isLeadingShown: Boolean,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     val lockedChapter = player.lockedChapter ?: player.chapter
     if (isLeadingShown) LeadingIcon(imageVector = Icons.Rounded.Lock)
@@ -366,7 +367,7 @@ private fun RowScope.PlayerTitleColumn(
     title: String,
     subtitle: String,
     isAnimating: Boolean?,
-    onEvent: (ReadListeningUiEvent) -> Unit,
+    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
     Column(
         modifier = Modifier

@@ -19,10 +19,10 @@ class NativeSnackbarMessage internal constructor(
 
 /*
  * Why: what RootAppNavDisplay draws over the screens besides the back stack, for the SwiftUI root: the snackbar every
- * screen shows its messages on (AppSnackbarController, which outlives the screen that sends to it), and the card that
- * follows the day studies generating in the background. Swift keeps one for the root's lifetime and disposes it with
- * the root. The in-app update download the Compose root also shows never starts on iOS, which updates through the
- * App Store.
+ * screen shows its messages on (AppSnackbarController, which outlives the screen that sends to it), the card that
+ * follows the day studies generating in the background, and the mini player of the chapter playing. Swift keeps one
+ * for the root's lifetime and disposes it with the root. The in-app update download the Compose root also shows never
+ * starts on iOS, which updates through the App Store.
  */
 class NativeRootOverlays(
     screenFactory: NativeScreenFactory,
@@ -34,6 +34,11 @@ class NativeRootOverlays(
     val cardHost = NativeOverlayCardHost(onChange = onCardLayoutChange)
 
     val card: NativeScreen = screenFactory.createDayStudyBackgroundGenerationScreen(cardHost)
+
+    // Why: listening goes on once the reader closes, so its mini player floats over every page but a reader's.
+    val miniPlayerHost = NativeOverlayCardHost(onChange = onCardLayoutChange)
+
+    val miniPlayer: NativeScreen = screenFactory.createListeningMiniPlayerScreen(miniPlayerHost)
 
     /*
      * Why: a shared Compose screen (the login sheet) still sends a string resource, which is read here as it shows,
@@ -52,5 +57,6 @@ class NativeRootOverlays(
     fun dispose() {
         scope.cancel()
         card.dispose()
+        miniPlayer.dispose()
     }
 }

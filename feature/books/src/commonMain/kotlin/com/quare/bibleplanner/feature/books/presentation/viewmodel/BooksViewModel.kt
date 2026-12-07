@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
@@ -22,6 +23,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
@@ -51,6 +54,7 @@ class BooksViewModel internal constructor(
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
     private val loadBookNames: LoadBookNames,
+    private val searchBooks: SearchBooks,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
@@ -121,11 +125,26 @@ class BooksViewModel internal constructor(
     private var layoutFormat: BookLayoutFormat = BookLayoutFormat.List
     private var persistedTestamentValue: BookTestamentFilter? = null
 
+    // Why: a tapped "Jó" shows Jó, not every name containing "jo", until the search text changes again.
+    private var pinnedSuggestionId: BookId? = null
+
     override fun handleEvent(event: BooksUiEvent) {
         when (event) {
             is BooksUiEvent.OnSearchQueryChange -> {
+                pinnedSuggestionId = null
                 updateState(searchQuery = event.query)
-                trackSearchUsed(event.query)
+                trackSearchUsed(
+                    query = event.query,
+                    isCorrected = (uiState.value as? BooksUiState.Success)?.searchCorrection != null,
+                )
+                viewModelScope.launch {
+                    uiAction.emit(BooksUiAction.ScrollToTop)
+                }
+            }
+
+            is BooksUiEvent.OnSearchSuggestionClick -> {
+                pinnedSuggestionId = event.suggestion.id
+                updateState(searchQuery = event.suggestion.name)
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
                 }
@@ -201,7 +220,10 @@ class BooksViewModel internal constructor(
                 updateState()
             }
 
-            is BooksUiEvent.OnClearSearch -> updateState(searchQuery = "")
+            is BooksUiEvent.OnClearSearch -> {
+                pinnedSuggestionId = null
+                updateState(searchQuery = "")
+            }
 
             is BooksUiEvent.OnLayoutFormatSelect -> {
                 layoutFormat = event.layoutFormat
@@ -249,14 +271,20 @@ class BooksViewModel internal constructor(
         }
     }
 
-    private fun trackSearchUsed(query: String) {
+    private fun trackSearchUsed(
+        query: String,
+        isCorrected: Boolean,
+    ) {
         searchTrackJob?.cancel()
         if (query.isBlank()) return
         searchTrackJob = viewModelScope.launch {
             delay(searchTrackDebounceDelay)
             trackEvent(
                 name = AnalyticsEventNames.BOOKS_SEARCH_USED,
-                params = mapOf(AnalyticsParams.QUERY_LENGTH to query.length),
+                params = mapOf(
+                    AnalyticsParams.QUERY_LENGTH to query.length,
+                    AnalyticsParams.IS_CORRECTED to isCorrected,
+                ),
             )
         }
     }
@@ -338,29 +366,60 @@ class BooksViewModel internal constructor(
             )
         }
 
+        val namesById = presentationModels.associate { book -> book.id to book.name }
+        val searchResult = searchBooks(
+            query = currentQuery,
+            bookNames = namesById,
+        )
+        val pinnedName = pinnedSuggestionId?.let(namesById::get)?.takeIf { it == currentQuery }
+        val matchingBookIds = if (pinnedName == null) {
+            searchResult.bookIds.toSet()
+        } else {
+            namesById.filterValues { name -> name == pinnedName || name.endsWith(" $pinnedName") }.keys
+        }
+        val correction = searchResult.correction?.takeIf { pinnedName == null }
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
             activeFilterTypes.isNotEmpty() ||
             sortOrder != null
 
-        val filtered = presentationModels.filter { book ->
-            val matchesQuery = if (currentQuery.isBlank()) {
-                true
-            } else {
-                book.name.removeAccents().contains(
-                    currentQuery.removeAccents(),
-                    ignoreCase = true,
-                )
-            }
+        fun isAllowedByFilters(book: BookPresentationModel): Boolean {
             val matchesOnlyRead = if (isOnlyRead) book.isCompleted else true
             val matchesOnlyUnread = if (isOnlyUnread) !book.isCompleted else true
             val matchesFavorites = if (isFavoritesOnly) book.isFavorite else true
+            return matchesOnlyRead && matchesOnlyUnread && matchesFavorites
+        }
+
+        val filtered = presentationModels.filter { book ->
+            val matchesQuery = book.id in matchingBookIds
             val matchesTestament = if (isSearchFilterOrSortActive || currentTestament == null) {
                 true
             } else {
                 bookGroupMapper.fromBookId(book.id).testament == currentTestament
             }
 
-            matchesQuery && matchesOnlyRead && matchesOnlyUnread && matchesFavorites && matchesTestament
+            matchesQuery && isAllowedByFilters(book) && matchesTestament
+        }
+
+        val booksById = presentationModels.associateBy { book -> book.id }
+        // Why: when the filters leave none of the corrected books, the screen says nothing was found instead.
+        val searchCorrection = correction?.takeIf { filtered.isNotEmpty() }?.let { safeCorrection ->
+            // Why: when the filters hide the closest book, the card names the one the list does show.
+            val shownBook = filtered.find { book -> book.id == safeCorrection.bookId } ?: filtered.first()
+            BookSearchCorrectionModel(
+                shownName = shownBook.name,
+                typedQuery = currentQuery.trim(),
+                // Why: a suggestion the filters would hide would lead straight to "No books found".
+                suggestions = safeCorrection.alternatives
+                    .mapNotNull(booksById::get)
+                    .filter(::isAllowedByFilters)
+                    .take(MAX_SEARCH_SUGGESTIONS)
+                    .map { book ->
+                        BookSearchSuggestionModel(
+                            id = book.id,
+                            name = book.name,
+                        )
+                    },
+            )
         }
 
         val filterOptions = listOf(
@@ -407,6 +466,8 @@ class BooksViewModel internal constructor(
                 },
                 selectedTestamentFilter = currentTestamentFilter,
                 searchQuery = currentQuery,
+                highlightQuery = searchCorrection?.shownName ?: pinnedName ?: searchResult.searchedText,
+                searchCorrection = searchCorrection,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
                 isFilterMenuVisible = isFilterMenuVisible,
@@ -425,5 +486,6 @@ class BooksViewModel internal constructor(
 
     private companion object {
         const val SOURCE_BOOKS_LIST = "books_list"
+        const val MAX_SEARCH_SUGGESTIONS = 3
     }
 }

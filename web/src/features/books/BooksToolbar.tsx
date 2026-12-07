@@ -188,11 +188,30 @@ function ViewOptionsMenu({ state, events }: { state: BooksState; events: BooksEv
   )
 }
 
+/** A search text put in the field from outside it, such as a tapped suggestion; version tells two apart. */
+export interface SearchFieldReplacement {
+  version: number
+  query: string
+}
+
 /** The search field and the filter and view options menus above the books. */
-export function BooksToolbar({ state, events }: { state: BooksState; events: BooksEvents }) {
+export function BooksToolbar({
+  state,
+  events,
+  searchReplacement,
+}: {
+  state: BooksState
+  events: BooksEvents
+  searchReplacement: SearchFieldReplacement | null
+}) {
   return (
     <div className="flex items-center gap-2">
-      <BooksSearchField initialQuery={state.searchQuery} events={events} />
+      {/* Why: the field keeps its own text, so a replaced text mounts a new field that starts from it. */}
+      <BooksSearchField
+        key={searchReplacement?.version ?? 0}
+        initialQuery={searchReplacement?.query ?? state.searchQuery}
+        events={events}
+      />
       <FilterMenu state={state} events={events} />
       <ViewOptionsMenu state={state} events={events} />
     </div>

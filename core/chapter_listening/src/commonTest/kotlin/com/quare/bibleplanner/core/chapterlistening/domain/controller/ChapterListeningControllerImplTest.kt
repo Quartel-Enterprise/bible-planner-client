@@ -1414,44 +1414,6 @@ internal class ChapterListeningControllerImplTest {
     }
 
     @Test
-    fun `GIVEN the last reader closed WHEN the grace passes THEN stops listening`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-        controller.attachReader()
-        controller.startChapter(
-            chapter = genesisOne,
-            shouldForceCanonOrder = false,
-        )
-        controller.detachReader()
-
-        // When
-        advanceTimeBy(3.seconds)
-
-        // Then
-        assertNull(session)
-    }
-
-    @Test
-    fun `GIVEN a reader replaced by the next one WHEN the old one detaches THEN keeps listening`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-            controller.attachReader()
-            controller.startChapter(
-                chapter = genesisOne,
-                shouldForceCanonOrder = false,
-            )
-            controller.detachReader()
-
-            // When
-            controller.attachReader()
-            advanceTimeBy(3.seconds)
-
-            // Then
-            assertEquals(genesisOne, session?.segment?.chapter)
-        }
-
-    @Test
     fun `GIVEN a chapter playing WHEN the reader opens another chapter THEN plays that one`() =
         runTest(testDispatcher) {
             // Given
@@ -1870,11 +1832,11 @@ internal class ChapterListeningControllerImplTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(failure = ChapterAudioFailureModel.NO_CONNECTION)
+            authenticatedUserId.value = null
             controller.startChapter(
                 chapter = genesisOne,
                 shouldForceCanonOrder = false,
             )
-            authenticatedUserId.value = null
 
             // When
             authenticatedUserId.value = "user-2"
@@ -1883,6 +1845,38 @@ internal class ChapterListeningControllerImplTest {
             assertEquals(ListeningStatusModel.NEEDS_CONNECTION, session?.status)
             assertEquals(listOf(genesisOne), audioRepository.requests)
         }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN the person signs out THEN stops listening`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startChapter(
+            chapter = genesisOne,
+            shouldForceCanonOrder = false,
+        )
+
+        // When
+        authenticatedUserId.value = null
+
+        // Then
+        assertNull(session)
+    }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN another account signs in THEN stops listening`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startChapter(
+            chapter = genesisOne,
+            shouldForceCanonOrder = false,
+        )
+
+        // When
+        authenticatedUserId.value = "user-2"
+
+        // Then
+        assertNull(session)
+    }
 
     @Test
     fun `GIVEN a chapter playing WHEN the session leaves it THEN checks it for a newer revision`() =

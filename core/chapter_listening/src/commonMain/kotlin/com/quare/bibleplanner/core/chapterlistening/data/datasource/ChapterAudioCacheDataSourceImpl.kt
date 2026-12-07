@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
+import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -74,7 +75,7 @@ internal class ChapterAudioCacheDataSourceImpl(
         chapterKey: String,
         fileName: String,
         readManifest: suspend () -> String,
-        writeAudio: suspend (Path) -> Unit,
+        writeAudio: suspend (Sink) -> Unit,
     ): CachedChapterAudio = withContext(dispatcher) {
         val partialPath = Path(directory.path, "$fileName$PARTIAL_EXTENSION")
         // Why: the first read of a launch sweeps unknown files, so it must run before this file is written.
@@ -86,7 +87,10 @@ internal class ChapterAudioCacheDataSourceImpl(
          * waiting for the cache lock), must not leave a partial file that is never evicted.
          */
         try {
-            writeAudio(partialPath)
+            writeFile(
+                path = partialPath,
+                write = writeAudio,
+            )
             val manifest = readManifest()
             onDisk {
                 val audioPath = toAudioPath(fileName)
@@ -116,9 +120,10 @@ internal class ChapterAudioCacheDataSourceImpl(
                 replaced
                     .filter { it.fileName != fileName }
                     .forEach { retired -> retiredBytesByFileName[retired.fileName] = retired.bytes }
-                val kept = findEntriesToKeep(
+                val kept = findChapterAudioToKeep(
                     entries = others,
                     reservedBytes = entry.bytes + retiredBytesByFileName.values.sum(),
+                    maxBytes = maxBytes,
                 )
                 (others - kept.toSet()).map(ChapterAudioCacheEntryDto::fileName).forEach(::deleteFiles)
                 writeEntries(kept + entry)
@@ -142,6 +147,25 @@ internal class ChapterAudioCacheDataSourceImpl(
             retiredBytesByFileName -= fileName
             if (removed.isNotEmpty()) writeEntries(kept)
         }
+    }
+
+    private suspend fun writeFile(
+        path: Path,
+        write: suspend (Sink) -> Unit,
+    ) {
+        val file = storeChapterAudio { SystemFileSystem.sink(path).buffered() }
+        try {
+            write(file)
+        } catch (exception: Throwable) {
+            file.closeQuietly()
+            throw exception
+        }
+        // Why: the last buffered bytes are flushed on close, so a full disk can surface only there.
+        storeChapterAudio { file.close() }
+    }
+
+    private fun Sink.closeQuietly() {
+        runCatching { close() }.onFailure { throwable -> Logger.w(throwable) { "Could not close the audio file" } }
     }
 
     private suspend fun <T> onDisk(block: () -> T): T = withContext(dispatcher) {
@@ -170,21 +194,6 @@ internal class ChapterAudioCacheDataSourceImpl(
         } else {
             loadedEntries = touched
         }
-    }
-
-    // Why: an older, smaller chapter that still fits is kept even when a more recent, larger one is dropped.
-    private fun findEntriesToKeep(
-        entries: List<ChapterAudioCacheEntryDto>,
-        reservedBytes: Long,
-    ): List<ChapterAudioCacheEntryDto> {
-        var totalBytes = reservedBytes
-        return entries
-            .sortedByDescending(ChapterAudioCacheEntryDto::lastUsedAt)
-            .filter { entry ->
-                val fits = totalBytes + entry.bytes <= maxBytes
-                if (fits) totalBytes += entry.bytes
-                fits
-            }
     }
 
     private fun loadEntries(): List<ChapterAudioCacheEntryDto> =

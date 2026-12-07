@@ -124,6 +124,8 @@ private fun sampleBooksUiState(): BooksUiState.Success {
         filteredBooks = pentateuchBooks + historical,
         selectedTestamentFilter = BookTestamentFilter.All,
         searchQuery = "",
+        highlightQuery = "",
+        searchCorrection = null,
         visibleGroups = listOf(
             BookGroupPresentationModel(
                 group = BookGroup.Pentateuch,

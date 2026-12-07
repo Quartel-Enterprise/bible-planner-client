@@ -16,7 +16,7 @@ Tap on the Sign in button the player shows when the chapter's audio was refused 
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `surface` | string | `mini_player` | Where the button was: `mini_player` (the bar over the reader) \| `player` (the expanded player sheet) |
+| `surface` | string | `mini_player` | Where the button was: `mini_player` (the bar over the reader, or over any other screen while a chapter plays) \| `player` (the expanded player sheet) |
 
 ## Notes
 

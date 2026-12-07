@@ -27,7 +27,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningFinishOfferUiModel
-import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSurface
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiAction
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -60,6 +60,7 @@ class ReadListeningViewModel internal constructor(
     private val isWholeChapterRead: IsWholeChapterRead,
     private val booksRepository: BooksRepository,
     private val sidePanelRepository: ReaderSidePanelRepository,
+    private val shownReaders: ShownReaders,
     playerUiModelMapper: ListeningPlayerUiModelMapper,
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
     observeReaderSettings: ObserveReaderSettings,
@@ -80,6 +81,7 @@ class ReadListeningViewModel internal constructor(
         )
     private var isFollowingSession = followRequests.consume(routeChapter)
     private var isSidePanelAvailable = false
+    private var isShown = false
 
     /*
      * Why: null until the remembered choice is read, so the screen doesn't draw the study before the player it was
@@ -142,8 +144,6 @@ class ReadListeningViewModel internal constructor(
     }
 
     init {
-        controller.attachReader()
-        if (!isFollowingSession) controller.followReader(routeChapter)
         viewModelScope.launch {
             todayDay.update { suspendRunCatching { getTodayListeningDay(routeChapter) }.getOrNull() }
         }
@@ -153,36 +153,22 @@ class ReadListeningViewModel internal constructor(
         }
         observe(controller.events) { event ->
             when (event) {
-                ChapterListeningEventModel.SleepTimerEnded -> uiAction.emit(ReadListeningUiAction.ShowSleepTimerEnded)
+                // Why: a reader under another screen leaves the notice to the screen on top.
+                ChapterListeningEventModel.SleepTimerEnded -> if (isShown) {
+                    uiAction.emit(ReadListeningUiAction.ShowSleepTimerEnded)
+                }
             }
         }
-    }
-
-    override fun onCleared() {
-        controller.detachReader()
-        super.onCleared()
     }
 
     override fun handleEvent(event: ReadListeningUiEvent) {
         when (event) {
             is ReadListeningUiEvent.OnListenClick -> listen(event)
 
-            ReadListeningUiEvent.OnMiniPlayerClick -> openPlayer()
-
-            ReadListeningUiEvent.OnPlayPauseClick -> playbackActions.togglePlayPause(ListeningSurface.MINI_PLAYER)
-
-            ReadListeningUiEvent.OnNextVerseClick -> controller.nextVerse()
-
-            ReadListeningUiEvent.OnCloseClick -> controller.stop()
-
-            ReadListeningUiEvent.OnUnavailableActionClick -> playbackActions.handleUnavailableAction(
+            is ListeningMiniPlayerUiEvent -> playbackActions.handleMiniPlayerEvent(
+                event = event,
                 scope = viewModelScope,
-                surface = ListeningSurface.MINI_PLAYER,
-            )
-
-            ReadListeningUiEvent.OnUnlockNextClick -> playbackActions.unlockLockedChapter(
-                scope = viewModelScope,
-                surface = ListeningSurface.MINI_PLAYER,
+                openPlayer = ::openPlayer,
             )
 
             ReadListeningUiEvent.OnFinishOfferDismissClick -> controller.dismissFinishOffer()
@@ -192,7 +178,21 @@ class ReadListeningViewModel internal constructor(
             is ReadListeningUiEvent.OnSidePanelSelect -> showSidePanel(event.panel)
 
             is ReadListeningUiEvent.OnSidePanelAvailabilityChange -> isSidePanelAvailable = event.isAvailable
+
+            is ReadListeningUiEvent.OnShownChange -> setShown(event.isShown)
         }
+    }
+
+    private fun setShown(isShown: Boolean) {
+        if (this.isShown == isShown) return
+        this.isShown = isShown
+        if (isShown) shownReaders.show() else shownReaders.hide()
+    }
+
+    // Why: a screen torn down without its last report must not keep the root's mini player away.
+    override fun onCleared() {
+        setShown(false)
+        super.onCleared()
     }
 
     private fun listen(event: ReadListeningUiEvent.OnListenClick) {
