@@ -16,6 +16,8 @@ final class BooksVoiceRecognizer {
     private let silenceThatEnds: TimeInterval = 8
 
     private let audioEngine = AVAudioEngine()
+    /// Kept for the session: a task whose recognizer is released stops delivering results.
+    private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var endTimer: Timer?
@@ -28,15 +30,16 @@ final class BooksVoiceRecognizer {
     private var previousAudioSession: (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
     #endif
 
-    private static var availabilityByLanguage: [String: Bool] = [:]
+    private static var availableLanguages: Set<String> = []
 
     /// Whether this device recognizes speech in the app language: the microphone button only shows where it does.
-    /// Cached per language, since the toolbar asks on every render.
+    /// Cached per language once available, since the toolbar asks on every render; an unavailable answer (no network
+    /// for a server-only language) is asked again, so the button comes back once recognition does.
     static func isAvailable(locale: Locale) -> Bool {
         let key = locale.identifier
-        if let cached = availabilityByLanguage[key] { return cached }
+        if availableLanguages.contains(key) { return true }
         let isAvailable = SFSpeechRecognizer(locale: locale)?.isAvailable == true
-        availabilityByLanguage[key] = isAvailable
+        if isAvailable { availableLanguages.insert(key) }
         return isAvailable
     }
 
@@ -72,6 +75,7 @@ final class BooksVoiceRecognizer {
         task?.cancel()
         task = nil
         request = nil
+        recognizer = nil
         if audioEngine.isRunning {
             audioEngine.stop()
         }
@@ -111,6 +115,8 @@ final class BooksVoiceRecognizer {
             return
         }
         do {
+            // The input's format follows the audio session's category, so it is read once the session records.
+            try prepareAudioSession()
             let inputNode = audioEngine.inputNode
             let format = inputNode.outputFormat(forBus: 0)
             // A Mac with no microphone, or an input another app holds (a call), has no format, and a tap on it
@@ -119,7 +125,6 @@ final class BooksVoiceRecognizer {
                 fail(.unavailable)
                 return
             }
-            try prepareAudioSession()
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
@@ -129,6 +134,7 @@ final class BooksVoiceRecognizer {
             audioEngine.prepare()
             try audioEngine.start()
             self.request = request
+            self.recognizer = recognizer
             let current = session
             task = recognizer.recognitionTask(with: request) { result, error in
                 let transcript = result?.bestTranscription.formattedString

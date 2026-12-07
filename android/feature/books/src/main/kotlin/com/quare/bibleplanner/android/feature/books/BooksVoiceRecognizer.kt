@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.books
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -103,10 +104,19 @@ internal class BooksVoiceRecognizer(
         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
         ?.firstOrNull()
 
-    // Why: a lost connection or a busy service reads to the person as "didn't get that", with a retry.
-    private fun Int.toFailure(): BookVoiceSearchFailure = if (this == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-        BookVoiceSearchFailure.MicrophoneDenied
-    } else {
-        BookVoiceSearchFailure.NotUnderstood
+    /*
+     * Why: a lost connection or a busy service reads to the person as "didn't get that", with a retry; a language the
+     * recognizer can't listen in would fail every retry the same way, so it closes the sheet instead. The language
+     * errors are API 31 constants, inlined, which older recognizers never report.
+     */
+    @SuppressLint("InlinedApi")
+    private fun Int.toFailure(): BookVoiceSearchFailure = when (this) {
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> BookVoiceSearchFailure.MicrophoneDenied
+
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+        -> BookVoiceSearchFailure.Unavailable
+
+        else -> BookVoiceSearchFailure.NotUnderstood
     }
 }

@@ -155,35 +155,27 @@ class BooksViewModel internal constructor(
 
             BooksUiEvent.OnVoiceSearchClick, BooksUiEvent.OnVoiceSearchRetry -> startVoiceSearch()
 
-            is BooksUiEvent.OnVoiceSearchTranscript -> if (voiceSearch is BookVoiceSearchState.Listening) {
-                voiceSearch = BookVoiceSearchState.Listening(event.transcript)
-                updateState()
-            }
+            is BooksUiEvent.OnVoiceSearchTranscript -> onVoiceSearchTranscript(event.transcript)
 
             is BooksUiEvent.OnVoiceSearchResult -> onVoiceSearchResult(event.transcript)
 
             is BooksUiEvent.OnVoiceSearchFailure -> onVoiceSearchFailure(event.failure)
 
             BooksUiEvent.OnVoiceSearchCancel -> {
-                voiceSearch = BookVoiceSearchState.Hidden
-                updateState()
+                hideVoiceSearch()
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.StopVoiceRecognition)
                 }
             }
 
             BooksUiEvent.OnMicrophoneSettingsClick -> {
-                voiceSearch = BookVoiceSearchState.Hidden
-                updateState()
+                hideVoiceSearch()
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.OpenMicrophoneSettings)
                 }
             }
 
-            BooksUiEvent.OnMicrophoneDeniedDismiss -> {
-                voiceSearch = BookVoiceSearchState.Hidden
-                updateState()
-            }
+            BooksUiEvent.OnMicrophoneDeniedDismiss -> hideVoiceSearch()
 
             is BooksUiEvent.OnTestamentSelect -> onTestamentSelect(event.testamentFilter)
 
@@ -279,6 +271,19 @@ class BooksViewModel internal constructor(
         }
     }
 
+    private fun hideVoiceSearch() {
+        voiceSearch = BookVoiceSearchState.Hidden
+        updateState()
+    }
+
+    // Why: partial transcripts arrive several times a second and change only the sheet, not the books it searches.
+    private fun onVoiceSearchTranscript(transcript: String) {
+        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        val listening = BookVoiceSearchState.Listening(transcript)
+        voiceSearch = listening
+        uiState.update { state -> (state as? BooksUiState.Success)?.copy(voiceSearch = listening) ?: state }
+    }
+
     // Why: a result that arrives after the sheet was cancelled changes nothing.
     private fun onVoiceSearchResult(transcript: String) {
         if (voiceSearch !is BookVoiceSearchState.Listening) return
@@ -292,13 +297,14 @@ class BooksViewModel internal constructor(
             return
         }
         voiceSearch = BookVoiceSearchState.Hidden
+        val query = transcript.trim()
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
         searchTrackJob?.cancel()
-        updateState(searchQuery = transcript.trim())
+        updateState(searchQuery = query)
         trackEvent(
             name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED,
             params = mapOf(
-                AnalyticsParams.QUERY_LENGTH to transcript.trim().length,
+                AnalyticsParams.QUERY_LENGTH to query.length,
                 AnalyticsParams.IS_CORRECTED to ((uiState.value as? BooksUiState.Success)?.searchCorrection != null),
             ),
         )

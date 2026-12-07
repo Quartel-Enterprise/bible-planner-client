@@ -10,6 +10,16 @@ export interface VoiceRecognitionEvents {
 }
 
 /*
+ * Why: no microphone, or a language the browser can't listen in, would fail every retry the same way, so the sheet
+ * closes instead of offering one.
+ */
+function failureOf(error: string): string {
+  if (error === 'not-allowed' || error === 'service-not-allowed') return 'microphone_denied'
+  if (error === 'audio-capture' || error === 'language-not-supported') return 'unavailable'
+  return 'not_understood'
+}
+
+/*
  * Why: the ViewModel decides when to listen (a tap on the microphone, or Try again) and when to stop (Cancel); this
  * runs the browser's recognizer in between and reports what it heard. A session that ends without a final result
  * reports an empty one, which the ViewModel shows as "didn't catch that".
@@ -62,8 +72,7 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
       if (!isCurrent() || event.error === 'aborted') return
       hasReported = true
       recognitionRef.current = null
-      const isDenied = event.error === 'not-allowed' || event.error === 'service-not-allowed'
-      events.handleVoiceSearchFailure(isDenied ? 'microphone_denied' : 'not_understood')
+      events.handleVoiceSearchFailure(failureOf(event.error))
     }
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return
