@@ -1,0 +1,916 @@
+{
+ "episode": {
+  "book": "genesis",
+  "episode": "00",
+  "language": "pt-BR",
+  "title": "Antes de começar",
+  "chapters": null
+ },
+ "speakers": {
+  "guide": "Diego",
+  "curious": "Laura"
+ },
+ "lines": [
+  {
+   "n": 1,
+   "speaker": "curious",
+   "start": 0.0,
+   "end": 10.456,
+   "text": "Uma pergunta antes de tudo: se você tivesse que explicar de onde veio tudo, o mundo, as pessoas, as famílias, até as nossas brigas, por onde você começaria?"
+  },
+  {
+   "n": 2,
+   "speaker": "guide",
+   "start": 11.16,
+   "end": 17.584,
+   "text": "Pelo começo, né? E é exatamente isso que um livro faz há milhares de anos. Ele se chama Gênesis."
+  },
+  {
+   "n": 3,
+   "speaker": "curious",
+   "start": 17.77,
+   "end": 19.86,
+   "text": "E é com ele que a gente começa esta série."
+  },
+  {
+   "n": 4,
+   "speaker": "guide",
+   "start": 20.18,
+   "end": 29.839,
+   "text": "Isso. Mas neste episódio zero, a gente ainda não vai entrar na história. A ideia é preparar o terreno: entender que livro é esse, de onde ele vem e como ele está organizado."
+  },
+  {
+   "n": 5,
+   "speaker": "curious",
+   "start": 30.37,
+   "end": 33.376,
+   "text": "Começando pelo nome. Gênesis quer dizer o quê?"
+  },
+  {
+   "n": 6,
+   "speaker": "guide",
+   "start": 33.7,
+   "end": 46.994,
+   "text": "Gênesis é uma palavra grega que significa origem, começo. Foi o nome que o livro recebeu quando a Bíblia hebraica foi traduzida para o grego. Em hebraico, ele se chama Bereshit, que é a primeira palavra do livro: no princípio."
+  },
+  {
+   "n": 7,
+   "speaker": "curious",
+   "start": 47.81,
+   "end": 51.579,
+   "text": "Então o nome em hebraico é literalmente o começo da primeira frase."
+  },
+  {
+   "n": 8,
+   "speaker": "guide",
+   "start": 52.619,
+   "end": 64.717,
+   "text": "Exatamente. E combina, porque Gênesis é um livro de começos: o começo do mundo, do ser humano, do casamento, do trabalho, das nações... e também o começo dos problemas que a gente carrega até hoje."
+  },
+  {
+   "n": 9,
+   "speaker": "curious",
+   "start": 65.2,
+   "end": 66.868,
+   "text": "E quem escreveu?"
+  },
+  {
+   "n": 10,
+   "speaker": "guide",
+   "start": 67.248,
+   "end": 87.595,
+   "text": "Essa pergunta tem mais de uma resposta. Pela tradição judaica e cristã, Gênesis é o primeiro dos cinco livros atribuídos a Moisés, a chamada Torá, ou Pentateuco. Muitos estudiosos também apontam sinais de que o texto foi reunido e editado ao longo do tempo. Nesta série, a gente menciona essas leituras quando fizer diferença, mas o foco vai ser o que o texto diz."
+  },
+  {
+   "n": 11,
+   "speaker": "curious",
+   "start": 88.1,
+   "end": 91.028,
+   "text": "Faz sentido. E para quem ele foi escrito?"
+  },
+  {
+   "n": 12,
+   "speaker": "guide",
+   "start": 91.45,
+   "end": 106.843,
+   "text": "Pense no povo de Israel saindo do Egito, a caminho de uma terra nova. Eles precisavam saber quem era o Deus que os tinha libertado, de onde eles vinham e por que tinham sido chamados. Gênesis responde isso: conta a história do mundo até chegar à família de onde Israel nasceu."
+  },
+  {
+   "n": 13,
+   "speaker": "curious",
+   "start": 107.46,
+   "end": 111.705,
+   "text": "Tá, e como o livro está organizado? Porque são cinquenta capítulos."
+  },
+  {
+   "n": 14,
+   "speaker": "guide",
+   "start": 112.25,
+   "end": 122.569,
+   "text": "Dá para dividir em três grandes partes. A primeira, do capítulo um ao onze, são as origens: a criação, a queda, o dilúvio e a torre de Babel. É a história da humanidade inteira."
+  },
+  {
+   "n": 15,
+   "speaker": "curious",
+   "start": 123.23,
+   "end": 124.779,
+   "text": "E a segunda?"
+  },
+  {
+   "n": 16,
+   "speaker": "guide",
+   "start": 125.179,
+   "end": 139.141,
+   "text": "Do capítulo doze ao trinta e seis, a câmera fecha numa família: Abraão, depois Isaque, depois Jacó. São os patriarcas. Deus promete a Abraão uma terra, uma descendência e que, por meio dele, todas as famílias da terra seriam abençoadas."
+  },
+  {
+   "n": 17,
+   "speaker": "curious",
+   "start": 140.231,
+   "end": 144.593,
+   "text": "Todas as famílias da terra? É uma promessa bem grande para uma família só."
+  },
+  {
+   "n": 18,
+   "speaker": "guide",
+   "start": 144.82,
+   "end": 159.208,
+   "text": "É, e o resto da Bíblia vai mostrar como essa promessa se cumpre. A terceira parte, do capítulo trinta e sete ao cinquenta, é a história de José, o filho de Jacó que é vendido pelos próprios irmãos e vai parar no Egito."
+  },
+  {
+   "n": 19,
+   "speaker": "curious",
+   "start": 159.16,
+   "end": 162.721,
+   "text": "Essa eu conheço! A túnica colorida, os sonhos..."
+  },
+  {
+   "n": 20,
+   "speaker": "guide",
+   "start": 164.59,
+   "end": 175.765,
+   "text": "Essa mesma. E tem um detalhe interessante: ao longo do livro, uma frase se repete várias vezes, mais ou menos assim: estas são as gerações de... Ela funciona quase como um título, abrindo cada nova etapa da história."
+  },
+  {
+   "n": 21,
+   "speaker": "curious",
+   "start": 176.46,
+   "end": 178.966,
+   "text": "Tipo um: anteriormente, na série."
+  },
+  {
+   "n": 22,
+   "speaker": "guide",
+   "start": 180.007,
+   "end": 192.518,
+   "text": "Boa comparação. E é isso que torna Gênesis tão importante: ele é a base do resto da Bíblia. Criação, aliança, bênção e promessa são temas que começam aqui e voltam o tempo todo, até o Novo Testamento."
+  },
+  {
+   "n": 23,
+   "speaker": "curious",
+   "start": 193.04,
+   "end": 195.13,
+   "text": "E como vai funcionar a série?"
+  },
+  {
+   "n": 24,
+   "speaker": "guide",
+   "start": 194.94,
+   "end": 207.241,
+   "text": "São quinze episódios, de dez a quinze minutos cada, seguindo a ordem do livro. Cada episódio cobre alguns capítulos. A sugestão é ler os capítulos no app e depois ouvir o episódio, ou o contrário, se você preferir ouvir primeiro."
+  },
+  {
+   "n": 25,
+   "speaker": "curious",
+   "start": 207.81,
+   "end": 210.372,
+   "text": "E sempre com nós dois conversando."
+  },
+  {
+   "n": 26,
+   "speaker": "guide",
+   "start": 211.3,
+   "end": 213.673,
+   "text": "Sempre. E com muita pergunta no meio do caminho."
+  },
+  {
+   "n": 27,
+   "speaker": "curious",
+   "start": 213.8,
+   "end": 215.353,
+   "text": "Isso eu garanto."
+  },
+  {
+   "n": 28,
+   "speaker": "guide",
+   "start": 216.45,
+   "end": 223.774,
+   "text": "Eu sei. No próximo episódio, a gente começa pelo começo: Gênesis um e dois, a criação do mundo e do ser humano."
+  },
+  {
+   "n": 29,
+   "speaker": "curious",
+   "start": 223.73,
+   "end": 225.105,
+   "text": "Até lá!"
+  }
+ ],
+ "cues": [
+  {
+   "start": 0.0,
+   "end": 5.67,
+   "text": "Uma pergunta antes de tudo: se você tivesse que explicar de onde veio tudo, o mundo,",
+   "speaker": "curious"
+  },
+  {
+   "start": 5.67,
+   "end": 10.46,
+   "text": "as pessoas, as famílias, até as nossas brigas, por onde você começaria?",
+   "speaker": "curious"
+  },
+  {
+   "start": 11.16,
+   "end": 16.16,
+   "text": "Pelo começo, né? E é exatamente isso que um livro faz há milhares de anos.",
+   "speaker": "guide"
+  },
+  {
+   "start": 16.16,
+   "end": 17.58,
+   "text": "Ele se chama Gênesis.",
+   "speaker": "guide"
+  },
+  {
+   "start": 17.77,
+   "end": 19.86,
+   "text": "E é com ele que a gente começa esta série.",
+   "speaker": "curious"
+  },
+  {
+   "start": 20.18,
+   "end": 24.25,
+   "text": "Isso. Mas neste episódio zero, a gente ainda não vai entrar na história.",
+   "speaker": "guide"
+  },
+  {
+   "start": 24.25,
+   "end": 27.41,
+   "text": "A ideia é preparar o terreno: entender que livro é esse,",
+   "speaker": "guide"
+  },
+  {
+   "start": 27.41,
+   "end": 29.84,
+   "text": "de onde ele vem e como ele está organizado.",
+   "speaker": "guide"
+  },
+  {
+   "start": 30.37,
+   "end": 33.38,
+   "text": "Começando pelo nome. Gênesis quer dizer o quê?",
+   "speaker": "curious"
+  },
+  {
+   "start": 33.7,
+   "end": 37.08,
+   "text": "Gênesis é uma palavra grega que significa origem, começo.",
+   "speaker": "guide"
+  },
+  {
+   "start": 37.08,
+   "end": 42.01,
+   "text": "Foi o nome que o livro recebeu quando a Bíblia hebraica foi traduzida para o grego.",
+   "speaker": "guide"
+  },
+  {
+   "start": 42.01,
+   "end": 46.99,
+   "text": "Em hebraico, ele se chama Bereshit, que é a primeira palavra do livro: no princípio.",
+   "speaker": "guide"
+  },
+  {
+   "start": 47.81,
+   "end": 51.58,
+   "text": "Então o nome em hebraico é literalmente o começo da primeira frase.",
+   "speaker": "curious"
+  },
+  {
+   "start": 52.62,
+   "end": 57.52,
+   "text": "Exatamente. E combina, porque Gênesis é um livro de começos: o começo do mundo,",
+   "speaker": "guide"
+  },
+  {
+   "start": 57.52,
+   "end": 60.93,
+   "text": "do ser humano, do casamento, do trabalho, das nações...",
+   "speaker": "guide"
+  },
+  {
+   "start": 60.93,
+   "end": 64.72,
+   "text": "e também o começo dos problemas que a gente carrega até hoje.",
+   "speaker": "guide"
+  },
+  {
+   "start": 65.2,
+   "end": 66.87,
+   "text": "E quem escreveu?",
+   "speaker": "curious"
+  },
+  {
+   "start": 67.25,
+   "end": 71.26,
+   "text": "Essa pergunta tem mais de uma resposta. Pela tradição judaica e cristã,",
+   "speaker": "guide"
+  },
+  {
+   "start": 71.26,
+   "end": 76.29,
+   "text": "Gênesis é o primeiro dos cinco livros atribuídos a Moisés, a chamada Torá, ou Pentateuco.",
+   "speaker": "guide"
+  },
+  {
+   "start": 76.29,
+   "end": 81.66,
+   "text": "Muitos estudiosos também apontam sinais de que o texto foi reunido e editado ao longo do tempo.",
+   "speaker": "guide"
+  },
+  {
+   "start": 81.66,
+   "end": 85.5,
+   "text": "Nesta série, a gente menciona essas leituras quando fizer diferença,",
+   "speaker": "guide"
+  },
+  {
+   "start": 85.5,
+   "end": 87.59,
+   "text": "mas o foco vai ser o que o texto diz.",
+   "speaker": "guide"
+  },
+  {
+   "start": 88.1,
+   "end": 91.03,
+   "text": "Faz sentido. E para quem ele foi escrito?",
+   "speaker": "curious"
+  },
+  {
+   "start": 91.45,
+   "end": 95.34,
+   "text": "Pense no povo de Israel saindo do Egito, a caminho de uma terra nova.",
+   "speaker": "guide"
+  },
+  {
+   "start": 95.34,
+   "end": 98.78,
+   "text": "Eles precisavam saber quem era o Deus que os tinha libertado,",
+   "speaker": "guide"
+  },
+  {
+   "start": 98.78,
+   "end": 102.95,
+   "text": "de onde eles vinham e por que tinham sido chamados. Gênesis responde isso:",
+   "speaker": "guide"
+  },
+  {
+   "start": 102.95,
+   "end": 106.84,
+   "text": "conta a história do mundo até chegar à família de onde Israel nasceu.",
+   "speaker": "guide"
+  },
+  {
+   "start": 107.46,
+   "end": 111.7,
+   "text": "Tá, e como o livro está organizado? Porque são cinquenta capítulos.",
+   "speaker": "curious"
+  },
+  {
+   "start": 112.25,
+   "end": 116.67,
+   "text": "Dá para dividir em três grandes partes. A primeira, do capítulo um ao onze,",
+   "speaker": "guide"
+  },
+  {
+   "start": 116.67,
+   "end": 120.51,
+   "text": "são as origens: a criação, a queda, o dilúvio e a torre de Babel.",
+   "speaker": "guide"
+  },
+  {
+   "start": 120.51,
+   "end": 122.57,
+   "text": "É a história da humanidade inteira.",
+   "speaker": "guide"
+  },
+  {
+   "start": 123.23,
+   "end": 124.78,
+   "text": "E a segunda?",
+   "speaker": "curious"
+  },
+  {
+   "start": 125.18,
+   "end": 130.31,
+   "text": "Do capítulo doze ao trinta e seis, a câmera fecha numa família: Abraão, depois Isaque,",
+   "speaker": "guide"
+  },
+  {
+   "start": 130.31,
+   "end": 135.56,
+   "text": "depois Jacó. São os patriarcas. Deus promete a Abraão uma terra, uma descendência e que,",
+   "speaker": "guide"
+  },
+  {
+   "start": 135.56,
+   "end": 139.14,
+   "text": "por meio dele, todas as famílias da terra seriam abençoadas.",
+   "speaker": "guide"
+  },
+  {
+   "start": 140.23,
+   "end": 144.59,
+   "text": "Todas as famílias da terra? É uma promessa bem grande para uma família só.",
+   "speaker": "curious"
+  },
+  {
+   "start": 144.82,
+   "end": 150.28,
+   "text": "É, e o resto da Bíblia vai mostrar como essa promessa se cumpre. A terceira parte,",
+   "speaker": "guide"
+  },
+  {
+   "start": 150.28,
+   "end": 154.35,
+   "text": "do capítulo trinta e sete ao cinquenta, é a história de José,",
+   "speaker": "guide"
+  },
+  {
+   "start": 154.35,
+   "end": 159.21,
+   "text": "o filho de Jacó que é vendido pelos próprios irmãos e vai parar no Egito.",
+   "speaker": "guide"
+  },
+  {
+   "start": 159.16,
+   "end": 162.72,
+   "text": "Essa eu conheço! A túnica colorida, os sonhos...",
+   "speaker": "curious"
+  },
+  {
+   "start": 164.59,
+   "end": 167.78,
+   "text": "Essa mesma. E tem um detalhe interessante: ao longo do livro,",
+   "speaker": "guide"
+  },
+  {
+   "start": 167.78,
+   "end": 172.06,
+   "text": "uma frase se repete várias vezes, mais ou menos assim: estas são as gerações de...",
+   "speaker": "guide"
+  },
+  {
+   "start": 172.06,
+   "end": 175.76,
+   "text": "Ela funciona quase como um título, abrindo cada nova etapa da história.",
+   "speaker": "guide"
+  },
+  {
+   "start": 176.46,
+   "end": 178.97,
+   "text": "Tipo um: anteriormente, na série.",
+   "speaker": "curious"
+  },
+  {
+   "start": 180.01,
+   "end": 183.67,
+   "text": "Boa comparação. E é isso que torna Gênesis tão importante:",
+   "speaker": "guide"
+  },
+  {
+   "start": 183.67,
+   "end": 186.83,
+   "text": "ele é a base do resto da Bíblia. Criação, aliança,",
+   "speaker": "guide"
+  },
+  {
+   "start": 186.83,
+   "end": 192.52,
+   "text": "bênção e promessa são temas que começam aqui e voltam o tempo todo, até o Novo Testamento.",
+   "speaker": "guide"
+  },
+  {
+   "start": 193.04,
+   "end": 195.13,
+   "text": "E como vai funcionar a série?",
+   "speaker": "curious"
+  },
+  {
+   "start": 194.94,
+   "end": 199.19,
+   "text": "São quinze episódios, de dez a quinze minutos cada, seguindo a ordem do livro.",
+   "speaker": "guide"
+  },
+  {
+   "start": 199.19,
+   "end": 201.2,
+   "text": "Cada episódio cobre alguns capítulos.",
+   "speaker": "guide"
+  },
+  {
+   "start": 201.2,
+   "end": 205.5,
+   "text": "A sugestão é ler os capítulos no app e depois ouvir o episódio, ou o contrário,",
+   "speaker": "guide"
+  },
+  {
+   "start": 205.5,
+   "end": 207.24,
+   "text": "se você preferir ouvir primeiro.",
+   "speaker": "guide"
+  },
+  {
+   "start": 207.81,
+   "end": 210.37,
+   "text": "E sempre com nós dois conversando.",
+   "speaker": "curious"
+  },
+  {
+   "start": 211.3,
+   "end": 213.67,
+   "text": "Sempre. E com muita pergunta no meio do caminho.",
+   "speaker": "guide"
+  },
+  {
+   "start": 213.8,
+   "end": 215.35,
+   "text": "Isso eu garanto.",
+   "speaker": "curious"
+  },
+  {
+   "start": 216.45,
+   "end": 221.44,
+   "text": "Eu sei. No próximo episódio, a gente começa pelo começo: Gênesis um e dois,",
+   "speaker": "guide"
+  },
+  {
+   "start": 221.44,
+   "end": 223.77,
+   "text": "a criação do mundo e do ser humano.",
+   "speaker": "guide"
+  },
+  {
+   "start": 223.73,
+   "end": 225.1,
+   "text": "Até lá!",
+   "speaker": "curious"
+  }
+ ],
+ "scenes": [
+  {
+   "image": "lamp",
+   "motion": "in",
+   "from": {
+    "line": 1,
+    "at": 0
+   },
+   "to": {
+    "line": 5,
+    "at": 0
+   }
+  },
+  {
+   "image": "scribe",
+   "motion": "out",
+   "from": {
+    "line": 5,
+    "at": 0
+   },
+   "to": {
+    "line": 9,
+    "at": 0
+   }
+  },
+  {
+   "image": "exodus",
+   "motion": "pan",
+   "from": {
+    "line": 9,
+    "at": 0
+   },
+   "to": {
+    "line": 13,
+    "at": 0
+   }
+  },
+  {
+   "image": "origins",
+   "motion": "in",
+   "from": {
+    "line": 13,
+    "at": 0
+   },
+   "to": {
+    "line": 16,
+    "at": 0
+   }
+  },
+  {
+   "image": "tents",
+   "motion": "out",
+   "from": {
+    "line": 16,
+    "at": 0
+   },
+   "to": {
+    "line": 18,
+    "at": 0.4
+   }
+  },
+  {
+   "image": "egypt",
+   "motion": "pan",
+   "from": {
+    "line": 18,
+    "at": 0.4
+   },
+   "to": {
+    "line": 22,
+    "at": 0
+   }
+  },
+  {
+   "image": "path",
+   "motion": "in",
+   "from": {
+    "line": 22,
+    "at": 0
+   },
+   "to": "end"
+  }
+ ],
+ "elements": [
+  {
+   "type": "title",
+   "kicker": "Gênesis · Episódio 0",
+   "title": "Antes de começar",
+   "reference": "Uma introdução ao livro",
+   "from": {
+    "line": 4,
+    "at": 0.15
+   },
+   "to": {
+    "line": 5,
+    "at": 0
+   }
+  },
+  {
+   "type": "list",
+   "items": [
+    {
+     "text": "Gênesis",
+     "caption": "grego · origem, começo",
+     "at": {
+      "line": 6,
+      "at": 0.05
+     }
+    },
+    {
+     "text": "Bereshit",
+     "caption": "hebraico · no princípio",
+     "at": {
+      "line": 6,
+      "at": 0.6
+     }
+    }
+   ],
+   "from": {
+    "line": 6,
+    "at": 0
+   },
+   "to": {
+    "line": 9,
+    "at": 0
+   }
+  },
+  {
+   "type": "list",
+   "heading": "Torá · Pentateuco",
+   "items": [
+    {
+     "text": "Gênesis",
+     "at": {
+      "line": 10,
+      "at": 0.3
+     }
+    },
+    {
+     "text": "Êxodo",
+     "at": {
+      "line": 10,
+      "at": 0.32999999999999996
+     }
+    },
+    {
+     "text": "Levítico",
+     "at": {
+      "line": 10,
+      "at": 0.36
+     }
+    },
+    {
+     "text": "Números",
+     "at": {
+      "line": 10,
+      "at": 0.39
+     }
+    },
+    {
+     "text": "Deuteronômio",
+     "at": {
+      "line": 10,
+      "at": 0.42
+     }
+    }
+   ],
+   "from": {
+    "line": 10,
+    "at": 0.28
+   },
+   "to": {
+    "line": 11,
+    "at": 0
+   }
+  },
+  {
+   "type": "grid",
+   "rows": [
+    {
+     "label": "Gênesis",
+     "at": {
+      "line": 13,
+      "at": 0.5
+     },
+     "cells": [
+      {
+       "kicker": "Caps. 1–11",
+       "text": "As origens"
+      },
+      {
+       "kicker": "Caps. 12–36",
+       "text": "Os patriarcas"
+      },
+      {
+       "kicker": "Caps. 37–50",
+       "text": "José"
+      }
+     ]
+    }
+   ],
+   "highlights": [
+    {
+     "col": 0,
+     "from": {
+      "line": 14,
+      "at": 0
+     },
+     "to": {
+      "line": 15,
+      "at": 0
+     }
+    },
+    {
+     "col": 1,
+     "from": {
+      "line": 16,
+      "at": 0
+     },
+     "to": {
+      "line": 18,
+      "at": 0.4
+     }
+    },
+    {
+     "col": 2,
+     "from": {
+      "line": 18,
+      "at": 0.4
+     },
+     "to": {
+      "line": 20,
+      "at": 0
+     }
+    }
+   ],
+   "from": {
+    "line": 13,
+    "at": 0.5
+   },
+   "to": {
+    "line": 20,
+    "at": 0
+   }
+  },
+  {
+   "type": "quote",
+   "text": "“Estas são as gerações de…”",
+   "reference": "Gênesis 2:4 · 5:1 · 6:9 · 11:10 · 37:2",
+   "from": {
+    "line": 20,
+    "at": 0.35
+   },
+   "to": {
+    "line": 22,
+    "at": 0
+   }
+  },
+  {
+   "type": "list",
+   "heading": "Começa aqui",
+   "items": [
+    {
+     "text": "Criação",
+     "at": {
+      "line": 22,
+      "at": 0.45
+     }
+    },
+    {
+     "text": "Aliança",
+     "at": {
+      "line": 22,
+      "at": 0.52
+     }
+    },
+    {
+     "text": "Bênção",
+     "at": {
+      "line": 22,
+      "at": 0.5900000000000001
+     }
+    },
+    {
+     "text": "Promessa",
+     "at": {
+      "line": 22,
+      "at": 0.66
+     }
+    }
+   ],
+   "from": {
+    "line": 22,
+    "at": 0.4
+   },
+   "to": {
+    "line": 23,
+    "at": 0
+   }
+  },
+  {
+   "type": "list",
+   "items": [
+    {
+     "text": "15 episódios",
+     "caption": "na ordem do livro",
+     "at": {
+      "line": 24,
+      "at": 0.05
+     }
+    },
+    {
+     "text": "10 a 15 minutos",
+     "caption": "cada episódio",
+     "at": {
+      "line": 24,
+      "at": 0.2
+     }
+    },
+    {
+     "text": "Leia e ouça",
+     "caption": "no seu plano de leitura",
+     "at": {
+      "line": 24,
+      "at": 0.6
+     }
+    }
+   ],
+   "from": {
+    "line": 24,
+    "at": 0
+   },
+   "to": {
+    "line": 26,
+    "at": 0
+   }
+  },
+  {
+   "type": "endCard",
+   "title": "Próximo: No princípio",
+   "subtitle": "Episódio 1 · Gênesis 1–2",
+   "from": {
+    "line": 28,
+    "at": 0.55
+   },
+   "to": "end"
+  }
+ ]
+}

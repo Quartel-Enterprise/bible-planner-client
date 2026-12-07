@@ -1,0 +1,101 @@
+package com.quare.bibleplanner.core.episodes.domain.resolver
+
+import com.quare.bibleplanner.core.episodes.domain.model.ActiveElementModel
+import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineCueModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineElementModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
+
+/*
+ * Why: the one place that decides what the stage shows at a given second, ported from the media
+ * repo's player preview, so Compose, SwiftUI and React only draw the state it returns.
+ */
+class TimelineResolver {
+    fun frameAt(
+        timeline: EpisodeTimelineModel,
+        seconds: Double,
+    ): TimelineFrameModel = TimelineFrameModel(
+        scenes = timeline.scenes
+            .filter { scene -> scene.isOnAt(seconds) }
+            .map { scene ->
+                ActiveSceneModel(
+                    scene = scene,
+                    progress = scene.progressAt(seconds),
+                )
+            },
+        elements = timeline.elements
+            .filter { element -> seconds >= element.fromSeconds && seconds < element.toSeconds }
+            .map { element -> element.toActiveElement(seconds) },
+        cue = timeline.cues.lastOrNull { cue -> cue.isOnAt(seconds) },
+        speakerId = timeline.lines.lastOrNull { line -> line.isSpeakingAt(seconds) }?.speakerId,
+        lineNumber = lineAt(
+            timeline = timeline,
+            seconds = seconds,
+        )?.number,
+    )
+
+    // Why: the line being spoken, or the last one before a pause, so switching language returns to the same line.
+    fun lineAt(
+        timeline: EpisodeTimelineModel,
+        seconds: Double,
+    ): TimelineLineModel? = timeline.lines.lastOrNull { line -> line.startSeconds <= seconds }
+
+    fun startOfLine(
+        timeline: EpisodeTimelineModel,
+        lineNumber: Int,
+    ): Double? = timeline.lines.firstOrNull { line -> line.number == lineNumber }?.startSeconds
+
+    // Why: a scene shows a little before its start and stays a little after its end, so two scenes cross-fade.
+    private fun TimelineSceneModel.isOnAt(seconds: Double): Boolean =
+        seconds >= fromSeconds - SCENE_LEAD_SECONDS && seconds < toSeconds + SCENE_TAIL_SECONDS
+
+    private fun TimelineSceneModel.progressAt(seconds: Double): Double {
+        val length = toSeconds - fromSeconds
+        if (!length.isFinite() || length <= 0.0) return 0.0
+        return ((seconds - fromSeconds) / length).coerceIn(0.0, 1.0)
+    }
+
+    // Why: a cue stays a moment after its end, so a short pause doesn't blink the subtitle off.
+    private fun TimelineCueModel.isOnAt(seconds: Double): Boolean =
+        seconds >= startSeconds && seconds < endSeconds + CUE_TAIL_SECONDS
+
+    private fun TimelineLineModel.isSpeakingAt(seconds: Double): Boolean =
+        seconds >= startSeconds - SPEAKER_LEAD_SECONDS && seconds <= endSeconds + SPEAKER_TAIL_SECONDS
+
+    private fun TimelineElementModel.toActiveElement(seconds: Double): ActiveElementModel = when (this) {
+        is TimelineElementModel.Grid -> ActiveElementModel(
+            element = this,
+            visibleParts = rows.count { row -> row.appearsAtSeconds <= seconds },
+            highlightedColumns = highlights
+                .filter { highlight -> seconds >= highlight.fromSeconds && seconds < highlight.toSeconds }
+                .map { highlight -> highlight.column }
+                .toSet(),
+        )
+
+        is TimelineElementModel.ItemList -> ActiveElementModel(
+            element = this,
+            visibleParts = items.count { item -> item.appearsAtSeconds <= seconds },
+            highlightedColumns = emptySet(),
+        )
+
+        is TimelineElementModel.Title,
+        is TimelineElementModel.Quote,
+        is TimelineElementModel.EndCard,
+        -> ActiveElementModel(
+            element = this,
+            visibleParts = 0,
+            highlightedColumns = emptySet(),
+        )
+    }
+
+    private companion object {
+        const val SCENE_LEAD_SECONDS = 0.3
+        const val SCENE_TAIL_SECONDS = 0.6
+        const val CUE_TAIL_SECONDS = 0.25
+        const val SPEAKER_LEAD_SECONDS = 0.15
+        const val SPEAKER_TAIL_SECONDS = 0.3
+    }
+}

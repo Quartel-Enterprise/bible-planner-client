@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.provider.room.dao.ChatDao
 import com.quare.bibleplanner.core.provider.room.dao.ChatDraftDao
 import com.quare.bibleplanner.core.provider.room.dao.DayDao
 import com.quare.bibleplanner.core.provider.room.dao.DayStudyDao
+import com.quare.bibleplanner.core.provider.room.dao.EpisodeProgressDao
 import com.quare.bibleplanner.core.provider.room.dao.HighlightPaletteColorDao
 import com.quare.bibleplanner.core.provider.room.dao.ProfileDao
 import com.quare.bibleplanner.core.provider.room.dao.ReleaseNotesDao
@@ -42,6 +43,7 @@ import com.quare.bibleplanner.core.provider.room.entity.DayStudyEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyFactEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyQuestionEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyTakeawayEntity
+import com.quare.bibleplanner.core.provider.room.entity.EpisodeProgressEntity
 import com.quare.bibleplanner.core.provider.room.entity.HighlightPaletteColorEntity
 import com.quare.bibleplanner.core.provider.room.entity.ProfileEntity
 import com.quare.bibleplanner.core.provider.room.entity.ReleaseNotesNoteEntity
@@ -87,8 +89,9 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         ChapterStudyQuestionEntity::class,
         ReleaseNotesReleaseEntity::class,
         ReleaseNotesNoteEntity::class,
+        EpisodeProgressEntity::class,
     ],
-    version = 21,
+    version = 22,
     autoMigrations = [
         AutoMigration(
             from = 5,
@@ -157,6 +160,10 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
             from = 20,
             to = 21,
         ),
+        AutoMigration(
+            from = 21,
+            to = 22,
+        ),
     ],
     exportSchema = true,
 )
@@ -198,4 +205,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun annotatedVersionDao(): AnnotatedVersionDao
 
     abstract fun releaseNotesDao(): ReleaseNotesDao
+
+    abstract fun episodeProgressDao(): EpisodeProgressDao
 }
