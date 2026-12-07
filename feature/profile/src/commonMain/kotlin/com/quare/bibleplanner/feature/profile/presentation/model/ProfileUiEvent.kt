@@ -19,17 +19,13 @@ sealed interface ProfileUiEvent : UiEvent {
     data class OnRatingStoreClick(
         val store: RatingStore,
     ) : ProfileUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.RATE_APP_STORE_CLICKED,
-            params = mapOf(AnalyticsParams.STORE to store.name.lowercase()),
-        )
+        override val analytics: EventAnalytics =
+            EventAnalytics.Track.Manual(setOf(AnalyticsEventNames.RATE_APP_STORE_CLICKED))
     }
 
     data object OnRatingStoreChooserDismiss : ProfileUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.RATE_APP_STORE_DISMISSED,
-            params = emptyMap(),
-        )
+        override val analytics: EventAnalytics =
+            EventAnalytics.Track.Manual(setOf(AnalyticsEventNames.RATE_APP_STORE_DISMISSED))
     }
 
     data object OnProCardClick : ProfileUiEvent {

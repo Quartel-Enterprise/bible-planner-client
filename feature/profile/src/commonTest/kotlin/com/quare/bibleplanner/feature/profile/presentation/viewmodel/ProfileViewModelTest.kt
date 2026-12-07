@@ -536,6 +536,25 @@ internal class ProfileViewModelTest {
     }
 
     @Test
+    fun `GIVEN a store already picked WHEN a late click and dismiss arrive THEN tracks neither`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreChooserDismiss)
+
+            // Then
+            assertEquals(
+                expected = listOf("profile_option_clicked", "rate_app_store_clicked"),
+                actual = trackedEvents.map { it.first },
+            )
+        }
+
+    @Test
     fun `GIVEN some reading progress WHEN tapping delete progress THEN opens the delete progress confirmation`() =
         runTest(testDispatcher) {
             // Given

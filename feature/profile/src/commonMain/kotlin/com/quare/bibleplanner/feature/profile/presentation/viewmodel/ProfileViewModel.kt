@@ -31,6 +31,8 @@ import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentService
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
@@ -154,7 +156,7 @@ class ProfileViewModel internal constructor(
 
             is ProfileUiEvent.OnRatingStoreClick -> ratingStoreClick(event.store)
 
-            ProfileUiEvent.OnRatingStoreChooserDismiss -> isRatingStoreChooserVisible.value = false
+            ProfileUiEvent.OnRatingStoreChooserDismiss -> ratingStoreChooserDismiss()
 
             ProfileUiEvent.OnProCardClick -> goToRoute(SubscriptionDetailsNavRoute)
 
@@ -190,9 +192,21 @@ class ProfileViewModel internal constructor(
     }
 
     private fun ratingStoreClick(store: RatingStore) {
-        // Why: a second click while the chooser closes would open the store twice.
+        // Why: a second click while the chooser closes would open the store, and be tracked, twice.
         if (!isRatingStoreChooserVisible.getAndUpdate { false }) return
+        trackEvent(
+            name = AnalyticsEventNames.RATE_APP_STORE_CLICKED,
+            params = mapOf(AnalyticsParams.STORE to store.name.lowercase()),
+        )
         viewModelScope.launch { uiAction.emit(OpenLink(getAppStoreLink(store))) }
+    }
+
+    private fun ratingStoreChooserDismiss() {
+        if (!isRatingStoreChooserVisible.getAndUpdate { false }) return
+        trackEvent(
+            name = AnalyticsEventNames.RATE_APP_STORE_DISMISSED,
+            params = emptyMap(),
+        )
     }
 
     private fun checkForUpdateClick() {

@@ -4,6 +4,7 @@ import { SheetDialog } from '@/components/SheetDialog'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
+import { useDismissWhenCovered } from '@/navigation/screenVisibility'
 import type { ProfileEvents, RatingStore } from './model'
 
 /** What "Rate the app" asks on the web, which has no store of its own: each one opens its listing in a new tab. */
@@ -15,15 +16,18 @@ export function RateStoreDialog({ events }: { events: ProfileEvents }) {
     { store: 'PLAY_STORE', name: strings.rateStore.playStore },
     { store: 'APP_STORE', name: strings.rateStore.appStore },
   ]
+  const dismiss = () => {
+    answer(() => {
+      events.handleRatingStoreChooserDismiss()
+    })
+  }
+  // Why: the ViewModel holds the chooser open, so one a pushed screen covers would come back without a tap.
+  useDismissWhenCovered(true, dismiss)
   return (
     <SheetDialog
       title={strings.rateAppOption}
       doneLabel={strings.rateStore.cancel}
-      onDismiss={() => {
-        answer(() => {
-          events.handleRatingStoreChooserDismiss()
-        })
-      }}
+      onDismiss={dismiss}
       className="sm:max-w-sm"
     >
       <p className="text-sm text-muted-foreground">{strings.rateStore.message}</p>

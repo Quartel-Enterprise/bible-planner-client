@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import type { ProfileState } from './model'
 import { ProfileContent } from './ProfileContent'
 import { aProfile, aSignedInAccount, aSummary, anAccount, fakeEvents } from './testData'
@@ -259,6 +260,18 @@ describe('ProfileContent', () => {
       fireEvent.click(button)
 
       expect(events.handleRatingStoreClick.mock.calls).toEqual([[store]])
+    })
+
+    it('dismisses the chooser once another screen covers the profile', () => {
+      const events = fakeEvents()
+      render(
+        <ScreenVisibilityContext value={false}>
+          <ProfileContent state={aProfile({ isRatingStoreChooserVisible: true })} events={events} />
+        </ScreenVisibilityContext>,
+      )
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(events.handleRatingStoreChooserDismiss).toHaveBeenCalledOnce()
     })
 
     it('tells the ViewModel when the chooser is cancelled', () => {
