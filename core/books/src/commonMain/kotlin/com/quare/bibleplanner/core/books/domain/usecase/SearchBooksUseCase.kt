@@ -33,9 +33,27 @@ class SearchBooksUseCase : SearchBooks {
                 correction = null,
             )
         }
+        val typedLetters = typed.replace(
+            oldValue = " ",
+            newValue = "",
+        )
+        val allowedEdits = typedLetters.getAllowedEdits()
+        if (allowedEdits == 0) {
+            return BookSearchResult(
+                bookIds = emptyList(),
+                correction = null,
+            )
+        }
+        val typedSoundKey = typedLetters.toSoundKey()
         val closestFirst = searchNames
-            .mapNotNull { (bookId, name) -> typed.getClosenessTo(name)?.let { bookId to it } }
-            .sortedBy { (_, closeness) -> closeness }
+            .mapNotNull { (bookId, name) ->
+                typedLetters
+                    .getClosenessTo(
+                        typedSoundKey = typedSoundKey,
+                        name = name,
+                    ).takeIf { closeness -> closeness.edits <= allowedEdits }
+                    ?.let { closeness -> bookId to closeness }
+            }.sortedBy { (_, closeness) -> closeness }
         val (bestBookId, bestCloseness) = closestFirst.firstOrNull() ?: return BookSearchResult(
             bookIds = emptyList(),
             correction = null,
@@ -64,34 +82,34 @@ class SearchBooksUseCase : SearchBooks {
         bookName == name || bookName.endsWith(" $name")
     }.keys.toList()
 
-    private fun String.getClosenessTo(name: String): NameCloseness? {
-        val typedLetters = replace(
-            oldValue = " ",
-            newValue = "",
-        )
+    private fun String.getClosenessTo(
+        typedSoundKey: String,
+        name: String,
+    ): NameCloseness {
         val nameLetters = name.replace(
             oldValue = " ",
             newValue = "",
         )
-        val allowedEdits = typedLetters.getAllowedEdits()
-        if (allowedEdits == 0) return null
-        val prefixLengths = (typedLetters.length - 1..typedLetters.length + 1).filter { length ->
-            length in 1 until nameLetters.length
+        val prefixLengths = (length - 1..length + 1).filter { prefixLength ->
+            prefixLength in 1 until nameLetters.length
         }
-        val wholeName = typedLetters.getClosenessTo(
+        val wholeName = getClosenessTo(
+            typedSoundKey = typedSoundKey,
             compared = nameLetters,
             isPrefix = false,
         )
-        val prefixes = prefixLengths.map { length ->
-            typedLetters.getClosenessTo(
-                compared = nameLetters.take(length),
+        val prefixes = prefixLengths.map { prefixLength ->
+            getClosenessTo(
+                typedSoundKey = typedSoundKey,
+                compared = nameLetters.take(prefixLength),
                 isPrefix = true,
             )
         }
-        return (prefixes + wholeName).min().takeIf { it.edits <= allowedEdits }
+        return (prefixes + wholeName).min()
     }
 
     private fun String.getClosenessTo(
+        typedSoundKey: String,
         compared: String,
         isPrefix: Boolean,
     ): NameCloseness = NameCloseness(
@@ -101,7 +119,7 @@ class SearchBooksUseCase : SearchBooks {
                 second = compared,
             ),
             countEdits(
-                first = toSoundKey(),
+                first = typedSoundKey,
                 second = compared.toSoundKey(),
             ),
         ),

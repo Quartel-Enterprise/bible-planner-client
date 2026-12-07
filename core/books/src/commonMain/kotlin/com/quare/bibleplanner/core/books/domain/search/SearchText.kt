@@ -19,9 +19,6 @@ internal fun String.toSearchText(): String = lowercase()
 // Why: letters that sound alike in English, Portuguese and Spanish names count as one ("genezis" is "genesis").
 internal fun String.toSoundKey(): String {
     val folded = replace(
-        oldValue = " ",
-        newValue = "",
-    ).replace(
         oldValue = "ph",
         newValue = "f",
     ).replace(

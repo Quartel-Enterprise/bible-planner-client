@@ -92,7 +92,12 @@ private fun showingText(correction: BookSearchCorrectionModel): AnnotatedString 
         if (nameStart == -1) {
             append(text)
         } else {
-            append(text.substring(0, nameStart))
+            append(
+                text.substring(
+                    startIndex = 0,
+                    endIndex = nameStart,
+                ),
+            )
             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
                 append(correction.shownName)
             }
