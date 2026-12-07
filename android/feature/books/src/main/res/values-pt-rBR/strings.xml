@@ -29,4 +29,15 @@
     <string name="books_search_chapter_not_found">%1$s vai até o capítulo %2$d. Não existe o capítulo %3$d.</string>
     <string name="books_search_verse_not_found">%1$s %2$d vai até o versículo %3$d. Não existe o versículo %4$d.</string>
     <string name="books_chapter_read">Capítulo lido</string>
+    <string name="books_voice_search">Pesquisar por voz</string>
+    <string name="books_voice_listening">Ouvindo…</string>
+    <string name="books_voice_hint">Diga o nome de um livro, como “Salmos”.</string>
+    <string name="books_voice_not_understood">Não entendi</string>
+    <string name="books_voice_not_understood_message">Tente de novo e diga o nome de um livro.</string>
+    <string name="books_voice_cancel">Cancelar</string>
+    <string name="books_voice_retry">Tentar de novo</string>
+    <string name="books_microphone_denied_title">Microfone bloqueado</string>
+    <string name="books_microphone_denied_message">Para pesquisar por voz, permita o acesso ao microfone nas configurações do aparelho.</string>
+    <string name="books_microphone_not_now">Agora não</string>
+    <string name="books_microphone_open_settings">Abrir configurações</string>
 </resources>

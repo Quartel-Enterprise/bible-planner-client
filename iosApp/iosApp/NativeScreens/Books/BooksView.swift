@@ -8,9 +8,36 @@ struct BooksView: View {
     @State private var groupTitles: [String: String] = [:]
     @State private var testamentTitles: [String: String] = [:]
     @State private var searchText = ""
+    @State private var shownVoiceSearch: (any BookVoiceSearchState)?
 
     private var searchQuery: String {
         (model.state as? BooksUiStateSuccess)?.searchQuery ?? ""
+    }
+
+    private var voiceSearch: (any BookVoiceSearchState)? {
+        (model.state as? BooksUiStateSuccess)?.voiceSearch
+    }
+
+    /// Changes whenever the sheet should show something else, including each new transcript.
+    private var voiceSearchKind: String {
+        guard let voiceSearch else { return "" }
+        if let listening = voiceSearch as? BookVoiceSearchStateListening { return "listening:\(listening.transcript)" }
+        return String(describing: type(of: voiceSearch))
+    }
+
+    /// A swipe down closes the sheet as its own dismiss button does; when the ViewModel hides it, SwiftUI sets nothing.
+    private var isVoiceSheetShown: Binding<Bool> {
+        Binding(
+            get: { voiceSearch != nil && !(voiceSearch is BookVoiceSearchStateHidden) },
+            set: { isShown in
+                guard !isShown else { return }
+                if voiceSearch is BookVoiceSearchStateMicrophoneDenied {
+                    model.send(BooksUiEventOnMicrophoneDeniedDismiss.shared)
+                } else {
+                    model.send(BooksUiEventOnVoiceSearchCancel.shared)
+                }
+            }
+        )
     }
 
     var body: some View {
@@ -52,6 +79,18 @@ struct BooksView: View {
         }
         .onChange(of: searchQuery, initial: true) { _, query in
             if query != searchText { searchText = query }
+        }
+        // Why: a blocked microphone shows in the same sheet; an alert presented while the sheet leaves never appears.
+        .sheet(isPresented: isVoiceSheetShown) {
+            if let shownVoiceSearch {
+                BooksVoiceSearchSheet(voiceSearch: shownVoiceSearch, strings: strings, onEvent: model.send)
+            }
+        }
+        .onChange(of: voiceSearchKind, initial: true) {
+            // Keeps what the sheet showed while it slides away, instead of redrawing it for the hidden state.
+            if let voiceSearch, !(voiceSearch is BookVoiceSearchStateHidden) {
+                shownVoiceSearch = voiceSearch
+            }
         }
         .environment(\.locale, localization.locale)
         .task(id: localization.languageTag) {
@@ -360,6 +399,15 @@ private struct BooksContent: View {
     @ToolbarContentBuilder
     private func toolbarContent(state: BooksUiStateSuccess) -> some ToolbarContent {
         ToolbarItemGroup(placement: .trailingBar) {
+            // The system search field takes no button of its own, so the microphone sits beside the menus while
+            // the search is empty, as the design's in-field button does.
+            if state.searchQuery.isEmpty, BooksVoiceRecognizer.isAvailable(languageTag: strings.localization.appLanguageTag) {
+                Button {
+                    onEvent(BooksUiEventOnVoiceSearchClick.shared)
+                } label: {
+                    Label(strings.text("voice_search"), systemImage: "mic")
+                }
+            }
             filterMenu(state: state)
             viewOptionsMenu(state: state)
         }

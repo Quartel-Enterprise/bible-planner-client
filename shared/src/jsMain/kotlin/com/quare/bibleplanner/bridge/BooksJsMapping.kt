@@ -13,6 +13,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoti
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
 /*
@@ -33,6 +34,8 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     searchCorrection = searchCorrection?.toJs(),
     passages = referencePassages.map { it.toJs() }.toTypedArray(),
     referenceNotice = referenceNotice?.toJs(),
+    voiceSearch = voiceSearch.toJsKey(),
+    voiceTranscript = (voiceSearch as? BookVoiceSearchState.Listening)?.transcript.orEmpty(),
     showsTestamentToggle = shouldShowTestamentToggle,
     groups = visibleGroups.map { it.toJs() }.toTypedArray(),
     filteredBooks = filteredBooks.toJs(),
@@ -131,4 +134,12 @@ internal fun BookSortOrder.toJsKey(): String = when (this) {
 internal fun BookLayoutFormat.toJsKey(): String = when (this) {
     BookLayoutFormat.List -> "list"
     BookLayoutFormat.Grid -> "grid"
+}
+
+// Why: the sheet the web draws: "hidden", "listening", "not_understood" or "microphone_denied".
+internal fun BookVoiceSearchState.toJsKey(): String = when (this) {
+    BookVoiceSearchState.Hidden -> "hidden"
+    is BookVoiceSearchState.Listening -> "listening"
+    BookVoiceSearchState.NotUnderstood -> "not_understood"
+    BookVoiceSearchState.MicrophoneDenied -> "microphone_denied"
 }

@@ -71,6 +71,10 @@ export interface BooksState {
   readonly searchCorrection: BookSearchCorrection | null | undefined
   readonly passages: readonly BookPassage[]
   readonly referenceNotice: BookReferenceNotice | null | undefined
+  /** The voice search sheet: "hidden", "listening", "not_understood" or "microphone_denied". */
+  readonly voiceSearch: string
+  /** What the recognizer has understood so far, while listening. */
+  readonly voiceTranscript: string
   readonly showsTestamentToggle: boolean
   readonly groups: readonly BookGroup[]
   readonly filteredBooks: readonly Book[]
@@ -89,6 +93,10 @@ export interface BooksEvents {
   handlePassageClick(title: string): boolean
   /** Enter in the search field: opens the first passage when the text is a reference. */
   handleSearchSubmit(): void
+  handleVoiceSearchClick(): void
+  handleVoiceSearchRetry(): void
+  handleVoiceSearchCancel(): void
+  handleMicrophoneDeniedDismiss(): void
   handleTestamentSelect(testament: string): void
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void

@@ -12,6 +12,7 @@ sealed interface BooksUiState {
         val searchCorrection: BookSearchCorrectionModel?,
         val referencePassages: List<BookPassageModel>,
         val referenceNotice: BookReferenceNoticeModel?,
+        val voiceSearch: BookVoiceSearchState,
         val visibleGroups: List<BookGroupPresentationModel>,
         val filterOptions: List<BookFilterOption>,
         val shouldShowTestamentToggle: Boolean,

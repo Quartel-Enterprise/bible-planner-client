@@ -29,4 +29,15 @@
     <string name="books_search_chapter_not_found">%1$s goes up to chapter %2$d. There is no chapter %3$d.</string>
     <string name="books_search_verse_not_found">%1$s %2$d goes up to verse %3$d. There is no verse %4$d.</string>
     <string name="books_chapter_read">Chapter read</string>
+    <string name="books_voice_search">Search by voice</string>
+    <string name="books_voice_listening">Listening…</string>
+    <string name="books_voice_hint">Say a book’s name, like “Psalms”.</string>
+    <string name="books_voice_not_understood">Didn’t catch that</string>
+    <string name="books_voice_not_understood_message">Try again and say the name of a book.</string>
+    <string name="books_voice_cancel">Cancel</string>
+    <string name="books_voice_retry">Try again</string>
+    <string name="books_microphone_denied_title">Microphone blocked</string>
+    <string name="books_microphone_denied_message">To search by voice, allow microphone access in the device settings.</string>
+    <string name="books_microphone_not_now">Not now</string>
+    <string name="books_microphone_open_settings">Open settings</string>
 </resources>

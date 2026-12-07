@@ -13,15 +13,16 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
-import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
-import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
+import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
@@ -31,12 +32,16 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrect
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
+import com.quare.bibleplanner.feature.books.presentation.model.toFilterOptions
+import com.quare.bibleplanner.feature.books.presentation.model.toReadNavRoute
+import com.quare.bibleplanner.feature.books.presentation.model.toggle
 import com.quare.bibleplanner.ui.utils.observe
-import com.quare.bibleplanner.ui.utils.removeAccents
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,6 +65,7 @@ class BooksViewModel internal constructor(
     private val loadBookNames: LoadBookNames,
     private val searchBooks: SearchBooks,
     private val bookReferenceSearcher: BookReferenceSearcher,
+    private val bookPresentationMapper: BookPresentationMapper,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
@@ -79,6 +85,7 @@ class BooksViewModel internal constructor(
     private var allBooks: List<BookDataModel> = emptyList()
     private var bookNames: Map<BookId, String> = emptyMap()
     private var bookNamesJob: Job? = null
+    private var appLanguage: Language = Language.ENGLISH
 
     init {
         observe(observeBooksScreenPreferences()) { result ->
@@ -106,6 +113,7 @@ class BooksViewModel internal constructor(
                 updateState()
             }
         }
+        observe(getAppLanguageFlow()) { language -> appLanguage = language }
         // Why: the names feed search and sort too, so an in-app language switch reloads them instead of mixing languages.
         observe(getAppLanguageFlow().distinctUntilChanged().drop(1)) {
             // Why: a read still running is in the old language, so it gives way to one in the new language.
@@ -134,6 +142,7 @@ class BooksViewModel internal constructor(
     private var sortOrder: BookSortOrder? = null
     private var layoutFormat: BookLayoutFormat = BookLayoutFormat.List
     private var persistedTestamentValue: BookTestamentFilter? = null
+    private var voiceSearch: BookVoiceSearchState = BookVoiceSearchState.Hidden
 
     // Why: a tapped "Jó" shows Jó, not every name containing "jo", until the search text changes again.
     private var pinnedSuggestionId: BookId? = null
@@ -175,6 +184,36 @@ class BooksViewModel internal constructor(
                     uiAction.emit(BooksUiAction.ScrollToTop)
                 }
             }
+
+            BooksUiEvent.OnVoiceSearchClick, BooksUiEvent.OnVoiceSearchRetry -> startVoiceSearch()
+
+            is BooksUiEvent.OnVoiceSearchTranscript -> onVoiceSearchTranscript(event.transcript)
+
+            is BooksUiEvent.OnVoiceSearchResult -> onVoiceSearchResult(event.transcript)
+
+            is BooksUiEvent.OnVoiceSearchFailure -> onVoiceSearchFailure(event.failure)
+
+            BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch != BookVoiceSearchState.Hidden) {
+                trackEvent(
+                    name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
+                    params = emptyMap(),
+                )
+                hideVoiceSearch()
+                viewModelScope.launch {
+                    uiAction.emit(BooksUiAction.StopVoiceRecognition)
+                }
+            }
+
+            BooksUiEvent.OnVoiceSearchInterrupted -> hideVoiceSearch()
+
+            BooksUiEvent.OnMicrophoneSettingsClick -> {
+                hideVoiceSearch()
+                viewModelScope.launch {
+                    uiAction.emit(BooksUiAction.OpenMicrophoneSettings)
+                }
+            }
+
+            BooksUiEvent.OnMicrophoneDeniedDismiss -> hideVoiceSearch()
 
             is BooksUiEvent.OnTestamentSelect -> onTestamentSelect(event.testamentFilter)
 
@@ -262,8 +301,72 @@ class BooksViewModel internal constructor(
         }
     }
 
+    private fun startVoiceSearch() {
+        voiceSearch = BookVoiceSearchState.Listening(transcript = "")
+        updateState()
+        viewModelScope.launch {
+            uiAction.emit(BooksUiAction.StartVoiceRecognition(languageTag = appLanguage.toLocaleTag()))
+        }
+    }
+
+    private fun hideVoiceSearch() {
+        voiceSearch = BookVoiceSearchState.Hidden
+        updateState()
+    }
+
+    // Why: partial transcripts arrive several times a second and change only the sheet, not the books it searches.
+    private fun onVoiceSearchTranscript(transcript: String) {
+        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        val listening = BookVoiceSearchState.Listening(transcript)
+        voiceSearch = listening
+        uiState.update { state -> (state as? BooksUiState.Success)?.copy(voiceSearch = listening) ?: state }
+    }
+
+    // Why: a result that arrives after the sheet was cancelled changes nothing.
+    private fun onVoiceSearchResult(transcript: String) {
+        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        if (transcript.isBlank()) {
+            voiceSearch = BookVoiceSearchState.NotUnderstood
+            updateState()
+            trackEvent(
+                name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+                params = mapOf(AnalyticsParams.REASON to BookVoiceSearchFailure.NotUnderstood.key),
+            )
+            return
+        }
+        voiceSearch = BookVoiceSearchState.Hidden
+        val query = transcript.trim()
+        // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
+        searchTrackJob?.cancel()
+        updateState(searchQuery = query)
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED,
+            params = mapOf(
+                AnalyticsParams.QUERY_LENGTH to query.length,
+                AnalyticsParams.IS_CORRECTED to ((uiState.value as? BooksUiState.Success)?.searchCorrection != null),
+            ),
+        )
+        viewModelScope.launch {
+            uiAction.emit(BooksUiAction.ScrollToTop)
+        }
+    }
+
+    private fun onVoiceSearchFailure(failure: BookVoiceSearchFailure) {
+        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+            params = mapOf(AnalyticsParams.REASON to failure.key),
+        )
+        voiceSearch = when (failure) {
+            BookVoiceSearchFailure.NotUnderstood -> BookVoiceSearchState.NotUnderstood
+            BookVoiceSearchFailure.MicrophoneDenied -> BookVoiceSearchState.MicrophoneDenied
+            BookVoiceSearchFailure.Unavailable -> BookVoiceSearchState.Hidden
+        }
+        updateState()
+    }
+
     private fun onToggleFilter(filterType: BookFilterType) {
-        activeFilterTypes = getActiveFilterTypes(filterType)
+        activeFilterTypes = activeFilterTypes.toggle(filterType)
         isFilterMenuVisible = false
         updateState()
         trackEvent(
@@ -309,20 +412,7 @@ class BooksViewModel internal constructor(
                 AnalyticsParams.SOURCE to source,
             ),
         )
-        val startVerse = passage.startVerse
-        navigator.navigate(
-            ReadNavRoute(
-                bookId = passage.bookId.name,
-                chapterNumber = passage.chapterNumber,
-                isChapterRead = passage.isChapterRead,
-                isFromBookDetails = false,
-                targetVerseNumbers = if (startVerse == null) {
-                    emptyList()
-                } else {
-                    (startVerse..(passage.endVerse ?: startVerse)).toList()
-                },
-            ),
-        )
+        navigator.navigate(passage.toReadNavRoute())
     }
 
     private fun trackSearchUsed(
@@ -342,43 +432,6 @@ class BooksViewModel internal constructor(
                     AnalyticsParams.IS_REFERENCE to isReference,
                 ),
             )
-        }
-    }
-
-    private fun BookFilterType.toAnalyticsValue(): String = when (this) {
-        BookFilterType.OnlyRead -> "only_read"
-        BookFilterType.OnlyUnread -> "only_unread"
-        BookFilterType.Favorites -> "favorites"
-    }
-
-    private fun BookSortOrder.toAnalyticsValue(): String = when (this) {
-        BookSortOrder.AlphabeticalAscending -> "alphabetical_ascending"
-        BookSortOrder.AlphabeticalDescending -> "alphabetical_descending"
-    }
-
-    private fun getActiveFilterTypes(filterType: BookFilterType): Set<BookFilterType> = when (filterType) {
-        BookFilterType.OnlyRead -> {
-            if (activeFilterTypes.contains(BookFilterType.OnlyRead)) {
-                activeFilterTypes - BookFilterType.OnlyRead
-            } else {
-                (activeFilterTypes - BookFilterType.OnlyUnread) + BookFilterType.OnlyRead
-            }
-        }
-
-        BookFilterType.OnlyUnread -> {
-            if (activeFilterTypes.contains(BookFilterType.OnlyUnread)) {
-                activeFilterTypes - BookFilterType.OnlyUnread
-            } else {
-                (activeFilterTypes - BookFilterType.OnlyRead) + BookFilterType.OnlyUnread
-            }
-        }
-
-        BookFilterType.Favorites -> {
-            if (activeFilterTypes.contains(BookFilterType.Favorites)) {
-                activeFilterTypes - BookFilterType.Favorites
-            } else {
-                activeFilterTypes + BookFilterType.Favorites
-            }
         }
     }
 
@@ -403,22 +456,9 @@ class BooksViewModel internal constructor(
         val isFavoritesOnly = activeFilterTypes.contains(BookFilterType.Favorites)
 
         val presentationModels = allBooks.map { book ->
-            val totalChapters = book.chapters.size
-            val readChapters = book.chapters.count { it.isRead }
-            val progress = if (totalChapters > 0) readChapters.toFloat() / totalChapters else 0f
-            val percentage = (progress * 100).toInt()
-            val isCompleted = progress >= 1f
-
-            val bookLocalizedName = bookNames[book.id] ?: book.id.name
-
-            BookPresentationModel(
-                id = book.id,
-                name = bookLocalizedName,
-                chapterProgressText = "$readChapters / $totalChapters",
-                progress = progress,
-                percentageText = "$percentage%",
-                isCompleted = isCompleted,
-                isFavorite = book.isFavorite,
+            bookPresentationMapper.map(
+                book = book,
+                name = bookNames[book.id] ?: book.id.name,
             )
         }
 
@@ -485,36 +525,17 @@ class BooksViewModel internal constructor(
             )
         }
 
-        val filterOptions = listOf(
-            BookFilterOption(
-                type = BookFilterType.OnlyRead,
-                isSelected = isOnlyRead,
-            ),
-            BookFilterOption(
-                type = BookFilterType.OnlyUnread,
-                isSelected = isOnlyUnread,
-            ),
-            BookFilterOption(
-                type = BookFilterType.Favorites,
-                isSelected = isFavoritesOnly,
-            ),
-        )
+        val filterOptions = activeFilterTypes.toFilterOptions()
 
         val categorizedBooks = bookCategorizationMapper
             .map(filtered)
             .mapValues { (_, groups) ->
                 groups.map { group ->
                     group.copy(
-                        books = when (sortOrder) {
-                            BookSortOrder.AlphabeticalAscending -> group.books.sortedBy { it.name.removeAccents() }
-
-                            BookSortOrder.AlphabeticalDescending -> group.books.sortedByDescending {
-                                it.name
-                                    .removeAccents()
-                            }
-
-                            null -> group.books
-                        },
+                        books = bookPresentationMapper.sort(
+                            books = group.books,
+                            sortOrder = sortOrder,
+                        ),
                     )
                 }
             }
@@ -522,11 +543,10 @@ class BooksViewModel internal constructor(
         uiState.update {
             BooksUiState.Success(
                 books = presentationModels,
-                filteredBooks = when (sortOrder) {
-                    BookSortOrder.AlphabeticalAscending -> filtered.sortedBy { it.name.removeAccents() }
-                    BookSortOrder.AlphabeticalDescending -> filtered.sortedByDescending { it.name.removeAccents() }
-                    null -> filtered
-                },
+                filteredBooks = bookPresentationMapper.sort(
+                    books = filtered,
+                    sortOrder = sortOrder,
+                ),
                 selectedTestamentFilter = currentTestamentFilter,
                 searchQuery = currentQuery,
                 highlightQuery = if (reference == null) {
@@ -537,6 +557,7 @@ class BooksViewModel internal constructor(
                 searchCorrection = searchCorrection,
                 referencePassages = reference?.passages.orEmpty(),
                 referenceNotice = reference?.notice,
+                voiceSearch = voiceSearch,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
                 isFilterMenuVisible = isFilterMenuVisible,

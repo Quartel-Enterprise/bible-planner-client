@@ -83,6 +83,7 @@ internal fun BooksContent(
     isScrolled: Boolean,
     lazyGridState: LazyGridState,
     transitionScopes: TransitionScopes?,
+    isVoiceSearchAvailable: Boolean,
     hostedTabBarHeight: Dp,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
@@ -113,6 +114,7 @@ internal fun BooksContent(
                 state = state,
                 isScrolled = isScrolled,
                 foldColumns = foldColumns,
+                isVoiceSearchAvailable = isVoiceSearchAvailable,
                 onEvent = onEvent,
             )
         },

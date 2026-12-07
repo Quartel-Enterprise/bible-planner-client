@@ -32,3 +32,14 @@
 "search_chapter_read" = "Capítulo lido";
 "search_chapter_not_found" = "%1$@ vai até o capítulo %2$ld. Não existe o capítulo %3$ld.";
 "search_verse_not_found" = "%1$@ %2$ld vai até o versículo %3$ld. Não existe o versículo %4$ld.";
+"voice_search" = "Pesquisar por Voz";
+"voice_listening" = "Ouvindo…";
+"voice_hint" = "Diga o nome de um livro, como “Salmos”.";
+"voice_not_understood" = "Não Entendi";
+"voice_not_understood_message" = "Tente de novo e diga o nome de um livro.";
+"voice_cancel" = "Cancelar";
+"voice_retry" = "Tentar de Novo";
+"microphone_denied_title" = "Microfone Bloqueado";
+"microphone_denied_message" = "Para pesquisar por voz, permita o acesso ao microfone e ao reconhecimento de fala nos Ajustes.";
+"microphone_not_now" = "Agora Não";
+"microphone_open_settings" = "Abrir Ajustes";

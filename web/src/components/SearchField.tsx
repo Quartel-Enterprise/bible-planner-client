@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { Input } from '@/components/ui/input'
 
@@ -12,6 +12,8 @@ interface Props {
   onClear: () => void
   /** Enter in the field; left out where Enter means nothing. */
   onSubmit?: () => void
+  /** A button shown at the field's end while it is empty, where the clear button goes once there is text. */
+  emptyAction?: ReactNode
 }
 
 /*
@@ -26,6 +28,7 @@ export function SearchField({
   onQueryChange,
   onClear,
   onSubmit,
+  emptyAction,
 }: Props) {
   const [query, setQuery] = useState(initialQuery)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -70,6 +73,7 @@ export function SearchField({
           <X aria-hidden className="size-4" />
         </button>
       )}
+      {!query && emptyAction && <div className="absolute top-1/2 right-1 -translate-y-1/2">{emptyAction}</div>}
     </div>
   )
 }

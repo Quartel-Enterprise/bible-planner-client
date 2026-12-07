@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material3.DockedSearchBar
@@ -59,6 +60,7 @@ internal fun BooksTopBar(
     state: BooksUiState,
     isScrolled: Boolean,
     foldColumns: BooksFoldColumns?,
+    isVoiceSearchAvailable: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     val successState = state as? BooksUiState.Success
@@ -103,6 +105,7 @@ internal fun BooksTopBar(
                 ) {
                     BooksSearchField(
                         query = successState?.searchQuery.orEmpty(),
+                        isVoiceSearchAvailable = isVoiceSearchAvailable,
                         onEvent = onEvent,
                         modifier = Modifier.weight(1f),
                     )
@@ -158,6 +161,7 @@ internal fun BooksTopBar(
 @Composable
 private fun BooksSearchField(
     query: String,
+    isVoiceSearchAvailable: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -191,6 +195,13 @@ private fun BooksSearchField(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.books_clear_search),
+                            )
+                        }
+                    } else if (isVoiceSearchAvailable) {
+                        IconButton(onClick = { onEvent(BooksUiEvent.OnVoiceSearchClick) }) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = stringResource(R.string.books_voice_search),
                             )
                         }
                     }

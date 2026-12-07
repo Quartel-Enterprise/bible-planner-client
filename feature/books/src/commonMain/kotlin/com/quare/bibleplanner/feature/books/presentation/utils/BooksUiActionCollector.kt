@@ -13,6 +13,12 @@ internal fun BooksUiActionCollector(
     ActionCollector(uiAction) { action ->
         when (action) {
             is BooksUiAction.ScrollToTop -> lazyGridStates.scrollAllToTop()
+
+            // Why: the shared Compose screen has no microphone button, so it never starts voice search.
+            is BooksUiAction.StartVoiceRecognition,
+            BooksUiAction.StopVoiceRecognition,
+            BooksUiAction.OpenMicrophoneSettings,
+            -> Unit
         }
     }
 }

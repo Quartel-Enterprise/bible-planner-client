@@ -10,6 +10,7 @@ import { BookCard, BookRow } from './BookItem'
 import { BooksReferenceSection } from './BooksReferenceSection'
 import { BooksSearchCorrectionCard } from './BooksSearchCorrection'
 import { BooksToolbar, type SearchFieldReplacement } from './BooksToolbar'
+import { BooksVoiceSearchDialog } from './BooksVoiceSearchDialog'
 import type { Book, BooksEvents, BooksState, BookSuggestion } from './model'
 import type { OpenBook } from './openBook'
 import { TestamentSwitch } from './TestamentSwitch'
@@ -206,6 +207,17 @@ interface Props {
  */
 export function BooksContent({ state, titles, events, openBook }: Props) {
   const [searchReplacement, setSearchReplacement] = useState<SearchFieldReplacement | null>(null)
+  const [seenVoiceSearch, setSeenVoiceSearch] = useState(state?.voiceSearch)
+  /*
+   * Why: the field keeps its own text, so when a voice search ends with the spoken text as the search, the field is
+   * replaced with one that starts from it, as for a tapped suggestion.
+   */
+  if (state && state.voiceSearch !== seenVoiceSearch) {
+    setSeenVoiceSearch(state.voiceSearch)
+    if (seenVoiceSearch === 'listening' && state.voiceSearch === 'hidden') {
+      setSearchReplacement({ version: (searchReplacement?.version ?? 0) + 1, query: state.searchQuery })
+    }
+  }
   if (!state || !titles) return <BooksSkeleton />
   const onSuggestionClick = (suggestion: BookSuggestion) => {
     if (!events.handleSearchSuggestionClick(suggestion.id)) return
@@ -244,6 +256,7 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
         onSuggestionClick={onSuggestionClick}
         events={events}
       />
+      <BooksVoiceSearchDialog state={state} events={events} />
     </div>
   )
 }

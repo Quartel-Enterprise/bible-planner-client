@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
+import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.utils.rememberBooksLazyGridStates
 import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksViewModel
 import org.koin.compose.koinInject
@@ -44,12 +45,19 @@ private fun BooksTabEntryContent() {
         }
     }
     val revealHostedTabBar = LocalRevealHostedTabBar.current
+    val voiceSearch = rememberBooksVoiceSearchController(onEvent = viewModel::onEvent)
     ActionCollector(viewModel.uiAction) { action ->
         when (action) {
             BooksUiAction.ScrollToTop -> {
                 revealHostedTabBar()
                 lazyGridStates.scrollAllToTop()
             }
+
+            is BooksUiAction.StartVoiceRecognition -> voiceSearch.start(action.languageTag)
+
+            BooksUiAction.StopVoiceRecognition -> voiceSearch.stop()
+
+            BooksUiAction.OpenMicrophoneSettings -> voiceSearch.openSettings()
         }
     }
     ReserveHostedTabBarHeightEffect()
@@ -63,6 +71,7 @@ private fun BooksTabEntryContent() {
             isScrolled = isScrolled,
             lazyGridState = lazyGridStates.getCurrent(state),
             transitionScopes = transitionScopes,
+            isVoiceSearchAvailable = voiceSearch.isAvailable,
             // Why: the list's end stays clear of the root's mini player too.
             hostedTabBarHeight = (LocalHostedTabBarHeight.current ?: 0.dp) + rememberRootMiniPlayerHeight(),
             onEvent = { event ->
@@ -77,6 +86,12 @@ private fun BooksTabEntryContent() {
                 viewModel.onEvent(event)
             },
         )
+        (state as? BooksUiState.Success)?.let { successState ->
+            BooksVoiceSearchOverlay(
+                voiceSearch = successState.voiceSearch,
+                onEvent = viewModel::onEvent,
+            )
+        }
     }
 }
 

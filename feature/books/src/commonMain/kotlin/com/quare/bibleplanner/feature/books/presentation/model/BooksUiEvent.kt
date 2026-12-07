@@ -39,6 +39,72 @@ sealed interface BooksUiEvent : UiEvent {
         )
     }
 
+    data object OnVoiceSearchClick : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnVoiceSearchRetry : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_RETRIED,
+            params = emptyMap(),
+        )
+    }
+
+    data class OnVoiceSearchTranscript(
+        val transcript: String,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    data class OnVoiceSearchResult(
+        val transcript: String,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED,
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+            ),
+        )
+    }
+
+    data class OnVoiceSearchFailure(
+        val failure: BookVoiceSearchFailure,
+    ) : BooksUiEvent {
+        // Why: a failure the recognizer delivers after Cancel changes nothing, so only the ViewModel knows to track it.
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+        )
+    }
+
+    // Why: a cancel that lands after the sheet already closed (a late swipe on iOS) is not the person giving up.
+    data object OnVoiceSearchCancel : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
+        )
+    }
+
+    // Why: the platform lost its recognizer (the screen was recreated); the person didn't cancel anything.
+    data object OnVoiceSearchInterrupted : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    data object OnMicrophoneSettingsClick : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_MICROPHONE_SETTINGS_OPENED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnMicrophoneDeniedDismiss : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_MICROPHONE_DENIED_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
     data class OnTestamentSelect(
         val testamentFilter: BookTestamentFilter,
     ) : BooksUiEvent {

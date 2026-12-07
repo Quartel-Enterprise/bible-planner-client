@@ -104,6 +104,16 @@ export interface BooksMessages {
   chapterRead: string
   chapterNotFound: (book: string, count: number, chapter: number) => string
   verseNotFound: (book: string, chapter: number, count: number, verse: number) => string
+  voiceSearch: string
+  voiceListening: string
+  voiceHint: string
+  voiceNotUnderstood: string
+  voiceNotUnderstoodMessage: string
+  voiceCancel: string
+  voiceRetry: string
+  microphoneDeniedTitle: string
+  microphoneDeniedMessage: string
+  microphoneDeniedDismiss: string
 }
 
 /** The filters, layouts and sort orders, by the keys BooksPresenter gives. */
@@ -775,6 +785,16 @@ export const messages: Record<Locale, Messages> = {
         `${book} goes up to chapter ${String(count)}. There is no chapter ${String(chapter)}.`,
       verseNotFound: (book, chapter, count, verse) =>
         `${book} ${String(chapter)} goes up to verse ${String(count)}. There is no verse ${String(verse)}.`,
+      voiceSearch: 'Search by voice',
+      voiceListening: 'Listening…',
+      voiceHint: 'Say a book’s name, like “Psalms”.',
+      voiceNotUnderstood: 'Didn’t catch that',
+      voiceNotUnderstoodMessage: 'Try again and say the name of a book.',
+      voiceCancel: 'Cancel',
+      voiceRetry: 'Try again',
+      microphoneDeniedTitle: 'Microphone blocked',
+      microphoneDeniedMessage: 'To search by voice, allow this site to use the microphone in your browser’s site settings.',
+      microphoneDeniedDismiss: 'OK',
     },
     day: {
       dayTitle: (day) => `Day ${String(day)}`,
@@ -2001,6 +2021,16 @@ export const messages: Record<Locale, Messages> = {
         `${book} vai até o capítulo ${String(count)}. Não existe o capítulo ${String(chapter)}.`,
       verseNotFound: (book, chapter, count, verse) =>
         `${book} ${String(chapter)} vai até o versículo ${String(count)}. Não existe o versículo ${String(verse)}.`,
+      voiceSearch: 'Pesquisar por voz',
+      voiceListening: 'Ouvindo…',
+      voiceHint: 'Diga o nome de um livro, como “Salmos”.',
+      voiceNotUnderstood: 'Não entendi',
+      voiceNotUnderstoodMessage: 'Tente de novo e diga o nome de um livro.',
+      voiceCancel: 'Cancelar',
+      voiceRetry: 'Tentar de novo',
+      microphoneDeniedTitle: 'Microfone bloqueado',
+      microphoneDeniedMessage: 'Para pesquisar por voz, permita que este site use o microfone nas configurações do navegador.',
+      microphoneDeniedDismiss: 'OK',
     },
     day: {
       dayTitle: (day) => `Dia ${String(day)}`,
@@ -3237,6 +3267,16 @@ export const messages: Record<Locale, Messages> = {
         `${book} llega hasta el capítulo ${String(count)}. No existe el capítulo ${String(chapter)}.`,
       verseNotFound: (book, chapter, count, verse) =>
         `${book} ${String(chapter)} llega hasta el versículo ${String(count)}. No existe el versículo ${String(verse)}.`,
+      voiceSearch: 'Buscar por voz',
+      voiceListening: 'Escuchando…',
+      voiceHint: 'Di el nombre de un libro, como “Salmos”.',
+      voiceNotUnderstood: 'No te entendí',
+      voiceNotUnderstoodMessage: 'Inténtalo de nuevo y di el nombre de un libro.',
+      voiceCancel: 'Cancelar',
+      voiceRetry: 'Reintentar',
+      microphoneDeniedTitle: 'Micrófono bloqueado',
+      microphoneDeniedMessage: 'Para buscar por voz, permite que este sitio use el micrófono en los ajustes del navegador.',
+      microphoneDeniedDismiss: 'Aceptar',
     },
     day: {
       dayTitle: (day) => `Día ${String(day)}`,
