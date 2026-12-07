@@ -70,12 +70,14 @@ class JsReadChapterLink internal constructor(
 
 /*
  * Why: the screen sends a chapter's events by its bookId and chapterNumber, and a verse's by its number, so TypeScript
- * never builds a ChapterRef. Not by index: vertical reading adds chapters above, so an index React drew can name
+ * never builds a ChapterRef. bibleVersionId says which version's text it is, whose offsets the word being read follows
+ * only when the narration reads that same version. Not by index: vertical reading adds chapters above, so an index React drew can name
  * another chapter in the ViewModel's newer state.
  */
 class JsReadChapter internal constructor(
     val bookId: String,
     val chapterNumber: Int,
+    val bibleVersionId: String,
     val isRead: Boolean,
     val verses: Array<JsReadVerse>,
 )
@@ -216,6 +218,20 @@ class ReadPresenter(
 
     fun handleRulerDismissClick() {
         send(ReadUiEvent.OnRulerDismissClick)
+    }
+
+    // Why: the finish offer's button, for the chapter that finished playing, which may not be the one in view.
+    fun handleListeningMarkReadClick(
+        bookId: String,
+        chapterNumber: Int,
+    ) {
+        val book = bookId.toBookIdOrNull() ?: return
+        send(
+            ReadUiEvent.OnListeningMarkReadClick(
+                bookId = book,
+                chapterNumber = chapterNumber,
+            ),
+        )
     }
 
     fun handleDownloadClick() {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefO
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
+import { cssPixels } from '@/lib/cssPixels'
 import { clamp } from '@/lib/clamp'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -35,9 +36,20 @@ interface Bounds {
   readonly viewportWidth: number
 }
 
-/** The verse selection panel's height while it floats over the page's bottom, as VerseSelectionContent sets it. */
-function bottomOverlayHeight(): number {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-overlay-height')) || 0
+/*
+ * Why: wider, the reader's own bottom (the listening mini player, all its sticky bottom holds there), which the lit
+ * area ends above, so its scrim doesn't dim it. A phone's ruler covers the whole screen, its bar of actions included.
+ */
+function readerBottomHeight(isWide: boolean): number {
+  return isWide ? cssPixels('--reader-bar-height') : 0
+}
+
+/*
+ * Why: what floats over the lit area's bottom, which the band and the bar stay above: the verse selection panel's
+ * height, as VerseSelectionContent sets it, less the reader's bottom the lit area already ends above.
+ */
+function bottomOverlayHeight(isWide: boolean): number {
+  return Math.max(0, cssPixels('--bottom-overlay-height') - readerBottomHeight(isWide))
 }
 
 /*
@@ -57,9 +69,11 @@ function useBounds(
     const pane = paneRef.current
     if (!pane || !isActive) return
     // Why: read from the style only when it changes, not on every scroll, which would recalculate the styles.
-    let overlayHeight = bottomOverlayHeight()
+    let overlayHeight = bottomOverlayHeight(isWide)
+    let readerBottom = readerBottomHeight(isWide)
     const measureOverlay = () => {
-      overlayHeight = bottomOverlayHeight()
+      overlayHeight = bottomOverlayHeight(isWide)
+      readerBottom = readerBottomHeight(isWide)
       measure()
     }
     const measure = () => {
@@ -75,7 +89,7 @@ function useBounds(
           left: isWide ? paneRect.left : 0,
           right: isWide ? paneRect.right : window.innerWidth,
           litTop,
-          litBottom: window.innerHeight,
+          litBottom: window.innerHeight - readerBottom,
           start: textTop + INITIAL_BAND_INSET,
           overlayHeight,
           viewportWidth: document.documentElement.clientWidth || window.innerWidth,
@@ -434,7 +448,7 @@ export function ReadingRuler({
           )}
           <div
             ref={barRef}
-            className="fixed bottom-[calc(1.5rem+var(--bottom-overlay-height,0px))]"
+            className="fixed bottom-[calc(1.5rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px)))]"
             style={{ right: bounds.viewportWidth - bounds.right + 24 }}
           >
             <RulerBar settings={settings} events={events} />

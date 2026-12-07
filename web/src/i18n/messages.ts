@@ -204,6 +204,78 @@ export interface ReadMessages {
   manageBibleVersions: string
 }
 
+/** Why a chapter can't play, as the listening status names it in lower case ("needs_connection"). */
+export type ListeningUnavailableKey =
+  | 'needs_connection'
+  | 'needs_sign_in'
+  | 'version_unavailable'
+  | 'audio_unavailable'
+  | 'narration_paused'
+
+/** The sleep timer's options, as ListeningSleepTimerOption's keys. */
+export const sleepTimerOptionKeys = ['off', 'fifteen_minutes', 'thirty_minutes', 'end_of_chapter'] as const
+export type SleepTimerOptionKey = (typeof sleepTimerOptionKeys)[number]
+
+/** Listening to a chapter: the reader's listen buttons and mini players, and the player sheet. */
+export interface ListeningMessages {
+  listen: string
+  listenToChapter: string
+  /** The accessible name of the mini player's region. */
+  nowPlaying: string
+  openPlayer: string
+  preparing: string
+  pausedAt: (verse: string) => string
+  backToVerse: (verse: string) => string
+  beingRead: string
+  close: string
+  dismiss: string
+  finishOfferTitle: (chapter: string) => string
+  finishOfferContinuing: (chapter: string) => string
+  finishOfferDone: string
+  markAsRead: string
+  interruptedTitle: string
+  resume: string
+  unlock: string
+  lockedTitle: (chapter: string) => string
+  lockedBody: string
+  miniDay: (index: number, count: number, remaining: string) => string
+  miniFinished: string
+  miniNotLoaded: string
+  miniPaused: (remaining: string) => string
+  miniPlaying: (version: string, remaining: string) => string
+  nextVerse: string
+  previousVerse: string
+  previousChapter: string
+  nextChapter: string
+  pause: string
+  play: string
+  sleepTimerEnded: string
+  retry: string
+  signIn: string
+  /** The title takes the version's abbreviation, which only the unavailable version's names. */
+  unavailable: Record<ListeningUnavailableKey, { title: (version: string) => string; body: string }>
+  verseReference: (book: string, chapter: number, verse: number) => string
+  sheetSubtitle: (version: string, verses: number, total: string) => string
+  aiVoice: string
+  autoNext: string
+  autoNextOn: (chapter: string) => string
+  autoNextOff: string
+  lockedSheet: (chapter: string) => string
+  verseOf: (index: number, count: number) => string
+  timeRemaining: (elapsed: string, remaining: string) => string
+  position: string
+  sleepTimer: string
+  sleepTimerPausesIn: (time: string) => string
+  sleepTimerStopsAtEnd: string
+  sleepTimerOptions: Record<SleepTimerOptionKey, string>
+  speed: string
+  speedOption: (speed: string) => string
+  wordHighlight: string
+  wordHighlightOn: string
+  wordHighlightOff: string
+  closePlayer: string
+}
+
 /** The theme, contrast and color scheme keys the presenters give ("dark", "medium", "high_contrast"). */
 export type ThemeKey = 'light' | 'dark' | 'system'
 export type ContrastKey = 'standard' | 'medium' | 'high'
@@ -493,6 +565,7 @@ export interface Messages {
   deleteNotes: DeleteNotesMessages
   unsupportedRoute: UnsupportedRouteMessages
   read: ReadMessages
+  listening: ListeningMessages
   profile: ProfileMessages
   preferences: PreferencesMessages
   contactSupport: ContactSupportMessages
@@ -541,7 +614,9 @@ function plural(locale: Locale, one: (count: number) => string, other: (count: n
  * strings.xml. The unsupported route's title extends feature/release_notes' release_notes_tag_upcoming ("Not available
  * yet"), and its message and back come from the web and Day.strings. profile comes from the SwiftUI screen's
  * Profile.strings and Profile.stringsdict, preferences and languageNames from the SwiftUI sheets' Preferences.strings,
- * contactSupport from ContactSupport.strings, and read from feature/read's strings.xml. annotations comes from
+ * contactSupport from ContactSupport.strings, and read from feature/read's strings.xml. listening comes from the
+ * SwiftUI player's Listening.strings and Listening.stringsdict, with the web's short listen label from the v2 design and
+ * nowPlaying from its mini player. annotations comes from
  * android/feature/annotations' strings.xml, today and yesterday from android/designsystem's, and the custom range's
  * start and end labels from Material 3's date range picker. verseSelection and deleteHighlightColor come from the
  * SwiftUI panel's Verse.strings (the custom color hint names the web's right-click instead of a long press alone, and
@@ -784,6 +859,80 @@ export const messages: Record<Locale, Messages> = {
       sizeProgress: (downloaded, total) => `${downloaded} of ${total}`,
       statusWithSize: (status, size) => `${status} · ${size}`,
       manageBibleVersions: 'Manage Bible Versions',
+    },
+    listening: {
+      listen: 'Listen',
+      listenToChapter: 'Listen to the Chapter',
+      nowPlaying: 'Now playing',
+      openPlayer: 'Open the Player',
+      preparing: 'Preparing the voice…',
+      pausedAt: (verse) => `Paused at ${verse}`,
+      backToVerse: (verse) => `Back to the Current Verse · ${verse}`,
+      beingRead: 'Being read',
+      close: 'Stop Listening',
+      dismiss: 'Dismiss',
+      finishOfferTitle: (chapter) => `${chapter} finished`,
+      finishOfferContinuing: (chapter) => `Playing ${chapter}`,
+      finishOfferDone: 'You heard the whole chapter',
+      markAsRead: 'Mark as Read',
+      interruptedTitle: 'Audio interrupted',
+      resume: 'Resume',
+      unlock: 'Unlock',
+      lockedTitle: (chapter) => `Continue in ${chapter}`,
+      lockedBody: 'Unlock it to keep listening, or get Pro',
+      miniDay: (index, count, remaining) =>
+        `Today’s reading · ${String(index)} of ${count === 1 ? '1 chapter' : `${String(count)} chapters`} · ${remaining} left`,
+      miniFinished: 'Chapter finished · play to hear it again',
+      miniNotLoaded: 'Paused · press play to listen',
+      miniPaused: (remaining) => `Paused · ${remaining} left`,
+      miniPlaying: (version, remaining) => `${version} · ${remaining} left`,
+      nextVerse: 'Next Verse',
+      previousVerse: 'Previous Verse',
+      previousChapter: 'Previous Chapter',
+      nextChapter: 'Next Chapter',
+      pause: 'Pause',
+      play: 'Play',
+      sleepTimerEnded: 'Sleep timer ended · good night',
+      retry: 'Try Again',
+      signIn: 'Sign In',
+      unavailable: {
+        needs_connection: { title: () => 'No connection', body: 'Connect to the internet to listen to this chapter' },
+        needs_sign_in: { title: () => 'Sign in to listen', body: 'Narrated chapters need an account' },
+        version_unavailable: {
+          title: (version) => `No narration for ${version}`,
+          body: 'Pick another Bible version to listen',
+        },
+        audio_unavailable: { title: () => 'Audio unavailable', body: 'This chapter couldn’t be loaded right now' },
+        narration_paused: {
+          title: () => 'Narration paused for now',
+          body: 'New chapters come back next month. Chapters already narrated still play.',
+        },
+      },
+      verseReference: (book, chapter, verse) => `${book} ${String(chapter)}:${String(verse)}`,
+      sheetSubtitle: (version, verses, total) => `${version} version · ${String(verses)} verses · ${total}`,
+      aiVoice: 'Narrated by AI-generated voices',
+      autoNext: 'Continue to the Next Chapter',
+      autoNextOn: (chapter) => `When it ends, moves on to ${chapter}`,
+      autoNextOff: 'Stops at the end of this chapter',
+      lockedSheet: (chapter) => `Unlock ${chapter} to keep listening`,
+      verseOf: (index, count) => `Verse ${String(index)} of ${String(count)}`,
+      timeRemaining: (elapsed, remaining) => `${elapsed} · ${remaining} left`,
+      position: 'Position in the Chapter',
+      sleepTimer: 'Sleep Timer',
+      sleepTimerPausesIn: (time) => `Pauses in ${time}`,
+      sleepTimerStopsAtEnd: 'Stops at the end of this chapter',
+      sleepTimerOptions: {
+        off: 'Off',
+        fifteen_minutes: '15 min',
+        thirty_minutes: '30 min',
+        end_of_chapter: 'End of Chapter',
+      },
+      speed: 'Speed',
+      speedOption: (speed) => `${speed}×`,
+      wordHighlight: 'Highlight the Word Being Read',
+      wordHighlightOn: 'Follow the text while you listen',
+      wordHighlightOff: 'Only the verse being read is marked',
+      closePlayer: 'Close',
     },
     profile: {
       title: 'Profile',
@@ -1936,6 +2085,80 @@ export const messages: Record<Locale, Messages> = {
       sizeProgress: (downloaded, total) => `${downloaded} de ${total}`,
       statusWithSize: (status, size) => `${status} · ${size}`,
       manageBibleVersions: 'Gerenciar Versões da Bíblia',
+    },
+    listening: {
+      listen: 'Ouvir',
+      listenToChapter: 'Ouvir o Capítulo',
+      nowPlaying: 'Tocando agora',
+      openPlayer: 'Abrir o Player',
+      preparing: 'Preparando a voz…',
+      pausedAt: (verse) => `Pausado em ${verse}`,
+      backToVerse: (verse) => `Voltar ao Versículo Atual · ${verse}`,
+      beingRead: 'Sendo lido',
+      close: 'Parar de Ouvir',
+      dismiss: 'Dispensar',
+      finishOfferTitle: (chapter) => `${chapter} concluído`,
+      finishOfferContinuing: (chapter) => `Tocando ${chapter}`,
+      finishOfferDone: 'Você ouviu o capítulo inteiro',
+      markAsRead: 'Marcar como Lido',
+      interruptedTitle: 'Áudio interrompido',
+      resume: 'Retomar',
+      unlock: 'Liberar',
+      lockedTitle: (chapter) => `Continuar em ${chapter}`,
+      lockedBody: 'Libere para continuar ouvindo ou assine o Pro',
+      miniDay: (index, count, remaining) =>
+        `Leitura de hoje · ${String(index)} de ${count === 1 ? '1 capítulo' : `${String(count)} capítulos`} · ${remaining} restantes`,
+      miniFinished: 'Capítulo concluído · toque para ouvir de novo',
+      miniNotLoaded: 'Pausado · toque em play para ouvir',
+      miniPaused: (remaining) => `Pausado · ${remaining} restantes`,
+      miniPlaying: (version, remaining) => `${version} · ${remaining} restantes`,
+      nextVerse: 'Próximo Versículo',
+      previousVerse: 'Versículo Anterior',
+      previousChapter: 'Capítulo Anterior',
+      nextChapter: 'Próximo Capítulo',
+      pause: 'Pausar',
+      play: 'Tocar',
+      sleepTimerEnded: 'Timer encerrado · boa noite',
+      retry: 'Tentar de Novo',
+      signIn: 'Entrar',
+      unavailable: {
+        needs_connection: { title: () => 'Sem conexão', body: 'Conecte-se à internet para ouvir este capítulo' },
+        needs_sign_in: { title: () => 'Entre para ouvir', body: 'Os capítulos narrados precisam de uma conta' },
+        version_unavailable: {
+          title: (version) => `Sem narração para a ${version}`,
+          body: 'Escolha outra versão da Bíblia para ouvir',
+        },
+        audio_unavailable: { title: () => 'Áudio indisponível', body: 'Não foi possível carregar este capítulo agora' },
+        narration_paused: {
+          title: () => 'Narração pausada por enquanto',
+          body: 'Novos capítulos voltam no mês que vem. Os já narrados continuam tocando.',
+        },
+      },
+      verseReference: (book, chapter, verse) => `${book} ${String(chapter)}:${String(verse)}`,
+      sheetSubtitle: (version, verses, total) => `Versão ${version} · ${String(verses)} versículos · ${total}`,
+      aiVoice: 'Narrado por vozes geradas por IA',
+      autoNext: 'Continuar no Próximo Capítulo',
+      autoNextOn: (chapter) => `Ao terminar, segue para ${chapter}`,
+      autoNextOff: 'Para ao fim deste capítulo',
+      lockedSheet: (chapter) => `Libere ${chapter} para continuar ouvindo`,
+      verseOf: (index, count) => `Versículo ${String(index)} de ${String(count)}`,
+      timeRemaining: (elapsed, remaining) => `${elapsed} · ${remaining} restantes`,
+      position: 'Posição no Capítulo',
+      sleepTimer: 'Timer para Dormir',
+      sleepTimerPausesIn: (time) => `Pausa em ${time}`,
+      sleepTimerStopsAtEnd: 'Para ao terminar este capítulo',
+      sleepTimerOptions: {
+        off: 'Desligado',
+        fifteen_minutes: '15 min',
+        thirty_minutes: '30 min',
+        end_of_chapter: 'Fim do Capítulo',
+      },
+      speed: 'Velocidade',
+      speedOption: (speed) => `${speed}×`,
+      wordHighlight: 'Destacar a Palavra Lida',
+      wordHighlightOn: 'Acompanhe no texto enquanto ouve',
+      wordHighlightOff: 'Só o versículo lido fica marcado',
+      closePlayer: 'Fechar',
     },
     profile: {
       title: 'Perfil',
@@ -3098,6 +3321,80 @@ export const messages: Record<Locale, Messages> = {
       sizeProgress: (downloaded, total) => `${downloaded} de ${total}`,
       statusWithSize: (status, size) => `${status} · ${size}`,
       manageBibleVersions: 'Administrar Versiones de la Biblia',
+    },
+    listening: {
+      listen: 'Escuchar',
+      listenToChapter: 'Escuchar el Capítulo',
+      nowPlaying: 'Reproduciendo ahora',
+      openPlayer: 'Abrir el Reproductor',
+      preparing: 'Preparando la voz…',
+      pausedAt: (verse) => `En pausa en ${verse}`,
+      backToVerse: (verse) => `Volver al Versículo Actual · ${verse}`,
+      beingRead: 'Leyéndose',
+      close: 'Dejar de Escuchar',
+      dismiss: 'Descartar',
+      finishOfferTitle: (chapter) => `${chapter} terminado`,
+      finishOfferContinuing: (chapter) => `Reproduciendo ${chapter}`,
+      finishOfferDone: 'Escuchaste el capítulo completo',
+      markAsRead: 'Marcar como Leído',
+      interruptedTitle: 'Audio interrumpido',
+      resume: 'Reanudar',
+      unlock: 'Desbloquear',
+      lockedTitle: (chapter) => `Continuar en ${chapter}`,
+      lockedBody: 'Desbloquéalo para seguir escuchando o hazte Pro',
+      miniDay: (index, count, remaining) =>
+        `Lectura de hoy · ${String(index)} de ${count === 1 ? '1 capítulo' : `${String(count)} capítulos`} · quedan ${remaining}`,
+      miniFinished: 'Capítulo terminado · toca para escucharlo de nuevo',
+      miniNotLoaded: 'En pausa · toca play para escuchar',
+      miniPaused: (remaining) => `En pausa · quedan ${remaining}`,
+      miniPlaying: (version, remaining) => `${version} · quedan ${remaining}`,
+      nextVerse: 'Versículo Siguiente',
+      previousVerse: 'Versículo Anterior',
+      previousChapter: 'Capítulo Anterior',
+      nextChapter: 'Capítulo Siguiente',
+      pause: 'Pausar',
+      play: 'Reproducir',
+      sleepTimerEnded: 'Temporizador terminado · buenas noches',
+      retry: 'Reintentar',
+      signIn: 'Iniciar Sesión',
+      unavailable: {
+        needs_connection: { title: () => 'Sin conexión', body: 'Conéctate a internet para escuchar este capítulo' },
+        needs_sign_in: { title: () => 'Inicia sesión para escuchar', body: 'Los capítulos narrados necesitan una cuenta' },
+        version_unavailable: {
+          title: (version) => `Sin narración para la ${version}`,
+          body: 'Elige otra versión de la Biblia para escuchar',
+        },
+        audio_unavailable: { title: () => 'Audio no disponible', body: 'No se pudo cargar este capítulo ahora' },
+        narration_paused: {
+          title: () => 'Narración en pausa por ahora',
+          body: 'Los capítulos nuevos vuelven el mes que viene. Los ya narrados siguen sonando.',
+        },
+      },
+      verseReference: (book, chapter, verse) => `${book} ${String(chapter)}:${String(verse)}`,
+      sheetSubtitle: (version, verses, total) => `Versión ${version} · ${String(verses)} versículos · ${total}`,
+      aiVoice: 'Narrado por voces generadas por IA',
+      autoNext: 'Continuar en el Siguiente Capítulo',
+      autoNextOn: (chapter) => `Al terminar, sigue con ${chapter}`,
+      autoNextOff: 'Se detiene al final de este capítulo',
+      lockedSheet: (chapter) => `Desbloquea ${chapter} para seguir escuchando`,
+      verseOf: (index, count) => `Versículo ${String(index)} de ${String(count)}`,
+      timeRemaining: (elapsed, remaining) => `${elapsed} · quedan ${remaining}`,
+      position: 'Posición en el Capítulo',
+      sleepTimer: 'Temporizador para Dormir',
+      sleepTimerPausesIn: (time) => `Se pausa en ${time}`,
+      sleepTimerStopsAtEnd: 'Se detiene al terminar este capítulo',
+      sleepTimerOptions: {
+        off: 'Apagado',
+        fifteen_minutes: '15 min',
+        thirty_minutes: '30 min',
+        end_of_chapter: 'Fin del Capítulo',
+      },
+      speed: 'Velocidad',
+      speedOption: (speed) => `${speed}×`,
+      wordHighlight: 'Resaltar la Palabra Leída',
+      wordHighlightOn: 'Sigue el texto mientras escuchas',
+      wordHighlightOff: 'Solo se marca el versículo que se lee',
+      closePlayer: 'Cerrar',
     },
     profile: {
       title: 'Perfil',

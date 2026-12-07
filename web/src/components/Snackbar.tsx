@@ -24,7 +24,8 @@ interface Props {
  * each message replaces the shown one's node, so a repeated text restarts its time and is announced again. It stands
  * on --bottom-overlay-height, so an overlay fixed over the page's bottom (the verse selection panel) never hides it,
  * on --reader-bar-height, the reader's bar of actions at the phone's bottom, which that panel covers when both show,
- * and on --bottom-bar-height, so it never hides the phone's bottom navigation either. It starts after --rail-width, so
+ * and on --bottom-bar-height, so it never hides the phone's bottom navigation either, nor the mini player that floats
+ * on it while a chapter plays (--mini-player-height). It starts after --rail-width, so
  * it centers on the content beside the main screen's rail.
  */
 export function Snackbar({ message, dismissLabel, onDismiss }: Props) {
@@ -40,7 +41,7 @@ export function Snackbar({ message, dismissLabel, onDismiss }: Props) {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed right-0 left-[var(--rail-width,0px)] bottom-[calc(1rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px))+var(--bottom-bar-height,0px))] z-40 flex justify-center px-4"
+      className="pointer-events-none fixed right-0 left-[var(--rail-width,0px)] bottom-[calc(1rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px))+var(--bottom-bar-height,0px)+var(--mini-player-height,0px))] z-40 flex justify-center px-4"
     >
       {message !== null && (
         <div

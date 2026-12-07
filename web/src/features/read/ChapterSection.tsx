@@ -8,7 +8,9 @@ import { bookName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { chapterKey, chapterTitle, highlightBackground, verseElementId } from './format'
 import { displayFont, readerFontFamily, readerLineHeight } from './readerFonts'
+import { splitAtWord } from '@/features/listening/format'
 import type { BookNames, ReadChapter, ReadEvents, ReadVerse, ReaderSettings } from './model'
+import type { ListeningMark } from './listeningMarks'
 
 /**
  * The chapter's read button, the reader's only filled one: "Mark as Read" until it is read, then a pressed "Read" that
@@ -38,7 +40,44 @@ export function ReadStatusButton({
   )
 }
 
-function ChapterHeader({ chapter, bookNames }: { chapter: ReadChapter; bookNames: BookNames }) {
+/*
+ * Why: marks the word being read inside a text, or draws the text as it is when no word of it is being read. A verse's
+ * offsets count its trimmed text, as the narration reads it, while the reader draws it untrimmed, so they move past its
+ * leading spaces (as the other UIs do); a heading's count the heading as drawn.
+ */
+function SpokenText({
+  text,
+  word,
+  isTextUntrimmed = false,
+}: {
+  text: string
+  word: { start: number; end: number } | null
+  isTextUntrimmed?: boolean
+}) {
+  const lead = isTextUntrimmed ? text.length - text.trimStart().length : 0
+  const parts = word ? splitAtWord(text, word.start + lead, word.end + lead) : null
+  if (!parts) return text
+  return (
+    <>
+      {parts[0]}
+      <mark className="rounded-sm bg-primary/25 text-inherit">{parts[1]}</mark>
+      {parts[2]}
+    </>
+  )
+}
+
+const spokenClass = 'rounded-sm bg-primary/25'
+
+function ChapterHeader({
+  chapter,
+  bookNames,
+  spokenTarget,
+}: {
+  chapter: ReadChapter
+  bookNames: BookNames
+  /** "chapter_book" or "chapter_number" while the narration reads that part of the title. */
+  spokenTarget: string | null
+}) {
   const { read: strings } = useMessages()
   const locale = useLocale()
   return (
@@ -48,10 +87,16 @@ function ChapterHeader({ chapter, bookNames }: { chapter: ReadChapter; bookNames
       style={{ fontFamily: readerFontFamily(displayFont) }}
     >
       <span className="sr-only">{chapterTitle(chapter, bookNames, strings)}</span>
-      <span aria-hidden className="text-sm tracking-[0.2em] text-muted-foreground uppercase">
+      <span
+        aria-hidden
+        className={cn(
+          'text-sm tracking-[0.2em] text-muted-foreground uppercase',
+          spokenTarget === 'chapter_book' && spokenClass,
+        )}
+      >
         {bookName(chapter.bookId, bookNames).toLocaleUpperCase(locale)}
       </span>
-      <span aria-hidden className="text-6xl leading-none">
+      <span aria-hidden className={cn('text-6xl leading-none', spokenTarget === 'chapter_number' && spokenClass)}>
         {chapter.chapterNumber.toLocaleString(locale)}
       </span>
     </h2>
@@ -65,6 +110,8 @@ interface VerseProps {
   verse: ReadVerse
   settings: ReaderSettings
   isFlashing: boolean
+  /** Set while the narration reads this verse: the word being read in it, or null between words. */
+  listening: ListeningMark | null
   events: ReadEvents
 }
 
@@ -83,8 +130,16 @@ function hasTextSelection(): boolean {
  * what the first did. Memoized: ReadPresenter keeps an unchanged verse's object, so a state change elsewhere (another
  * verse's highlight, the loading flags) doesn't render every verse of the chapter again.
  */
-const VerseRow = memo(function VerseRow({ bookId, chapterNumber, verse, settings, isFlashing, events }: VerseProps) {
-  const { read: strings } = useMessages()
+const VerseRow = memo(function VerseRow({
+  bookId,
+  chapterNumber,
+  verse,
+  settings,
+  isFlashing,
+  listening,
+  events,
+}: VerseProps) {
+  const { read: strings, listening: listeningStrings } = useMessages()
   const background = verse.highlight ? highlightBackground(verse.highlight) : null
   const select = () => {
     events.handleVerseClick(bookId, chapterNumber, verse.number)
@@ -98,9 +153,17 @@ const VerseRow = memo(function VerseRow({ bookId, chapterNumber, verse, settings
       className="scroll-mt-[calc(var(--header-height,3.5rem)+1.5rem)] md:scroll-mt-[calc(var(--header-height,3.5rem)+5rem)]"
     >
       {verse.heading && (
-        <h3 className="pt-5 pb-0.5 text-[0.94em] font-semibold text-muted-foreground italic">{verse.heading}</h3>
+        <h3 className="pt-5 pb-0.5 text-[0.94em] font-semibold text-muted-foreground italic">
+          <SpokenText text={verse.heading} word={listening?.word?.target === 'heading' ? listening.word : null} />
+        </h3>
       )}
-      <p className={cn('rounded-lg py-1.5 transition-colors duration-700', isFlashing && 'bg-primary/20 duration-300')}>
+      <p
+        className={cn(
+          'rounded-lg py-1.5 transition-colors duration-700',
+          listening && '-mx-2 bg-primary/[0.08] px-2 duration-300',
+          isFlashing && 'bg-primary/20 duration-300',
+        )}
+      >
         <span
           role="button"
           tabIndex={0}
@@ -129,8 +192,13 @@ const VerseRow = memo(function VerseRow({ bookId, chapterNumber, verse, settings
               verse.isSelected && 'underline decoration-foreground/70 decoration-dotted decoration-2 underline-offset-4',
             )}
           >
-            {verse.text}
+            <SpokenText
+              text={verse.text}
+              word={listening?.word?.target === 'verse' ? listening.word : null}
+              isTextUntrimmed
+            />
           </span>
+          {listening && <span className="sr-only"> ({listeningStrings.beingRead})</span>}
           {background && <span className="sr-only"> ({strings.highlighted})</span>}
         </span>
         {settings.isNoteIconEnabled && verse.hasNoteIcon && (
@@ -197,6 +265,8 @@ interface Props {
   flashingVerses: ReadonlySet<string>
   /** What the chapter's study costs ("3 free"), null when the reader has nothing to say about this chapter's. */
   studyBadge: string | null
+  /** The verse and word being read, while this chapter plays. */
+  listeningMark: ListeningMark | null
   events: ReadEvents
 }
 
@@ -211,6 +281,7 @@ export const ChapterSection = memo(function ChapterSection({
   bookNames,
   flashingVerses,
   studyBadge,
+  listeningMark,
   events,
 }: Props) {
   const { read: strings } = useMessages()
@@ -221,7 +292,11 @@ export const ChapterSection = memo(function ChapterSection({
   }
   return (
     <section data-chapter-key={chapterKey(chapter)} aria-label={chapterTitle(chapter, bookNames, strings)}>
-      <ChapterHeader chapter={chapter} bookNames={bookNames} />
+      <ChapterHeader
+        chapter={chapter}
+        bookNames={bookNames}
+        spokenTarget={listeningMark?.word?.target.startsWith('chapter_') ? listeningMark.word.target : null}
+      />
       <div style={textStyle}>
         {chapter.verses.map((verse) => (
           <VerseRow
@@ -231,6 +306,8 @@ export const ChapterSection = memo(function ChapterSection({
             verse={verse}
             settings={settings}
             isFlashing={flashingVerses.has(verseElementId(chapter, verse.number))}
+            // Why: only the verse being read gets the mark, so a new word draws that verse alone again.
+            listening={listeningMark?.verseNumber === verse.number ? listeningMark : null}
             events={events}
           />
         ))}

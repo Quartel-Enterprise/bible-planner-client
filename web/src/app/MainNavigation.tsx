@@ -190,6 +190,8 @@ export function MainNavigation({
         )}
       >
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        {/* Why: the screens' end stays above the listening mini player, which floats on the bottom bar while it shows. */}
+        <div aria-hidden className="h-(--mini-player-height,0px) shrink-0" />
         {items.length > 0 && (
           <nav
             ref={bottomBarRef}

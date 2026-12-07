@@ -23,6 +23,8 @@ export interface ReadVerse {
 export interface ReadChapter {
   readonly bookId: string
   readonly chapterNumber: number
+  /** The version whose text this is, which the narration's word offsets follow only when it reads the same one. */
+  readonly bibleVersionId: string
   readonly isRead: boolean
   readonly verses: readonly ReadVerse[]
 }
@@ -116,6 +118,8 @@ export interface ReadEvents {
   handleReachedEnd(): void
   handleVerseFocusShown(): void
   handleVerseClick(bookId: string, chapterNumber: number, verseNumber: number): void
+  /** The finish offer's button, for the chapter that finished playing, which may not be the one in view. */
+  handleListeningMarkReadClick(bookId: string, chapterNumber: number): void
 }
 
 export type { BookNames } from '@/lib/format'

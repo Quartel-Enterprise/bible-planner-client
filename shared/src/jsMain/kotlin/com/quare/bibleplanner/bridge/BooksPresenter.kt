@@ -2,7 +2,6 @@
 
 package com.quare.bibleplanner.bridge
 
-import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
@@ -202,7 +201,7 @@ class BooksPresenter {
     }
 
     fun handleFavoriteToggle(bookId: String) {
-        val id = BookId.entries.find { it.name == bookId } ?: return
+        val id = bookId.toBookIdOrNull() ?: return
         send(BooksUiEvent.OnToggleFavorite(id))
     }
 

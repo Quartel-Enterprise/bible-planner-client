@@ -183,9 +183,10 @@ function ChatHeading({ state, events, isWide }: { state: ChatState; events: Chat
  * 3.5rem, rather than --header-height, which still holds the screen below's header until this one's effect measures),
  * and what the frame's panel takes around it from the tablet up (--frame-inset, which the frame sets). The phone's
  * bottom navigation is hidden under the chat, as under the reader, so the composer has the whole height: a phone on
- * its side has too little for both.
+ * its side has too little for both. The listening mini player, which floats over the bottom while a chapter plays,
+ * takes its height (--mini-player-height) too.
  */
-const FILL_FRAME = 'h-[calc(100dvh-3.5rem-var(--frame-inset,0px))]'
+const FILL_FRAME = 'h-[calc(100dvh-3.5rem-var(--frame-inset,0px)-var(--mini-player-height,0px))]'
 
 interface Props {
   /** null until the presenter's first state. */
