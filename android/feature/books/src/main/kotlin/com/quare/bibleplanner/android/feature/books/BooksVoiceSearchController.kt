@@ -12,28 +12,41 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
-import java.util.Locale
 
 // Why: the Books tab's side of voice search: asks for the microphone, runs the recognizer and opens the app settings.
 internal class BooksVoiceSearchController(
     private val context: Context,
     private val recognizer: BooksVoiceRecognizer,
     private val requestMicrophone: () -> Unit,
+    private val onEvent: (BooksUiEvent) -> Unit,
 ) {
     val isAvailable: Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    private var languageTag: String? = null
 
-    fun start() {
+    // Why: languageTag is the app language the ViewModel sends, the one the book names are shown in.
+    fun start(languageTag: String) {
+        this.languageTag = languageTag
         val isGranted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO,
         ) == PackageManager.PERMISSION_GRANTED
-        if (isGranted) recognizer.start(languageTag = getAppLanguageTag()) else requestMicrophone()
+        if (isGranted) recognizer.start(languageTag) else requestMicrophone()
+    }
+
+    fun onMicrophoneResult(isGranted: Boolean) {
+        val pendingLanguageTag = languageTag
+        if (isGranted && pendingLanguageTag != null) {
+            recognizer.start(pendingLanguageTag)
+        } else {
+            onEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+        }
     }
 
     fun stop() {
@@ -67,20 +80,17 @@ internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit)
         onDispose {
             /*
              * Why: the ViewModel outlives the screen (a rotation, a theme or language change), and its sheet would
-             * keep "Listening…" with no recognizer behind it, so a session cut short is cancelled.
+             * keep "Listening…" with no recognizer behind it, so a session cut short closes it, untracked.
              */
-            if (recognizer.isListening) currentOnEvent(BooksUiEvent.OnVoiceSearchCancel)
+            if (recognizer.isListening) currentOnEvent(BooksUiEvent.OnVoiceSearchInterrupted)
             recognizer.stop()
         }
     }
+    val controllerHolder = remember { mutableStateOf<BooksVoiceSearchController?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
-        if (isGranted) {
-            recognizer.start(languageTag = getAppLanguageTag())
-        } else {
-            currentOnEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
-        }
+        controllerHolder.value?.onMicrophoneResult(isGranted)
     }
     return remember(
         context,
@@ -91,19 +101,7 @@ internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit)
             context = context,
             recognizer = recognizer,
             requestMicrophone = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-        )
-    }
-}
-
-/*
- * Why: the recognizer listens in the language the book names are shown in, which AndroidLanguageProvider resolves
- * from Locale.getDefault the same way: Brazilian Portuguese, any Spanish, or English for every other language.
- */
-private fun getAppLanguageTag(): String {
-    val locale = Locale.getDefault()
-    return when {
-        locale.language == "pt" && locale.country == "BR" -> "pt-BR"
-        locale.language.startsWith("es") -> locale.toLanguageTag()
-        else -> "en-US"
+            onEvent = { event -> currentOnEvent(event) },
+        ).also { controller -> controllerHolder.value = controller }
     }
 }

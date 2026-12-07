@@ -18,6 +18,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
@@ -75,6 +77,7 @@ class BooksViewModel internal constructor(
     private var allBooks: List<BookDataModel> = emptyList()
     private var bookNames: Map<BookId, String> = emptyMap()
     private var bookNamesJob: Job? = null
+    private var appLanguage: Language = Language.ENGLISH
 
     init {
         observe(observeBooksScreenPreferences()) { result ->
@@ -102,6 +105,7 @@ class BooksViewModel internal constructor(
                 updateState()
             }
         }
+        observe(getAppLanguageFlow()) { language -> appLanguage = language }
         // Why: the names feed search and sort too, so an in-app language switch reloads them instead of mixing languages.
         observe(getAppLanguageFlow().distinctUntilChanged().drop(1)) {
             // Why: a read still running is in the old language, so it gives way to one in the new language.
@@ -161,12 +165,18 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnVoiceSearchFailure -> onVoiceSearchFailure(event.failure)
 
-            BooksUiEvent.OnVoiceSearchCancel -> {
+            BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch != BookVoiceSearchState.Hidden) {
+                trackEvent(
+                    name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
+                    params = emptyMap(),
+                )
                 hideVoiceSearch()
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.StopVoiceRecognition)
                 }
             }
+
+            BooksUiEvent.OnVoiceSearchInterrupted -> hideVoiceSearch()
 
             BooksUiEvent.OnMicrophoneSettingsClick -> {
                 hideVoiceSearch()
@@ -267,7 +277,7 @@ class BooksViewModel internal constructor(
         voiceSearch = BookVoiceSearchState.Listening(transcript = "")
         updateState()
         viewModelScope.launch {
-            uiAction.emit(BooksUiAction.StartVoiceRecognition)
+            uiAction.emit(BooksUiAction.StartVoiceRecognition(languageTag = appLanguage.toLocaleTag()))
         }
     }
 
@@ -292,7 +302,7 @@ class BooksViewModel internal constructor(
             updateState()
             trackEvent(
                 name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
-                params = mapOf(AnalyticsParams.REASON to BookVoiceSearchFailure.NotUnderstood.toAnalyticsValue()),
+                params = mapOf(AnalyticsParams.REASON to BookVoiceSearchFailure.NotUnderstood.key),
             )
             return
         }
@@ -317,7 +327,7 @@ class BooksViewModel internal constructor(
         if (voiceSearch !is BookVoiceSearchState.Listening) return
         trackEvent(
             name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
-            params = mapOf(AnalyticsParams.REASON to failure.toAnalyticsValue()),
+            params = mapOf(AnalyticsParams.REASON to failure.key),
         )
         voiceSearch = when (failure) {
             BookVoiceSearchFailure.NotUnderstood -> BookVoiceSearchState.NotUnderstood

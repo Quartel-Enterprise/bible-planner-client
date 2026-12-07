@@ -342,7 +342,7 @@ private struct BooksContent: View {
         ToolbarItemGroup(placement: .trailingBar) {
             // The system search field takes no button of its own, so the microphone sits beside the menus while
             // the search is empty, as the design's in-field button does.
-            if state.searchQuery.isEmpty, BooksVoiceRecognizer.isAvailable(locale: strings.localization.speechLocale) {
+            if state.searchQuery.isEmpty, BooksVoiceRecognizer.isAvailable(languageTag: strings.localization.appLanguageTag) {
                 Button {
                     onEvent(BooksUiEventOnVoiceSearchClick.shared)
                 } label: {

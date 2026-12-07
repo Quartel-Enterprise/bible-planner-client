@@ -26,6 +26,8 @@ final class BooksVoiceRecognizer {
     /// Goes up on every start and stop, so callbacks of a session that ended (permission prompts still open, a
     /// cancelled task's error) can tell they are stale and do nothing.
     private var session = 0
+    /// What the recognizer heard last in this session, reported if it then ends in an error instead of a final result.
+    private var lastTranscript = ""
     #if os(iOS)
     private var previousAudioSession: (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
     #endif
@@ -35,17 +37,36 @@ final class BooksVoiceRecognizer {
     /// Whether this device recognizes speech in the app language: the microphone button only shows where it does.
     /// Cached per language once available, since the toolbar asks on every render; an unavailable answer (no network
     /// for a server-only language) is asked again, so the button comes back once recognition does.
-    static func isAvailable(locale: Locale) -> Bool {
-        let key = locale.identifier
-        if availableLanguages.contains(key) { return true }
+    static func isAvailable(languageTag: String) -> Bool {
+        if availableLanguages.contains(languageTag) { return true }
+        guard let locale = speechLocale(forLanguageTag: languageTag) else { return false }
         let isAvailable = SFSpeechRecognizer(locale: locale)?.isAvailable == true
-        if isAvailable { availableLanguages.insert(key) }
+        if isAvailable { availableLanguages.insert(languageTag) }
         return isAvailable
     }
 
-    func start(locale: Locale, onEvent: @escaping (BooksUiEvent) -> Void) {
+    /// The recognizer locale for an app language ("en", "pt-BR", "es"): that exact locale when the recognizer has
+    /// it, otherwise a common region of the same language (en-US, pt-BR, es-ES), otherwise any region of it.
+    static func speechLocale(forLanguageTag languageTag: String) -> Locale? {
+        let supported = SFSpeechRecognizer.supportedLocales()
+        func tag(_ locale: Locale) -> String { locale.identifier.replacingOccurrences(of: "_", with: "-") }
+        if let exact = supported.first(where: { tag($0) == languageTag }) { return exact }
+        let language = Locale(identifier: languageTag).language.languageCode?.identifier ?? languageTag
+        let commonRegion = ["en": "en-US", "pt": "pt-BR", "es": "es-ES"][language]
+        if let common = supported.first(where: { tag($0) == commonRegion }) { return common }
+        return supported
+            .filter { $0.language.languageCode?.identifier == language }
+            .min { tag($0) < tag($1) }
+    }
+
+    func start(languageTag: String, onEvent: @escaping (BooksUiEvent) -> Void) {
         stop()
         self.onEvent = onEvent
+        lastTranscript = ""
+        guard let locale = Self.speechLocale(forLanguageTag: languageTag) else {
+            fail(.unavailable)
+            return
+        }
         let current = session
         SFSpeechRecognizer.requestAuthorization { status in
             Task { @MainActor [weak self] in
@@ -154,10 +175,11 @@ final class BooksVoiceRecognizer {
 
     private func handle(transcript: String?, isFinal: Bool, hasFailed: Bool) {
         if isFinal || hasFailed {
-            report(BooksUiEventOnVoiceSearchResult(transcript: transcript ?? ""))
+            report(BooksUiEventOnVoiceSearchResult(transcript: transcript ?? lastTranscript))
             return
         }
         if let transcript {
+            lastTranscript = transcript
             onEvent?(BooksUiEventOnVoiceSearchTranscript(transcript: transcript))
             scheduleEnd(after: pauseThatEnds)
         }
@@ -205,10 +227,9 @@ final class BooksVoiceRecognizer {
         previousAudioSession = nil
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(previous.category, mode: previous.mode, options: previous.options)
-        // Why: unless a chapter of ours is playing, the session is handed back so other apps' audio resumes.
-        if previous.category != .playback {
-            try? session.setActive(false, options: .notifyOthersOnDeactivation)
-        }
+        // Why: hands the session back so audio voice search ducked resumes; while a chapter of ours is still playing
+        // the system refuses (the session is busy), which keeps that chapter going.
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
         #endif
     }
 }

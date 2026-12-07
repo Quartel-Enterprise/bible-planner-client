@@ -103,7 +103,7 @@ class BooksPresenter {
             when (action) {
                 BooksUiAction.ScrollToTop -> onScrollToTop()
 
-                BooksUiAction.StartVoiceRecognition,
+                is BooksUiAction.StartVoiceRecognition,
                 BooksUiAction.StopVoiceRecognition,
                 BooksUiAction.OpenMicrophoneSettings,
                 -> Unit
@@ -114,12 +114,12 @@ class BooksPresenter {
 
     // Why: the browser's speech recognition runs in TypeScript, which starts and stops it when the ViewModel asks.
     fun observeVoiceRecognition(
-        onStart: () -> Unit,
+        onStart: (languageTag: String) -> Unit,
         onStop: () -> Unit,
     ): JsWatch {
         val watch = holder.viewModel.actionWatcher.observe { action ->
             when (action) {
-                BooksUiAction.StartVoiceRecognition -> onStart()
+                is BooksUiAction.StartVoiceRecognition -> onStart(action.languageTag)
                 BooksUiAction.StopVoiceRecognition -> onStop()
                 BooksUiAction.ScrollToTop, BooksUiAction.OpenMicrophoneSettings -> Unit
             }
@@ -145,7 +145,7 @@ class BooksPresenter {
 
     // Why: failure is "not_understood", "microphone_denied" or "unavailable"; an unknown one is ignored.
     fun handleVoiceSearchFailure(failure: String) {
-        val type = BookVoiceSearchFailure.entries.find { it.toJsKey() == failure } ?: return
+        val type = BookVoiceSearchFailure.entries.find { it.key == failure } ?: return
         send(BooksUiEvent.OnVoiceSearchFailure(type))
     }
 

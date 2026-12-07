@@ -24,7 +24,7 @@ function failureOf(error: string): string {
  * runs the browser's recognizer in between and reports what it heard. A session that ends without a final result
  * reports an empty one, which the ViewModel shows as "didn't catch that".
  */
-export function useVoiceRecognition(language: string, events: VoiceRecognitionEvents | null) {
+export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
   // Why: leaving the Books tab mid-session turns the microphone off.
   useEffect(
@@ -41,7 +41,8 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
     recognition?.abort()
   }
 
-  const start = () => {
+  /** languageTag is the app language the ViewModel sends ("en", "pt-BR", "es"), the one the book names use. */
+  const start = (languageTag: string) => {
     stop()
     const recognition = createSpeechRecognition()
     if (!recognition || !events) {
@@ -49,7 +50,9 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
       return
     }
     let hasReported = false
-    recognition.lang = language
+    // Why: a session can end, or fail, without marking what it heard as final; what it showed is still the answer.
+    let lastTranscript = ''
+    recognition.lang = languageTag
     recognition.interimResults = true
     recognition.continuous = false
     recognition.maxAlternatives = 1
@@ -64,6 +67,7 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
         recognitionRef.current = null
         events.handleVoiceSearchResult(transcript)
       } else {
+        lastTranscript = transcript
         events.handleVoiceSearchTranscript(transcript)
       }
     }
@@ -72,12 +76,14 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
       if (!isCurrent() || event.error === 'aborted') return
       hasReported = true
       recognitionRef.current = null
-      events.handleVoiceSearchFailure(failureOf(event.error))
+      const failure = failureOf(event.error)
+      if (lastTranscript && failure === 'not_understood') events.handleVoiceSearchResult(lastTranscript)
+      else events.handleVoiceSearchFailure(failure)
     }
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return
       recognitionRef.current = null
-      if (!hasReported) events.handleVoiceSearchResult('')
+      if (!hasReported) events.handleVoiceSearchResult(lastTranscript)
     }
     recognitionRef.current = recognition
     try {

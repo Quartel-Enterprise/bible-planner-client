@@ -1311,7 +1311,7 @@ internal class BooksViewModelTest {
 
             // Then
             assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
-            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition), actions)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
             assertEquals(
                 listOf(AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED to emptyMap<String, Any>()),
                 trackedEvents,
@@ -1333,7 +1333,10 @@ internal class BooksViewModelTest {
             // Then
             assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
             assertEquals(
-                listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition, BooksUiAction.StartVoiceRecognition),
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                ),
                 actions,
             )
             assertEquals(
@@ -1421,7 +1424,10 @@ internal class BooksViewModelTest {
             assertNull(state.searchCorrection)
             assertFalse(state.shouldShowTestamentToggle)
             assertEquals(
-                listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition, BooksUiAction.ScrollToTop),
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.ScrollToTop,
+                ),
                 actions,
             )
         }
@@ -1504,7 +1510,10 @@ internal class BooksViewModelTest {
                 trackedEvents.last(),
             )
             assertEquals(
-                listOf<BooksUiAction>(BooksUiAction.ScrollToTop, BooksUiAction.StartVoiceRecognition),
+                listOf<BooksUiAction>(
+                    BooksUiAction.ScrollToTop,
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                ),
                 actions,
             )
         }
@@ -1685,6 +1694,55 @@ internal class BooksViewModelTest {
         }
 
     @Test
+    fun `GIVEN the voice sheet already hidden WHEN a late cancel arrives THEN neither tracks nor stops`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+            val actionsBefore = actions.size
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // Then
+            assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED })
+            assertEquals(actionsBefore, actions.size)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN the platform is interrupted THEN hides it without tracking`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            val eventsBefore = trackedEvents.size
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchInterrupted)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(eventsBefore, trackedEvents.size)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+        }
+
+    @Test
+    fun `GIVEN the app in Portuguese WHEN starting a voice search THEN asks to listen in Portuguese`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            appLanguage.value = Language.PORTUGUESE_BRAZIL
+            advanceUntilIdle()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertEquals(BooksUiAction.StartVoiceRecognition(languageTag = "pt-BR"), actions.last())
+        }
+
+    @Test
     fun `GIVEN the voice sheet listening WHEN cancelling THEN hides it and asks the platform to stop`() =
         runTest(testDispatcher) {
             // Given
@@ -1700,7 +1758,10 @@ internal class BooksViewModelTest {
             assertEquals(BookVoiceSearchState.Hidden, state.voiceSearch)
             assertEquals("", state.searchQuery)
             assertEquals(
-                listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition, BooksUiAction.StopVoiceRecognition),
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StopVoiceRecognition,
+                ),
                 actions,
             )
             assertEquals(
@@ -1723,7 +1784,10 @@ internal class BooksViewModelTest {
             // Then
             assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
             assertEquals(
-                listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition, BooksUiAction.OpenMicrophoneSettings),
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.OpenMicrophoneSettings,
+                ),
                 actions,
             )
             assertEquals(
@@ -1745,7 +1809,7 @@ internal class BooksViewModelTest {
 
             // Then
             assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
-            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition), actions)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
             assertEquals(
                 AnalyticsEventNames.BOOKS_MICROPHONE_DENIED_DISMISSED to emptyMap<String, Any>(),
                 trackedEvents.last(),

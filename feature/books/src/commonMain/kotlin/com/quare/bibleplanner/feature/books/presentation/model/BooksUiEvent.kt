@@ -64,11 +64,16 @@ sealed interface BooksUiEvent : UiEvent {
         )
     }
 
+    // Why: a cancel that lands after the sheet already closed (a late swipe on iOS) is not the person giving up.
     data object OnVoiceSearchCancel : BooksUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
         )
+    }
+
+    // Why: the platform lost its recognizer (the screen was recreated); the person didn't cancel anything.
+    data object OnVoiceSearchInterrupted : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
     data object OnMicrophoneSettingsClick : BooksUiEvent {

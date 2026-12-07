@@ -41,14 +41,9 @@ struct NativeLocalization: Equatable {
         return resolved
     }
 
-    /// The language speech is recognized in: the one the book names are shown in, so a device in French listens in
-    /// English as the screen reads.
-    var speechLocale: Locale {
-        switch Self.appLanguageFolder(for: languageTag) {
-        case "pt-BR": Locale(identifier: "pt-BR")
-        case "es": Locale(identifier: languageTag.hasPrefix("es-") ? languageTag : "es-ES")
-        default: Locale(identifier: "en-US")
-        }
+    /// The app language the screens show ("en", "pt-BR" or "es"), whatever the device's own tag.
+    var appLanguageTag: String {
+        Self.appLanguageFolder(for: languageTag)
     }
 
     /// The same mapping as Kotlin's `AppleLanguageProvider`, so a language the app doesn't have (such as "pt-PT" or

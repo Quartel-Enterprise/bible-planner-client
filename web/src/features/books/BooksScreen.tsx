@@ -3,7 +3,6 @@ import { use } from 'react'
 
 import { useBookTitles } from '@/bridge/useBookTitles'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
-import { useLocale } from '@/i18n/I18nProvider'
 import { scrollBehavior } from '@/lib/utils'
 import { BooksContent, BooksSkeleton } from './BooksContent'
 import { OpenBookContext } from './openBook'
@@ -21,21 +20,22 @@ export function BooksScreen() {
     p.observeState(onChange),
   )
   useAction(presenter, (p, onAction) => p.observeScrollToTop(onAction), scrollBooksToTop)
-  const voiceRecognition = useVoiceRecognition(useLocale(), presenter)
+  const voiceRecognition = useVoiceRecognition(presenter)
   useAction(
     presenter,
-    (p, onAction: (shouldListen: boolean) => void) =>
+    // Why: a language tag asks to listen in that language; null asks to stop.
+    (p, onAction: (languageTag: string | null) => void) =>
       p.observeVoiceRecognition(
-        () => {
-          onAction(true)
+        (languageTag) => {
+          onAction(languageTag)
         },
         () => {
-          onAction(false)
+          onAction(null)
         },
       ),
-    (shouldListen) => {
-      if (shouldListen) voiceRecognition.start()
-      else voiceRecognition.stop()
+    (languageTag) => {
+      if (languageTag === null) voiceRecognition.stop()
+      else voiceRecognition.start(languageTag)
     },
   )
   const titles = useBookTitles(loadBookTitles)

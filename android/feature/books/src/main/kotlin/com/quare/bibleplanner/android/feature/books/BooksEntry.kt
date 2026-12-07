@@ -53,7 +53,7 @@ private fun BooksTabEntryContent() {
                 lazyGridStates.scrollAllToTop()
             }
 
-            BooksUiAction.StartVoiceRecognition -> voiceSearch.start()
+            is BooksUiAction.StartVoiceRecognition -> voiceSearch.start(action.languageTag)
 
             BooksUiAction.StopVoiceRecognition -> voiceSearch.stop()
 

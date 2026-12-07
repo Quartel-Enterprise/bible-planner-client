@@ -18,4 +18,5 @@ None.
 
 ## Notes
 
+- Not sent for a cancel that arrives after the sheet already closed, nor when the platform loses its recognizer (the screen was recreated mid-session): that one is `OnVoiceSearchInterrupted`, not tracked.
 - Related: [books_voice_search_started](books_voice_search_started.md), [books_voice_search_recognized](books_voice_search_recognized.md), [books_voice_search_failed](books_voice_search_failed.md).

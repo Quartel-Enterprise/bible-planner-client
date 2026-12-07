@@ -38,12 +38,12 @@ final class BooksScreenModel {
         switch action {
         case is BooksUiActionScrollToTop:
             scrollToTopRequest += 1
-        case is BooksUiActionStartVoiceRecognition:
+        case let start as BooksUiActionStartVoiceRecognition:
             // The watchers deliver on the main thread, where the recognizer lives.
             MainActor.assumeIsolated {
                 let recognizer = voiceRecognizer ?? BooksVoiceRecognizer()
                 voiceRecognizer = recognizer
-                recognizer.start(locale: NativeLocalization.current().speechLocale) { [weak self] event in
+                recognizer.start(languageTag: start.languageTag) { [weak self] event in
                     self?.send(event)
                 }
             }

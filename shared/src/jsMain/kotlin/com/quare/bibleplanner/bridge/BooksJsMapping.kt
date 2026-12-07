@@ -10,7 +10,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationM
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
@@ -104,10 +103,4 @@ internal fun BookVoiceSearchState.toJsKey(): String = when (this) {
     is BookVoiceSearchState.Listening -> "listening"
     BookVoiceSearchState.NotUnderstood -> "not_understood"
     BookVoiceSearchState.MicrophoneDenied -> "microphone_denied"
-}
-
-internal fun BookVoiceSearchFailure.toJsKey(): String = when (this) {
-    BookVoiceSearchFailure.NotUnderstood -> "not_understood"
-    BookVoiceSearchFailure.MicrophoneDenied -> "microphone_denied"
-    BookVoiceSearchFailure.Unavailable -> "unavailable"
 }
