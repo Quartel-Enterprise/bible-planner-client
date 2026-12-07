@@ -102,9 +102,9 @@ internal class BrowserChapterAudioPlayer(
     private fun createAudio(): HTMLAudioElement {
         val element = document.createElement(AUDIO_TAG) as HTMLAudioElement
         element.preload = PRELOAD_AUTO
-        element.addEventListener(ENDED_EVENT, { onEnded(element) })
-        element.addEventListener(ERROR_EVENT, { reportFailure(element.error) })
-        element.addEventListener(PAUSE_EVENT, { onPaused(element) })
+        element.listen(ENDED_EVENT) { onEnded(element) }
+        element.listen(ERROR_EVENT) { reportFailure(element.error) }
+        element.listen(PAUSE_EVENT) { onPaused(element) }
         return element
     }
 
@@ -159,6 +159,16 @@ internal class BrowserChapterAudioPlayer(
 
     private fun send(event: ChapterAudioPlayerEvent) {
         eventChannel.trySend(event)
+    }
+
+    private fun HTMLAudioElement.listen(
+        type: String,
+        onEvent: () -> Unit,
+    ) {
+        addEventListener(
+            type = type,
+            callback = { onEvent() },
+        )
     }
 
     private companion object {

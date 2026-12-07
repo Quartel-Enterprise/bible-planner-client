@@ -76,6 +76,7 @@ internal class ChapterAudioRemoteDataSourceImpl(
         url: String,
         destination: Sink,
     ) {
+        // Why: a renewal retries only a refused request, which fails before any byte reaches the destination.
         withFreshSession {
             fetchFromWorker(url) { response ->
                 val channel = response.bodyAsChannel()
@@ -90,7 +91,8 @@ internal class ChapterAudioRemoteDataSourceImpl(
                     response.headers[HttpHeaders.ContentEncoding] ==
                         null
                 }
-                if (expectedBytes != null && writtenBytes != expectedBytes) {
+                // Why: a browser hides a cross-origin Content-Encoding, so only a body shorter than announced is cut.
+                if (expectedBytes != null && writtenBytes < expectedBytes) {
                     throw IOException("The chapter audio ended after $writtenBytes of $expectedBytes bytes")
                 }
             }

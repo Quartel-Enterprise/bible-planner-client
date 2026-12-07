@@ -608,6 +608,39 @@ internal class ChapterAudioRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN a decompressed body longer than its Content-Length WHEN getting the audio THEN plays it`() = runTest {
+        // Given
+        prepareScenario(
+            respond = { request ->
+                if (request.url.encodedPath.endsWith(".mp3")) {
+                    respond(
+                        content = AUDIO,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(
+                            name = HttpHeaders.ContentLength,
+                            value = "${AUDIO.length / 2}",
+                        ),
+                    )
+                } else {
+                    respondOk()(request)
+                }
+            },
+        )
+
+        // When
+        val result = repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+        )
+
+        // Then
+        assertEquals(
+            Path(directory, "A21_cast-pt-1_1.0.0-1_GENESIS_1.mp3").toString(),
+            (result as ChapterAudioResultModel.Ready).audio.audioPath,
+        )
+    }
+
+    @Test
     fun `GIVEN a manifest that cannot be read WHEN getting the audio THEN caches nothing`() = runTest {
         // Given
         prepareScenario(

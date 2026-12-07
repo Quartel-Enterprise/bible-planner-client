@@ -24,7 +24,10 @@ internal class BrowserChapterAudioCacheDataSource(
     private var entries = listOf<ChapterAudioCacheEntryDto>()
     private val audioByFileName = mutableMapOf<String, BrowserChapterAudio>()
 
-    // Why: a replaced revision may still be playing, so its blob stays, and counts, until it is removed.
+    /*
+     * Why: a replaced revision may still be playing, so its blob stays, and counts, until the next save: a revision is
+     * replaced once the session has left its chapter, which is no longer loaded by the time another chapter arrives.
+     */
     private val retiredBytesByUrl = mutableMapOf<String, Long>()
 
     override suspend fun find(chapterKey: String): CachedChapterAudio? = mutex.withLock {
@@ -51,16 +54,24 @@ internal class BrowserChapterAudioCacheDataSource(
         val buffer = Buffer()
         writeAudio(buffer)
         val manifest = readManifest()
-        val bytes = buffer.readByteArray()
+        val audioBytes = buffer.size
+        val parts = readParts(buffer)
         return mutex.withLock {
+            retiredBytesByUrl.keys.forEach(URL::revokeObjectURL)
+            retiredBytesByUrl.clear()
             val audio = BrowserChapterAudio(
-                url = URL.createObjectURL(Blob(arrayOf<dynamic>(bytes), BlobPropertyBag(type = AUDIO_TYPE))),
+                url = URL.createObjectURL(
+                    Blob(
+                        blobParts = parts,
+                        options = BlobPropertyBag(type = AUDIO_TYPE),
+                    ),
+                ),
                 manifest = manifest,
             )
             val entry = ChapterAudioCacheEntryDto(
                 chapterKey = chapterKey,
                 fileName = fileName,
-                bytes = bytes.size.toLong() + manifest.encodeToByteArray().size,
+                bytes = audioBytes + manifest.encodeToByteArray().size,
                 lastUsedAt = currentTimestampProvider.getCurrentTimestamp(),
             )
             val (replaced, others) = entries.partition { it.chapterKey == chapterKey }
@@ -96,11 +107,19 @@ internal class BrowserChapterAudioCacheDataSource(
         }
     }
 
+    // Why: read in parts, the buffer's segments are freed as they are copied, so the file is never held three times.
+    private fun readParts(buffer: Buffer): Array<dynamic> {
+        val parts = mutableListOf<ByteArray>()
+        while (!buffer.exhausted()) parts += buffer.readByteArray(minOf(buffer.size, PART_BYTES).toInt())
+        return parts.toTypedArray()
+    }
+
     private fun release(fileName: String) {
         audioByFileName.remove(fileName)?.let { audio -> URL.revokeObjectURL(audio.url) }
     }
 
     private companion object {
         const val AUDIO_TYPE = "audio/mpeg"
+        const val PART_BYTES = 1024L * 1024
     }
 }
