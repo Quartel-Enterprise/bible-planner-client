@@ -192,6 +192,7 @@ struct ReadBottomStack: View {
                         listenButton
                     }
                 }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .background {
