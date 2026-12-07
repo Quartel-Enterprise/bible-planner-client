@@ -11,3 +11,9 @@ When a library with such a license reaches an app that ships, that app must carr
 verbatim license text and, for an LGPL library, its source or a written offer, in every copy: add
 them to the app's bundle and update this page with where they live. LGPL libraries must also stay
 replaceable: ship them unmodified as their own library, never shaded or merged into another one.
+
+The Instagram glyph of the Profile tab's "Instagram" row is the `instagram` icon of
+[Material Design Icons](https://github.com/Templarian/MaterialDesign) (Pictogrammers Free License:
+icons under Apache 2.0, with no `NOTICE` file), copied as one path into the Android, shared Compose,
+iOS/macOS and web assets. Instagram and its glyph are trademarks of Meta, used only to link to the
+app's own Instagram accounts.

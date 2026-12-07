@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
+import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 
 sealed interface ProfileUiEvent : UiEvent {
     data class OnItemClick(
@@ -12,6 +13,22 @@ sealed interface ProfileUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.PROFILE_OPTION_CLICKED,
             params = mapOf(AnalyticsParams.OPTION to type.toAnalyticsOption()),
+        )
+    }
+
+    data class OnRatingStoreClick(
+        val store: RatingStore,
+    ) : ProfileUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.RATE_APP_STORE_CLICKED,
+            params = mapOf(AnalyticsParams.STORE to store.name.lowercase()),
+        )
+    }
+
+    data object OnRatingStoreChooserDismiss : ProfileUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.RATE_APP_STORE_DISMISSED,
+            params = emptyMap(),
         )
     }
 

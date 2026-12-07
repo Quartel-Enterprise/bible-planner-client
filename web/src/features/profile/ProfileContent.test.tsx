@@ -240,4 +240,33 @@ describe('ProfileContent', () => {
     expect(screen.getByRole('region', { name: 'Preferencias' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Tema', description: 'Oscuro • Contraste estándar' })).toBeTruthy()
   })
+
+  describe('rating the app', () => {
+    it('shows no store chooser until the ViewModel asks for it', () => {
+      renderContent(aProfile())
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it.each([
+      ['Google Play', 'PLAY_STORE'],
+      ['App Store', 'APP_STORE'],
+    ])('asks which store and sends %s to the ViewModel only once', (name, store) => {
+      const events = renderContent(aProfile({ isRatingStoreChooserVisible: true }))
+      const button = within(screen.getByRole('dialog', { name: 'Rate the app' })).getByRole('button', { name })
+
+      fireEvent.click(button)
+      fireEvent.click(button)
+
+      expect(events.handleRatingStoreClick.mock.calls).toEqual([[store]])
+    })
+
+    it('tells the ViewModel when the chooser is cancelled', () => {
+      const events = renderContent(aProfile({ isRatingStoreChooserVisible: true }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(events.handleRatingStoreChooserDismiss).toHaveBeenCalledOnce()
+    })
+  })
 })

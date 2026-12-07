@@ -1,0 +1,39 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "On wide screens, the Profile tab now shows your account across the top and its sections in two columns.",
+        "pt": "Em telas largas, a aba Perfil agora mostra sua conta no topo e as seções em duas colunas.",
+        "es": "En pantallas anchas, la pestaña Perfil ahora muestra tu cuenta arriba y las secciones en dos columnas."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios",
+        "mac",
+        "web"
+      ],
+      "text": {
+        "en": "The Instagram row of the Profile tab now shows the Instagram logo.",
+        "pt": "O item Instagram da aba Perfil agora mostra o logo do Instagram.",
+        "es": "La opción Instagram de la pestaña Perfil ahora muestra el logo de Instagram."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "\"Rate the app\" now asks whether you want to rate it on Google Play or on the App Store.",
+        "pt": "\"Avaliar o app\" agora pergunta se você quer avaliar no Google Play ou na App Store.",
+        "es": "\"Valorar la app\" ahora pregunta si quieres valorarla en Google Play o en el App Store."
+      }
+    }
+  ]
+}
