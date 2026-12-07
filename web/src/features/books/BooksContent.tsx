@@ -146,8 +146,8 @@ function BookSections({
           <BooksReferenceSection
             passages={state.passages}
             notice={state.referenceNotice}
-            onPassageClick={(index) => {
-              section.events.handlePassageClick(index)
+            onPassageClick={(passage) => {
+              section.events.handlePassageClick(passage.title)
             }}
           />
         )}

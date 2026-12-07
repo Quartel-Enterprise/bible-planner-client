@@ -38,7 +38,8 @@ export interface BookSearchCorrection {
 
 /**
  * A passage the search text names as a reference ("gn 1:13"). verseTextState is "chapter" for a whole chapter,
- * "loading", "unavailable" when no Bible version is downloaded, or "loaded" with verseText.
+ * "loading", "unavailable" when no Bible version is downloaded, "hidden" when there is no text to show though a version
+ * is downloaded, or "loaded" with verseText.
  */
 export interface BookPassage {
   readonly bookId: string
@@ -82,7 +83,7 @@ export interface BooksEvents {
   /** False when the suggestion is no longer current and was ignored. */
   handleSearchSuggestionClick(bookId: string): boolean
   /** False when the passage is no longer current and was ignored. */
-  handlePassageClick(index: number): boolean
+  handlePassageClick(title: string): boolean
   /** Enter in the search field: opens the first passage when the text is a reference. */
   handleSearchSubmit(): void
   handleTestamentSelect(testament: string): void

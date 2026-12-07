@@ -83,7 +83,7 @@ export function fakeEvents() {
     handleSearchQueryChange: vi.fn<(query: string) => void>(),
     handleClearSearch: vi.fn<() => void>(),
     handleSearchSuggestionClick: vi.fn<(bookId: string) => boolean>(() => true),
-    handlePassageClick: vi.fn<(index: number) => boolean>(() => true),
+    handlePassageClick: vi.fn<(title: string) => boolean>(() => true),
     handleSearchSubmit: vi.fn(),
     handleTestamentSelect: vi.fn<(testament: string) => void>(),
     handleFilterToggle: vi.fn<(filter: string) => void>(),

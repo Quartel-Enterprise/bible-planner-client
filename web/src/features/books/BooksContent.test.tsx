@@ -209,12 +209,12 @@ describe('BooksContent', () => {
       expect(screen.getByText('Download a Bible version to see the verse text here.')).toBeTruthy()
     })
 
-    it('opens a tapped passage by its index', () => {
+    it('opens a tapped passage by its title', () => {
       const { events } = renderContent(referenceState())
 
       fireEvent.click(screen.getByRole('button', { name: /Genesis 1:13/ }))
 
-      expect(events.handlePassageClick).toHaveBeenCalledWith(0)
+      expect(events.handlePassageClick).toHaveBeenCalledWith('Genesis 1:13')
     })
 
     it('says how far the book goes when the chapter does not exist', () => {

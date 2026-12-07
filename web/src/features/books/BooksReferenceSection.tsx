@@ -41,7 +41,7 @@ export function BooksReferenceSection({
 }: {
   passages: readonly BookPassage[]
   notice: BookReferenceNotice | null | undefined
-  onPassageClick: (index: number) => void
+  onPassageClick: (passage: BookPassage) => void
 }) {
   const strings = useMessages().books
   const titleId = useId()
@@ -63,7 +63,7 @@ export function BooksReferenceSection({
                 <button
                   type="button"
                   onClick={() => {
-                    onPassageClick(index)
+                    onPassageClick(passage)
                   }}
                   className="flex min-h-16 w-full items-center gap-3.5 bg-card px-4 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
                 >

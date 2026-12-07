@@ -530,6 +530,28 @@ internal class BookReferenceSearcherTest {
         assertEquals(BookPassageVerseText.Loading, search()?.passages?.single()?.verseText)
     }
 
+    @Test
+    fun `GIVEN a read still running WHEN the missing texts are forgotten before it finds none THEN asks for it again`() =
+        runTest {
+            // Given
+            val araGate = CompletableDeferred<Unit>()
+            prepareScenario(
+                searchResult = passages(passage(startVerse = 3)),
+                gates = mapOf(ARA to araGate),
+            )
+            val chapters = searcher.findChaptersToLoad(search())
+            backgroundScope.launch { searcher.loadVerseTexts(chapters) }
+            runCurrent()
+
+            // When
+            searcher.forgetMissingTexts()
+            araGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(chapters, searcher.findChaptersToLoad(search()))
+        }
+
     private fun search(): BookReferenceResultModel? = searcher.search(
         query = QUERY,
         books = books,

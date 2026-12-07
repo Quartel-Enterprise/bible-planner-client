@@ -75,7 +75,7 @@ class JsBookSuggestion internal constructor(
 )
 
 /*
- * Why: a passage the search text names as a reference ("gn 1:13"), opened with handlePassageClick(index).
+ * Why: a passage the search text names as a reference ("gn 1:13"), opened with handlePassageClick(title).
  * verseTextState is "chapter" for a whole chapter (the row says which of chapterCount it is), "loading", "unavailable"
  * when no Bible version is downloaded, "hidden" when there is no text to show though a version is downloaded, or "loaded" with verseText.
  */
@@ -144,10 +144,13 @@ class BooksPresenter {
         return true
     }
 
-    // Why: a passage no longer on screen (the search changed meanwhile) is ignored, and false says so.
-    fun handlePassageClick(index: Int): Boolean {
+    /*
+     * Why: a passage no longer on screen (the search changed meanwhile) is ignored, and false says so. It is found by
+     * its title (book, chapter and verses), not its position, so a list that changed meanwhile can't open another one.
+     */
+    fun handlePassageClick(title: String): Boolean {
         val state = holder.viewModel.uiState.value as? BooksUiState.Success ?: return false
-        val passage = state.referencePassages.getOrNull(index) ?: return false
+        val passage = state.referencePassages.find { it.title == title } ?: return false
         send(BooksUiEvent.OnPassageClick(passage))
         return true
     }

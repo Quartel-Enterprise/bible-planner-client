@@ -216,7 +216,8 @@ private fun LazyGridScope.booksGridItems(
 ) {
     if (!state.shouldShowTestamentToggle) {
         val resultsCount = state.filteredBooks.size
-        if (state.referencePassages.isNotEmpty() || state.referenceNotice != null) {
+        val hasReference = state.referencePassages.isNotEmpty() || state.referenceNotice != null
+        if (hasReference) {
             item(
                 key = "reference_item",
                 span = { GridItemSpan(spans.total) },
@@ -241,20 +242,22 @@ private fun LazyGridScope.booksGridItems(
                 )
             }
         }
-        item(
-            key = "results_header_item",
-            span = { GridItemSpan(spans.total) },
-        ) {
-            if (resultsCount == 0) {
-                // Why: the filters may hide the books a reference names while its passages or notice stay.
-                if (state.referencePassages.isEmpty() && state.referenceNotice == null) BooksEmptyContent()
-            } else {
-                BooksSectionTitleText(
-                    modifier = Modifier
-                        .padding(bottom = state.layoutFormat.toTitleSpacing())
-                        .semantics { traversalIndex = getSectionTraversalIndex(sectionIndex = 0) },
-                    text = pluralStringResource(R.plurals.books_results_count, resultsCount, resultsCount),
-                )
+        // Why: the filters may hide the books a reference names while its passages or notice stay, with no empty state.
+        if (resultsCount > 0 || !hasReference) {
+            item(
+                key = "results_header_item",
+                span = { GridItemSpan(spans.total) },
+            ) {
+                if (resultsCount == 0) {
+                    BooksEmptyContent()
+                } else {
+                    BooksSectionTitleText(
+                        modifier = Modifier
+                            .padding(bottom = state.layoutFormat.toTitleSpacing())
+                            .semantics { traversalIndex = getSectionTraversalIndex(sectionIndex = 0) },
+                        text = pluralStringResource(R.plurals.books_results_count, resultsCount, resultsCount),
+                    )
+                }
             }
         }
         bookItems(

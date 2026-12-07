@@ -13,6 +13,9 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 // Why: keeps the verse texts already read in the version in use, so typing on doesn't read the same chapter again.
 internal class BookReferenceSearcher(
@@ -24,6 +27,9 @@ internal class BookReferenceSearcher(
     private var requestedChapters: Set<ChapterLocationModel> = emptySet()
     private var chaptersWithoutText: Set<ChapterLocationModel> = emptySet()
     private var failedChapters: Set<ChapterLocationModel> = emptySet()
+
+    // Why: a read that started before the download finished may still find no text, which then must not stick.
+    private var missingTextsGeneration: Int = 0
 
     fun setVersionId(versionId: String) {
         if (this.versionId == versionId) return
@@ -39,6 +45,7 @@ internal class BookReferenceSearcher(
         requestedChapters = requestedChapters - chaptersWithoutText - failedChapters
         chaptersWithoutText = emptySet()
         failedChapters = emptySet()
+        missingTextsGeneration++
     }
 
     fun search(
@@ -106,28 +113,46 @@ internal class BookReferenceSearcher(
 
     suspend fun loadVerseTexts(chapters: Set<ChapterLocationModel>) {
         val loadingVersionId = versionId ?: return
-        val results = chapters.associateWith { chapter ->
-            // Why: a failed read leaves the row without text instead of ending the screen.
-            suspendRunCatching {
-                getChapterVerseTexts(
-                    ChapterRef(
-                        bibleVersionId = loadingVersionId,
-                        bookId = chapter.bookId,
-                        chapterNumber = chapter.chapterNumber,
-                    ),
-                )
-            }
+        val loadingGeneration = missingTextsGeneration
+        val results = coroutineScope {
+            chapters
+                .map { chapter ->
+                    async {
+                        chapter to readVerseTexts(
+                            versionId = loadingVersionId,
+                            chapter = chapter,
+                        )
+                    }
+                }
+                .awaitAll()
         }
         // Why: texts read in a version the person has since left would show words of the wrong translation.
         if (versionId != loadingVersionId) return
+        val isMissingStale = loadingGeneration != missingTextsGeneration
         results.forEach { (chapter, result) ->
             val texts = result.getOrNull()
             when {
+                // Why: the download finished during the read, so the chapter is read again rather than left empty.
+                texts.isNullOrEmpty() && isMissingStale -> requestedChapters = requestedChapters - chapter
                 texts == null -> failedChapters = failedChapters + chapter
                 texts.isEmpty() -> chaptersWithoutText = chaptersWithoutText + chapter
                 else -> verseTexts = verseTexts + (chapter to texts)
             }
         }
+    }
+
+    // Why: a failed read leaves the row without text instead of ending the screen.
+    private suspend fun readVerseTexts(
+        versionId: String,
+        chapter: ChapterLocationModel,
+    ): Result<Map<Int, String>> = suspendRunCatching {
+        getChapterVerseTexts(
+            ChapterRef(
+                bibleVersionId = versionId,
+                bookId = chapter.bookId,
+                chapterNumber = chapter.chapterNumber,
+            ),
+        )
     }
 
     private fun ScripturePassage.toModel(
