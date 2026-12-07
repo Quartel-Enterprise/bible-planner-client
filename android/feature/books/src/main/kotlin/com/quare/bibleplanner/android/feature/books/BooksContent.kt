@@ -216,6 +216,18 @@ private fun LazyGridScope.booksGridItems(
 ) {
     if (!state.shouldShowTestamentToggle) {
         val resultsCount = state.filteredBooks.size
+        state.searchCorrection?.let { correction ->
+            item(
+                key = "search_correction_item",
+                span = { GridItemSpan(spans.total) },
+            ) {
+                BooksSearchCorrectionSection(
+                    correction = correction,
+                    onEvent = onEvent,
+                    modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
+                )
+            }
+        }
         item(
             key = "results_header_item",
             span = { GridItemSpan(spans.total) },
@@ -296,7 +308,7 @@ private fun LazyGridScope.bookItems(
             Box(modifier = Modifier.semantics { traversalIndex = sectionTraversalIndex + 1 }) {
                 BookGridItem(
                     book = book,
-                    searchQuery = state.searchQuery,
+                    searchQuery = state.highlightQuery,
                     transitionScopes = transitionScopes,
                     onEvent = onEvent,
                 )
@@ -324,7 +336,7 @@ private fun LazyGridScope.bookItems(
         ) {
             BookListItem(
                 book = placement.book,
-                searchQuery = state.searchQuery,
+                searchQuery = state.highlightQuery,
                 shape = createSegmentedListItemShape(
                     index = placement.indexInColumn,
                     count = placement.columnSize,

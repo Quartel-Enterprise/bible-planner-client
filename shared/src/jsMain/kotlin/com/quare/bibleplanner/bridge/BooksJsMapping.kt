@@ -7,6 +7,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -25,12 +26,26 @@ internal fun BooksUiState.toJs(): JsBooksState? = when (this) {
 private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     testament = selectedTestamentFilter.toJsKey(),
     searchQuery = searchQuery,
+    highlightQuery = highlightQuery,
+    searchCorrection = searchCorrection?.toJs(),
     showsTestamentToggle = shouldShowTestamentToggle,
     groups = visibleGroups.map { it.toJs() }.toTypedArray(),
     filteredBooks = filteredBooks.toJs(),
     filters = filterOptions.map { it.toJs() }.toTypedArray(),
     sortOrder = sortOrder?.toJsKey(),
     layout = layoutFormat.toJsKey(),
+)
+
+private fun BookSearchCorrectionModel.toJs(): JsBookSearchCorrection = JsBookSearchCorrection(
+    shownName = shownName,
+    typedQuery = typedQuery,
+    suggestions = suggestions
+        .map { suggestion ->
+            JsBookSuggestion(
+                id = suggestion.id.name,
+                name = suggestion.name,
+            )
+        }.toTypedArray(),
 )
 
 private fun BookGroupPresentationModel.toJs(): JsBookGroup = JsBookGroup(

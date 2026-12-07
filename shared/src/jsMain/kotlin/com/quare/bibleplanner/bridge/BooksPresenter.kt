@@ -23,6 +23,8 @@ import org.koin.mp.KoinPlatform
 class JsBooksState internal constructor(
     val testament: String,
     val searchQuery: String,
+    val highlightQuery: String,
+    val searchCorrection: JsBookSearchCorrection?,
     val showsTestamentToggle: Boolean,
     val groups: Array<JsBookGroup>,
     val filteredBooks: Array<JsBook>,
@@ -53,6 +55,22 @@ class JsBook internal constructor(
     val percentageText: String,
     val isCompleted: Boolean,
     val isFavorite: Boolean,
+)
+
+/*
+ * Why: set when nothing matched the search as typed: the books shown are those of shownName, and each suggestion is
+ * another name just as close, which handleSearchSuggestionClick puts in the search field.
+ */
+class JsBookSearchCorrection internal constructor(
+    val shownName: String,
+    val typedQuery: String,
+    val suggestions: Array<JsBookSuggestion>,
+)
+
+// Why: id is the BookId name ("JOB") and name is already localized.
+class JsBookSuggestion internal constructor(
+    val id: String,
+    val name: String,
 )
 
 // Why: type is "only_read", "only_unread" or "favorites"; read and unread exclude each other.
@@ -88,6 +106,14 @@ class BooksPresenter {
 
     fun handleSearchQueryChange(query: String) {
         send(BooksUiEvent.OnSearchQueryChange(query))
+    }
+
+    // Why: a suggestion no longer on screen (the search changed meanwhile) is ignored, and false tells the field so.
+    fun handleSearchSuggestionClick(bookId: String): Boolean {
+        val state = holder.viewModel.uiState.value as? BooksUiState.Success ?: return false
+        val suggestion = state.searchCorrection?.suggestions?.find { it.id.name == bookId } ?: return false
+        send(BooksUiEvent.OnSearchSuggestionClick(suggestion))
+        return true
     }
 
     fun handleClearSearch() {

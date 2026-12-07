@@ -13,4 +13,6 @@
     <string name="content_description_sort">Ordenar</string>
     <string name="content_description_filter">Filtrar</string>
     <string name="all_testaments">Todos</string>
+    <string name="search_showing">Mostrando %1$s · você digitou “%2$s”</string>
+    <string name="search_did_you_mean">Você quis dizer:</string>
 </resources>

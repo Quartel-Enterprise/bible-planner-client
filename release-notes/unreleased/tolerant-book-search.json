@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "Searching for a book now forgives typos: \"genezis\" finds Genesis, and when several books are close you can pick the one you meant.",
+        "pt": "A busca de livros agora perdoa erros de digitação: \"genezis\" encontra Gênesis e, quando vários livros são parecidos, você escolhe o que quis dizer.",
+        "es": "La búsqueda de libros ahora perdona errores de escritura: \"genezis\" encuentra Génesis y, cuando varios libros se parecen, puedes elegir el que querías."
+      }
+    }
+  ]
+}

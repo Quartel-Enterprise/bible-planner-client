@@ -94,6 +94,10 @@ export interface BooksMessages {
   booksCount: Plural
   emptyTitle: string
   emptyMessage: string
+  /** "Showing <name> · you typed “<typed>”": the name, in bold, goes between searchShowingBefore and searchShowingAfter. */
+  searchShowingBefore: string
+  searchShowingAfter: (typed: string) => string
+  searchDidYouMean: string
 }
 
 /** The filters, layouts and sort orders, by the keys BooksPresenter gives. */
@@ -679,6 +683,9 @@ export const messages: Record<Locale, Messages> = {
       ),
       emptyTitle: 'No Books Found',
       emptyMessage: 'Try another search or turn off a filter.',
+      searchShowingBefore: 'Showing ',
+      searchShowingAfter: (typed) => ` · you typed “${typed}”`,
+      searchDidYouMean: 'Did you mean:',
     },
     day: {
       dayTitle: (day) => `Day ${String(day)}`,
@@ -1820,6 +1827,9 @@ export const messages: Record<Locale, Messages> = {
       ),
       emptyTitle: 'Nenhum livro encontrado',
       emptyMessage: 'Tente outra pesquisa ou desative um filtro.',
+      searchShowingBefore: 'Mostrando ',
+      searchShowingAfter: (typed) => ` · você digitou “${typed}”`,
+      searchDidYouMean: 'Você quis dizer:',
     },
     day: {
       dayTitle: (day) => `Dia ${String(day)}`,
@@ -2971,6 +2981,9 @@ export const messages: Record<Locale, Messages> = {
       ),
       emptyTitle: 'No se encontraron libros',
       emptyMessage: 'Prueba otra búsqueda o desactiva un filtro.',
+      searchShowingBefore: 'Mostrando ',
+      searchShowingAfter: (typed) => ` · escribiste “${typed}”`,
+      searchDidYouMean: 'Quizás quisiste decir:',
     },
     day: {
       dayTitle: (day) => `Día ${String(day)}`,

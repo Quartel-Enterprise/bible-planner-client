@@ -56,6 +56,17 @@ fun BooksItemsComponent(
                 }
 
                 if (!state.shouldShowTestamentToggle) {
+                    state.searchCorrection?.let { correction ->
+                        responsiveItem(
+                            span = { GridItemSpan(totalColumns) },
+                            key = "search_correction_item",
+                        ) {
+                            BooksSearchCorrectionSection(
+                                correction = correction,
+                                onEvent = onEvent,
+                            )
+                        }
+                    }
                     responsiveItems(
                         items = state.filteredBooks,
                         key = { "book-${it.id.name}" },
@@ -63,7 +74,7 @@ fun BooksItemsComponent(
                     ) { book ->
                         BookItemComponent(
                             book = book,
-                            searchQuery = state.searchQuery,
+                            searchQuery = state.highlightQuery,
                             layoutFormat = state.layoutFormat,
                             onEvent = onEvent,
                             sharedTransitionScope = sharedTransitionScope,
@@ -90,7 +101,7 @@ fun BooksItemsComponent(
                         ) { book ->
                             BookItemComponent(
                                 book = book,
-                                searchQuery = state.searchQuery,
+                                searchQuery = state.highlightQuery,
                                 layoutFormat = state.layoutFormat,
                                 onEvent = onEvent,
                                 sharedTransitionScope = sharedTransitionScope,

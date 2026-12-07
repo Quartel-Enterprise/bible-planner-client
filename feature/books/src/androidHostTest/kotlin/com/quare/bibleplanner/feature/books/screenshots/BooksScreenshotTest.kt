@@ -61,6 +61,7 @@ internal class BooksScreenshotTest : ScreenshotTest() {
             BooksContent(
                 uiState = booksUiState().copy(
                     searchQuery = SEARCH_QUERY,
+                    highlightQuery = SEARCH_QUERY,
                     filteredBooks = listOf(exodus),
                 ),
             )

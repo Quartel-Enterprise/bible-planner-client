@@ -13,4 +13,6 @@
     <string name="content_description_sort">Sort</string>
     <string name="content_description_filter">Filter</string>
     <string name="all_testaments">All</string>
+    <string name="search_showing">Showing %1$s · you typed “%2$s”</string>
+    <string name="search_did_you_mean">Did you mean:</string>
 </resources>

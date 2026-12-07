@@ -24,3 +24,5 @@
 "progress_accessibility" = "%1$@ capítulos, %2$@";
 "empty_title" = "No se encontraron libros";
 "empty_message" = "Prueba otra búsqueda o desactiva un filtro.";
+"search_showing" = "Mostrando %1$@ · escribiste “%2$@”";
+"search_did_you_mean" = "Quizás quisiste decir:";

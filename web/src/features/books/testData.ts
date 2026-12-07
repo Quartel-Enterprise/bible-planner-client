@@ -48,6 +48,8 @@ export function aState(overrides: Partial<BooksState> = {}): BooksState {
   return {
     testament: 'all',
     searchQuery: '',
+    highlightQuery: '',
+    searchCorrection: null,
     showsTestamentToggle: true,
     groups: [aGroup(), aGroup({ key: 'gospels', testament: 'new', books: [matthew] })],
     filteredBooks: [genesis, exodus, matthew],
@@ -78,6 +80,7 @@ export function fakeEvents() {
   return {
     handleSearchQueryChange: vi.fn<(query: string) => void>(),
     handleClearSearch: vi.fn<() => void>(),
+    handleSearchSuggestionClick: vi.fn<(bookId: string) => boolean>(() => true),
     handleTestamentSelect: vi.fn<(testament: string) => void>(),
     handleFilterToggle: vi.fn<(filter: string) => void>(),
     handleFilterMenuOpenChange: vi.fn<(isOpen: boolean) => void>(),

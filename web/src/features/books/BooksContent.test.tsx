@@ -129,10 +129,48 @@ describe('BooksContent', () => {
 
     it('marks the part of the name the search matched', () => {
       const { container } = renderContent(
-        aState({ showsTestamentToggle: false, searchQuery: 'gen', filteredBooks: [aBook({ name: 'Gênesis' })] }),
+        aState({
+          showsTestamentToggle: false,
+          searchQuery: 'gen',
+          highlightQuery: 'gen',
+          filteredBooks: [aBook({ name: 'Gênesis' })],
+        }),
       )
 
       expect(container.querySelector('mark')?.textContent).toBe('Gên')
+    })
+  })
+
+  describe('corrected search', () => {
+    const correctedState = (suggestions: { id: string; name: string }[]) =>
+      aState({
+        showsTestamentToggle: false,
+        searchQuery: 'jao',
+        highlightQuery: 'João',
+        searchCorrection: { shownName: 'João', typedQuery: 'jao', suggestions },
+        filteredBooks: [aBook({ id: 'JHN', name: 'João' })],
+      })
+
+    it('says which name it shows and what was typed', () => {
+      renderContent(correctedState([]))
+
+      expect(screen.getByRole('status').textContent).toBe('Showing João · you typed “jao”')
+      expect(screen.queryByText('Did you mean:')).toBeNull()
+    })
+
+    it('marks the corrected name in the results', () => {
+      const { container } = renderContent(correctedState([]))
+
+      expect(container.querySelector('mark')?.textContent).toBe('João')
+    })
+
+    it('puts a tapped suggestion in the search field and sends it', () => {
+      const { events } = renderContent(correctedState([{ id: 'JOB', name: 'Jó' }]))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Jó' }))
+
+      expect(events.handleSearchSuggestionClick).toHaveBeenCalledWith('JOB')
+      expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveProperty('value', 'Jó')
     })
   })
 

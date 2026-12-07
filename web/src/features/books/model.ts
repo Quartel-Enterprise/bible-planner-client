@@ -24,9 +24,24 @@ export interface BookFilter {
   readonly isSelected: boolean
 }
 
+export interface BookSuggestion {
+  readonly id: string
+  readonly name: string
+}
+
+/** Set when nothing matched the search as typed: the books shown are those of shownName instead. */
+export interface BookSearchCorrection {
+  readonly shownName: string
+  readonly typedQuery: string
+  readonly suggestions: readonly BookSuggestion[]
+}
+
 export interface BooksState {
   readonly testament: string
   readonly searchQuery: string
+  /** The text the book names mark: the corrected name when the search was corrected. */
+  readonly highlightQuery: string
+  readonly searchCorrection: BookSearchCorrection | null | undefined
   readonly showsTestamentToggle: boolean
   readonly groups: readonly BookGroup[]
   readonly filteredBooks: readonly Book[]
@@ -39,6 +54,8 @@ export interface BooksState {
 export interface BooksEvents {
   handleSearchQueryChange(query: string): void
   handleClearSearch(): void
+  /** False when the suggestion is no longer current and was ignored. */
+  handleSearchSuggestionClick(bookId: string): boolean
   handleTestamentSelect(testament: string): void
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void
