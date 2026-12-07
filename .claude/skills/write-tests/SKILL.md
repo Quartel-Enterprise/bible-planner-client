@@ -70,10 +70,11 @@ report (step 5), since it may be behavior nobody asked for.
 
 ```bash
 <worktree>/scripts/ktlint.sh --format
-./gradlew -p <worktree> :<module>:jvmTest --continue
+<worktree>/scripts/heavy-check.sh ./gradlew -p <worktree> :<module>:jvmTest --continue
 ```
 
-Run `jvmTest` for each module you wrote tests in. If ktlint reports something it can't fix, fix it
+Run `jvmTest` for each module you wrote tests in. `heavy-check.sh` queues the build behind the other
+sessions' builds on this Mac, so run it with `run_in_background` and let its completion call you back. If ktlint reports something it can't fix, fix it
 by hand and run it again.
 
 When a test fails, decide which side is wrong:

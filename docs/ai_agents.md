@@ -38,6 +38,11 @@ needed (the screenshot, the check), and again before you report the task done: s
 once, and each copy left running stays in the user's Dock. The same goes for a simulator, an emulator,
 a dev server or a browser tab you started.
 
+Run every heavy build (`./gradlew`, `xcodebuild`, `scripts/readme-hero/generate.sh`) through
+`./scripts/heavy-check.sh <command>`, in the background. It queues the builds of every checkout of this
+Mac, Blitz Split's included: two or three Gradle and Kotlin/Native daemons side by side swap, and a
+check of minutes takes an hour.
+
 Write code, comments, docs, commit messages and pull requests in English, even when the conversation is in
 another language. User-facing strings are the exception: they are translated in each `strings.xml`.
 

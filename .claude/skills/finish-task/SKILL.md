@@ -142,7 +142,8 @@ deleted.
 
 - **Worktree mode:** if `git worktree remove` fails because of uncommitted changes (modified or
   untracked files) in the worktree, stop and show what's there. Only pass `--force` after the user
-  explicitly confirms discarding those changes.
+  explicitly confirms discarding those changes. Git-ignored files (`build/`, `local.properties`,
+  `iosApp/build/DerivedData`) don't block the removal and go with the worktree.
 - **In-place mode:** if `git checkout main` fails because of uncommitted changes, stop and ask the
   user how to proceed (commit, stash, or discard) — don't discard anything without asking.
 - If the local branch has commits that weren't in the merged PR (`git rev-parse <branch>` differs
