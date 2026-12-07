@@ -17,6 +17,8 @@
     <string name="books_selected">Selected</string>
     <string name="books_empty_title">No books found</string>
     <string name="books_empty_message">Try another search or turn off a filter.</string>
+    <string name="books_search_showing">Showing %1$s · you typed “%2$s”</string>
+    <string name="books_search_did_you_mean">Did you mean:</string>
     <plurals name="books_results_count">
         <item quantity="one">%1$d book</item>
         <item quantity="other">%1$d books</item>

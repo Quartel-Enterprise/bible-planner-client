@@ -15,6 +15,15 @@ sealed interface BooksUiEvent : UiEvent {
         )
     }
 
+    data class OnSearchSuggestionClick(
+        val suggestion: BookSearchSuggestionModel,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_SEARCH_SUGGESTION_CLICKED,
+            params = mapOf(AnalyticsParams.BOOK_ID to suggestion.id.name.lowercase()),
+        )
+    }
+
     data class OnTestamentSelect(
         val testamentFilter: BookTestamentFilter,
     ) : BooksUiEvent {

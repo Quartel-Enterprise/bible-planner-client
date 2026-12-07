@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
@@ -20,6 +21,8 @@ import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizati
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
@@ -46,6 +49,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -84,6 +88,14 @@ internal class BooksViewModelTest {
         chapters = emptyList(),
         isRead = false,
         isFavorite = false,
+    )
+
+    // Why: two names one letter away from the same typo, so the search has a tie to suggest.
+    private val tiedBookNames = mapOf(
+        BookId.GEN to "Jonas",
+        BookId.EXO to "Jonah",
+        BookId.MAT to "Matthew",
+        BookId.JHN to "John",
     )
 
     private val defaultLocale: Locale = Locale.getDefault()
@@ -259,7 +271,12 @@ internal class BooksViewModelTest {
 
             // Then
             assertEquals(
-                listOf(AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(AnalyticsParams.QUERY_LENGTH to 3)),
+                listOf(
+                    AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
+                        AnalyticsParams.QUERY_LENGTH to 3,
+                        AnalyticsParams.IS_CORRECTED to false,
+                    ),
+                ),
                 trackedEvents,
             )
         }
@@ -904,6 +921,330 @@ internal class BooksViewModelTest {
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
         }
 
+    @Test
+    fun `GIVEN a query that matches as typed WHEN typing it THEN shows the matches without a correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen "))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertNull(state.searchCorrection)
+            assertEquals("gen ", state.searchQuery)
+            assertEquals("gen", state.highlightQuery)
+        }
+
+    @Test
+    fun `GIVEN a misspelled book name WHEN typing it THEN shows the closest book with a correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange(" genezis "))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertEquals(
+                BookSearchCorrectionModel(
+                    shownName = "Genesis",
+                    typedQuery = "genezis",
+                    suggestions = emptyList(),
+                ),
+                state.searchCorrection,
+            )
+            assertEquals("Genesis", state.highlightQuery)
+            assertEquals(" genezis ", state.searchQuery)
+            assertFalse(state.shouldShowTestamentToggle)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.ScrollToTop), actions)
+        }
+
+    @Test
+    fun `GIVEN a new testament name missing a letter WHEN typing it THEN shows that book as the correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("mathew"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.MAT), state.filteredBooks.map { it.id })
+            assertEquals("Matthew", state.searchCorrection?.shownName)
+            assertEquals("mathew", state.searchCorrection?.typedQuery)
+            assertEquals("Matthew", state.highlightQuery)
+        }
+
+    @Test
+    fun `GIVEN favorites WHEN a typo ties with a book the filter hides THEN does not suggest it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { tiedBookNames })
+            repository.books.value = listOf(genesis.copy(isFavorite = true), exodus, matthew, john)
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertEquals(emptyList(), state.searchCorrection?.suggestions)
+        }
+
+    @Test
+    fun `GIVEN two names equally close to the typo WHEN typing it THEN suggests the other name`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { tiedBookNames })
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertEquals(
+                BookSearchCorrectionModel(
+                    shownName = "Jonas",
+                    typedQuery = "Jonax",
+                    suggestions = listOf(
+                        BookSearchSuggestionModel(
+                            id = BookId.EXO,
+                            name = "Jonah",
+                        ),
+                    ),
+                ),
+                state.searchCorrection,
+            )
+            assertEquals("Jonas", state.highlightQuery)
+        }
+
+    @Test
+    fun `GIVEN a query far from every name WHEN typing it THEN shows no books and no correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("qwxyzk"))
+
+            // Then
+            val state = successState()
+            assertTrue(state.filteredBooks.isEmpty())
+            assertNull(state.searchCorrection)
+            assertEquals("qwxyzk", state.highlightQuery)
+        }
+
+    @Test
+    fun `GIVEN a corrected search WHEN clearing it THEN removes the correction and restores the groups`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("genezis"))
+
+            // When
+            sendEvent(BooksUiEvent.OnClearSearch)
+
+            // Then
+            val state = successState()
+            assertNull(state.searchCorrection)
+            assertEquals("", state.highlightQuery)
+            assertTrue(state.shouldShowTestamentToggle)
+            assertEquals(
+                listOf(
+                    BookGroup.Pentateuch to listOf(BookId.GEN, BookId.EXO),
+                    BookGroup.Gospels to listOf(BookId.MAT, BookId.JHN),
+                ),
+                state.visibleGroups.map { group -> group.group to group.books.map { it.id } },
+            )
+        }
+
+    @Test
+    fun `GIVEN a corrected search WHEN erasing the query THEN removes the correction and restores the groups`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("genezis"))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange(""))
+
+            // Then
+            val state = successState()
+            assertNull(state.searchCorrection)
+            assertTrue(state.shouldShowTestamentToggle)
+            assertEquals(listOf(BookId.GEN, BookId.EXO, BookId.MAT, BookId.JHN), state.filteredBooks.map { it.id })
+            assertEquals(
+                listOf(BookGroup.Pentateuch, BookGroup.Gospels),
+                state.visibleGroups.map { it.group },
+            )
+        }
+
+    @Test
+    fun `GIVEN a suggestion WHEN clicking it THEN searches its name without correction and scrolls up`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { tiedBookNames })
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax"))
+            val suggestion = successState().searchCorrection!!.suggestions.single()
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion))
+
+            // Then
+            val state = successState()
+            assertEquals("Jonah", state.searchQuery)
+            assertEquals(listOf(BookId.EXO), state.filteredBooks.map { it.id })
+            assertNull(state.searchCorrection)
+            assertEquals("Jonah", state.highlightQuery)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.ScrollToTop, BooksUiAction.ScrollToTop), actions)
+        }
+
+    @Test
+    fun `GIVEN a suggestion WHEN clicking it THEN tracks the click with the book id`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val suggestion = BookSearchSuggestionModel(
+            id = BookId.EXO,
+            name = "Exodus",
+        )
+
+        // When
+        sendEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion))
+
+        // Then
+        assertEquals(
+            listOf(
+                AnalyticsEventNames.BOOKS_SEARCH_SUGGESTION_CLICKED to mapOf<String, Any>(
+                    AnalyticsParams.BOOK_ID to "exo",
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN a misspelled query WHEN the typing settles THEN tracks the search as corrected`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("genezis"))
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
+                        AnalyticsParams.QUERY_LENGTH to 7,
+                        AnalyticsParams.IS_CORRECTED to true,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a query far from every name WHEN the typing settles THEN tracks the search as not corrected`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("qwxyzk"))
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
+                    AnalyticsParams.QUERY_LENGTH to 6,
+                    AnalyticsParams.IS_CORRECTED to false,
+                ),
+                trackedEvents.single(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a corrected query WHEN clicking a suggestion before the debounce THEN tracks it as corrected`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { tiedBookNames })
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax"))
+            val suggestion = successState().searchCorrection!!.suggestions.single()
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
+                    AnalyticsParams.QUERY_LENGTH to 5,
+                    AnalyticsParams.IS_CORRECTED to true,
+                ),
+                trackedEvents.single { it.first == AnalyticsEventNames.BOOKS_SEARCH_USED },
+            )
+        }
+
+    @Test
+    fun `GIVEN favorites WHEN misspelling a book that is not one THEN shows no books nor correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("genezis"))
+
+            // Then
+            val state = successState()
+            assertTrue(state.filteredBooks.isEmpty())
+            assertNull(state.searchCorrection)
+        }
+
+    @Test
+    fun `GIVEN the favorites filter WHEN typing a typo of a favorite book THEN shows it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+        // When
+        sendEvent(BooksUiEvent.OnSearchQueryChange("mathew"))
+
+        // Then
+        assertEquals(listOf(BookId.MAT), successState().filteredBooks.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN the app in Portuguese WHEN typing a misspelled name THEN corrects it to the Portuguese name`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+            appLanguage.value = Language.PORTUGUESE_BRAZIL
+            // Why: the names load from the resources off the test dispatcher, so this waits for the renamed state.
+            viewModel.uiState.first { state ->
+                (state as? BooksUiState.Success)?.books?.any { it.name == PORTUGUESE_GENESIS } == true
+            }
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("genezis"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertEquals(PORTUGUESE_GENESIS, state.searchCorrection?.shownName)
+            assertEquals(PORTUGUESE_GENESIS, state.highlightQuery)
+        }
+
     private fun successState(): BooksUiState.Success = assertIs<BooksUiState.Success>(viewModel.uiState.value)
 
     private fun chapter(isRead: Boolean): BookChapterModel = BookChapterModel(
@@ -942,6 +1283,7 @@ internal class BooksViewModelTest {
             requestLoginNudgeIfNeeded = { loginNudgeRequests++ },
             navigator = navigator,
             loadBookNames = loadBookNames,
+            searchBooks = SearchBooksUseCase(),
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),
             getAppLanguageFlow = GetAppLanguageFlow { appLanguage },
@@ -951,10 +1293,12 @@ internal class BooksViewModelTest {
     private suspend fun TestScope.prepareScenario(
         layoutFormat: String? = null,
         selectedTestament: String? = null,
+        loadBookNames: LoadBookNames = LoadBookNames { getBookNames() },
     ) {
         createViewModel(
             layoutFormat = layoutFormat,
             selectedTestament = selectedTestament,
+            loadBookNames = loadBookNames,
         )
         viewModel.uiState.first { it is BooksUiState.Success }
         actions = mutableListOf<BooksUiAction>().also { collected ->

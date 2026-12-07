@@ -8,6 +8,8 @@ sealed interface BooksUiState {
         val filteredBooks: List<BookPresentationModel>,
         val selectedTestamentFilter: BookTestamentFilter,
         val searchQuery: String,
+        val highlightQuery: String,
+        val searchCorrection: BookSearchCorrectionModel?,
         val visibleGroups: List<BookGroupPresentationModel>,
         val filterOptions: List<BookFilterOption>,
         val shouldShowTestamentToggle: Boolean,

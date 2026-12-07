@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
@@ -22,6 +23,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
@@ -51,6 +54,7 @@ class BooksViewModel internal constructor(
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
     private val loadBookNames: LoadBookNames,
+    private val searchBooks: SearchBooks,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
@@ -114,6 +118,9 @@ class BooksViewModel internal constructor(
     private var activeFilterTypes: Set<BookFilterType> = emptySet()
     private var searchTrackJob: Job? = null
     private val searchTrackDebounceDelay: Duration = 1.seconds
+
+    // Why: the search ignores repeated spaces, so the highlight does too and still marks "1  João".
+    private val repeatedSpaces = Regex("\\s+")
     private var isFilterMenuVisible: Boolean = false
     private var isSortMenuVisible: Boolean = false
     private var isTestamentMenuVisible: Boolean = false
@@ -125,7 +132,17 @@ class BooksViewModel internal constructor(
         when (event) {
             is BooksUiEvent.OnSearchQueryChange -> {
                 updateState(searchQuery = event.query)
-                trackSearchUsed(event.query)
+                trackSearchUsed(
+                    query = event.query,
+                    isCorrected = (uiState.value as? BooksUiState.Success)?.searchCorrection != null,
+                )
+                viewModelScope.launch {
+                    uiAction.emit(BooksUiAction.ScrollToTop)
+                }
+            }
+
+            is BooksUiEvent.OnSearchSuggestionClick -> {
+                updateState(searchQuery = event.suggestion.name)
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
                 }
@@ -249,14 +266,20 @@ class BooksViewModel internal constructor(
         }
     }
 
-    private fun trackSearchUsed(query: String) {
+    private fun trackSearchUsed(
+        query: String,
+        isCorrected: Boolean,
+    ) {
         searchTrackJob?.cancel()
         if (query.isBlank()) return
         searchTrackJob = viewModelScope.launch {
             delay(searchTrackDebounceDelay)
             trackEvent(
                 name = AnalyticsEventNames.BOOKS_SEARCH_USED,
-                params = mapOf(AnalyticsParams.QUERY_LENGTH to query.length),
+                params = mapOf(
+                    AnalyticsParams.QUERY_LENGTH to query.length,
+                    AnalyticsParams.IS_CORRECTED to isCorrected,
+                ),
             )
         }
     }
@@ -338,29 +361,51 @@ class BooksViewModel internal constructor(
             )
         }
 
+        val namesById = presentationModels.associate { book -> book.id to book.name }
+        val searchResult = searchBooks(
+            query = currentQuery,
+            bookNames = namesById,
+        )
+        val matchingBookIds = searchResult.bookIds.toSet()
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
             activeFilterTypes.isNotEmpty() ||
             sortOrder != null
 
-        val filtered = presentationModels.filter { book ->
-            val matchesQuery = if (currentQuery.isBlank()) {
-                true
-            } else {
-                book.name.removeAccents().contains(
-                    currentQuery.removeAccents(),
-                    ignoreCase = true,
-                )
-            }
+        fun isAllowedByFilters(book: BookPresentationModel): Boolean {
             val matchesOnlyRead = if (isOnlyRead) book.isCompleted else true
             val matchesOnlyUnread = if (isOnlyUnread) !book.isCompleted else true
             val matchesFavorites = if (isFavoritesOnly) book.isFavorite else true
+            return matchesOnlyRead && matchesOnlyUnread && matchesFavorites
+        }
+
+        val filtered = presentationModels.filter { book ->
+            val matchesQuery = book.id in matchingBookIds
             val matchesTestament = if (isSearchFilterOrSortActive || currentTestament == null) {
                 true
             } else {
                 bookGroupMapper.fromBookId(book.id).testament == currentTestament
             }
 
-            matchesQuery && matchesOnlyRead && matchesOnlyUnread && matchesFavorites && matchesTestament
+            matchesQuery && isAllowedByFilters(book) && matchesTestament
+        }
+
+        val booksById = presentationModels.associateBy { book -> book.id }
+        // Why: when the filters leave none of the corrected books, the screen says nothing was found instead.
+        val searchCorrection = searchResult.correction?.takeIf { filtered.isNotEmpty() }?.let { correction ->
+            BookSearchCorrectionModel(
+                shownName = namesById.getValue(correction.bookId),
+                typedQuery = currentQuery.trim(),
+                // Why: a suggestion the filters would hide would lead straight to "No books found".
+                suggestions = correction.alternatives
+                    .mapNotNull(booksById::get)
+                    .filter(::isAllowedByFilters)
+                    .map { book ->
+                        BookSearchSuggestionModel(
+                            id = book.id,
+                            name = book.name,
+                        )
+                    },
+            )
         }
 
         val filterOptions = listOf(
@@ -407,6 +452,11 @@ class BooksViewModel internal constructor(
                 },
                 selectedTestamentFilter = currentTestamentFilter,
                 searchQuery = currentQuery,
+                highlightQuery = searchCorrection?.shownName ?: currentQuery.trim().replace(
+                    regex = repeatedSpaces,
+                    replacement = " ",
+                ),
+                searchCorrection = searchCorrection,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
                 isFilterMenuVisible = isFilterMenuVisible,

@@ -103,8 +103,17 @@ struct BooksText: Equatable, LocalizedStringTable {
         isCompleted ? "checkmark.circle.fill" : "book.closed"
     }
 
-    /// The book's name with the part that matches the search in bold and the accent color, matched like the
-    /// ViewModel filters: ignoring case and accents.
+    /// "Showing <name> · you typed “<typed>”", with the name in bold.
+    func searchShowing(name: String, typed: String) -> AttributedString {
+        var text = AttributedString(format("search_showing", name, typed))
+        if let range = text.range(of: name) {
+            text[range].font = .subheadline.bold()
+        }
+        return text
+    }
+
+    /// The book's name with the part that matches the state's `highlightQuery` (the corrected name when the search
+    /// was corrected) in bold and the accent color, ignoring case and accents.
     func highlightedName(_ name: String, query: String) -> Text {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty,
               let range = name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive])
