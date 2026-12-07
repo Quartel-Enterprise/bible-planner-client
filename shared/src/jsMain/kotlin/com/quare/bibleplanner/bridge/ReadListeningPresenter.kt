@@ -60,6 +60,11 @@ class ReadListeningPresenter(
         toMiniPlayerEvent(key)?.let(::send)
     }
 
+    // Why: the chip brings the verse back itself; the ViewModel only hears of it.
+    fun handleBackToVerseClick() {
+        send(ReadListeningUiEvent.OnBackToVerseClick)
+    }
+
     fun handleFinishOfferDismissClick() {
         send(ReadListeningUiEvent.OnFinishOfferDismissClick)
     }

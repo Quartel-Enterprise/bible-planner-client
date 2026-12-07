@@ -618,7 +618,7 @@ while it is on the stack, since a plain `object` route has no readable `toString
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
 `"edit_photo_source"`, `"expanded_photo"`, `"crop_photo"`, `"logout"`, `"delete_account"`, `"delete_all_progress"`,
-`"share_verse"`, `"share_verse_image"`, or `"unsupported"` for a route the web doesn't draw yet) and the route's
+`"share_verse"`, `"share_verse_image"`, `"listening_player"`, or `"unsupported"` for a route the web doesn't draw yet) and the route's
 arguments in the field named after its kind (`JsDayRoute`), which the screen's presenter takes back
 (`new DayPresenter(route.day)`), so TypeScript never builds a route itself. The presenters' ViewModels push and pop
 through the `Navigator` exactly as on the other
@@ -710,9 +710,25 @@ chapters around aren't linked.
 A click, Enter or Space on a verse selects it (a click that ends selecting text doesn't), with the dotted
 underline the apps draw. `ReadPresenter` keeps each chapter's mapped object while the chapter is unchanged (by its
 `ChapterRef`), a changed chapter's unchanged verses and the settings likewise, so the memoized `ChapterSection` and
-verse rows skip a state change that leaves them alone. The reader leaves out listening, which has its playback on the
-js target but no screen yet, the focused verse aid, and the day completion banner, whose content
-comes from the banner's own ViewModel.
+verse rows skip a state change that leaves them alone. The reader leaves out the focused verse aid and the day
+completion banner, whose content comes from the banner's own ViewModel.
+Listening follows the v2 design over the same shared ViewModels as the other UIs. `ReadScreen` holds
+`ReadListeningPresenter` (over `ReadListeningViewModel`) beside `ReadPresenter`: "Listen" leads the row of actions and
+the phone's bar while the Remote Config switch offers it for the selected version and the text has loaded, and the
+gate behind it opens the login warning or the paywall teaser as on the other platforms. While a chapter plays, its
+verse is tinted and the word being read marked (the chapter title's book and number too), the word only while the
+reader shows the narrated version, whose offsets it follows. The text follows the verse until the person scrolls it out
+of view, which shows a chip back to it (`useListeningFollow`), and a chapter heard to its end offers "Mark as Read". The
+reader's sticky bottom holds the mini player (`ListeningMiniPlayer`, a bar with the progress as a line on its top,
+as the episodes' design draws it) over the phone's bar, and measures itself as `--reader-bar-height`, which the snackbar
+and, wider, the reading ruler stay above. Outside the reader, `RootListeningMiniPlayer` (over
+`ListeningMiniPlayerViewModel`) floats the same bar over every screen, on the phone's bottom navigation and beside the
+rail, sets `--mini-player-height` for the snackbar and a spacer at the page's end, and steps aside while a reader on
+top draws its own: each reader tells its ViewModel whether it is on top. A tap on either opens the player sheet, the
+`listening_player` dialog route (`ListeningPlayerDialog`, over `ChapterListeningPlayerViewModel`): the verse being
+read, the position slider (which seeks once let go), the chapter and verse controls, the speed and the sleep timer as
+segmented switches, and auto-next and the word highlight as the switch cards the appearance sheet uses
+(`SwitchCard`). The sleep timer's end shows in the root snackbar, from the reader on top or else the root's mini player.
 Listening plays in the browser through `:core:chapter_listening`'s `jsMain`: `BrowserChapterAudioPlayer` plays each
 chapter in an `<audio>` element, `BrowserChapterAudioCacheDataSource` keeps the downloaded chapters as blobs in the
 page's memory (60 MB at most, least recently played dropped first, gone on reload) behind the object URLs the

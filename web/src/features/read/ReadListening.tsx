@@ -109,7 +109,10 @@ export function ReadListeningStack({
             variant="outline"
             size="sm"
             className="pointer-events-auto rounded-full shadow-md"
-            onClick={follow.backToVerse}
+            onClick={() => {
+              listeningEvents.handleBackToVerseClick()
+              follow.backToVerse()
+            }}
           >
             {follow.isVerseAbove() ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
             {strings.backToVerse(`${String(player.chapter.chapterNumber)}:${String(player.verseNumber)}`)}

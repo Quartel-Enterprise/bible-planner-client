@@ -59,6 +59,7 @@ export function fakeReadListeningEvents() {
     handleListenClick: vi.fn<(bookId: string, chapterNumber: number, isFromBottomBar: boolean) => void>(),
     handleMiniPlayerEvent: vi.fn<(key: MiniPlayerEventKey) => void>(),
     handleFinishOfferDismissClick: vi.fn<() => void>(),
+    handleBackToVerseClick: vi.fn<() => void>(),
     handleShownChange: vi.fn<(isShown: boolean) => void>(),
   } satisfies ReadListeningEvents
 }

@@ -35,9 +35,18 @@ interface Bounds {
   readonly viewportWidth: number
 }
 
-/** The verse selection panel's height while it floats over the page's bottom, as VerseSelectionContent sets it. */
-function bottomOverlayHeight(): number {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-overlay-height')) || 0
+function cssPixels(variable: string): number {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(variable)) || 0
+}
+
+/*
+ * Why: what floats over the page's bottom, which the band and the bar stay above: the verse selection panel's height,
+ * as VerseSelectionContent sets it, and wider, the reader's own bottom (the listening mini player), which is all its
+ * sticky bottom holds there. A phone's ruler covers the whole screen, its bar of actions included.
+ */
+function bottomOverlayHeight(isWide: boolean): number {
+  const overlay = cssPixels('--bottom-overlay-height')
+  return isWide ? Math.max(overlay, cssPixels('--reader-bar-height')) : overlay
 }
 
 /*
@@ -57,9 +66,9 @@ function useBounds(
     const pane = paneRef.current
     if (!pane || !isActive) return
     // Why: read from the style only when it changes, not on every scroll, which would recalculate the styles.
-    let overlayHeight = bottomOverlayHeight()
+    let overlayHeight = bottomOverlayHeight(isWide)
     const measureOverlay = () => {
-      overlayHeight = bottomOverlayHeight()
+      overlayHeight = bottomOverlayHeight(isWide)
       measure()
     }
     const measure = () => {
@@ -434,7 +443,7 @@ export function ReadingRuler({
           )}
           <div
             ref={barRef}
-            className="fixed bottom-[calc(1.5rem+var(--bottom-overlay-height,0px))]"
+            className="fixed bottom-[calc(1.5rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px)))]"
             style={{ right: bounds.viewportWidth - bounds.right + 24 }}
           >
             <RulerBar settings={settings} events={events} />

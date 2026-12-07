@@ -73,6 +73,8 @@ export interface ReadListeningEvents {
   handleListenClick(bookId: string, chapterNumber: number, isFromBottomBar: boolean): void
   handleMiniPlayerEvent(key: MiniPlayerEventKey): void
   handleFinishOfferDismissClick(): void
+  /** The back-to-verse chip was used; the screen scrolls to the verse itself. */
+  handleBackToVerseClick(): void
   handleShownChange(isShown: boolean): void
 }
 
