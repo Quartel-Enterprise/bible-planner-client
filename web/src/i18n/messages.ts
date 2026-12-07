@@ -98,6 +98,16 @@ export interface BooksMessages {
   searchShowingBefore: string
   searchShowingAfter: (typed: string) => string
   searchDidYouMean: string
+  voiceSearch: string
+  voiceListening: string
+  voiceHint: string
+  voiceNotUnderstood: string
+  voiceNotUnderstoodMessage: string
+  voiceCancel: string
+  voiceRetry: string
+  microphoneDeniedTitle: string
+  microphoneDeniedMessage: string
+  microphoneDeniedDismiss: string
 }
 
 /** The filters, layouts and sort orders, by the keys BooksPresenter gives. */
@@ -761,6 +771,16 @@ export const messages: Record<Locale, Messages> = {
       searchShowingBefore: 'Showing ',
       searchShowingAfter: (typed) => ` · you typed “${typed}”`,
       searchDidYouMean: 'Did you mean:',
+      voiceSearch: 'Search by voice',
+      voiceListening: 'Listening…',
+      voiceHint: 'Say a book’s name, like “Psalms”.',
+      voiceNotUnderstood: 'Didn’t catch that',
+      voiceNotUnderstoodMessage: 'Try again and say the name of a book.',
+      voiceCancel: 'Cancel',
+      voiceRetry: 'Try again',
+      microphoneDeniedTitle: 'Microphone blocked',
+      microphoneDeniedMessage: 'To search by voice, allow this site to use the microphone in your browser’s site settings.',
+      microphoneDeniedDismiss: 'OK',
     },
     day: {
       dayTitle: (day) => `Day ${String(day)}`,
@@ -1979,6 +1999,16 @@ export const messages: Record<Locale, Messages> = {
       searchShowingBefore: 'Mostrando ',
       searchShowingAfter: (typed) => ` · você digitou “${typed}”`,
       searchDidYouMean: 'Você quis dizer:',
+      voiceSearch: 'Pesquisar por voz',
+      voiceListening: 'Ouvindo…',
+      voiceHint: 'Diga o nome de um livro, como “Salmos”.',
+      voiceNotUnderstood: 'Não entendi',
+      voiceNotUnderstoodMessage: 'Tente de novo e diga o nome de um livro.',
+      voiceCancel: 'Cancelar',
+      voiceRetry: 'Tentar de novo',
+      microphoneDeniedTitle: 'Microfone bloqueado',
+      microphoneDeniedMessage: 'Para pesquisar por voz, permita que este site use o microfone nas configurações do navegador.',
+      microphoneDeniedDismiss: 'OK',
     },
     day: {
       dayTitle: (day) => `Dia ${String(day)}`,
@@ -3207,6 +3237,16 @@ export const messages: Record<Locale, Messages> = {
       searchShowingBefore: 'Mostrando ',
       searchShowingAfter: (typed) => ` · escribiste “${typed}”`,
       searchDidYouMean: 'Quizás quisiste decir:',
+      voiceSearch: 'Buscar por voz',
+      voiceListening: 'Escuchando…',
+      voiceHint: 'Di el nombre de un libro, como “Salmos”.',
+      voiceNotUnderstood: 'No te entendí',
+      voiceNotUnderstoodMessage: 'Inténtalo de nuevo y di el nombre de un libro.',
+      voiceCancel: 'Cancelar',
+      voiceRetry: 'Reintentar',
+      microphoneDeniedTitle: 'Micrófono bloqueado',
+      microphoneDeniedMessage: 'Para buscar por voz, permite que este sitio use el micrófono en los ajustes del navegador.',
+      microphoneDeniedDismiss: 'Aceptar',
     },
     day: {
       dayTitle: (day) => `Día ${String(day)}`,

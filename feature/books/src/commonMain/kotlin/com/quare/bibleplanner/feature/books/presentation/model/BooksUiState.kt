@@ -10,6 +10,7 @@ sealed interface BooksUiState {
         val searchQuery: String,
         val highlightQuery: String,
         val searchCorrection: BookSearchCorrectionModel?,
+        val voiceSearch: BookVoiceSearchState,
         val visibleGroups: List<BookGroupPresentationModel>,
         val filterOptions: List<BookFilterOption>,
         val shouldShowTestamentToggle: Boolean,

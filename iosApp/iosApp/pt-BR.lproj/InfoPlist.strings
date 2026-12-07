@@ -4,3 +4,5 @@ CFBundleDisplayName = "Planner Bíblico";
 NSLocalNetworkUsageDescription = "Este app precisa de acesso à rede para carregar configurações dinâmicas.";
 NSCameraUsageDescription = "Este app precisa de acesso à câmera para você tirar uma nova foto de perfil.";
 NSPhotoLibraryAddUsageDescription = "Este app precisa de permissão para salvar na sua galeria as imagens de versículos que você cria.";
+NSMicrophoneUsageDescription = "Este app usa o microfone para você pesquisar livros por voz.";
+NSSpeechRecognitionUsageDescription = "Este app usa o reconhecimento de fala para transformar o que você diz em uma busca de livros.";

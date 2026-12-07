@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { BookTitles } from '@/bridge/useBookTitles'
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -171,6 +171,65 @@ describe('BooksContent', () => {
 
       expect(events.handleSearchSuggestionClick).toHaveBeenCalledWith('JOB')
       expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveProperty('value', 'Jó')
+    })
+  })
+
+  describe('voice search', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('has a microphone only in a browser that recognizes speech, and sends a tap on it', () => {
+      const withoutSpeech = renderContent(aState())
+      expect(screen.queryByRole('button', { name: 'Search by voice' })).toBeNull()
+      withoutSpeech.unmount()
+      vi.stubGlobal('webkitSpeechRecognition', vi.fn())
+
+      const { events } = renderContent(aState())
+      fireEvent.click(screen.getByRole('button', { name: 'Search by voice' }))
+
+      expect(events.handleVoiceSearchClick).toHaveBeenCalledOnce()
+    })
+
+    it('shows what it heard while listening, and Cancel stops it', () => {
+      const { events } = renderContent(aState({ voiceSearch: 'listening', voiceTranscript: 'Gênesis' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByText('Listening…')).toBeTruthy()
+      expect(within(dialog).getByText('“Gênesis”')).toBeTruthy()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(events.handleVoiceSearchCancel).toHaveBeenCalledOnce()
+    })
+
+    it('puts the spoken text in the search field when it ends', () => {
+      const { rerender, events } = renderContent(aState({ voiceSearch: 'listening', voiceTranscript: 'Salmos' }))
+
+      rerender(
+        <BooksContent
+          state={aState({ voiceSearch: 'hidden', searchQuery: 'Salmos', showsTestamentToggle: false })}
+          titles={titles}
+          events={events}
+          openBook={null}
+        />,
+      )
+
+      expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveProperty('value', 'Salmos')
+    })
+
+    it('offers a retry when it did not understand', () => {
+      const { events } = renderContent(aState({ voiceSearch: 'not_understood' }))
+
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Try again' }))
+
+      expect(events.handleVoiceSearchRetry).toHaveBeenCalledOnce()
+    })
+
+    it('says where to allow a blocked microphone', () => {
+      const { events } = renderContent(aState({ voiceSearch: 'microphone_denied' }))
+
+      expect(screen.getByRole('alertdialog').textContent).toContain('Microphone blocked')
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+      expect(events.handleMicrophoneDeniedDismiss).toHaveBeenCalledOnce()
     })
   })
 

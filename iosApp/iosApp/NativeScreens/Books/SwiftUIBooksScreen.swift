@@ -9,6 +9,8 @@ final class BooksScreenModel {
     /// Goes up by one on each `ScrollToTop` action, so the view scrolls its list back to the first row.
     private(set) var scrollToTopRequest = 0
 
+    @ObservationIgnored private var voiceRecognizer: BooksVoiceRecognizer?
+
     @ObservationIgnored private let connection = ViewModelConnection<BooksViewModel> {
         try NativeViewModels.shared.createBooks()
     }
@@ -28,12 +30,29 @@ final class BooksScreenModel {
 
     /// Ends the screen: stops watching and clears the ViewModel, which cancels its work.
     func clear() {
+        MainActor.assumeIsolated { voiceRecognizer?.stop() }
         connection.clear()
     }
 
     private func handle(_ action: BooksUiAction) {
-        if action is BooksUiActionScrollToTop {
+        switch action {
+        case is BooksUiActionScrollToTop:
             scrollToTopRequest += 1
+        case let start as BooksUiActionStartVoiceRecognition:
+            // The watchers deliver on the main thread, where the recognizer lives.
+            MainActor.assumeIsolated {
+                let recognizer = voiceRecognizer ?? BooksVoiceRecognizer()
+                voiceRecognizer = recognizer
+                recognizer.start(languageTag: start.languageTag) { [weak self] event in
+                    self?.send(event)
+                }
+            }
+        case is BooksUiActionStopVoiceRecognition:
+            MainActor.assumeIsolated { voiceRecognizer?.stop() }
+        case is BooksUiActionOpenMicrophoneSettings:
+            MainActor.assumeIsolated { BooksVoiceRecognizer.openMicrophoneSettings() }
+        default:
+            break
         }
     }
 }

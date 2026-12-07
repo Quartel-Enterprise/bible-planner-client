@@ -25,6 +25,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrect
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -1284,6 +1286,573 @@ internal class BooksViewModelTest {
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
             assertEquals(PORTUGUESE_GENESIS, state.searchCorrection?.shownName)
             assertEquals(PORTUGUESE_GENESIS, state.highlightQuery)
+        }
+
+    @Test
+    fun `GIVEN the books tab WHEN opening THEN hides the voice sheet`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        val state = successState()
+
+        // Then
+        assertEquals(BookVoiceSearchState.Hidden, state.voiceSearch)
+    }
+
+    @Test
+    fun `GIVEN the voice sheet hidden WHEN tapping the microphone THEN listens and asks the platform to recognize`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+            assertEquals(
+                listOf(AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED to emptyMap<String, Any>()),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a voice search not understood WHEN retrying THEN listens again from an empty transcript`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("gen"))
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchRetry)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                ),
+                actions,
+            )
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_RETRIED to emptyMap<String, Any>(),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN a partial transcript arrives THEN shows it without tracking`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gene"))
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.Listening(transcript = "Gene"), state.voiceSearch)
+            assertEquals("", state.searchQuery)
+            assertEquals(listOf(AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED), trackedEvents.map { it.first })
+        }
+
+    @Test
+    fun `GIVEN the voice sheet hidden WHEN a transcript arrives THEN keeps the sheet hidden`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gene"))
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a voice search not understood WHEN a late transcript arrives THEN keeps showing not understood`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gene"))
+
+            // Then
+            assertEquals(BookVoiceSearchState.NotUnderstood, successState().voiceSearch)
+        }
+
+    @Test
+    fun `GIVEN a microphone denied sheet WHEN a late transcript arrives THEN keeps showing microphone denied`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gene"))
+
+            // Then
+            assertEquals(BookVoiceSearchState.MicrophoneDenied, successState().voiceSearch)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN a name is recognized THEN closes the sheet and searches it trimmed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult(" Matthew "))
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.Hidden, state.voiceSearch)
+            assertEquals("Matthew", state.searchQuery)
+            assertEquals(listOf(BookId.MAT), state.filteredBooks.map { it.id })
+            assertNull(state.searchCorrection)
+            assertFalse(state.shouldShowTestamentToggle)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.ScrollToTop,
+                ),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN a name is recognized THEN tracks it as recognized not as typed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult(" Matthew "))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED to emptyMap(),
+                    AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED to mapOf<String, Any>(
+                        AnalyticsParams.QUERY_LENGTH to 7,
+                        AnalyticsParams.IS_CORRECTED to false,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN a misspelled name is recognized THEN shows the closest book corrected`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("genezis"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertEquals(
+                BookSearchCorrectionModel(
+                    shownName = "Genesis",
+                    typedQuery = "genezis",
+                    suggestions = emptyList(),
+                ),
+                state.searchCorrection,
+            )
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED to mapOf<String, Any>(
+                    AnalyticsParams.QUERY_LENGTH to 7,
+                    AnalyticsParams.IS_CORRECTED to true,
+                ),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a typed search WHEN a blank result arrives THEN shows not understood and keeps the search`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("exo"))
+            advanceUntilIdle()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("   "))
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.NotUnderstood, state.voiceSearch)
+            assertEquals("exo", state.searchQuery)
+            assertEquals(listOf(BookId.EXO), state.filteredBooks.map { it.id })
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED to mapOf<String, Any>(
+                    AnalyticsParams.REASON to "not_understood",
+                ),
+                trackedEvents.last(),
+            )
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.ScrollToTop,
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                ),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN an empty result arrives THEN shows not understood and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult(""))
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.NotUnderstood, state.voiceSearch)
+            assertEquals("", state.searchQuery)
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED to emptyMap(),
+                    AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED to mapOf<String, Any>(
+                        AnalyticsParams.REASON to "not_understood",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a cancelled voice search WHEN its result arrives late THEN changes nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+        sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+        val trackedBefore = trackedEvents.toList()
+        val actionsBefore = actions.toList()
+
+        // When
+        sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+        advanceUntilIdle()
+
+        // Then
+        val state = successState()
+        assertEquals(BookVoiceSearchState.Hidden, state.voiceSearch)
+        assertEquals("", state.searchQuery)
+        assertEquals(listOf(BookId.GEN, BookId.EXO, BookId.MAT, BookId.JHN), state.filteredBooks.map { it.id })
+        assertEquals(trackedBefore, trackedEvents)
+        assertEquals(actionsBefore, actions)
+    }
+
+    @Test
+    fun `GIVEN a cancelled voice search WHEN a blank result arrives late THEN stays hidden without tracking`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+            val trackedBefore = trackedEvents.toList()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult(""))
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(trackedBefore, trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a voice search not understood WHEN a late result arrives THEN keeps showing not understood`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+            val trackedBefore = trackedEvents.toList()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.NotUnderstood, state.voiceSearch)
+            assertEquals("", state.searchQuery)
+            assertEquals(trackedBefore, trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN the speech is not understood THEN shows not understood and tracks why`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+
+            // Then
+            assertEquals(BookVoiceSearchState.NotUnderstood, successState().voiceSearch)
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED to mapOf<String, Any>(
+                    AnalyticsParams.REASON to "not_understood",
+                ),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN the microphone is denied THEN shows microphone denied and tracks why`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+
+            // Then
+            assertEquals(BookVoiceSearchState.MicrophoneDenied, successState().voiceSearch)
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED to mapOf<String, Any>(
+                    AnalyticsParams.REASON to "microphone_denied",
+                ),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN recognition is unavailable THEN hides the sheet and tracks why`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.Unavailable))
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED to mapOf<String, Any>(
+                    AnalyticsParams.REASON to "unavailable",
+                ),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a cancelled voice search WHEN a failure arrives late THEN keeps the sheet hidden without tracking`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED })
+        }
+
+    @Test
+    fun `GIVEN a typed search pending tracking WHEN a voice result arrives THEN does not track the typed one`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("ge"))
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+            advanceUntilIdle()
+
+            // Then
+            assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BOOKS_SEARCH_USED })
+        }
+
+    @Test
+    fun `GIVEN the voice sheet already hidden WHEN a late cancel arrives THEN neither tracks nor stops`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+            val actionsBefore = actions.size
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // Then
+            assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED })
+            assertEquals(actionsBefore, actions.size)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN the platform is interrupted THEN hides it without tracking`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            val eventsBefore = trackedEvents.size
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchInterrupted)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(eventsBefore, trackedEvents.size)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+        }
+
+    @Test
+    fun `GIVEN the app in Portuguese WHEN starting a voice search THEN asks to listen in Portuguese`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            appLanguage.value = Language.PORTUGUESE_BRAZIL
+            advanceUntilIdle()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertEquals(BooksUiAction.StartVoiceRecognition(languageTag = "pt-BR"), actions.last())
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN cancelling THEN hides it and asks the platform to stop`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gen"))
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.Hidden, state.voiceSearch)
+            assertEquals("", state.searchQuery)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StopVoiceRecognition,
+                ),
+                actions,
+            )
+            assertEquals(
+                AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED to emptyMap<String, Any>(),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a microphone denied sheet WHEN opening the settings THEN hides it and opens the microphone settings`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSettingsClick)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.OpenMicrophoneSettings,
+                ),
+                actions,
+            )
+            assertEquals(
+                AnalyticsEventNames.BOOKS_MICROPHONE_SETTINGS_OPENED to emptyMap<String, Any>(),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a microphone denied sheet WHEN dismissing it THEN hides it without any action`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneDeniedDismiss)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+            assertEquals(
+                AnalyticsEventNames.BOOKS_MICROPHONE_DENIED_DISMISSED to emptyMap<String, Any>(),
+                trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the old testament and a favorites filter WHEN tapping the microphone THEN keeps them`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+            val stateBefore = successState()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertEquals(
+                stateBefore.copy(voiceSearch = BookVoiceSearchState.Listening(transcript = "")),
+                successState(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the old testament and favorites WHEN a name is recognized THEN searches within the filter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+
+            // Then
+            val state = successState()
+            assertEquals(BookTestamentFilter.OldTestament, state.selectedTestamentFilter)
+            assertEquals(
+                listOf(BookFilterType.Favorites),
+                state.filterOptions.filter { it.isSelected }.map { it.type },
+            )
+            assertEquals(listOf(BookId.MAT), state.filteredBooks.map { it.id })
         }
 
     private fun successState(): BooksUiState.Success = assertIs<BooksUiState.Success>(viewModel.uiState.value)
