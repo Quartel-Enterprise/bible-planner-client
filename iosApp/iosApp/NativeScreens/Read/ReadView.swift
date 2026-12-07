@@ -85,6 +85,7 @@ private struct ReadContent: View {
     @State private var fold = ReaderFold()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
     @State private var bottomOverlayHeight: CGFloat = 0
+    @State private var barsOnScroll = ReaderBarsOnScroll()
 
     var body: some View {
         let style = ReadTextStyle(
@@ -156,7 +157,7 @@ private struct ReadContent: View {
                 ReadBottomStack(
                     model: model,
                     header: state.header,
-                    showsBottomBar: showsBottomBar,
+                    showsBottomBar: showsBottomBar && !areBarsHidden,
                     strings: strings,
                     listeningStrings: listeningStrings,
                     onPlayerStopped: { follow.isFollowing = true }
@@ -177,6 +178,23 @@ private struct ReadContent: View {
                         band: $rulerBand,
                         onDismiss: { model.send(ReadUiEventOnRulerDismissClick.shared) }
                     )
+                }
+            }
+            .overlay(alignment: .top) {
+                // With the navigation bar away the status bar keeps a backing, so the time doesn't sit on the text.
+                if areBarsHidden {
+                    Color.clear
+                        .frame(height: 0)
+                        .background(.bar)
+                }
+            }
+            .animation(.snappy, value: areBarsHidden)
+            .onChange(of: areBarsHidden) { _, isHidden in
+                model.setBarsHidden(isHidden)
+            }
+            .onChange(of: hidesBarsOnScroll) { _, hides in
+                if !hides {
+                    barsOnScroll.show()
                 }
             }
             .readsReaderFold($fold)
@@ -265,6 +283,19 @@ private struct ReadContent: View {
                 .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
             }
             .scrollPosition(id: $topItem, anchor: .top)
+            .onScrollGeometryChange(for: ReaderBarsOnScroll.Metrics.self) { geometry in
+                ReaderBarsOnScroll.Metrics(
+                    offset: geometry.contentOffset.y,
+                    topInset: geometry.contentInsets.top,
+                    maxOffset: geometry.contentSize.height + geometry.contentInsets.bottom
+                        - geometry.containerSize.height
+                )
+            } action: { old, new in
+                guard hidesBarsOnScroll else { return }
+                // Why: only the reader's own scroll hides the bars, not listening following its verse or a chapter
+                // loading above the text.
+                barsOnScroll.onScroll(from: old, to: new, isUserScrolling: follow.isUserScrolling)
+            }
             // A low threshold, so a verse taller than the screen still counts as in view.
             .onScrollTargetVisibilityChange(idType: ReadItemID.self, threshold: 0.05) { ids in
                 follow.visibleIDs = Set(ids)
@@ -611,6 +642,21 @@ private struct ReadContent: View {
         #else
         true
         #endif
+    }
+
+    /// An iPhone reading upright gives the loaded text the whole screen while it scrolls down. Laid out wide the bar
+    /// carries the read and listen buttons, the Mac's window keeps its toolbar, the ruler's band is placed under the
+    /// bar, and a chapter loading or failed has nothing to scroll the bars back with.
+    private var hidesBarsOnScroll: Bool {
+        #if os(iOS)
+        !model.isWide && !state.settings.isRulerEnabled && state.content is ReadContentUiStateSuccess
+        #else
+        false
+        #endif
+    }
+
+    private var areBarsHidden: Bool {
+        hidesBarsOnScroll && barsOnScroll.isHidden
     }
 
     /// Paged reading's bar at the bottom. Vertical reading has no single chapter to act on, and each chapter ends

@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios", "web"],
+      "text": {
+        "en": "In the reader on a phone, the top and bottom bars now slide away as you scroll down through the text, giving the chapter the whole screen, and come back as soon as you scroll up.",
+        "pt": "Na leitura pelo celular, as barras de cima e de baixo agora saem da tela quando você rola o texto para baixo, deixando a tela inteira para o capítulo, e voltam assim que você rola para cima.",
+        "es": "En la lectura desde el teléfono, las barras de arriba y de abajo ahora salen de la pantalla cuando desplazas el texto hacia abajo, dejando toda la pantalla para el capítulo, y vuelven en cuanto desplazas hacia arriba."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On iOS 26 or later, the tab bar at the bottom shrinks while you scroll down a list and comes back when you scroll up.",
+        "pt": "No iOS 26 ou mais recente, a barra de abas embaixo encolhe enquanto você rola uma lista para baixo e volta quando você rola para cima.",
+        "es": "En iOS 26 o posterior, la barra de pestañas de abajo se encoge mientras desplazas una lista hacia abajo y vuelve cuando desplazas hacia arriba."
+      }
+    }
+  ]
+}

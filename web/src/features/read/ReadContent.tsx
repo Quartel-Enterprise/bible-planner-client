@@ -10,18 +10,20 @@ import { Progress } from '@/components/ui/progress'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { bookName } from '@/lib/format'
 import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
 import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText } from './format'
-import { displayFont, loadReaderFont } from './readerFonts'
+import { displayFont, loadReaderFont, readerWideQuery } from './readerFonts'
 import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
 import { listeningVerseId, useListeningFollow, useListeningMarks } from './listeningMarks'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
+import { useBarsHiddenOnScroll } from './useBarsOnScroll'
 import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
 
 function ErrorContent({ state, bookNames, events }: { state: ReadState; bookNames: BookNames; events: ReadEvents }) {
@@ -391,6 +393,15 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
   // (wider with nothing playing, or under another screen), it measures 0.
   const bottomRef = useElementSizeVariable<HTMLDivElement>('--reader-bar-height')
 
+  /*
+   * Why: wider, the bars sit beside a window's worth of text, as a desktop's do; the ruler's band is placed under them;
+   * and a chapter loading or failed has nothing to scroll the bars back with.
+   */
+  const isWide = useMediaQuery(readerWideQuery)
+  const areBarsHidden = useBarsHiddenOnScroll(
+    !isWide && isTopScreen && !settings.isRulerEnabled && state.content === 'success',
+  )
+
   const title = chapterTitle(visibleChapter ?? state, bookNames, strings.read)
   // Why: going back to where the reader was opened from sends its own back event, and the study opened from it names it.
   useScreenLabel(title, () => {
@@ -401,7 +412,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
     // Why: the reader's bottom (the phone's bar, the mini player) stands at the page's bottom under a short chapter too;
     // wider, it fills what the frame's panel leaves of the window.
     <div ref={paneRef} className="flex min-h-dvh flex-col md:min-h-[calc(100dvh-var(--frame-inset,0px))]">
-      <FrameHeader>
+      <FrameHeader isHidden={areBarsHidden}>
         <ScreenBreadcrumb current={title} />
         <ReadMoreOptionsMenu settings={settings} events={events} />
       </FrameHeader>
@@ -468,7 +479,24 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
             follow={follow}
           />
         )}
-        <ReaderActions state={state} visibleChapter={visibleChapter} events={events} onListen={onListen} isPhoneBar />
+        {/* Why: the bar folds away rather than sliding, so the mini player above it comes down with it. */}
+        <div
+          inert={areBarsHidden}
+          className={cn(
+            'grid transition-[grid-template-rows] duration-200',
+            areBarsHidden ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
+          )}
+        >
+          <div className="overflow-hidden">
+            <ReaderActions
+              state={state}
+              visibleChapter={visibleChapter}
+              events={events}
+              onListen={onListen}
+              isPhoneBar
+            />
+          </div>
+        </div>
       </div>
       {settings.isRulerEnabled && state.content === 'success' && (
         <ReadingRuler settings={settings} events={events} paneRef={paneRef} litTopRef={actionsRowRef} />

@@ -225,6 +225,7 @@ struct NativeRootTabsView: View {
         .environment(\.isPageCovered, model.isCovered)
         #else
         .modifier(ListeningMiniPlayerTabAccessory(model: model.miniPlayer))
+        .modifier(TabBarMinimizesOnScroll())
         #endif
         .followingAppLanguage($localization)
     }
@@ -273,6 +274,18 @@ struct NativeRootTabsView: View {
 }
 
 #if os(iOS)
+/// The tab bar shrinks to the selected tab as a list scrolls down and comes back as it scrolls up, as the system's
+/// apps do from iOS 26; earlier systems keep it whole.
+private struct TabBarMinimizesOnScroll: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
+    }
+}
+
 /// Hosts a tab's screen, built when its view is first needed; the model keeps and disposes it.
 private struct NativeTabScreenView: UIViewControllerRepresentable {
     let tab: RootTab

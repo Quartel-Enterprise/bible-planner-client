@@ -22,6 +22,8 @@ final class ReadScreenModel {
     @ObservationIgnored private var watches: [any Watch] = []
     @ObservationIgnored private var reportedBottomBarHeight: CGFloat?
     @ObservationIgnored private var reportedVisibleChapter: ReadChapterKey?
+    /// Hides or shows the page's navigation bar, which UIKit draws outside the SwiftUI view.
+    @ObservationIgnored var onBarsHiddenChange: ((Bool) -> Void)?
 
     /// The chapter at the top of the text, as last reported.
     var visibleChapter: ReadChapterKey? {
@@ -75,6 +77,10 @@ final class ReadScreenModel {
         guard height != reportedBottomBarHeight else { return }
         reportedBottomBarHeight = height
         host.onBottomBarHeightChange(heightPoints: Double(height))
+    }
+
+    func setBarsHidden(_ isHidden: Bool) {
+        onBarsHiddenChange?(isHidden)
     }
 
     /// The chapter at the top of the text, which vertical reading changes without leaving the screen.
@@ -149,7 +155,13 @@ final class SwiftUIReadScreen: NativeWideLayoutScreen {
     init(route: ReadNavRoute, host: NativeReadHost) {
         let model = ReadScreenModel(route: route, host: host)
         self.model = model
-        viewController = makePageController(rootView: ReadView(model: model))
+        let viewController = makePageController(rootView: ReadView(model: model))
+        self.viewController = viewController
+        #if os(iOS)
+        model.onBarsHiddenChange = { [weak viewController] isHidden in
+            (viewController as? UINavigationController)?.setNavigationBarHidden(isHidden, animated: true)
+        }
+        #endif
     }
 
     func onWideLayoutChange(isWide: Bool) {
