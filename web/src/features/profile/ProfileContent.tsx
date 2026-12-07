@@ -265,7 +265,8 @@ function LegalFooter({ state, events }: SectionProps) {
 
 /**
  * The Profile tab: the account, the annotations, Pro, the preferences, support, the app and the account's data, in two
- * columns under the account where there is room. Every row sends its event to the ViewModel, which opens the screen or the link through the shared back stack.
+ * columns under the account where there is room. Every row sends its event to the ViewModel, which opens the screen or
+ * the link through the shared back stack.
  */
 export function ProfileContent({ state, events }: { state: ProfileState | null; events: ProfileEvents }) {
   if (!state) return <LoadingState />

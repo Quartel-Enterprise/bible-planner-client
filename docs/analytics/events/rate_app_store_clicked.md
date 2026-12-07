@@ -21,4 +21,5 @@ User picks a store in the "Rate the app" dialog of the web's Profile tab.
 ## Notes
 
 - The dialog opens from [profile_option_clicked](profile_option_clicked.md) with `option=rate_app`. Android and iOS open their own store from that tap, and macOS the website, with no dialog.
+- Every click is logged, including one the ViewModel ignores because the chooser is already closing (the dialog sends only its first answer, so this is rare). Count distinct clicks per chooser opening rather than raw events.
 - Only the web fires it, and the web binds `SilentAnalyticsService` (see [Architecture](../README.md#architecture)): nothing reaches GA4 until the web has an analytics service.
