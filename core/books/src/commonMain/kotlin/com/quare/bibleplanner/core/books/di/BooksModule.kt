@@ -29,6 +29,8 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.AreAllPassagesReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
+import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterIdUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterVerseContents
@@ -160,6 +162,7 @@ val booksModule = module {
     factoryOf(::GetChapterVerseTextsUseCase).bind<GetChapterVerseTexts>()
     factoryOf(::GetChapterVerseContentsUseCase).bind<GetChapterVerseContents>()
     factoryOf(::GetVerseReferenceUseCase).bind<GetVerseReference>()
+    factoryOf(::FindScripturePassagesUseCase).bind<FindScripturePassages>()
     factoryOf(::SearchBooksUseCase).bind<SearchBooks>()
     factoryOf(::GetSelectedBibleFlowUseCase)
     factoryOf(::ObserveBibleVersionDownloadProgressUseCase).bind<ObserveBibleVersionDownloadProgress>()

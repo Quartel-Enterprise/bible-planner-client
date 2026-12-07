@@ -7,8 +7,14 @@ private val separators = Regex("[^\\p{L}\\p{N}]+")
 private val softC = Regex("c(?=[ei])")
 private val silentH = Regex("(^|[^clns])h")
 
+internal fun String.toSearchText(): String = toLowercaseWithoutAccents()
+    .replace(
+        regex = separators,
+        replacement = " ",
+    ).trim()
+
 // Why: text typed or pasted as a letter plus a combining accent ("e" + "̂") drops the accent like "ê" does.
-internal fun String.toSearchText(): String = lowercase()
+internal fun String.toLowercaseWithoutAccents(): String = lowercase()
     .replace(
         regex = combiningMarks,
         replacement = "",
@@ -16,10 +22,6 @@ internal fun String.toSearchText(): String = lowercase()
         val index = ACCENTED_CHARS.indexOf(char)
         if (index == -1) char else PLAIN_CHARS[index]
     }.joinToString(separator = "")
-    .replace(
-        regex = separators,
-        replacement = " ",
-    ).trim()
 
 // Why: letters that sound alike in English, Portuguese and Spanish names count as one ("genezis" is "genesis").
 internal fun String.toSoundKey(): String {
