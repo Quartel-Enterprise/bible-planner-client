@@ -62,7 +62,7 @@ private fun BookReferenceNoticeModel.toJs(): JsBookReferenceNotice = when (this)
         kind = "chapter",
         bookName = bookName,
         chapterNumber = chapterNumber,
-        missingNumber = chapterNumber,
+        verseNumber = null,
         count = chapterCount,
     )
 
@@ -70,7 +70,7 @@ private fun BookReferenceNoticeModel.toJs(): JsBookReferenceNotice = when (this)
         kind = "verse",
         bookName = bookName,
         chapterNumber = chapterNumber,
-        missingNumber = verseNumber,
+        verseNumber = verseNumber,
         count = verseCount,
     )
 }

@@ -221,7 +221,7 @@ describe('BooksContent', () => {
       renderContent(
         referenceState({
           passages: [],
-          referenceNotice: { kind: 'chapter', bookName: 'Genesis', chapterNumber: 51, missingNumber: 51, count: 50 },
+          referenceNotice: { kind: 'chapter', bookName: 'Genesis', chapterNumber: 51, verseNumber: null, count: 50 },
         }),
       )
 
@@ -233,7 +233,7 @@ describe('BooksContent', () => {
         referenceState({
           passages: [],
           filteredBooks: [],
-          referenceNotice: { kind: 'verse', bookName: 'Genesis', chapterNumber: 1, missingNumber: 99, count: 31 },
+          referenceNotice: { kind: 'verse', bookName: 'Genesis', chapterNumber: 1, verseNumber: 99, count: 31 },
         }),
       )
 

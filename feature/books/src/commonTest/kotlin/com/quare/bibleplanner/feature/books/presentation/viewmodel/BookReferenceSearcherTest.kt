@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
+import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
 import com.quare.bibleplanner.core.model.book.BookChapterModel
@@ -370,7 +371,7 @@ internal class BookReferenceSearcherTest {
     }
 
     @Test
-    fun `GIVEN a chapter without text WHEN the missing texts are forgotten THEN reads it again and shows the text`() =
+    fun `GIVEN a chapter without text WHEN the version finishes downloading THEN reads it again and shows the text`() =
         runTest {
             // Given
             val verseTexts = mutableMapOf<ChapterRef, Map<Int, String>>()
@@ -382,7 +383,12 @@ internal class BookReferenceSearcherTest {
             verseTexts[genesisOneInAra] = genesisOneTexts
 
             // When
-            searcher.forgetMissingTexts()
+            searcher.setTextSource(
+                textSource(
+                    id = ARA,
+                    isDownloaded = false,
+                ),
+            )
             searcher.loadVerseTexts(searcher.findChaptersToLoad(search()))
 
             // Then
@@ -394,7 +400,7 @@ internal class BookReferenceSearcherTest {
         }
 
     @Test
-    fun `GIVEN a failed chapter WHEN the missing texts are forgotten THEN asks for it again`() = runTest {
+    fun `GIVEN a failed chapter WHEN the version download state changes THEN asks for it again`() = runTest {
         // Given
         prepareScenario(
             searchResult = passages(passage(startVerse = 3)),
@@ -403,14 +409,19 @@ internal class BookReferenceSearcherTest {
         searcher.loadVerseTexts(searcher.findChaptersToLoad(search()))
 
         // When
-        searcher.forgetMissingTexts()
+        searcher.setTextSource(
+            textSource(
+                id = ARA,
+                isDownloaded = false,
+            ),
+        )
 
         // Then
         assertEquals(1, searcher.findChaptersToLoad(search()).size)
     }
 
     @Test
-    fun `GIVEN loaded texts WHEN the missing texts are forgotten THEN keeps them without reading again`() = runTest {
+    fun `GIVEN loaded texts WHEN the version is deleted THEN forgets them and asks for the chapter again`() = runTest {
         // Given
         prepareScenario(
             searchResult = passages(passage(startVerse = 3)),
@@ -419,10 +430,16 @@ internal class BookReferenceSearcherTest {
         searcher.loadVerseTexts(searcher.findChaptersToLoad(search()))
 
         // When
-        searcher.forgetMissingTexts()
+        searcher.setTextSource(
+            textSource(
+                id = ARA,
+                isDownloaded = false,
+            ),
+        )
 
         // Then
-        assertEquals(emptySet(), searcher.findChaptersToLoad(search()))
+        assertEquals(BookPassageVerseText.Loading, search()?.passages?.single()?.verseText)
+        assertEquals(1, searcher.findChaptersToLoad(search()).size)
     }
 
     @Test
@@ -451,7 +468,7 @@ internal class BookReferenceSearcherTest {
         searcher.loadVerseTexts(searcher.findChaptersToLoad(search()))
 
         // When
-        searcher.setVersionId(ARA)
+        searcher.setTextSource(textSource(ARA))
 
         // Then
         assertEquals(BookPassageVerseText.Loaded("No princípio"), search()?.passages?.single()?.verseText)
@@ -468,7 +485,7 @@ internal class BookReferenceSearcherTest {
         searcher.loadVerseTexts(searcher.findChaptersToLoad(search()))
 
         // When
-        searcher.setVersionId(NVI)
+        searcher.setTextSource(textSource(NVI))
 
         // Then
         assertEquals(BookPassageVerseText.Loading, search()?.passages?.single()?.verseText)
@@ -494,7 +511,7 @@ internal class BookReferenceSearcherTest {
             ),
         )
         searcher.loadVerseTexts(searcher.findChaptersToLoad(search()))
-        searcher.setVersionId(NVI)
+        searcher.setTextSource(textSource(NVI))
         val chapters = searcher.findChaptersToLoad(search())
 
         // When
@@ -522,7 +539,7 @@ internal class BookReferenceSearcherTest {
         runCurrent()
 
         // When
-        searcher.setVersionId(NVI)
+        searcher.setTextSource(textSource(NVI))
         araGate.complete(Unit)
         runCurrent()
 
@@ -531,7 +548,7 @@ internal class BookReferenceSearcherTest {
     }
 
     @Test
-    fun `GIVEN a read still running WHEN the missing texts are forgotten before it finds none THEN asks for it again`() =
+    fun `GIVEN a read still running WHEN the version finishes downloading before it ends THEN asks for it again`() =
         runTest {
             // Given
             val araGate = CompletableDeferred<Unit>()
@@ -544,13 +561,26 @@ internal class BookReferenceSearcherTest {
             runCurrent()
 
             // When
-            searcher.forgetMissingTexts()
+            searcher.setTextSource(
+                textSource(
+                    id = ARA,
+                    isDownloaded = false,
+                ),
+            )
             araGate.complete(Unit)
             runCurrent()
 
             // Then
             assertEquals(chapters, searcher.findChaptersToLoad(search()))
         }
+
+    private fun textSource(
+        id: String,
+        isDownloaded: Boolean = true,
+    ): SelectedBibleTextSourceModel = SelectedBibleTextSourceModel(
+        versionId = id,
+        isDownloaded = isDownloaded,
+    )
 
     private fun search(): BookReferenceResultModel? = searcher.search(
         query = QUERY,
@@ -605,7 +635,7 @@ internal class BookReferenceSearcherTest {
                 verseTexts[chapter].orEmpty()
             },
         )
-        versionId?.let(searcher::setVersionId)
+        versionId?.let { id -> searcher.setTextSource(textSource(id)) }
     }
 
     private companion object {

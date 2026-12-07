@@ -90,14 +90,14 @@ class JsBookPassage internal constructor(
 )
 
 /*
- * Why: kind is "chapter" when bookName has no chapter missingNumber (count is its chapter count) and "verse" when
- * chapterNumber has no verse missingNumber (count is its verse count).
+ * Why: kind is "chapter" when bookName has no chapter chapterNumber (count is its chapter count, verseNumber is null)
+ * and "verse" when chapterNumber has no verse verseNumber (count is its verse count).
  */
 class JsBookReferenceNotice internal constructor(
     val kind: String,
     val bookName: String,
     val chapterNumber: Int,
-    val missingNumber: Int,
+    val verseNumber: Int?,
     val count: Int,
 )
 

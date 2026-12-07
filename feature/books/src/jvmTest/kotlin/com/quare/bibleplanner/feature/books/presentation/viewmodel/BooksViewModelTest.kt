@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
+import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
@@ -38,7 +39,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -63,8 +63,12 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class BooksViewModelTest {
-    private val selectedVersionId = MutableStateFlow(ARA)
-    private val downloadProgress = MutableSharedFlow<Float>()
+    private val textSource = MutableStateFlow(
+        SelectedBibleTextSourceModel(
+            versionId = ARA,
+            isDownloaded = true,
+        ),
+    )
     private val chapterVerseTexts = mutableMapOf<ChapterRef, Map<Int, String>>()
     private val verseTextGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     private val verseTextReads = mutableListOf<ChapterRef>()
@@ -1432,12 +1436,13 @@ internal class BooksViewModelTest {
     fun `GIVEN a verse without text WHEN the selected version finishes downloading THEN shows its text`() =
         runTest(testDispatcher) {
             // Given
+            textSource.value = textSource.value.copy(isDownloaded = false)
             prepareScenario(books = referenceBooks)
             sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
             chapterVerseTexts[genesisOneInAra] = genesisOneTexts
 
             // When
-            downloadProgress.emit(1f)
+            textSource.value = textSource.value.copy(isDownloaded = true)
             runCurrent()
 
             // Then
@@ -1448,29 +1453,17 @@ internal class BooksViewModelTest {
         }
 
     @Test
-    fun `GIVEN a verse without text WHEN the download is still in progress THEN keeps it unavailable`() =
+    fun `GIVEN a verse with text WHEN the selected version is deleted THEN asks for a download`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(books = referenceBooks)
-            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
             chapterVerseTexts[genesisOneInAra] = genesisOneTexts
-
-            // When
-            downloadProgress.emit(0.5f)
-            runCurrent()
-
-            // Then
-            assertEquals(BookPassageVerseText.Unavailable, successState().referencePassages.single().verseText)
-        }
-
-    @Test
-    fun `GIVEN no text in the selected version WHEN typing a verse THEN shows the verse as unavailable`() =
-        runTest(testDispatcher) {
-            // Given
             prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+            chapterVerseTexts.remove(genesisOneInAra)
 
             // When
-            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+            textSource.value = textSource.value.copy(isDownloaded = false)
+            runCurrent()
 
             // Then
             assertEquals(BookPassageVerseText.Unavailable, successState().referencePassages.single().verseText)
@@ -1625,7 +1618,7 @@ internal class BooksViewModelTest {
             sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
 
             // When
-            selectedVersionId.value = NVI
+            textSource.value = textSource.value.copy(versionId = NVI)
             runCurrent()
 
             // Then
@@ -1645,7 +1638,7 @@ internal class BooksViewModelTest {
             chapterVerseTexts[genesisOneInNvi] = mapOf(3 to "Light be")
             val araGate = CompletableDeferred<Unit>().also { verseTextGates[ARA] = it }
             sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
-            selectedVersionId.value = NVI
+            textSource.value = textSource.value.copy(versionId = NVI)
             runCurrent()
 
             // When
@@ -1963,8 +1956,7 @@ internal class BooksViewModelTest {
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),
             getAppLanguageFlow = GetAppLanguageFlow { appLanguage },
-            getSelectedVersionIdFlow = { selectedVersionId },
-            observeBibleVersionDownloadProgress = { downloadProgress },
+            observeSelectedBibleTextSource = { textSource },
         )
     }
 

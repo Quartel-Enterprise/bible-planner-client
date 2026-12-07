@@ -26,8 +26,8 @@ function PassageSubtitle({ passage }: { passage: BookPassage }) {
 
 function noticeText(notice: BookReferenceNotice, strings: BooksMessages): string {
   return notice.kind === 'chapter'
-    ? strings.chapterNotFound(notice.bookName, notice.count, notice.missingNumber)
-    : strings.verseNotFound(notice.bookName, notice.chapterNumber, notice.count, notice.missingNumber)
+    ? strings.chapterNotFound(notice.bookName, notice.count, notice.chapterNumber)
+    : strings.verseNotFound(notice.bookName, notice.chapterNumber, notice.count, notice.verseNumber ?? 0)
 }
 
 /*

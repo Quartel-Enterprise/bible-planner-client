@@ -2,9 +2,8 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
-import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleTextSource
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
@@ -38,7 +37,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.ui.utils.observe
 import com.quare.bibleplanner.ui.utils.removeAccents
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,14 +45,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class BooksViewModel internal constructor(
     private val booksRepository: BooksRepository,
     private val toggleBookFavorite: ToggleBookFavoriteUseCase,
@@ -68,8 +63,7 @@ class BooksViewModel internal constructor(
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
-    getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
-    observeBibleVersionDownloadProgress: ObserveBibleVersionDownloadProgress,
+    observeSelectedBibleTextSource: ObserveSelectedBibleTextSource,
 ) : TrackedViewModel<BooksUiEvent>(trackEvent) {
     val uiState: StateFlow<BooksUiState>
         field = MutableStateFlow<BooksUiState>(BooksUiState.Loading)
@@ -118,17 +112,8 @@ class BooksViewModel internal constructor(
             bookNamesJob?.cancel()
             reloadBookNames()
         }
-        observe(getSelectedVersionIdFlow().distinctUntilChanged()) { versionId ->
-            bookReferenceSearcher.setVersionId(versionId)
-            if (uiState.value is BooksUiState.Success) updateState()
-        }
-        // Why: a verse that asked for a download shows its text once the version in use finishes downloading.
-        val downloadsCompleted = getSelectedVersionIdFlow()
-            .distinctUntilChanged()
-            .flatMapLatest(observeBibleVersionDownloadProgress::invoke)
-            .filter { progress -> progress >= 1f }
-        observe(downloadsCompleted) {
-            bookReferenceSearcher.forgetMissingTexts()
+        observe(observeSelectedBibleTextSource()) { textSource ->
+            bookReferenceSearcher.setTextSource(textSource)
             if (uiState.value is BooksUiState.Success) updateState()
         }
     }

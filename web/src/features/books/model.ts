@@ -51,12 +51,15 @@ export interface BookPassage {
   readonly verseText: string | null | undefined
 }
 
-/** A reference to a chapter ("chapter") or verse ("verse") that doesn't exist: missingNumber is past count. */
+/**
+ * A reference to a chapter ("chapter": chapterNumber is past count) or verse ("verse": verseNumber is past count)
+ * that doesn't exist.
+ */
 export interface BookReferenceNotice {
   readonly kind: string
   readonly bookName: string
   readonly chapterNumber: number
-  readonly missingNumber: number
+  readonly verseNumber: number | null | undefined
   readonly count: number
 }
 

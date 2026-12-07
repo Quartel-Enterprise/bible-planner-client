@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
+import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
@@ -22,30 +23,23 @@ internal class BookReferenceSearcher(
     private val findScripturePassages: FindScripturePassages,
     private val getChapterVerseTexts: GetChapterVerseTexts,
 ) {
-    private var versionId: String? = null
+    private var textSource: SelectedBibleTextSourceModel? = null
     private var verseTexts: Map<ChapterLocationModel, Map<Int, String>> = emptyMap()
     private var requestedChapters: Set<ChapterLocationModel> = emptySet()
     private var chaptersWithoutText: Set<ChapterLocationModel> = emptySet()
     private var failedChapters: Set<ChapterLocationModel> = emptySet()
 
-    // Why: a read that started before the download finished may still find no text, which then must not stick.
-    private var missingTextsGeneration: Int = 0
-
-    fun setVersionId(versionId: String) {
-        if (this.versionId == versionId) return
-        this.versionId = versionId
+    /*
+     * Why: another version, or the same one downloaded or deleted, makes every text read so far stale (missing ones
+     * may exist now, shown ones may be gone), so they are all read again.
+     */
+    fun setTextSource(textSource: SelectedBibleTextSourceModel) {
+        if (this.textSource == textSource) return
+        this.textSource = textSource
         verseTexts = emptyMap()
         requestedChapters = emptySet()
         chaptersWithoutText = emptySet()
         failedChapters = emptySet()
-    }
-
-    // Why: once the version finishes downloading, the chapters that had no text (or failed) are read again.
-    fun forgetMissingTexts() {
-        requestedChapters = requestedChapters - chaptersWithoutText - failedChapters
-        chaptersWithoutText = emptySet()
-        failedChapters = emptySet()
-        missingTextsGeneration++
     }
 
     fun search(
@@ -98,7 +92,7 @@ internal class BookReferenceSearcher(
 
     // Why: the chapters whose verse texts a shown passage still waits for, each asked for only once per version.
     fun findChaptersToLoad(result: BookReferenceResultModel?): Set<ChapterLocationModel> {
-        if (versionId == null || result == null) return emptySet()
+        if (textSource == null || result == null) return emptySet()
         return result.passages
             .filter { it.startVerse != null }
             .map { passage ->
@@ -112,28 +106,23 @@ internal class BookReferenceSearcher(
     }
 
     suspend fun loadVerseTexts(chapters: Set<ChapterLocationModel>) {
-        val loadingVersionId = versionId ?: return
-        val loadingGeneration = missingTextsGeneration
+        val loadingSource = textSource ?: return
         val results = coroutineScope {
             chapters
                 .map { chapter ->
                     async {
                         chapter to readVerseTexts(
-                            versionId = loadingVersionId,
+                            versionId = loadingSource.versionId,
                             chapter = chapter,
                         )
                     }
-                }
-                .awaitAll()
+                }.awaitAll()
         }
-        // Why: texts read in a version the person has since left would show words of the wrong translation.
-        if (versionId != loadingVersionId) return
-        val isMissingStale = loadingGeneration != missingTextsGeneration
+        // Why: texts read before the version changed, finished downloading or was deleted no longer match it.
+        if (textSource != loadingSource) return
         results.forEach { (chapter, result) ->
             val texts = result.getOrNull()
             when {
-                // Why: the download finished during the read, so the chapter is read again rather than left empty.
-                texts.isNullOrEmpty() && isMissingStale -> requestedChapters = requestedChapters - chapter
                 texts == null -> failedChapters = failedChapters + chapter
                 texts.isEmpty() -> chaptersWithoutText = chaptersWithoutText + chapter
                 else -> verseTexts = verseTexts + (chapter to texts)

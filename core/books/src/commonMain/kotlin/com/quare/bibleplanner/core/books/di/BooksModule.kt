@@ -58,6 +58,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownl
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCaseImpl
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleTextSource
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleTextSourceUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ResetAllProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
@@ -163,6 +165,7 @@ val booksModule = module {
     factoryOf(::GetChapterVerseContentsUseCase).bind<GetChapterVerseContents>()
     factoryOf(::GetVerseReferenceUseCase).bind<GetVerseReference>()
     factoryOf(::FindScripturePassagesUseCase).bind<FindScripturePassages>()
+    factoryOf(::ObserveSelectedBibleTextSourceUseCase).bind<ObserveSelectedBibleTextSource>()
     factoryOf(::SearchBooksUseCase).bind<SearchBooks>()
     factoryOf(::GetSelectedBibleFlowUseCase)
     factoryOf(::ObserveBibleVersionDownloadProgressUseCase).bind<ObserveBibleVersionDownloadProgress>()
