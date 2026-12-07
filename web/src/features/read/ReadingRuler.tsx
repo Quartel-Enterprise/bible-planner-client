@@ -37,13 +37,19 @@ interface Bounds {
 }
 
 /*
- * Why: what floats over the page's bottom, which the band and the bar stay above: the verse selection panel's height,
- * as VerseSelectionContent sets it, and wider, the reader's own bottom (the listening mini player), which is all its
- * sticky bottom holds there. A phone's ruler covers the whole screen, its bar of actions included.
+ * Why: wider, the reader's own bottom (the listening mini player, all its sticky bottom holds there), which the lit
+ * area ends above, so its scrim doesn't dim it. A phone's ruler covers the whole screen, its bar of actions included.
+ */
+function readerBottomHeight(isWide: boolean): number {
+  return isWide ? cssPixels('--reader-bar-height') : 0
+}
+
+/*
+ * Why: what floats over the lit area's bottom, which the band and the bar stay above: the verse selection panel's
+ * height, as VerseSelectionContent sets it, less the reader's bottom the lit area already ends above.
  */
 function bottomOverlayHeight(isWide: boolean): number {
-  const overlay = cssPixels('--bottom-overlay-height')
-  return isWide ? Math.max(overlay, cssPixels('--reader-bar-height')) : overlay
+  return Math.max(0, cssPixels('--bottom-overlay-height') - readerBottomHeight(isWide))
 }
 
 /*
@@ -64,8 +70,10 @@ function useBounds(
     if (!pane || !isActive) return
     // Why: read from the style only when it changes, not on every scroll, which would recalculate the styles.
     let overlayHeight = bottomOverlayHeight(isWide)
+    let readerBottom = readerBottomHeight(isWide)
     const measureOverlay = () => {
       overlayHeight = bottomOverlayHeight(isWide)
+      readerBottom = readerBottomHeight(isWide)
       measure()
     }
     const measure = () => {
@@ -81,7 +89,7 @@ function useBounds(
           left: isWide ? paneRect.left : 0,
           right: isWide ? paneRect.right : window.innerWidth,
           litTop,
-          litBottom: window.innerHeight,
+          litBottom: window.innerHeight - readerBottom,
           start: textTop + INITIAL_BAND_INSET,
           overlayHeight,
           viewportWidth: document.documentElement.clientWidth || window.innerWidth,

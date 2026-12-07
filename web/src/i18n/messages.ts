@@ -203,7 +203,8 @@ export type ListeningUnavailableKey =
   | 'narration_paused'
 
 /** The sleep timer's options, as ListeningSleepTimerOption's keys. */
-export type SleepTimerOptionKey = 'off' | 'fifteen_minutes' | 'thirty_minutes' | 'end_of_chapter'
+export const sleepTimerOptionKeys = ['off', 'fifteen_minutes', 'thirty_minutes', 'end_of_chapter'] as const
+export type SleepTimerOptionKey = (typeof sleepTimerOptionKeys)[number]
 
 /** Listening to a chapter: the reader's listen buttons and mini players, and the player sheet. */
 export interface ListeningMessages {

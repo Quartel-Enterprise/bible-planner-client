@@ -23,7 +23,14 @@ import type { BookNames } from '@/lib/format'
 import { useOnce } from '@/lib/useOnce'
 import { chapterKey, chapterTitle } from '@/features/read/format'
 import { displayFont, loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
-import { isSleepTimerOption, splitAtWord, unavailableActionText, unavailableKey, verseReference } from './format'
+import {
+  isSleepTimerOption,
+  sameChapter,
+  splitAtWord,
+  unavailableActionText,
+  unavailableKey,
+  verseReference,
+} from './format'
 import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } from './model'
 
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
@@ -370,8 +377,10 @@ export function ListeningPlayerContent({ state, bookNames, events }: Props) {
   const { listening: strings, read } = useMessages()
   const once = useOnce()
   // Why: the sheet keeps the last chapter while listening stops and the ViewModel pops it.
+  // Why: kept per chapter rather than per tick, so the playback's ticks render the sheet once each.
   const [lastPlayer, setLastPlayer] = useState<ListeningPlayer | null>(null)
-  if (state?.player && state.player !== lastPlayer) setLastPlayer(state.player)
+  const current = state?.player
+  if (current && (lastPlayer === null || !sameChapter(current.chapter, lastPlayer.chapter))) setLastPlayer(current)
   useEffect(() => {
     loadReaderFont(displayFont)
   }, [])

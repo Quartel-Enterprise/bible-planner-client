@@ -378,10 +378,6 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
     events.handleVerseFocusShown()
   })
 
-  // Why: whether the reader is on top, so the root's mini player steps aside for this one's.
-  useEffect(() => {
-    listeningEvents?.handleShownChange(isTopScreen)
-  }, [listeningEvents, isTopScreen])
   const player = listening?.player
   const follow = useListeningFollow(listeningVerseId(player, chapters), isTopScreen)
   const listeningMarks = useListeningMarks(player, chapters)

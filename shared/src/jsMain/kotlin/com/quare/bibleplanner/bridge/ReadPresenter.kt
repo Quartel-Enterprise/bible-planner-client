@@ -2,7 +2,6 @@
 
 package com.quare.bibleplanner.bridge
 
-import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
@@ -226,7 +225,7 @@ class ReadPresenter(
         bookId: String,
         chapterNumber: Int,
     ) {
-        val book = BookId.entries.firstOrNull { it.name == bookId } ?: return
+        val book = bookId.toBookIdOrNull() ?: return
         send(
             ReadUiEvent.OnListeningMarkReadClick(
                 bookId = book,

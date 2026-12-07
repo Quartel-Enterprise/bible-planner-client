@@ -54,8 +54,8 @@ function placeOf(element: Element, bottomHeight: number): 'in' | 'above' | 'belo
   return 'in'
 }
 
-/** How long a scroll the reader started itself is let run before the page's scrolls count as the person's again. */
-const AUTO_SCROLL_MS = 900
+/** How long a scroll the reader started itself is let run at most where the browser doesn't say when it ends. */
+const AUTO_SCROLL_MAX_MS = 2000
 
 /*
  * Why: the text follows the verse being read, as on the other UIs, until the person scrolls it out of view: then it
@@ -67,7 +67,8 @@ const AUTO_SCROLL_MS = 900
 export function useListeningFollow(verseId: string | null, isTopScreen: boolean) {
   const [place, setPlace] = useState<FollowPlace>('following')
   if (verseId === null && place !== 'following') setPlace('following')
-  const autoScrollUntil = useRef(0)
+  // Why: the page's scrolls are the reader's own until its smooth scroll ends, which may take longer for a long jump.
+  const isAutoScrolling = useRef(false)
   const verseIdRef = useRef(verseId)
   const placeRef = useRef(place)
   useEffect(() => {
@@ -78,14 +79,28 @@ export function useListeningFollow(verseId: string | null, isTopScreen: boolean)
   const scrollToVerse = (id: string) => {
     const element = document.getElementById(id)
     if (!element) return
-    autoScrollUntil.current = performance.now() + AUTO_SCROLL_MS
+    isAutoScrolling.current = true
+    const end = () => {
+      isAutoScrolling.current = false
+      window.clearTimeout(timeout)
+      window.removeEventListener('scrollend', end)
+    }
+    const timeout = window.setTimeout(end, AUTO_SCROLL_MAX_MS)
+    window.addEventListener('scrollend', end)
     element.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
+  // Why: away from the verse, a new verse may come into view by itself, which follows it again.
   useEffect(() => {
-    if (!verseId || !isTopScreen || placeRef.current !== 'following') return
+    if (!verseId || !isTopScreen) return
     const element = document.getElementById(verseId)
-    if (element && placeOf(element, cssPixels('--reader-bar-height')) !== 'in') scrollToVerse(verseId)
+    if (!element) return
+    const where = placeOf(element, cssPixels('--reader-bar-height'))
+    if (placeRef.current === 'following') {
+      if (where !== 'in') scrollToVerse(verseId)
+      return
+    }
+    setPlace(where === 'in' ? 'following' : where)
   }, [verseId, isTopScreen])
 
   useEffect(() => {
@@ -98,7 +113,7 @@ export function useListeningFollow(verseId: string | null, isTopScreen: boolean)
     styleObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
     const onScroll = () => {
       const id = verseIdRef.current
-      if (!id || performance.now() < autoScrollUntil.current) return
+      if (!id || isAutoScrolling.current) return
       const element = document.getElementById(id)
       if (!element) return
       const next = placeOf(element, bottomHeight)

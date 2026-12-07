@@ -718,12 +718,6 @@ describe('ReadContent', () => {
       expect(screen.queryByRole('button', { name: 'Listen to the Chapter' })).toBeNull()
     })
 
-    it('tells whether the reader is on top', () => {
-      const { listeningEvents } = renderListening(aListeningState(), aState(), false)
-
-      expect(listeningEvents.handleShownChange.mock.calls).toEqual([[false]])
-    })
-
     it('marks the verse being read and the word within it', () => {
       renderListening(aListeningState({ player: aPlayer({ wordTarget: 'verse', wordStart: 4, wordEnd: 9 }) }))
 

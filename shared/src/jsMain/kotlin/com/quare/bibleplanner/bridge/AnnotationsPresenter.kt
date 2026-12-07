@@ -2,7 +2,6 @@
 
 package com.quare.bibleplanner.bridge
 
-import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
@@ -189,7 +188,7 @@ class AnnotationsPresenter {
 
     // Why: null picks every book.
     fun handleBookSelect(bookId: String?) {
-        val book = bookId?.let { id -> BookId.entries.find { it.name == id } ?: return }
+        val book = bookId?.let { id -> id.toBookIdOrNull() ?: return }
         send(AnnotationsUiEvent.OnBookSelected(book))
     }
 

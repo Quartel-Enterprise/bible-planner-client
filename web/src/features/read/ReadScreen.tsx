@@ -31,6 +31,10 @@ export function ReadScreen({ route }: { route: JsReadRoute }) {
   const showMessage = useRootSnackbar()
   const { listening: strings } = useMessages()
   const isTopScreen = useIsTopScreen()
+  // Why: whether the reader is on top, from its loading state on, so the root's mini player steps aside at once.
+  useEffect(() => {
+    listeningPresenter?.handleShownChange(isTopScreen)
+  }, [listeningPresenter, isTopScreen])
   // Why: the ViewModel tells only the reader on top that the sleep timer paused the chapter.
   useEffect(() => {
     if (!listeningPresenter || !isTopScreen) return

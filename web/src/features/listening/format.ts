@@ -1,4 +1,10 @@
-import type { ListeningMessages, ListeningUnavailableKey, ReadMessages, SleepTimerOptionKey } from '@/i18n/messages'
+import {
+  sleepTimerOptionKeys,
+  type ListeningMessages,
+  type ListeningUnavailableKey,
+  type ReadMessages,
+  type SleepTimerOptionKey,
+} from '@/i18n/messages'
 import { chapterTitle } from '@/features/read/format'
 import { bookName, type BookNames } from '@/lib/format'
 import type { ListeningChapter, ListeningPlayer } from './model'
@@ -27,7 +33,7 @@ export function unavailableActionText(key: ListeningUnavailableKey, strings: Lis
 }
 
 export function isSleepTimerOption(option: string): option is SleepTimerOptionKey {
-  return option === 'off' || option === 'fifteen_minutes' || option === 'thirty_minutes' || option === 'end_of_chapter'
+  return (sleepTimerOptionKeys as readonly string[]).includes(option)
 }
 
 /** "Genesis 1:5", or the chapter's title before a verse plays. */
