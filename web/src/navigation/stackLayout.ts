@@ -40,6 +40,7 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'delete_all_progress',
   'share_verse',
   'share_verse_image',
+  'listening_player',
 ])
 
 export function isDialogRoute(route: Route): boolean {

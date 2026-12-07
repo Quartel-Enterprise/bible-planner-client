@@ -1,0 +1,114 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { ListeningPlayerContent } from './ListeningPlayerContent'
+import type { ListeningPlayerState } from './model'
+import { aPlayer, aPlayerState, fakePlayerEvents } from './testData'
+
+const bookNames: ReadonlyMap<string, string> = new Map([['GEN', 'Genesis']])
+
+function renderPlayer(state: ListeningPlayerState) {
+  const events = fakePlayerEvents()
+  render(<ListeningPlayerContent state={state} bookNames={bookNames} events={events} />)
+  return events
+}
+
+describe('ListeningPlayerContent', () => {
+  it('titles the sheet by the chapter and says what it is narrated from', () => {
+    renderPlayer(aPlayerState())
+
+    expect(screen.getByRole('heading', { name: 'Genesis 1' })).toBeTruthy()
+    expect(screen.getByText('ACF version · 31 verses · 4:20')).toBeTruthy()
+  })
+
+  it('marks the word being read in the verse', () => {
+    renderPlayer(aPlayerState({ player: aPlayer({ wordTarget: 'verse', wordStart: 4, wordEnd: 9 }) }))
+
+    expect(screen.getByText('earth').tagName).toBe('MARK')
+  })
+
+  it('leaves the verse plain with the word highlight off', () => {
+    renderPlayer(
+      aPlayerState({
+        isWordHighlightEnabled: false,
+        player: aPlayer({ wordTarget: 'verse', wordStart: 4, wordEnd: 9 }),
+      }),
+    )
+
+    expect(screen.getByText('The earth was without form.')).toBeTruthy()
+    expect(screen.queryByText('earth')).toBeNull()
+  })
+
+  it('sends the playback controls, with no previous chapter to go to', () => {
+    const events = renderPlayer(aPlayerState())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Previous Verse' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next Verse' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next Chapter' }))
+
+    expect(events.handlePlayPauseClick).toHaveBeenCalledOnce()
+    expect(events.handlePreviousVerseClick).toHaveBeenCalledOnce()
+    expect(events.handleNextVerseClick).toHaveBeenCalledOnce()
+    expect(events.handleNextChapterClick).toHaveBeenCalledOnce()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous Chapter' }).disabled).toBe(true)
+  })
+
+  it('seeks once the position is let go', () => {
+    const events = renderPlayer(aPlayerState())
+    const slider = screen.getByRole('slider', { name: 'Position in the Chapter' })
+
+    fireEvent.input(slider, { target: { value: '500' } })
+    expect(events.handleSeek).not.toHaveBeenCalled()
+    fireEvent.change(slider, { target: { value: '500' } })
+
+    expect(events.handleSeek.mock.calls).toEqual([[0.5]])
+  })
+
+  it('sends the speed and the sleep timer picked', () => {
+    const events = renderPlayer(aPlayerState())
+
+    fireEvent.click(screen.getByRole('radio', { name: '1.5×' }))
+    fireEvent.click(screen.getByRole('radio', { name: '15 min' }))
+
+    expect(events.handleSpeedClick.mock.calls).toEqual([[1.5]])
+    expect(events.handleSleepTimerClick.mock.calls).toEqual([['fifteen_minutes']])
+  })
+
+  it('says when the sleep timer pauses', () => {
+    renderPlayer(aPlayerState({ sleepTimerOption: 'fifteen_minutes', sleepTimerRemaining: '12:30' }))
+
+    expect(screen.getByText('Pauses in 12:30')).toBeTruthy()
+  })
+
+  it('says which chapter comes next and sends the switches', () => {
+    const events = renderPlayer(aPlayerState())
+
+    expect(screen.getByText('When it ends, moves on to Genesis 2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Continue to the Next Chapter' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Highlight the Word Being Read' }))
+
+    expect(events.handleAutoNextToggle.mock.calls).toEqual([[false]])
+    expect(events.handleWordHighlightToggle.mock.calls).toEqual([[false]])
+  })
+
+  it('says why the chapter cannot play, with the way out', () => {
+    const events = renderPlayer(aPlayerState({ player: aPlayer({ status: 'needs_connection' }) }))
+
+    expect(screen.getByText('No connection')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+    expect(events.handleUnavailableActionClick).toHaveBeenCalledOnce()
+  })
+
+  it('closes through its ViewModel, once', () => {
+    const events = renderPlayer(aPlayerState())
+
+    const close = screen.getAllByRole('button', { name: 'Close' }).at(-1)
+    if (!close) throw new Error('Expected the close button')
+    fireEvent.click(close)
+    fireEvent.click(close)
+
+    expect(events.handleDismiss).toHaveBeenCalledOnce()
+  })
+})

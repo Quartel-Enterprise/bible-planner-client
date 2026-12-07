@@ -13,10 +13,13 @@ import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 import { cn } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
 import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText } from './format'
 import { displayFont, loadReaderFont } from './readerFonts'
 import { ReadingRuler } from './ReadingRuler'
+import { ListenButton, ReadListeningStack } from './ReadListening'
+import { listeningMarkOf, listeningVerseId, useListeningFollow } from './listeningMarks'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
@@ -103,19 +106,27 @@ function ReaderActions({
   state,
   visibleChapter,
   events,
+  onListen,
   isPhoneBar,
   rowRef,
 }: {
   state: ReadState
   visibleChapter: ReadChapter | undefined
   events: ReadEvents
+  /** Starts listening to a chapter, null while listening isn't offered (switched off, or no text yet). */
+  onListen: ((chapter: ReadChapter, isFromBottomBar: boolean) => void) | null
   isPhoneBar: boolean
   rowRef?: RefObject<HTMLDivElement | null>
 }) {
   const { read: strings } = useMessages()
-  // Why: the snackbar stands on the phone's bar instead of covering it; hidden (wider, or under another screen), it
-  // measures 0.
-  const phoneBarRef = useElementSizeVariable<HTMLDivElement>('--reader-bar-height')
+  const listenButton = onListen && visibleChapter && (
+    <ListenButton
+      isPhoneBar={isPhoneBar}
+      onClick={() => {
+        onListen(visibleChapter, isPhoneBar)
+      }}
+    />
+  )
   const readButton = !state.settings.isVerticalReadingEnabled && (
     <ReadStatusButton
       isRead={state.isChapterRead}
@@ -177,12 +188,8 @@ function ReaderActions({
   )
   if (isPhoneBar) {
     return (
-      <div
-        ref={phoneBarRef}
-        role="toolbar"
-        aria-label={strings.actions}
-        className="sticky bottom-0 z-10 flex gap-2 border-t bg-background px-4 py-3 md:hidden"
-      >
+      <div role="toolbar" aria-label={strings.actions} className="flex gap-2 border-t bg-background px-4 py-3 md:hidden">
+        {listenButton}
         {appearanceButton}
         {versionButton}
         {readButton || <span className="flex-1" />}
@@ -197,6 +204,7 @@ function ReaderActions({
       aria-label={strings.actions}
       className="sticky top-(--header-height,0px) z-[5] flex flex-wrap justify-center gap-2 bg-background/90 py-3 backdrop-blur max-md:hidden"
     >
+      {listenButton}
       {readButton}
       {studyButton}
       {versionButton}
@@ -313,6 +321,9 @@ interface Props {
   state: ReadState
   bookNames: BookNames
   events: ReadEvents
+  /** Listening, null until its presenter's first state; the reader draws without it meanwhile. */
+  listening?: ReadListeningState | null
+  listeningEvents?: ReadListeningEvents | null
 }
 
 /**
@@ -321,7 +332,7 @@ interface Props {
  * to the chapters around it. It only draws the state and sends events; ReadScreen connects it to the shared ViewModel,
  * which navigates.
  */
-export function ReadContent({ state, bookNames, events }: Props) {
+export function ReadContent({ state, bookNames, events, listening = null, listeningEvents = null }: Props) {
   const strings = useMessages()
   const isTopScreen = useIsTopScreen()
   const rootRef = useRef<HTMLElement>(null)
@@ -367,6 +378,22 @@ export function ReadContent({ state, bookNames, events }: Props) {
     events.handleVerseFocusShown()
   })
 
+  // Why: whether the reader is on top, so the root's mini player steps aside for this one's.
+  useEffect(() => {
+    listeningEvents?.handleShownChange(isTopScreen)
+  }, [listeningEvents, isTopScreen])
+  const player = listening?.player
+  const follow = useListeningFollow(listeningVerseId(player, chapters), isTopScreen)
+  const onListen =
+    listening?.isAvailable && listeningEvents && state.content === 'success'
+      ? (chapter: ReadChapter, isFromBottomBar: boolean) => {
+          listeningEvents.handleListenClick(chapter.bookId, chapter.chapterNumber, isFromBottomBar)
+        }
+      : null
+  // Why: the snackbar stands on the reader's bottom (the phone's bar, the mini player) instead of covering it; empty
+  // (wider with nothing playing, or under another screen), it measures 0.
+  const bottomRef = useElementSizeVariable<HTMLDivElement>('--reader-bar-height')
+
   const title = chapterTitle(visibleChapter ?? state, bookNames, strings.read)
   // Why: going back to where the reader was opened from sends its own back event, and the study opened from it names it.
   useScreenLabel(title, () => {
@@ -397,6 +424,7 @@ export function ReadContent({ state, bookNames, events }: Props) {
           state={state}
           visibleChapter={visibleChapter}
           events={events}
+          onListen={onListen}
           isPhoneBar={false}
           rowRef={actionsRowRef}
         />
@@ -418,6 +446,7 @@ export function ReadContent({ state, bookNames, events }: Props) {
                 flashingVerses={flashingVerses}
                 // Why: as its text, so the memoized chapters only draw again when what their badge says changes.
                 studyBadge={studyBadgeText(state.studyBadges, chapter, strings.study)}
+                listeningMark={listeningMarkOf(player, chapter)}
                 events={events}
               />
             ))}
@@ -431,7 +460,18 @@ export function ReadContent({ state, bookNames, events }: Props) {
           <ErrorContent state={state} bookNames={bookNames} events={events} />
         )}
       </main>
-      <ReaderActions state={state} visibleChapter={visibleChapter} events={events} isPhoneBar />
+      <div ref={bottomRef} className="sticky bottom-0 z-10">
+        {listening && listeningEvents && (
+          <ReadListeningStack
+            listening={listening}
+            bookNames={bookNames}
+            events={events}
+            listeningEvents={listeningEvents}
+            follow={follow}
+          />
+        )}
+        <ReaderActions state={state} visibleChapter={visibleChapter} events={events} onListen={onListen} isPhoneBar />
+      </div>
       {settings.isRulerEnabled && state.content === 'success' && (
         <ReadingRuler settings={settings} events={events} paneRef={paneRef} litTopRef={actionsRowRef} />
       )}

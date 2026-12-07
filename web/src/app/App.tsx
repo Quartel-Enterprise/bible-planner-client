@@ -30,6 +30,8 @@ import { DeleteProgressDialog } from '@/features/delete-progress/DeleteProgressD
 import { DeleteVersionDialog } from '@/features/delete-version/DeleteVersionDialog'
 import { DonationDialog } from '@/features/donation/DonationDialog'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
+import { ListeningPlayerDialog } from '@/features/listening/ListeningPlayerDialog'
+import { RootListeningMiniPlayer } from '@/features/listening/RootListeningMiniPlayer'
 import { EditPlanStartDateDialog } from '@/features/edit-plan-start-date/EditPlanStartDateDialog'
 import { EditNameDialog } from '@/features/edit-profile/EditNameDialog'
 import { EditProfileDialog } from '@/features/edit-profile/EditProfileDialog'
@@ -133,6 +135,7 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'share_verse_image' && route.shareVerseImage) {
     return <ShareVerseImageDialog route={route.shareVerseImage} />
   }
+  if (route.kind === 'listening_player') return <ListeningPlayerDialog />
   return null
 }
 
@@ -231,6 +234,9 @@ export function App() {
                     onBack={onBack}
                   />
                 </AppFrame>
+                {/* Why: the page's end stays above the mini player that floats over every screen while one plays. */}
+                <div aria-hidden className="h-[var(--mini-player-height,0px)]" />
+                <RootListeningMiniPlayer />
               </ScreenPathContext>
             </ScreenLabelsContext>
           ) : (
