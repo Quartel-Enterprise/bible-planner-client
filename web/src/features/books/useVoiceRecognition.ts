@@ -43,11 +43,15 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
     recognition.interimResults = true
     recognition.continuous = false
     recognition.maxAlternatives = 1
+    // Why: a stopped session's late callbacks must not reach the one that replaced it.
+    const isCurrent = () => recognitionRef.current === recognition
     recognition.onresult = (event) => {
-      const result = event.results[event.results.length - 1]
-      const transcript = result?.[0]?.transcript ?? ''
-      if (result?.isFinal) {
+      if (!isCurrent()) return
+      // Why: a browser may split a name like "Song of Songs" into several results of one utterance.
+      const transcript = Array.from(event.results, (result) => result[0]?.transcript ?? '').join('')
+      if (event.results[event.results.length - 1]?.isFinal) {
         hasReported = true
+        recognitionRef.current = null
         events.handleVoiceSearchResult(transcript)
       } else {
         events.handleVoiceSearchTranscript(transcript)
@@ -55,8 +59,9 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
     }
     recognition.onerror = (event) => {
       // Why: aborted is the recognizer being stopped on purpose, after Cancel or a new start.
-      if (event.error === 'aborted') return
+      if (!isCurrent() || event.error === 'aborted') return
       hasReported = true
+      recognitionRef.current = null
       const isDenied = event.error === 'not-allowed' || event.error === 'service-not-allowed'
       events.handleVoiceSearchFailure(isDenied ? 'microphone_denied' : 'not_understood')
     }
@@ -66,7 +71,14 @@ export function useVoiceRecognition(language: string, events: VoiceRecognitionEv
       if (!hasReported) events.handleVoiceSearchResult('')
     }
     recognitionRef.current = recognition
-    recognition.start()
+    try {
+      recognition.start()
+    } catch (error) {
+      // Why: a start the browser refuses fires no error event, which would leave "Listening…" open.
+      recognitionRef.current = null
+      const isDenied = error instanceof DOMException && error.name === 'NotAllowedError'
+      events.handleVoiceSearchFailure(isDenied ? 'microphone_denied' : 'not_understood')
+    }
   }
 
   return { start, stop }

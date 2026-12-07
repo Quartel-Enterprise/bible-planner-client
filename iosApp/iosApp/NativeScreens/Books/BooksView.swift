@@ -8,6 +8,7 @@ struct BooksView: View {
     @State private var groupTitles: [String: String] = [:]
     @State private var testamentTitles: [String: String] = [:]
     @State private var searchText = ""
+    @State private var shownVoiceSearch: (any BookVoiceSearchState)?
 
     private var searchQuery: String {
         (model.state as? BooksUiStateSuccess)?.searchQuery ?? ""
@@ -17,21 +18,25 @@ struct BooksView: View {
         (model.state as? BooksUiStateSuccess)?.voiceSearch
     }
 
-    /// A swipe down closes the sheet as Cancel does; when the ViewModel hides it, SwiftUI sets nothing.
-    private var isVoiceSheetShown: Binding<Bool> {
-        Binding(
-            get: { voiceSearch is BookVoiceSearchStateListening || voiceSearch is BookVoiceSearchStateNotUnderstood },
-            set: { isShown in
-                if !isShown { model.send(BooksUiEventOnVoiceSearchCancel.shared) }
-            }
-        )
+    /// Changes whenever the sheet should show something else, including each new transcript.
+    private var voiceSearchKind: String {
+        guard let voiceSearch else { return "" }
+        if let listening = voiceSearch as? BookVoiceSearchStateListening { return "listening:\(listening.transcript)" }
+        return String(describing: type(of: voiceSearch))
     }
 
-    /// The alert's own buttons send its events, so closing it sets nothing.
-    private var isMicrophoneDeniedShown: Binding<Bool> {
+    /// A swipe down closes the sheet as its own dismiss button does; when the ViewModel hides it, SwiftUI sets nothing.
+    private var isVoiceSheetShown: Binding<Bool> {
         Binding(
-            get: { voiceSearch is BookVoiceSearchStateMicrophoneDenied },
-            set: { _ in }
+            get: { voiceSearch != nil && !(voiceSearch is BookVoiceSearchStateHidden) },
+            set: { isShown in
+                guard !isShown else { return }
+                if voiceSearch is BookVoiceSearchStateMicrophoneDenied {
+                    model.send(BooksUiEventOnMicrophoneDeniedDismiss.shared)
+                } else {
+                    model.send(BooksUiEventOnVoiceSearchCancel.shared)
+                }
+            }
         )
     }
 
@@ -71,20 +76,17 @@ struct BooksView: View {
         .onChange(of: searchQuery, initial: true) { _, query in
             if query != searchText { searchText = query }
         }
+        // Why: a blocked microphone shows in the same sheet; an alert presented while the sheet leaves never appears.
         .sheet(isPresented: isVoiceSheetShown) {
-            if let voiceSearch {
-                BooksVoiceSearchSheet(voiceSearch: voiceSearch, strings: strings, onEvent: model.send)
+            if let shownVoiceSearch {
+                BooksVoiceSearchSheet(voiceSearch: shownVoiceSearch, strings: strings, onEvent: model.send)
             }
         }
-        .alert(strings.text("microphone_denied_title"), isPresented: isMicrophoneDeniedShown) {
-            Button(strings.text("microphone_not_now"), role: .cancel) {
-                model.send(BooksUiEventOnMicrophoneDeniedDismiss.shared)
+        .onChange(of: voiceSearchKind, initial: true) {
+            // Keeps what the sheet showed while it slides away, instead of redrawing it for the hidden state.
+            if let voiceSearch, !(voiceSearch is BookVoiceSearchStateHidden) {
+                shownVoiceSearch = voiceSearch
             }
-            Button(strings.text("microphone_open_settings")) {
-                model.send(BooksUiEventOnMicrophoneSettingsClick.shared)
-            }
-        } message: {
-            Text(strings.text("microphone_denied_message"))
         }
         .environment(\.locale, localization.locale)
         .task(id: localization.languageTag) {
@@ -340,7 +342,7 @@ private struct BooksContent: View {
         ToolbarItemGroup(placement: .trailingBar) {
             // The system search field takes no button of its own, so the microphone sits beside the menus while
             // the search is empty, as the design's in-field button does.
-            if state.searchQuery.isEmpty, BooksVoiceRecognizer.isAvailable(locale: strings.locale) {
+            if state.searchQuery.isEmpty, BooksVoiceRecognizer.isAvailable(locale: strings.localization.speechLocale) {
                 Button {
                     onEvent(BooksUiEventOnVoiceSearchClick.shared)
                 } label: {

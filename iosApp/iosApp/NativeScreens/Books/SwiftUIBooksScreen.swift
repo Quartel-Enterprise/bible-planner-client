@@ -43,7 +43,7 @@ final class BooksScreenModel {
             MainActor.assumeIsolated {
                 let recognizer = voiceRecognizer ?? BooksVoiceRecognizer()
                 voiceRecognizer = recognizer
-                recognizer.start(locale: NativeLocalization.current().locale) { [weak self] event in
+                recognizer.start(locale: NativeLocalization.current().speechLocale) { [weak self] event in
                     self?.send(event)
                 }
             }

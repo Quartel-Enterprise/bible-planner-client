@@ -180,8 +180,9 @@ describe('BooksContent', () => {
     })
 
     it('has a microphone only in a browser that recognizes speech, and sends a tap on it', () => {
-      renderContent(aState()).unmount()
+      const withoutSpeech = renderContent(aState())
       expect(screen.queryByRole('button', { name: 'Search by voice' })).toBeNull()
+      withoutSpeech.unmount()
       vi.stubGlobal('webkitSpeechRecognition', vi.fn())
 
       const { events } = renderContent(aState())

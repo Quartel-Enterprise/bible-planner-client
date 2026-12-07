@@ -33,7 +33,7 @@ internal class BooksVoiceSearchController(
             context,
             Manifest.permission.RECORD_AUDIO,
         ) == PackageManager.PERMISSION_GRANTED
-        if (isGranted) recognizer.start(languageTag = context.toAppLanguageTag()) else requestMicrophone()
+        if (isGranted) recognizer.start(languageTag = getAppLanguageTag()) else requestMicrophone()
     }
 
     fun stop() {
@@ -70,14 +70,14 @@ internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit)
              * keep "Listening…" with no recognizer behind it, so a session cut short is cancelled.
              */
             if (recognizer.isListening) currentOnEvent(BooksUiEvent.OnVoiceSearchCancel)
-            recognizer.destroy()
+            recognizer.stop()
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
         if (isGranted) {
-            recognizer.start(languageTag = context.toAppLanguageTag())
+            recognizer.start(languageTag = getAppLanguageTag())
         } else {
             currentOnEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
         }
@@ -95,5 +95,15 @@ internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit)
     }
 }
 
-// Why: the app language (Locale.getDefault, as AndroidLanguageProvider reads it) can differ from the device's.
-private fun Context.toAppLanguageTag(): String = Locale.getDefault().toLanguageTag()
+/*
+ * Why: the recognizer listens in the language the book names are shown in, which AndroidLanguageProvider resolves
+ * from Locale.getDefault the same way: Brazilian Portuguese, any Spanish, or English for every other language.
+ */
+private fun getAppLanguageTag(): String {
+    val locale = Locale.getDefault()
+    return when {
+        locale.language == "pt" && locale.country == "BR" -> "pt-BR"
+        locale.language.startsWith("es") -> locale.toLanguageTag()
+        else -> "en-US"
+    }
+}

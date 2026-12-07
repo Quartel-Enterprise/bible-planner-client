@@ -4,6 +4,11 @@
     <!-- Why: the Books search can be dictated; the microphone is asked for only when the person taps it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Why: the permission alone would make Play hide the app from devices with no microphone; voice is optional. -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
     <!-- Why: from Android 11 the speech recognition service is only visible to apps that declare they look for it. -->
     <queries>
         <intent>

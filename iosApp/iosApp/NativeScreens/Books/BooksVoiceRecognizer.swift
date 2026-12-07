@@ -19,30 +19,41 @@ final class BooksVoiceRecognizer {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var endTimer: Timer?
-    private var hasReported = false
     private var hasTap = false
     private var onEvent: ((BooksUiEvent) -> Void)?
+    /// Goes up on every start and stop, so callbacks of a session that ended (permission prompts still open, a
+    /// cancelled task's error) can tell they are stale and do nothing.
+    private var session = 0
     #if os(iOS)
     private var previousAudioSession: (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
     #endif
 
+    private static var availabilityByLanguage: [String: Bool] = [:]
+
     /// Whether this device recognizes speech in the app language: the microphone button only shows where it does.
+    /// Cached per language, since the toolbar asks on every render.
     static func isAvailable(locale: Locale) -> Bool {
-        SFSpeechRecognizer(locale: locale)?.isAvailable == true
+        let key = locale.identifier
+        if let cached = availabilityByLanguage[key] { return cached }
+        let isAvailable = SFSpeechRecognizer(locale: locale)?.isAvailable == true
+        availabilityByLanguage[key] = isAvailable
+        return isAvailable
     }
 
     func start(locale: Locale, onEvent: @escaping (BooksUiEvent) -> Void) {
         stop()
         self.onEvent = onEvent
-        hasReported = false
+        let current = session
         SFSpeechRecognizer.requestAuthorization { status in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
+                guard let self, self.session == current else { return }
                 guard status == .authorized else {
                     self.fail(.microphonedenied)
                     return
                 }
                 Self.requestMicrophone { isGranted in
-                    Task { @MainActor in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.session == current else { return }
                         if isGranted {
                             self.listen(locale: locale)
                         } else {
@@ -55,6 +66,7 @@ final class BooksVoiceRecognizer {
     }
 
     func stop() {
+        session += 1
         endTimer?.invalidate()
         endTimer = nil
         task?.cancel()
@@ -71,13 +83,15 @@ final class BooksVoiceRecognizer {
         restoreAudioSession()
     }
 
+    /// Opens the privacy pane of whichever permission is missing: speech recognition is asked for first.
     static func openMicrophoneSettings() {
         #if os(iOS)
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
         }
         #else
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+        let pane = SFSpeechRecognizer.authorizationStatus() == .authorized ? "Privacy_Microphone" : "Privacy_SpeechRecognition"
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
             NSWorkspace.shared.open(url)
         }
         #endif
@@ -97,9 +111,6 @@ final class BooksVoiceRecognizer {
             return
         }
         do {
-            try prepareAudioSession()
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
             let inputNode = audioEngine.inputNode
             let format = inputNode.outputFormat(forBus: 0)
             // A Mac with no microphone, or an input another app holds (a call), has no format, and a tap on it
@@ -108,6 +119,9 @@ final class BooksVoiceRecognizer {
                 fail(.unavailable)
                 return
             }
+            try prepareAudioSession()
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
             inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
                 request.append(buffer)
             }
@@ -115,12 +129,14 @@ final class BooksVoiceRecognizer {
             audioEngine.prepare()
             try audioEngine.start()
             self.request = request
-            task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            let current = session
+            task = recognizer.recognitionTask(with: request) { result, error in
                 let transcript = result?.bestTranscription.formattedString
                 let isFinal = result?.isFinal == true
                 let hasFailed = error != nil
-                Task { @MainActor in
-                    self?.handle(transcript: transcript, isFinal: isFinal, hasFailed: hasFailed)
+                Task { @MainActor [weak self] in
+                    guard let self, self.session == current else { return }
+                    self.handle(transcript: transcript, isFinal: isFinal, hasFailed: hasFailed)
                 }
             }
             scheduleEnd(after: silenceThatEnds)
@@ -131,7 +147,6 @@ final class BooksVoiceRecognizer {
     }
 
     private func handle(transcript: String?, isFinal: Bool, hasFailed: Bool) {
-        guard !hasReported else { return }
         if isFinal || hasFailed {
             report(BooksUiEventOnVoiceSearchResult(transcript: transcript ?? ""))
             return
@@ -145,11 +160,13 @@ final class BooksVoiceRecognizer {
     /// Ends the audio after a pause, which makes the recognizer send its final result.
     private func scheduleEnd(after interval: TimeInterval) {
         endTimer?.invalidate()
-        endTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
-            Task { @MainActor in
-                self?.request?.endAudio()
-                if self?.audioEngine.isRunning == true {
-                    self?.audioEngine.stop()
+        let current = session
+        endTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.session == current else { return }
+                self.request?.endAudio()
+                if self.audioEngine.isRunning {
+                    self.audioEngine.stop()
                 }
             }
         }
@@ -160,7 +177,8 @@ final class BooksVoiceRecognizer {
     }
 
     private func report(_ event: BooksUiEvent) {
-        hasReported = true
+        let onEvent = onEvent
+        self.onEvent = nil
         stop()
         onEvent?(event)
     }
@@ -181,6 +199,10 @@ final class BooksVoiceRecognizer {
         previousAudioSession = nil
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(previous.category, mode: previous.mode, options: previous.options)
+        // Why: unless a chapter of ours is playing, the session is handed back so other apps' audio resumes.
+        if previous.category != .playback {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        }
         #endif
     }
 }

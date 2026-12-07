@@ -43,19 +43,25 @@ internal fun BooksVoiceSearchOverlay(
     when (voiceSearch) {
         BookVoiceSearchState.Hidden -> Unit
 
-        is BookVoiceSearchState.Listening -> BooksVoiceSearchSheet(
-            title = stringResource(R.string.books_voice_listening),
-            message = voiceSearch.transcript.takeIf { it.isNotBlank() }?.let { "“$it”" },
-            isNotUnderstood = false,
-            onEvent = onEvent,
-        )
-
-        BookVoiceSearchState.NotUnderstood -> BooksVoiceSearchSheet(
-            title = stringResource(R.string.books_voice_not_understood),
-            message = stringResource(R.string.books_voice_not_understood_message),
-            isNotUnderstood = true,
-            onEvent = onEvent,
-        )
+        // Why: one call site for both, so going from listening to "didn't catch that" updates the same sheet.
+        is BookVoiceSearchState.Listening, BookVoiceSearchState.NotUnderstood -> {
+            val isNotUnderstood = voiceSearch == BookVoiceSearchState.NotUnderstood
+            val transcript = (voiceSearch as? BookVoiceSearchState.Listening)?.transcript.orEmpty()
+            BooksVoiceSearchSheet(
+                title = if (isNotUnderstood) {
+                    stringResource(R.string.books_voice_not_understood)
+                } else {
+                    stringResource(R.string.books_voice_listening)
+                },
+                message = if (isNotUnderstood) {
+                    stringResource(R.string.books_voice_not_understood_message)
+                } else {
+                    transcript.takeIf { it.isNotBlank() }?.let { "“$it”" }
+                },
+                isNotUnderstood = isNotUnderstood,
+                onEvent = onEvent,
+            )
+        }
 
         BookVoiceSearchState.MicrophoneDenied -> AlertDialog(
             onDismissRequest = { onEvent(BooksUiEvent.OnMicrophoneDeniedDismiss) },

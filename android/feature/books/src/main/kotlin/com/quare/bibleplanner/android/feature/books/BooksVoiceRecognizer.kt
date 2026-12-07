@@ -9,56 +9,65 @@ import android.speech.SpeechRecognizer
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
-// Why: one recognizer per tab, reused across searches and destroyed with the tab, since creating one binds a service.
+/*
+ * Why: each search gets a recognizer of its own, so a late callback of a cancelled one (a busy or cancelled error)
+ * never reaches the search that replaced it.
+ */
 internal class BooksVoiceRecognizer(
     private val context: Context,
     private val onEvent: (BooksUiEvent) -> Unit,
 ) {
     private var recognizer: SpeechRecognizer? = null
+    private var session: Int = 0
 
-    var isListening: Boolean = false
-        private set
+    val isListening: Boolean
+        get() = recognizer != null
 
     fun start(languageTag: String) {
-        val activeRecognizer = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also { created ->
-            created.setRecognitionListener(listener)
-            recognizer = created
-        }
+        if (isListening) return
+        session += 1
+        val currentSession = session
+        val created = SpeechRecognizer.createSpeechRecognizer(context)
+        created.setRecognitionListener(SessionListener(currentSession))
+        recognizer = created
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
-        isListening = true
-        activeRecognizer.startListening(intent)
+        created.startListening(intent)
     }
 
     fun stop() {
-        isListening = false
-        recognizer?.cancel()
-    }
-
-    fun destroy() {
-        isListening = false
+        session += 1
         recognizer?.destroy()
         recognizer = null
     }
 
-    private val listener = object : RecognitionListener {
+    private inner class SessionListener(
+        private val listenerSession: Int,
+    ) : RecognitionListener {
+        private val isCurrent: Boolean
+            get() = listenerSession == session
+
         override fun onPartialResults(partialResults: Bundle?) {
+            if (!isCurrent) return
             partialResults.findFirstTranscript()?.let { transcript ->
                 onEvent(BooksUiEvent.OnVoiceSearchTranscript(transcript))
             }
         }
 
         override fun onResults(results: Bundle?) {
-            isListening = false
-            onEvent(BooksUiEvent.OnVoiceSearchResult(results.findFirstTranscript().orEmpty()))
+            if (!isCurrent) return
+            val transcript = results.findFirstTranscript().orEmpty()
+            stop()
+            onEvent(BooksUiEvent.OnVoiceSearchResult(transcript))
         }
 
         override fun onError(error: Int) {
-            isListening = false
+            if (!isCurrent) return
+            stop()
             onEvent(BooksUiEvent.OnVoiceSearchFailure(error.toFailure()))
         }
 
