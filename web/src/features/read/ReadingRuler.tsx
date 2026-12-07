@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefO
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
+import { cssPixels } from '@/lib/cssPixels'
 import { clamp } from '@/lib/clamp'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -33,10 +34,6 @@ interface Bounds {
   readonly overlayHeight: number
   /** The viewport's width without its scroll bar, which a fixed element's right edge counts from. */
   readonly viewportWidth: number
-}
-
-function cssPixels(variable: string): number {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(variable)) || 0
 }
 
 /*

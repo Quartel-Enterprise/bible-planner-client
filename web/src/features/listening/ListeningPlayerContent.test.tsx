@@ -92,6 +92,17 @@ describe('ListeningPlayerContent', () => {
     expect(events.handleWordHighlightToggle.mock.calls).toEqual([[false]])
   })
 
+  it('offers to unlock a locked next chapter instead of playing', () => {
+    const events = renderPlayer(
+      aPlayerState({ player: aPlayer({ status: 'next_locked', lockedChapter: { bookId: 'GEN', chapterNumber: 2 } }) }),
+    )
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Play' }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
+
+    expect(events.handleUnlockClick).toHaveBeenCalledOnce()
+  })
+
   it('says why the chapter cannot play, with the way out', () => {
     const events = renderPlayer(aPlayerState({ player: aPlayer({ status: 'needs_connection' }) }))
 

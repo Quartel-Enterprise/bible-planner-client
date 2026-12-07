@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { sameChapter } from '@/features/listening/format'
 import type { ListeningPlayer } from '@/features/listening/model'
-import { verseElementId } from './format'
+import { cssPixels } from '@/lib/cssPixels'
+import { chapterKey, verseElementId } from './format'
 import type { ReadChapter } from './model'
+import { stickyTopHeight } from './useReaderScroll'
 
 /** The verse being read in a chapter, and the word within it: its target ("verse", "heading"…) and offsets. */
 export interface ListeningMark {
@@ -12,23 +14,44 @@ export interface ListeningMark {
 }
 
 /*
- * Why: the verse being read in chapter and the word within it, while that chapter plays. The word's offsets belong to
- * the narrated version's text, so a chapter shown in another version marks only the verse.
+ * Why: the marks of the chapters drawn, by chapterKey: the verse being read and the word within it, in the chapter that
+ * plays. The word's offsets belong to the narrated version's text, so a chapter shown in another version marks only the
+ * verse. A mark keeps its object while what it marks stays the same: the playback ticks many times between words, and a
+ * new object each time would draw the chapter that plays again on every tick.
  */
-export function listeningMarkOf(player: ListeningPlayer | null | undefined, chapter: ReadChapter): ListeningMark | null {
-  if (!player || player.status === 'finished' || !sameChapter(player.chapter, chapter)) return null
-  const isSameVersion = player.bibleVersionId.toLowerCase() === chapter.bibleVersionId.toLowerCase()
-  const { wordTarget, wordStart, wordEnd } = player
-  const hasWord = isSameVersion && wordTarget !== null && wordTarget !== undefined
-  return {
-    verseNumber: player.verseNumber ?? null,
-    word: hasWord ? { target: wordTarget, start: wordStart ?? 0, end: wordEnd ?? 0 } : null,
-  }
+export function useListeningMarks(
+  player: ListeningPlayer | null | undefined,
+  chapters: readonly ReadChapter[],
+): ReadonlyMap<string, ListeningMark> {
+  const playing = player && player.status !== 'finished' ? player : null
+  const playingKey = playing ? chapterKey(playing.chapter) : null
+  const shown = playingKey ? chapters.find((chapter) => chapterKey(chapter) === playingKey) : undefined
+  const isSameVersion =
+    playing !== null && shown !== undefined && playing.bibleVersionId.toLowerCase() === shown.bibleVersionId.toLowerCase()
+  const verseNumber = playing?.verseNumber ?? null
+  const wordTarget = isSameVersion ? (playing.wordTarget ?? null) : null
+  const wordStart = playing?.wordStart ?? 0
+  const wordEnd = playing?.wordEnd ?? 0
+  const isShown = shown !== undefined
+  return useMemo(() => {
+    const marks = new Map<string, ListeningMark>()
+    if (playingKey === null || !isShown) return marks
+    marks.set(playingKey, {
+      verseNumber,
+      word: wordTarget === null ? null : { target: wordTarget, start: wordStart, end: wordEnd },
+    })
+    return marks
+  }, [playingKey, isShown, verseNumber, wordTarget, wordStart, wordEnd])
 }
 
-function isInView(element: Element): boolean {
+type FollowPlace = 'following' | 'above' | 'below'
+
+/** Where an element stands against the text between what sticks to the top and the reader's bottom. */
+function placeOf(element: Element): 'in' | 'above' | 'below' {
   const rect = element.getBoundingClientRect()
-  return rect.bottom > 0 && rect.top < window.innerHeight
+  if (rect.bottom <= stickyTopHeight()) return 'above'
+  if (rect.top >= window.innerHeight - cssPixels('--reader-bar-height')) return 'below'
+  return 'in'
 }
 
 /** How long a scroll the reader started itself is let run before the page's scrolls count as the person's again. */
@@ -36,17 +59,20 @@ const AUTO_SCROLL_MS = 900
 
 /*
  * Why: the text follows the verse being read, as on the other UIs, until the person scrolls it out of view: then it
- * stays where they left it, and the back-to-verse chip brings the verse back. Scrolling the verse into view again by
- * hand follows it again. Only the reader on top follows.
+ * stays where they left it, and the back-to-verse chip, pointing the way to the verse, brings it back. Scrolling the
+ * verse into view again by hand follows it again, and so does a new session. In view means between what sticks to the
+ * top and the reader's bottom (the mini player, the phone's bar), which hide the text under them. Only the reader on
+ * top follows.
  */
 export function useListeningFollow(verseId: string | null, isTopScreen: boolean) {
-  const [isAway, setIsAway] = useState(false)
+  const [place, setPlace] = useState<FollowPlace>('following')
+  if (verseId === null && place !== 'following') setPlace('following')
   const autoScrollUntil = useRef(0)
   const verseIdRef = useRef(verseId)
-  const isAwayRef = useRef(isAway)
+  const placeRef = useRef(place)
   useEffect(() => {
     verseIdRef.current = verseId
-    isAwayRef.current = isAway
+    placeRef.current = place
   })
 
   const scrollToVerse = (id: string) => {
@@ -57,9 +83,9 @@ export function useListeningFollow(verseId: string | null, isTopScreen: boolean)
   }
 
   useEffect(() => {
-    if (!verseId || !isTopScreen || isAwayRef.current) return
+    if (!verseId || !isTopScreen || placeRef.current !== 'following') return
     const element = document.getElementById(verseId)
-    if (element && !isInView(element)) scrollToVerse(verseId)
+    if (element && placeOf(element) !== 'in') scrollToVerse(verseId)
   }, [verseId, isTopScreen])
 
   useEffect(() => {
@@ -68,7 +94,9 @@ export function useListeningFollow(verseId: string | null, isTopScreen: boolean)
       const id = verseIdRef.current
       if (!id || performance.now() < autoScrollUntil.current) return
       const element = document.getElementById(id)
-      if (element) setIsAway(!isInView(element))
+      if (!element) return
+      const next = placeOf(element)
+      setPlace(next === 'in' ? 'following' : next)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
@@ -79,15 +107,10 @@ export function useListeningFollow(verseId: string | null, isTopScreen: boolean)
   const backToVerse = () => {
     const id = verseIdRef.current
     if (!id) return
-    setIsAway(false)
+    setPlace('following')
     scrollToVerse(id)
   }
-  const isVerseAbove = (): boolean => {
-    const id = verseIdRef.current
-    const element = id ? document.getElementById(id) : null
-    return element !== null && element.getBoundingClientRect().bottom <= 0
-  }
-  return { isAway: isAway && verseId !== null, backToVerse, isVerseAbove }
+  return { isAway: place !== 'following' && verseId !== null, isVerseAbove: place === 'above', backToVerse }
 }
 
 /** The id of the verse being read, while it plays in one of the chapters drawn. */

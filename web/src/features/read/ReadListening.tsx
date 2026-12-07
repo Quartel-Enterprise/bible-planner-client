@@ -114,7 +114,7 @@ export function ReadListeningStack({
               follow.backToVerse()
             }}
           >
-            {follow.isVerseAbove() ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
+            {follow.isVerseAbove ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
             {strings.backToVerse(`${String(player.chapter.chapterNumber)}:${String(player.verseNumber)}`)}
           </Button>
         </div>

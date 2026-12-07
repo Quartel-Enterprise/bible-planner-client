@@ -731,6 +731,15 @@ describe('ReadContent', () => {
       expect(screen.getByText('(Being read)')).toBeTruthy()
     })
 
+    it('moves the word past the leading spaces of a verse, whose offsets count it trimmed', () => {
+      renderListening(
+        aListeningState({ player: aPlayer({ verseNumber: 1, wordTarget: 'verse', wordStart: 0, wordEnd: 2 }) }),
+        aState({ chapters: [aChapter({ verses: [aVerse({ number: 1, text: '  In the beginning' })] })] }),
+      )
+
+      expect(screen.getByText('In').tagName).toBe('MARK')
+    })
+
     it('marks only the verse when the narration reads another version', () => {
       renderListening(
         aListeningState({

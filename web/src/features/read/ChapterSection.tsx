@@ -40,9 +40,22 @@ export function ReadStatusButton({
   )
 }
 
-/** Marks the word being read inside a text, or the text as it is when no word of it is being read. */
-function SpokenText({ text, word }: { text: string; word: { start: number; end: number } | null }) {
-  const parts = word ? splitAtWord(text, word.start, word.end) : null
+/*
+ * Why: marks the word being read inside a text, or draws the text as it is when no word of it is being read. A verse's
+ * offsets count its trimmed text, as the narration reads it, while the reader draws it untrimmed, so they move past its
+ * leading spaces (as the other UIs do); a heading's count the heading as drawn.
+ */
+function SpokenText({
+  text,
+  word,
+  isTextUntrimmed = false,
+}: {
+  text: string
+  word: { start: number; end: number } | null
+  isTextUntrimmed?: boolean
+}) {
+  const lead = isTextUntrimmed ? text.length - text.trimStart().length : 0
+  const parts = word ? splitAtWord(text, word.start + lead, word.end + lead) : null
   if (!parts) return text
   return (
     <>
@@ -180,7 +193,11 @@ const VerseRow = memo(function VerseRow({
               verse.isSelected && 'underline decoration-foreground/70 decoration-dotted decoration-2 underline-offset-4',
             )}
           >
-            <SpokenText text={verse.text} word={listening?.word?.target === 'verse' ? listening.word : null} />
+            <SpokenText
+              text={verse.text}
+              word={listening?.word?.target === 'verse' ? listening.word : null}
+              isTextUntrimmed
+            />
           </span>
           {listening && <span className="sr-only"> ({listeningStrings.beingRead})</span>}
           {background && <span className="sr-only"> ({strings.highlighted})</span>}

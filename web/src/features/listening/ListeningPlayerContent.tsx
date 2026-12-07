@@ -35,6 +35,9 @@ import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } fro
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
 const SLIDER_STEPS = 1000
 
+/** How long after the pointer lets go of the slider a drag that committed no change lets go of its value. */
+const RELEASE_DELAY_MS = 300
+
 /** The verse being read, its word marked while the narration reads it, or why the chapter can't play. */
 function NowReading({
   state,
@@ -143,8 +146,20 @@ function PositionSlider({ player, events }: { player: ListeningPlayer; events: L
       input.removeEventListener('change', onRelease)
     }
   }, [])
-  const value = dragged ?? Math.round(player.progress * SLIDER_STEPS)
   const isSeekable = player.verseCount > 0 && unavailableKey(player.status) === null
+  // Why: a drag the browser commits no change for (back where it started, cancelled) or that the chapter outlives
+  // lets go of its value, so the slider follows the playback again.
+  const chapterKey = `${player.chapter.bookId}-${String(player.chapter.chapterNumber)}`
+  const [draggedChapter, setDraggedChapter] = useState(chapterKey)
+  if (dragged !== null && (!isSeekable || draggedChapter !== chapterKey)) setDragged(null)
+  if (draggedChapter !== chapterKey) setDraggedChapter(chapterKey)
+  // Why: a moment after letting go, so the change event, which follows and seeks, still reads the dragged value.
+  const release = () => {
+    window.setTimeout(() => {
+      setDragged(null)
+    }, RELEASE_DELAY_MS)
+  }
+  const value = dragged ?? Math.round(player.progress * SLIDER_STEPS)
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="sr-only">
@@ -163,6 +178,9 @@ function PositionSlider({ player, events }: { player: ListeningPlayer; events: L
         onChange={(event) => {
           setDragged(Number(event.target.value))
         }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onBlur={release}
       />
       <div aria-hidden className="flex justify-between text-xs text-muted-foreground tabular-nums">
         <span>{player.elapsedText}</span>
@@ -229,6 +247,8 @@ function PlaybackControls({ state, player, events }: { state: ListeningPlayerSta
       <Button
         size="icon"
         aria-label={isPlaying || isPreparing ? strings.pause : strings.play}
+        // Why: a chapter stopped before a locked one plays again only once it is unlocked, which the card above offers.
+        disabled={player.status === 'next_locked'}
         className="size-13 rounded-full [&_svg:not([class*='size-'])]:size-6"
         onClick={() => {
           events.handlePlayPauseClick()

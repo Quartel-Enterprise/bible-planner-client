@@ -234,8 +234,6 @@ export function App() {
                     onBack={onBack}
                   />
                 </AppFrame>
-                {/* Why: the page's end stays above the mini player that floats over every screen while one plays. */}
-                <div aria-hidden className="h-[var(--mini-player-height,0px)]" />
                 <RootListeningMiniPlayer />
               </ScreenPathContext>
             </ScreenLabelsContext>

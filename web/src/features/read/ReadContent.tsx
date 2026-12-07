@@ -19,7 +19,7 @@ import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, study
 import { displayFont, loadReaderFont } from './readerFonts'
 import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
-import { listeningMarkOf, listeningVerseId, useListeningFollow } from './listeningMarks'
+import { listeningVerseId, useListeningFollow, useListeningMarks } from './listeningMarks'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
@@ -384,6 +384,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
   }, [listeningEvents, isTopScreen])
   const player = listening?.player
   const follow = useListeningFollow(listeningVerseId(player, chapters), isTopScreen)
+  const listeningMarks = useListeningMarks(player, chapters)
   const onListen =
     listening?.isAvailable && listeningEvents && state.content === 'success'
       ? (chapter: ReadChapter, isFromBottomBar: boolean) => {
@@ -401,8 +402,9 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
   })
 
   return (
-    // Why: the phone's bar stands at the page's bottom under a short chapter too; wider, the frame sets the height.
-    <div ref={paneRef} className="flex min-h-dvh flex-col md:min-h-0">
+    // Why: the reader's bottom (the phone's bar, the mini player) stands at the page's bottom under a short chapter too;
+    // wider, it fills what the frame's panel leaves of the window.
+    <div ref={paneRef} className="flex min-h-dvh flex-col md:min-h-[calc(100dvh-var(--frame-inset,0px))]">
       <FrameHeader>
         <ScreenBreadcrumb current={title} />
         <ReadMoreOptionsMenu settings={settings} events={events} />
@@ -446,7 +448,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
                 flashingVerses={flashingVerses}
                 // Why: as its text, so the memoized chapters only draw again when what their badge says changes.
                 studyBadge={studyBadgeText(state.studyBadges, chapter, strings.study)}
-                listeningMark={listeningMarkOf(player, chapter)}
+                listeningMark={listeningMarks.get(chapterKey(chapter)) ?? null}
                 events={events}
               />
             ))}
