@@ -6,9 +6,13 @@ internal object ScriptureReferenceNormalizer {
 
     private val whitespace = Regex("\\s+")
 
+    // Why: text pasted or typed in decomposed form (NFD) carries its accents as separate combining marks.
+    private val combiningMarks: CharRange = '̀'..'ͯ'
+
     fun normalizeText(text: String): String = text
         .trim()
         .lowercase()
+        .filterNot { it in combiningMarks }
         .map { char ->
             val index = ACCENTED.indexOf(char)
             if (index == -1) char else PLAIN[index]

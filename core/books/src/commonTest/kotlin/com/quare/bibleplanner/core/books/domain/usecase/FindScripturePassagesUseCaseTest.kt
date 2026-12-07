@@ -650,6 +650,79 @@ internal class FindScripturePassagesUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a Spanish ordinal suffix after the digit WHEN finding THEN matches only that numbered book`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = find("1ra Juan 3")
+
+        // Then
+        assertPassages(
+            passage(
+                bookId = BookId.FIRST_JN,
+                chapterNumber = 3,
+            ),
+            result = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN an ordinal indicator touching the name WHEN finding THEN matches only that numbered book`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = find("1ºJoão 3")
+
+        // Then
+        assertPassages(
+            passage(
+                bookId = BookId.FIRST_JN,
+                chapterNumber = 3,
+            ),
+            result = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reference ending in a separator WHEN finding THEN returns what was typed before it`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = find("gn 3:4-")
+
+        // Then
+        assertPassages(
+            passage(
+                bookId = BookId.GEN,
+                chapterNumber = 3,
+                startVerse = 4,
+            ),
+            result = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a book name with decomposed accents WHEN finding THEN matches the accented name`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = find("Gênesis 1")
+
+        // Then
+        assertPassages(
+            passage(
+                bookId = BookId.GEN,
+                chapterNumber = 1,
+            ),
+            result = result,
+        )
+    }
+
+    @Test
     fun `GIVEN the Roman numeral I WHEN finding THEN matches the first numbered book`() {
         // Given
         prepareScenario()
