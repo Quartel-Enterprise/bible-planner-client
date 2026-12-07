@@ -20,6 +20,7 @@ import javax.sound.sampled.SourceDataLine
 private const val OUTPUT_BUFFER_SECONDS = 0.25f
 
 internal actual val platformChapterListeningModule: Module = module {
+    fileChapterAudioCache()
     single { ChapterAudioCacheDirectory(Path(resolveAppCacheDirectory().path, CHAPTER_AUDIO_DIRECTORY)) }
     single<ChapterAudioPlayer> {
         DesktopChapterAudioPlayer(

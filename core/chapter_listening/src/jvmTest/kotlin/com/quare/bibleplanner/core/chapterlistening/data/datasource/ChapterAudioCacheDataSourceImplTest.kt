@@ -502,7 +502,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
                 fileName = "GEN_1",
                 readManifest = { manifest },
                 writeAudio = { destination ->
-                    SystemFileSystem.sink(destination).buffered().use { it.writeString("half") }
+                    destination.writeString("half")
                     error("connection lost")
                 },
             )
@@ -546,7 +546,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
             fileName = fileName,
             readManifest = { manifest },
             writeAudio = { destination ->
-                SystemFileSystem.sink(destination).buffered().use { it.write(ByteArray(audioBytes)) }
+                destination.write(ByteArray(audioBytes))
             },
         )
     }
