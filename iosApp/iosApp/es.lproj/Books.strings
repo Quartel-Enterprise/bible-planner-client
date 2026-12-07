@@ -26,3 +26,14 @@
 "empty_message" = "Prueba otra búsqueda o desactiva un filtro.";
 "search_showing" = "Mostrando %1$@ · escribiste “%2$@”";
 "search_did_you_mean" = "Quizás quisiste decir:";
+"voice_search" = "Buscar por Voz";
+"voice_listening" = "Escuchando…";
+"voice_hint" = "Di el nombre de un libro, como “Salmos”.";
+"voice_not_understood" = "No te Entendí";
+"voice_not_understood_message" = "Inténtalo de nuevo y di el nombre de un libro.";
+"voice_cancel" = "Cancelar";
+"voice_retry" = "Reintentar";
+"microphone_denied_title" = "Micrófono Bloqueado";
+"microphone_denied_message" = "Para buscar por voz, permite el acceso al micrófono y al reconocimiento de voz en Ajustes.";
+"microphone_not_now" = "Ahora No";
+"microphone_open_settings" = "Abrir Ajustes";

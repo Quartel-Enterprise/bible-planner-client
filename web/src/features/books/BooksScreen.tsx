@@ -3,9 +3,11 @@ import { use } from 'react'
 
 import { useBookTitles } from '@/bridge/useBookTitles'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
+import { useLocale } from '@/i18n/I18nProvider'
 import { scrollBehavior } from '@/lib/utils'
 import { BooksContent, BooksSkeleton } from './BooksContent'
 import { OpenBookContext } from './openBook'
+import { useVoiceRecognition } from './useVoiceRecognition'
 
 /** Shows the books from the top after a search, filter, sort, testament or layout change, as the ViewModel asks. */
 function scrollBooksToTop() {
@@ -19,6 +21,23 @@ export function BooksScreen() {
     p.observeState(onChange),
   )
   useAction(presenter, (p, onAction) => p.observeScrollToTop(onAction), scrollBooksToTop)
+  const voiceRecognition = useVoiceRecognition(useLocale(), presenter)
+  useAction(
+    presenter,
+    (p, onAction: (shouldListen: boolean) => void) =>
+      p.observeVoiceRecognition(
+        () => {
+          onAction(true)
+        },
+        () => {
+          onAction(false)
+        },
+      ),
+    (shouldListen) => {
+      if (shouldListen) voiceRecognition.start()
+      else voiceRecognition.stop()
+    },
+  )
   const titles = useBookTitles(loadBookTitles)
   const openBook = use(OpenBookContext)
   // Why: until the presenter exists there is nothing to send events to, and no state to draw anyway.

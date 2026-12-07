@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { Input } from '@/components/ui/input'
 
@@ -10,13 +10,23 @@ interface Props {
   clearLabel: string
   onQueryChange: (query: string) => void
   onClear: () => void
+  /** A button shown at the field's end while it is empty, where the clear button goes once there is text. */
+  emptyAction?: ReactNode
 }
 
 /*
  * Why: the field keeps what was typed itself, since the ViewModel's query comes back a moment later and a controlled
  * input fed from it would move the caret. Escape clears it, like the field's clear button.
  */
-export function SearchField({ initialQuery, label, placeholder, clearLabel, onQueryChange, onClear }: Props) {
+export function SearchField({
+  initialQuery,
+  label,
+  placeholder,
+  clearLabel,
+  onQueryChange,
+  onClear,
+  emptyAction,
+}: Props) {
   const [query, setQuery] = useState(initialQuery)
   const inputRef = useRef<HTMLInputElement>(null)
   const clear = () => {
@@ -57,6 +67,7 @@ export function SearchField({ initialQuery, label, placeholder, clearLabel, onQu
           <X aria-hidden className="size-4" />
         </button>
       )}
+      {!query && emptyAction && <div className="absolute top-1/2 right-1 -translate-y-1/2">{emptyAction}</div>}
     </div>
   )
 }

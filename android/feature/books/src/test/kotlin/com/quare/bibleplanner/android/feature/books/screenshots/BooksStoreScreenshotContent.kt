@@ -18,6 +18,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresenta
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.utils.rememberBooksLazyGridStates
 import org.jetbrains.compose.resources.stringResource
@@ -107,6 +108,7 @@ internal fun BooksStoreScreenshotContent() {
                     isScrolled = false,
                     lazyGridState = rememberBooksLazyGridStates().getCurrent(state),
                     transitionScopes = null,
+                    isVoiceSearchAvailable = true,
                     hostedTabBarHeight = 0.dp,
                     onEvent = {},
                 )
@@ -126,6 +128,7 @@ private fun sampleBooksUiState(): BooksUiState.Success {
         searchQuery = "",
         highlightQuery = "",
         searchCorrection = null,
+        voiceSearch = BookVoiceSearchState.Hidden,
         visibleGroups = listOf(
             BookGroupPresentationModel(
                 group = BookGroup.Pentateuch,

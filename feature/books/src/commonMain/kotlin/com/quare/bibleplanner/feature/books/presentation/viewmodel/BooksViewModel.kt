@@ -27,6 +27,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrect
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -124,6 +126,7 @@ class BooksViewModel internal constructor(
     private var sortOrder: BookSortOrder? = null
     private var layoutFormat: BookLayoutFormat = BookLayoutFormat.List
     private var persistedTestamentValue: BookTestamentFilter? = null
+    private var voiceSearch: BookVoiceSearchState = BookVoiceSearchState.Hidden
 
     // Why: a tapped "Jó" shows Jó, not every name containing "jo", until the search text changes again.
     private var pinnedSuggestionId: BookId? = null
@@ -148,6 +151,38 @@ class BooksViewModel internal constructor(
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
                 }
+            }
+
+            BooksUiEvent.OnVoiceSearchClick, BooksUiEvent.OnVoiceSearchRetry -> startVoiceSearch()
+
+            is BooksUiEvent.OnVoiceSearchTranscript -> if (voiceSearch is BookVoiceSearchState.Listening) {
+                voiceSearch = BookVoiceSearchState.Listening(event.transcript)
+                updateState()
+            }
+
+            is BooksUiEvent.OnVoiceSearchResult -> onVoiceSearchResult(event.transcript)
+
+            is BooksUiEvent.OnVoiceSearchFailure -> onVoiceSearchFailure(event.failure)
+
+            BooksUiEvent.OnVoiceSearchCancel -> {
+                voiceSearch = BookVoiceSearchState.Hidden
+                updateState()
+                viewModelScope.launch {
+                    uiAction.emit(BooksUiAction.StopVoiceRecognition)
+                }
+            }
+
+            BooksUiEvent.OnMicrophoneSettingsClick -> {
+                voiceSearch = BookVoiceSearchState.Hidden
+                updateState()
+                viewModelScope.launch {
+                    uiAction.emit(BooksUiAction.OpenMicrophoneSettings)
+                }
+            }
+
+            BooksUiEvent.OnMicrophoneDeniedDismiss -> {
+                voiceSearch = BookVoiceSearchState.Hidden
+                updateState()
             }
 
             is BooksUiEvent.OnTestamentSelect -> onTestamentSelect(event.testamentFilter)
@@ -234,6 +269,56 @@ class BooksViewModel internal constructor(
                 }
             }
         }
+    }
+
+    private fun startVoiceSearch() {
+        voiceSearch = BookVoiceSearchState.Listening(transcript = "")
+        updateState()
+        viewModelScope.launch {
+            uiAction.emit(BooksUiAction.StartVoiceRecognition)
+        }
+    }
+
+    // Why: a result that arrives after the sheet was cancelled changes nothing.
+    private fun onVoiceSearchResult(transcript: String) {
+        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        if (transcript.isBlank()) {
+            voiceSearch = BookVoiceSearchState.NotUnderstood
+            updateState()
+            trackEvent(
+                name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+                params = mapOf(AnalyticsParams.REASON to BookVoiceSearchFailure.NotUnderstood.toAnalyticsValue()),
+            )
+            return
+        }
+        voiceSearch = BookVoiceSearchState.Hidden
+        // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
+        searchTrackJob?.cancel()
+        updateState(searchQuery = transcript.trim())
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED,
+            params = mapOf(
+                AnalyticsParams.QUERY_LENGTH to transcript.trim().length,
+                AnalyticsParams.IS_CORRECTED to ((uiState.value as? BooksUiState.Success)?.searchCorrection != null),
+            ),
+        )
+        viewModelScope.launch {
+            uiAction.emit(BooksUiAction.ScrollToTop)
+        }
+    }
+
+    private fun onVoiceSearchFailure(failure: BookVoiceSearchFailure) {
+        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+            params = mapOf(AnalyticsParams.REASON to failure.toAnalyticsValue()),
+        )
+        voiceSearch = when (failure) {
+            BookVoiceSearchFailure.NotUnderstood -> BookVoiceSearchState.NotUnderstood
+            BookVoiceSearchFailure.MicrophoneDenied -> BookVoiceSearchState.MicrophoneDenied
+            BookVoiceSearchFailure.Unavailable -> BookVoiceSearchState.Hidden
+        }
+        updateState()
     }
 
     private fun onToggleFilter(filterType: BookFilterType) {
@@ -468,6 +553,7 @@ class BooksViewModel internal constructor(
                 searchQuery = currentQuery,
                 highlightQuery = searchCorrection?.shownName ?: pinnedName ?: searchResult.searchedText,
                 searchCorrection = searchCorrection,
+                voiceSearch = voiceSearch,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
                 isFilterMenuVisible = isFilterMenuVisible,

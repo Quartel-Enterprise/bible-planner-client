@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   List,
   ListFilter,
+  Mic,
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react'
@@ -30,6 +31,7 @@ import { useMessages } from '@/i18n/I18nProvider'
 import type { BookFilterKey, BookLayoutKey, BookSortKey } from '@/i18n/messages'
 import { labelOf } from '@/lib/format'
 import type { BooksEvents, BooksState } from './model'
+import { isSpeechRecognitionSupported } from './speechRecognition'
 
 const filterIcons: Record<BookFilterKey, LucideIcon> = {
   only_read: CircleCheck,
@@ -54,10 +56,32 @@ function iconOf(icons: Record<string, LucideIcon>, key: string): LucideIcon | nu
 const layoutKeys: readonly BookLayoutKey[] = ['list', 'grid']
 const sortKeys: readonly BookSortKey[] = ['alphabetical_ascending', 'alphabetical_descending']
 
-function BooksSearchField({ initialQuery, events }: { initialQuery: string; events: BooksEvents }) {
+function BooksSearchField({
+  initialQuery,
+  events,
+  isVoiceSearchSupported,
+}: {
+  initialQuery: string
+  events: BooksEvents
+  isVoiceSearchSupported: boolean
+}) {
   const strings = useMessages().books
   return (
     <SearchField
+      emptyAction={
+        isVoiceSearchSupported && (
+          <button
+            type="button"
+            aria-label={strings.voiceSearch}
+            onClick={() => {
+              events.handleVoiceSearchClick()
+            }}
+            className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <Mic aria-hidden className="size-4" />
+          </button>
+        )
+      }
       initialQuery={initialQuery}
       label={strings.search}
       placeholder={strings.searchPlaceholder}
@@ -211,6 +235,7 @@ export function BooksToolbar({
         key={searchReplacement?.version ?? 0}
         initialQuery={searchReplacement?.query ?? state.searchQuery}
         events={events}
+        isVoiceSearchSupported={isSpeechRecognitionSupported()}
       />
       <FilterMenu state={state} events={events} />
       <ViewOptionsMenu state={state} events={events} />

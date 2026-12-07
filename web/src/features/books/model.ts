@@ -42,6 +42,10 @@ export interface BooksState {
   /** The text the book names mark: the corrected name when the search was corrected. */
   readonly highlightQuery: string
   readonly searchCorrection: BookSearchCorrection | null | undefined
+  /** The voice search sheet: "hidden", "listening", "not_understood" or "microphone_denied". */
+  readonly voiceSearch: string
+  /** What the recognizer has understood so far, while listening. */
+  readonly voiceTranscript: string
   readonly showsTestamentToggle: boolean
   readonly groups: readonly BookGroup[]
   readonly filteredBooks: readonly Book[]
@@ -56,6 +60,10 @@ export interface BooksEvents {
   handleClearSearch(): void
   /** False when the suggestion is no longer current and was ignored. */
   handleSearchSuggestionClick(bookId: string): boolean
+  handleVoiceSearchClick(): void
+  handleVoiceSearchRetry(): void
+  handleVoiceSearchCancel(): void
+  handleMicrophoneDeniedDismiss(): void
   handleTestamentSelect(testament: string): void
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void

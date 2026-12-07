@@ -26,3 +26,14 @@
 "empty_message" = "Try another search or turn off a filter.";
 "search_showing" = "Showing %1$@ · you typed “%2$@”";
 "search_did_you_mean" = "Did you mean:";
+"voice_search" = "Search by Voice";
+"voice_listening" = "Listening…";
+"voice_hint" = "Say a book’s name, like “Psalms”.";
+"voice_not_understood" = "Didn’t Catch That";
+"voice_not_understood_message" = "Try again and say the name of a book.";
+"voice_cancel" = "Cancel";
+"voice_retry" = "Try Again";
+"microphone_denied_title" = "Microphone Blocked";
+"microphone_denied_message" = "To search by voice, allow microphone and speech recognition access in Settings.";
+"microphone_not_now" = "Not Now";
+"microphone_open_settings" = "Open Settings";

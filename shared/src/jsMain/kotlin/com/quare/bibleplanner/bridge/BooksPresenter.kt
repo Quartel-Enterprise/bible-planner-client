@@ -8,6 +8,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
+import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -25,6 +26,8 @@ class JsBooksState internal constructor(
     val searchQuery: String,
     val highlightQuery: String,
     val searchCorrection: JsBookSearchCorrection?,
+    val voiceSearch: String,
+    val voiceTranscript: String,
     val showsTestamentToggle: Boolean,
     val groups: Array<JsBookGroup>,
     val filteredBooks: Array<JsBook>,
@@ -99,9 +102,59 @@ class BooksPresenter {
         val watch = holder.viewModel.actionWatcher.observe { action ->
             when (action) {
                 BooksUiAction.ScrollToTop -> onScrollToTop()
+
+                BooksUiAction.StartVoiceRecognition,
+                BooksUiAction.StopVoiceRecognition,
+                BooksUiAction.OpenMicrophoneSettings,
+                -> Unit
             }
         }
         return JsWatch(watch::cancel)
+    }
+
+    // Why: the browser's speech recognition runs in TypeScript, which starts and stops it when the ViewModel asks.
+    fun observeVoiceRecognition(
+        onStart: () -> Unit,
+        onStop: () -> Unit,
+    ): JsWatch {
+        val watch = holder.viewModel.actionWatcher.observe { action ->
+            when (action) {
+                BooksUiAction.StartVoiceRecognition -> onStart()
+                BooksUiAction.StopVoiceRecognition -> onStop()
+                BooksUiAction.ScrollToTop, BooksUiAction.OpenMicrophoneSettings -> Unit
+            }
+        }
+        return JsWatch(watch::cancel)
+    }
+
+    fun handleVoiceSearchClick() {
+        send(BooksUiEvent.OnVoiceSearchClick)
+    }
+
+    fun handleVoiceSearchRetry() {
+        send(BooksUiEvent.OnVoiceSearchRetry)
+    }
+
+    fun handleVoiceSearchTranscript(transcript: String) {
+        send(BooksUiEvent.OnVoiceSearchTranscript(transcript))
+    }
+
+    fun handleVoiceSearchResult(transcript: String) {
+        send(BooksUiEvent.OnVoiceSearchResult(transcript))
+    }
+
+    // Why: failure is "not_understood", "microphone_denied" or "unavailable"; an unknown one is ignored.
+    fun handleVoiceSearchFailure(failure: String) {
+        val type = BookVoiceSearchFailure.entries.find { it.toJsKey() == failure } ?: return
+        send(BooksUiEvent.OnVoiceSearchFailure(type))
+    }
+
+    fun handleVoiceSearchCancel() {
+        send(BooksUiEvent.OnVoiceSearchCancel)
+    }
+
+    fun handleMicrophoneDeniedDismiss() {
+        send(BooksUiEvent.OnMicrophoneDeniedDismiss)
     }
 
     fun handleSearchQueryChange(query: String) {

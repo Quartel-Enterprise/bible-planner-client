@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Search for a book by voice: tap the microphone on the Books tab and say its name.",
+        "pt": "Pesquise um livro por voz: toque no microfone na aba Livros e diga o nome dele.",
+        "es": "Busca un libro por voz: toca el micrófono en la pestaña Libros y di su nombre."
+      }
+    }
+  ]
+}

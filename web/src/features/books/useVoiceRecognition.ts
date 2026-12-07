@@ -1,0 +1,73 @@
+import { useEffect, useRef } from 'react'
+
+import { createSpeechRecognition, type BrowserSpeechRecognition } from './speechRecognition'
+
+/** The events the browser's recognizer reports to the books' ViewModel. */
+export interface VoiceRecognitionEvents {
+  handleVoiceSearchTranscript(transcript: string): void
+  handleVoiceSearchResult(transcript: string): void
+  handleVoiceSearchFailure(failure: string): void
+}
+
+/*
+ * Why: the ViewModel decides when to listen (a tap on the microphone, or Try again) and when to stop (Cancel); this
+ * runs the browser's recognizer in between and reports what it heard. A session that ends without a final result
+ * reports an empty one, which the ViewModel shows as "didn't catch that".
+ */
+export function useVoiceRecognition(language: string, events: VoiceRecognitionEvents | null) {
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
+  // Why: leaving the Books tab mid-session turns the microphone off.
+  useEffect(
+    () => () => {
+      recognitionRef.current?.abort()
+      recognitionRef.current = null
+    },
+    [],
+  )
+
+  const stop = () => {
+    const recognition = recognitionRef.current
+    recognitionRef.current = null
+    recognition?.abort()
+  }
+
+  const start = () => {
+    stop()
+    const recognition = createSpeechRecognition()
+    if (!recognition || !events) {
+      events?.handleVoiceSearchFailure('unavailable')
+      return
+    }
+    let hasReported = false
+    recognition.lang = language
+    recognition.interimResults = true
+    recognition.continuous = false
+    recognition.maxAlternatives = 1
+    recognition.onresult = (event) => {
+      const result = event.results[event.results.length - 1]
+      const transcript = result?.[0]?.transcript ?? ''
+      if (result?.isFinal) {
+        hasReported = true
+        events.handleVoiceSearchResult(transcript)
+      } else {
+        events.handleVoiceSearchTranscript(transcript)
+      }
+    }
+    recognition.onerror = (event) => {
+      // Why: aborted is the recognizer being stopped on purpose, after Cancel or a new start.
+      if (event.error === 'aborted') return
+      hasReported = true
+      const isDenied = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+      events.handleVoiceSearchFailure(isDenied ? 'microphone_denied' : 'not_understood')
+    }
+    recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return
+      recognitionRef.current = null
+      if (!hasReported) events.handleVoiceSearchResult('')
+    }
+    recognitionRef.current = recognition
+    recognition.start()
+  }
+
+  return { start, stop }
+}
