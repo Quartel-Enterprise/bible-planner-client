@@ -3,14 +3,10 @@ package com.quare.bibleplanner.core.chapterlistening.data.datasource
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ChapterAudioRequestDto
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ChapterAudioResponseDto
 import com.quare.bibleplanner.core.chapterlistening.data.exception.ChapterAudioDownloadException
-import com.quare.bibleplanner.core.chapterlistening.data.exception.NotSignedInException
-import com.quare.bibleplanner.core.chapterlistening.data.exception.SessionRenewalException
 import com.quare.bibleplanner.core.chapterlistening.data.exception.isUnauthorized
 import com.quare.bibleplanner.core.chapterlistening.data.exception.storeChapterAudio
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
-import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
-import com.quare.bibleplanner.core.user.domain.usecase.CheckRemoteSessionState
-import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
+import com.quare.bibleplanner.core.user.domain.exception.NotSignedInException
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.HttpClient
@@ -29,26 +25,17 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.exhausted
 import io.ktor.utils.io.readRemaining
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.serialization.json.Json
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 
 internal class ChapterAudioRemoteDataSourceImpl(
     private val functions: Functions,
     private val httpClient: HttpClient,
     private val auth: Auth,
     private val json: Json,
-    private val checkRemoteSessionState: CheckRemoteSessionState,
-    private val currentTimestampProvider: CurrentTimestampProvider,
+    private val freshSessionRunner: FreshSessionRunner,
 ) : ChapterAudioRemoteDataSource {
-    private val renewalMutex = Mutex()
-    private val expiryMargin: Duration = 1.minutes
-
     /*
      * Why: a chapter nobody has heard yet is generated during this call (~20–35 s) without sending a
      * byte, and a request for one already being generated waits up to 45 s on the server, both past
@@ -99,67 +86,10 @@ internal class ChapterAudioRemoteDataSourceImpl(
         }
     }
 
-    /*
-     * Why: the access token isn't refreshed while the app is in the background, so a chapter that
-     * starts after an hour of listening with the screen off is refused until the token is renewed.
-     */
-    private suspend fun <T> withFreshSession(call: suspend () -> T): T {
-        // Why: after a while in the background the token has predictably expired, so it is renewed before the call.
-        if (isSessionExpiring()) {
-            renewSession(
-                usedToken = auth.currentAccessTokenOrNull(),
-                isRefusalOnly = true,
-            )
-        }
-        val usedToken = auth.currentAccessTokenOrNull()
-        val result = suspendRunCatching { call() }
-        val failure = result.exceptionOrNull()
-        if (failure == null || !failure.isUnauthorized() || auth.currentSessionOrNull() == null) {
-            return result.getOrThrow()
-        }
-        renewSession(
-            usedToken = usedToken,
-            isRefusalOnly = false,
-        )
-        return call()
-    }
-
-    /*
-     * Why: calls refused together renew the session once, since a refresh token is spent on use; one
-     * the server refuses is left to the app's own session handling, which signs the person out.
-     */
-    private fun isSessionExpiring(): Boolean {
-        val expiresAt = auth.currentSessionOrNull()?.expiresAt ?: return false
-        val now = currentTimestampProvider.getCurrentTimestamp().milliseconds
-        return expiresAt.toEpochMilliseconds().milliseconds - now <= expiryMargin
-    }
-
-    /*
-     * Why: a renewal ahead of the call only gives up on a refused session; any other failure (offline,
-     * say) is left to the call itself, whose own error says what went wrong.
-     */
-    private suspend fun renewSession(
-        usedToken: String?,
-        isRefusalOnly: Boolean,
-    ) {
-        renewalMutex.withLock {
-            if (auth.currentAccessTokenOrNull() != usedToken) return
-            when (checkRemoteSessionState()) {
-                RemoteSessionState.ACTIVE -> Unit
-
-                // Why: Supabase's own auto-refresh may spend the same refresh token first, which renews the session.
-                RemoteSessionState.REVOKED -> if (!isRenewedElsewhere(usedToken)) throw NotSignedInException()
-
-                // Why: a rate limit or an auth server error is not the missing connection an IOException reads as.
-                RemoteSessionState.UNKNOWN -> if (!isRefusalOnly) throw SessionRenewalException()
-            }
-        }
-    }
-
-    private fun isRenewedElsewhere(usedToken: String?): Boolean {
-        val currentToken = auth.currentAccessTokenOrNull()
-        return currentToken != null && currentToken != usedToken
-    }
+    private suspend fun <T> withFreshSession(call: suspend () -> T): T = freshSessionRunner.run(
+        isUnauthorized = Throwable::isUnauthorized,
+        call = call,
+    )
 
     // Why: the Worker serves the files only to a signed-in user, with the same token the function takes.
     private suspend fun <T> fetchFromWorker(

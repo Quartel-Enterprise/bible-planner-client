@@ -4,12 +4,14 @@ import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSo
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.NoAppCheckTokenProvider
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EPISODES_JSON
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeProgressMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodeProgressRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodesRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressLocalStore
@@ -23,7 +25,6 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveIsEpisode
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import org.koin.core.module.dsl.factoryOf
-import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -32,15 +33,38 @@ val episodesModule = module {
     factoryOf(::BookSlugMapper)
     factoryOf(::EpisodeLanguageMapper)
     factoryOf(::SeriesMapper)
-    factoryOf(::TimelineMapper)
+    // Why: one decoder for the function's answers and the published files, which may leave optional fields out.
+    single(named(EPISODES_JSON)) { createEpisodesJson(get()) }
+    factory { TimelineMapper(json = get(named(EPISODES_JSON))) }
     factoryOf(::EpisodeUrlBuilder)
     factoryOf(::EpisodeFailureMapper)
     factoryOf(::EpisodeProgressMapper)
     factoryOf(::TimelineResolver)
     factoryOf(::NoAppCheckTokenProvider).bind<AppCheckTokenProvider>()
-    factoryOf(::EpisodesRemoteDataSourceImpl).bind<EpisodesRemoteDataSource>()
+    factory<EpisodesRemoteDataSource> {
+        EpisodesRemoteDataSourceImpl(
+            functions = get(),
+            httpClient = get(),
+            appCheckTokenProvider = get(),
+            freshSessionRunner = get(),
+            json = get(named(EPISODES_JSON)),
+        )
+    }
     // Why: one instance keeps the series and the grants it already got for the whole session.
-    singleOf(::EpisodesRepositoryImpl).bind<EpisodesRepository>()
+    single<EpisodesRepository> {
+        EpisodesRepositoryImpl(
+            remoteDataSource = get(),
+            currentTimestampProvider = get(),
+            getAuthenticatedUserId = get(),
+            bookSlugMapper = get(),
+            languageMapper = get(),
+            seriesMapper = get(),
+            timelineMapper = get(),
+            urlBuilder = get(),
+            failureMapper = get(),
+            json = get(named(EPISODES_JSON)),
+        )
+    }
     factoryOf(::EpisodeProgressRepositoryImpl).bind<EpisodeProgressRepository>()
     factoryOf(::ObserveIsEpisodesEnabledUseCase).bind<ObserveIsEpisodesEnabled>()
     factoryOf(::EpisodeProgressLocalStore)

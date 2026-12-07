@@ -6,7 +6,6 @@ import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudio
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ChapterAudioRequestDto
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ChapterAudioResponseDto
 import com.quare.bibleplanner.core.chapterlistening.data.exception.ChapterAudioDownloadException
-import com.quare.bibleplanner.core.chapterlistening.data.exception.NotSignedInException
 import com.quare.bibleplanner.core.chapterlistening.data.exception.isUnauthorized
 import com.quare.bibleplanner.core.chapterlistening.data.mapper.ChapterAudioMapper
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioFailureModel
@@ -15,6 +14,8 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioRes
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.provider.supabase.readBodyField
+import com.quare.bibleplanner.core.user.domain.exception.NotSignedInException
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
@@ -28,9 +29,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 internal class ChapterAudioRepositoryImpl(
     private val remoteDataSource: ChapterAudioRemoteDataSource,
@@ -253,20 +251,12 @@ internal class ChapterAudioRepositoryImpl(
 
     private fun toFailure(exception: RestException): ChapterAudioFailureModel {
         if (exception.isUnauthorized()) return ChapterAudioFailureModel.NOT_SIGNED_IN
-        return when (readErrorCode(exception.error)) {
+        return when (exception.readBodyField(CODE_FIELD)) {
             VERSION_NOT_ENABLED_CODE -> ChapterAudioFailureModel.VERSION_NOT_ENABLED
             BUDGET_REACHED_CODE -> ChapterAudioFailureModel.BUDGET_REACHED
             else -> ChapterAudioFailureModel.UNAVAILABLE
         }
     }
-
-    private fun readErrorCode(body: String): String? = suspendRunCatching {
-        json
-            .parseToJsonElement(body)
-            .jsonObject[CODE_FIELD]
-            ?.jsonPrimitive
-            ?.contentOrNull
-    }.getOrNull()
 
     private class ChapterLock {
         val mutex = Mutex()

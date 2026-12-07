@@ -7,6 +7,9 @@ import com.quare.bibleplanner.core.episodes.data.dto.SeriesRequestDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesResponseDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
 import com.quare.bibleplanner.core.episodes.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.supabase.isUnauthorized
+import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
+import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
@@ -23,11 +26,9 @@ internal class EpisodesRemoteDataSourceImpl(
     private val functions: Functions,
     private val httpClient: HttpClient,
     private val appCheckTokenProvider: AppCheckTokenProvider,
-    json: Json,
+    private val freshSessionRunner: FreshSessionRunner,
+    private val json: Json,
 ) : EpisodesRemoteDataSource {
-    // Why: optional fields may be left out of what the function answers, not only written as null.
-    private val json = Json(json) { explicitNulls = false }
-
     override suspend fun fetchSeries(book: String): SeriesDto {
         val body = invokeFunction(
             json.encodeToString(
@@ -54,9 +55,12 @@ internal class EpisodesRemoteDataSourceImpl(
     }
 
     // Why: the signed-in user's token, when there is one, goes along on its own; Pro episodes need it.
-    private suspend fun invokeFunction(body: String): String {
+    // Why: a token left stale by an hour in the background is renewed, so a Pro person isn't asked to sign in again.
+    private suspend fun invokeFunction(body: String): String = freshSessionRunner.run(
+        isUnauthorized = { throwable -> throwable is RestException && throwable.isUnauthorized },
+    ) {
         val appCheckToken = appCheckTokenProvider.getToken()
-        return functions
+        functions
             .invoke(FUNCTION_NAME) {
                 contentType(ContentType.Application.Json)
                 withAppCheck(appCheckToken)

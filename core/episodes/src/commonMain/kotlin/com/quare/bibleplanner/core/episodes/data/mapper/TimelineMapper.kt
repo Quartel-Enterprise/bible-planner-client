@@ -22,7 +22,6 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridRowModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineListItemModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -31,15 +30,14 @@ import kotlinx.serialization.json.JsonObject
  * this language's seconds once, here, so the resolver only compares numbers.
  */
 internal class TimelineMapper(
-    json: Json,
+    private val json: Json,
 ) {
-    private val elementJson = Json(json) { explicitNulls = false }
-
     fun toModel(
         dto: TimelineDto,
         imageUrl: (String) -> String,
     ): EpisodeTimelineModel {
         val lines = dto.lines.associateBy(TimelineLineDto::number)
+        val episodeEnd = dto.lines.maxOfOrNull(TimelineLineDto::end)
         return EpisodeTimelineModel(
             title = dto.episode.title,
             speakers = dto.speakers,
@@ -56,6 +54,7 @@ internal class TimelineMapper(
                 toScene(
                     dto = scene,
                     lines = lines,
+                    episodeEnd = episodeEnd,
                     imageUrl = imageUrl,
                 )
             },
@@ -79,10 +78,14 @@ internal class TimelineMapper(
     private fun toScene(
         dto: TimelineSceneDto,
         lines: Map<Int, TimelineLineDto>,
+        episodeEnd: Double?,
         imageUrl: (String) -> String,
     ): TimelineSceneModel? {
         val from = dto.from.toSeconds(lines) ?: return null
-        val to = dto.to.toSeconds(lines) ?: return null
+        // Why: a scene that lasts to the end keeps its slow zoom or pan moving, so it ends with the last line.
+        val to = dto.to.toSeconds(lines)?.let { seconds ->
+            if (seconds.isInfinite() && episodeEnd != null) episodeEnd else seconds
+        } ?: return null
         return TimelineSceneModel(
             imageUrl = imageUrl(dto.image),
             motion = toMotion(dto.motion),
@@ -102,10 +105,9 @@ internal class TimelineMapper(
         json: JsonObject,
         lines: Map<Int, TimelineLineDto>,
     ): TimelineElementModel? {
+        // Why: a SerializationException is an IllegalArgumentException, as is a missing or malformed field.
         val dto = try {
-            elementJson.decodeFromJsonElement(ElementDto.serializer(), json)
-        } catch (_: SerializationException) {
-            return null
+            this.json.decodeFromJsonElement(ElementDto.serializer(), json)
         } catch (_: IllegalArgumentException) {
             return null
         }
@@ -128,11 +130,12 @@ internal class TimelineMapper(
             )
 
             is GridElementDto -> TimelineElementModel.Grid(
-                rows = dto.rows.map { row ->
+                rows = dto.rows.mapNotNull { row ->
+                    // Why: a row with no anchor appears with the grid; one anchored to a missing line is broken.
+                    val appearsAt = if (row.at == null) from else row.at.toSeconds(lines) ?: return@mapNotNull null
                     TimelineGridRowModel(
                         label = row.label,
-                        // Why: a row with no anchor of its own appears with the grid.
-                        appearsAtSeconds = row.at?.toSeconds(lines) ?: from,
+                        appearsAtSeconds = appearsAt,
                         cells = row.cells.map { cell ->
                             TimelineGridCellModel(
                                 kicker = cell.kicker,
@@ -156,11 +159,12 @@ internal class TimelineMapper(
 
             is ListElementDto -> TimelineElementModel.ItemList(
                 heading = dto.heading,
-                items = dto.items.map { item ->
+                items = dto.items.mapNotNull { item ->
+                    val appearsAt = if (item.at == null) from else item.at.toSeconds(lines) ?: return@mapNotNull null
                     TimelineListItemModel(
                         text = item.text,
                         caption = item.caption,
-                        appearsAtSeconds = item.at?.toSeconds(lines) ?: from,
+                        appearsAtSeconds = appearsAt,
                     )
                 },
                 fromSeconds = from,

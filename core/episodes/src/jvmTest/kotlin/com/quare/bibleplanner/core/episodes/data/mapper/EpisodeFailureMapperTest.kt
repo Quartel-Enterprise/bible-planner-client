@@ -14,12 +14,11 @@ import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class EpisodeFailureMapperTest {
-    private val mapper = EpisodeFailureMapper(Json { ignoreUnknownKeys = true })
+    private val mapper = EpisodeFailureMapper()
 
     @Test
     fun `GIVEN the function asks for a login WHEN mapping THEN login is required`() = runTest {

@@ -55,6 +55,7 @@ kotlin {
         jvmTest.dependencies {
             // A Supabase client and the Worker requests over a mock engine
             implementation(libs.ktor.client.mock)
+            implementation(libs.supabase.auth)
 
             // Shared fakes
             implementation(projects.core.provider.supabase.testing)

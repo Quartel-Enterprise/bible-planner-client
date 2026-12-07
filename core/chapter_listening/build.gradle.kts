@@ -33,6 +33,7 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.billing)
             implementation(projects.core.provider.dataStore)
+            implementation(projects.core.provider.supabase)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)

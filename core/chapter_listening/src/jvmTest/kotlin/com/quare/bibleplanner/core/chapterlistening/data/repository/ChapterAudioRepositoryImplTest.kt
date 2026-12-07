@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioWor
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.github.jan.supabase.auth.Auth
@@ -958,19 +959,22 @@ internal class ChapterAudioRepositoryImplTest {
                 httpClient = HttpClient(engine) { install(HttpTimeout) },
                 auth = client.auth,
                 json = json,
-                currentTimestampProvider = { now },
-                checkRemoteSessionState = {
-                    suspendRunCatching { client.auth.refreshCurrentSession() }.fold(
-                        onSuccess = { RemoteSessionState.ACTIVE },
-                        onFailure = { throwable ->
-                            if (throwable is RestException && throwable.statusCode in 400..499) {
-                                RemoteSessionState.REVOKED
-                            } else {
-                                RemoteSessionState.UNKNOWN
-                            }
-                        },
-                    )
-                },
+                freshSessionRunner = FreshSessionRunner(
+                    auth = client.auth,
+                    checkRemoteSessionState = {
+                        suspendRunCatching { client.auth.refreshCurrentSession() }.fold(
+                            onSuccess = { RemoteSessionState.ACTIVE },
+                            onFailure = { throwable ->
+                                if (throwable is RestException && throwable.statusCode in 400..499) {
+                                    RemoteSessionState.REVOKED
+                                } else {
+                                    RemoteSessionState.UNKNOWN
+                                }
+                            },
+                        )
+                    },
+                    currentTimestampProvider = { now },
+                ),
             ),
             cacheDataSource = ChapterAudioCacheDataSourceImpl(
                 directory = ChapterAudioCacheDirectory(directory),

@@ -29,8 +29,19 @@ class TimelineResolver {
         elements = timeline.elements
             .filter { element -> seconds >= element.fromSeconds && seconds < element.toSeconds }
             .map { element -> element.toActiveElement(seconds) },
-        cue = timeline.cues.lastOrNull { cue -> cue.isOnAt(seconds) },
-        speakerId = timeline.lines.lastOrNull { line -> line.isSpeakingAt(seconds) }?.speakerId,
+        cue = timeline.cues.findLastOnAt(
+            seconds = seconds,
+            lead = 0.0,
+            startOf = TimelineCueModel::startSeconds,
+            isOn = { cue -> cue.isOnAt(seconds) },
+        ),
+        speakerId = timeline.lines
+            .findLastOnAt(
+                seconds = seconds,
+                lead = SPEAKER_LEAD_SECONDS,
+                startOf = TimelineLineModel::startSeconds,
+                isOn = { line -> line.isSpeakingAt(seconds) },
+            )?.speakerId,
         lineNumber = findLineAt(
             timeline = timeline,
             seconds = seconds,
@@ -41,12 +52,52 @@ class TimelineResolver {
     fun findLineAt(
         timeline: EpisodeTimelineModel,
         seconds: Double,
-    ): TimelineLineModel? = timeline.lines.lastOrNull { line -> line.startSeconds <= seconds }
+    ): TimelineLineModel? = timeline.lines
+        .findLastStartedIndex(
+            seconds = seconds,
+            startOf = TimelineLineModel::startSeconds,
+        ).let(timeline.lines::getOrNull)
 
     fun startOfLine(
         timeline: EpisodeTimelineModel,
         lineNumber: Int,
     ): Double? = timeline.lines.firstOrNull { line -> line.number == lineNumber }?.startSeconds
+
+    /*
+     * Why: lines and cues are in script order, so the one on screen is the last started or the one
+     * before it (still in its tail); a binary search keeps each playback tick from scanning them all.
+     */
+    private fun <T> List<T>.findLastOnAt(
+        seconds: Double,
+        lead: Double,
+        startOf: (T) -> Double,
+        isOn: (T) -> Boolean,
+    ): T? {
+        val index = findLastStartedIndex(
+            seconds = seconds + lead,
+            startOf = startOf,
+        )
+        return listOfNotNull(getOrNull(index), getOrNull(index - 1)).firstOrNull(isOn)
+    }
+
+    private fun <T> List<T>.findLastStartedIndex(
+        seconds: Double,
+        startOf: (T) -> Double,
+    ): Int {
+        var low = 0
+        var high = size - 1
+        var found = -1
+        while (low <= high) {
+            val middle = (low + high) / 2
+            if (startOf(this[middle]) <= seconds) {
+                found = middle
+                low = middle + 1
+            } else {
+                high = middle - 1
+            }
+        }
+        return found
+    }
 
     // Why: a scene shows a little before its start and stays a little after its end, so two scenes cross-fade.
     private fun TimelineSceneModel.isOnAt(seconds: Double): Boolean =

@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
@@ -14,7 +15,13 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.supabase.testing.respondJson
+import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
+import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
 import com.quare.bibleplanner.core.utils.locale.Language
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.MemoryCodeVerifierCache
+import io.github.jan.supabase.auth.MemorySessionManager
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.functions.functions
@@ -44,7 +51,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 internal class EpisodesRepositoryImplTest {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = createEpisodesJson(Json { ignoreUnknownKeys = true })
     private val start = Instant.parse("2026-12-07T10:00:00Z").toEpochMilliseconds()
     private var now = start
     private var userId: String? = null
@@ -58,7 +65,7 @@ internal class EpisodesRepositoryImplTest {
             prepareScenario(respond = respondEpisodes())
 
             // When
-            val result = repository.getSeries(BookId.GEN)
+            val result = repository.fetchSeries(BookId.GEN)
 
             // Then
             val series = assertIs<EpisodeSeriesResultModel.Success>(result).series
@@ -89,11 +96,11 @@ internal class EpisodesRepositoryImplTest {
     fun `GIVEN a series fetched less than 5 minutes ago WHEN getting it again THEN answers from memory`() = runTest {
         // Given
         prepareScenario(respond = respondEpisodes())
-        repository.getSeries(BookId.GEN)
+        repository.fetchSeries(BookId.GEN)
         advanceClock(5.minutes - 1.seconds)
 
         // When
-        val result = repository.getSeries(BookId.GEN)
+        val result = repository.fetchSeries(BookId.GEN)
 
         // Then
         assertIs<EpisodeSeriesResultModel.Success>(result)
@@ -104,11 +111,11 @@ internal class EpisodesRepositoryImplTest {
     fun `GIVEN a series fetched 5 minutes ago WHEN getting it again THEN asks the function again`() = runTest {
         // Given
         prepareScenario(respond = respondEpisodes())
-        repository.getSeries(BookId.GEN)
+        repository.fetchSeries(BookId.GEN)
         advanceClock(5.minutes)
 
         // When
-        val result = repository.getSeries(BookId.GEN)
+        val result = repository.fetchSeries(BookId.GEN)
 
         // Then
         assertIs<EpisodeSeriesResultModel.Success>(result)
@@ -120,10 +127,10 @@ internal class EpisodesRepositoryImplTest {
         runTest {
             // Given
             prepareScenario(respond = respondEpisodes())
-            repository.getSeries(BookId.GEN)
+            repository.fetchSeries(BookId.GEN)
 
             // When
-            repository.getSeries(BookId.SNG)
+            repository.fetchSeries(BookId.SNG)
 
             // Then
             assertEquals(
@@ -150,7 +157,7 @@ internal class EpisodesRepositoryImplTest {
         )
 
         // When
-        val result = repository.getSeries(BookId.LEV)
+        val result = repository.fetchSeries(BookId.LEV)
 
         // Then
         assertEquals(EpisodeSeriesResultModel.NotPublished, result)
@@ -170,11 +177,11 @@ internal class EpisodesRepositoryImplTest {
                     },
                 ),
             )
-            repository.getSeries(BookId.LEV)
+            repository.fetchSeries(BookId.LEV)
             advanceClock(5.minutes - 1.seconds)
 
             // When
-            val result = repository.getSeries(BookId.LEV)
+            val result = repository.fetchSeries(BookId.LEV)
 
             // Then
             assertEquals(EpisodeSeriesResultModel.NotPublished, result)
@@ -187,7 +194,7 @@ internal class EpisodesRepositoryImplTest {
         prepareScenario(respond = { throw IOException("offline") })
 
         // When
-        val result = repository.getSeries(BookId.GEN)
+        val result = repository.fetchSeries(BookId.GEN)
 
         // Then
         assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
@@ -208,7 +215,7 @@ internal class EpisodesRepositoryImplTest {
         )
 
         // When
-        val result = repository.getSeries(BookId.GEN)
+        val result = repository.fetchSeries(BookId.GEN)
 
         // Then
         assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
@@ -225,11 +232,11 @@ internal class EpisodesRepositoryImplTest {
                 online(request)
             },
         )
-        repository.getSeries(BookId.GEN)
+        repository.fetchSeries(BookId.GEN)
         isOffline = false
 
         // When
-        val result = repository.getSeries(BookId.GEN)
+        val result = repository.fetchSeries(BookId.GEN)
 
         // Then
         assertIs<EpisodeSeriesResultModel.Success>(result)
@@ -245,7 +252,7 @@ internal class EpisodesRepositoryImplTest {
         )
 
         // When
-        repository.getSeries(BookId.GEN)
+        repository.fetchSeries(BookId.GEN)
 
         // Then
         assertEquals("app-check-token", functionRequests().single().appCheck)
@@ -260,7 +267,7 @@ internal class EpisodesRepositoryImplTest {
         )
 
         // When
-        repository.getSeries(BookId.GEN)
+        repository.fetchSeries(BookId.GEN)
 
         // Then
         assertNull(functionRequests().single().appCheck)
@@ -272,7 +279,7 @@ internal class EpisodesRepositoryImplTest {
         prepareScenario(respond = respondEpisodes())
 
         // When
-        val result = repository.getEpisodeMedia(
+        val result = repository.fetchEpisodeMedia(
             bookId = BookId.GEN,
             episode = 1,
             language = Language.PORTUGUESE_BRAZIL,
@@ -297,7 +304,7 @@ internal class EpisodesRepositoryImplTest {
             prepareScenario(respond = respondEpisodes())
 
             // When
-            val result = repository.getEpisodeMedia(
+            val result = repository.fetchEpisodeMedia(
                 bookId = BookId.GEN,
                 episode = 1,
                 language = Language.PORTUGUESE_BRAZIL,
@@ -332,7 +339,7 @@ internal class EpisodesRepositoryImplTest {
         )
 
         // When
-        val result = repository.getEpisodeMedia(
+        val result = repository.fetchEpisodeMedia(
             bookId = BookId.GEN,
             episode = 1,
             language = Language.PORTUGUESE_BRAZIL,
@@ -365,7 +372,7 @@ internal class EpisodesRepositoryImplTest {
             )
 
             // When
-            val result = repository.getEpisodeMedia(
+            val result = repository.fetchEpisodeMedia(
                 bookId = BookId.GEN,
                 episode = 1,
                 language = Language.PORTUGUESE_BRAZIL,
@@ -389,7 +396,7 @@ internal class EpisodesRepositoryImplTest {
         prepareScenario(respond = respondEpisodes(grant = "a+b/c="))
 
         // When
-        val result = repository.getEpisodeMedia(
+        val result = repository.fetchEpisodeMedia(
             bookId = BookId.GEN,
             episode = 1,
             language = Language.PORTUGUESE_BRAZIL,
@@ -617,7 +624,20 @@ internal class EpisodesRepositoryImplTest {
             assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
         }
 
-    private suspend fun getGenesisMedia(language: Language): EpisodeMediaResultModel = repository.getEpisodeMedia(
+    @Test
+    fun `GIVEN a grant WHEN getting the media THEN tells when its URLs expire`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+        // Then
+        val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+        assertEquals(Instant.parse("2026-12-07T11:00:00Z").toEpochMilliseconds(), media.expiresAtEpochMillis)
+    }
+
+    private suspend fun getGenesisMedia(language: Language): EpisodeMediaResultModel = repository.fetchEpisodeMedia(
         bookId = BookId.GEN,
         episode = 1,
         language = language,
@@ -699,6 +719,14 @@ internal class EpisodesRepositoryImplTest {
             supabaseKey = "anon-key",
         ) {
             httpEngine = engine
+            install(Auth) {
+                alwaysAutoRefresh = false
+                autoLoadFromStorage = false
+                autoSaveToStorage = false
+                enableLifecycleCallbacks = false
+                sessionManager = MemorySessionManager()
+                codeVerifierCache = MemoryCodeVerifierCache()
+            }
             install(Functions)
         }
         val languageMapper = EpisodeLanguageMapper()
@@ -707,6 +735,11 @@ internal class EpisodesRepositoryImplTest {
                 functions = client.functions,
                 httpClient = HttpClient(engine),
                 appCheckTokenProvider = { appCheckToken },
+                freshSessionRunner = FreshSessionRunner(
+                    auth = client.auth,
+                    checkRemoteSessionState = { RemoteSessionState.ACTIVE },
+                    currentTimestampProvider = { now },
+                ),
                 json = json,
             ),
             currentTimestampProvider = { now },
@@ -716,7 +749,7 @@ internal class EpisodesRepositoryImplTest {
             seriesMapper = SeriesMapper(languageMapper),
             timelineMapper = TimelineMapper(json),
             urlBuilder = EpisodeUrlBuilder(),
-            failureMapper = EpisodeFailureMapper(json),
+            failureMapper = EpisodeFailureMapper(),
             json = json,
         )
     }

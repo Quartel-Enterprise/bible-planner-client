@@ -6,9 +6,9 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 
 interface EpisodesRepository {
-    suspend fun getSeries(bookId: BookId): EpisodeSeriesResultModel
+    suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel
 
-    suspend fun getEpisodeMedia(
+    suspend fun fetchEpisodeMedia(
         bookId: BookId,
         episode: Int,
         language: Language,

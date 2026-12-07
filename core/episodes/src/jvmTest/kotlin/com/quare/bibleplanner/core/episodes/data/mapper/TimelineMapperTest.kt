@@ -23,7 +23,7 @@ internal class TimelineMapperTest {
         ignoreUnknownKeys = true
         explicitNulls = false
     }
-    private val mapper = TimelineMapper(json)
+    private val mapper = TimelineMapper(createEpisodesJson(json))
 
     @Test
     fun `GIVEN the real Genesis introduction WHEN mapping THEN keeps its title speakers lines and cues`() {
@@ -195,7 +195,7 @@ internal class TimelineMapperTest {
                 imageUrl = "image:path",
                 motion = SceneMotionModel.ZOOM_IN,
                 fromSeconds = 180.007,
-                toSeconds = Double.POSITIVE_INFINITY,
+                toSeconds = 225.105,
             ),
             timeline.scenes.last(),
         )
@@ -377,11 +377,44 @@ internal class TimelineMapperTest {
                     imageUrl = "image:lamp",
                     motion = SceneMotionModel.ZOOM_IN,
                     fromSeconds = 12.5,
-                    toSeconds = Double.POSITIVE_INFINITY,
+                    toSeconds = 40.0,
                 ),
             ),
             timeline.scenes,
         )
+    }
+
+    @Test
+    fun `GIVEN a grid row anchored to a missing line WHEN mapping THEN drops only that row`() {
+        // Given
+        val dto = timeline(
+            elements = """{"type": "grid", "rows": [{"label": "kept", "cells": [{"text": "Origins"}]}, """ +
+                """{"label": "lost", "at": {"line": 40}, "cells": [{"text": "Joseph"}]}], """ +
+                """"from": {"line": 2}, "to": "end"}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        val grid = assertIs<TimelineElementModel.Grid>(timeline.elements.single())
+        assertEquals(listOf("kept"), grid.rows.map { row -> row.label })
+    }
+
+    @Test
+    fun `GIVEN a list item anchored to a missing line WHEN mapping THEN drops only that item`() {
+        // Given
+        val dto = timeline(
+            elements = """{"type": "list", "items": [{"text": "kept"}, {"text": "lost", "at": {"line": 40}}], """ +
+                """"from": {"line": 1}, "to": {"line": 3}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        val list = assertIs<TimelineElementModel.ItemList>(timeline.elements.single())
+        assertEquals(listOf("kept"), list.items.map { item -> item.text })
     }
 
     private fun map(dto: TimelineDto): EpisodeTimelineModel = mapper.toModel(

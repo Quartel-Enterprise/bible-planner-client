@@ -37,11 +37,8 @@ internal class EpisodesRepositoryImpl(
     private val timelineMapper: TimelineMapper,
     private val urlBuilder: EpisodeUrlBuilder,
     private val failureMapper: EpisodeFailureMapper,
-    json: Json,
+    private val json: Json,
 ) : EpisodesRepository {
-    // Why: optional fields may be left out of a published file, not only written as null.
-    private val timelineJson = Json(json) { explicitNulls = false }
-
     // Why: the published plan changes only when an episode is published, and the server caches it for as long.
     private val seriesLifetime: Duration = 5.minutes
 
@@ -49,10 +46,13 @@ internal class EpisodesRepositoryImpl(
     private val grantRenewalMargin: Duration = 10.minutes
 
     private val mutex = Mutex()
+
+    // Why: two screens asking for the same episode at once share one grant instead of each asking the function.
+    private val grantFetchMutex = Mutex()
     private val seriesCache = mutableMapOf<BookId, CachedSeries>()
     private val grants = mutableMapOf<EpisodeGrantKey, EpisodeGrant>()
 
-    override suspend fun getSeries(bookId: BookId): EpisodeSeriesResultModel {
+    override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel {
         val now = currentTimestampProvider.getCurrentTimestamp()
         mutex
             .withLock { seriesCache[bookId] }
@@ -86,7 +86,7 @@ internal class EpisodesRepositoryImpl(
         return result
     }
 
-    override suspend fun getEpisodeMedia(
+    override suspend fun fetchEpisodeMedia(
         bookId: BookId,
         episode: Int,
         language: Language,
@@ -112,12 +112,12 @@ internal class EpisodesRepositoryImpl(
     }
 
     private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel {
-        val grant = getGrant(key)
+        val grant = fetchGrant(key)
         val languageDirectory = urlBuilder.buildLanguageDirectory(
             baseUrl = grant.baseUrl,
             languageTag = languageMapper.toTag(key.language),
         )
-        val timelineDto = timelineJson.decodeFromString(
+        val timelineDto = json.decodeFromString(
             TimelineDto.serializer(),
             remoteDataSource.downloadText(
                 buildFileUrl(
@@ -139,7 +139,7 @@ internal class EpisodesRepositoryImpl(
                 imageUrl = { image ->
                     buildFileUrl(
                         directory = imagesDirectory,
-                        relativePath = "$image.$imageFormat",
+                        relativePath = "${urlBuilder.encodeFileName(image)}.$imageFormat",
                         grant = grant,
                     )
                 },
@@ -163,15 +163,16 @@ internal class EpisodesRepositoryImpl(
                     grant = grant,
                 )
             },
+            expiresAtEpochMillis = grant.expiresAtEpochMillis,
         )
     }
 
-    private suspend fun getGrant(key: EpisodeGrantKey): EpisodeGrant {
+    private suspend fun fetchGrant(key: EpisodeGrantKey): EpisodeGrant = grantFetchMutex.withLock {
         val now = currentTimestampProvider.getCurrentTimestamp()
         mutex
             .withLock { grants[key] }
             ?.takeIf { grant -> grant.expiresAtEpochMillis - now > grantRenewalMargin.inWholeMilliseconds }
-            ?.let { grant -> return grant }
+            ?.let { grant -> return@withLock grant }
         val response = remoteDataSource.fetchAccess(
             EpisodeAccessRequestDto(
                 action = EPISODE_ACTION,
@@ -186,7 +187,7 @@ internal class EpisodesRepositoryImpl(
             expiresAtEpochMillis = Instant.parse(response.expiresAt).toEpochMilliseconds(),
         )
         mutex.withLock { grants[key] = grant }
-        return grant
+        grant
     }
 
     private fun buildFileUrl(
