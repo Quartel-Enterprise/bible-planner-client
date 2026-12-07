@@ -69,11 +69,11 @@ Example (`feature/more`): `OnItemClick` carries its `type`, so its params are st
 
 ### 5. Verify
 
-Compile the affected module (`./gradlew :feature:<name>:compileCommonMainKotlinMetadata`) and run
+Compile the affected module (`./scripts/heavy-check.sh ./gradlew :feature:<name>:compileCommonMainKotlinMetadata`) and run
 `./scripts/ktlint.sh --format` — the ktlint CLI, which is what the `static-analysis` workflow runs in
 CI. It formats the whole repo rather than a single module (there is no per-module scoping). A missing `analytics` declaration fails the build.
 
-Then run `./gradlew :core:provider:analytics:jvmTest` — `AnalyticsCatalogTest` fails if a
+Then run `./scripts/heavy-check.sh ./gradlew :core:provider:analytics:jvmTest` — `AnalyticsCatalogTest` fails if a
 `Track.Manual` name isn't wired to an actual `trackEvent` call in the same module, if any
 `Track.Automatic`/`Track.Manual` name is missing its `docs/analytics/events/<name>.md` entry, or
 if the catalog and the README event index don't match each other exactly (both directions).

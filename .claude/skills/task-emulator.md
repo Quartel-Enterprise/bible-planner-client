@@ -81,7 +81,7 @@ A module's device tests are one self-instrumenting APK: its package is the modul
 `.test`, and it holds the module under test, so there is no app APK to install next to it.
 
 ```bash
-./gradlew :feature:books:assembleAndroidDeviceTest
+./scripts/heavy-check.sh ./gradlew :feature:books:assembleAndroidDeviceTest
 adb -s "emulator-$CONSOLE_PORT" install -r feature/books/build/outputs/apk/androidTest/books-androidTest.apk
 adb -s "emulator-$CONSOLE_PORT" shell pm clear com.quare.bibleplanner.feature.books.test
 adb -s "emulator-$CONSOLE_PORT" shell am instrument -w \
@@ -112,7 +112,7 @@ Run configurations and Gradle's `installDebug` pick a device on their own, so in
 directly:
 
 ```bash
-./gradlew :androidApp:assembleDebug
+./scripts/heavy-check.sh ./gradlew :androidApp:assembleDebug
 adb -s "emulator-$CONSOLE_PORT" install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 adb -s "emulator-$CONSOLE_PORT" shell am start -n com.quare.bibleplanner/.MainActivity
 adb -s "emulator-$CONSOLE_PORT" exec-out screencap -p > <scratchpad>/screen.png
