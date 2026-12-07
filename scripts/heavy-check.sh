@@ -34,11 +34,11 @@
 # script that calls it runs the same on CI. Run it in the foreground of the command: one sent to the background holds
 # its place behind the holder, and a nested check the command starts meanwhile then waits for a holder that waits for it.
 #
-# The default lock is the one Blitz Split's copy of this script uses: both projects build on the same Mac, so their
-# checks wait in one line.
+# The default lock is the one Blitz Split's copy of this script uses too, in a folder named after neither project: both
+# projects build on the same Mac, so their checks wait in one line.
 #
 # Environment:
-#   HEAVY_CHECK_LOCK      the lock file (default ~/.cache/blitzsplit/heavy-checks.lock)
+#   HEAVY_CHECK_LOCK      the lock file (default ~/.cache/heavy-check/heavy-checks.lock)
 #   HEAVY_CHECK_HELD      set by this script for the command it runs
 #   HEAVY_CHECK_HOLDER    set by this script for the command it runs: the process that holds the queue, which --yield asks
 #   HEAVY_CHECK_CHECKOUT  the checkout a check belongs to (default: the git checkout of this script), for the tests
@@ -51,7 +51,7 @@ if [ $# -eq 0 ]; then
   exit 2
 fi
 
-LOCK="${HEAVY_CHECK_LOCK:-$HOME/.cache/blitzsplit/heavy-checks.lock}"
+LOCK="${HEAVY_CHECK_LOCK:-$HOME/.cache/heavy-check/heavy-checks.lock}"
 
 # Why: the variables outlive their holder in whatever the command left running (a daemon), so only a holder the lock
 # file still names lets a nested check skip the line.
