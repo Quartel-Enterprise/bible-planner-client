@@ -23,6 +23,7 @@ import com.quare.bibleplanner.feature.read.fake.FakeChapterListeningController
 import com.quare.bibleplanner.feature.read.fixture.listeningSession
 import com.quare.bibleplanner.feature.read.presentation.listening.ChapterListeningGate
 import com.quare.bibleplanner.feature.read.presentation.listening.ListeningPlaybackActions
+import com.quare.bibleplanner.feature.read.presentation.listening.ShownReaders
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,7 @@ internal class ListeningMiniPlayerViewModelTest {
 
     private lateinit var viewModel: ListeningMiniPlayerViewModel
     private lateinit var controller: FakeChapterListeningController
+    private lateinit var shownReaders: ShownReaders
     private lateinit var isListeningEnabled: MutableStateFlow<Boolean>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
@@ -204,6 +206,117 @@ internal class ListeningMiniPlayerViewModelTest {
         // Then
         assertEquals(listOf<ListeningMiniPlayerUiAction>(ListeningMiniPlayerUiAction.ShowSleepTimerEnded), actions)
     }
+
+    @Test
+    fun `GIVEN a reader shown WHEN the sleep timer ends THEN leaves the message to the reader`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisOne))
+            shownReaders.show()
+            val actions = mutableListOf<ListeningMiniPlayerUiAction>()
+            backgroundScope.launch { viewModel.uiAction.collect(actions::add) }
+
+            // When
+            controller.events.emit(ChapterListeningEventModel.SleepTimerEnded)
+
+            // Then
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the reader hidden again WHEN the sleep timer ends THEN tells the root to show it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisOne))
+            shownReaders.show()
+            shownReaders.hide()
+            val actions = mutableListOf<ListeningMiniPlayerUiAction>()
+            backgroundScope.launch { viewModel.uiAction.collect(actions::add) }
+
+            // When
+            controller.events.emit(ChapterListeningEventModel.SleepTimerEnded)
+
+            // Then
+            assertEquals(listOf<ListeningMiniPlayerUiAction>(ListeningMiniPlayerUiAction.ShowSleepTimerEnded), actions)
+        }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN a reader shows THEN hides the player`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(session = listeningSession(chapter = genesisOne))
+
+        // When
+        shownReaders.show()
+
+        // Then
+        assertNull(viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `GIVEN a reader shown WHEN a session starts THEN keeps the player hidden`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(session = null)
+        shownReaders.show()
+
+        // When
+        controller.setSession(listeningSession(chapter = genesisTwo))
+
+        // Then
+        assertNull(viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `GIVEN a chapter playing under a shown reader WHEN the reader hides THEN shows the player again`() =
+        runTest(testDispatcher) {
+            // Given
+            val session = listeningSession(chapter = genesisOne)
+            prepareScenario(session = session)
+            shownReaders.show()
+
+            // When
+            shownReaders.hide()
+
+            // Then
+            assertEquals(
+                playerUiModelMapper.map(
+                    session = session,
+                    speed = 1f,
+                ),
+                viewModel.uiState.value.player,
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter playing under two shown readers WHEN one hides THEN keeps the player hidden`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisOne))
+            shownReaders.show()
+            shownReaders.show()
+
+            // When
+            shownReaders.hide()
+
+            // Then
+            assertNull(viewModel.uiState.value.player)
+        }
+
+    @Test
+    fun `GIVEN listening turned off under a shown reader WHEN the reader hides THEN keeps the player hidden`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = listeningSession(chapter = genesisOne),
+                isEnabled = false,
+            )
+            shownReaders.show()
+
+            // When
+            shownReaders.hide()
+
+            // Then
+            assertNull(viewModel.uiState.value.player)
+        }
 
     @Test
     fun `GIVEN a chapter playing WHEN the speed changes THEN maps the player at the new speed`() =
@@ -567,6 +680,7 @@ internal class ListeningMiniPlayerViewModelTest {
         access: ChapterListeningAccessModel = ChapterListeningAccessModel.Open,
     ) {
         controller = FakeChapterListeningController(session = session)
+        shownReaders = ShownReaders()
         isListeningEnabled = MutableStateFlow(isEnabled)
         commands = mutableListOf()
         trackedEvents = mutableListOf()
@@ -596,6 +710,7 @@ internal class ListeningMiniPlayerViewModelTest {
                             getAuthenticatedUserId = { authenticatedUserId },
                         ),
                         navigator = navigator,
+                        shownReaders = shownReaders,
                         playerUiModelMapper = playerUiModelMapper,
                         observeIsChapterListeningEnabled = { isListeningEnabled },
                         trackEvent = trackEvent,

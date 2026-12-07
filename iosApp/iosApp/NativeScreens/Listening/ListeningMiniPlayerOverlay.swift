@@ -14,9 +14,8 @@ final class ListeningMiniPlayerOverlayModel {
     @ObservationIgnored private let connection: ViewModelConnection<ListeningMiniPlayerViewModel>
     @ObservationIgnored private var reportedHeight: CGFloat?
     @ObservationIgnored private var reportedVisibility: Bool?
-    /// Whether a reader is in the stack, which tells the end of the sleep timer itself.
-    @ObservationIgnored var isReaderShown = false
-    /// Whether the root shows the chapter elsewhere (a reader on top, the tab bar's accessory), so the card stays away.
+    /// Whether the root shows the chapter in the tab bar's accessory, so the card stays away. The ViewModel hides the
+    /// player itself while a reader, which draws its own, shows.
     private(set) var isSuppressed = false
 
     init(host: NativeOverlayCardHost) {
@@ -73,7 +72,7 @@ final class ListeningMiniPlayerOverlayModel {
     }
 
     private func handle(_ action: any ListeningMiniPlayerUiAction) {
-        guard action is ListeningMiniPlayerUiActionShowSleepTimerEnded, !isReaderShown else { return }
+        guard action is ListeningMiniPlayerUiActionShowSleepTimerEnded else { return }
         let strings = ListeningText(localization: NativeLocalization.current(), bookNames: [:])
         NativeSnackbar.shared.show(text: strings.text("sleep_timer_ended"), isDismissible: true)
     }
@@ -98,10 +97,6 @@ final class SwiftUIListeningMiniPlayerScreen: NativeScreen {
         viewController = hostingController
     }
 
-    func setReaderShown(_ isShown: Bool) {
-        model.isReaderShown = isShown
-    }
-
     func setSuppressed(_ isSuppressed: Bool) {
         model.setSuppressed(isSuppressed)
     }
@@ -122,7 +117,7 @@ struct ListeningMiniPlayerOverlayView: View {
         let strings = ListeningText(localization: localization, bookNames: bookNames)
         RootOverlayCard(
             isVisible: model.isCardVisible,
-            // Listening started again, or the reader closed, meanwhile keeps the card.
+            // Listening started again, or the reader left, meanwhile keeps the card.
             isStillVisible: { model.isCardVisible },
             reportHeight: model.reportHeight
         ) {

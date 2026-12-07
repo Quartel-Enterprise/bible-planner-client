@@ -33,6 +33,7 @@ import com.quare.bibleplanner.feature.read.presentation.screen.component.chapter
 import com.quare.bibleplanner.feature.read.presentation.screen.content.ChapterListeningPlayerContent
 import com.quare.bibleplanner.feature.read.presentation.utils.DeleteHighlightColorUiActionCollector
 import com.quare.bibleplanner.feature.read.presentation.utils.ReadListeningUiActionCollector
+import com.quare.bibleplanner.feature.read.presentation.utils.ReaderShownEffect
 import com.quare.bibleplanner.ui.component.ResponsiveDialogSheet
 import com.quare.bibleplanner.ui.utils.LocalIsWideLayout
 import org.jetbrains.compose.resources.stringResource
@@ -46,6 +47,7 @@ fun EntryProviderScope<NavKey>.read(dayCompletionBanner: DayCompletionBannerSlot
         val state by viewModel.uiState.collectAsState()
         val listeningState by listeningViewModel.uiState.collectAsState()
         ReadListeningUiActionCollector(uiActionFlow = listeningViewModel.uiAction)
+        ReaderShownEffect(onListeningEvent = listeningViewModel::onEvent)
         val isWindowWide = LocalIsWideLayout.current
         LaunchedEffect(isWindowWide) {
             viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWindowWide))

@@ -628,8 +628,8 @@ final class NativeRootController: PlatformViewController {
 
     /// Lays out the mini player and returns how far from the bottom edge the overlays above it go. It rests on the tab
     /// bar over the tabs, and on the window's bottom edge under any other page, which is laid out above it; the tabs
-    /// and that page get its height as safe area, so their lists and bottom controls end above it. A reader draws its
-    /// own, so it steps aside while a reader's page is on top. Only as wide as its card, so the taps beside it on a
+    /// and that page get its height as safe area, so their lists and bottom controls end above it. The ViewModel hides it
+    /// while a reader, which draws its own, shows. Only as wide as its card, so the taps beside it on a
     /// wide window reach the page.
     private func layoutMiniPlayer(
         _ overlays: NativeRootOverlays,
@@ -641,10 +641,7 @@ final class NativeRootController: PlatformViewController {
         let miniPlayerView: PlatformView = overlays.miniPlayer.viewController.view
         let miniPlayerHost = overlays.miniPlayerHost
         let top = pages.last
-        let isReaderOnTop = top?.main.entry.isReader == true
         let miniPlayerScreen = overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen
-        // A reader still in the stack, even under another page, tells the end of the sleep timer itself.
-        miniPlayerScreen?.setReaderShown(pages.contains { $0.main.entry.isReader })
         let isMainOnTop = top?.main.entry.isMain ?? true
         // Over the tabs the tab bar's accessory shows it where the system supports one, and keeps the tabs clear of it.
         #if os(iOS)
@@ -653,8 +650,8 @@ final class NativeRootController: PlatformViewController {
         let isInTabBar = false
         #endif
         // Stepping aside lets the card slide away, so it slides in again once it shows instead of snapping in.
-        miniPlayerScreen?.setSuppressed(isReaderOnTop || isInTabBar)
-        let isShown = miniPlayerHost.isHosted && !isReaderOnTop && !isInTabBar
+        miniPlayerScreen?.setSuppressed(isInTabBar)
+        let isShown = miniPlayerHost.isHosted && !isInTabBar
         miniPlayerView.isHidden = !isShown
         let height = isShown ? CGFloat(miniPlayerHost.heightPoints) : 0
         tabsModel?.setMiniPlayerInset(isMainOnTop ? height : 0)

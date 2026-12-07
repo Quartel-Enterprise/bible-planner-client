@@ -91,6 +91,13 @@ sealed interface ReadListeningUiEvent : UiEvent {
         )
     }
 
+    // Why: whether the reader is on screen, which the root's mini player steps aside for; sent on each change.
+    data class OnShownChange(
+        val isShown: Boolean,
+    ) : ReadListeningUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     /*
      * Why: the screen says whether a panel sits beside the reader, so listening turns it instead of opening the sheet.
      * Every new ViewModel starts without a panel, so a screen sends this when it first appears as well as on each change.

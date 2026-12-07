@@ -36,8 +36,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /*
  * Why: listening goes on once the reader closes, so the chapter playing stays a tap away over every screen of the
- * root: above the tab bar on the main screen, and under any other screen, which is laid out above it. The reader
- * draws its own, laid out with its bottom bar, so this one steps aside while a reader shows. It reports its height to
+ * root: above the tab bar on the main screen, and under any other screen, which is laid out above it. While a reader,
+ * which draws its own with its bottom bar, shows, the ViewModel hides this one. It reports its height to
  * RootMiniPlayerState, so what else sits at the bottom (the tabs' lists and FABs, the snackbar, the study card, the
  * screens on top) stays above it.
  */
@@ -49,15 +49,12 @@ fun ListeningMiniPlayerOverlay(modifier: Modifier = Modifier) {
     val appSnackbarController = koinInject<AppSnackbarController>()
     ActionCollector(viewModel.uiAction) { uiAction ->
         when (uiAction) {
-            // Why: a reader on screen tells it itself.
-            ListeningMiniPlayerUiAction.ShowSleepTimerEnded -> if (!ShownReaders.isAnyShown) {
-                appSnackbarController.show(
-                    AppSnackbarMessage.Text(
-                        text = context.getString(R.string.read_listening_sleep_timer_ended),
-                        isDismissible = true,
-                    ),
-                )
-            }
+            ListeningMiniPlayerUiAction.ShowSleepTimerEnded -> appSnackbarController.show(
+                AppSnackbarMessage.Text(
+                    text = context.getString(R.string.read_listening_sleep_timer_ended),
+                    isDismissible = true,
+                ),
+            )
         }
     }
     val miniPlayerState = LocalRootMiniPlayerState.current
@@ -66,7 +63,7 @@ fun ListeningMiniPlayerOverlay(modifier: Modifier = Modifier) {
     val lastPlayer = remember { LastShownPlayer() }
     // Why: the session ends before the card slides out, and an emptied card would collapse while it leaves.
     val shownPlayer = player?.also { lastPlayer.player = it } ?: lastPlayer.player
-    val isVisible = player != null && !ShownReaders.isAnyShown
+    val isVisible = player != null
     var measuredHeightPx by remember { mutableIntStateOf(0) }
     // Why: read here, so a new measure recomposes; what it covers drops back as soon as it starts to leave.
     val shownHeightPx = if (isVisible) measuredHeightPx.toFloat() else 0f

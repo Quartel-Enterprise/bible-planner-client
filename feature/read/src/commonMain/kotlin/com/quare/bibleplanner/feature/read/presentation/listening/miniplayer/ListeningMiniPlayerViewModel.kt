@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.ListeningPlaybackActions
+import com.quare.bibleplanner.feature.read.presentation.listening.ShownReaders
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.ui.utils.observe
@@ -24,13 +25,13 @@ import kotlinx.coroutines.flow.stateIn
 
 /*
  * Why: listening goes on once the reader closes, so the root keeps the mini player over every screen for as long as a
- * chapter plays. The reader draws its own, laid out with its bottom bar, so each root hides this one while a reader
- * shows.
+ * chapter plays. The reader draws its own, laid out with its bottom bar, so this one steps aside while a reader shows.
  */
 class ListeningMiniPlayerViewModel internal constructor(
     private val controller: ChapterListeningController,
     private val playbackActions: ListeningPlaybackActions,
     private val navigator: Navigator,
+    shownReaders: ShownReaders,
     playerUiModelMapper: ListeningPlayerUiModelMapper,
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
     trackEvent: TrackEvent,
@@ -50,10 +51,11 @@ class ListeningMiniPlayerViewModel internal constructor(
     val uiState: StateFlow<ListeningMiniPlayerUiState> = combine(
         isEnabled,
         controller.state,
-    ) { isEnabled, state ->
+        shownReaders.observeIsAnyShown(),
+    ) { isEnabled, state, isReaderShown ->
         ListeningMiniPlayerUiState(
             player = state.session
-                ?.takeIf { isEnabled }
+                ?.takeIf { isEnabled && !isReaderShown }
                 ?.let { session ->
                     playerUiModelMapper.map(
                         session = session,
@@ -89,9 +91,10 @@ class ListeningMiniPlayerViewModel internal constructor(
         stopWhenSwitchedOff()
         observe(controller.events) { event ->
             when (event) {
-                ChapterListeningEventModel.SleepTimerEnded -> uiAction.emit(
-                    ListeningMiniPlayerUiAction.ShowSleepTimerEnded,
-                )
+                // Why: a reader on screen tells it itself.
+                ChapterListeningEventModel.SleepTimerEnded -> if (!shownReaders.isAnyShown) {
+                    uiAction.emit(ListeningMiniPlayerUiAction.ShowSleepTimerEnded)
+                }
             }
         }
     }

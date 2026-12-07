@@ -35,6 +35,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.ChapterListeni
 import com.quare.bibleplanner.feature.read.presentation.listening.ListeningFollowRequests
 import com.quare.bibleplanner.feature.read.presentation.listening.ListeningPlaybackActions
 import com.quare.bibleplanner.feature.read.presentation.listening.ReadListeningViewModel
+import com.quare.bibleplanner.feature.read.presentation.listening.ShownReaders
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.miniplayer.ListeningMiniPlayerViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerViewModel
@@ -77,6 +78,7 @@ val featureReadModule = module {
     factoryOf(::ReadDataPresentationModelFactory).bind<ObserveReadData>()
     factoryOf(::GetAdjacentListeningChapterUseCase).bind<GetAdjacentListeningChapter>()
     singleOf(::ListeningFollowRequests)
+    singleOf(::ShownReaders)
     factoryOf(::ChapterListeningGate)
     factoryOf(::ListeningPlaybackActions)
     factoryOf(::ListeningPlayerUiModelMapper)

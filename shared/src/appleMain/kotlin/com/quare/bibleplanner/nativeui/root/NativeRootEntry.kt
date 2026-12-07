@@ -5,7 +5,6 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.RootOverlay
 import com.quare.bibleplanner.core.model.navigation.RootPage
 import com.quare.bibleplanner.core.model.route.MainNavRoute
-import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.nativeui.NativeScreen
 
 /*
@@ -20,9 +19,6 @@ class NativeRootEntry internal constructor(
 ) {
     // Why: the main route is the tab bar, which Swift draws itself.
     val isMain: Boolean get() = route is MainNavRoute
-
-    // Why: a reader draws its own mini player, so the root's one steps aside while a reader's page is on top.
-    val isReader: Boolean get() = route is ReadNavRoute
 
     // Why: for the logs of a route the SwiftUI root can't draw yet.
     val routeName: String get() = route::class.simpleName.orEmpty()

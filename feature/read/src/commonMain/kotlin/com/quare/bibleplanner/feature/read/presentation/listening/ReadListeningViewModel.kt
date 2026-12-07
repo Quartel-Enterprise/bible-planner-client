@@ -60,6 +60,7 @@ class ReadListeningViewModel internal constructor(
     private val isWholeChapterRead: IsWholeChapterRead,
     private val booksRepository: BooksRepository,
     private val sidePanelRepository: ReaderSidePanelRepository,
+    private val shownReaders: ShownReaders,
     playerUiModelMapper: ListeningPlayerUiModelMapper,
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
     observeReaderSettings: ObserveReaderSettings,
@@ -80,6 +81,7 @@ class ReadListeningViewModel internal constructor(
         )
     private var isFollowingSession = followRequests.consume(routeChapter)
     private var isSidePanelAvailable = false
+    private var isShown = false
 
     /*
      * Why: null until the remembered choice is read, so the screen doesn't draw the study before the player it was
@@ -151,7 +153,10 @@ class ReadListeningViewModel internal constructor(
         }
         observe(controller.events) { event ->
             when (event) {
-                ChapterListeningEventModel.SleepTimerEnded -> uiAction.emit(ReadListeningUiAction.ShowSleepTimerEnded)
+                // Why: a reader under another screen leaves the notice to the screen on top.
+                ChapterListeningEventModel.SleepTimerEnded -> if (isShown) {
+                    uiAction.emit(ReadListeningUiAction.ShowSleepTimerEnded)
+                }
             }
         }
     }
@@ -173,7 +178,21 @@ class ReadListeningViewModel internal constructor(
             is ReadListeningUiEvent.OnSidePanelSelect -> showSidePanel(event.panel)
 
             is ReadListeningUiEvent.OnSidePanelAvailabilityChange -> isSidePanelAvailable = event.isAvailable
+
+            is ReadListeningUiEvent.OnShownChange -> setShown(event.isShown)
         }
+    }
+
+    private fun setShown(isShown: Boolean) {
+        if (this.isShown == isShown) return
+        this.isShown = isShown
+        if (isShown) shownReaders.show() else shownReaders.hide()
+    }
+
+    // Why: a screen torn down without its last report must not keep the root's mini player away.
+    override fun onCleared() {
+        setShown(false)
+        super.onCleared()
     }
 
     private fun listen(event: ReadListeningUiEvent.OnListenClick) {

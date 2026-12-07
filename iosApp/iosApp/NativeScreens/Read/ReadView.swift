@@ -31,12 +31,30 @@ struct ReadView: View {
             }
         }
         .environment(\.locale, localization.locale)
+        .modifier(ReaderShownReport(model: model))
         .task {
             // Runs on the main actor, which Kotlin suspend functions called from Swift require.
             if let names = try? await NativeBookNames.shared.load() {
                 bookNames = names
             }
         }
+    }
+}
+
+/// Tells the listening ViewModel whether the reader is on screen, which the root's mini player steps aside for: from
+/// when it appears until a page covers it (on the Mac the covered page stays in the window, `PageCover`) or it leaves.
+private struct ReaderShownReport: ViewModifier {
+    let model: ReadScreenModel
+    @Environment(\.isPageCovered) private var isPageCovered
+    @State private var isAppeared = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { isAppeared = true }
+            .onDisappear { isAppeared = false }
+            .onChange(of: isAppeared && !isPageCovered) { _, isShown in
+                model.sendListening(ReadListeningUiEventOnShownChange(isShown: isShown))
+            }
     }
 }
 
