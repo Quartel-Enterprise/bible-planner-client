@@ -47,11 +47,17 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+
+            // Shared fakes
+            implementation(projects.core.provider.room.testing)
         }
 
         jvmTest.dependencies {
             // A Supabase client and the Worker requests over a mock engine
             implementation(libs.ktor.client.mock)
+
+            // Shared fakes
+            implementation(projects.core.provider.supabase.testing)
         }
     }
 }

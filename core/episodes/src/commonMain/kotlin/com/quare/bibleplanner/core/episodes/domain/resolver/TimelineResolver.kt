@@ -14,7 +14,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
  * repo's player preview, so Compose, SwiftUI and React only draw the state it returns.
  */
 class TimelineResolver {
-    fun frameAt(
+    fun getFrameAt(
         timeline: EpisodeTimelineModel,
         seconds: Double,
     ): TimelineFrameModel = TimelineFrameModel(
@@ -23,7 +23,7 @@ class TimelineResolver {
             .map { scene ->
                 ActiveSceneModel(
                     scene = scene,
-                    progress = scene.progressAt(seconds),
+                    progress = scene.getProgressAt(seconds),
                 )
             },
         elements = timeline.elements
@@ -31,14 +31,14 @@ class TimelineResolver {
             .map { element -> element.toActiveElement(seconds) },
         cue = timeline.cues.lastOrNull { cue -> cue.isOnAt(seconds) },
         speakerId = timeline.lines.lastOrNull { line -> line.isSpeakingAt(seconds) }?.speakerId,
-        lineNumber = lineAt(
+        lineNumber = findLineAt(
             timeline = timeline,
             seconds = seconds,
         )?.number,
     )
 
     // Why: the line being spoken, or the last one before a pause, so switching language returns to the same line.
-    fun lineAt(
+    fun findLineAt(
         timeline: EpisodeTimelineModel,
         seconds: Double,
     ): TimelineLineModel? = timeline.lines.lastOrNull { line -> line.startSeconds <= seconds }
@@ -52,7 +52,7 @@ class TimelineResolver {
     private fun TimelineSceneModel.isOnAt(seconds: Double): Boolean =
         seconds >= fromSeconds - SCENE_LEAD_SECONDS && seconds < toSeconds + SCENE_TAIL_SECONDS
 
-    private fun TimelineSceneModel.progressAt(seconds: Double): Double {
+    private fun TimelineSceneModel.getProgressAt(seconds: Double): Double {
         val length = toSeconds - fromSeconds
         if (!length.isFinite() || length <= 0.0) return 0.0
         return ((seconds - fromSeconds) / length).coerceIn(0.0, 1.0)

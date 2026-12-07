@@ -48,9 +48,11 @@ internal object AnchorDtoSerializer : KSerializer<AnchorDto> {
         encoder: Encoder,
         value: AnchorDto,
     ) {
-        val jsonEncoder = encoder as? JsonEncoder ?: throw SerializationException("An anchor can only be written as JSON")
+        val jsonEncoder =
+            encoder as? JsonEncoder ?: throw SerializationException("An anchor can only be written as JSON")
         val element = when (value) {
             EndAnchorDto -> JsonPrimitive(END)
+
             is LineAnchorDto -> buildJsonObject {
                 put(LINE, value.line)
                 put(AT, value.at)

@@ -23,8 +23,11 @@ internal class EpisodesRemoteDataSourceImpl(
     private val functions: Functions,
     private val httpClient: HttpClient,
     private val appCheckTokenProvider: AppCheckTokenProvider,
-    private val json: Json,
+    json: Json,
 ) : EpisodesRemoteDataSource {
+    // Why: optional fields may be left out of what the function answers, not only written as null.
+    private val json = Json(json) { explicitNulls = false }
+
     override suspend fun fetchSeries(book: String): SeriesDto {
         val body = invokeFunction(
             json.encodeToString(

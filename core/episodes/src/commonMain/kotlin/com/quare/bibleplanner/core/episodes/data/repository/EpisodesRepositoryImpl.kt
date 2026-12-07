@@ -35,8 +35,11 @@ internal class EpisodesRepositoryImpl(
     private val timelineMapper: TimelineMapper,
     private val urlBuilder: EpisodeUrlBuilder,
     private val failureMapper: EpisodeFailureMapper,
-    private val json: Json,
+    json: Json,
 ) : EpisodesRepository {
+    // Why: optional fields may be left out of a published file, not only written as null.
+    private val timelineJson = Json(json) { explicitNulls = false }
+
     // Why: the published plan changes only when an episode is published, and the server caches it for as long.
     private val seriesLifetime: Duration = 5.minutes
 
@@ -49,7 +52,8 @@ internal class EpisodesRepositoryImpl(
 
     override suspend fun getSeries(bookId: BookId): EpisodeSeriesResultModel {
         val now = currentTimestampProvider.getCurrentTimestamp()
-        mutex.withLock { seriesCache[bookId] }
+        mutex
+            .withLock { seriesCache[bookId] }
             ?.takeIf { cached -> now - cached.fetchedAtEpochMillis < seriesLifetime.inWholeMilliseconds }
             ?.let { cached -> return EpisodeSeriesResultModel.Success(cached.series) }
         return suspendRunCatching {
@@ -67,9 +71,11 @@ internal class EpisodesRepositoryImpl(
         }.fold(
             onSuccess = EpisodeSeriesResultModel::Success,
             onFailure = { throwable ->
-                when (val failure = failureMapper.toFailure(throwable)) {
-                    EpisodeFailureModel.NOT_FOUND -> EpisodeSeriesResultModel.NotPublished
-                    else -> EpisodeSeriesResultModel.Failed(failure)
+                val failure = failureMapper.toFailure(throwable)
+                if (failure == EpisodeFailureModel.NOT_FOUND) {
+                    EpisodeSeriesResultModel.NotPublished
+                } else {
+                    EpisodeSeriesResultModel.Failed(failure)
                 }
             },
         )
@@ -94,21 +100,21 @@ internal class EpisodesRepositoryImpl(
             firstAttempt
         }
         return result.fold(
-                onSuccess = EpisodeMediaResultModel::Success,
-                onFailure = { throwable -> EpisodeMediaResultModel.Failed(failureMapper.toFailure(throwable)) },
-            )
+            onSuccess = EpisodeMediaResultModel::Success,
+            onFailure = { throwable -> EpisodeMediaResultModel.Failed(failureMapper.toFailure(throwable)) },
+        )
     }
 
     private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel {
         val grant = getGrant(key)
-        val languageDirectory = urlBuilder.languageDirectory(
+        val languageDirectory = urlBuilder.buildLanguageDirectory(
             baseUrl = grant.baseUrl,
             languageTag = languageMapper.toTag(key.language),
         )
-        val timelineDto = json.decodeFromString(
+        val timelineDto = timelineJson.decodeFromString(
             TimelineDto.serializer(),
             remoteDataSource.downloadText(
-                fileUrl(
+                buildFileUrl(
                     directory = languageDirectory,
                     relativePath = TIMELINE_FILE,
                     grant = grant,
@@ -125,27 +131,27 @@ internal class EpisodesRepositoryImpl(
             timeline = timelineMapper.toModel(
                 dto = timelineDto,
                 imageUrl = { image ->
-                    fileUrl(
+                    buildFileUrl(
                         directory = imagesDirectory,
                         relativePath = "$image.$imageFormat",
                         grant = grant,
                     )
                 },
             ),
-            audioUrl = fileUrl(
+            audioUrl = buildFileUrl(
                 directory = languageDirectory,
                 relativePath = media?.audio ?: DEFAULT_AUDIO_FILE,
                 grant = grant,
             ),
             subtitlesUrl = media?.subtitles?.let { subtitles ->
-                fileUrl(
+                buildFileUrl(
                     directory = languageDirectory,
                     relativePath = subtitles,
                     grant = grant,
                 )
             },
             thumbnailUrl = media?.thumbnail?.let { thumbnail ->
-                fileUrl(
+                buildFileUrl(
                     directory = languageDirectory,
                     relativePath = thumbnail,
                     grant = grant,
@@ -156,7 +162,8 @@ internal class EpisodesRepositoryImpl(
 
     private suspend fun getGrant(key: EpisodeGrantKey): EpisodeGrant {
         val now = currentTimestampProvider.getCurrentTimestamp()
-        mutex.withLock { grants[key] }
+        mutex
+            .withLock { grants[key] }
             ?.takeIf { grant -> grant.expiresAtEpochMillis - now > grantRenewalMargin.inWholeMilliseconds }
             ?.let { grant -> return grant }
         val response = remoteDataSource.fetchAccess(
@@ -176,7 +183,7 @@ internal class EpisodesRepositoryImpl(
         return grant
     }
 
-    private fun fileUrl(
+    private fun buildFileUrl(
         directory: String,
         relativePath: String,
         grant: EpisodeGrant,

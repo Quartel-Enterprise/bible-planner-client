@@ -7,7 +7,7 @@ import io.ktor.http.encodeURLParameter
  * and the browser's audio element can stream and seek it with no custom loader.
  */
 internal class EpisodeUrlBuilder {
-    fun languageDirectory(
+    fun buildLanguageDirectory(
         baseUrl: String,
         languageTag: String,
     ): String = "${baseUrl.withTrailingSlash()}$languageTag/"
