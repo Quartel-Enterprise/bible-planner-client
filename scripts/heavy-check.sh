@@ -31,7 +31,8 @@
 # checkouts get the turn: one of the command's own checkout could delete what the command is in the middle of (a
 # `./gradlew clean`, its build folder), so it waits for the command to end, as every waiter did, and so does whoever
 # is behind it in line: the command gets back in line right before it. Outside the queue --yield does nothing, so the
-# script that calls it runs the same on CI.
+# script that calls it runs the same on CI. Run it in the foreground of the command: one sent to the background holds
+# its place behind the holder, and a nested check the command starts meanwhile then waits for a holder that waits for it.
 #
 # The default lock is the one Blitz Split's copy of this script uses: both projects build on the same Mac, so their
 # checks wait in one line.
@@ -40,7 +41,7 @@
 #   HEAVY_CHECK_LOCK      the lock file (default ~/.cache/blitzsplit/heavy-checks.lock)
 #   HEAVY_CHECK_HELD      set by this script for the command it runs
 #   HEAVY_CHECK_HOLDER    set by this script for the command it runs: the process that holds the queue, which --yield asks
-#   HEAVY_CHECK_CHECKOUT  the checkout a check belongs to (default: the git checkout it is run from), for the tests
+#   HEAVY_CHECK_CHECKOUT  the checkout a check belongs to (default: the git checkout of this script), for the tests
 #   HEAVY_CHECK_STALE     the seconds after which an untouched ticket is dropped (default 30), for the tests
 
 set -eo pipefail
@@ -60,7 +61,9 @@ if [ "$1" != --yield ] && [ -n "$HEAVY_CHECK_HELD" ] && [[ "$HEAVY_CHECK_HOLDER"
 fi
 
 mkdir -p "$(dirname -- "$LOCK")" "$LOCK.queue"
-CHECKOUT="${HEAVY_CHECK_CHECKOUT:-$(git rev-parse --show-toplevel 2> /dev/null || pwd)}"
+# Why: the checkout of the script run, not of the folder it is run from: a check of a worktree may start from the main
+# checkout, as `<worktree>/scripts/heavy-check.sh ./gradlew -p <worktree>` does.
+CHECKOUT="${HEAVY_CHECK_CHECKOUT:-$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2> /dev/null || pwd)}"
 
 exec perl -MFcntl=:flock -MIO::Handle -MCwd=getcwd -MPOSIX=:signal_h,:sys_wait_h -MTime::HiRes=time,sleep -e '
   my $lock = shift @ARGV;
@@ -88,7 +91,7 @@ exec perl -MFcntl=:flock -MIO::Handle -MCwd=getcwd -MPOSIX=:signal_h,:sys_wait_h
     my $is_watching = defined $looked && $now - $looked < $stale / 2;
     $looked = $now;
     opendir(my $dir, $queue) or return ();
-    my @tickets = sort grep { /^\d+(\.5)?-\d+$/ } readdir($dir);
+    my @tickets = sort grep { /^\d+(\.\d+)?-\d+$/ } readdir($dir);
     closedir($dir);
     my @live;
     for my $ticket (@tickets) {
@@ -140,6 +143,14 @@ exec perl -MFcntl=:flock -MIO::Handle -MCwd=getcwd -MPOSIX=:signal_h,:sys_wait_h
   # place under the same count, so it sees every check that took a number before it.
   sub next_ticket {
     return with_count(sub { my $name = take_number($_[0]); write_ticket($name); $name });
+  }
+
+  # The place right before a ticket and after every ticket ahead of it in line: 7 gives 6.5, 7.5 gives 7.25.
+  sub before {
+    my ($int, $frac) = $_[0] =~ /^(\d+)(?:\.(\d+))?-/;
+    return sprintf("%017d.5", $int - 1) unless defined $frac;
+    (my $half = sprintf("%.15g", "0.$frac" / 2)) =~ s/^0//;
+    return "$int$half";
   }
 
   # Asks the holder to hand the queue to the waiters, if there are any, and returns once it answered: with the queue
@@ -252,8 +263,9 @@ exec perl -MFcntl=:flock -MIO::Handle -MCwd=getcwd -MPOSIX=:signal_h,:sys_wait_h
         my ($own) = grep { read_line("$queue/$_") eq $checkout } @line;
         return 0 unless @line && (!defined $own || $own ne $line[0]);
         # A new ticket, behind everyone who waits now, or one right before that check: a half more than the number
-        # before its own, which sorts after every ticket of that number.
-        $ticket = defined $own ? sprintf("%017d.5-%d", ($own =~ /^(\d+)/)[0] - 1, $$) : take_number($count);
+        # before its own, which sorts after every ticket of that number, or, when its own is already a fraction, half
+        # that fraction, which still sorts after the whole number ahead of it.
+        $ticket = defined $own ? sprintf("%s-%d", before($own), $$) : take_number($count);
         # Why: in line before the lock goes, so no check of this checkout finds itself first in the gap.
         write_ticket($ticket);
         return 1;

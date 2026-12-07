@@ -25,8 +25,12 @@ Run these in parallel:
 - `git diff main...HEAD --stat` to see total changes vs main
 
 In worktree mode, run every command of this skill against the worktree: `git -C <worktree>`,
-`./gradlew -p <worktree>`, `<worktree>/scripts/heavy-check.sh`. A command run in the background
-doesn't keep a `cd`, so a bare `./gradlew` there builds the main checkout instead.
+`./gradlew -p <worktree>`, `<worktree>/scripts/heavy-check.sh`, `<worktree>/scripts/...`. A command
+run in the background doesn't keep a `cd`, so a bare `./gradlew` or `./scripts/...` there runs
+against the main checkout instead. The snippets below are written for an in-place task: in worktree
+mode, rewrite each path that way, e.g.
+`<worktree>/scripts/heavy-check.sh ./gradlew -p <worktree> jvmTest ...` and
+`(cd <worktree> && ./scripts/heavy-check.sh ./scripts/readme-hero/generate.sh)`.
 
 ### 2. Run ktlint formatter (if needed)
 
@@ -433,7 +437,9 @@ and the wait are on, and that the task gets cleaned up once the merge happens.
   `unsubscribe_pr_activity` once the pull request merges or closes, or the user says to stop.
 - **Without either**, run the loop with `autofix=0`.
 
-Run the loop with the Bash tool's `run_in_background`, which calls you back when it exits.
+Run the loop with the Bash tool's `run_in_background`, which calls you back when it exits. Its `$pr`
+lives only in that call: the snippets after it write `<number>`, the pull request's number, typed
+out in each call.
 
 ```bash
 pr=$(gh pr view --json number -q .number)
@@ -475,8 +481,8 @@ fixing what woke the session, take one look at everything else the pull request 
 put it all in the same push:
 
 ```bash
-gh pr checks "$pr"                                  # every failed check, not only the one reported
-gh pr view "$pr" --json mergeable -q .mergeable     # CONFLICTING, MERGEABLE, or UNKNOWN for now
+gh pr checks <number>                               # every failed check, not only the one reported
+gh pr view <number> --json mergeable -q .mergeable  # CONFLICTING, MERGEABLE, or UNKNOWN for now
 ```
 
 - **`CONFLICTING`:** merge `main` in as "Resolving a conflict with `main`" below says, in the
@@ -515,7 +521,7 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
     or was held. List them:
 
     ```bash
-    gh api graphql -F pr="$pr" -F owner='{owner}' -F repo='{repo}' -f query='
+    gh api graphql -F pr=<number> -F owner='{owner}' -F repo='{repo}' -f query='
       query($owner: String!, $repo: String!, $pr: Int!) {
         repository(owner: $owner, name: $repo) {
           pullRequest(number: $pr) {
@@ -538,8 +544,11 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
     the `merge-when-green` run say, and stop.
   - **No such comment:** someone removed the label by hand. Tell the user and stop.
 - **1, closed without merging:** tell the user and stop.
-- **4, still open after two hours:** a check is stuck pending, or no workflow completion is left to
-  start `merge-when-green`. Report the pending checks (`gh pr checks <pr>`) and stop; the label
+- **4, still open after two hours:** first read `gh pr view <number> --json mergeable`: a pull
+  request that conflicts with `main` runs no workflow at all, so on `CONFLICTING` resolve it as
+  "Resolving a conflict with `main`" below says and start the loop again instead of stopping.
+  Otherwise a check is stuck pending, or no workflow completion is left to start
+  `merge-when-green`. Report the pending checks (`gh pr checks <pr>`) and stop; the label
   stays on. With Auto-fix on, a cancelled check also shows up only here: re-run it once
   (`gh run rerun <run> --failed`) and start the loop again instead of stopping.
 
@@ -597,7 +606,8 @@ the emulator, if there are any), so don't duplicate its logic here.
   must be fixed by hand
 - If there is nothing to commit and the branch is already pushed, still write the description and
   run the reviews (steps 8 and 9), then go directly to PR creation
-- If the branch already has an open PR, notify the user instead of creating a duplicate
+- If the branch already has an open PR, don't create a duplicate: update its description and go on
+  with step 14, as step 13 says
 - Always target `main` as the base branch for the PR
 - Never force push, and never rewrite commits that are already on `origin`
 - The release notes fragment (step 6) is included in the same commit as the rest of the changes — do

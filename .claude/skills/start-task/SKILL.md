@@ -161,7 +161,8 @@ short status report from step 6.
   since tools work with any path regardless of the session's current working directory. A `cd`
   doesn't persist between Bash calls, so a bare `./gradlew` or `git` builds and inspects the main
   checkout: always use `./gradlew -p .claude/worktrees/<short-description>` and
-  `git -C .claude/worktrees/<short-description>`.
+  `git -C .claude/worktrees/<short-description>`, and run Gradle through the queue:
+  `.claude/worktrees/<short-description>/scripts/heavy-check.sh ./gradlew -p .claude/worktrees/<short-description> ...`.
 - In-place mode: the current checkout is already on the new branch, so just continue normally.
 
 Only stop and wait for the user if their request genuinely gave no task description (e.g. they

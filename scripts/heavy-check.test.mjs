@@ -160,6 +160,25 @@ test("--yield lets the checks ahead of one of its own checkout go, and comes bac
   assert.deepEqual(ran(), ["before", "other", "after", "own", "behind"]);
 });
 
+test("--yield before a check of its own checkout that already yielded once still lets the checks ahead go", async () => {
+  // A ticket of the command's own checkout can be a half one, of a holder that yielded before: the new ticket goes
+  // between it and the whole number ahead of it, not ahead of that one too.
+  const bystander = spawn("sleep", ["30"], { stdio: "ignore" });
+  const long = shell(`${step("before")}; "${SCRIPT}" --yield; ${step("after")}`);
+  await until(() => ran().length === 1, "the long command");
+  writeFileSync(`${lock}.queue.next`, "4\n");
+  const other = shell(step("other"), ELSEWHERE);
+  await until(() => waiters() === 1, "the other checkout's check to wait");
+  writeFileSync(join(`${lock}.queue`, `00000000000000005.5-${bystander.pid}`), "here\n");
+  open("before");
+  open("other");
+  await until(() => ran().includes("after"), "the long command to go on");
+  assert.deepEqual(ran(), ["before", "other", "after"]);
+  open("after");
+  bystander.kill("SIGKILL");
+  await Promise.all([long.ended, other.ended]);
+});
+
 test("--yield returns at once when nobody waits, and does nothing outside the queue", async () => {
   const held = await shell(`"${SCRIPT}" --yield; echo went on`).ended;
   assert.equal(held.code, 0);

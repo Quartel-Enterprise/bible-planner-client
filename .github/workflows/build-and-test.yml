@@ -125,6 +125,7 @@ jobs:
         run: node --test 'scripts/store-screenshots/**/*.test.mjs'
 
       - name: Test the heavy build queue
+        if: ${{ !cancelled() }}
         run: node --test scripts/heavy-check.test.mjs
 
   build:

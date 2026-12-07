@@ -119,7 +119,7 @@ there only if the app's store listings get that locale (step 7).
 Add the value to the `Language` enum in `core/utils/.../locale/Language.kt`, then compile:
 
 ```bash
-./gradlew compileKotlinJvm
+./scripts/heavy-check.sh ./gradlew compileKotlinJvm
 ```
 
 Every exhaustive `when` over `Language` fails until it handles the new value — the language
@@ -147,7 +147,7 @@ Then build, so a malformed XML or a bad plural fails here instead of in CI, and 
 touched by step 5:
 
 ```bash
-./gradlew :androidApp:assembleDebug jvmTest
+./scripts/heavy-check.sh ./gradlew :androidApp:assembleDebug jvmTest
 ```
 
 Optionally see it on a device by picking the language in the app's language setting.
