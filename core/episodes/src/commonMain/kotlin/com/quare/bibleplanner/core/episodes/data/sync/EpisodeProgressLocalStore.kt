@@ -52,6 +52,14 @@ internal class EpisodeProgressLocalStore(
                 ),
             )
         }
+        // Why: an episode heard to the end on another device stays heard here, even over a newer save of this one.
+        if (dto.isFinished) {
+            episodeProgressDao.markFinished(
+                book = dto.book,
+                episode = dto.episode,
+                language = dto.language,
+            )
+        }
     }
 
     override fun toDto(

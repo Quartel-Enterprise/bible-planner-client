@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.sync.Mutex
@@ -29,6 +30,7 @@ import kotlin.time.Instant
 internal class EpisodesRepositoryImpl(
     private val remoteDataSource: EpisodesRemoteDataSource,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val bookSlugMapper: BookSlugMapper,
     private val languageMapper: EpisodeLanguageMapper,
     private val seriesMapper: SeriesMapper,
@@ -87,6 +89,7 @@ internal class EpisodesRepositoryImpl(
         language: Language,
     ): EpisodeMediaResultModel {
         val key = EpisodeGrantKey(
+            userId = getAuthenticatedUserId(),
             bookId = bookId,
             episode = episode,
             language = language,

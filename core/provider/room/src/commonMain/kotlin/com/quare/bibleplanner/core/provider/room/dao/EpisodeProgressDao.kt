@@ -43,7 +43,7 @@ interface EpisodeProgressDao {
     )
 
     @Query(
-        "UPDATE episode_progress SET positionSeconds = :positionSeconds, isFinished = :isFinished, " +
+        "UPDATE episode_progress SET positionSeconds = :positionSeconds, isFinished = (isFinished OR :isFinished), " +
             "updatedAtEpochMillis = :remoteUpdatedAt " +
             "WHERE book = :book AND episode = :episode AND language = :language " +
             "AND isPendingSync = 0 AND updatedAtEpochMillis < :remoteUpdatedAt",
@@ -56,6 +56,16 @@ interface EpisodeProgressDao {
         isFinished: Boolean,
         remoteUpdatedAt: Long,
     ): Int
+
+    @Query(
+        "UPDATE episode_progress SET isFinished = 1 " +
+            "WHERE book = :book AND episode = :episode AND language = :language",
+    )
+    suspend fun markFinished(
+        book: String,
+        episode: Int,
+        language: String,
+    )
 
     @Query("DELETE FROM episode_progress")
     suspend fun deleteAll()

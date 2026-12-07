@@ -118,7 +118,12 @@ internal class EpisodeProgressLocalStoreTest {
         prepareScenario(rows = emptyList())
 
         // When
-        store.applyRemote(remote(positionSeconds = 300.0))
+        store.applyRemote(
+            remote(
+                positionSeconds = 300.0,
+                isFinished = true,
+            ),
+        )
 
         // Then
         assertEquals(
@@ -150,7 +155,12 @@ internal class EpisodeProgressLocalStoreTest {
         )
 
         // When
-        store.applyRemote(remote(positionSeconds = 300.0))
+        store.applyRemote(
+            remote(
+                positionSeconds = 300.0,
+                isFinished = true,
+            ),
+        )
 
         // Then
         val row = dao.rows.value.single()
@@ -161,7 +171,7 @@ internal class EpisodeProgressLocalStoreTest {
     }
 
     @Test
-    fun `GIVEN a pending local row WHEN a newer remote progress arrives THEN the local save survives`() = runTest {
+    fun `GIVEN a pending local row WHEN a newer remote progress arrives THEN the local position survives`() = runTest {
         // Given
         val local = entity(
             updatedAtEpochMillis = OLDER,
@@ -170,11 +180,62 @@ internal class EpisodeProgressLocalStoreTest {
         prepareScenario(rows = listOf(local))
 
         // When
-        store.applyRemote(remote(positionSeconds = 300.0))
+        store.applyRemote(
+            remote(
+                positionSeconds = 300.0,
+                isFinished = false,
+            ),
+        )
 
         // Then
         assertEquals(listOf(local), dao.rows.value)
     }
+
+    @Test
+    fun `GIVEN a pending row WHEN a finished remote progress arrives THEN it stays pending and turns finished`() =
+        runTest {
+            // Given
+            val local = entity(
+                updatedAtEpochMillis = OLDER,
+                isPendingSync = true,
+            )
+            prepareScenario(rows = listOf(local))
+
+            // When
+            store.applyRemote(
+                remote(
+                    positionSeconds = 300.0,
+                    isFinished = true,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(local.copy(isFinished = true)), dao.rows.value)
+        }
+
+    @Test
+    fun `GIVEN a finished synced row WHEN a newer unfinished remote progress arrives THEN it stays finished`() =
+        runTest {
+            // Given
+            val local = entity(
+                updatedAtEpochMillis = OLDER,
+                isPendingSync = false,
+            ).copy(isFinished = true)
+            prepareScenario(rows = listOf(local))
+
+            // When
+            store.applyRemote(
+                remote(
+                    positionSeconds = 30.0,
+                    isFinished = false,
+                ),
+            )
+
+            // Then
+            val row = dao.rows.value.single()
+            assertEquals(true, row.isFinished)
+            assertEquals(30.0, row.positionSeconds)
+        }
 
     @Test
     fun `GIVEN a synced row as new as the remote WHEN the remote progress arrives THEN the local row is kept`() =
@@ -187,7 +248,12 @@ internal class EpisodeProgressLocalStoreTest {
             prepareScenario(rows = listOf(local))
 
             // When
-            store.applyRemote(remote(positionSeconds = 300.0))
+            store.applyRemote(
+                remote(
+                    positionSeconds = 300.0,
+                    isFinished = false,
+                ),
+            )
 
             // Then
             assertEquals(listOf(local), dao.rows.value)
@@ -255,13 +321,16 @@ internal class EpisodeProgressLocalStoreTest {
         isPendingSync = isPendingSync,
     )
 
-    private fun remote(positionSeconds: Double): EpisodeProgressDto = EpisodeProgressDto(
+    private fun remote(
+        positionSeconds: Double,
+        isFinished: Boolean,
+    ): EpisodeProgressDto = EpisodeProgressDto(
         userId = "user-1",
         book = "genesis",
         episode = 1,
         language = "pt-BR",
         positionSeconds = positionSeconds,
-        isFinished = true,
+        isFinished = isFinished,
         updatedAt = NEWER_ISO,
     )
 

@@ -47,6 +47,7 @@ internal class EpisodesRepositoryImplTest {
     private val json = Json { ignoreUnknownKeys = true }
     private val start = Instant.parse("2026-12-07T10:00:00Z").toEpochMilliseconds()
     private var now = start
+    private var userId: String? = null
     private lateinit var repository: EpisodesRepositoryImpl
     private lateinit var requests: MutableList<RecordedRequest>
 
@@ -365,6 +366,23 @@ internal class EpisodesRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN a grant another account got WHEN a different user gets the same media THEN asks for a new grant`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            userId = "pro-user"
+            getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+            userId = null
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertIs<EpisodeMediaResultModel.Success>(result)
+            assertEquals(2, functionRequests().size)
+        }
+
+    @Test
     fun `GIVEN a grant with less than 10 minutes left WHEN getting the same media again THEN asks for a new grant`() =
         runTest {
             // Given
@@ -635,6 +653,7 @@ internal class EpisodesRepositoryImplTest {
                 json = json,
             ),
             currentTimestampProvider = { now },
+            getAuthenticatedUserId = { userId },
             bookSlugMapper = BookSlugMapper(),
             languageMapper = languageMapper,
             seriesMapper = SeriesMapper(languageMapper),

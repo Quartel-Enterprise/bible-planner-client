@@ -85,7 +85,7 @@ class FakeEpisodeProgressDao(
                 updated++
                 row.copy(
                     positionSeconds = positionSeconds,
-                    isFinished = isFinished,
+                    isFinished = row.isFinished || isFinished,
                     updatedAtEpochMillis = remoteUpdatedAt,
                 )
             } else {
@@ -93,6 +93,21 @@ class FakeEpisodeProgressDao(
             }
         }
         return updated
+    }
+
+    override suspend fun markFinished(
+        book: String,
+        episode: Int,
+        language: String,
+    ) {
+        rows.value = rows.value.map { row ->
+            val isFinishedRow = row.isKey(
+                book = book,
+                episode = episode,
+                language = language,
+            )
+            if (isFinishedRow) row.copy(isFinished = true) else row
+        }
     }
 
     override suspend fun deleteAll() {
