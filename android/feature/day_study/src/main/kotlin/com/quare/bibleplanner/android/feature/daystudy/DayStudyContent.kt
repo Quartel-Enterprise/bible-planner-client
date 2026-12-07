@@ -71,12 +71,11 @@ import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 @Composable
 internal fun DayStudyContent(
     state: DayStudyRouteUiState,
-    isWide: Boolean,
     snackbarHostState: SnackbarHostState,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth).takeUnless { isWide }
+    val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
     // Why: held above both branches, so the tab in view survives the fold moving between the two layouts.
     val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
     // Why: a study that arrives after another left (a new generation) opens on its summary, not on the tab left behind.
@@ -88,12 +87,11 @@ internal fun DayStudyContent(
     }
     // Why: held above both branches too, or every posture change would open again a study that failed to open.
     val autoOpenAttempt = remember(state.card.valueOrNull()?.mode) { mutableStateOf(false) }
-    if (isWide || tabletopFold != null) {
-        // Why: beside the day there is no top bar, and the panel still shows its messages at its own bottom.
+    if (tabletopFold != null) {
+        // Why: the tabletop layout has no top bar, and still shows its messages at its own bottom.
         Box(modifier = Modifier.fillMaxSize()) {
             DayStudyPane(
                 state = state,
-                showStudyHeader = true,
                 pagerState = pagerState,
                 autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
@@ -135,7 +133,6 @@ internal fun DayStudyContent(
         ) { paddingValues ->
             DayStudyPane(
                 state = state,
-                showStudyHeader = false,
                 pagerState = pagerState,
                 autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
@@ -150,7 +147,6 @@ internal fun DayStudyContent(
 @Composable
 private fun DayStudyPane(
     state: DayStudyRouteUiState,
-    showStudyHeader: Boolean,
     pagerState: PagerState,
     autoOpenAttempt: MutableState<Boolean>,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
@@ -196,7 +192,7 @@ private fun DayStudyPane(
                 onClick = { onEvent(DayStudyRouteUiEvent.OnCardClick) },
             )
 
-            else -> DayStudySkeleton(showHeader = showStudyHeader && tabletopFold == null)
+            else -> DayStudySkeleton()
         }
     }
     if (tabletopFold != null) {
@@ -218,7 +214,6 @@ private fun DayStudyPane(
             DayStudyTabbedContent(
                 study = openStudy,
                 pagerState = pagerState,
-                showHeader = showStudyHeader,
                 onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
             )
         } else {

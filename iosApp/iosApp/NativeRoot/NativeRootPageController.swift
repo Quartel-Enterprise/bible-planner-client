@@ -156,7 +156,7 @@ final class NativeRootPageController: PlatformViewController {
         }
         self.fractionRange = fractionRange
         panel?.onPanelHeightChange = { [weak self] in self?.view.invalidateLayout() }
-        // Screens that left this page (a study no longer beside its day) go, unless another page took them already.
+        // Screens that left this page (a study no longer beside its reader) go, unless another page took them already.
         let kept = [
             mainController,
             detail?.screen?.viewController,

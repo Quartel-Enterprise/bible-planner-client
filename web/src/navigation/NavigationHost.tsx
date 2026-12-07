@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useMemo, useRef, type FocusEvent, type ReactNode
 import type { Route } from './model'
 import { ScreenIdContext } from './screenPath'
 import { ScreenVisibilityContext } from './screenVisibility'
-import { isDialogRoute, isPanelAt, shownScreenIndex, topScreenIndex } from './stackLayout'
+import { isDialogRoute, isPanelAt, isWideDialogRoute, shownScreenIndex, topScreenIndex } from './stackLayout'
 
 /** The entry a screen draws inside itself: its route, and its screen, ready to place. */
 export interface ScreenPanel<R extends Route = Route> {
@@ -17,6 +17,8 @@ export interface ScreenControls<R extends Route = Route> {
   onBack: () => void
   /** The entry above this screen that it draws inside itself, if there is one. */
   panel?: ScreenPanel<R> | null
+  /** Whether the screen draws itself as a dialog over the one below, as a day does on a wide window. */
+  isDialog?: boolean
 }
 
 interface Props<R extends Route> {
@@ -25,6 +27,8 @@ interface Props<R extends Route> {
   renderDialog: (route: R) => ReactNode
   /** Pops the shared back stack. */
   onBack: () => void
+  /** Whether the window is wide enough for the screens that are dialogs there. */
+  isWide?: boolean
 }
 
 function entryId(element: Element | null): string | undefined {
@@ -98,17 +102,26 @@ const ScreenEntry = memo(
  * entry under the top screen stays mounted too, told through useIsTopScreen that it is covered, so it closes until the
  * screen above it pops (a sheet under a screen it opened). A dialog under another dialog stays open beneath it (a theme
  * sheet under its login warning). A panel entry (a book) is handed to the main screen below it, which draws it inside
- * its frame and stays the screen that shows. An entry leaves (and disposes its presenter) when the stack pops it.
+ * its frame and stays the screen that shows. A wide dialog entry (a day on a wide window) is drawn where a screen is,
+ * told to draw itself as a dialog, so a resize across the width keeps it mounted. An entry leaves (and disposes its
+ * presenter) when the stack pops it.
  */
-export function NavigationHost<R extends Route>({ stack, renderScreen, renderDialog, onBack }: Props<R>) {
-  const topIndex = topScreenIndex(stack)
+export function NavigationHost<R extends Route>({
+  stack,
+  renderScreen,
+  renderDialog,
+  onBack,
+  isWide = false,
+}: Props<R>) {
+  const topIndex = topScreenIndex(stack, isWide)
   const panelIndex = stack.findIndex((_, index) => isPanelAt(stack, index))
   const panelRoute = panelIndex >= 0 ? stack[panelIndex] : undefined
   const isPanelOnTop = panelIndex === topIndex
-  const shownIndex = shownScreenIndex(stack)
+  const shownIndex = shownScreenIndex(stack, isWide)
   const visibleId = stack[shownIndex]?.id
   const { rootRef, onFocus } = useScreenRestoration(visibleId, stack)
   const controls = useMemo<ScreenControls<R>>(() => ({ onBack }), [onBack])
+  const dialogControls = useMemo<ScreenControls<R>>(() => ({ onBack, isDialog: true }), [onBack])
   /*
    * Why: the screen that draws the panel re-renders only when the panel changes (another book, or a screen covering
    * it), not on every change of the stack. The panel keeps the id of its entry, so it stays the same route to the memo.
@@ -136,6 +149,7 @@ export function NavigationHost<R extends Route>({ stack, renderScreen, renderDia
   return (
     <div ref={rootRef} onFocus={onFocus}>
       {stack.map((route, index) => {
+        const isWideDialog = isWide && isWideDialogRoute(route)
         if (isDialogRoute(route)) {
           // Why: a dialog a pushed screen covers stays mounted, keeping its ViewModel, and closes while it is covered.
           return (
@@ -146,13 +160,21 @@ export function NavigationHost<R extends Route>({ stack, renderScreen, renderDia
         }
         // Why: the screen below draws it.
         if (index === panelIndex) return null
+        const screenControls = index === panelIndex - 1 ? hostControls : controls
         return (
-          <div key={route.id} data-route-id={route.id} hidden={index !== shownIndex} tabIndex={-1} className="outline-none">
+          <div
+            key={route.id}
+            data-route-id={route.id}
+            hidden={!isWideDialog && index !== shownIndex}
+            tabIndex={-1}
+            className="outline-none"
+          >
             <ScreenIdContext value={route.id}>
-              <ScreenVisibilityContext value={index === shownIndex}>
+              {/* Why: a dialog shows while no screen covers it, and closes while one does, coming back after. */}
+              <ScreenVisibilityContext value={isWideDialog ? index > topIndex : index === shownIndex}>
                 <ScreenEntry
                   route={route}
-                  controls={index === panelIndex - 1 ? hostControls : controls}
+                  controls={isWideDialog ? dialogControls : screenControls}
                   renderScreen={renderScreen}
                 />
               </ScreenVisibilityContext>

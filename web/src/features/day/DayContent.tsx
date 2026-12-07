@@ -1,11 +1,13 @@
-import { Calendar, CalendarCheck, Check, LoaderCircle, Lock, Sparkles, Trash2, Undo2 } from 'lucide-react'
+import { Calendar, CalendarCheck, Check, LoaderCircle, Lock, Sparkles, Trash2, Undo2, X } from 'lucide-react'
 import { useId, type ReactNode, type Ref } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
+import { RouteDialog } from '@/components/RouteDialog'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { heroBadgeText, heroButtonLabel, heroSubtitle } from '@/features/study/format'
 import { StudyBadge } from '@/features/study/StudyBadge'
@@ -20,13 +22,17 @@ import { ReadDateDialog } from './ReadDateDialog'
 import type { BookNames, DayEvents, DayLoaded, DayStudyCard } from './model'
 
 /** The day's title over its week and its progress, beside the actions on the whole day. */
-function DayHeading({ loaded, events }: { loaded: DayLoaded; events: DayEvents }) {
+function DayHeading({ loaded, events, isDialog }: { loaded: DayLoaded; events: DayEvents; isDialog: boolean }) {
   const { day: strings } = useMessages()
+  const heading = (
+    <h1 className="text-3xl leading-9 font-semibold tracking-tight">{strings.dayTitle(loaded.dayIndex)}</h1>
+  )
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">{strings.weekTitle(loaded.weekNumber)}</p>
-        <h1 className="text-3xl leading-9 font-semibold tracking-tight">{strings.dayTitle(loaded.dayIndex)}</h1>
+        {/* Why: the dialog is named by the day's title, as the screen is. */}
+        {isDialog ? <DialogTitle asChild>{heading}</DialogTitle> : heading}
         <p className="text-sm text-muted-foreground tabular-nums">
           {strings.passagesProgress(loaded.completedPassagesCount, loaded.totalPassagesCount)}
         </p>
@@ -332,6 +338,50 @@ function DayCards({ loaded, studyCard, bookNames, events, notesRef }: LoadedProp
   )
 }
 
+/** The day's heading and cards, or their placeholders while the day loads, with the editor of its completed date. */
+function DayBody({ state, isDialog, ...props }: Omit<LoadedProps, 'loaded'> & { state: DayLoaded | null; isDialog: boolean }) {
+  if (!state) return <DaySkeleton />
+  return (
+    <>
+      <DayHeading loaded={state} events={props.events} isDialog={isDialog} />
+      <DayCards loaded={state} {...props} />
+      <ReadDateDialog datePicker={state.datePicker} events={props.events} />
+    </>
+  )
+}
+
+/*
+ * Why: the day on a wide window, over the plan, which stays behind. The X, Escape and a click outside send the day's
+ * back event, and its ViewModel pops the route. Centered with margins instead of the dialog's translate, which would
+ * make it the box its snackbar, a fixed descendant, is placed in.
+ */
+function DayDialog({ onClose, isLoaded, children }: { onClose: () => void; isLoaded: boolean; children: ReactNode }) {
+  const strings = useMessages()
+  return (
+    <RouteDialog onDismiss={onClose}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="inset-0 m-auto flex h-fit max-h-[90svh] translate-none flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl lg:max-w-4xl"
+      >
+        {!isLoaded && <DialogTitle className="sr-only">{strings.loading}</DialogTitle>}
+        {/* Why: a bar of its own, so the scrolled cards and their buttons never pass under the X. */}
+        <div className="flex justify-end px-3 pt-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={strings.day.closeDay}
+            className="text-muted-foreground"
+            onClick={onClose}
+          >
+            <X aria-hidden />
+          </Button>
+        </div>
+        <div className="flex flex-col gap-4 overflow-y-auto px-6 pt-0 pb-6 md:gap-6">{children}</div>
+      </DialogContent>
+    </RouteDialog>
+  )
+}
+
 interface Props {
   /** null while the day loads. */
   state: DayLoaded | null
@@ -341,6 +391,10 @@ interface Props {
   events: DayEvents
   /** The notes field, so the screen can take its focus away when the ViewModel asks. */
   notesRef?: Ref<HTMLTextAreaElement>
+  /** Whether the day is a dialog over the plan, as on a wide window, instead of a screen. */
+  isDialog?: boolean
+  /** What goes with the day wherever it is drawn: its snackbar, which a dialog must hold to be clickable. */
+  children?: ReactNode
 }
 
 /**
@@ -348,13 +402,32 @@ interface Props {
  * study, the day's read state and dates, and its notes. It only draws the state and sends events; DayScreen connects
  * it to the shared ViewModel, which navigates.
  */
-export function DayContent({ state, studyCard, bookNames, events, notesRef }: Props) {
+export function DayContent({ state, studyCard, bookNames, events, notesRef, isDialog = false, children }: Props) {
   const strings = useMessages()
   const title = state ? strings.day.dayTitle(state.dayIndex) : null
-  // Why: going back to the tab sends the day's own back event, and a screen pushed over the day names it.
-  useScreenLabel(title, () => {
+  const close = () => {
     events.handleBackClick()
-  })
+  }
+  // Why: going back to the tab sends the day's own back event, and a screen pushed over the day names it.
+  useScreenLabel(title, close)
+  const body = (
+    <DayBody
+      state={state}
+      studyCard={studyCard}
+      bookNames={bookNames}
+      events={events}
+      notesRef={notesRef}
+      isDialog={isDialog}
+    />
+  )
+  if (isDialog) {
+    return (
+      <DayDialog onClose={close} isLoaded={state !== null}>
+        {body}
+        {children}
+      </DayDialog>
+    )
+  }
   return (
     <>
       <FrameHeader>
@@ -363,23 +436,8 @@ export function DayContent({ state, studyCard, bookNames, events, notesRef }: Pr
           current={title ?? strings.loading}
         />
       </FrameHeader>
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:gap-6 md:p-6 lg:px-8">
-        {state ? (
-          <>
-            <DayHeading loaded={state} events={events} />
-            <DayCards
-              loaded={state}
-              studyCard={studyCard}
-              bookNames={bookNames}
-              events={events}
-              notesRef={notesRef}
-            />
-            <ReadDateDialog datePicker={state.datePicker} events={events} />
-          </>
-        ) : (
-          <DaySkeleton />
-        )}
-      </main>
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:gap-6 md:p-6 lg:px-8">{body}</main>
+      {children}
     </>
   )
 }

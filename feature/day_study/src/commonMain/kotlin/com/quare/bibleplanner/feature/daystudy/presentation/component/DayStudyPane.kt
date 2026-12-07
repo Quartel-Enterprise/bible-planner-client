@@ -40,7 +40,6 @@ internal fun DayStudyPane(
     onCardClick: () -> Unit,
     onRetryClick: () -> Unit,
     onAskAiClick: () -> Unit,
-    showStudyHeader: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val mode = cardState.valueOrNull()?.mode
@@ -67,7 +66,6 @@ internal fun DayStudyPane(
 
             openStudy != null -> DayStudyInlinePane(
                 study = openStudy,
-                showHeader = showStudyHeader,
                 onAskAiClick = onAskAiClick,
                 modifier = Modifier.fillMaxSize(),
             )

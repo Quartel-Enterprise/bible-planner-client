@@ -60,7 +60,7 @@ class DayViewModel internal constructor(
     private val generationCoordinator: DayStudyGenerationCoordinator,
     private val navigator: Navigator,
     internal val platform: Platform,
-    route: DayNavRoute,
+    private val route: DayNavRoute,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<DayUiEvent>(trackEvent) {
     val uiState: StateFlow<DayUiState>
@@ -82,8 +82,6 @@ class DayViewModel internal constructor(
     private var notesSaveJob: Job? = null
     private var pendingNotes: String? = null
     private val notesDebounceDelay: Duration = 2.seconds
-    private var isWide: Boolean? = null
-    private var isStudyRoutePushedByUs = false
 
     init {
         loadDayDetails()
@@ -99,7 +97,6 @@ class DayViewModel internal constructor(
             ),
         ) { state ->
             uiState.update { state.withPendingNotes() }
-            reconcileStudyCompanion()
             checkPendingStudyReopen()
         }
     }
@@ -111,22 +108,6 @@ class DayViewModel internal constructor(
     private fun DayUiState.withPendingNotes(): DayUiState {
         val notes = pendingNotes ?: return this
         return if (this is DayUiState.Loaded) copy(day = day.copy(notes = notes)) else this
-    }
-
-    private fun onWidthClassChanged(isWide: Boolean) {
-        this.isWide = isWide
-        if (!isWide) {
-            isStudyRoutePushedByUs = false
-        }
-        reconcileStudyCompanion()
-    }
-
-    private fun reconcileStudyCompanion() {
-        val loaded = safeLoadedState ?: return
-        val wide = isWide ?: return
-        if (wide && !isStudyRoutePushedByUs) {
-            pushStudyRoute(loaded.dayRoute)
-        }
     }
 
     private fun checkPendingStudyReopen() {
@@ -143,7 +124,6 @@ class DayViewModel internal constructor(
     }
 
     private fun pushStudyRoute(route: DayNavRoute) {
-        isStudyRoutePushedByUs = true
         navigator.navigate(route.toDayStudyNavRoute())
     }
 
@@ -174,7 +154,6 @@ class DayViewModel internal constructor(
             is DayUiEvent.OnDayStudyLoginRequired -> navigateToDayStudyLoginWarning()
             is DayUiEvent.OnDayStudyMessage -> showSnackBarText(event.message)
             is DayUiEvent.OnDayStudyNavigate -> navigateToStudy()
-            is DayUiEvent.OnWidthClassChanged -> onWidthClassChanged(event.isWide)
         }
     }
 
@@ -475,7 +454,8 @@ class DayViewModel internal constructor(
     private fun DayUiState.Loaded.hasNotes(): Boolean = !day.notes.isNullOrEmpty()
 
     private fun backToPreviousScreen() {
-        navigator.navigateBack()
+        // Why: as a dialog it can report its close twice (the X and a click outside), which must pop it only once.
+        navigator.navigateBackFrom(route)
     }
 
     private fun getDayParams(): Map<String, Any> = mapOf(

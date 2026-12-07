@@ -52,6 +52,8 @@ class NativeRootEntry internal constructor(
 
 // Why: what the SwiftUI root draws, laid out with the width it was computed for.
 class NativeRootState internal constructor(
+    // Why: in stack order, for popping several: pages and overlays can alternate, and only the top one pops.
+    val entries: List<NativeRootEntry>,
     val pages: List<RootPage<NativeRootEntry>>,
     val overlays: List<RootOverlay<NativeRootEntry>>,
     val isWide: Boolean,

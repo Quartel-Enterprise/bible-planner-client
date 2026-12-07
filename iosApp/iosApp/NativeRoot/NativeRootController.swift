@@ -56,6 +56,8 @@ final class NativeRootController: PlatformViewController {
     private var leavingRecords: [RootEntryRecord] = []
     private var lastState: NativeRootState?
     private var isWide = false
+    /// Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
+    private var fitsWideDialog = false
     private var readingFraction: CGFloat = 0.4
     private var theme: Theme?
     private var hasForegrounded = false
@@ -153,9 +155,11 @@ final class NativeRootController: PlatformViewController {
         layoutPages()
         #endif
         let isWide = width > 700
-        if isWide != self.isWide {
+        let fitsWideDialog = isWide && view.bounds.height >= 480
+        if isWide != self.isWide || fitsWideDialog != self.fitsWideDialog {
             self.isWide = isWide
-            navigation.onWideLayoutChange(isWide: isWide)
+            self.fitsWideDialog = fitsWideDialog
+            navigation.onLayoutChange(isWide: isWide, fitsWideDialog: fitsWideDialog)
         }
         // A window that crosses the width where a book shows beside the list, or resizes with one there, lays its
         // pages out again.
@@ -246,6 +250,8 @@ final class NativeRootController: PlatformViewController {
         case let sheet as NativeSheetScreen:
             // Its dispose also dismisses the sheet, which slides away on its own.
             sheet.dispose()
+        case is WideDialogScreen where record.isSheetPresented:
+            screen.dispose()
         case let player as NativeListeningPlayerScreen:
             player.dismissSheet { [weak self] in
                 self?.unembed(player.viewController)
@@ -266,6 +272,13 @@ final class NativeRootController: PlatformViewController {
         tellProfileAboutPane(screenBesideProfile(in: state))
         for page in state.pages {
             guard let main = records[ObjectIdentifier(page.main)] else { continue }
+            // A narrowed window draws the dialog as a page again.
+            if main.isSheetPresented, let dialog = main.screen as? WideDialogScreen {
+                // What is open over it would go with it, so it steps aside first and is presented again.
+                stepAside(state.overlays[...])
+                main.isSheetPresented = false
+                dialog.dismissDialog()
+            }
             // The book beside the Books list is drawn on the main page, not as a page of its own.
             if let bookBeside, bookBeside.record === main { continue }
             // Found by its entry, not its index, so a page keeps its controller when a page below it leaves.
@@ -369,7 +382,10 @@ final class NativeRootController: PlatformViewController {
         let joinsPageBelow = leavingPages.contains { leavingPage in
             newPages.contains { $0.shows(leavingPage.main) }
         }
-        let isAnimated = view.window != nil && !stack.viewControllers.isEmpty && !joinsPageBelow && !endsBookPane
+        // A page the widened window now draws as a dialog leaves at once, under the dialog sliding in.
+        let becomesDialog = leavingPages.contains { $0.main.screen is WideDialogScreen && isOverlay($0.main) }
+        let isAnimated = view.window != nil && !stack.viewControllers.isEmpty && !joinsPageBelow && !endsBookPane &&
+            !becomesDialog
         stack.setViewControllers(newPages, animated: isAnimated)
         if !isAnimated {
             disposeLeavingRecordsIfSettled()
@@ -409,7 +425,7 @@ final class NativeRootController: PlatformViewController {
          * put its items in the bar, and the screens that left are disposed after it.
          */
         guard !leavingPages.isEmpty else {
-            // A screen that left without its page (a study no longer beside its day) is out of the window already.
+            // A screen that left without its page (a study no longer beside its reader) is out of the window already.
             disposeLeavingRecordsIfSettled()
             return
         }
@@ -459,8 +475,13 @@ final class NativeRootController: PlatformViewController {
          * nothing more. The book beside the Books list is drawn with the tabs, so it stays.
          */
         let bookBeside = bookBesideList(in: lastState)?.record.entry
-        for page in lastState.pages.dropFirst().reversed() where page.main !== bookBeside {
-            [page.panel, page.detail, page.main].compactMap { $0 }.forEach { $0.popRoute() }
+        var leaving = lastState.pages.dropFirst().filter { $0.main !== bookBeside }
+            .flatMap { [$0.main, $0.detail, $0.panel].compactMap { $0 } }
+        // The day under those pages is a dialog, which would otherwise come back over the tabs.
+        leaving += lastState.overlays.map(\.entry)
+            .filter { records[ObjectIdentifier($0)]?.screen is WideDialogScreen }
+        for entry in lastState.entries.reversed() where leaving.contains(where: { $0 === entry }) {
+            entry.popRoute()
         }
     }
     #endif
@@ -508,7 +529,7 @@ final class NativeRootController: PlatformViewController {
     /// Presents each sheet while only overlays are above it, and has it step aside while a page is, as
     /// `NativeSheetContent` does; the listening player presents its own sheet from a point-sized view.
     private func renderOverlays(_ overlays: [RootOverlay<NativeRootEntry>]) {
-        for overlay in overlays {
+        for (index, overlay) in overlays.enumerated() {
             guard let record = records[ObjectIdentifier(overlay.entry)], let screen = record.screen else { continue }
             switch screen {
             case let sheet as NativeSheetScreen:
@@ -541,10 +562,36 @@ final class NativeRootController: PlatformViewController {
                     record.isSheetPresented = false
                     player.dismissSheet {}
                 }
+            case let dialog as WideDialogScreen:
+                dialog.releasePage()
+                if overlay.isShown, !record.isSheetPresented {
+                    // What a widened window already shows over the day steps aside, to be presented over it again.
+                    stepAside(overlays.dropFirst(index + 1))
+                    record.isSheetPresented = true
+                    dialog.presentDialog(host: self, popRoute: record.entry.popRoute)
+                } else if !overlay.isShown, record.isSheetPresented {
+                    record.isSheetPresented = false
+                    dialog.dismissDialog()
+                }
             default:
                 continue
             }
         }
+    }
+
+    private func stepAside(_ overlays: ArraySlice<RootOverlay<NativeRootEntry>>) {
+        for overlay in overlays {
+            guard let record = records[ObjectIdentifier(overlay.entry)], record.isSheetPresented,
+                  let sheet = record.screen as? NativeSheetScreen
+            else { continue }
+            record.isSheetPresented = false
+            sheet.dismissSheet()
+        }
+    }
+
+    /// Whether the root draws this entry over the pages.
+    private func isOverlay(_ record: RootEntryRecord) -> Bool {
+        lastState?.overlays.contains { $0.entry === record.entry } == true
     }
 
     private func disposeLeavingRecordsIfSettled() {
@@ -826,7 +873,13 @@ final class NativeRootController: PlatformViewController {
             }
             return
         }
-        guard lastState?.overlays.contains(where: { $0.isShown }) != true else { return }
+        // The day's dialog is what Back closes, as the page it is on a narrow window.
+        if let top = lastState?.overlays.last(where: { $0.isShown }) {
+            if records[ObjectIdentifier(top.entry)]?.screen is WideDialogScreen {
+                navigation.navigateBack()
+            }
+            return
+        }
         // The book beside the Books list is no page of its own, and still what Back closes.
         if pages.count == 1, booksPaneWidth != nil {
             BooksSidePane.shared.closeOpenBook?()

@@ -155,7 +155,7 @@ class AgentSession(
     private fun updateStack(change: () -> Unit) {
         val previousBackStack = stack
         change()
-        // Why: on a wide window the app opens the study beside the day or the chapter on screen.
+        // Why: on a wide window the app opens the study beside the chapter on screen.
         appBackStack.updateLayout(
             isWide = isWide,
             isCollapsingCompanion = false,

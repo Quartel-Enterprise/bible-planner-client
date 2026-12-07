@@ -20,14 +20,32 @@ import com.quare.bibleplanner.ui.utils.asStable
 @Composable
 internal fun DayStudyScreen(
     uiState: DayStudyRouteUiState,
-    isWide: Boolean,
     snackbarHostState: SnackbarHostState,
     onCardClick: () -> Unit,
     onRetryClick: () -> Unit,
     onAskAiClick: () -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    if (isWide) {
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    DayStudyHeader(
+                        passageLabel = uiState.passageLabel,
+                    )
+                },
+                navigationIcon = {
+                    BackIcon(
+                        platform = uiState.platform,
+                        onBackClick = onNavigateBack,
+                    )
+                },
+                windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+            )
+        },
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable(),
+    ) { paddingValues ->
         DayStudyPane(
             cardState = uiState.card,
             openStudy = uiState.openStudy,
@@ -37,42 +55,7 @@ internal fun DayStudyScreen(
             onCardClick = onCardClick,
             onRetryClick = onRetryClick,
             onAskAiClick = onAskAiClick,
-            showStudyHeader = true,
+            modifier = Modifier.padding(paddingValues),
         )
-    } else {
-        Scaffold(
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            topBar = {
-                TopAppBar(
-                    title = {
-                        DayStudyHeader(
-                            passageLabel = uiState.passageLabel,
-                            showIcon = false,
-                        )
-                    },
-                    navigationIcon = {
-                        BackIcon(
-                            platform = uiState.platform,
-                            onBackClick = onNavigateBack,
-                        )
-                    },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
-                )
-            },
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable(),
-        ) { paddingValues ->
-            DayStudyPane(
-                cardState = uiState.card,
-                openStudy = uiState.openStudy,
-                generation = uiState.generation,
-                generationError = uiState.generationError,
-                isOpeningStudy = uiState.isOpeningStudy,
-                onCardClick = onCardClick,
-                onRetryClick = onRetryClick,
-                onAskAiClick = onAskAiClick,
-                modifier = Modifier.padding(paddingValues),
-                showStudyHeader = false,
-            )
-        }
     }
 }

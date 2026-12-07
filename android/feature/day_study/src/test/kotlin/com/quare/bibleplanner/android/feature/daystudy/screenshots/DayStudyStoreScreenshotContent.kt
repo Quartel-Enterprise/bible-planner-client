@@ -17,16 +17,9 @@ import com.quare.bibleplanner.core.model.theme.Theme
 internal const val DAY_STUDY_SCREENSHOT = "04_day_study"
 internal const val DAY_STUDY_QUESTIONS_SCREENSHOT = "08_day_study_questions"
 
-/**
- * The native day study as the Play listing shows it: dark, in the app's colors like the app root draws
- * it. [isWide] is handed in by form factor, since the frame measures its content below the app's wide
- * breakpoint even on the 10" tablet.
- */
+/** The native day study as the Play listing shows it: dark, in the app's colors like the app root draws it. */
 @Composable
-internal fun DayStudyStoreScreenshotContent(
-    locale: String,
-    isWide: Boolean,
-) {
+internal fun DayStudyStoreScreenshotContent(locale: String) {
     AppTheme(
         theme = Theme.DARK,
         contrastType = ContrastType.Standard,
@@ -38,7 +31,6 @@ internal fun DayStudyStoreScreenshotContent(
             ) {
                 DayStudyContent(
                     state = sampleDayStudyUiState(locale = locale),
-                    isWide = isWide,
                     snackbarHostState = remember { SnackbarHostState() },
                     onEvent = {},
                     onNavigateBack = {},

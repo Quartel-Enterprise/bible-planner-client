@@ -3,7 +3,6 @@ package com.quare.bibleplanner.android.feature.day
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,12 +12,12 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.layout.LocalIsInWideDialog
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.core.model.route.DayNavRoute
-import com.quare.bibleplanner.core.model.route.getDayStudyMainPane
+import com.quare.bibleplanner.core.model.route.getDayDialogPane
 import com.quare.bibleplanner.feature.day.presentation.model.DayMessage
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiAction
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiEvent
@@ -28,17 +27,18 @@ import org.koin.core.parameter.parametersOf
 
 internal fun DayNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    // Why: the study panel scene puts the day study beside an entry that carries this metadata on wide screens.
-    metadata = getDayStudyMainPane(),
+    // Why: on wide screens the root draws an entry with this metadata as a dialog over the plan.
+    metadata = getDayDialogPane(),
 ) {
     val viewModel = koinViewModel<DayViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsState()
     val onEvent = viewModel::onEvent
-    val isWide = LocalIsWideLayout.current
+    val isDialog = LocalIsInWideDialog.current
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val transitionScopes = LocalSharedTransitionScope.current?.let { sharedTransitionScope ->
+    // Why: a dialog has its own window, which no shared element crosses and where Nav3 gives no animation scope.
+    val transitionScopes = LocalSharedTransitionScope.current?.takeUnless { isDialog }?.let { sharedTransitionScope ->
         val animatedVisibilityScope = LocalNavAnimatedContentScope.current
         // Why: a new instance on every state change would keep the header and the date from skipping recomposition.
         remember(sharedTransitionScope, animatedVisibilityScope) {
@@ -47,9 +47,6 @@ internal fun DayNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
                 animatedVisibilityScope = animatedVisibilityScope,
             )
         }
-    }
-    LaunchedEffect(isWide) {
-        onEvent(DayUiEvent.OnWidthClassChanged(isWide))
     }
     ActionCollector(viewModel.uiAction) { action ->
         when (action) {
@@ -61,7 +58,7 @@ internal fun DayNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     ExpressiveTheme {
         DayContent(
             state = uiState,
-            isWide = isWide,
+            isDialog = isDialog,
             snackbarHostState = snackbarHostState,
             transitionScopes = transitionScopes,
             onEvent = onEvent,

@@ -187,16 +187,15 @@ SwiftUI root draws the same screens:
   (`PlanModeKind`) to map it to text and an SF Symbol with an exhaustive `switch`.
 - The `iosApp` folder is a synchronized group in the Xcode project, so new Swift files and `.lproj` tables
   need no `project.pbxproj` change.
-- The Day screen (`Day`) is the first root route drawn this way. `IosNativeEntryProvider` builds its entry with
-  the `getDayStudyMainPane()` metadata, keeps the screen with `rememberNativeScreen`, and hands it the shared root's
-  `LocalIsWideLayout` through `NativeWideLayoutScreen.onWideLayoutChange`: the study panel opens beside the day by the
-  root's width, which the SwiftUI screen can't measure from inside its pane. The reader and the studies get the width
-  through the same interface, a `NativeScreen` that is also `NativeWideLayoutAware`, the one interface a sheet that
-  needs the width (the reader appearance) implements too, and `WideLayoutEffect` sends it. Each of these screens also gets the
-  width as it is built (`createDayScreen(route, isWide)` and the studies' factory functions), since `WideLayoutEffect`
-  only reaches it after the first frame: a study beside the other pane never shows its bar, and a wide day never shows
-  the study card. The day study card (`Day/DayStudyCardSection`) is drawn in SwiftUI too, on narrow screens only as in
-  Compose: `DayStudyCardModel` keeps `DayStudyViewModel`, builds it the first time the card shows and sends it
+- The Day screen (`Day`) is the first root route drawn this way. `IosNativeEntryProvider` keeps it with
+  `rememberNativeScreen` as any page. On wide windows the SwiftUI root and `AndroidRootNavDisplay` draw the day as a
+  dialog over the screen below it (see [Wide dialogs](navigation.md#wide-dialogs)); `SwiftUIDayScreen` shows one
+  `DayScreenModel` as the page or as the dialog, so a resized window keeps the day as it was. The reader and the
+  chapter study get the root's width through `NativeWideLayoutScreen.onWideLayoutChange`, a `NativeScreen` that is also
+  `NativeWideLayoutAware`, the one interface a sheet that needs the width (the reader appearance) implements too, and
+  `WideLayoutEffect` sends it. Each of these screens also gets the width as it is built, since `WideLayoutEffect` only
+  reaches it after the first frame: a study beside the reader never shows its bar.
+  The day study card (`Day/DayStudyCardSection`) is drawn in SwiftUI too: `DayStudyCardModel` keeps `DayStudyViewModel`, builds it the first time the card shows and sends it
   `OnStart` whenever the day's passages change, with the label from `NativeBookNames.loadReadingLabel`; the card's
   actions reach `DayViewModel` as the same `DayUiEvent`s the Compose card sends (the study route, the paywall, the
   login warning, and the offline and wait notices, which the day shows as an alert). While the quota loads, the badge
@@ -253,10 +252,10 @@ SwiftUI root draws the same screens:
   goes to the root's snackbar through `NativeSnackbar`, since the Compose root draws it over a root route. A passage's
   verses read like everywhere else ("1-3, 5") through `NativeVerseReferences`.
 - The chapter study (`Study/ChapterStudyView`) and the day study (`Study/DayStudyView`) are root routes too, built
-  with the `getChapterStudyPane()` and `getDayStudyDetailPane()` metadata so the study panel scene still puts them
-  beside the reader and the day on wide screens. Their entries hand the screen the root's `LocalIsWideLayout` through
-  `NativeWideLayoutScreen.onWideLayoutChange`: beside the other pane the screen hides its navigation bar (the day study shows
-  its own header instead), and the chapter study sends `ChapterStudyUiEvent.OnWidthClassChanged` so an outline tap
+  as pages; the chapter study has the `getChapterStudyPane()` metadata, so the study panel scene still puts it beside
+  the reader on wide screens, while the day study is a page at any width. The chapter study's entry hands the screen the
+  root's `LocalIsWideLayout` through `NativeWideLayoutScreen.onWideLayoutChange`: beside the reader the screen hides its
+  navigation bar, and the chapter study sends `ChapterStudyUiEvent.OnWidthClassChanged` so an outline tap
   keeps the study open. Both read their `Loadable`s through `NativeLoadable` and their text from `Study.strings`;
   the chapter study's reference ("Genesis 3") comes resolved in `ChapterStudyUiState.chapterLabel`
   (null while loading or after a failure, when Swift formats its own). The
@@ -264,8 +263,7 @@ SwiftUI root draws the same screens:
   tabs are a segmented control instead of a swipeable pager (each tab starts at its top, but what was expanded on it
   stays expanded, as the pager keeps its pages), its chapters and questions expand on a tap, and the
   chapter study's Chat button floats at the bottom like the Compose FAB. The day study's notices (free limit reached,
-  wait for other studies) go to the root's snackbar through `NativeSnackbar`, which also shows them beside the day,
-  where the Compose pane had no snackbar host. A study generated before opens by itself, as the shared pane does.
+  wait for other studies) go to the root's snackbar through `NativeSnackbar`. A study generated before opens by itself, as the shared pane does.
 - The card that follows the day studies generating in the background (`Study/DayStudyBackgroundGenerationView`)
   is drawn in SwiftUI over the shared root. `RootAppNavDisplay` draws whatever `NativeDayStudyBackgroundOverlay`
   (`:core:navigation`) is bound in place of the shared overlay, handing it the root's wide layout, and iOS binds
@@ -448,16 +446,17 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
 
 - `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `RootAppNavDisplay` and the
   web's `NavigationPresenter`: it has `AppBackStack` follow the commands and tracks each destination through the same
-  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's width (`onWideLayoutChange`, wider than 700 points as in
-  Compose, so a day or reader opened wide gets its study companion and a narrowed window drops it), and publishes a
+  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points as in
+  Compose, so a reader opened wide gets its study companion and a narrowed window drops it; wide and at least 480
+  points tall, a day is a dialog), and publishes a
   `NativeRootState` through `stateWatcher`. Each back stack entry is a `NativeRootEntry` that keeps its identity
   while its route stays, so Swift never sees a `NavKey`; `createScreen` builds its screen with the same
   `NativeScreenFactory` functions as `IosNativeEntryProvider` (`NativeRootScreens`).
 - The state's layout comes from `toRootLayout` (`:core:model`), which lays the entries out as the Compose scene
   strategies do: overlays (the sheet and dialog routes, shown only while nothing but overlays is above them, as
   `NativeSheetContent` decides, so the listening player, which isn't a native sheet, hides the sheets below it) over
-  pages pushed one over another; on wide windows a page holds the day or the
-  reader with its study beside it (`StudyPanelScene`), and the verse selection panel joins its reader's page, over
+  pages pushed one over another; on wide windows the day counts as an overlay (a dialog), a page holds the reader with
+  its study beside it (`StudyPanelScene`), and the verse selection panel joins its reader's page, over
   its bottom on narrow windows and in the study's place on wide ones (`VerseSelectionScene`).
 - `NativeRootController` (`iosApp/NativeRoot`) shows the pages in a `UINavigationController` with its bar hidden,
   since every screen brings its own navigation bar in a `UINavigationController`, which neither a SwiftUI
@@ -469,7 +468,7 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   page has slid away.
 - A back swipe the user finishes (an interactive pop, never a page count that differs) pops a page in UIKit and tells
   `NativeRootNavigation.navigateBack()`, so the shared stack stays the
-  source of truth (the study beside a day leaves with it); a page with the verse selection panel takes no back
+  source of truth (the study beside a reader leaves with it); a page with the verse selection panel takes no back
   swipe, since the shared stack would only drop the panel.
 - The main route is a SwiftUI `TabView` (`NativeRootTabsView`) over the tabs' SwiftUI screens, each built the first
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
@@ -633,6 +632,9 @@ yet" with a back button. `HistorySync` keeps the browser history in step: every 
 entry that carries its depth, an app pop goes back in history, and the browser's back and forward buttons pop or re-push
 the stack (`NavigationPresenter.navigateBack()` and `navigateForward()` return the new size, so a forward the stack
 can't follow is undone). The URL never changes, so a reload starts from the main screen.
+From 768px wide and 480px tall a day is a dialog over the screen below it instead of a screen (`isDialogRoute` in `stackLayout.ts`, see
+[Wide dialogs](navigation.md#wide-dialogs)): the host draws it where it draws the screen and tells it to be a dialog,
+so a resized window keeps its presenter.
 
 The app's frame shows the main screen's tabs as Blitz Split's home does (`src/app/MainNavigation.tsx`): from 768 pixels
 wide an icon rail on the left, which widens into a sidebar with the app's name from 1024, and on a phone a bottom
@@ -669,7 +671,7 @@ so the main screen stays the one that shows and draws the book inside its frame,
 and in the tab's place on a tablet or a phone. Picking another book beside the open one pops it first, so the back
 stack holds one book, and `usePanelPlace` keeps the page's scroll position and the keyboard focus across the two
 layouts. The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day
-as outlined buttons, and cards for the passages (a checkbox and a Read button each), the daily study, whose button is
+as outlined buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
 the screen's only filled one, the planned and completed dates, and the notes. The desktop reads the passages and the
 notes in a wide column with the study and the dates beside them; a tablet and a phone lead with the study in one
 column, and the cards are placed in each layout's order rather than reordered with CSS. The study's card has the
@@ -1091,7 +1093,7 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   controller's `sceneBridgingOptions` off (which crashes while it is in the window), hiding it nor taking it out
   takes its items out of the bar. Only a page that left the stack leaves the window, on the next turn, and its
   screens are disposed after it. A study never feeds the toolbar (`makePageController(bridgesToWindow: false)`):
-  beside the day or the reader it shows no back button or title, and alone it draws them in its own header, so the
+  beside the reader it shows no back button or title, and alone it draws them in its own header, so the
   window never shows two back buttons.
 
 The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see

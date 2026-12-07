@@ -30,14 +30,8 @@ enum StudyScreens {
         )
     }
 
-    static func dayStudy(route: DayStudyNavRoute, isWide: Bool) -> any NativeWideLayoutScreen {
-        let model = DayStudyScreenModel(route: route, isWide: isWide)
-        return SwiftUIStudyScreen(
-            rootView: DayStudyView(model: model),
-            isWide: isWide,
-            onWideLayoutChange: model.setWideLayout,
-            onDispose: model.clear
-        )
+    static func dayStudy(route: DayStudyNavRoute) -> any NativeScreen {
+        SwiftUIDayStudyScreen(model: DayStudyScreenModel(route: route))
     }
 }
 
@@ -73,7 +67,7 @@ final class SwiftUIStudyScreen: NativeWideLayoutScreen {
         self.onDispose = onDispose
     }
 
-    /// Beside the reader or the day, what the study explains is already in sight and back leaves both panes, so the
+    /// Beside the reader, what the study explains is already in sight and back leaves both panes, so the
     /// bar goes away.
     func onWideLayoutChange(isWide: Bool) {
         Self.setBarHidden(isWide, of: viewController)
@@ -93,7 +87,25 @@ final class SwiftUIStudyScreen: NativeWideLayoutScreen {
     }
 }
 
-/// Whether the study shows its back button and title, which it doesn't beside the reader or the day. On the Mac the
+/// The day study, always a page of its own, so it keeps its back button and title at any width.
+final class SwiftUIDayStudyScreen: NativeScreen {
+    let viewController: PlatformViewController
+    private let model: DayStudyScreenModel
+
+    init(model: DayStudyScreenModel) {
+        self.model = model
+        viewController = makePageController(
+            rootView: DayStudyView(model: model).environment(StudyBarVisibility(isHidden: false)),
+            bridgesToWindow: false
+        )
+    }
+
+    func dispose() {
+        model.clear()
+    }
+}
+
+/// Whether the study shows its back button and title, which it doesn't beside the reader. On the Mac the
 /// study never feeds the window's toolbar (`makePageController`'s `bridgesToWindow`), so it draws them in a header.
 @Observable
 final class StudyBarVisibility {

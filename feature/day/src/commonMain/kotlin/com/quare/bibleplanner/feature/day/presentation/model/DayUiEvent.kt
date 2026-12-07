@@ -124,10 +124,4 @@ sealed interface DayUiEvent : UiEvent {
     data object OnDayStudyNavigate : DayUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
-
-    data class OnWidthClassChanged(
-        val isWide: Boolean,
-    ) : DayUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.NotTracked
-    }
 }
