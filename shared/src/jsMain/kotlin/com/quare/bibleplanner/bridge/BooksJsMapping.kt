@@ -6,7 +6,10 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
@@ -28,6 +31,8 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     searchQuery = searchQuery,
     highlightQuery = highlightQuery,
     searchCorrection = searchCorrection?.toJs(),
+    passages = referencePassages.map { it.toJs() }.toTypedArray(),
+    referenceNotice = referenceNotice?.toJs(),
     showsTestamentToggle = shouldShowTestamentToggle,
     groups = visibleGroups.map { it.toJs() }.toTypedArray(),
     filteredBooks = filteredBooks.toJs(),
@@ -35,6 +40,40 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     sortOrder = sortOrder?.toJsKey(),
     layout = layoutFormat.toJsKey(),
 )
+
+private fun BookPassageModel.toJs(): JsBookPassage = JsBookPassage(
+    bookId = bookId.name,
+    title = title,
+    chapterNumber = chapterNumber,
+    chapterCount = chapterCount,
+    isChapterRead = isChapterRead,
+    verseTextState = when (verseText) {
+        null -> "chapter"
+        BookPassageVerseText.Loading -> "loading"
+        BookPassageVerseText.Unavailable -> "unavailable"
+        BookPassageVerseText.Hidden -> "hidden"
+        is BookPassageVerseText.Loaded -> "loaded"
+    },
+    verseText = (verseText as? BookPassageVerseText.Loaded)?.text,
+)
+
+private fun BookReferenceNoticeModel.toJs(): JsBookReferenceNotice = when (this) {
+    is BookReferenceNoticeModel.ChapterNotFound -> JsBookReferenceNotice(
+        kind = "chapter",
+        bookName = bookName,
+        chapterNumber = chapterNumber,
+        missingNumber = chapterNumber,
+        count = chapterCount,
+    )
+
+    is BookReferenceNoticeModel.VerseNotFound -> JsBookReferenceNotice(
+        kind = "verse",
+        bookName = bookName,
+        chapterNumber = chapterNumber,
+        missingNumber = verseNumber,
+        count = verseCount,
+    )
+}
 
 private fun BookSearchCorrectionModel.toJs(): JsBookSearchCorrection = JsBookSearchCorrection(
     shownName = shownName,

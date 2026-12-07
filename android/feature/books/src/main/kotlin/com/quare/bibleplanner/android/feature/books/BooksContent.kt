@@ -216,6 +216,19 @@ private fun LazyGridScope.booksGridItems(
 ) {
     if (!state.shouldShowTestamentToggle) {
         val resultsCount = state.filteredBooks.size
+        if (state.referencePassages.isNotEmpty() || state.referenceNotice != null) {
+            item(
+                key = "reference_item",
+                span = { GridItemSpan(spans.total) },
+            ) {
+                BooksReferenceSection(
+                    passages = state.referencePassages,
+                    notice = state.referenceNotice,
+                    onEvent = onEvent,
+                    modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
+                )
+            }
+        }
         state.searchCorrection?.let { correction ->
             item(
                 key = "search_correction_item",
@@ -233,7 +246,8 @@ private fun LazyGridScope.booksGridItems(
             span = { GridItemSpan(spans.total) },
         ) {
             if (resultsCount == 0) {
-                BooksEmptyContent()
+                // Why: the filters may hide the books a reference names while its passages or notice stay.
+                if (state.referencePassages.isEmpty() && state.referenceNotice == null) BooksEmptyContent()
             } else {
                 BooksSectionTitleText(
                     modifier = Modifier

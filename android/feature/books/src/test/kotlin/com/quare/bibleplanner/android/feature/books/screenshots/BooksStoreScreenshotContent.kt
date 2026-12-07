@@ -126,6 +126,8 @@ private fun sampleBooksUiState(): BooksUiState.Success {
         searchQuery = "",
         highlightQuery = "",
         searchCorrection = null,
+        referencePassages = emptyList(),
+        referenceNotice = null,
         visibleGroups = listOf(
             BookGroupPresentationModel(
                 group = BookGroup.Pentateuch,

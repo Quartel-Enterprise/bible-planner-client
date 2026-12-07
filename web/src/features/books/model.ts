@@ -36,12 +36,37 @@ export interface BookSearchCorrection {
   readonly suggestions: readonly BookSuggestion[]
 }
 
+/**
+ * A passage the search text names as a reference ("gn 1:13"). verseTextState is "chapter" for a whole chapter,
+ * "loading", "unavailable" when no Bible version is downloaded, or "loaded" with verseText.
+ */
+export interface BookPassage {
+  readonly bookId: string
+  readonly title: string
+  readonly chapterNumber: number
+  readonly chapterCount: number
+  readonly isChapterRead: boolean
+  readonly verseTextState: string
+  readonly verseText: string | null | undefined
+}
+
+/** A reference to a chapter ("chapter") or verse ("verse") that doesn't exist: missingNumber is past count. */
+export interface BookReferenceNotice {
+  readonly kind: string
+  readonly bookName: string
+  readonly chapterNumber: number
+  readonly missingNumber: number
+  readonly count: number
+}
+
 export interface BooksState {
   readonly testament: string
   readonly searchQuery: string
   /** The text the book names mark: the corrected name when the search was corrected. */
   readonly highlightQuery: string
   readonly searchCorrection: BookSearchCorrection | null | undefined
+  readonly passages: readonly BookPassage[]
+  readonly referenceNotice: BookReferenceNotice | null | undefined
   readonly showsTestamentToggle: boolean
   readonly groups: readonly BookGroup[]
   readonly filteredBooks: readonly Book[]
@@ -56,6 +81,10 @@ export interface BooksEvents {
   handleClearSearch(): void
   /** False when the suggestion is no longer current and was ignored. */
   handleSearchSuggestionClick(bookId: string): boolean
+  /** False when the passage is no longer current and was ignored. */
+  handlePassageClick(index: number): boolean
+  /** Enter in the search field: opens the first passage when the text is a reference. */
+  handleSearchSubmit(): void
   handleTestamentSelect(testament: string): void
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void

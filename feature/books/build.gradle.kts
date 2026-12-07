@@ -31,6 +31,7 @@ kotlin {
             implementation(projects.ui.component)
             implementation(projects.ui.icons)
             implementation(projects.ui.utils)
+            implementation(projects.ui.theme)
 
             // Navigation 3
             implementation(libs.navigation3.ui)

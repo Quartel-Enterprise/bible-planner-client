@@ -41,6 +41,10 @@ struct BooksView: View {
                     prompt: Text(strings.text("search_prompt"))
                 )
         }
+        // Return in the search field opens the first passage when the text is a reference.
+        .onSubmit(of: .search) {
+            model.send(BooksUiEventOnSearchSubmit.shared)
+        }
         .onChange(of: searchText) { _, query in
             // A query the ViewModel already holds came from it (a tapped suggestion), not from typing.
             guard query != searchQuery else { return }
@@ -71,6 +75,7 @@ struct BooksView: View {
 private enum RowID {
     static let top = "books_top"
     static let resultsHeader = "books_results_header"
+    static let reference = "books_reference"
 }
 
 private struct BooksContent: View {
@@ -117,7 +122,9 @@ private struct BooksContent: View {
     }
 
     private func isEmpty(_ state: BooksUiStateSuccess) -> Bool {
-        state.shouldShowTestamentToggle ? state.visibleGroups.isEmpty : state.filteredBooks.isEmpty
+        state.shouldShowTestamentToggle
+            ? state.visibleGroups.isEmpty
+            : state.filteredBooks.isEmpty && state.referencePassages.isEmpty && state.referenceNotice == nil
     }
 
     /// From this width a list row would stretch, so the list lays its books out in two columns.
@@ -159,10 +166,13 @@ private struct BooksContent: View {
                         gridHeader(strings.groupTitle(presentationGroup.group))
                         BookColumns(books: presentationGroup.books, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
                     }
-                } else if !state.filteredBooks.isEmpty {
+                } else {
+                    reference(state: state)
                     searchCorrection(state: state)
-                    gridHeader(strings.booksCount(state.filteredBooks.count))
-                        .id(state.searchCorrection == nil ? RowID.top : RowID.resultsHeader)
+                    if !state.filteredBooks.isEmpty {
+                        gridHeader(strings.booksCount(state.filteredBooks.count))
+                            .id(resultsHeaderID(state))
+                    }
                     BookColumns(books: state.filteredBooks, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
                 }
             }
@@ -187,18 +197,36 @@ private struct BooksContent: View {
                         bookRows(presentationGroup.books, state: state)
                     }
                 }
-            } else if !state.filteredBooks.isEmpty {
+            } else {
+                if let notice = state.referenceNotice {
+                    Section {
+                        BooksReferenceNoticeView(notice: notice, strings: strings)
+                            .id(RowID.top)
+                    }
+                }
+                if !state.referencePassages.isEmpty {
+                    Section {
+                        ForEach(Array(state.referencePassages.enumerated()), id: \.offset) { _, passage in
+                            BooksPassageRow(passage: passage, strings: strings, onEvent: onEvent)
+                        }
+                    } header: {
+                        Text(strings.text("search_go_to"))
+                            .id(state.referenceNotice == nil ? RowID.top : RowID.reference)
+                    }
+                }
                 if let correction = state.searchCorrection {
                     Section {
                         BooksSearchCorrectionView(correction: correction, strings: strings, onEvent: onEvent)
                             .id(RowID.top)
                     }
                 }
-                Section {
-                    bookRows(state.filteredBooks, state: state)
-                } header: {
-                    Text(strings.booksCount(state.filteredBooks.count))
-                        .id(state.searchCorrection == nil ? RowID.top : RowID.resultsHeader)
+                if !state.filteredBooks.isEmpty {
+                    Section {
+                        bookRows(state.filteredBooks, state: state)
+                    } header: {
+                        Text(strings.booksCount(state.filteredBooks.count))
+                            .id(resultsHeaderID(state))
+                    }
                 }
             }
         }
@@ -219,10 +247,13 @@ private struct BooksContent: View {
                 if state.shouldShowTestamentToggle {
                     testamentPicker(state: state)
                         .id(RowID.top)
-                } else if !state.filteredBooks.isEmpty {
+                } else {
+                    reference(state: state)
                     searchCorrection(state: state)
-                    gridHeader(strings.booksCount(state.filteredBooks.count))
-                        .id(state.searchCorrection == nil ? RowID.top : RowID.resultsHeader)
+                    if !state.filteredBooks.isEmpty {
+                        gridHeader(strings.booksCount(state.filteredBooks.count))
+                            .id(resultsHeaderID(state))
+                    }
                 }
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 160), spacing: 12)],
@@ -252,6 +283,34 @@ private struct BooksContent: View {
     private func bookCards(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
         ForEach(books, id: \.id) { book in
             BookCard(book: book, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
+        }
+    }
+
+    /// The results header is the top of the list unless a reference or a corrected search comes above it.
+    private func resultsHeaderID(_ state: BooksUiStateSuccess) -> String {
+        let hasAbove = state.searchCorrection != nil || state.referenceNotice != nil || !state.referencePassages.isEmpty
+        return hasAbove ? RowID.resultsHeader : RowID.top
+    }
+
+    /// A reference's notice and passages in the grid and the two-column list, which have no list sections to hold them.
+    @ViewBuilder
+    private func reference(state: BooksUiStateSuccess) -> some View {
+        if let notice = state.referenceNotice {
+            BooksReferenceNoticeView(notice: notice, strings: strings)
+                .padding()
+                .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
+                .id(RowID.top)
+        }
+        if !state.referencePassages.isEmpty {
+            gridHeader(strings.text("search_go_to"))
+                .id(state.referenceNotice == nil ? RowID.top : RowID.reference)
+            VStack(spacing: 12) {
+                ForEach(Array(state.referencePassages.enumerated()), id: \.offset) { _, passage in
+                    BooksPassageRow(passage: passage, strings: strings, onEvent: onEvent)
+                }
+            }
+            .padding()
+            .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
         }
     }
 

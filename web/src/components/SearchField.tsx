@@ -10,13 +10,23 @@ interface Props {
   clearLabel: string
   onQueryChange: (query: string) => void
   onClear: () => void
+  /** Enter in the field; left out where Enter means nothing. */
+  onSubmit?: () => void
 }
 
 /*
  * Why: the field keeps what was typed itself, since the ViewModel's query comes back a moment later and a controlled
  * input fed from it would move the caret. Escape clears it, like the field's clear button.
  */
-export function SearchField({ initialQuery, label, placeholder, clearLabel, onQueryChange, onClear }: Props) {
+export function SearchField({
+  initialQuery,
+  label,
+  placeholder,
+  clearLabel,
+  onQueryChange,
+  onClear,
+  onSubmit,
+}: Props) {
   const [query, setQuery] = useState(initialQuery)
   const inputRef = useRef<HTMLInputElement>(null)
   const clear = () => {
@@ -40,6 +50,9 @@ export function SearchField({ initialQuery, label, placeholder, clearLabel, onQu
           if (event.key === 'Escape' && query) {
             event.preventDefault()
             clear()
+          } else if (event.key === 'Enter' && onSubmit && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            onSubmit()
           }
         }}
         className="bg-background pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"

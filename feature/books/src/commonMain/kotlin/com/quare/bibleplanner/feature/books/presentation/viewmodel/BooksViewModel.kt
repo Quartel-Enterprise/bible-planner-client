@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
+import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
@@ -12,6 +14,7 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -22,7 +25,9 @@ import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizati
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
@@ -41,6 +46,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
@@ -55,9 +62,12 @@ class BooksViewModel internal constructor(
     private val navigator: Navigator,
     private val loadBookNames: LoadBookNames,
     private val searchBooks: SearchBooks,
+    private val bookReferenceSearcher: BookReferenceSearcher,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
+    getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
+    observeBibleVersionDownloadProgress: ObserveBibleVersionDownloadProgress,
 ) : TrackedViewModel<BooksUiEvent>(trackEvent) {
     val uiState: StateFlow<BooksUiState>
         field = MutableStateFlow<BooksUiState>(BooksUiState.Loading)
@@ -106,6 +116,19 @@ class BooksViewModel internal constructor(
             bookNamesJob?.cancel()
             reloadBookNames()
         }
+        observe(getSelectedVersionIdFlow().distinctUntilChanged()) { versionId ->
+            bookReferenceSearcher.setVersionId(versionId)
+            if (uiState.value is BooksUiState.Success) updateState()
+        }
+        // Why: a verse that asked for a download shows its text once the version in use finishes downloading.
+        val downloadsCompleted = getSelectedVersionIdFlow()
+            .distinctUntilChanged()
+            .flatMapLatest(observeBibleVersionDownloadProgress::invoke)
+            .filter { progress -> progress >= 1f }
+        observe(downloadsCompleted) {
+            bookReferenceSearcher.forgetMissingTexts()
+            if (uiState.value is BooksUiState.Success) updateState()
+        }
     }
 
     private fun reloadBookNames() {
@@ -133,12 +156,28 @@ class BooksViewModel internal constructor(
             is BooksUiEvent.OnSearchQueryChange -> {
                 pinnedSuggestionId = null
                 updateState(searchQuery = event.query)
+                val state = uiState.value as? BooksUiState.Success
                 trackSearchUsed(
                     query = event.query,
-                    isCorrected = (uiState.value as? BooksUiState.Success)?.searchCorrection != null,
+                    isCorrected = state?.searchCorrection != null,
+                    isReference = state?.referencePassages?.isNotEmpty() == true || state?.referenceNotice != null,
                 )
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
+                }
+            }
+
+            is BooksUiEvent.OnPassageClick -> openPassage(
+                passage = event.passage,
+                source = SOURCE_PASSAGE_ROW,
+            )
+
+            is BooksUiEvent.OnSearchSubmit -> {
+                (uiState.value as? BooksUiState.Success)?.referencePassages?.firstOrNull()?.let { passage ->
+                    openPassage(
+                        passage = passage,
+                        source = SOURCE_KEYBOARD,
+                    )
                 }
             }
 
@@ -271,9 +310,38 @@ class BooksViewModel internal constructor(
         }
     }
 
+    private fun openPassage(
+        passage: BookPassageModel,
+        source: String,
+    ) {
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_SEARCH_PASSAGE_OPENED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to passage.bookId.name.lowercase(),
+                AnalyticsParams.HAS_VERSE to (passage.startVerse != null),
+                AnalyticsParams.SOURCE to source,
+            ),
+        )
+        val startVerse = passage.startVerse
+        navigator.navigate(
+            ReadNavRoute(
+                bookId = passage.bookId.name,
+                chapterNumber = passage.chapterNumber,
+                isChapterRead = passage.isChapterRead,
+                isFromBookDetails = false,
+                targetVerseNumbers = if (startVerse == null) {
+                    emptyList()
+                } else {
+                    (startVerse..(passage.endVerse ?: startVerse)).toList()
+                },
+            ),
+        )
+    }
+
     private fun trackSearchUsed(
         query: String,
         isCorrected: Boolean,
+        isReference: Boolean,
     ) {
         searchTrackJob?.cancel()
         if (query.isBlank()) return
@@ -284,6 +352,7 @@ class BooksViewModel internal constructor(
                 params = mapOf(
                     AnalyticsParams.QUERY_LENGTH to query.length,
                     AnalyticsParams.IS_CORRECTED to isCorrected,
+                    AnalyticsParams.IS_REFERENCE to isReference,
                 ),
             )
         }
@@ -367,17 +436,24 @@ class BooksViewModel internal constructor(
         }
 
         val namesById = presentationModels.associate { book -> book.id to book.name }
+        val reference = bookReferenceSearcher.search(
+            query = currentQuery,
+            books = allBooks,
+            bookNames = bookNames,
+        )
+        loadVerseTexts(reference)
         val searchResult = searchBooks(
             query = currentQuery,
             bookNames = namesById,
         )
         val pinnedName = pinnedSuggestionId?.let(namesById::get)?.takeIf { it == currentQuery }
-        val matchingBookIds = if (pinnedName == null) {
-            searchResult.bookIds.toSet()
-        } else {
-            namesById.filterValues { name -> name == pinnedName || name.endsWith(" $pinnedName") }.keys
+        val matchingBookIds = when {
+            reference != null -> reference.bookIds
+            pinnedName == null -> searchResult.bookIds.toSet()
+            else -> namesById.filterValues { name -> name == pinnedName || name.endsWith(" $pinnedName") }.keys
         }
-        val correction = searchResult.correction?.takeIf { pinnedName == null }
+        // Why: a reference names its books exactly, so no closest name stands in for what was typed.
+        val correction = searchResult.correction?.takeIf { pinnedName == null && reference == null }
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
             activeFilterTypes.isNotEmpty() ||
             sortOrder != null
@@ -466,8 +542,14 @@ class BooksViewModel internal constructor(
                 },
                 selectedTestamentFilter = currentTestamentFilter,
                 searchQuery = currentQuery,
-                highlightQuery = searchCorrection?.shownName ?: pinnedName ?: searchResult.searchedText,
+                highlightQuery = if (reference == null) {
+                    searchCorrection?.shownName ?: pinnedName ?: searchResult.searchedText
+                } else {
+                    ""
+                },
                 searchCorrection = searchCorrection,
+                referencePassages = reference?.passages.orEmpty(),
+                referenceNotice = reference?.notice,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
                 isFilterMenuVisible = isFilterMenuVisible,
@@ -484,8 +566,19 @@ class BooksViewModel internal constructor(
         }
     }
 
+    private fun loadVerseTexts(reference: BookReferenceResultModel?) {
+        val chapters = bookReferenceSearcher.findChaptersToLoad(reference)
+        if (chapters.isEmpty()) return
+        viewModelScope.launch {
+            bookReferenceSearcher.loadVerseTexts(chapters)
+            updateState()
+        }
+    }
+
     private companion object {
         const val SOURCE_BOOKS_LIST = "books_list"
+        const val SOURCE_PASSAGE_ROW = "passage_row"
+        const val SOURCE_KEYBOARD = "keyboard"
         const val MAX_SEARCH_SUGGESTIONS = 3
     }
 }

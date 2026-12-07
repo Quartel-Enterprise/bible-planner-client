@@ -98,6 +98,12 @@ export interface BooksMessages {
   searchShowingBefore: string
   searchShowingAfter: (typed: string) => string
   searchDidYouMean: string
+  searchGoTo: string
+  passageChapter: (chapter: number, count: number) => string
+  passageNoVersion: string
+  chapterRead: string
+  chapterNotFound: (book: string, count: number, chapter: number) => string
+  verseNotFound: (book: string, chapter: number, count: number, verse: number) => string
 }
 
 /** The filters, layouts and sort orders, by the keys BooksPresenter gives. */
@@ -686,6 +692,14 @@ export const messages: Record<Locale, Messages> = {
       searchShowingBefore: 'Showing ',
       searchShowingAfter: (typed) => ` · you typed “${typed}”`,
       searchDidYouMean: 'Did you mean:',
+      searchGoTo: 'Go to',
+      passageChapter: (chapter, count) => `Chapter ${String(chapter)} of ${String(count)}`,
+      passageNoVersion: 'Download a Bible version to see the verse text here.',
+      chapterRead: 'Chapter read',
+      chapterNotFound: (book, count, chapter) =>
+        `${book} goes up to chapter ${String(count)}. There is no chapter ${String(chapter)}.`,
+      verseNotFound: (book, chapter, count, verse) =>
+        `${book} ${String(chapter)} goes up to verse ${String(count)}. There is no verse ${String(verse)}.`,
     },
     day: {
       dayTitle: (day) => `Day ${String(day)}`,
@@ -1830,6 +1844,14 @@ export const messages: Record<Locale, Messages> = {
       searchShowingBefore: 'Mostrando ',
       searchShowingAfter: (typed) => ` · você digitou “${typed}”`,
       searchDidYouMean: 'Você quis dizer:',
+      searchGoTo: 'Ir para',
+      passageChapter: (chapter, count) => `Capítulo ${String(chapter)} de ${String(count)}`,
+      passageNoVersion: 'Baixe uma versão da Bíblia para ver o texto do versículo aqui.',
+      chapterRead: 'Capítulo lido',
+      chapterNotFound: (book, count, chapter) =>
+        `${book} vai até o capítulo ${String(count)}. Não existe o capítulo ${String(chapter)}.`,
+      verseNotFound: (book, chapter, count, verse) =>
+        `${book} ${String(chapter)} vai até o versículo ${String(count)}. Não existe o versículo ${String(verse)}.`,
     },
     day: {
       dayTitle: (day) => `Dia ${String(day)}`,
@@ -2984,6 +3006,14 @@ export const messages: Record<Locale, Messages> = {
       searchShowingBefore: 'Mostrando ',
       searchShowingAfter: (typed) => ` · escribiste “${typed}”`,
       searchDidYouMean: 'Quizás quisiste decir:',
+      searchGoTo: 'Ir a',
+      passageChapter: (chapter, count) => `Capítulo ${String(chapter)} de ${String(count)}`,
+      passageNoVersion: 'Descarga una versión de la Biblia para ver aquí el texto del versículo.',
+      chapterRead: 'Capítulo leído',
+      chapterNotFound: (book, count, chapter) =>
+        `${book} llega hasta el capítulo ${String(count)}. No existe el capítulo ${String(chapter)}.`,
+      verseNotFound: (book, chapter, count, verse) =>
+        `${book} ${String(chapter)} llega hasta el versículo ${String(count)}. No existe el versículo ${String(verse)}.`,
     },
     day: {
       dayTitle: (day) => `Día ${String(day)}`,

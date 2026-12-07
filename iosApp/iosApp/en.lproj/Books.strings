@@ -26,3 +26,9 @@
 "empty_message" = "Try another search or turn off a filter.";
 "search_showing" = "Showing %1$@ · you typed “%2$@”";
 "search_did_you_mean" = "Did you mean:";
+"search_go_to" = "Go to";
+"search_passage_chapter" = "Chapter %1$ld of %2$ld";
+"search_passage_no_version" = "Download a Bible version to see the verse text here.";
+"search_chapter_read" = "Chapter read";
+"search_chapter_not_found" = "%1$@ goes up to chapter %2$ld. There is no chapter %3$ld.";
+"search_verse_not_found" = "%1$@ %2$ld goes up to verse %3$ld. There is no verse %4$ld.";

@@ -68,6 +68,9 @@ function BooksSearchField({ initialQuery, events }: { initialQuery: string; even
       onClear={() => {
         events.handleClearSearch()
       }}
+      onSubmit={() => {
+        events.handleSearchSubmit()
+      }}
     />
   )
 }

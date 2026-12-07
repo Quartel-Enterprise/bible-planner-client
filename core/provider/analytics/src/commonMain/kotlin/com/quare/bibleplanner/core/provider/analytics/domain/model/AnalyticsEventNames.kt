@@ -218,6 +218,7 @@ object AnalyticsEventNames {
     const val BOOKS_SEARCH_USED = "books_search_used"
     const val BOOKS_SEARCH_CLEARED = "books_search_cleared"
     const val BOOKS_SEARCH_SUGGESTION_CLICKED = "books_search_suggestion_clicked"
+    const val BOOKS_SEARCH_PASSAGE_OPENED = "books_search_passage_opened"
     const val BOOKS_FILTER_TOGGLED = "books_filter_toggled"
     const val BOOKS_FILTER_MENU_OPENED = "books_filter_menu_opened"
     const val BOOKS_FILTER_MENU_DISMISSED = "books_filter_menu_dismissed"

@@ -174,7 +174,90 @@ describe('BooksContent', () => {
     })
   })
 
+  describe('reference search', () => {
+    const passage = {
+      bookId: 'GEN',
+      title: 'Genesis 1:13',
+      chapterNumber: 1,
+      chapterCount: 50,
+      isChapterRead: true,
+      verseTextState: 'loaded',
+      verseText: 'And the evening and the morning were the third day.',
+    }
+    const referenceState = (overrides: Partial<BooksState> = {}) =>
+      aState({ showsTestamentToggle: false, filteredBooks: [genesis], passages: [passage], ...overrides })
+
+    it('lists the passages under Go to, with the verse text and the read mark', () => {
+      renderContent(referenceState())
+
+      expect(sectionTitles()).toEqual(['Go to', '1 book'])
+      expect(screen.getByText('“And the evening and the morning were the third day.”')).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Chapter read' })).toBeTruthy()
+    })
+
+    it('says which chapter of how many a whole chapter is, and asks for a version without verse text', () => {
+      renderContent(
+        referenceState({
+          passages: [
+            { ...passage, title: 'Genesis 3', verseTextState: 'chapter', verseText: null, chapterNumber: 3 },
+            { ...passage, title: 'Genesis 1:13', verseTextState: 'unavailable', verseText: null },
+          ],
+        }),
+      )
+
+      expect(screen.getByText('Chapter 3 of 50')).toBeTruthy()
+      expect(screen.getByText('Download a Bible version to see the verse text here.')).toBeTruthy()
+    })
+
+    it('opens a tapped passage by its index', () => {
+      const { events } = renderContent(referenceState())
+
+      fireEvent.click(screen.getByRole('button', { name: /Genesis 1:13/ }))
+
+      expect(events.handlePassageClick).toHaveBeenCalledWith(0)
+    })
+
+    it('says how far the book goes when the chapter does not exist', () => {
+      renderContent(
+        referenceState({
+          passages: [],
+          referenceNotice: { kind: 'chapter', bookName: 'Genesis', chapterNumber: 51, missingNumber: 51, count: 50 },
+        }),
+      )
+
+      expect(screen.getByRole('status').textContent).toBe('Genesis goes up to chapter 50. There is no chapter 51.')
+    })
+
+    it('keeps the notice when the filters hide its book', () => {
+      renderContent(
+        referenceState({
+          passages: [],
+          filteredBooks: [],
+          referenceNotice: { kind: 'verse', bookName: 'Genesis', chapterNumber: 1, missingNumber: 99, count: 31 },
+        }),
+      )
+
+      expect(screen.getByRole('status').textContent).toBe('Genesis 1 goes up to verse 31. There is no verse 99.')
+      expect(screen.queryByText('No Books Found')).toBeNull()
+    })
+
+    it('keeps the passages when the filters hide their books', () => {
+      renderContent(referenceState({ filteredBooks: [] }))
+
+      expect(sectionTitles()).toEqual(['Go to'])
+      expect(screen.queryByText('No Books Found')).toBeNull()
+    })
+  })
+
   describe('search field', () => {
+    it('submits on Enter', () => {
+      const { events } = renderContent(aState())
+
+      fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search' }), { key: 'Enter' })
+
+      expect(events.handleSearchSubmit).toHaveBeenCalledOnce()
+    })
+
     it('sends what is typed', () => {
       const { events } = renderContent(aState())
 

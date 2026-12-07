@@ -7,6 +7,7 @@ import type { BookTitles } from '@/bridge/useBookTitles'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { BookCard, BookRow } from './BookItem'
+import { BooksReferenceSection } from './BooksReferenceSection'
 import { BooksSearchCorrectionCard } from './BooksSearchCorrection'
 import { BooksToolbar, type SearchFieldReplacement } from './BooksToolbar'
 import type { Book, BooksEvents, BooksState, BookSuggestion } from './model'
@@ -136,13 +137,26 @@ function BookSections({
   const { state } = section
   const strings = useMessages().books
   if (!state.showsTestamentToggle) {
-    if (state.filteredBooks.length === 0) return <EmptyState />
+    const hasReference = state.passages.length > 0 || state.referenceNotice != null
+    // Why: the filters may hide the books a reference names while its passages or notice stay.
+    if (state.filteredBooks.length === 0 && !hasReference) return <EmptyState />
     return (
       <>
+        {hasReference && (
+          <BooksReferenceSection
+            passages={state.passages}
+            notice={state.referenceNotice}
+            onPassageClick={(index) => {
+              section.events.handlePassageClick(index)
+            }}
+          />
+        )}
         {state.searchCorrection && (
           <BooksSearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
         )}
-        <BookSection title={strings.booksCount(state.filteredBooks.length)} books={state.filteredBooks} {...section} />
+        {state.filteredBooks.length > 0 && (
+          <BookSection title={strings.booksCount(state.filteredBooks.length)} books={state.filteredBooks} {...section} />
+        )}
       </>
     )
   }

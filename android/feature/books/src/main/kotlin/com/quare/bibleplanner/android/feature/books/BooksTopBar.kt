@@ -166,7 +166,7 @@ private fun BooksSearchField(
             SearchBarDefaults.InputField(
                 query = query,
                 onQueryChange = { onEvent(BooksUiEvent.OnSearchQueryChange(it)) },
-                onSearch = {},
+                onSearch = { onEvent(BooksUiEvent.OnSearchSubmit) },
                 expanded = false,
                 onExpandedChange = {},
                 placeholder = {

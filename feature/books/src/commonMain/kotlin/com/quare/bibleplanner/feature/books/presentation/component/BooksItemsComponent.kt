@@ -56,6 +56,18 @@ fun BooksItemsComponent(
                 }
 
                 if (!state.shouldShowTestamentToggle) {
+                    if (state.referencePassages.isNotEmpty() || state.referenceNotice != null) {
+                        responsiveItem(
+                            span = { GridItemSpan(totalColumns) },
+                            key = "reference_item",
+                        ) {
+                            BooksReferenceSection(
+                                passages = state.referencePassages,
+                                notice = state.referenceNotice,
+                                onEvent = onEvent,
+                            )
+                        }
+                    }
                     state.searchCorrection?.let { correction ->
                         responsiveItem(
                             span = { GridItemSpan(totalColumns) },
