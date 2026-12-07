@@ -14,7 +14,7 @@ import { readerWideQuery } from './readerFonts'
  * and, from the tablet up, the row of actions under it. A root margin is in pixels, so it is read as the chapters are
  * observed rather than from the CSS variable.
  */
-function stickyTopHeight(): number {
+export function stickyTopHeight(): number {
   const isWide = typeof window.matchMedia === 'function' && window.matchMedia(readerWideQuery).matches
   return isWide ? 140 : 80
 }

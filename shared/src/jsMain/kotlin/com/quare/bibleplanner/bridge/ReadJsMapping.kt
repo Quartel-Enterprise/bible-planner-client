@@ -127,6 +127,7 @@ private fun ReadChapterUiModel.toJs(
 ): JsReadChapter = JsReadChapter(
     bookId = chapter.bookId.name,
     chapterNumber = chapter.chapterNumber,
+    bibleVersionId = chapter.bibleVersionId,
     isRead = isRead,
     verses = verses,
 )

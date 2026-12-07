@@ -1,11 +1,11 @@
 import { ChevronDown, NotebookPen, Rows3, Ruler, Type } from 'lucide-react'
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SheetDialog } from '@/components/SheetDialog'
+import { SwitchCard } from '@/components/SwitchCard'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Switch } from '@/components/ui/switch'
 import { RulerHeightStepper } from '@/features/read/ReadingRuler'
 import { loadReaderFont, readerFontFamily, readerWideQuery } from '@/features/read/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -80,37 +80,6 @@ function FontCard({ appearance, events }: { appearance: ReaderAppearance; events
         </RadioGroup>
       </CollapsibleContent>
     </Collapsible>
-  )
-}
-
-function SwitchCard({
-  icon,
-  title,
-  description,
-  checked,
-  onCheckedChange,
-}: {
-  icon: ReactNode
-  title: string
-  description: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-}) {
-  const switchId = useId()
-  const descriptionId = useId()
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
-      {icon}
-      <div className="flex flex-1 flex-col gap-0.5">
-        <label htmlFor={switchId} className="text-sm font-medium">
-          {title}
-        </label>
-        <p id={descriptionId} className="text-xs text-muted-foreground">
-          {description}
-        </p>
-      </div>
-      <Switch id={switchId} aria-describedby={descriptionId} checked={checked} onCheckedChange={onCheckedChange} />
-    </div>
   )
 }
 

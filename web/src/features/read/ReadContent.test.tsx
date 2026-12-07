@@ -5,6 +5,8 @@ import { ScreenIdContext, ScreenLabels, ScreenLabelsContext, ScreenPathContext }
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { ReadContent } from './ReadContent'
 import type { ReadState } from './model'
+import type { ReadListeningState } from '@/features/listening/model'
+import { aListeningState, aPlayer, fakeReadListeningEvents } from '@/features/listening/testData'
 import { aChapter, aMissingChapter, aState, aVerse, bookNames, fakeEvents, someSettings } from './testData'
 
 function renderContent(state: ReadState, events = fakeEvents(), isTopScreen = true) {
@@ -28,6 +30,23 @@ function actions(): { row: HTMLElement; phoneBar: HTMLElement } {
   const [row, phoneBar] = screen.getAllByRole('toolbar', { name: 'Reading actions' })
   if (!row || !phoneBar) throw new Error('Expected the row of actions and the phone bar')
   return { row, phoneBar }
+}
+
+function renderListening(listening: ReadListeningState, state = aState(), isTopScreen = true) {
+  const events = fakeEvents()
+  const listeningEvents = fakeReadListeningEvents()
+  render(
+    <ScreenVisibilityContext value={isTopScreen}>
+      <ReadContent
+        state={state}
+        bookNames={bookNames}
+        events={events}
+        listening={listening}
+        listeningEvents={listeningEvents}
+      />
+    </ScreenVisibilityContext>,
+  )
+  return { events, listeningEvents }
 }
 
 function chapterLinks(): HTMLElement {
@@ -676,6 +695,82 @@ describe('ReadContent', () => {
       )
       expect(screen.getByText('Paused 42%')).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Resume download' })).toBeTruthy()
+    })
+  })
+
+  describe('listening', () => {
+    it('offers to listen in the row and in the phone bar, sending where it came from', () => {
+      const { listeningEvents } = renderListening(aListeningState())
+      const { row, phoneBar } = actions()
+
+      fireEvent.click(within(row).getByRole('button', { name: 'Listen to the Chapter' }))
+      fireEvent.click(within(phoneBar).getByRole('button', { name: 'Listen to the Chapter' }))
+
+      expect(listeningEvents.handleListenClick.mock.calls).toEqual([
+        ['GEN', 1, false],
+        ['GEN', 1, true],
+      ])
+    })
+
+    it('offers no listening while it is switched off', () => {
+      renderListening(aListeningState({ isAvailable: false }))
+
+      expect(screen.queryByRole('button', { name: 'Listen to the Chapter' })).toBeNull()
+    })
+
+    it('marks the verse being read and the word within it', () => {
+      renderListening(aListeningState({ player: aPlayer({ wordTarget: 'verse', wordStart: 4, wordEnd: 9 }) }))
+
+      expect(screen.getByText('earth').tagName).toBe('MARK')
+      expect(screen.getByText('(Being read)')).toBeTruthy()
+    })
+
+    it('moves the word past the leading spaces of a verse, whose offsets count it trimmed', () => {
+      renderListening(
+        aListeningState({ player: aPlayer({ verseNumber: 1, wordTarget: 'verse', wordStart: 0, wordEnd: 2 }) }),
+        aState({ chapters: [aChapter({ verses: [aVerse({ number: 1, text: '  In the beginning' })] })] }),
+      )
+
+      expect(screen.getByText('In').tagName).toBe('MARK')
+    })
+
+    it('marks only the verse when the narration reads another version', () => {
+      renderListening(
+        aListeningState({
+          player: aPlayer({ bibleVersionId: 'nvi', wordTarget: 'verse', wordStart: 4, wordEnd: 9 }),
+        }),
+      )
+
+      expect(screen.getByText('(Being read)')).toBeTruthy()
+      expect(screen.queryByText('earth')).toBeNull()
+    })
+
+    it('marks nothing while another chapter plays, and shows its mini player', () => {
+      const { listeningEvents } = renderListening(
+        aListeningState({ player: aPlayer({ chapter: { bookId: 'GEN', chapterNumber: 2 } }) }),
+      )
+
+      expect(screen.queryByText('(Being read)')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+
+      expect(listeningEvents.handleMiniPlayerEvent.mock.calls).toEqual([['play_pause']])
+    })
+
+    it('offers to mark a chapter heard to its end as read, or to dismiss the offer', () => {
+      const { events, listeningEvents } = renderListening(
+        aListeningState({
+          player: aPlayer({ status: 'finished' }),
+          finishOffer: { chapter: { bookId: 'GEN', chapterNumber: 1 }, playingChapter: null },
+        }),
+      )
+
+      const offer = screen.getByText('Genesis 1 finished').closest<HTMLElement>('[role="status"]')
+      if (!offer) throw new Error('Expected the finish offer')
+      fireEvent.click(within(offer).getByRole('button', { name: 'Mark as Read' }))
+      fireEvent.click(within(offer).getByRole('button', { name: 'Dismiss' }))
+
+      expect(events.handleListeningMarkReadClick.mock.calls).toEqual([['GEN', 1]])
+      expect(listeningEvents.handleFinishOfferDismissClick).toHaveBeenCalledOnce()
     })
   })
 })

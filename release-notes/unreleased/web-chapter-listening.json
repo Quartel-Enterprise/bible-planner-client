@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["web"],
+      "text": {
+        "en": "You can now listen to the chapter on the web, read aloud by a natural voice, with the verse and the word being read highlighted in the text. A player stays at the bottom of the screen while you browse, with the speed, a sleep timer and going on to the next chapter.",
+        "pt": "Agora dá para ouvir o capítulo na web, lido por uma voz natural, com o versículo e a palavra lidos destacados no texto. Um player fica na parte de baixo da tela enquanto você navega, com a velocidade, o timer para dormir e a opção de seguir para o próximo capítulo.",
+        "es": "Ahora puedes escuchar el capítulo en la web, leído por una voz natural, con el versículo y la palabra que se leen resaltados en el texto. Un reproductor queda en la parte de abajo de la pantalla mientras navegas, con la velocidad, el temporizador para dormir y la opción de seguir al siguiente capítulo."
+      }
+    }
+  ]
+}

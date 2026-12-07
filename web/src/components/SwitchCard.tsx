@@ -1,0 +1,35 @@
+import { useId, type ReactNode } from 'react'
+
+import { Switch } from '@/components/ui/switch'
+
+/** A setting turned on and off: its icon, its name and what it does, on a muted card, as the sheets draw them. */
+export function SwitchCard({
+  icon,
+  title,
+  description,
+  checked,
+  onCheckedChange,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  const switchId = useId()
+  const descriptionId = useId()
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
+      {icon}
+      <div className="flex flex-1 flex-col gap-0.5">
+        <label htmlFor={switchId} className="text-sm font-medium">
+          {title}
+        </label>
+        <p id={descriptionId} className="text-xs text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      <Switch id={switchId} aria-describedby={descriptionId} checked={checked} onCheckedChange={onCheckedChange} />
+    </div>
+  )
+}

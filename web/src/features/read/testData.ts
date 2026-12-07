@@ -24,6 +24,7 @@ export function aChapter(overrides: Partial<ReadChapter> = {}): ReadChapter {
   return {
     bookId: 'GEN',
     chapterNumber: 1,
+    bibleVersionId: 'acf',
     isRead: false,
     verses: [
       aVerse({ number: 1, heading: 'The Creation', text: 'In the beginning God created the heavens and the earth.' }),
@@ -100,5 +101,6 @@ export function fakeEvents() {
     handleReachedEnd: vi.fn<() => void>(),
     handleVerseFocusShown: vi.fn<() => void>(),
     handleVerseClick: vi.fn<(bookId: string, chapterNumber: number, verseNumber: number) => void>(),
+    handleListeningMarkReadClick: vi.fn<(bookId: string, chapterNumber: number) => void>(),
   } satisfies ReadEvents
 }
