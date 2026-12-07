@@ -14,9 +14,6 @@ interface EpisodeProgressDao {
     @Query("SELECT * FROM episode_progress WHERE book = :book")
     fun observeBookProgress(book: String): Flow<List<EpisodeProgressEntity>>
 
-    @Query("SELECT * FROM episode_progress")
-    fun observeAll(): Flow<List<EpisodeProgressEntity>>
-
     @Query("SELECT * FROM episode_progress WHERE book = :book AND episode = :episode AND language = :language")
     suspend fun getProgress(
         book: String,

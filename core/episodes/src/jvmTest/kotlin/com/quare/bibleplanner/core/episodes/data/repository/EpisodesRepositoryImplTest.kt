@@ -157,6 +157,31 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN a book found not published less than 5 minutes ago WHEN getting it again THEN answers from memory`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    series = {
+                        respondJson(
+                            content = """{"error":"not_found"}""",
+                            status = HttpStatusCode.NotFound,
+                        )
+                    },
+                ),
+            )
+            repository.getSeries(BookId.LEV)
+            advanceClock(5.minutes - 1.seconds)
+
+            // When
+            val result = repository.getSeries(BookId.LEV)
+
+            // Then
+            assertEquals(EpisodeSeriesResultModel.NotPublished, result)
+            assertEquals(1, functionRequests().size)
+        }
+
+    @Test
     fun `GIVEN no connection WHEN getting a series THEN fails asking for a connection`() = runTest {
         // Given
         prepareScenario(respond = { throw IOException("offline") })
@@ -325,6 +350,38 @@ internal class EpisodesRepositoryImplTest {
                 .imageUrl,
         )
     }
+
+    @Test
+    fun `GIVEN a media block naming only some files WHEN getting the media THEN uses the defaults for the rest`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    timeline = genesisTimeline().replaceFirst(
+                        "{",
+                        """{"media": {"subtitles": "captions.vtt"},""",
+                    ),
+                ),
+            )
+
+            // When
+            val result = repository.getEpisodeMedia(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // Then
+            val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+            assertEquals("$BASE_URL/pt-BR/audio.m4a?grant=tok", media.audioUrl)
+            assertEquals("$BASE_URL/pt-BR/captions.vtt?grant=tok", media.subtitlesUrl)
+            assertEquals(
+                "$BASE_URL/images/lamp.webp?grant=tok",
+                media.timeline.scenes
+                    .first()
+                    .imageUrl,
+            )
+        }
 
     @Test
     fun `GIVEN a grant with reserved characters WHEN getting the media THEN every URL carries it encoded`() = runTest {

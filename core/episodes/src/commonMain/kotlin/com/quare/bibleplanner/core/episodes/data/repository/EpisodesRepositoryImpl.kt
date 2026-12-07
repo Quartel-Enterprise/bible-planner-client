@@ -57,19 +57,12 @@ internal class EpisodesRepositoryImpl(
         mutex
             .withLock { seriesCache[bookId] }
             ?.takeIf { cached -> now - cached.fetchedAtEpochMillis < seriesLifetime.inWholeMilliseconds }
-            ?.let { cached -> return EpisodeSeriesResultModel.Success(cached.series) }
-        return suspendRunCatching {
-            val series = seriesMapper.toModel(
+            ?.let { cached -> return cached.result }
+        val result: EpisodeSeriesResultModel = suspendRunCatching {
+            seriesMapper.toModel(
                 bookId = bookId,
                 dto = remoteDataSource.fetchSeries(bookSlugMapper.toSlug(bookId)),
             )
-            mutex.withLock {
-                seriesCache[bookId] = CachedSeries(
-                    series = series,
-                    fetchedAtEpochMillis = now,
-                )
-            }
-            series
         }.fold(
             onSuccess = EpisodeSeriesResultModel::Success,
             onFailure = { throwable ->
@@ -81,6 +74,16 @@ internal class EpisodesRepositoryImpl(
                 }
             },
         )
+        // Why: most books have no series, so "not published" is kept as long as a series, not asked for each visit.
+        if (result !is EpisodeSeriesResultModel.Failed) {
+            mutex.withLock {
+                seriesCache[bookId] = CachedSeries(
+                    result = result,
+                    fetchedAtEpochMillis = now,
+                )
+            }
+        }
+        return result
     }
 
     override suspend fun getEpisodeMedia(

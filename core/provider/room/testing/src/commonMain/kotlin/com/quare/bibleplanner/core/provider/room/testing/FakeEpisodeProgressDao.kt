@@ -16,8 +16,6 @@ class FakeEpisodeProgressDao(
     override fun observeBookProgress(book: String): Flow<List<EpisodeProgressEntity>> =
         rows.map { current -> current.filter { row -> row.book == book } }
 
-    override fun observeAll(): Flow<List<EpisodeProgressEntity>> = rows
-
     override suspend fun getProgress(
         book: String,
         episode: Int,

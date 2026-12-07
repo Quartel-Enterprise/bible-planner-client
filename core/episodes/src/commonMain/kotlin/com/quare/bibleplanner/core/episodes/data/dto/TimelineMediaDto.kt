@@ -5,9 +5,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class TimelineMediaDto(
-    @SerialName("audio") val audio: String,
+    @SerialName("audio") val audio: String?,
     @SerialName("subtitles") val subtitles: String?,
     @SerialName("thumbnail") val thumbnail: String?,
-    @SerialName("images") val images: String,
-    @SerialName("imageFormat") val imageFormat: String,
+    @SerialName("images") val images: String?,
+    @SerialName("imageFormat") val imageFormat: String?,
 )
