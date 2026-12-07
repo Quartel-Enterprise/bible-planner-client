@@ -58,6 +58,18 @@ internal class AnchorDtoSerializerTest {
     }
 
     @Test
+    fun `GIVEN an anchor field WHEN reading it through the anchor type THEN uses the anchor serializer`() {
+        // Given
+        val anchor = "\"end\""
+
+        // When
+        val dto = json.decodeFromString(AnchorDto.serializer(), anchor)
+
+        // Then
+        assertEquals(EndAnchorDto, dto)
+    }
+
+    @Test
     fun `GIVEN a string other than end WHEN reading it THEN fails`() {
         // Given
         val anchor = "\"start\""
