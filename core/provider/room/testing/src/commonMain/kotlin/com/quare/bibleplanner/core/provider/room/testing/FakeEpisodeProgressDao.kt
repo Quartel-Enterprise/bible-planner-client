@@ -64,15 +64,25 @@ class FakeEpisodeProgressDao(
         }
     }
 
-    override suspend fun applyRemoteProgress(
+    override suspend fun insertProgressIfAbsent(progress: EpisodeProgressEntity) {
+        val exists = rows.value.any { row ->
+            row.isKey(
+                book = progress.book,
+                episode = progress.episode,
+                language = progress.language,
+            )
+        }
+        if (!exists) rows.value += progress
+    }
+
+    override suspend fun updateRemoteProgress(
         book: String,
         episode: Int,
         language: String,
         positionSeconds: Double,
         isFinished: Boolean,
         remoteUpdatedAt: Long,
-    ): Int {
-        var updated = 0
+    ) {
         rows.value = rows.value.map { row ->
             val isOverwritten = row.isKey(
                 book = book,
@@ -82,7 +92,6 @@ class FakeEpisodeProgressDao(
                 !row.isPendingSync &&
                 row.updatedAtEpochMillis < remoteUpdatedAt
             if (isOverwritten) {
-                updated++
                 row.copy(
                     positionSeconds = positionSeconds,
                     isFinished = row.isFinished || isFinished,
@@ -92,7 +101,6 @@ class FakeEpisodeProgressDao(
                 row
             }
         }
-        return updated
     }
 
     override suspend fun markFinished(

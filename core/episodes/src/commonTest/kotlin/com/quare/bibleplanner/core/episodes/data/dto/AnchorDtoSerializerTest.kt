@@ -82,6 +82,48 @@ internal class AnchorDtoSerializerTest {
     }
 
     @Test
+    fun `GIVEN a line anchor with a null fraction WHEN reading it THEN points at the start of the line`() {
+        // Given
+        val anchor = """{"line": 4, "at": null}"""
+
+        // When
+        val dto = json.decodeFromString(AnchorDtoSerializer, anchor)
+
+        // Then
+        assertEquals(
+            LineAnchorDto(
+                line = 4,
+                at = 0.0,
+            ),
+            dto,
+        )
+    }
+
+    @Test
+    fun `GIVEN a line anchor with a text line WHEN reading it THEN fails as a serialization error`() {
+        // Given
+        val anchor = """{"line": "four"}"""
+
+        // When
+        val result = runCatching { json.decodeFromString(AnchorDtoSerializer, anchor) }
+
+        // Then
+        assertIs<SerializationException>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `GIVEN a line anchor with a text fraction WHEN reading it THEN fails as a serialization error`() {
+        // Given
+        val anchor = """{"line": 4, "at": "half"}"""
+
+        // When
+        val result = runCatching { json.decodeFromString(AnchorDtoSerializer, anchor) }
+
+        // Then
+        assertIs<SerializationException>(result.exceptionOrNull())
+    }
+
+    @Test
     fun `GIVEN an object without a line WHEN reading it THEN fails`() {
         // Given
         val anchor = """{"at": 0.5}"""

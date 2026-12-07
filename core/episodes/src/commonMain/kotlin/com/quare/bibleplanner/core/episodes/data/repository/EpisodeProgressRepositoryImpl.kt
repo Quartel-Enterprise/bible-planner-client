@@ -31,21 +31,14 @@ internal class EpisodeProgressRepositoryImpl(
         positionSeconds: Double,
         isFinished: Boolean,
     ) {
-        val book = bookSlugMapper.toSlug(bookId)
-        val languageTag = languageMapper.toTag(language)
-        val saved = episodeProgressDao.getProgress(
-            book = book,
-            episode = episode,
-            language = languageTag,
-        )
-        episodeProgressDao.upsertProgress(
+        // Why: the DAO keeps an episode heard to the end heard when it's saved again from the start.
+        episodeProgressDao.saveLocalProgress(
             EpisodeProgressEntity(
-                book = book,
+                book = bookSlugMapper.toSlug(bookId),
                 episode = episode,
-                language = languageTag,
+                language = languageMapper.toTag(language),
                 positionSeconds = positionSeconds,
-                // Why: an episode heard to the end stays heard when it's played again from the start.
-                isFinished = isFinished || saved?.isFinished == true,
+                isFinished = isFinished,
                 updatedAtEpochMillis = currentTimestampProvider.getCurrentTimestamp(),
                 isPendingSync = true,
             ),

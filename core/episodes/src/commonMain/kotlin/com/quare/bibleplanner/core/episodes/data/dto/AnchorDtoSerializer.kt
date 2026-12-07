@@ -8,12 +8,12 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 // Why: an anchor is either {"line": n, "at": fraction} or the string "end", which no generated serializer reads.
@@ -36,12 +36,21 @@ internal object AnchorDtoSerializer : KSerializer<AnchorDto> {
             }
 
             is JsonObject -> LineAnchorDto(
-                line = element[LINE]?.jsonPrimitive?.int ?: throw SerializationException("An anchor needs a line"),
-                at = element[AT]?.jsonPrimitive?.double ?: LINE_START,
+                line = element[LINE].asNumber()?.intOrNull ?: throw SerializationException("An anchor needs a line"),
+                // Why: an anchor with no fraction, or a null one, points at the start of its line.
+                at = if (element[AT] == null || element[AT] == JsonNull) {
+                    LINE_START
+                } else {
+                    element[AT].asNumber()?.doubleOrNull ?: throw SerializationException("Invalid anchor fraction")
+                },
             )
 
             else -> throw SerializationException("Unknown anchor: $element")
         }
+    }
+
+    private fun JsonElement?.asNumber(): JsonPrimitive? = (this as? JsonPrimitive)?.takeIf { primitive ->
+        !primitive.isString && primitive != JsonNull
     }
 
     override fun serialize(
