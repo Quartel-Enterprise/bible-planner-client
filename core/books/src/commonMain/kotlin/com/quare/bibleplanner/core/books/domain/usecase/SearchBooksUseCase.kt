@@ -23,25 +23,34 @@ class SearchBooksUseCase : SearchBooks {
             return BookSearchResult(
                 bookIds = emptyList(),
                 correction = null,
-            )
-        }
-        val exactBookIds = searchNames.findBooksContaining(typed)
-        // Why: an exact match always wins, so a typo is only looked for when nothing matched as typed.
-        if (exactBookIds.isNotEmpty()) {
-            return BookSearchResult(
-                bookIds = exactBookIds,
-                correction = null,
+                searchedText = typed,
             )
         }
         val typedLetters = typed.replace(
             oldValue = " ",
             newValue = "",
         )
+        // Why: "1john" is spelled right, just without the space, so it matches exactly rather than as a typo.
+        val exactBookIds = searchNames.findBooksContaining(typed).ifEmpty {
+            searchNames.findBooksContaining(
+                text = typedLetters,
+                ignoreSpaces = true,
+            )
+        }
+        // Why: an exact match always wins, so a typo is only looked for when nothing matched as typed.
+        if (exactBookIds.isNotEmpty()) {
+            return BookSearchResult(
+                bookIds = exactBookIds,
+                correction = null,
+                searchedText = typed,
+            )
+        }
         val allowedEdits = typedLetters.getAllowedEdits()
         if (allowedEdits == 0) {
             return BookSearchResult(
                 bookIds = emptyList(),
                 correction = null,
+                searchedText = typed,
             )
         }
         val typedSoundKey = typedLetters.toSoundKey()
@@ -57,12 +66,12 @@ class SearchBooksUseCase : SearchBooks {
         val (bestBookId, bestCloseness) = closestFirst.firstOrNull() ?: return BookSearchResult(
             bookIds = emptyList(),
             correction = null,
+            searchedText = typed,
         )
         val bookIds = searchNames.findBooksNamed(searchNames.getValue(bestBookId))
         val alternatives = closestFirst
             .drop(1)
             .filter { (bookId, closeness) -> closeness.edits == bestCloseness.edits && bookId !in bookIds }
-            .take(MAX_ALTERNATIVES)
             .map { (bookId, _) -> bookId }
         return BookSearchResult(
             bookIds = bookIds,
@@ -70,11 +79,23 @@ class SearchBooksUseCase : SearchBooks {
                 bookId = bestBookId,
                 alternatives = alternatives,
             ),
+            searchedText = typed,
         )
     }
 
-    private fun Map<BookId, String>.findBooksContaining(text: String): List<BookId> = filterValues { name ->
-        name.contains(text)
+    private fun Map<BookId, String>.findBooksContaining(
+        text: String,
+        ignoreSpaces: Boolean = false,
+    ): List<BookId> = filterValues { name ->
+        val comparedName = if (ignoreSpaces) {
+            name.replace(
+                oldValue = " ",
+                newValue = "",
+            )
+        } else {
+            name
+        }
+        comparedName.contains(text)
     }.keys.toList()
 
     // Why: the corrected name brings its numbered books ("joao" → 1 João), not every name that merely contains it.
@@ -137,7 +158,6 @@ class SearchBooksUseCase : SearchBooks {
     }
 
     private companion object {
-        const val MAX_ALTERNATIVES = 3
         const val MIN_TYPO_LENGTH = 3
         const val SHORT_TEXT_LENGTH = 4
         const val MEDIUM_TEXT_LENGTH = 7

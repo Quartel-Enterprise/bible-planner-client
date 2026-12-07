@@ -46,7 +46,7 @@ struct BooksView: View {
             guard query != searchQuery else { return }
             model.send(BooksUiEventOnSearchQueryChange(query: query))
         }
-        .onChange(of: searchQuery) { _, query in
+        .onChange(of: searchQuery, initial: true) { _, query in
             if query != searchText { searchText = query }
         }
         .environment(\.locale, localization.locale)

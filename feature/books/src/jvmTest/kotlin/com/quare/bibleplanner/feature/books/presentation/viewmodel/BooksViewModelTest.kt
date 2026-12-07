@@ -91,6 +91,14 @@ internal class BooksViewModelTest {
     )
 
     // Why: two names one letter away from the same typo, so the search has a tie to suggest.
+    // Why: a short name contained in the others, so a tapped suggestion must not bring them along.
+    private val containedBookNames = mapOf(
+        BookId.GEN to "Jo",
+        BookId.EXO to "Jonah",
+        BookId.MAT to "Matthew",
+        BookId.JHN to "Joel",
+    )
+
     private val tiedBookNames = mapOf(
         BookId.GEN to "Jonas",
         BookId.EXO to "Jonah",
@@ -996,6 +1004,39 @@ internal class BooksViewModelTest {
             val state = successState()
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
             assertEquals(emptyList(), state.searchCorrection?.suggestions)
+        }
+
+    @Test
+    fun `GIVEN a suggestion whose name others contain WHEN clicking it THEN shows only that book`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { containedBookNames })
+            sendEvent(BooksUiEvent.OnSearchQueryChange("jox"))
+            val suggestion = successState().searchCorrection?.suggestions?.first { it.id == BookId.GEN }
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchSuggestionClick(checkNotNull(suggestion)))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+            assertNull(state.searchCorrection)
+        }
+
+    @Test
+    fun `GIVEN a clicked suggestion WHEN typing again THEN searches every name containing the text`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { containedBookNames })
+            sendEvent(BooksUiEvent.OnSearchQueryChange("jox"))
+            val suggestion = successState().searchCorrection?.suggestions?.first { it.id == BookId.GEN }
+            sendEvent(BooksUiEvent.OnSearchSuggestionClick(checkNotNull(suggestion)))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jo"))
+
+            // Then
+            assertEquals(listOf(BookId.GEN, BookId.EXO, BookId.JHN), successState().filteredBooks.map { it.id })
         }
 
     @Test

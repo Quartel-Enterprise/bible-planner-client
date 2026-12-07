@@ -2,12 +2,17 @@ package com.quare.bibleplanner.core.books.domain.search
 
 private const val ACCENTED_CHARS = "áàâãäéèêëíìîïóòôõöúùûüçñýÿ"
 private const val PLAIN_CHARS = "aaaaaeeeeiiiiooooouuuucnyy"
+private val combiningMarks = Regex("\\p{M}+")
 private val separators = Regex("[^\\p{L}\\p{N}]+")
 private val softC = Regex("c(?=[ei])")
 private val silentH = Regex("(^|[^clns])h")
 
+// Why: text typed or pasted as a letter plus a combining accent ("e" + "̂") drops the accent like "ê" does.
 internal fun String.toSearchText(): String = lowercase()
-    .map { char ->
+    .replace(
+        regex = combiningMarks,
+        replacement = "",
+    ).map { char ->
         val index = ACCENTED_CHARS.indexOf(char)
         if (index == -1) char else PLAIN_CHARS[index]
     }.joinToString(separator = "")

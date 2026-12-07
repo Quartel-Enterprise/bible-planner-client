@@ -194,8 +194,8 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
   const [searchReplacement, setSearchReplacement] = useState<SearchFieldReplacement | null>(null)
   if (!state || !titles) return <BooksSkeleton />
   const onSuggestionClick = (suggestion: BookSuggestion) => {
+    if (!events.handleSearchSuggestionClick(suggestion.id)) return
     setSearchReplacement({ version: (searchReplacement?.version ?? 0) + 1, query: suggestion.name })
-    events.handleSearchSuggestionClick(suggestion.id)
   }
   /*
    * Why: the ViewModel pushes a book on every click. With one already open beside the books, the open one is popped

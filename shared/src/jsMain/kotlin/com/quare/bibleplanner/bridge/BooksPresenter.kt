@@ -108,11 +108,12 @@ class BooksPresenter {
         send(BooksUiEvent.OnSearchQueryChange(query))
     }
 
-    // Why: a suggestion no longer on screen (the search changed meanwhile) is ignored.
-    fun handleSearchSuggestionClick(bookId: String) {
-        val state = holder.viewModel.uiState.value as? BooksUiState.Success ?: return
-        val suggestion = state.searchCorrection?.suggestions?.find { it.id.name == bookId } ?: return
+    // Why: a suggestion no longer on screen (the search changed meanwhile) is ignored, and false tells the field so.
+    fun handleSearchSuggestionClick(bookId: String): Boolean {
+        val state = holder.viewModel.uiState.value as? BooksUiState.Success ?: return false
+        val suggestion = state.searchCorrection?.suggestions?.find { it.id.name == bookId } ?: return false
         send(BooksUiEvent.OnSearchSuggestionClick(suggestion))
+        return true
     }
 
     fun handleClearSearch() {

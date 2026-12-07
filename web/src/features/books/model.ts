@@ -54,7 +54,8 @@ export interface BooksState {
 export interface BooksEvents {
   handleSearchQueryChange(query: string): void
   handleClearSearch(): void
-  handleSearchSuggestionClick(bookId: string): void
+  /** False when the suggestion is no longer current and was ignored. */
+  handleSearchSuggestionClick(bookId: string): boolean
   handleTestamentSelect(testament: string): void
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void

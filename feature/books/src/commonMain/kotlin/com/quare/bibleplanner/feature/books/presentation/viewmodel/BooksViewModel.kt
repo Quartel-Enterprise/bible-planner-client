@@ -118,9 +118,6 @@ class BooksViewModel internal constructor(
     private var activeFilterTypes: Set<BookFilterType> = emptySet()
     private var searchTrackJob: Job? = null
     private val searchTrackDebounceDelay: Duration = 1.seconds
-
-    // Why: the search ignores repeated spaces, so the highlight does too and still marks "1  João".
-    private val repeatedSpaces = Regex("\\s+")
     private var isFilterMenuVisible: Boolean = false
     private var isSortMenuVisible: Boolean = false
     private var isTestamentMenuVisible: Boolean = false
@@ -128,9 +125,13 @@ class BooksViewModel internal constructor(
     private var layoutFormat: BookLayoutFormat = BookLayoutFormat.List
     private var persistedTestamentValue: BookTestamentFilter? = null
 
+    // Why: a tapped "Jó" shows Jó, not every name containing "jo", until the search text changes again.
+    private var pinnedSuggestionId: BookId? = null
+
     override fun handleEvent(event: BooksUiEvent) {
         when (event) {
             is BooksUiEvent.OnSearchQueryChange -> {
+                pinnedSuggestionId = null
                 updateState(searchQuery = event.query)
                 trackSearchUsed(
                     query = event.query,
@@ -142,6 +143,7 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnSearchSuggestionClick -> {
+                pinnedSuggestionId = event.suggestion.id
                 updateState(searchQuery = event.suggestion.name)
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
@@ -218,7 +220,10 @@ class BooksViewModel internal constructor(
                 updateState()
             }
 
-            is BooksUiEvent.OnClearSearch -> updateState(searchQuery = "")
+            is BooksUiEvent.OnClearSearch -> {
+                pinnedSuggestionId = null
+                updateState(searchQuery = "")
+            }
 
             is BooksUiEvent.OnLayoutFormatSelect -> {
                 layoutFormat = event.layoutFormat
@@ -366,7 +371,13 @@ class BooksViewModel internal constructor(
             query = currentQuery,
             bookNames = namesById,
         )
-        val matchingBookIds = searchResult.bookIds.toSet()
+        val pinnedName = pinnedSuggestionId?.let(namesById::get)?.takeIf { it == currentQuery }
+        val matchingBookIds = if (pinnedName == null) {
+            searchResult.bookIds.toSet()
+        } else {
+            namesById.filterValues { name -> name == pinnedName || name.endsWith(" $pinnedName") }.keys
+        }
+        val correction = searchResult.correction?.takeIf { pinnedName == null }
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
             activeFilterTypes.isNotEmpty() ||
             sortOrder != null
@@ -391,14 +402,17 @@ class BooksViewModel internal constructor(
 
         val booksById = presentationModels.associateBy { book -> book.id }
         // Why: when the filters leave none of the corrected books, the screen says nothing was found instead.
-        val searchCorrection = searchResult.correction?.takeIf { filtered.isNotEmpty() }?.let { correction ->
+        val searchCorrection = correction?.takeIf { filtered.isNotEmpty() }?.let { safeCorrection ->
+            // Why: when the filters hide the closest book, the card names the one the list does show.
+            val shownBook = filtered.find { book -> book.id == safeCorrection.bookId } ?: filtered.first()
             BookSearchCorrectionModel(
-                shownName = namesById.getValue(correction.bookId),
+                shownName = shownBook.name,
                 typedQuery = currentQuery.trim(),
                 // Why: a suggestion the filters would hide would lead straight to "No books found".
-                suggestions = correction.alternatives
+                suggestions = safeCorrection.alternatives
                     .mapNotNull(booksById::get)
                     .filter(::isAllowedByFilters)
+                    .take(MAX_SEARCH_SUGGESTIONS)
                     .map { book ->
                         BookSearchSuggestionModel(
                             id = book.id,
@@ -452,10 +466,7 @@ class BooksViewModel internal constructor(
                 },
                 selectedTestamentFilter = currentTestamentFilter,
                 searchQuery = currentQuery,
-                highlightQuery = searchCorrection?.shownName ?: currentQuery.trim().replace(
-                    regex = repeatedSpaces,
-                    replacement = " ",
-                ),
+                highlightQuery = searchCorrection?.shownName ?: pinnedName ?: searchResult.searchedText,
                 searchCorrection = searchCorrection,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
@@ -475,5 +486,6 @@ class BooksViewModel internal constructor(
 
     private companion object {
         const val SOURCE_BOOKS_LIST = "books_list"
+        const val MAX_SEARCH_SUGGESTIONS = 3
     }
 }

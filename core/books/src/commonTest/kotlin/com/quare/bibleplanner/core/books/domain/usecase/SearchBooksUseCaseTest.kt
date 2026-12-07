@@ -38,7 +38,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(BookId.entries), result)
+        assertEquals(noCorrection(BookId.entries), result.withoutSearchedText())
     }
 
     @Test
@@ -53,7 +53,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(BookId.entries), result)
+        assertEquals(noCorrection(BookId.entries), result.withoutSearchedText())
     }
 
     @Test
@@ -83,7 +83,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(portugueseJoBooks), result)
+        assertEquals(noCorrection(portugueseJoBooks), result.withoutSearchedText())
     }
 
     @Test
@@ -98,7 +98,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(portugueseJoBooks), result)
+        assertEquals(noCorrection(portugueseJoBooks), result.withoutSearchedText())
     }
 
     @Test
@@ -113,7 +113,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.GEN)), result)
+        assertEquals(noCorrection(listOf(BookId.GEN)), result.withoutSearchedText())
     }
 
     @Test
@@ -128,7 +128,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.GEN)), result)
+        assertEquals(noCorrection(listOf(BookId.GEN)), result.withoutSearchedText())
     }
 
     @Test
@@ -143,7 +143,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.GEN)), result)
+        assertEquals(noCorrection(listOf(BookId.GEN)), result.withoutSearchedText())
     }
 
     @Test
@@ -158,7 +158,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.GEN)), result)
+        assertEquals(noCorrection(listOf(BookId.GEN)), result.withoutSearchedText())
     }
 
     @Test
@@ -173,7 +173,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.GEN)), result)
+        assertEquals(noCorrection(listOf(BookId.GEN)), result.withoutSearchedText())
     }
 
     @Test
@@ -188,7 +188,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.SNG)), result)
+        assertEquals(noCorrection(listOf(BookId.SNG)), result.withoutSearchedText())
     }
 
     @Test
@@ -203,7 +203,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.FIRST_JN)), result)
+        assertEquals(noCorrection(listOf(BookId.FIRST_JN)), result.withoutSearchedText())
     }
 
     @Test
@@ -218,7 +218,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.FIRST_JN)), result)
+        assertEquals(noCorrection(listOf(BookId.FIRST_JN)), result.withoutSearchedText())
     }
 
     @Test
@@ -233,7 +233,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(portugueseJoaoBooks), result)
+        assertEquals(noCorrection(portugueseJoaoBooks), result.withoutSearchedText())
     }
 
     @Test
@@ -248,7 +248,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.SNG)), result)
+        assertEquals(noCorrection(listOf(BookId.SNG)), result.withoutSearchedText())
     }
 
     @Test
@@ -264,7 +264,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.JON)), result)
+        assertEquals(noCorrection(listOf(BookId.JON)), result.withoutSearchedText())
     }
 
     @Test
@@ -279,7 +279,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(corrected(bookId = BookId.GEN), result)
+        assertEquals(corrected(bookId = BookId.GEN), result.withoutSearchedText())
     }
 
     @Test
@@ -454,7 +454,7 @@ internal class SearchBooksUseCaseTest {
     }
 
     @Test
-    fun `GIVEN jao in Portuguese WHEN searching THEN offers the three closest books outside the results`() {
+    fun `GIVEN jao in Portuguese WHEN searching THEN offers every equally close book outside the results`() {
         // Given
         val query = "jao"
 
@@ -466,7 +466,7 @@ internal class SearchBooksUseCaseTest {
 
         // Then
         // Why: Jo, Josue, Joel and Jonas are all one edit away; the whole name Jo ranks first, then the beginnings.
-        assertEquals(listOf(BookId.JOB, BookId.JOS, BookId.JOL), result.correction?.alternatives)
+        assertEquals(listOf(BookId.JOB, BookId.JOS, BookId.JOL, BookId.JON), result.correction?.alternatives)
     }
 
     @Test
@@ -557,7 +557,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(listOf(BookId.NEH)), result)
+        assertEquals(noCorrection(listOf(BookId.NEH)), result.withoutSearchedText())
     }
 
     @Test
@@ -572,7 +572,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -606,7 +606,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -640,7 +640,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -670,7 +670,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -704,7 +704,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -719,7 +719,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -734,7 +734,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -765,7 +765,7 @@ internal class SearchBooksUseCaseTest {
         )
 
         // Then
-        assertEquals(noCorrection(emptyList()), result)
+        assertEquals(noCorrection(emptyList()), result.withoutSearchedText())
     }
 
     @Test
@@ -784,9 +784,55 @@ internal class SearchBooksUseCaseTest {
         assertEquals(BookId.JOB, result.correction?.bookId)
     }
 
+    @Test
+    fun `GIVEN a numbered name typed without its space WHEN searching 1john THEN matches it exactly`() {
+        // Given
+        val query = "1john"
+
+        // When
+        val result = searchBooks(
+            query = query,
+            bookNames = englishBookNames,
+        )
+
+        // Then
+        assertEquals(noCorrection(listOf(BookId.FIRST_JN)), result.withoutSearchedText())
+    }
+
+    @Test
+    fun `GIVEN a name typed with a combining accent WHEN searching THEN matches it exactly`() {
+        // Given
+        val query = "Ge\u0302nesis"
+
+        // When
+        val result = searchBooks(
+            query = query,
+            bookNames = portugueseBookNames,
+        )
+
+        // Then
+        assertEquals(noCorrection(listOf(BookId.GEN)), result.withoutSearchedText())
+    }
+
+    @Test
+    fun `GIVEN a query with case and punctuation WHEN searching THEN reports the text it compared`() {
+        // Given
+        val query = " Gen. "
+
+        // When
+        val result = searchBooks(
+            query = query,
+            bookNames = englishBookNames,
+        )
+
+        // Then
+        assertEquals("gen", result.searchedText)
+    }
+
     private fun noCorrection(bookIds: List<BookId>): BookSearchResult = BookSearchResult(
         bookIds = bookIds,
         correction = null,
+        searchedText = "",
     )
 
     private fun corrected(bookId: BookId): BookSearchResult = BookSearchResult(
@@ -795,7 +841,11 @@ internal class SearchBooksUseCaseTest {
             bookId = bookId,
             alternatives = emptyList(),
         ),
+        searchedText = "",
     )
+
+    // Why: most cases are about which books come back, so they leave the normalized query out of the comparison.
+    private fun BookSearchResult.withoutSearchedText(): BookSearchResult = copy(searchedText = "")
 
     private fun assertCorrectedTo(
         bookId: BookId,
