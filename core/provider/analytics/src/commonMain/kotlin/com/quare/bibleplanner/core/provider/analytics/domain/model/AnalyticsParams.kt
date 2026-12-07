@@ -31,6 +31,8 @@ object AnalyticsParams {
     const val IS_ACCESS_TOKEN_EXPIRED = "is_access_token_expired"
     const val IS_READY = "is_ready"
     const val IS_CORRECTED = "is_corrected"
+    const val IS_REFERENCE = "is_reference"
+    const val HAS_VERSE = "has_verse"
     const val SERVER_SESSION_STATE = "server_session_state"
     const val CAN_ASK_AGAIN = "can_ask_again"
     const val VERSION_ID = "version_id"

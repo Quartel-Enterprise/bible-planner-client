@@ -887,6 +887,7 @@ internal class FindScripturePassagesUseCaseTest {
         assertEquals(
             expected = ScriptureReferenceSearch.ChapterNotFound(
                 bookId = BookId.GEN,
+                chapterNumber = 51,
                 chapterCount = 50,
             ),
             actual = result,
@@ -905,6 +906,7 @@ internal class FindScripturePassagesUseCaseTest {
         assertEquals(
             expected = ScriptureReferenceSearch.ChapterNotFound(
                 bookId = BookId.GEN,
+                chapterNumber = 0,
                 chapterCount = 50,
             ),
             actual = result,
@@ -924,6 +926,7 @@ internal class FindScripturePassagesUseCaseTest {
             expected = ScriptureReferenceSearch.VerseNotFound(
                 bookId = BookId.GEN,
                 chapterNumber = 1,
+                verseNumber = 32,
                 verseCount = 31,
             ),
             actual = result,
@@ -943,6 +946,7 @@ internal class FindScripturePassagesUseCaseTest {
             expected = ScriptureReferenceSearch.VerseNotFound(
                 bookId = BookId.GEN,
                 chapterNumber = 1,
+                verseNumber = 0,
                 verseCount = 31,
             ),
             actual = result,
@@ -962,6 +966,7 @@ internal class FindScripturePassagesUseCaseTest {
             expected = ScriptureReferenceSearch.VerseNotFound(
                 bookId = BookId.GEN,
                 chapterNumber = 1,
+                verseNumber = 40,
                 verseCount = 31,
             ),
             actual = result,
@@ -980,6 +985,7 @@ internal class FindScripturePassagesUseCaseTest {
         assertEquals(
             expected = ScriptureReferenceSearch.ChapterNotFound(
                 bookId = BookId.JOB,
+                chapterNumber = 50,
                 chapterCount = 42,
             ),
             actual = result,
@@ -999,6 +1005,7 @@ internal class FindScripturePassagesUseCaseTest {
             expected = ScriptureReferenceSearch.VerseNotFound(
                 bookId = BookId.JOB,
                 chapterNumber = 1,
+                verseNumber = 99,
                 verseCount = 22,
             ),
             actual = result,
@@ -1018,6 +1025,7 @@ internal class FindScripturePassagesUseCaseTest {
             expected = ScriptureReferenceSearch.VerseNotFound(
                 bookId = BookId.JOB,
                 chapterNumber = 30,
+                verseNumber = 99,
                 verseCount = 31,
             ),
             actual = result,
@@ -1043,6 +1051,7 @@ internal class FindScripturePassagesUseCaseTest {
         assertEquals(
             expected = ScriptureReferenceSearch.ChapterNotFound(
                 bookId = BookId.JHN,
+                chapterNumber = 22,
                 chapterCount = 21,
             ),
             actual = result,

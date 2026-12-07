@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
+import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
+import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
@@ -12,15 +14,22 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.model.book.VerseModel
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
+import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
@@ -57,6 +66,15 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class BooksViewModelTest {
+    private val textSource = MutableStateFlow(
+        SelectedBibleTextSourceModel(
+            versionId = ARA,
+            isDownloaded = true,
+        ),
+    )
+    private val chapterVerseTexts = mutableMapOf<ChapterRef, Map<Int, String>>()
+    private val verseTextGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+    private val verseTextReads = mutableListOf<ChapterRef>()
     private val testDispatcher = StandardTestDispatcher()
     private val almostSearchDebounce = 999.milliseconds
     private lateinit var viewModel: BooksViewModel
@@ -90,6 +108,64 @@ internal class BooksViewModelTest {
         chapters = emptyList(),
         isRead = false,
         isFavorite = false,
+    )
+    private val referenceGenesis = BookDataModel(
+        id = BookId.GEN,
+        chapters = listOf(
+            numberedChapter(
+                number = 1,
+                verseCount = 5,
+                isRead = true,
+            ),
+            numberedChapter(
+                number = 2,
+                verseCount = 3,
+                isRead = false,
+            ),
+        ),
+        isRead = false,
+        isFavorite = false,
+    )
+    private val referenceJohn = BookDataModel(
+        id = BookId.JHN,
+        chapters = (1..3).map { number ->
+            numberedChapter(
+                number = number,
+                verseCount = 20,
+                isRead = false,
+            )
+        },
+        isRead = false,
+        isFavorite = false,
+    )
+    private val referenceFirstJohn = BookDataModel(
+        id = BookId.FIRST_JN,
+        chapters = (1..3).map { number ->
+            numberedChapter(
+                number = number,
+                verseCount = 20,
+                isRead = true,
+            )
+        },
+        isRead = true,
+        isFavorite = true,
+    )
+    private val referenceBooks = listOf(referenceGenesis, matthew, referenceJohn, referenceFirstJohn)
+    private val genesisOneInAra = ChapterRef(
+        bibleVersionId = ARA,
+        bookId = BookId.GEN,
+        chapterNumber = 1,
+    )
+    private val genesisOneInNvi = ChapterRef(
+        bibleVersionId = NVI,
+        bookId = BookId.GEN,
+        chapterNumber = 1,
+    )
+    private val genesisOneTexts = mapOf(
+        1 to "In the beginning",
+        2 to "The earth was formless",
+        3 to "Let there be light",
+        4 to "The light was good",
     )
 
     // Why: two names one letter away from the same typo, so the search has a tie to suggest.
@@ -285,6 +361,7 @@ internal class BooksViewModelTest {
                     AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
                         AnalyticsParams.QUERY_LENGTH to 3,
                         AnalyticsParams.IS_CORRECTED to false,
+                        AnalyticsParams.IS_REFERENCE to false,
                     ),
                 ),
                 trackedEvents,
@@ -1189,6 +1266,7 @@ internal class BooksViewModelTest {
                     AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
                         AnalyticsParams.QUERY_LENGTH to 7,
                         AnalyticsParams.IS_CORRECTED to true,
+                        AnalyticsParams.IS_REFERENCE to false,
                     ),
                 ),
                 trackedEvents,
@@ -1210,6 +1288,7 @@ internal class BooksViewModelTest {
                 AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
                     AnalyticsParams.QUERY_LENGTH to 6,
                     AnalyticsParams.IS_CORRECTED to false,
+                    AnalyticsParams.IS_REFERENCE to false,
                 ),
                 trackedEvents.single(),
             )
@@ -1232,6 +1311,7 @@ internal class BooksViewModelTest {
                 AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
                     AnalyticsParams.QUERY_LENGTH to 5,
                     AnalyticsParams.IS_CORRECTED to true,
+                    AnalyticsParams.IS_REFERENCE to false,
                 ),
                 trackedEvents.single { it.first == AnalyticsEventNames.BOOKS_SEARCH_USED },
             )
@@ -1286,6 +1366,520 @@ internal class BooksViewModelTest {
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
             assertEquals(PORTUGUESE_GENESIS, state.searchCorrection?.shownName)
             assertEquals(PORTUGUESE_GENESIS, state.highlightQuery)
+        }
+
+    @Test
+    fun `GIVEN a verse reference WHEN typing it THEN lists the passage loading its text`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(books = referenceBooks)
+        verseTextGates[ARA] = CompletableDeferred()
+
+        // When
+        sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+
+        // Then
+        assertEquals(
+            listOf(
+                BookPassageModel(
+                    bookId = BookId.GEN,
+                    title = "Genesis 1:3",
+                    chapterNumber = 1,
+                    chapterCount = 2,
+                    startVerse = 3,
+                    endVerse = null,
+                    isChapterRead = true,
+                    verseText = BookPassageVerseText.Loading,
+                ),
+            ),
+            successState().referencePassages,
+        )
+        assertNull(successState().referenceNotice)
+    }
+
+    @Test
+    fun `GIVEN the chapter texts in the selected version WHEN typing a verse THEN shows the verse text`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+
+            // Then
+            assertEquals(
+                BookPassageVerseText.Loaded("Let there be light"),
+                successState().referencePassages.single().verseText,
+            )
+            assertEquals(listOf(genesisOneInAra), verseTextReads)
+        }
+
+    @Test
+    fun `GIVEN the chapter texts WHEN typing a verse range THEN titles it with an en dash and joins the verses`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:2-4"))
+
+            // Then
+            val passage = successState().referencePassages.single()
+            assertEquals("Genesis 1:2–4", passage.title)
+            assertEquals(2, passage.startVerse)
+            assertEquals(4, passage.endVerse)
+            assertEquals(
+                BookPassageVerseText.Loaded("The earth was formless Let there be light The light was good"),
+                passage.verseText,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse without text WHEN the selected version finishes downloading THEN shows its text`() =
+        runTest(testDispatcher) {
+            // Given
+            textSource.value = textSource.value.copy(isDownloaded = false)
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+
+            // When
+            textSource.value = textSource.value.copy(isDownloaded = true)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                BookPassageVerseText.Loaded(genesisOneTexts.getValue(3)),
+                successState().referencePassages.single().verseText,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse with text WHEN the selected version is deleted THEN asks for a download`() =
+        runTest(testDispatcher) {
+            // Given
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+            chapterVerseTexts.remove(genesisOneInAra)
+
+            // When
+            textSource.value = textSource.value.copy(isDownloaded = false)
+            runCurrent()
+
+            // Then
+            assertEquals(BookPassageVerseText.Unavailable, successState().referencePassages.single().verseText)
+        }
+
+    @Test
+    fun `GIVEN a chapter reference WHEN typing it THEN lists the whole chapter without reading verse texts`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 2"))
+
+            // Then
+            assertEquals(
+                listOf(
+                    BookPassageModel(
+                        bookId = BookId.GEN,
+                        title = "Genesis 2",
+                        chapterNumber = 2,
+                        chapterCount = 2,
+                        startVerse = null,
+                        endVerse = null,
+                        isChapterRead = false,
+                        verseText = null,
+                    ),
+                ),
+                successState().referencePassages,
+            )
+            assertTrue(verseTextReads.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a reference two books share WHEN typing it THEN lists both in Bible order and only those books`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("jo 3"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf("John 3", "1 John 3"), state.referencePassages.map { it.title })
+            assertEquals(listOf(BookId.JHN, BookId.FIRST_JN), state.filteredBooks.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN a reference WHEN typing it THEN shows no correction and highlights nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(books = referenceBooks)
+
+        // When
+        sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+
+        // Then
+        val state = successState()
+        assertNull(state.searchCorrection)
+        assertEquals("", state.highlightQuery)
+        assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+    }
+
+    @Test
+    fun `GIVEN a chapter the book does not have WHEN typing it THEN shows the chapter notice and the book`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 9"))
+
+            // Then
+            val state = successState()
+            assertEquals(
+                BookReferenceNoticeModel.ChapterNotFound(
+                    bookName = "Genesis",
+                    chapterNumber = 9,
+                    chapterCount = 2,
+                ),
+                state.referenceNotice,
+            )
+            assertTrue(state.referencePassages.isEmpty())
+            assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN a verse the chapter does not have WHEN typing it THEN shows the verse notice`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:9"))
+
+            // Then
+            val state = successState()
+            assertEquals(
+                BookReferenceNoticeModel.VerseNotFound(
+                    bookName = "Genesis",
+                    chapterNumber = 1,
+                    verseNumber = 9,
+                    verseCount = 5,
+                ),
+                state.referenceNotice,
+            )
+            assertTrue(state.referencePassages.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a book name WHEN typing it THEN shows no passages nor notice`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(books = referenceBooks)
+
+        // When
+        sendEvent(BooksUiEvent.OnSearchQueryChange("Gen"))
+
+        // Then
+        val state = successState()
+        assertTrue(state.referencePassages.isEmpty())
+        assertNull(state.referenceNotice)
+        assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
+        assertEquals("gen", state.highlightQuery)
+    }
+
+    @Test
+    fun `GIVEN a verse already loaded WHEN typing another verse of the chapter THEN reads the chapter once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:4"))
+
+            // Then
+            assertEquals(listOf(genesisOneInAra), verseTextReads)
+            assertEquals(
+                BookPassageVerseText.Loaded("The light was good"),
+                successState().referencePassages.single().verseText,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse loaded WHEN the selected version changes THEN reads it again in the new version`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+            chapterVerseTexts[genesisOneInNvi] = mapOf(3 to "Light be")
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+
+            // When
+            textSource.value = textSource.value.copy(versionId = NVI)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(genesisOneInAra, genesisOneInNvi), verseTextReads)
+            assertEquals(
+                BookPassageVerseText.Loaded("Light be"),
+                successState().referencePassages.single().verseText,
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse loading WHEN the version changes and the old text finishes last THEN drops the old text`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            chapterVerseTexts[genesisOneInAra] = genesisOneTexts
+            chapterVerseTexts[genesisOneInNvi] = mapOf(3 to "Light be")
+            val araGate = CompletableDeferred<Unit>().also { verseTextGates[ARA] = it }
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+            textSource.value = textSource.value.copy(versionId = NVI)
+            runCurrent()
+
+            // When
+            araGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                BookPassageVerseText.Loaded("Light be"),
+                successState().referencePassages.single().verseText,
+            )
+        }
+
+    @Test
+    fun `GIVEN the favorites filter hiding the book WHEN typing a reference THEN still lists the passage`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 2"))
+
+            // Then
+            val state = successState()
+            assertEquals(listOf("Genesis 2"), state.referencePassages.map { it.title })
+            assertTrue(state.filteredBooks.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a reference in English WHEN the app language changes THEN titles the passage in the new language`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 2"))
+            Locale.setDefault(Locale.forLanguageTag("pt-BR"))
+
+            // When
+            appLanguage.value = Language.PORTUGUESE_BRAZIL
+            // Why: the names load from the resources off the test dispatcher, so this waits for the renamed state.
+            val state = viewModel.uiState.first { state ->
+                (state as? BooksUiState.Success)?.books?.any { it.name == PORTUGUESE_GENESIS } == true
+            }
+
+            // Then
+            assertEquals(
+                listOf("$PORTUGUESE_GENESIS 2"),
+                assertIs<BooksUiState.Success>(state).referencePassages.map { it.title },
+            )
+        }
+
+    @Test
+    fun `GIVEN a verse range listed WHEN clicking it THEN opens the reader on those verses and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:2-4"))
+            val passage = successState().referencePassages.single()
+
+            // When
+            sendEvent(BooksUiEvent.OnPassageClick(passage))
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReadNavRoute(
+                            bookId = "GEN",
+                            chapterNumber = 1,
+                            isChapterRead = true,
+                            isFromBookDetails = false,
+                            targetVerseNumbers = listOf(2, 3, 4),
+                        ),
+                    ),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    passageOpened(
+                        bookId = "gen",
+                        hasVerse = true,
+                        source = PASSAGE_ROW_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a whole chapter listed WHEN clicking it THEN opens the reader on the chapter without verses`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("1 jo 3"))
+            val passage = successState().referencePassages.single()
+
+            // When
+            sendEvent(BooksUiEvent.OnPassageClick(passage))
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReadNavRoute(
+                            bookId = "FIRST_JN",
+                            chapterNumber = 3,
+                            isChapterRead = true,
+                            isFromBookDetails = false,
+                            targetVerseNumbers = emptyList(),
+                        ),
+                    ),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    passageOpened(
+                        bookId = "first_jn",
+                        hasVerse = false,
+                        source = PASSAGE_ROW_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN two passages listed WHEN submitting the search THEN opens the first one and tracks the keyboard`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("jo 3:16"))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchSubmit)
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ReadNavRoute(
+                            bookId = "JHN",
+                            chapterNumber = 3,
+                            isChapterRead = false,
+                            isFromBookDetails = false,
+                            targetVerseNumbers = listOf(16),
+                        ),
+                    ),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    passageOpened(
+                        bookId = "jhn",
+                        hasVerse = true,
+                        source = KEYBOARD_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN only a reference notice WHEN submitting the search THEN opens nothing and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 9"))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchSubmit)
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a book name search WHEN submitting the search THEN opens nothing and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Gen"))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchSubmit)
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a verse reference WHEN the typing settles THEN tracks the search as a reference`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 1:3"))
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
+                        AnalyticsParams.QUERY_LENGTH to 7,
+                        AnalyticsParams.IS_CORRECTED to false,
+                        AnalyticsParams.IS_REFERENCE to true,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a reference to a missing chapter WHEN the typing settles THEN tracks the search as a reference`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(books = referenceBooks)
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen 9"))
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.BOOKS_SEARCH_USED to mapOf<String, Any>(
+                        AnalyticsParams.QUERY_LENGTH to 5,
+                        AnalyticsParams.IS_CORRECTED to false,
+                        AnalyticsParams.IS_REFERENCE to true,
+                    ),
+                ),
+                trackedEvents,
+            )
         }
 
     @Test
@@ -1864,6 +2458,32 @@ internal class BooksViewModelTest {
         readUpdatedAt = null,
     )
 
+    private fun numberedChapter(
+        number: Int,
+        verseCount: Int,
+        isRead: Boolean,
+    ): BookChapterModel = BookChapterModel(
+        number = number,
+        verses = (1..verseCount).map { verse ->
+            VerseModel(
+                number = verse,
+                isRead = isRead,
+            )
+        },
+        isRead = isRead,
+        readUpdatedAt = null,
+    )
+
+    private fun passageOpened(
+        bookId: String,
+        hasVerse: Boolean,
+        source: String,
+    ): Pair<String, Map<String, Any>> = AnalyticsEventNames.BOOKS_SEARCH_PASSAGE_OPENED to mapOf(
+        AnalyticsParams.BOOK_ID to bookId,
+        AnalyticsParams.HAS_VERSE to hasVerse,
+        AnalyticsParams.SOURCE to source,
+    )
+
     private fun TestScope.sendEvent(event: BooksUiEvent) {
         viewModel.onEvent(event)
         runCurrent()
@@ -1873,12 +2493,13 @@ internal class BooksViewModelTest {
         layoutFormat: String? = null,
         selectedTestament: String? = null,
         loadBookNames: LoadBookNames = LoadBookNames { getBookNames() },
+        books: List<BookDataModel> = listOf(genesis, exodus, matthew, john),
     ) {
         val navigator = Navigator()
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = recordedEvents
         loginNudgeRequests = 0
-        repository = FakeBooksRepository(listOf(genesis, exodus, matthew, john))
+        repository = FakeBooksRepository(books)
         repository.layoutFormat.value = layoutFormat
         repository.selectedTestament.value = selectedTestament
         commands = mutableListOf<NavigationCommand>().also { collected ->
@@ -1894,9 +2515,19 @@ internal class BooksViewModelTest {
             navigator = navigator,
             loadBookNames = loadBookNames,
             searchBooks = SearchBooksUseCase(),
+            bookPresentationMapper = BookPresentationMapper(),
+            bookReferenceSearcher = BookReferenceSearcher(
+                findScripturePassages = FindScripturePassagesUseCase(),
+                getChapterVerseTexts = { chapter ->
+                    verseTextReads += chapter
+                    verseTextGates[chapter.bibleVersionId]?.await()
+                    chapterVerseTexts[chapter].orEmpty()
+                },
+            ),
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),
             getAppLanguageFlow = GetAppLanguageFlow { appLanguage },
+            observeSelectedBibleTextSource = { textSource },
         )
     }
 
@@ -1904,11 +2535,13 @@ internal class BooksViewModelTest {
         layoutFormat: String? = null,
         selectedTestament: String? = null,
         loadBookNames: LoadBookNames = LoadBookNames { getBookNames() },
+        books: List<BookDataModel> = listOf(genesis, exodus, matthew, john),
     ) {
         createViewModel(
             layoutFormat = layoutFormat,
             selectedTestament = selectedTestament,
             loadBookNames = loadBookNames,
+            books = books,
         )
         viewModel.uiState.first { it is BooksUiState.Success }
         actions = mutableListOf<BooksUiAction>().also { collected ->
@@ -1919,5 +2552,9 @@ internal class BooksViewModelTest {
 
     private companion object {
         const val PORTUGUESE_GENESIS = "Gênesis"
+        const val ARA = "ARA"
+        const val NVI = "NVI"
+        const val PASSAGE_ROW_SOURCE = "passage_row"
+        const val KEYBOARD_SOURCE = "keyboard"
     }
 }

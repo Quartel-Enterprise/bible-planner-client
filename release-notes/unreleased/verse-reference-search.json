@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Search for a passage on the Books tab: type a reference like \"John 3:16\", \"Gn 1 13\" or \"1 Cor 13:4-7\" and jump straight to it in the reader.",
+        "pt": "Pesquise uma passagem na aba Livros: digite uma referência como \"João 3:16\", \"Gn 1 13\" ou \"1 Co 13,4-7\" e vá direto para ela no leitor.",
+        "es": "Busca un pasaje en la pestaña Libros: escribe una referencia como \"Juan 3:16\", \"Gn 1 13\" o \"1 Co 13:4-7\" y ve directo a él en el lector."
+      }
+    }
+  ]
+}

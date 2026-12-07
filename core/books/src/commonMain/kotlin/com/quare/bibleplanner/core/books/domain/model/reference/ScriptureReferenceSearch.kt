@@ -9,12 +9,14 @@ sealed interface ScriptureReferenceSearch {
 
     data class ChapterNotFound(
         val bookId: BookId,
+        val chapterNumber: Int,
         val chapterCount: Int,
     ) : ScriptureReferenceSearch
 
     data class VerseNotFound(
         val bookId: BookId,
         val chapterNumber: Int,
+        val verseNumber: Int,
         val verseCount: Int,
     ) : ScriptureReferenceSearch
 }

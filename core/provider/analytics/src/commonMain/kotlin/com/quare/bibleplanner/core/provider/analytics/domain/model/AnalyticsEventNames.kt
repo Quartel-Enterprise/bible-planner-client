@@ -218,6 +218,7 @@ object AnalyticsEventNames {
     const val BOOKS_SEARCH_USED = "books_search_used"
     const val BOOKS_SEARCH_CLEARED = "books_search_cleared"
     const val BOOKS_SEARCH_SUGGESTION_CLICKED = "books_search_suggestion_clicked"
+    const val BOOKS_SEARCH_PASSAGE_OPENED = "books_search_passage_opened"
     const val BOOKS_VOICE_SEARCH_STARTED = "books_voice_search_started"
     const val BOOKS_VOICE_SEARCH_RETRIED = "books_voice_search_retried"
     const val BOOKS_VOICE_SEARCH_RECOGNIZED = "books_voice_search_recognized"

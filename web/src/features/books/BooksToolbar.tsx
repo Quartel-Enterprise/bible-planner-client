@@ -92,6 +92,9 @@ function BooksSearchField({
       onClear={() => {
         events.handleClearSearch()
       }}
+      onSubmit={() => {
+        events.handleSearchSubmit()
+      }}
     />
   )
 }

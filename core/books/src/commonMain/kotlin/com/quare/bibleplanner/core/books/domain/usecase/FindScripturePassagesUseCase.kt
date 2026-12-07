@@ -101,12 +101,15 @@ class FindScripturePassagesUseCase : FindScripturePassages {
         return if (chapter == null) {
             ScriptureReferenceSearch.ChapterNotFound(
                 bookId = id,
+                chapterNumber = reference.chapterNumber,
                 chapterCount = chapters.size,
             )
         } else {
             ScriptureReferenceSearch.VerseNotFound(
                 bookId = id,
                 chapterNumber = chapter.number,
+                // Why: the chapter exists, so it's the verse that was not found, and a reference reaching here has one.
+                verseNumber = reference.startVerse ?: 0,
                 verseCount = chapter.verses.size,
             )
         }

@@ -10,6 +10,8 @@ interface Props {
   clearLabel: string
   onQueryChange: (query: string) => void
   onClear: () => void
+  /** Enter in the field; left out where Enter means nothing. */
+  onSubmit?: () => void
   /** A button shown at the field's end while it is empty, where the clear button goes once there is text. */
   emptyAction?: ReactNode
 }
@@ -25,6 +27,7 @@ export function SearchField({
   clearLabel,
   onQueryChange,
   onClear,
+  onSubmit,
   emptyAction,
 }: Props) {
   const [query, setQuery] = useState(initialQuery)
@@ -50,6 +53,9 @@ export function SearchField({
           if (event.key === 'Escape' && query) {
             event.preventDefault()
             clear()
+          } else if (event.key === 'Enter' && onSubmit && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            onSubmit()
           }
         }}
         className="bg-background pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"

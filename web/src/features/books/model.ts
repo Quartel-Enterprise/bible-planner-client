@@ -36,12 +36,41 @@ export interface BookSearchCorrection {
   readonly suggestions: readonly BookSuggestion[]
 }
 
+/**
+ * A passage the search text names as a reference ("gn 1:13"). verseTextState is "chapter" for a whole chapter,
+ * "loading", "unavailable" when no Bible version is downloaded, "hidden" when there is no text to show though a version
+ * is downloaded, or "loaded" with verseText.
+ */
+export interface BookPassage {
+  readonly bookId: string
+  readonly title: string
+  readonly chapterNumber: number
+  readonly chapterCount: number
+  readonly isChapterRead: boolean
+  readonly verseTextState: string
+  readonly verseText: string | null | undefined
+}
+
+/**
+ * A reference to a chapter ("chapter": chapterNumber is past count) or verse ("verse": verseNumber is past count)
+ * that doesn't exist.
+ */
+export interface BookReferenceNotice {
+  readonly kind: string
+  readonly bookName: string
+  readonly chapterNumber: number
+  readonly verseNumber: number | null | undefined
+  readonly count: number
+}
+
 export interface BooksState {
   readonly testament: string
   readonly searchQuery: string
   /** The text the book names mark: the corrected name when the search was corrected. */
   readonly highlightQuery: string
   readonly searchCorrection: BookSearchCorrection | null | undefined
+  readonly passages: readonly BookPassage[]
+  readonly referenceNotice: BookReferenceNotice | null | undefined
   /** The voice search sheet: "hidden", "listening", "not_understood" or "microphone_denied". */
   readonly voiceSearch: string
   /** What the recognizer has understood so far, while listening. */
@@ -60,6 +89,10 @@ export interface BooksEvents {
   handleClearSearch(): void
   /** False when the suggestion is no longer current and was ignored. */
   handleSearchSuggestionClick(bookId: string): boolean
+  /** False when the passage is no longer current and was ignored. */
+  handlePassageClick(title: string): boolean
+  /** Enter in the search field: opens the first passage when the text is a reference. */
+  handleSearchSubmit(): void
   handleVoiceSearchClick(): void
   handleVoiceSearchRetry(): void
   handleVoiceSearchCancel(): void

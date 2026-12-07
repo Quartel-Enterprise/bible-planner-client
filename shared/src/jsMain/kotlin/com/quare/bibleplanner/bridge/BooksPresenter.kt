@@ -25,6 +25,8 @@ class JsBooksState internal constructor(
     val searchQuery: String,
     val highlightQuery: String,
     val searchCorrection: JsBookSearchCorrection?,
+    val passages: Array<JsBookPassage>,
+    val referenceNotice: JsBookReferenceNotice?,
     val voiceSearch: String,
     val voiceTranscript: String,
     val showsTestamentToggle: Boolean,
@@ -73,6 +75,33 @@ class JsBookSearchCorrection internal constructor(
 class JsBookSuggestion internal constructor(
     val id: String,
     val name: String,
+)
+
+/*
+ * Why: a passage the search text names as a reference ("gn 1:13"), opened with handlePassageClick(title).
+ * verseTextState is "chapter" for a whole chapter (the row says which of chapterCount it is), "loading", "unavailable"
+ * when no Bible version is downloaded, "hidden" when there is no text to show though a version is downloaded, or "loaded" with verseText.
+ */
+class JsBookPassage internal constructor(
+    val bookId: String,
+    val title: String,
+    val chapterNumber: Int,
+    val chapterCount: Int,
+    val isChapterRead: Boolean,
+    val verseTextState: String,
+    val verseText: String?,
+)
+
+/*
+ * Why: kind is "chapter" when bookName has no chapter chapterNumber (count is its chapter count, verseNumber is null)
+ * and "verse" when chapterNumber has no verse verseNumber (count is its verse count).
+ */
+class JsBookReferenceNotice internal constructor(
+    val kind: String,
+    val bookName: String,
+    val chapterNumber: Int,
+    val verseNumber: Int?,
+    val count: Int,
 )
 
 // Why: type is "only_read", "only_unread" or "favorites"; read and unread exclude each other.
@@ -166,6 +195,22 @@ class BooksPresenter {
         val suggestion = state.searchCorrection?.suggestions?.find { it.id.name == bookId } ?: return false
         send(BooksUiEvent.OnSearchSuggestionClick(suggestion))
         return true
+    }
+
+    /*
+     * Why: a passage no longer on screen (the search changed meanwhile) is ignored, and false says so. It is found by
+     * its title (book, chapter and verses), not its position, so a list that changed meanwhile can't open another one.
+     */
+    fun handlePassageClick(title: String): Boolean {
+        val state = holder.viewModel.uiState.value as? BooksUiState.Success ?: return false
+        val passage = state.referencePassages.find { it.title == title } ?: return false
+        send(BooksUiEvent.OnPassageClick(passage))
+        return true
+    }
+
+    // Why: the Enter key opens the first passage when the search text is a reference.
+    fun handleSearchSubmit() {
+        send(BooksUiEvent.OnSearchSubmit)
     }
 
     fun handleClearSearch() {

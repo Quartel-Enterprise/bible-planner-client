@@ -218,6 +218,20 @@ private fun LazyGridScope.booksGridItems(
 ) {
     if (!state.shouldShowTestamentToggle) {
         val resultsCount = state.filteredBooks.size
+        val hasReference = state.referencePassages.isNotEmpty() || state.referenceNotice != null
+        if (hasReference) {
+            item(
+                key = "reference_item",
+                span = { GridItemSpan(spans.total) },
+            ) {
+                BooksReferenceSection(
+                    passages = state.referencePassages,
+                    notice = state.referenceNotice,
+                    onEvent = onEvent,
+                    modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
+                )
+            }
+        }
         state.searchCorrection?.let { correction ->
             item(
                 key = "search_correction_item",
@@ -230,19 +244,22 @@ private fun LazyGridScope.booksGridItems(
                 )
             }
         }
-        item(
-            key = "results_header_item",
-            span = { GridItemSpan(spans.total) },
-        ) {
-            if (resultsCount == 0) {
-                BooksEmptyContent()
-            } else {
-                BooksSectionTitleText(
-                    modifier = Modifier
-                        .padding(bottom = state.layoutFormat.toTitleSpacing())
-                        .semantics { traversalIndex = getSectionTraversalIndex(sectionIndex = 0) },
-                    text = pluralStringResource(R.plurals.books_results_count, resultsCount, resultsCount),
-                )
+        // Why: the filters may hide the books a reference names while its passages or notice stay, with no empty state.
+        if (resultsCount > 0 || !hasReference) {
+            item(
+                key = "results_header_item",
+                span = { GridItemSpan(spans.total) },
+            ) {
+                if (resultsCount == 0) {
+                    BooksEmptyContent()
+                } else {
+                    BooksSectionTitleText(
+                        modifier = Modifier
+                            .padding(bottom = state.layoutFormat.toTitleSpacing())
+                            .semantics { traversalIndex = getSectionTraversalIndex(sectionIndex = 0) },
+                        text = pluralStringResource(R.plurals.books_results_count, resultsCount, resultsCount),
+                    )
+                }
             }
         }
         bookItems(

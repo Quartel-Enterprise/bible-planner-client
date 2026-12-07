@@ -24,6 +24,21 @@ sealed interface BooksUiEvent : UiEvent {
         )
     }
 
+    data class OnPassageClick(
+        val passage: BookPassageModel,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_SEARCH_PASSAGE_OPENED,
+        )
+    }
+
+    // Why: the keyboard's search key opens the first passage, so it is tracked as that passage being opened.
+    data object OnSearchSubmit : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_SEARCH_PASSAGE_OPENED,
+        )
+    }
+
     data object OnVoiceSearchClick : BooksUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED,

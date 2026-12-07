@@ -26,6 +26,12 @@
 "empty_message" = "Prueba otra búsqueda o desactiva un filtro.";
 "search_showing" = "Mostrando %1$@ · escribiste “%2$@”";
 "search_did_you_mean" = "Quizás quisiste decir:";
+"search_go_to" = "Ir a";
+"search_passage_chapter" = "Capítulo %1$ld de %2$ld";
+"search_passage_no_version" = "Descarga una versión de la Biblia para ver aquí el texto del versículo.";
+"search_chapter_read" = "Capítulo leído";
+"search_chapter_not_found" = "%1$@ llega hasta el capítulo %2$ld. No existe el capítulo %3$ld.";
+"search_verse_not_found" = "%1$@ %2$ld llega hasta el versículo %3$ld. No existe el versículo %4$ld.";
 "voice_search" = "Buscar por Voz";
 "voice_listening" = "Escuchando…";
 "voice_hint" = "Di el nombre de un libro, como “Salmos”.";

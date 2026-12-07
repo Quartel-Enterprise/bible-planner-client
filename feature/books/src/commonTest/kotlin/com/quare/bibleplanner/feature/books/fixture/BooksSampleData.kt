@@ -66,6 +66,8 @@ internal fun booksUiState(): BooksUiState.Success {
         searchQuery = "",
         highlightQuery = "",
         searchCorrection = null,
+        referencePassages = emptyList(),
+        referenceNotice = null,
         voiceSearch = BookVoiceSearchState.Hidden,
         visibleGroups = listOf(
             BookGroupPresentationModel(

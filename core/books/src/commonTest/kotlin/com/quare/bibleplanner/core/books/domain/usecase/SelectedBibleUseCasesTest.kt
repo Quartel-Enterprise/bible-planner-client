@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
+import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
@@ -201,6 +202,81 @@ internal class SelectedBibleUseCasesTest {
             actual = GetSelectedVersionIdFlowUseCase(repository)().first(),
         )
     }
+
+    @Test
+    fun `GIVEN the selected version downloaded WHEN observing its text source THEN says it is downloaded`() = runTest {
+        // Given
+        prepareScenario(
+            bibles = listOf(
+                bible(
+                    id = "WEB",
+                    isSelected = true,
+                    downloadStatus = DownloadStatusModel.Downloaded,
+                ),
+            ),
+        )
+
+        // When
+        val textSource = ObserveSelectedBibleTextSourceUseCase(repository)().first()
+
+        // Then
+        assertEquals(
+            SelectedBibleTextSourceModel(
+                versionId = "WEB",
+                isDownloaded = true,
+            ),
+            textSource,
+        )
+    }
+
+    @Test
+    fun `GIVEN the selected version not in the list WHEN observing its text source THEN says it is not downloaded`() =
+        runTest {
+            // Given
+            prepareScenario(bibles = emptyList())
+
+            // When
+            val textSource = ObserveSelectedBibleTextSourceUseCase(repository)().first()
+
+            // Then
+            assertEquals(
+                SelectedBibleTextSourceModel(
+                    versionId = "WEB",
+                    isDownloaded = false,
+                ),
+                textSource,
+            )
+        }
+
+    @Test
+    fun `GIVEN a downloaded version WHEN it is deleted and its progress changes THEN emits each state once`() =
+        runTest {
+            // Given
+            val downloaded = bible(
+                id = "WEB",
+                isSelected = true,
+                downloadStatus = DownloadStatusModel.Downloaded,
+            )
+            prepareScenario(bibles = listOf(downloaded))
+            val emissions = mutableListOf<SelectedBibleTextSourceModel>()
+            backgroundScope.launch {
+                ObserveSelectedBibleTextSourceUseCase(repository)().collect { emissions += it }
+            }
+            runCurrent()
+
+            // When
+            repository.bibles.value = listOf(downloaded.copy(downloadStatus = DownloadStatusModel.NotStarted))
+            runCurrent()
+            repository.bibles.value =
+                listOf(downloaded.copy(downloadStatus = DownloadStatusModel.InProgress.Downloading(0.5f)))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(true, false),
+                emissions.map { it.isDownloaded },
+            )
+        }
 
     private fun bible(
         id: String,
