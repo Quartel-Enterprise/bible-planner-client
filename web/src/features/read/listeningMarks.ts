@@ -47,10 +47,10 @@ export function useListeningMarks(
 type FollowPlace = 'following' | 'above' | 'below'
 
 /** Where an element stands against the text between what sticks to the top and the reader's bottom. */
-function placeOf(element: Element): 'in' | 'above' | 'below' {
+function placeOf(element: Element, bottomHeight: number): 'in' | 'above' | 'below' {
   const rect = element.getBoundingClientRect()
   if (rect.bottom <= stickyTopHeight()) return 'above'
-  if (rect.top >= window.innerHeight - cssPixels('--reader-bar-height')) return 'below'
+  if (rect.top >= window.innerHeight - bottomHeight) return 'below'
   return 'in'
 }
 
@@ -85,21 +85,28 @@ export function useListeningFollow(verseId: string | null, isTopScreen: boolean)
   useEffect(() => {
     if (!verseId || !isTopScreen || placeRef.current !== 'following') return
     const element = document.getElementById(verseId)
-    if (element && placeOf(element) !== 'in') scrollToVerse(verseId)
+    if (element && placeOf(element, cssPixels('--reader-bar-height')) !== 'in') scrollToVerse(verseId)
   }, [verseId, isTopScreen])
 
   useEffect(() => {
     if (!isTopScreen) return
+    // Why: read from the style only when it changes, not on every scroll, which would recalculate the styles.
+    let bottomHeight = cssPixels('--reader-bar-height')
+    const styleObserver = new MutationObserver(() => {
+      bottomHeight = cssPixels('--reader-bar-height')
+    })
+    styleObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
     const onScroll = () => {
       const id = verseIdRef.current
       if (!id || performance.now() < autoScrollUntil.current) return
       const element = document.getElementById(id)
       if (!element) return
-      const next = placeOf(element)
+      const next = placeOf(element, bottomHeight)
       setPlace(next === 'in' ? 'following' : next)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
+      styleObserver.disconnect()
       window.removeEventListener('scroll', onScroll)
     }
   }, [isTopScreen])

@@ -21,15 +21,9 @@ import { Button } from '@/components/ui/button'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { BookNames } from '@/lib/format'
 import { useOnce } from '@/lib/useOnce'
+import { chapterKey, chapterTitle } from '@/features/read/format'
 import { displayFont, loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
-import {
-  isSleepTimerOption,
-  listeningChapterTitle,
-  splitAtWord,
-  unavailableActionText,
-  unavailableKey,
-  verseReference,
-} from './format'
+import { isSleepTimerOption, splitAtWord, unavailableActionText, unavailableKey, verseReference } from './format'
 import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } from './model'
 
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
@@ -77,7 +71,7 @@ function NowReading({
     return (
       <div className="flex flex-col items-start gap-2 rounded-2xl bg-muted/60 px-4 py-3.5">
         <p className="text-sm font-semibold">
-          {strings.lockedSheet(listeningChapterTitle(player.lockedChapter ?? player.chapter, bookNames, read))}
+          {strings.lockedSheet(chapterTitle(player.lockedChapter ?? player.chapter, bookNames, read))}
         </p>
         <p className="text-sm text-muted-foreground">{strings.lockedBody}</p>
         <Button
@@ -149,10 +143,10 @@ function PositionSlider({ player, events }: { player: ListeningPlayer; events: L
   const isSeekable = player.verseCount > 0 && unavailableKey(player.status) === null
   // Why: a drag the browser commits no change for (back where it started, cancelled) or that the chapter outlives
   // lets go of its value, so the slider follows the playback again.
-  const chapterKey = `${player.chapter.bookId}-${String(player.chapter.chapterNumber)}`
-  const [draggedChapter, setDraggedChapter] = useState(chapterKey)
-  if (dragged !== null && (!isSeekable || draggedChapter !== chapterKey)) setDragged(null)
-  if (draggedChapter !== chapterKey) setDraggedChapter(chapterKey)
+  const playingChapter = chapterKey(player.chapter)
+  const [draggedChapter, setDraggedChapter] = useState(playingChapter)
+  if (dragged !== null && (!isSeekable || draggedChapter !== playingChapter)) setDragged(null)
+  if (draggedChapter !== playingChapter) setDraggedChapter(playingChapter)
   // Why: a moment after letting go, so the change event, which follows and seeks, still reads the dragged value.
   const release = () => {
     window.setTimeout(() => {
@@ -339,7 +333,7 @@ function PlayerSettings({
           title={strings.autoNext}
           description={
             state.isAutoNextEnabled && state.nextChapter
-              ? strings.autoNextOn(listeningChapterTitle(state.nextChapter, bookNames, read))
+              ? strings.autoNextOn(chapterTitle(state.nextChapter, bookNames, read))
               : strings.autoNextOff
           }
           checked={state.isAutoNextEnabled}
@@ -384,7 +378,7 @@ export function ListeningPlayerContent({ state, bookNames, events }: Props) {
   const player = state?.player ?? lastPlayer
   return (
     <SheetDialog
-      title={player ? listeningChapterTitle(player.chapter, bookNames, read) : strings.listen}
+      title={player ? chapterTitle(player.chapter, bookNames, read) : strings.listen}
       doneLabel={strings.closePlayer}
       className="sm:max-w-lg"
       onDismiss={() => {

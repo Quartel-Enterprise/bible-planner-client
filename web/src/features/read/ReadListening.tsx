@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowUp, Check, Headphones, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { listeningChapterTitle } from '@/features/listening/format'
 import { ListeningMiniPlayer } from '@/features/listening/ListeningMiniPlayer'
 import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookNames } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { chapterTitle } from './format'
 import type { ReadEvents } from './model'
 import type { useListeningFollow } from './listeningMarks'
 
@@ -50,11 +50,11 @@ function FinishOfferCard({
     <div role="status" className="flex items-center gap-3 border-t bg-background px-4 py-2.5 font-sans">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-semibold">
-          {strings.finishOfferTitle(listeningChapterTitle(offer.chapter, bookNames, read))}
+          {strings.finishOfferTitle(chapterTitle(offer.chapter, bookNames, read))}
         </span>
         <span className="truncate text-xs text-muted-foreground">
           {offer.playingChapter
-            ? strings.finishOfferContinuing(listeningChapterTitle(offer.playingChapter, bookNames, read))
+            ? strings.finishOfferContinuing(chapterTitle(offer.playingChapter, bookNames, read))
             : strings.finishOfferDone}
         </span>
       </span>

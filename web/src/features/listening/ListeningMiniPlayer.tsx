@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookNames } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { listeningChapterTitle, playbackSubtitle, unavailableActionText, unavailableKey, verseReference } from './format'
+import { chapterTitle } from '@/features/read/format'
+import { playbackSubtitle, unavailableActionText, unavailableKey, verseReference } from './format'
 import type { ListeningPlayer, MiniPlayerEventKey } from './model'
 
 interface Props {
@@ -49,7 +50,7 @@ export function ListeningMiniPlayer({ player, bookNames, onEvent, className }: P
       </Button>
     )
   } else if (player.status === 'next_locked') {
-    title = strings.lockedTitle(listeningChapterTitle(player.lockedChapter ?? player.chapter, bookNames, read))
+    title = strings.lockedTitle(chapterTitle(player.lockedChapter ?? player.chapter, bookNames, read))
     subtitle = strings.lockedBody
     actions = (
       <Button variant="outline" size="sm" onClick={send('unlock_next')}>
@@ -70,7 +71,7 @@ export function ListeningMiniPlayer({ player, bookNames, onEvent, className }: P
     const isPlaying = player.status === 'playing'
     title = isPreparing ? strings.preparing : verseReference(player, bookNames, strings, read)
     subtitle = isPreparing
-      ? `${listeningChapterTitle(player.chapter, bookNames, read)} · ${player.versionAbbreviation}`
+      ? `${chapterTitle(player.chapter, bookNames, read)} · ${player.versionAbbreviation}`
       : playbackSubtitle(player, strings)
     actions = (
       <>

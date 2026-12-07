@@ -1,4 +1,5 @@
 import type { ListeningMessages, ListeningUnavailableKey, ReadMessages, SleepTimerOptionKey } from '@/i18n/messages'
+import { chapterTitle } from '@/features/read/format'
 import { bookName, type BookNames } from '@/lib/format'
 import type { ListeningChapter, ListeningPlayer } from './model'
 
@@ -29,10 +30,6 @@ export function isSleepTimerOption(option: string): option is SleepTimerOptionKe
   return option === 'off' || option === 'fifteen_minutes' || option === 'thirty_minutes' || option === 'end_of_chapter'
 }
 
-export function listeningChapterTitle(chapter: ListeningChapter, bookNames: BookNames, read: ReadMessages): string {
-  return read.chapterTitle(bookName(chapter.bookId, bookNames), chapter.chapterNumber)
-}
-
 /** "Genesis 1:5", or the chapter's title before a verse plays. */
 export function verseReference(
   player: ListeningPlayer,
@@ -41,7 +38,7 @@ export function verseReference(
   read: ReadMessages,
 ): string {
   const { chapter, verseNumber } = player
-  if (verseNumber === null || verseNumber === undefined) return listeningChapterTitle(chapter, bookNames, read)
+  if (verseNumber === null || verseNumber === undefined) return chapterTitle(chapter, bookNames, read)
   return strings.verseReference(bookName(chapter.bookId, bookNames), chapter.chapterNumber, verseNumber)
 }
 

@@ -139,8 +139,7 @@ const VerseRow = memo(function VerseRow({
   listening,
   events,
 }: VerseProps) {
-  const { listening: listeningStrings } = useMessages()
-  const { read: strings } = useMessages()
+  const { read: strings, listening: listeningStrings } = useMessages()
   const background = verse.highlight ? highlightBackground(verse.highlight) : null
   const select = () => {
     events.handleVerseClick(bookId, chapterNumber, verse.number)

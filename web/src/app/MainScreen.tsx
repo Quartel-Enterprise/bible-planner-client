@@ -101,7 +101,7 @@ export function MainScreen({ panel: stackPanel, onPanelClose }: Props) {
                 role="region"
                 aria-labelledby={BOOK_TITLE_ID}
                 onScroll={place.notePanelScroll}
-                className="outline-none lg:sticky lg:top-6 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-s lg:ps-6"
+                className="outline-none lg:sticky lg:top-6 lg:max-h-[calc(100dvh-4rem-var(--mini-player-height,0px))] lg:overflow-y-auto lg:border-s lg:ps-6"
               >
                 {panel.content}
               </section>
