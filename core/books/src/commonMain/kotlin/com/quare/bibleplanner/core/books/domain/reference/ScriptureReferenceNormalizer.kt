@@ -1,22 +1,14 @@
 package com.quare.bibleplanner.core.books.domain.reference
 
-internal object ScriptureReferenceNormalizer {
-    private const val ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüçñ"
-    private const val PLAIN = "aaaaaeeeeiiiiooooouuuucn"
+import com.quare.bibleplanner.core.books.domain.search.toLowercaseWithoutAccents
 
+internal object ScriptureReferenceNormalizer {
     private val whitespace = Regex("\\s+")
 
-    // Why: text pasted or typed in decomposed form (NFD) carries its accents as separate combining marks.
-    private val combiningMarks: CharRange = '̀'..'ͯ'
-
+    // Why: unlike the book search text, a reference keeps its ":", "." and "," to tell the chapter from the verse.
     fun normalizeText(text: String): String = text
         .trim()
-        .lowercase()
-        .filterNot { it in combiningMarks }
-        .map { char ->
-            val index = ACCENTED.indexOf(char)
-            if (index == -1) char else PLAIN[index]
-        }.joinToString(separator = "")
+        .toLowercaseWithoutAccents()
         .replace(
             regex = whitespace,
             replacement = " ",

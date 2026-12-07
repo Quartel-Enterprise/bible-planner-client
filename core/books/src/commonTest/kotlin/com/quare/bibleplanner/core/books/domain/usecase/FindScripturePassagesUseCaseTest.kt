@@ -969,7 +969,7 @@ internal class FindScripturePassagesUseCaseTest {
     }
 
     @Test
-    fun `GIVEN several books without the chapter WHEN finding THEN returns chapter not found for the first`() {
+    fun `GIVEN several books without the chapter WHEN finding THEN returns chapter not found for the longest`() {
         // Given
         prepareScenario()
 
@@ -979,17 +979,17 @@ internal class FindScripturePassagesUseCaseTest {
         // Then
         assertEquals(
             expected = ScriptureReferenceSearch.ChapterNotFound(
-                bookId = BookId.JOS,
-                chapterCount = 24,
+                bookId = BookId.JOB,
+                chapterCount = 42,
             ),
             actual = result,
         )
     }
 
     @Test
-    fun `GIVEN several books without the verse WHEN finding THEN returns verse not found for the first`() {
+    fun `GIVEN several books without the verse WHEN finding THEN returns verse not found for the longest`() {
         // Given
-        prepareScenario(verseCounts = mapOf(BookId.JOS to 1 to 18))
+        prepareScenario(verseCounts = mapOf(BookId.JOB to 1 to 22))
 
         // When
         val result = find("jo 1:99")
@@ -997,29 +997,71 @@ internal class FindScripturePassagesUseCaseTest {
         // Then
         assertEquals(
             expected = ScriptureReferenceSearch.VerseNotFound(
-                bookId = BookId.JOS,
+                bookId = BookId.JOB,
                 chapterNumber = 1,
-                verseCount = 18,
+                verseCount = 22,
             ),
             actual = result,
         )
     }
 
     @Test
-    fun `GIVEN the first book without the chapter WHEN finding THEN returns chapter not found for it`() {
+    fun `GIVEN only a later book has the chapter WHEN finding a missing verse THEN returns verse not found for it`() {
         // Given
-        prepareScenario()
+        prepareScenario(verseCounts = mapOf(BookId.JOB to 30 to 31))
 
         // When
         val result = find("jo 30:99")
 
         // Then
         assertEquals(
-            expected = ScriptureReferenceSearch.ChapterNotFound(
-                bookId = BookId.JOS,
-                chapterCount = 24,
+            expected = ScriptureReferenceSearch.VerseNotFound(
+                bookId = BookId.JOB,
+                chapterNumber = 30,
+                verseCount = 31,
             ),
             actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN another language alias adds a shorter book WHEN the chapter is missing THEN names the longer`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val result = useCase(
+            query = "Jn 22",
+            books = books,
+            bookNames = mapOf(
+                BookId.JON to "Jonah",
+                BookId.JHN to "John",
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = ScriptureReferenceSearch.ChapterNotFound(
+                bookId = BookId.JHN,
+                chapterCount = 21,
+            ),
+            actual = result,
+        )
+    }
+
+    @Test
+    fun `GIVEN the same names twice WHEN finding THEN gives the same passages`() {
+        // Given
+        prepareScenario()
+
+        // When
+        val first = find("jo 3")
+        val second = find("jo 3")
+
+        // Then
+        assertEquals(
+            expected = first,
+            actual = second,
         )
     }
 
