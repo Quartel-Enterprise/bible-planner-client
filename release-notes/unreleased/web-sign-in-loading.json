@@ -1,0 +1,14 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "betaOnly": true,
+      "text": {
+        "en": "Fixed a problem that could leave your reading plan loading forever after signing in, until the page was reloaded.",
+        "pt": "Corrigimos um problema que podia deixar seu plano de leitura carregando para sempre depois de entrar na conta, até a página ser recarregada.",
+        "es": "Corregimos un problema que podía dejar tu plan de lectura cargando sin fin después de iniciar sesión, hasta recargar la página."
+      }
+    }
+  ]
+}
