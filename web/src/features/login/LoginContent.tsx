@@ -1,5 +1,4 @@
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
 
 import { LegalLink } from '@/components/LegalLink'
 import { LoadingState } from '@/components/LoadingState'
@@ -20,36 +19,12 @@ function providerLabel(provider: string, strings: LoginMessages): string {
 }
 
 /*
- * Why: the browser's back button can bring the page back from the back-forward cache as it left for the provider's
- * OAuth page, with a provider still starting that no result will ever clear. True from then until the next click.
- */
-function useIsRestoredFromCache(): [boolean, () => void] {
-  const [isRestored, setIsRestored] = useState(false)
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsRestored(true)
-    }
-    window.addEventListener('pageshow', onPageShow)
-    return () => {
-      window.removeEventListener('pageshow', onPageShow)
-    }
-  }, [])
-  return [
-    isRestored,
-    () => {
-      setIsRestored(false)
-    },
-  ]
-}
-
-/*
  * Why: every provider button is off while one starts, since starting a sign-in sends the page to the provider's OAuth
  * page and a second start would race it.
  */
 function ProviderButtons({ state, events }: { state: LoginState; events: LoginEvents }) {
   const { login: strings } = useMessages()
-  const [isRestoredFromCache, clearRestoredFromCache] = useIsRestoredFromCache()
-  const loadingProvider = isRestoredFromCache ? null : state.loadingProvider
+  const { loadingProvider } = state
   const isStarting = loadingProvider != null
   return (
     <div className="flex flex-col gap-3">
@@ -63,7 +38,6 @@ function ProviderButtons({ state, events }: { state: LoginState; events: LoginEv
             disabled={isStarting}
             aria-busy={isLoading}
             onClick={() => {
-              clearRestoredFromCache()
               events.handleProviderClick(provider)
             }}
           >

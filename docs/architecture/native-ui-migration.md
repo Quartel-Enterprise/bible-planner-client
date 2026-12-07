@@ -585,6 +585,14 @@ copies it into the build (the library fetches the reading plans' JSON files and 
 The app installs `@js-joda/core` and `@sqlite.org/sqlite-wasm` itself, at the versions the library and the worker
 use, since npm doesn't install the dependencies of a linked build folder.
 
+The worker keeps the database in the `opfs-sahpool` VFS, whose files only one page can hold at a time. A sign-in
+leaves the page and comes back to a new one, which may start before the old one lets go, so the worker waits for the
+pool (a Web Lock, then a check that its files open) instead of installing over a held one, which would delete the
+database. A page the browser keeps for back/forward ends its worker, and reloads if it is shown again. While another
+tab keeps the pool, a cross-origin isolated page falls back to the default OPFS VFS after 3 seconds; one that isn't
+(Safari, which ignores COEP `credentialless`) shows its loading state until that tab closes. The worker's tests are
+in `web/src/bridge/sqliteWorker.test.ts`.
+
 A screen holds its presenter with the hooks of `src/bridge/usePresenter.ts`:
 
 ```tsx
