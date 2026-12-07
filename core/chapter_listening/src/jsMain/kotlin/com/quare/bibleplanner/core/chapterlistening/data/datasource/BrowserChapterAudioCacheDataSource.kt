@@ -60,7 +60,7 @@ internal class BrowserChapterAudioCacheDataSource(
             val entry = ChapterAudioCacheEntryDto(
                 chapterKey = chapterKey,
                 fileName = fileName,
-                bytes = bytes.size.toLong() + manifest.length,
+                bytes = bytes.size.toLong() + manifest.encodeToByteArray().size,
                 lastUsedAt = currentTimestampProvider.getCurrentTimestamp(),
             )
             val (replaced, others) = entries.partition { it.chapterKey == chapterKey }

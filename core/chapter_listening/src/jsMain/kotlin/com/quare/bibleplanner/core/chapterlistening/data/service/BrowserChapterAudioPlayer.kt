@@ -17,7 +17,10 @@ import kotlin.time.DurationUnit
 internal class BrowserChapterAudioPlayer(
     private val interruptions: BrowserAudioInterruptions,
 ) : ChapterAudioPlayer {
-    // Why: only these mean the cached blob itself is broken; a revoked URL or a network error must not evict it.
+    /*
+     * Why: only these mean the cached blob itself is broken, so a network error doesn't evict it; a revoked
+     * URL also reads as unsupported, but the cache no longer holds it, so its eviction drops nothing.
+     */
     private val unreadableFileErrorCodes = setOf(
         MediaError.MEDIA_ERR_DECODE,
         MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED,
@@ -34,8 +37,11 @@ internal class BrowserChapterAudioPlayer(
     private var playbackId = 0
     private var hasReportedFailure = false
 
-    // Why: the pause event arrives later, so only the pauses beyond the ones asked for are the browser's own.
-    private var requestedPauses = 0
+    /*
+     * Why: loading another file drops a pause event still queued, so counting the pauses asked for would
+     * drift; a pause is the browser's own only while a play is still wanted.
+     */
+    private var isPlayRequested = false
 
     override val position: Duration
         get() {
@@ -61,6 +67,7 @@ internal class BrowserChapterAudioPlayer(
         // Why: before the file's metadata loads, the browser keeps this as the position to start from.
         audio.currentTime = position.toDouble(DurationUnit.SECONDS)
         setSpeed(speed)
+        isPlayRequested = true
         audio.play().catch { error ->
             onPlayRefused(
                 error = error,
@@ -106,23 +113,19 @@ internal class BrowserChapterAudioPlayer(
         if (loadedPath != null && !hasReportedFailure && element.ended) send(ChapterAudioPlayerEvent.Ended(playbackId))
     }
 
-    // Why: a pause on an element already paused fires no event, so it isn't counted.
     private fun requestPause() {
-        if (audio.paused) return
-        requestedPauses++
-        audio.pause()
+        isPlayRequested = false
+        if (!audio.paused) audio.pause()
     }
 
     /*
      * Why: a mobile browser pauses the element itself for a call or another app's audio, which the
-     * controller must hear of to stop showing the chapter as playing.
+     * controller must hear of to stop showing the chapter as playing; a pause event that arrives after a
+     * new play already resumed the element is stale.
      */
     private fun onPaused(element: HTMLAudioElement) {
-        if (requestedPauses > 0) {
-            requestedPauses--
-            return
-        }
-        if (loadedPath == null || hasReportedFailure || element.ended) return
+        if (!isPlayRequested || !element.paused || element.ended) return
+        if (loadedPath == null || hasReportedFailure) return
         interruptions.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
     }
 

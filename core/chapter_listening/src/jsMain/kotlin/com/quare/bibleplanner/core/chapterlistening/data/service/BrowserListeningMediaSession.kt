@@ -36,6 +36,9 @@ internal class BrowserListeningMediaSession(
     )
     private var isActive = false
 
+    // Why: the position is republished every second, and a new metadata object makes the system redraw its controls.
+    private var shownMetadata: Pair<String, String>? = null
+
     override fun requestActivation(): Boolean {
         if (isActive || !hasMediaSession()) return true
         isActive = true
@@ -47,12 +50,16 @@ internal class BrowserListeningMediaSession(
 
     override fun update(nowPlaying: NowPlayingModel) {
         if (!hasMediaSession()) return
-        // Why: a browser with the session but no metadata constructor still takes the buttons and the state.
-        runCatching {
-            mediaSession.metadata = createMetadata(
-                title = nowPlaying.chapterTitle,
-                artist = nowPlaying.subtitle,
-            )
+        val metadata = nowPlaying.chapterTitle to nowPlaying.subtitle
+        if (metadata != shownMetadata) {
+            shownMetadata = metadata
+            // Why: a browser with the session but no metadata constructor still takes the buttons and the state.
+            runCatching {
+                mediaSession.metadata = createMetadata(
+                    title = nowPlaying.chapterTitle,
+                    artist = nowPlaying.subtitle,
+                )
+            }
         }
         mediaSession.playbackState = if (nowPlaying.isPlaying) PLAYING_STATE else PAUSED_STATE
         val total = nowPlaying.time.total.toDouble(DurationUnit.SECONDS)
@@ -75,9 +82,15 @@ internal class BrowserListeningMediaSession(
         if (!hasMediaSession()) return
         if (isActive) {
             isActive = false
-            actionCommands.keys.forEach { action -> setActionHandler(action, null) }
+            actionCommands.keys.forEach { action ->
+                setActionHandler(
+                    action = action,
+                    handler = null,
+                )
+            }
         }
         runCatching { mediaSession.setPositionState(null) }
+        shownMetadata = null
         mediaSession.metadata = null
         mediaSession.playbackState = NONE_STATE
     }
@@ -90,7 +103,7 @@ internal class BrowserListeningMediaSession(
         runCatching { mediaSession.setActionHandler(action, handler) }
     }
 
-    private fun hasMediaSession(): Boolean = mediaSession != null && mediaSession != undefined
+    private fun hasMediaSession(): Boolean = mediaSession != null
 
     private fun createMetadata(
         title: String,
@@ -109,7 +122,7 @@ internal class BrowserListeningMediaSession(
     }
 }
 
-// Why: the Media Session API's metadata, which the browser's and the system's media controls show.
+// Why: the Kotlin/JS DOM bindings don't declare the Media Session API's metadata class.
 private external class MediaMetadata(
     init: dynamic,
 )
