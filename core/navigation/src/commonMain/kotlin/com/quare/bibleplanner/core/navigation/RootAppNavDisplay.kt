@@ -49,6 +49,7 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpda
 import com.quare.bibleplanner.feature.daystudy.presentation.component.DayStudyBackgroundGenerationOverlay
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPanelViewModel
 import com.quare.bibleplanner.feature.inappupdate.presentation.InAppUpdateDownloadOverlay
+import com.quare.bibleplanner.feature.read.presentation.screen.component.ListeningMiniPlayerRootOverlay
 import com.quare.bibleplanner.ui.utils.LocalIsWideLayout
 import com.quare.bibleplanner.ui.utils.LocalSnackbarHostState
 import com.quare.bibleplanner.ui.utils.bottomPadding
@@ -158,6 +159,7 @@ fun RootAppNavDisplay(modifier: Modifier = Modifier) {
                 )
             }
         }
+        ListeningMiniPlayerRootOverlay(bottomInsetPx = bottomInsetPx)
         DayStudyBackgroundOverlay(isWide = isWide)
         SnackbarHost(
             hostState = snackbarHostState,

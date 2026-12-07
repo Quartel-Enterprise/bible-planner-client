@@ -115,7 +115,7 @@ struct ListeningMiniPlayer: View {
 
     let player: ListeningPlayerUiModel
     let strings: ListeningText
-    let onEvent: (any ReadListeningUiEvent) -> Void
+    let onEvent: (any ListeningMiniPlayerUiEvent) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -126,22 +126,7 @@ struct ListeningMiniPlayer: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .accessibilityHidden(true)
-            HStack(spacing: 8) {
-                content
-                Button {
-                    onEvent(ReadListeningUiEventOnCloseClick.shared)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(strings.text("close"))
-            }
-            .padding(.leading, 12)
-            .padding(.trailing, 4)
-            .padding(.vertical, 6)
+            controlsRow
         }
         .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
         .glassCard(cornerRadius: Self.cornerRadius)
@@ -149,6 +134,31 @@ struct ListeningMiniPlayer: View {
         .padding(.horizontal)
         .padding(.top, 8)
         .frame(maxWidth: .infinity)
+    }
+
+    /// The row alone, for the tab bar's accessory, which draws the glass capsule around it and has no room for the
+    /// progress line.
+    var accessory: some View {
+        controlsRow
+    }
+
+    private var controlsRow: some View {
+        HStack(spacing: 8) {
+            content
+            Button {
+                onEvent(ReadListeningUiEventOnCloseClick.shared)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(strings.text("close"))
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 6)
     }
 
     @ViewBuilder

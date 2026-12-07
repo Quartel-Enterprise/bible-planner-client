@@ -15,6 +15,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.clipboard.toClipEntry
 import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeight
 import com.quare.bibleplanner.android.designsystem.layout.ReserveHostedTabBarHeightEffect
+import com.quare.bibleplanner.android.designsystem.layout.rememberRootMiniPlayerHeight
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -59,7 +60,8 @@ private fun ProfileTabEntryContent() {
         ProfileContent(
             state = state,
             transitionScopes = transitionScopes,
-            hostedTabBarHeight = LocalHostedTabBarHeight.current ?: 0.dp,
+            // Why: the list's end stays clear of the root's mini player too.
+            hostedTabBarHeight = (LocalHostedTabBarHeight.current ?: 0.dp) + rememberRootMiniPlayerHeight(),
             onEvent = { event ->
                 /*
                  * Why: the next item replaces the one open in the panel beside the tab, through the same ordered

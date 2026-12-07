@@ -64,6 +64,10 @@ final class NativeRootTabsModel {
     var isCovered = false
     /// The signed in account's photo, which the Profile tab shows instead of its symbol.
     let profilePhoto = ProfileTabPhoto()
+    /// The root's mini player over the tabs, which their content keeps clear of as safe area.
+    private(set) var miniPlayerInset: CGFloat = 0
+    /// The mini player's model, for the tab bar's accessory (`ListeningMiniPlayerTabAccessory`).
+    @ObservationIgnored var miniPlayer: ListeningMiniPlayerOverlayModel?
 
     @ObservationIgnored private let connection: ViewModelConnection<MainScreenViewModel>
     @ObservationIgnored private let screenFactory: NativeScreenFactory
@@ -124,7 +128,21 @@ final class NativeRootTabsModel {
         case .profile: screen = screenFactory.createProfileScreen()
         }
         screens[tab] = screen
+        #if os(iOS)
+        screen.viewController.additionalSafeAreaInsets.bottom = miniPlayerInset
+        #endif
         return screen
+    }
+
+    func setMiniPlayerInset(_ inset: CGFloat) {
+        guard miniPlayerInset != inset else { return }
+        miniPlayerInset = inset
+        #if os(iOS)
+        // A UIKit screen in the tab ignores SwiftUI's safe area, so it gets the room as its own.
+        for screen in screens.values {
+            screen.viewController.additionalSafeAreaInsets.bottom = inset
+        }
+        #endif
     }
 
     /// The shown tab's bottom inset: the tab bar's height on narrow windows, only the home indicator where the tabs
@@ -205,6 +223,8 @@ struct NativeRootTabsView: View {
         .tabViewStyle(.sidebarAdaptable)
         // Under a page the tabs stay in the window with their state, and their `pageBar`s leave the window's bar to it.
         .environment(\.isPageCovered, model.isCovered)
+        #else
+        .modifier(ListeningMiniPlayerTabAccessory(model: model.miniPlayer))
         #endif
         .followingAppLanguage($localization)
     }
@@ -277,6 +297,7 @@ private struct NativeTabScreenView: View {
         }
         // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
         .formStyle(.grouped)
+        .safeAreaPadding(.bottom, model.miniPlayerInset)
         // The sidebar takes the leading side, so the root keeps the pages beside it.
         .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
             let frame = proxy.frame(in: .global)

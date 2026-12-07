@@ -65,4 +65,4 @@
 "word_highlight" = "Highlight the Word Being Read";
 "word_highlight_on" = "Follow the text while you listen";
 "word_highlight_off" = "Only the verse being read is marked";
-"done" = "Done";
+"close_player" = "Close";

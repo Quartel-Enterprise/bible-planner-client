@@ -13,6 +13,7 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeigh
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 import com.quare.bibleplanner.android.designsystem.layout.ReserveHostedTabBarHeightEffect
+import com.quare.bibleplanner.android.designsystem.layout.rememberRootMiniPlayerHeight
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -62,7 +63,8 @@ private fun BooksTabEntryContent() {
             isScrolled = isScrolled,
             lazyGridState = lazyGridStates.getCurrent(state),
             transitionScopes = transitionScopes,
-            hostedTabBarHeight = LocalHostedTabBarHeight.current ?: 0.dp,
+            // Why: the list's end stays clear of the root's mini player too.
+            hostedTabBarHeight = (LocalHostedTabBarHeight.current ?: 0.dp) + rememberRootMiniPlayerHeight(),
             onEvent = { event ->
                 val clickedBookId = (event as? BooksUiEvent.OnBookClick)?.book?.id?.name
                 /*

@@ -479,6 +479,7 @@ final class NativeRootController: PlatformViewController {
             self?.navigation.onTabSelected(tab: tab.destination)
         }
         model.onBottomInsetChange = { [weak self] in self?.view.invalidateLayout() }
+        model.miniPlayer = (overlays?.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model
         #if os(macOS)
         model.onSelectWhileCovered = { [weak self] in self?.showTabs() }
         #endif
@@ -567,6 +568,7 @@ final class NativeRootController: PlatformViewController {
             self?.view.invalidateLayout()
         }
         self.overlays = overlays
+        embedOverlay(overlays.miniPlayer.viewController)
         embedOverlay(overlays.card.viewController)
         snackbar.onLayoutChange = { [weak self] in self?.view.invalidateLayout() }
         let snackbarController = PlatformHostingController(rootView: NativeRootSnackbarView(model: snackbar))
@@ -621,6 +623,58 @@ final class NativeRootController: PlatformViewController {
         return max(0, view.bounds.width - paneWidth - safeArea.left - safeArea.right - contentWidth)
     }
 
+    /// The mini player's card with the room either side of it, which `ListeningMiniPlayer` leaves.
+    private static let miniPlayerMaxWidth: CGFloat = 672
+
+    /// Lays out the mini player and returns how far from the bottom edge the overlays above it go. It rests on the tab
+    /// bar over the tabs, and on the window's bottom edge under any other page, which is laid out above it; the tabs
+    /// and that page get its height as safe area, so their lists and bottom controls end above it. The ViewModel hides it
+    /// while a reader, which draws its own, shows. Only as wide as its card, so the taps beside it on a
+    /// wide window reach the page.
+    private func layoutMiniPlayer(
+        _ overlays: NativeRootOverlays,
+        leading: CGFloat,
+        trailing: CGFloat,
+        bottomInset: CGFloat
+    ) -> CGFloat {
+        let bounds = view.bounds
+        let miniPlayerView: PlatformView = overlays.miniPlayer.viewController.view
+        let miniPlayerHost = overlays.miniPlayerHost
+        let top = pages.last
+        let miniPlayerScreen = overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen
+        let isMainOnTop = top?.main.entry.isMain ?? true
+        // Over the tabs the tab bar's accessory shows it where the system supports one, and keeps the tabs clear of it.
+        #if os(iOS)
+        let isInTabBar = isMainOnTop && ListeningMiniPlayerTabAccessory.isSupported
+        #else
+        let isInTabBar = false
+        #endif
+        // Stepping aside lets the card slide away, so it slides in again once it shows instead of snapping in.
+        miniPlayerScreen?.setSuppressed(isInTabBar)
+        let isShown = miniPlayerHost.isHosted && !isInTabBar
+        miniPlayerView.isHidden = !isShown
+        let height = isShown ? CGFloat(miniPlayerHost.heightPoints) : 0
+        tabsModel?.setMiniPlayerInset(isMainOnTop ? height : 0)
+        for page in pages {
+            let isTop = page === top
+            page.setMiniPlayerInset(main: isTop && !isMainOnTop ? height : 0, trailing: isTop ? height : 0)
+        }
+        let base = isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
+        let availableWidth = bounds.width - leading - trailing
+        let width = min(availableWidth, Self.miniPlayerMaxWidth)
+        // Sized even while hidden, so the card is measured at its width before it shows. At least a point until SwiftUI
+        // reports its height, so the hosted view is laid out to measure.
+        let frameHeight = max(CGFloat(miniPlayerHost.heightPoints), 1)
+        miniPlayerView.frame = CGRect(
+            x: leading + (availableWidth - width) / 2,
+            y: bounds.height - base - frameHeight,
+            width: width,
+            height: frameHeight
+        )
+        guard isShown else { return bottomInset }
+        return max(bottomInset, base + height)
+    }
+
     private func layoutOverlays() {
         guard let overlays else { return }
         let bounds = view.bounds
@@ -633,12 +687,15 @@ final class NativeRootController: PlatformViewController {
         } else {
             safeArea.left += leadingInset
         }
-        let bottomInset = overlayBottomInset
+        var bottomInset = overlayBottomInset
+
+        // The card and the snackbar stay above the mini player, so what a tab floats over its list reads only their room.
+        var coveredAboveBar: CGFloat = 0
+        defer { RootBottomOverlay.shared.report(height: coveredAboveBar) }
+        bottomInset = layoutMiniPlayer(overlays, leading: safeArea.left, trailing: safeArea.right, bottomInset: bottomInset)
 
         // The card goes where the shared one does (`DayStudyBackgroundCardLayout`): bottom trailing on wide windows,
         // across the width on narrow ones, above the tab bar or the screen's bottom bar on both.
-        var coveredAboveBar: CGFloat = 0
-        defer { RootBottomOverlay.shared.report(height: coveredAboveBar) }
         let cardView: PlatformView = overlays.card.viewController.view
         let cardHost = overlays.cardHost
         cardView.isHidden = !cardHost.isHosted
