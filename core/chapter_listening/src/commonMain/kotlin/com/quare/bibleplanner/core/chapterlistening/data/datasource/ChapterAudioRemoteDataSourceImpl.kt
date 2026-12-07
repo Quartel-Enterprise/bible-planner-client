@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.chapterlistening.data.datasource
 
-import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ChapterAudioRequestDto
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ChapterAudioResponseDto
 import com.quare.bibleplanner.core.chapterlistening.data.exception.ChapterAudioDownloadException
@@ -34,9 +33,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import kotlinx.io.Sink
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -76,26 +72,18 @@ internal class ChapterAudioRemoteDataSourceImpl(
         fetchFromWorker(url) { response -> response.bodyAsText() }
     }
 
-    override suspend fun downloadFile(
+    override suspend fun downloadAudio(
         url: String,
-        destination: Path,
+        destination: Sink,
     ) {
         withFreshSession {
             fetchFromWorker(url) { response ->
                 val channel = response.bodyAsChannel()
-                val file = storeChapterAudio { SystemFileSystem.sink(destination).buffered() }
                 var writtenBytes = 0L
-                // Why: the last buffered bytes are flushed on close, so a full disk can surface only there.
-                try {
-                    while (!channel.exhausted()) {
-                        val chunk = channel.readRemaining(CHUNK_BYTES)
-                        writtenBytes += storeChapterAudio { file.transferFrom(chunk) }
-                    }
-                } catch (exception: Throwable) {
-                    file.closeQuietly()
-                    throw exception
+                while (!channel.exhausted()) {
+                    val chunk = channel.readRemaining(CHUNK_BYTES)
+                    writtenBytes += storeChapterAudio { destination.transferFrom(chunk) }
                 }
-                storeChapterAudio { file.close() }
                 // Why: a stream cut short without an error would otherwise be cached as a chapter that stops early.
                 // Why: a compressed body's Content-Length counts the compressed bytes, which some engines keep.
                 val expectedBytes = response.contentLength().takeIf {
@@ -190,10 +178,6 @@ internal class ChapterAudioRemoteDataSourceImpl(
                 if (!response.status.isSuccess()) throw ChapterAudioDownloadException(response.status.value)
                 read(response)
             }
-    }
-
-    private fun Sink.closeQuietly() {
-        runCatching { close() }.onFailure { throwable -> Logger.w(throwable) { "Could not close the audio file" } }
     }
 
     private companion object {

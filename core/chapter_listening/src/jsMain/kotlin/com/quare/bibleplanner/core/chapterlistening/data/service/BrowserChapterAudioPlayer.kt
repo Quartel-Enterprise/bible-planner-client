@@ -1,0 +1,170 @@
+package com.quare.bibleplanner.core.chapterlistening.data.service
+
+import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
+import kotlinx.browser.document
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
+import org.w3c.dom.HTMLAudioElement
+import org.w3c.dom.MediaError
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+
+internal class BrowserChapterAudioPlayer(
+    private val interruptions: BrowserAudioInterruptions,
+) : ChapterAudioPlayer {
+    // Why: only these mean the cached blob itself is broken; a revoked URL or a network error must not evict it.
+    private val unreadableFileErrorCodes = setOf(
+        MediaError.MEDIA_ERR_DECODE,
+        MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED,
+    )
+
+    override val isSupported: Boolean = true
+
+    private val eventChannel = Channel<ChapterAudioPlayerEvent>(Channel.UNLIMITED)
+    override val events: Flow<ChapterAudioPlayerEvent> = eventChannel.receiveAsFlow()
+
+    // Why: created on the first play, so checking support or opening the reader never builds an audio element.
+    private val audio: HTMLAudioElement by lazy(::createAudio)
+    private var loadedPath: String? = null
+    private var playbackId = 0
+    private var hasReportedFailure = false
+
+    // Why: the pause event arrives later, so only the pauses beyond the ones asked for are the browser's own.
+    private var requestedPauses = 0
+
+    override val position: Duration
+        get() {
+            if (loadedPath == null) return Duration.ZERO
+            val seconds = audio.currentTime
+            return if (seconds.isNaN()) Duration.ZERO else seconds.seconds
+        }
+
+    override fun play(
+        audioPath: String,
+        position: Duration,
+        speed: Float,
+        playbackId: Int,
+    ) {
+        this.playbackId = playbackId
+        // Why: a file that failed is loaded again, so a retry doesn't wait on the element's error state.
+        if (loadedPath != audioPath || hasReportedFailure) {
+            requestPause()
+            audio.src = audioPath
+            loadedPath = audioPath
+            hasReportedFailure = false
+        }
+        // Why: before the file's metadata loads, the browser keeps this as the position to start from.
+        audio.currentTime = position.toDouble(DurationUnit.SECONDS)
+        setSpeed(speed)
+        audio.play().catch { error ->
+            onPlayRefused(
+                error = error,
+                startedPlaybackId = playbackId,
+            )
+        }
+    }
+
+    override fun seekTo(position: Duration) {
+        if (loadedPath != null) audio.currentTime = position.toDouble(DurationUnit.SECONDS)
+    }
+
+    // Why: loading a new file resets the rate to the default one, so both follow the chosen speed.
+    override fun setSpeed(speed: Float) {
+        audio.defaultPlaybackRate = speed.toDouble()
+        audio.playbackRate = speed.toDouble()
+    }
+
+    override fun pause() {
+        if (loadedPath != null) requestPause()
+    }
+
+    override fun release() {
+        if (loadedPath == null) return
+        loadedPath = null
+        hasReportedFailure = false
+        requestPause()
+        audio.removeAttribute(SRC_ATTRIBUTE)
+        audio.load()
+    }
+
+    private fun createAudio(): HTMLAudioElement {
+        val element = document.createElement(AUDIO_TAG) as HTMLAudioElement
+        element.preload = PRELOAD_AUTO
+        element.addEventListener(ENDED_EVENT, { onEnded(element) })
+        element.addEventListener(ERROR_EVENT, { reportFailure(element.error) })
+        element.addEventListener(PAUSE_EVENT, { onPaused(element) })
+        return element
+    }
+
+    // Why: an end queued before a play that seeks back arrives once the element has left the end.
+    private fun onEnded(element: HTMLAudioElement) {
+        if (loadedPath != null && !hasReportedFailure && element.ended) send(ChapterAudioPlayerEvent.Ended(playbackId))
+    }
+
+    // Why: a pause on an element already paused fires no event, so it isn't counted.
+    private fun requestPause() {
+        if (audio.paused) return
+        requestedPauses++
+        audio.pause()
+    }
+
+    /*
+     * Why: a mobile browser pauses the element itself for a call or another app's audio, which the
+     * controller must hear of to stop showing the chapter as playing.
+     */
+    private fun onPaused(element: HTMLAudioElement) {
+        if (requestedPauses > 0) {
+            requestedPauses--
+            return
+        }
+        if (loadedPath == null || hasReportedFailure || element.ended) return
+        interruptions.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
+    }
+
+    /*
+     * Why: a play cut short by a pause or another file is no failure, and one the browser refuses until the
+     * person interacts with the page leaves the session paused rather than playing in silence.
+     */
+    private fun onPlayRefused(
+        error: Throwable,
+        startedPlaybackId: Int,
+    ) {
+        if (error.asDynamic().name != NOT_ALLOWED_ERROR) return
+        // Why: a refusal of an earlier play that settles late must not pause the one started since.
+        if (startedPlaybackId != playbackId || loadedPath == null) return
+        Logger.w { "The browser refused to play the chapter audio until the page is used" }
+        interruptions.interrupt(AudioInterruptionModel.PAUSE_REQUESTED)
+    }
+
+    private fun reportFailure(error: MediaError?) {
+        if (loadedPath == null || hasReportedFailure) return
+        // Why: the path stays loaded, so the position read right after keeps where a retry resumes.
+        hasReportedFailure = true
+        Logger.e { "Could not play the chapter audio: ${error?.code}" }
+        send(
+            ChapterAudioPlayerEvent.Failed(
+                playbackId = playbackId,
+                isFileUnreadable = error?.code in unreadableFileErrorCodes,
+            ),
+        )
+    }
+
+    private fun send(event: ChapterAudioPlayerEvent) {
+        eventChannel.trySend(event)
+    }
+
+    private companion object {
+        const val AUDIO_TAG = "audio"
+        const val SRC_ATTRIBUTE = "src"
+        const val PRELOAD_AUTO = "auto"
+        const val ENDED_EVENT = "ended"
+        const val ERROR_EVENT = "error"
+        const val PAUSE_EVENT = "pause"
+        const val NOT_ALLOWED_ERROR = "NotAllowedError"
+    }
+}

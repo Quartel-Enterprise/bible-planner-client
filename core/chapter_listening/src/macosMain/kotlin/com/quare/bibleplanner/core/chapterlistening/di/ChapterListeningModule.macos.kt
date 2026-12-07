@@ -13,6 +13,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal actual val platformChapterListeningModule: Module = module {
+    fileChapterAudioCache()
     single { ChapterAudioCacheDirectory(Path(resolveAppCacheDirectory(), CHAPTER_AUDIO_DIRECTORY)) }
     singleOf(::AppleChapterAudioPlayer).bind<ChapterAudioPlayer>()
     singleOf(::MacosListeningMediaSession).bind<ListeningMediaSession>()

@@ -710,9 +710,17 @@ chapters around aren't linked.
 A click, Enter or Space on a verse selects it (a click that ends selecting text doesn't), with the dotted
 underline the apps draw. `ReadPresenter` keeps each chapter's mapped object while the chapter is unchanged (by its
 `ChapterRef`), a changed chapter's unchanged verses and the settings likewise, so the memoized `ChapterSection` and
-verse rows skip a state change that leaves them alone. The reader leaves out listening, whose audio player has no web implementation
-(`UnsupportedChapterAudioPlayer`), the focused verse aid, and the day completion banner, whose content
+verse rows skip a state change that leaves them alone. The reader leaves out listening, which has its playback on the
+js target but no screen yet, the focused verse aid, and the day completion banner, whose content
 comes from the banner's own ViewModel.
+Listening plays in the browser through `:core:chapter_listening`'s `jsMain`: `BrowserChapterAudioPlayer` plays each
+chapter in an `<audio>` element, `BrowserChapterAudioCacheDataSource` keeps the downloaded chapters as blobs in the
+page's memory (60 MB at most, least recently played dropped first, gone on reload) behind the object URLs the
+element plays, since a page has no file system for the disk cache of the other platforms, and
+`BrowserListeningMediaSession` hands the chapter and its buttons to the Media Session API, so the browser's and the
+system's media controls and the media keys work (the position shows there but can't be dragged, since it counts the
+verses at the chosen speed). A play the browser refuses until the page is used, or a pause it makes itself (a call on
+a phone), pauses the session. `wasmJsMain` keeps the unsupported player, so the Compose web app shows no listening.
 The reading ruler (`ReadingRuler`) is drawn fixed over the viewport. Under 768 pixels it covers the whole screen,
 bars included, and carries a handle and a close button on its band; its height is set in the appearance sheet. From
 768 it lights the reading pane alone, under the row of actions, which stays lit with the header; the band follows a

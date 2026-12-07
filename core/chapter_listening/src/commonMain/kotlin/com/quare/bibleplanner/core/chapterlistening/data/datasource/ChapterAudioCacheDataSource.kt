@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.datasource
 
 import com.quare.bibleplanner.core.chapterlistening.data.model.CachedChapterAudio
-import kotlinx.io.files.Path
+import kotlinx.io.Sink
 
 internal interface ChapterAudioCacheDataSource {
     suspend fun find(chapterKey: String): CachedChapterAudio?
@@ -12,7 +12,7 @@ internal interface ChapterAudioCacheDataSource {
         chapterKey: String,
         fileName: String,
         readManifest: suspend () -> String,
-        writeAudio: suspend (Path) -> Unit,
+        writeAudio: suspend (Sink) -> Unit,
     ): CachedChapterAudio
 
     suspend fun remove(audioPath: String)

@@ -57,15 +57,6 @@ val chapterListeningModule = module {
             currentTimestampProvider = get(),
         )
     }
-    single<ChapterAudioCacheDataSource> {
-        ChapterAudioCacheDataSourceImpl(
-            directory = get(),
-            maxBytes = CACHE_MAX_BYTES,
-            json = get(),
-            currentTimestampProvider = get(),
-            dispatcher = ioDispatcher,
-        )
-    }
     factoryOf(::ChapterAudioMapper)
     singleOf(::ChapterAudioRepositoryImpl).bind<ChapterAudioRepository>()
     factoryOf(::ListeningDateProvider)
@@ -98,3 +89,16 @@ val chapterListeningModule = module {
 }
 
 internal expect val platformChapterListeningModule: Module
+
+// Why: the platforms with a file system keep the audio on disk, in the directory each one binds.
+internal fun Module.fileChapterAudioCache() {
+    single<ChapterAudioCacheDataSource> {
+        ChapterAudioCacheDataSourceImpl(
+            directory = get(),
+            maxBytes = CACHE_MAX_BYTES,
+            json = get(),
+            currentTimestampProvider = get(),
+            dispatcher = ioDispatcher,
+        )
+    }
+}
