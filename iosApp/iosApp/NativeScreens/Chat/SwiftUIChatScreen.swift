@@ -15,14 +15,14 @@ final class ChatScreenModel {
     private(set) var scrollRequestCount = 0
 
     @ObservationIgnored private let connection: ViewModelConnection<ChatViewModel>
-    @ObservationIgnored private let host: NativeBottomOverlayHost
+    @ObservationIgnored private let host: NativeHeightHost
     @ObservationIgnored private var reportedComposerHeight: CGFloat?
     @ObservationIgnored private let routeExit = RouteExit()
     /// Text sent to the ViewModel, so a state that arrives late never overwrites newer keystrokes.
     @ObservationIgnored private var inputEchoes = PendingEchoes()
     @ObservationIgnored private var queryEchoes = PendingEchoes()
 
-    init(route: ChatNavRoute, host: NativeBottomOverlayHost) {
+    init(route: ChatNavRoute, host: NativeHeightHost) {
         self.host = host
         connection = ViewModelConnection { try NativeViewModels.shared.createChat(route: route) }
         connection.watch { viewModel in
@@ -88,7 +88,7 @@ final class SwiftUIChatScreen: NativeScreen {
     let viewController: PlatformViewController
     private let model: ChatScreenModel
 
-    init(route: ChatNavRoute, host: NativeBottomOverlayHost) {
+    init(route: ChatNavRoute, host: NativeHeightHost) {
         let model = ChatScreenModel(route: route, host: host)
         self.model = model
         viewController = makePageController(rootView: ChatView(model: model))

@@ -34,7 +34,7 @@ import kotlin.experimental.ExperimentalNativeApi
 
 private var isInitialized = false
 
-// Why: Koin starts once per process, so a repeated call is ignored.
+// Why: iOSApp.init is the only caller; the guard is defensive, since Koin can start only once per process.
 @OptIn(ExperimentalNativeApi::class)
 fun initializeKoinForIos(
     remoteConfigService: RemoteConfigDataSource,

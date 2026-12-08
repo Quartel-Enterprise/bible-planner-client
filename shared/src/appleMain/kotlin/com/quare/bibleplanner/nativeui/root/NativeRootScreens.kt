@@ -14,12 +14,10 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
-import com.quare.bibleplanner.nativeui.NativeBottomOverlayHost
-import com.quare.bibleplanner.nativeui.NativeReadHost
+import com.quare.bibleplanner.nativeui.NativeHeightHost
 import com.quare.bibleplanner.nativeui.NativeScreen
 import com.quare.bibleplanner.nativeui.NativeScreenFactory
 import com.quare.bibleplanner.nativeui.NativeSheetEntries
-import com.quare.bibleplanner.nativeui.NativeVerseSelectionHost
 
 /*
  * Why: the SwiftUI root builds each route's screen from the NativeScreenFactory functions. A screen with a bar at
@@ -57,13 +55,13 @@ internal class NativeRootScreens(
 
         is ReadNavRoute -> screenFactory.createReadScreen(
             route = route,
-            host = NativeReadHost(onBottomBarHeightReported = onBottomOverlayHeightChange),
+            host = NativeHeightHost(onHeightReported = onBottomOverlayHeightChange),
         )
 
         is ChapterListeningPlayerNavRoute -> screenFactory.createListeningPlayerScreen()
 
         VerseSelectionNavRoute -> screenFactory.createVerseSelectionScreen(
-            NativeVerseSelectionHost(onPanelHeightReported = onPanelHeightChange),
+            NativeHeightHost(onHeightReported = onPanelHeightChange),
         )
 
         is BookDetailsNavRoute -> screenFactory.createBookDetailsScreen(route)
@@ -81,7 +79,7 @@ internal class NativeRootScreens(
 
         is ChatNavRoute -> screenFactory.createChatScreen(
             route = route,
-            host = NativeBottomOverlayHost(onHeightReported = onBottomOverlayHeightChange),
+            host = NativeHeightHost(onHeightReported = onBottomOverlayHeightChange),
         )
 
         is CropPhotoNavRoute -> screenFactory.createCropPhotoScreen(route)

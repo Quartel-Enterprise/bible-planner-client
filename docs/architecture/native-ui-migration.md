@@ -238,7 +238,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   free notes limit, congrats, subscription details, donation, PIX QR code) are drawn as [SwiftUI sheets](#swiftui-sheets).
 - The reader (`Read`) is a root route too, which `toRootLayout` pairs with the verse selection panel and the study
   panel as the shared scenes do: tapping a verse selects it, and the shared selection panel (highlight, note,
-  share, copy) opens over the SwiftUI text. `createReadScreen` also gets a `NativeReadHost`, through which the
+  share, copy) opens over the SwiftUI text. `createReadScreen` also gets a `NativeHeightHost`, through which the
   screen tells the root around it what only SwiftUI knows: its bottom bar's height (zero in vertical reading, and on
   wide windows once the chapter loaded), which the SwiftUI root keeps its snackbar above.
   The day completion banner over the bar is the reader's own SwiftUI view (`Read/DayCompletionBannerView`), over
@@ -258,7 +258,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   verse live in `ChapterListeningPlayerViewModel` (`speedOptions`, `OnSeek(fraction)`), so both apps share them.
 - The verse selection panel (`Verse`) is drawn in SwiftUI over the SwiftUI reader. The root's layout joins it to its
   reader's page, beside the reader on wide screens, where it fills the pane, and over the reader's bottom on narrow
-  ones. There the panel reports its height (home indicator included) through `NativeVerseSelectionHost` and the root
+  ones. There the panel reports its height (home indicator included) through `NativeHeightHost` and the root
   sizes its view to it, at most 90% of the screen, which leaves the reader above it taking the taps that grow the
   selection. `NativeVerseSelectionScreen.onWideLayoutChange` hands it the root's wide layout, and on narrow screens it slides in, follows a drag on its grabber and slides away
   before sending `OnClearSelectionClick`, as the Compose panel does. `stateWatcher` skips the null state, since an
@@ -300,7 +300,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
 - The AI chat (`Chat`) is a root route too. The screen sends the same `ChatUiEvent`s as Compose, so sending, retrying,
   the suggestions, the paywall from the locked composer and the login warning for a signed-out send all go through
   `ChatViewModel`, and its back button pops the route once through `NativeNavigator`, as the Compose entry does.
-  `createChatScreen` gets a `NativeBottomOverlayHost`, to which the screen reports its composer's height, so the root
+  `createChatScreen` gets a `NativeHeightHost`, to which the screen reports its composer's height, so the root
   keeps its snackbars above it, as the Compose screen does with `ReserveBottomOverlayHeightEffect`. The thread
   follows its end while an answer streams until the user drags it (`onScrollPhaseChange`), and scrolls on
   `ChatUiAction.ScrollToBottom` only while it follows, as Android's `ChatScrollEffect` does. The history is a sheet
@@ -483,7 +483,7 @@ with the SwiftUI screens, without Compose:
   since every screen brings its own navigation bar in a `UINavigationController`, which neither a SwiftUI
   `NavigationStack` nor another navigation controller can push. A page (`NativeRootPageController`) lays out the
   two panes with the divider the user drags (the share is `DayStudyPanelViewModel`'s, as in Compose) and sizes the
-  narrow panel to the height it reports (`NativeVerseSelectionHost`). The sheets present themselves through their
+  narrow panel to the height it reports (`NativeHeightHost`). The sheets present themselves through their
   `NativeSheetScreen` (`present(host:popRoute:)` and `dismissSheet()`), and the listening player from its
   point-sized view. Each screen is disposed once its entry leaves the back stack and its
   page has slid away.
@@ -504,8 +504,8 @@ with the SwiftUI screens, without Compose:
   background day study card with its `NativeOverlayCardHost`. `NativeRootController` draws them over the pages and
   under the sheets: the snackbar (`NativeRootSnackbar`, one message at a time, a few seconds each, announced to
   VoiceOver, a dismissible one closed by its button or a swipe down) stays above the tab bar on the main page (the tab's safe area,
-  `NativeRootTabsModel.bottomInset`) and above the bar of the screen on top, which `NativeReadHost` and
-  `NativeBottomOverlayHost` report to the root; the card sits where `DayStudyBackgroundCardLayout` puts it. Each view
+  `NativeRootTabsModel.bottomInset`) and above the bar of the screen on top, which the screen
+  reports to the root through `NativeHeightHost`; the card sits where `DayStudyBackgroundCardLayout` puts it. Each view
   only takes the room its content reports, so the screens below keep their taps. `NativeRootNavigation` opens the
   pending Bible updates prompt when there are new revisions to offer, as `PendingBibleUpdatesPromptOverlay` does. The
   in-app update download progress (`InAppUpdateDownloadOverlay`) has no SwiftUI version: iOS updates through the App

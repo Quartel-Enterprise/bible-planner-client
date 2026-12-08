@@ -1,9 +1,7 @@
 package com.quare.bibleplanner
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
 
@@ -16,8 +14,9 @@ fun handleDownloadAction(
     versionId: String,
 ) {
     // Why: the Live Activity of an earlier run can send its buttons before Koin starts at launch.
-    val facade = KoinPlatform.getKoinOrNull()?.get<BibleVersionDownloaderFacade>() ?: return
-    CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
+    val koin = KoinPlatform.getKoinOrNull() ?: return
+    val facade = koin.get<BibleVersionDownloaderFacade>()
+    koin.get<ApplicationScope>().launch {
         when (action) {
             "pause" -> facade.pauseDownload(versionId)
             "resume" -> facade.downloadVersion(versionId)

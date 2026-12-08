@@ -10,11 +10,11 @@ final class VerseSelectionScreenModel {
     /// Whether the shared root lays the app out wide, where the panel sits beside the reader instead of over it.
     private(set) var isWide = false
 
-    @ObservationIgnored private let host: NativeVerseSelectionHost
+    @ObservationIgnored private let host: NativeHeightHost
     @ObservationIgnored private let connection: ViewModelConnection<VerseSelectionViewModel>
     @ObservationIgnored private var reportedHeight: CGFloat?
 
-    init(host: NativeVerseSelectionHost) {
+    init(host: NativeHeightHost) {
         self.host = host
         connection = ViewModelConnection { try NativeViewModels.shared.createVerseSelection() }
         connection.watch { viewModel in
@@ -42,7 +42,7 @@ final class VerseSelectionScreenModel {
     func reportPanelHeight(_ height: CGFloat) {
         guard height != reportedHeight else { return }
         reportedHeight = height
-        host.onPanelHeightChange(heightPoints: Double(height))
+        host.onHeightChange(heightPoints: Double(height))
     }
 
     /// Ends the panel: stops watching and clears the ViewModel, which ends the selection.
@@ -67,7 +67,7 @@ final class SwiftUIVerseSelectionScreen: NativeVerseSelectionScreen {
     let viewController: PlatformViewController
     private let model: VerseSelectionScreenModel
 
-    init(host: NativeVerseSelectionHost) {
+    init(host: NativeHeightHost) {
         let model = VerseSelectionScreenModel(host: host)
         self.model = model
         let hostingController = PlatformHostingController(rootView: VerseSelectionView(model: model))
