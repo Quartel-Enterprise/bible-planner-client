@@ -77,6 +77,18 @@ platform after each one.
      toward root screens with `LocalSharedTransitionScope` (`android/designsystem`) and
      `LocalMainEntryAnimatedContentScope` (`android/navigation`), the root entry's scope that the main screen provides, since the factory only gets the
      tab's key.
+   - The Episodes tab (book podcasts) sits between Books and Profile only while `ObserveAreEpisodesAvailable` holds:
+     the `episodes_enabled` Remote Config flag is on and the player can stream (`EpisodePlaybackController.isSupported`,
+     false on the JVM and the web); the books it lists come from the `episodes_books` Remote Config list of slugs
+     (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
+     `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
+     screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
+     card); the shared Compose entries are empty frames, and the SwiftUI root and the React app leave the tab out until
+     they draw it.
+   - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
+     from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
+     the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
+     the main screen closes the panel when its owner tab stops being the selected one.
    - `assertModuleGraph` keeps them on top: nothing shared depends on `:android:*`, an Android feature never
      depends on another one, and none depends on `:shared`. jscpd doesn't scan `android/` while its screens
      still duplicate the Compose Multiplatform ones they replace.

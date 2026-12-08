@@ -24,11 +24,13 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningT
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveAreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveIsChapterListeningEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RecordChapterListeningUnlockUseCase
 import com.quare.bibleplanner.core.utils.ioDispatcher
@@ -69,6 +71,13 @@ val chapterListeningModule = module {
     factoryOf(::GetChapterListeningAccessUseCase).bind<GetChapterListeningAccess>()
     factoryOf(::RecordChapterListeningUnlockUseCase).bind<RecordChapterListeningUnlock>()
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
+    factory<ObserveAreEpisodesAvailable> {
+        ObserveAreEpisodesAvailableUseCase(
+            observeIsEpisodesEnabled = get(),
+            episodePlaybackController = get(),
+            areEpisodeScreensPending = areEpisodeScreensPending,
+        )
+    }
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()
     // Why: the player calls back on its own threads, and the listening state is only touched on main.
@@ -111,6 +120,9 @@ val chapterListeningModule = module {
 }
 
 internal expect val platformChapterListeningModule: Module
+
+// Why: true where the platform's own Episodes screens aren't built yet, so its Episodes tab stays hidden meanwhile.
+internal expect val areEpisodeScreensPending: Boolean
 
 // Why: the platforms with a file system keep the audio on disk, in the directory each one binds.
 internal fun Module.fileChapterAudioCache() {

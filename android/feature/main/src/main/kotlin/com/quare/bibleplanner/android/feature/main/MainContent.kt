@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -261,11 +262,13 @@ private fun MainTabIcon(tabItem: MainNavigationItemModel<MainNavRouteDestination
 private fun MainNavRouteDestination.toTitleRes(): Int = when (this) {
     MainNavRouteDestination.Plans -> R.string.main_plans
     MainNavRouteDestination.Books -> R.string.main_books
+    MainNavRouteDestination.Episodes -> R.string.main_episodes
     MainNavRouteDestination.Profile -> R.string.main_profile
 }
 
 private fun MainNavRouteDestination.toIcon(): ImageVector = when (this) {
     MainNavRouteDestination.Plans -> Icons.Default.DateRange
     MainNavRouteDestination.Books -> Icons.AutoMirrored.Filled.MenuBook
+    MainNavRouteDestination.Episodes -> Icons.Default.SmartDisplay
     MainNavRouteDestination.Profile -> Icons.Default.Person
 }

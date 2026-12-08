@@ -44,4 +44,9 @@
         <item quantity="other">%1$d months ago</item>
     </plurals>
     <string name="megabytes_size">%1$d.%2$d MB</string>
+    <string name="episode_continue">Continue · Ep. %d</string>
+    <string name="episode_start">Start · Ep. %d</string>
+    <string name="episode_listen_again">Listen again</string>
+    <string name="episode_progress">%1$d / %2$d listened · %3$d%%</string>
+    <string name="episode_playback_failed">Couldn\'t play this episode.</string>
 </resources>

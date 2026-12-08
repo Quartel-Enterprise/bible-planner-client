@@ -14,6 +14,7 @@ enum class PaywallEntrySource {
     CHAPTER_STUDY,
     CHAPTER_LISTENING,
     SHARE_IMAGE,
+    EPISODES,
     ;
 
     val key: String

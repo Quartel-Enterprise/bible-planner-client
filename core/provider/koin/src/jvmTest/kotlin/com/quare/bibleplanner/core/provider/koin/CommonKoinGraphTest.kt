@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -65,6 +66,7 @@ internal class CommonKoinGraphTest {
         DeleteHighlightColorNavRoute::class,
         DeleteNotesRoute::class,
         DeleteVersionNavRoute::class,
+        EpisodeSeriesNavRoute::class,
         InAppUpdateNavRoute::class,
         LoginWarningNavRoute::class,
         PlanDayLocationModel::class,

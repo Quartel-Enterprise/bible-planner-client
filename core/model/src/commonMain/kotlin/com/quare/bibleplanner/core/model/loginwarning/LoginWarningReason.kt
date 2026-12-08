@@ -27,6 +27,10 @@ sealed interface LoginWarningReason {
         override val key: String = "chapter_listening"
     }
 
+    data object Episodes : LoginWarningReason {
+        override val key: String = "episodes"
+    }
+
     sealed interface Preferences : LoginWarningReason {
         data object Theme : Preferences {
             override val key: String = "preferences_theme"
@@ -48,6 +52,7 @@ sealed interface LoginWarningReason {
             ChapterStudy,
             AiChat,
             ChapterListening,
+            Episodes,
             Preferences.Theme,
             Preferences.Language,
             Preferences.StudySuggestion,

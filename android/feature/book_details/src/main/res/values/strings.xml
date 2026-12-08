@@ -20,4 +20,8 @@
     <string name="book_details_unmark_all_cancel">Cancel</string>
     <string name="book_details_unmark_all_confirm">Unmark</string>
     <string name="book_details_close">Close</string>
+    <plurals name="book_details_episodes_series">
+        <item quantity="one">Series · %d episode</item>
+        <item quantity="other">Series · %d episodes</item>
+    </plurals>
 </resources>

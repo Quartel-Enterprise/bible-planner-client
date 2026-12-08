@@ -142,6 +142,7 @@ internal class RouteConversionsTest {
                 "chapter_study",
                 "chapter_listening",
                 "share_image",
+                "episodes",
                 "day_fab",
                 "day_study_questions",
                 "chapter_study",

@@ -12,8 +12,8 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use a sealed type, a generic NavKey or a Kotlin List, so the tab crosses as plain values:
- * key is "plans", "books" or "profile", and profileName and profilePhotoUrl are the signed in user's display name
- * and remote photo on the profile tab.
+ * key is "plans", "books", "episodes" or "profile", and profileName and profilePhotoUrl are the signed in user's
+ * display name and remote photo on the profile tab. The web hides the tabs it can't draw yet, episodes among them.
  */
 class JsMainTab internal constructor(
     val key: String,
@@ -47,6 +47,7 @@ private fun toJsMainTab(item: MainNavigationItemModel<MainNavRouteDestination>):
         key = when (item.route) {
             MainNavRouteDestination.Plans -> "plans"
             MainNavRouteDestination.Books -> "books"
+            MainNavRouteDestination.Episodes -> "episodes"
             MainNavRouteDestination.Profile -> "profile"
         },
         profileName = profileIcon?.displayName,

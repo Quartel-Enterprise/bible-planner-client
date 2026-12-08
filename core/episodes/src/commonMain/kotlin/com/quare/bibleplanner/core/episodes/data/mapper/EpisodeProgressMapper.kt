@@ -31,6 +31,7 @@ internal class EpisodeProgressMapper(
                 language = language,
                 positionSeconds = entity.positionSeconds,
                 isFinished = entity.isFinished,
+                updatedAtEpochMillis = entity.updatedAtEpochMillis,
             )
         }
 }

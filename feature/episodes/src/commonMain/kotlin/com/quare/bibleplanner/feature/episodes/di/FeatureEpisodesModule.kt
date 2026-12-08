@@ -1,0 +1,44 @@
+package com.quare.bibleplanner.feature.episodes.di
+
+import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
+import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
+import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveEpisodeCatalogUseCase
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.bind
+import org.koin.dsl.module
+
+val featureEpisodesModule = module {
+    factoryOf(::ObserveEpisodeCatalogUseCase).bind<ObserveEpisodeCatalog>()
+    factoryOf(::ObserveBookSeriesUseCase).bind<ObserveBookSeries>()
+    factory { LoadEpisodeBookNames { getBookNames() } }
+    factoryOf(::EpisodeLocaleObserver)
+    factoryOf(::EpisodeLanguagePicker)
+    factoryOf(::SeriesProgressSummarizer)
+    factoryOf(::ContinueEpisodeSelector)
+    factoryOf(::EpisodePartGrouper)
+    factoryOf(::EpisodeRowMapper)
+    factoryOf(::EpisodeAccessGate)
+    factoryOf(::EpisodePlaybackStarter)
+    factoryOf(::EpisodePlaybackRequester)
+    factoryOf(::EpisodePlaybackFailureWatcher)
+    viewModelOf(::EpisodesViewModel)
+    viewModelOf(::EpisodeSeriesViewModel)
+    viewModelOf(::BookEpisodesSectionViewModel)
+}

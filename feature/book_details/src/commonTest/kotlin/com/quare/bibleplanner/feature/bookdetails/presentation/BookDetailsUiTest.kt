@@ -179,6 +179,7 @@ internal class BookDetailsUiTest {
                         state = uiState,
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this@AnimatedContent,
+                        episodesSection = {},
                         onEvent = { event -> events += event },
                     )
                 }

@@ -57,6 +57,7 @@ import com.quare.bibleplanner.feature.donation.di.donationModule
 import com.quare.bibleplanner.feature.donation.pixqr.di.pixQrModule
 import com.quare.bibleplanner.feature.editplanstartdate.di.editPlanStartDateModule
 import com.quare.bibleplanner.feature.editprofile.di.editProfileModule
+import com.quare.bibleplanner.feature.episodes.di.featureEpisodesModule
 import com.quare.bibleplanner.feature.inappupdate.di.featureInAppUpdateModule
 import com.quare.bibleplanner.feature.login.di.loginModule
 import com.quare.bibleplanner.feature.loginsyncnudge.di.loginSyncNudgeModule
@@ -146,6 +147,7 @@ object CommonKoinUtils {
         networkModule,
         pixQrModule,
         bookDetailsModule,
+        featureEpisodesModule,
         loginModule,
         loginWarningModule,
         loginSyncNudgeModule,

@@ -2,5 +2,6 @@
 <resources>
     <string name="main_plans">Planos</string>
     <string name="main_books">Livros</string>
+    <string name="main_episodes">Episódios</string>
     <string name="main_profile">Perfil</string>
 </resources>

@@ -31,14 +31,15 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
 
 /*
- * Why: a book beside the list and a preference beside the Profile tab are the same two panes right over the main
- * screen; only the metadata that names the open item differs, which openItemOf reads from the entry on top.
+ * Why: a book or a series beside its tab's list and a preference beside the Profile tab are the same two panes right
+ * over the main screen; only the metadata that names the open item differs, which openItemOf reads from the entry on
+ * top.
  */
 internal inline fun sidePanelSceneOrNull(
     entries: List<NavEntry<NavKey>>,
     listPaneWidth: Dp,
     paneGap: Dp,
-    openItemOf: (detailEntry: NavEntry<NavKey>) -> ProvidedValue<*>?,
+    openItemOf: (detailEntry: NavEntry<NavKey>) -> List<ProvidedValue<*>>?,
 ): Scene<NavKey>? {
     val detailEntry = entries.lastOrNull() ?: return null
     val listEntry = entries.getOrNull(entries.lastIndex - 1) ?: return null
@@ -62,8 +63,9 @@ internal class SidePanelScene(
     override val previousEntries: List<NavEntry<NavKey>>,
     private val listPaneWidth: Dp,
     private val paneGap: Dp,
-    openItem: ProvidedValue<*>,
+    openItem: List<ProvidedValue<*>>,
 ) : Scene<NavKey> {
+    private val openItemValues = openItem.toTypedArray()
     private val panelShape = RoundedCornerShape(28.dp)
     private val panelOuterPadding = 16.dp
     private val panelInnerPadding = 8.dp
@@ -81,7 +83,7 @@ internal class SidePanelScene(
                     .fillMaxHeight()
                     .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
             ) {
-                CompositionLocalProvider(openItem) {
+                CompositionLocalProvider(*openItemValues) {
                     listEntry.Content()
                 }
             }

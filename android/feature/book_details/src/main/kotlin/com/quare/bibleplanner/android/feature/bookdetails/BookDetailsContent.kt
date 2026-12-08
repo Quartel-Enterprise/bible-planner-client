@@ -44,6 +44,8 @@ import com.quare.bibleplanner.core.books.util.toBookNameResource
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import com.quare.bibleplanner.feature.bookdetails.presentation.utils.toSynopsisResource
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import androidx.compose.ui.res.stringResource as androidStringResource
 import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
@@ -58,7 +60,9 @@ internal fun BookDetailsContent(
     state: BookDetailsUiState,
     isInSidePanel: Boolean,
     transitionScopes: TransitionScopes?,
+    episodesState: BookEpisodesSectionUiState,
     onEvent: (BookDetailsUiEvent) -> Unit,
+    onEpisodesEvent: (BookEpisodesSectionUiEvent) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // Why: in a side panel the screen takes the panel's surface instead of painting the window's over it.
@@ -92,7 +96,9 @@ internal fun BookDetailsContent(
                 state = state,
                 isInSidePanel = isInSidePanel,
                 transitionScopes = transitionScopes,
+                episodesState = episodesState,
                 onEvent = onEvent,
+                onEpisodesEvent = onEpisodesEvent,
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize(),
@@ -175,9 +181,23 @@ private fun BookDetailsLoadedContent(
     state: BookDetailsUiState.Success,
     isInSidePanel: Boolean,
     transitionScopes: TransitionScopes?,
+    episodesState: BookEpisodesSectionUiState,
     onEvent: (BookDetailsUiEvent) -> Unit,
+    onEpisodesEvent: (BookEpisodesSectionUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val loadedEpisodes = episodesState as? BookEpisodesSectionUiState.Loaded
+    // Why: a book with no series to show leaves no gap between its synopsis and its chapters.
+    val episodesSection: (@Composable () -> Unit)? = if (loadedEpisodes == null) {
+        null
+    } else {
+        {
+            BookDetailsEpisodesSection(
+                state = loadedEpisodes,
+                onEvent = onEpisodesEvent,
+            )
+        }
+    }
     val bookName = sharedStringResource(state.id.toBookNameResource())
     val synopsis = sharedStringResource(state.id.toSynopsisResource())
     val bookGroupName = sharedStringResource(state.bookGroup.titleRes)
@@ -234,6 +254,7 @@ private fun BookDetailsLoadedContent(
             fold = tabletopFold,
             progressCard = progressCard,
             synopsisSection = synopsisSection,
+            episodesSection = episodesSection,
             chaptersGrid = chaptersGrid,
         )
         return
@@ -263,6 +284,7 @@ private fun BookDetailsLoadedContent(
                         ) {
                             progressCard()
                             synopsisSection()
+                            episodesSection?.invoke()
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             chaptersGrid()
@@ -280,6 +302,13 @@ private fun BookDetailsLoadedContent(
                     maxWidth = itemMaxWidth,
                     content = synopsisSection,
                 )
+                episodesSection?.let { section ->
+                    centeredItem(
+                        key = "episodes",
+                        maxWidth = itemMaxWidth,
+                        content = section,
+                    )
+                }
                 centeredItem(
                     key = "chapters",
                     maxWidth = itemMaxWidth,

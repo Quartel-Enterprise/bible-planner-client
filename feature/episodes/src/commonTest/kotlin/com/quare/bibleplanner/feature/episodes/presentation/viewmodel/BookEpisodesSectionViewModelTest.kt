@@ -1,0 +1,392 @@
+package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.model.NavigationCommand
+import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
+import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
+import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
+import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
+import com.quare.bibleplanner.feature.episodes.progress
+import com.quare.bibleplanner.feature.episodes.seriesProgress
+import com.quare.bibleplanner.feature.episodes.session
+import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class BookEpisodesSectionViewModelTest {
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val viewModelStore = ViewModelTestStore(testDispatcher)
+    private val genesis = seriesProgress(
+        bookId = BookId.GEN,
+        episodes = listOf(episode(0), episode(1), episode(2), episode(3)),
+        progress = listOf(
+            progress(
+                episode = 0,
+                isFinished = true,
+            ),
+        ),
+    )
+    private val loadedGenesis = BookSeriesModel.Loaded(genesis)
+    private lateinit var viewModel: BookEpisodesSectionViewModel
+    private lateinit var areEpisodesAvailable: MutableStateFlow<Boolean>
+    private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
+    private lateinit var controller: FakeEpisodePlaybackController
+    private lateinit var commands: MutableList<NavigationCommand>
+    private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var observedBookIds: MutableList<BookId>
+    private lateinit var actions: MutableList<BookEpisodesSectionUiAction>
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `GIVEN episodes unavailable WHEN opening the book THEN hides the section without fetching`() =
+        viewModelStore.runTest {
+            // Given
+            val isAvailable = false
+            prepareScenario(isAvailable = isAvailable)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(BookEpisodesSectionUiState.Hidden, state)
+            assertTrue(observedBookIds.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a book without episodes WHEN opening it THEN hides the section without fetching`() =
+        viewModelStore.runTest {
+            // Given
+            val episodeBookIds = listOf(BookId.EXO)
+            prepareScenario(episodeBookIds = episodeBookIds)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(BookEpisodesSectionUiState.Hidden, state)
+            assertTrue(observedBookIds.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the series loading WHEN opening the book THEN shows Loading`() = viewModelStore.runTest {
+        // Given
+        val series = BookSeriesModel.Loading
+        prepareScenario(series = series)
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals(BookEpisodesSectionUiState.Loading, state)
+        assertEquals(listOf(BookId.GEN), observedBookIds)
+    }
+
+    @Test
+    fun `GIVEN a loaded series WHEN opening the book THEN shows its progress and the continue action`() =
+        viewModelStore.runTest {
+            // Given
+            val series = loadedGenesis
+            prepareScenario(series = series)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(
+                BookEpisodesSectionUiState.Loaded(
+                    episodeCount = 4,
+                    listenedCount = 1,
+                    percent = 25,
+                    continueAction = SeriesContinueUiModel(
+                        episodeNumber = 1,
+                        kind = ContinueEpisodeKind.START,
+                    ),
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun `GIVEN the series not published WHEN opening the book THEN hides the section`() = viewModelStore.runTest {
+        // Given
+        val series = BookSeriesModel.NotPublished
+        prepareScenario(series = series)
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals(BookEpisodesSectionUiState.Hidden, state)
+    }
+
+    @Test
+    fun `GIVEN the series failing WHEN opening the book THEN hides the section`() = viewModelStore.runTest {
+        // Given
+        val series = BookSeriesModel.Failed
+        prepareScenario(series = series)
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals(BookEpisodesSectionUiState.Hidden, state)
+    }
+
+    @Test
+    fun `GIVEN a shown section WHEN episodes become unavailable THEN hides it`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = loadedGenesis)
+
+        // When
+        areEpisodesAvailable.value = false
+
+        // Then
+        assertEquals(BookEpisodesSectionUiState.Hidden, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a shown section WHEN an episode is finished THEN updates the progress`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = loadedGenesis)
+
+        // When
+        bookSeries.value = BookSeriesModel.Loaded(
+            genesis.copy(
+                progress = listOf(
+                    progress(
+                        episode = 0,
+                        isFinished = true,
+                    ),
+                    progress(
+                        episode = 1,
+                        isFinished = true,
+                    ),
+                ),
+            ),
+        )
+
+        // Then
+        val state = viewModel.uiState.value as BookEpisodesSectionUiState.Loaded
+        assertEquals(2, state.listenedCount)
+        assertEquals(50, state.percent)
+    }
+
+    @Test
+    fun `GIVEN a shown section WHEN clicking the card THEN tracks the click and opens the series`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnCardClick)
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(EpisodeSeriesNavRoute("GEN"))),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    "episode_series_clicked" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "source" to "book_details",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a Pro user WHEN clicking continue THEN tracks it from the book and plays the episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+            )
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+            // Then
+            assertEquals(1, controller.startedRequests.single().episode)
+            assertEquals(
+                listOf(
+                    "episode_series_continue_clicked" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "source" to "book_details",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode continued here WHEN it fails with no connection THEN shows the playback failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+            )
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+            // When
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                    failure = EpisodeFailureModel.NO_CONNECTION,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf<BookEpisodesSectionUiAction>(BookEpisodesSectionUiAction.ShowPlaybackFailure),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a free user WHEN clicking continue on a Pro episode THEN opens the paywall without playing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a hidden section WHEN clicking continue THEN does nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isAvailable = false)
+
+        // When
+        viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+        // Then
+        assertTrue(trackedEvents.isEmpty())
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the series loading WHEN clicking continue THEN does nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = BookSeriesModel.Loading)
+
+        // When
+        viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+        // Then
+        assertTrue(trackedEvents.isEmpty())
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    private fun TestScope.prepareScenario(
+        isAvailable: Boolean = true,
+        episodeBookIds: List<BookId> = listOf(BookId.EXO, BookId.GEN),
+        series: BookSeriesModel = loadedGenesis,
+        isPro: Boolean = false,
+    ) {
+        areEpisodesAvailable = MutableStateFlow(isAvailable)
+        bookSeries = MutableStateFlow(series)
+        controller = FakeEpisodePlaybackController()
+        commands = mutableListOf()
+        trackedEvents = mutableListOf()
+        observedBookIds = mutableListOf()
+        actions = mutableListOf()
+        val navigator = Navigator()
+        val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
+        val languagePicker = EpisodeLanguagePicker()
+        val continueSelector = ContinueEpisodeSelector()
+        backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
+        viewModel = viewModelStore.create(BookEpisodesSectionViewModel::class) {
+            BookEpisodesSectionViewModel(
+                route = BookDetailsNavRoute(BookId.GEN.name),
+                progressSummarizer = SeriesProgressSummarizer(),
+                continueSelector = continueSelector,
+                playbackRequester = EpisodePlaybackRequester(
+                    accessGate = EpisodeAccessGate(
+                        getAuthenticatedUserId = { "user-1" },
+                        navigator = navigator,
+                        trackEvent = trackEvent,
+                    ),
+                    playbackStarter = EpisodePlaybackStarter(
+                        playbackController = controller,
+                        languagePicker = languagePicker,
+                        trackEvent = trackEvent,
+                    ),
+                    continueSelector = continueSelector,
+                    trackEvent = trackEvent,
+                ),
+                failureWatcher = EpisodePlaybackFailureWatcher(controller),
+                navigator = navigator,
+                trackEvent = trackEvent,
+                observeAreEpisodesAvailable = { areEpisodesAvailable },
+                observeEpisodeBookIds = { MutableStateFlow(episodeBookIds) },
+                observeBookSeries = { bookId ->
+                    observedBookIds += bookId
+                    bookSeries
+                },
+                localeObserver = EpisodeLocaleObserver(
+                    getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
+                    loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
+                ),
+                observeIsProUser = { MutableStateFlow(isPro) },
+            )
+        }
+        backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }
+    }
+}

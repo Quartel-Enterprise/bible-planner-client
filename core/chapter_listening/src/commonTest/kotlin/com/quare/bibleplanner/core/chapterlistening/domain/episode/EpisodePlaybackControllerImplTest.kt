@@ -1564,6 +1564,7 @@ internal class EpisodePlaybackControllerImplTest {
         language = language,
         positionSeconds = positionSeconds,
         isFinished = isFinished,
+        updatedAtEpochMillis = 0L,
     )
 
     private fun createSave(

@@ -58,8 +58,8 @@ import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneStat
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
-import com.quare.bibleplanner.android.navigation.root.strategy.BookPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.DayDialogSceneStrategy
+import com.quare.bibleplanner.android.navigation.root.strategy.ListDetailPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.SheetSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.StudyPanelSceneStrategy
@@ -246,7 +246,7 @@ fun AndroidRootNavDisplay(
                                 bookListPaneWidth,
                                 bookPaneGap,
                             ) {
-                                BookPanelSceneStrategy(
+                                ListDetailPanelSceneStrategy(
                                     isEnabled = isSidePanelEnabled,
                                     listPaneWidth = bookListPaneWidth,
                                     paneGap = bookPaneGap,

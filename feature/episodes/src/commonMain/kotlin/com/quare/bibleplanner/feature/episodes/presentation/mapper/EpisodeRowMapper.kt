@@ -1,0 +1,84 @@
+package com.quare.bibleplanner.feature.episodes.presentation.mapper
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
+
+internal class EpisodeRowMapper(
+    private val languagePicker: EpisodeLanguagePicker,
+) {
+    fun toRow(
+        episode: EpisodeModel,
+        context: EpisodeRowContextModel,
+    ): EpisodeRowUiModel {
+        val language = languagePicker.findLanguageOrNull(
+            episode = episode,
+            appLanguage = context.appLanguage,
+        )
+        val details = language?.let(episode.languages::get)
+        val isFinished = context.progress.any { progress -> progress.episode == episode.number && progress.isFinished }
+        return EpisodeRowUiModel(
+            number = episode.number,
+            title = details?.title.orEmpty(),
+            firstChapter = episode.chapters.minOrNull(),
+            lastChapter = episode.chapters.maxOrNull(),
+            durationMinutes = details?.durationSeconds?.let(::toMinutes) ?: 0,
+            progressPercent = calculateProgressPercent(
+                episode = episode,
+                progress = context.progress,
+                language = language,
+            ),
+            isFinished = isFinished,
+            isLocked = episode.isLocked(context.isPro),
+            playback = context.session.toPlayback(
+                bookId = context.bookId,
+                episode = episode,
+            ),
+        )
+    }
+
+    // Why: progress in the language that plays goes first; otherwise the latest saved in any language stands in.
+    fun calculateProgressPercent(
+        episode: EpisodeModel,
+        progress: List<EpisodeProgressModel>,
+        language: Language?,
+    ): Int {
+        val episodeProgress = progress.filter { saved -> saved.episode == episode.number }
+        if (episodeProgress.any(EpisodeProgressModel::isFinished)) return FULL_PERCENT
+        val saved = episodeProgress.find { entry -> entry.language == language }
+            ?: episodeProgress.maxByOrNull(EpisodeProgressModel::updatedAtEpochMillis)
+            ?: return 0
+        val durationSeconds = episode.languages[saved.language]?.durationSeconds ?: return 0
+        if (durationSeconds <= 0) return 0
+        return (saved.positionSeconds * FULL_PERCENT / durationSeconds).toInt().coerceIn(0, FULL_PERCENT)
+    }
+
+    // Why: rounded up, so a short episode reads "1 min" rather than "0 min".
+    private fun toMinutes(durationSeconds: Int): Int = (durationSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+
+    private fun EpisodePlaybackSessionModel?.toPlayback(
+        bookId: BookId,
+        episode: EpisodeModel,
+    ): EpisodeRowPlayback {
+        if (this == null || this.bookId != bookId || this.episode != episode.number) return EpisodeRowPlayback.NONE
+        return when (status) {
+            EpisodePlaybackStatusModel.PREPARING -> EpisodeRowPlayback.LOADING
+            EpisodePlaybackStatusModel.PLAYING -> EpisodeRowPlayback.PLAYING
+            EpisodePlaybackStatusModel.PAUSED, EpisodePlaybackStatusModel.INTERRUPTED -> EpisodeRowPlayback.PAUSED
+            EpisodePlaybackStatusModel.FINISHED, EpisodePlaybackStatusModel.UNAVAILABLE -> EpisodeRowPlayback.NONE
+        }
+    }
+
+    private companion object {
+        const val FULL_PERCENT = 100
+        const val SECONDS_PER_MINUTE = 60
+    }
+}

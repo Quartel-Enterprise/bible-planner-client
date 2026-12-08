@@ -7,9 +7,16 @@ import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 object AppScreens {
     // Why: the routes whose entry shows ViewModels that neither take the route nor are named after it.
     val viewModelsByRoute: Map<String, List<String>> = mapOf(
-        "MainNavRoute" to listOf("MainScreenViewModel", "ReadingPlanViewModel", "BooksViewModel", "ProfileViewModel"),
+        "MainNavRoute" to listOf(
+            "MainScreenViewModel",
+            "ReadingPlanViewModel",
+            "BooksViewModel",
+            "EpisodesViewModel",
+            "ProfileViewModel",
+        ),
         "Plans" to listOf("ReadingPlanViewModel"),
         "Books" to listOf("BooksViewModel"),
+        "Episodes" to listOf("EpisodesViewModel"),
         "Profile" to listOf("ProfileViewModel"),
         "DayNavRoute" to listOf("DayViewModel", "DayStudyViewModel"),
         "MaterialYouBottomSheetNavRoute" to listOf("AndroidColorSchemeViewModel"),

@@ -16,16 +16,27 @@ import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 public class NavTabState internal constructor(
     private val tabs: List<MainNavRouteDestination>,
     private val backStacks: Map<MainNavRouteDestination, NavBackStack<NavKey>>,
-    selectedIndexState: MutableState<Int>,
+    selectedKeyState: MutableState<String>,
 ) {
-    private var selectedIndex by selectedIndexState
+    // Why: saved as the tab's key, not its position, so a tab added before it doesn't restore another one.
+    private var selectedKey by selectedKeyState
     private val startTab = tabs.first()
     private val forwardStack = mutableStateListOf<TabBackStep>()
-    public val selectedTab: MainNavRouteDestination get() = tabs[selectedIndex]
+    public val selectedTab: MainNavRouteDestination
+        get() = tabs.find { tab -> tab.toSavedKey() == selectedKey } ?: startTab
     public val canGoForward: Boolean get() = forwardStack.isNotEmpty()
 
     public fun switchTo(tab: MainNavRouteDestination) {
-        selectedIndex = tabs.indexOf(tab)
+        selectedKey = tab.toSavedKey()
+        forwardStack.clear()
+    }
+
+    // Why: a tab that stops showing (episodes turned off) can't stay selected, so the start tab takes its place.
+    public fun keepSelectedIn(visibleTabs: List<MainNavRouteDestination>) {
+        // Why: going forward must not reopen a tab that stopped showing either.
+        forwardStack.removeAll { step -> step.tab !in visibleTabs }
+        if (selectedTab in visibleTabs) return
+        selectedKey = startTab.toSavedKey()
         forwardStack.clear()
     }
 
@@ -47,7 +58,7 @@ public class NavTabState internal constructor(
                     poppedRoute = null,
                 ),
             )
-            selectedIndex = tabs.indexOf(startTab)
+            selectedKey = startTab.toSavedKey()
         }
     }
 
@@ -56,7 +67,7 @@ public class NavTabState internal constructor(
         if (step.poppedRoute != null) {
             backStacks.getValue(step.tab).add(step.poppedRoute)
         } else {
-            selectedIndex = tabs.indexOf(step.tab)
+            selectedKey = step.tab.toSavedKey()
         }
     }
 

@@ -11,4 +11,7 @@ sealed interface MainNavRouteDestination : NavRoute {
 
     @Serializable
     data object Books : MainNavRouteDestination
+
+    @Serializable
+    data object Episodes : MainNavRouteDestination
 }

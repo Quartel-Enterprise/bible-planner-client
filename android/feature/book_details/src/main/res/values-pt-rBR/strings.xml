@@ -20,4 +20,8 @@
     <string name="book_details_unmark_all_cancel">Cancelar</string>
     <string name="book_details_unmark_all_confirm">Desmarcar</string>
     <string name="book_details_close">Fechar</string>
+    <plurals name="book_details_episodes_series">
+        <item quantity="one">Série · %d episódio</item>
+        <item quantity="other">Série · %d episódios</item>
+    </plurals>
 </resources>

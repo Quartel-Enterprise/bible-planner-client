@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.episodes.data.mapper
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class BookSlugMapperTest {
@@ -67,5 +68,41 @@ internal class BookSlugMapperTest {
         // Then
         assertEquals(bookIds.size, slugs.toSet().size)
         assertTrue(slugs.all { slug -> slug.matches(Regex("[1-3]?-?[a-z]+(-[a-z]+)*")) })
+    }
+
+    @Test
+    fun `GIVEN every book slug WHEN mapping back THEN returns the same book`() {
+        // Given
+        val slugs = BookId.entries.map(mapper::toSlug)
+
+        // When
+        val bookIds = slugs.map(mapper::fromSlug)
+
+        // Then
+        assertEquals(BookId.entries, bookIds)
+    }
+
+    @Test
+    fun `GIVEN a slug with spaces and capitals WHEN mapping back THEN ignores them`() {
+        // Given
+        val slug = " Song-Of-Songs "
+
+        // When
+        val bookId = mapper.fromSlug(slug)
+
+        // Then
+        assertEquals(BookId.SNG, bookId)
+    }
+
+    @Test
+    fun `GIVEN an unknown slug WHEN mapping back THEN returns null`() {
+        // Given
+        val slug = "narnia"
+
+        // When
+        val bookId = mapper.fromSlug(slug)
+
+        // Then
+        assertNull(bookId)
     }
 }

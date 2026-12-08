@@ -33,7 +33,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
 import com.quare.bibleplanner.android.designsystem.text.highlightText
 import com.quare.bibleplanner.android.designsystem.transition.SharedTransitionModifierFactory
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -64,7 +63,7 @@ internal fun BookCard(
             ),
         shape = shape,
         // Why: the book open in the panel beside the list is marked in it.
-        color = if (LocalSidePanelItemId.current == book.id.name) {
+        color = if (readOpenBookIdOrNull() == book.id.name) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow

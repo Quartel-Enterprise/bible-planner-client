@@ -25,6 +25,7 @@ The `source` is a required constructor parameter of `PaywallNavRoute`, so a new 
 | `highlight_custom_color` | `feature/paywall_teaser/.../PaywallTeaserUiActionCollector.kt` — the paywall teaser sheet shown for `PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR` |
 | `chapter_study` | `feature/paywall_teaser/.../PaywallTeaserViewModel.kt` — the paywall teaser sheet shown for `PaywallTeaserReason.CHAPTER_STUDY_LIMIT`, when a free user has no chapter studies left |
 | `share_image` | `feature/paywall_teaser/.../PaywallTeaserViewModel.kt` — the paywall teaser sheet shown for `PaywallTeaserReason.SHARE_IMAGE_STYLE`, when a free user taps a Pro option of the image composer (custom colour, photo background, remove mark) |
+| `episodes` | `feature/episodes/.../EpisodeAccessGate.kt` — a Pro episode tapped by a user without Pro, from a series or a continue button |
 
 ## Parameters
 
