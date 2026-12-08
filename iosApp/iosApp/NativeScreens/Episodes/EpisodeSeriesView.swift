@@ -1,0 +1,240 @@
+import Shared
+import SwiftUI
+
+/// A book's series: how much of it was heard, the button that continues it, and its episodes by part.
+struct EpisodeSeriesView: View {
+    let model: EpisodeSeriesScreenModel
+    @State private var localization = NativeLocalization.current()
+
+    /// On the Mac a series beside the Episodes list leaves the window's toolbar to the list and draws its own header.
+    private var showsBarItems: Bool {
+        #if os(macOS)
+        !model.isBesideList
+        #else
+        true
+        #endif
+    }
+
+    private var bookName: String {
+        (model.state as? EpisodeSeriesUiStateLoaded)?.bookName ?? ""
+    }
+
+    var body: some View {
+        let strings = EpisodesText(localization: localization)
+        EpisodeSeriesContent(state: model.state, strings: strings, onEvent: model.send)
+            #if os(macOS)
+            // While the series loads too, so it can always be closed.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if model.isBesideList {
+                    EpisodeSeriesPaneHeader(title: bookName, strings: strings, onClose: model.leave)
+                }
+            }
+            #endif
+            .pageBar { bar in
+                bar
+                    .navigationTitle(bookName)
+                    .inlineNavigationTitle()
+                    .toolbar {
+                        if showsBarItems {
+                            ToolbarItem(placement: .leadingBar) {
+                                Button(action: model.leave) {
+                                    Image(systemName: model.isBesideList ? "xmark" : "chevron.backward")
+                                }
+                                .accessibilityLabel(strings.text(model.isBesideList ? "close" : "back"))
+                            }
+                        }
+                    }
+            }
+            .environment(\.locale, localization.locale)
+            .followingAppLanguage($localization)
+    }
+}
+
+#if os(macOS)
+/// The series' header beside the Episodes list on the Mac, where the window's toolbar stays the list's.
+private struct EpisodeSeriesPaneHeader: View {
+    let title: String
+    let strings: EpisodesText
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+            }
+            .accessibilityLabel(strings.text("close"))
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+}
+#endif
+
+/// Keeps the episodes from stretching across a wide screen.
+private let seriesMaxWidth: CGFloat = 760
+
+private struct EpisodeSeriesContent: View {
+    let state: (any EpisodeSeriesUiState)?
+    let strings: EpisodesText
+    let onEvent: (any EpisodeSeriesUiEvent) -> Void
+
+    var body: some View {
+        switch state {
+        case let loaded as EpisodeSeriesUiStateLoaded:
+            list(loaded)
+        case is EpisodeSeriesUiStateFailed:
+            EpisodesFailureView(strings: strings) {
+                onEvent(EpisodeSeriesUiEventOnRetryClick.shared)
+            }
+        case is EpisodeSeriesUiStateNotPublished:
+            ContentUnavailableView(strings.text("not_published"), systemImage: "play.tv")
+                .background(Color(uiColor: .systemGroupedBackground))
+        default:
+            SkeletonPage(label: strings.text("loading"), maxWidth: seriesMaxWidth, spacing: 20) {
+                SkeletonBlock(height: 170, cornerRadius: GroupedCard.cornerRadius)
+                SkeletonBlock(height: 320, cornerRadius: GroupedCard.cornerRadius)
+            }
+        }
+    }
+
+    private func list(_ state: EpisodeSeriesUiStateLoaded) -> some View {
+        List {
+            Section {
+                EpisodeSeriesHeader(state: state, strings: strings) {
+                    onEvent(EpisodeSeriesUiEventOnContinueClick.shared)
+                }
+            }
+            ForEach(Array(state.parts.enumerated()), id: \.offset) { _, part in
+                Section(strings.partTitle(part.title)) {
+                    ForEach(part.rows, id: \.number) { row in
+                        EpisodeRow(row: row, strings: strings) {
+                            onEvent(EpisodeSeriesUiEventOnEpisodeClick(episodeNumber: row.number))
+                        }
+                    }
+                }
+            }
+        }
+        .groupedList()
+        .readableColumn(maxWidth: seriesMaxWidth)
+    }
+}
+
+/// The series' count of episodes, how much of it was heard, and the button that continues it, the screen's one filled
+/// control.
+private struct EpisodeSeriesHeader: View {
+    let state: EpisodeSeriesUiStateLoaded
+    let strings: EpisodesText
+    let onContinue: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 132
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 16) {
+                EpisodeSeriesTile()
+                    .frame(width: tileWidth)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(strings.episodesCount(state.episodeCount))
+                        .font(.headline)
+                    Text(strings.progress(listened: state.listenedCount, total: state.episodeCount, percent: state.percent))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityElement(children: .combine)
+            ProgressView(value: Double(state.percent), total: 100)
+                .tint(.accentColor)
+                .accessibilityHidden(true)
+            if let continueAction = state.continueAction {
+                Button(action: onContinue) {
+                    Label(
+                        strings.continueLabel(kind: continueAction.kind, episodeNumber: continueAction.episodeNumber),
+                        systemImage: "play.fill"
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// An episode: its tile, number, title, chapters and length, and what a tap does (play, pause or open the paywall).
+private struct EpisodeRow: View {
+    let row: EpisodeRowUiModel
+    let strings: EpisodesText
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 104
+
+    private var playback: EpisodeRowPlaybackKind {
+        EpisodeRowPlaybackKind(row.playback)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                EpisodeTile(
+                    episodeNumber: row.number,
+                    progressPercent: row.progressPercent,
+                    isFinished: row.isFinished,
+                    isLocked: row.isLocked
+                )
+                .frame(width: tileWidth)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(strings.episodeNumber(row.number))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(row.title)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(2)
+                    Text(strings.rowDetails(row))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                trailingSymbol
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // The episode on the player is marked in the list, playing or paused.
+        .listRowBackground(playback == .idle ? nil : Color.accentColor.opacity(0.12))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(strings.episodeNumber(row.number)), \(row.title)")
+        .accessibilityValue(strings.rowState(row))
+        .accessibilityHint(strings.rowDetails(row))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+
+    @ViewBuilder
+    private var trailingSymbol: some View {
+        if playback == .loading {
+            ProgressView()
+                .controlSize(.small)
+        } else if playback == .playing {
+            Image(systemName: "pause.fill")
+                .foregroundStyle(Color.accentColor)
+        } else if row.isLocked {
+            Image(systemName: "lock.fill")
+                .foregroundStyle(.secondary)
+        } else {
+            Image(systemName: "play.fill")
+                .foregroundStyle(Color.accentColor)
+        }
+    }
+}

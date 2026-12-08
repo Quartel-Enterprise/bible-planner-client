@@ -1,0 +1,28 @@
+/* Strings of the SwiftUI Episodes tab, an episode series and a book's series card. */
+
+"title" = "Episódios";
+"loading" = "Carregando…";
+"search_prompt" = "Pesquisar série…";
+"continue_listening" = "Continue ouvindo";
+"part_introduction" = "Introdução";
+"part_range" = "Episódios %1$ld–%2$ld";
+"duration_minutes" = "%ld min";
+"chapters_range" = "Capítulos %1$ld–%2$ld";
+"chapter" = "Capítulo %ld";
+"episode_number" = "Ep. %ld";
+"state_pro" = "Episódio Pro";
+"state_listened" = "Ouvido";
+"state_playing" = "Tocando";
+"state_paused" = "Pausado";
+"empty_search" = "Nenhuma série encontrada";
+"failed" = "Não foi possível carregar os episódios. Verifique sua conexão.";
+"partial_failed" = "Algumas séries não puderam ser carregadas.";
+"retry" = "Tentar novamente";
+"back" = "Voltar";
+"close" = "Fechar";
+"not_published" = "Esta série ainda não está disponível.";
+"continue_episode" = "Continuar · Ep. %ld";
+"start_episode" = "Começar · Ep. %ld";
+"listen_again" = "Ouvir de novo";
+"progress" = "%1$ld / %2$ld ouvidos · %3$ld%%";
+"playback_failed" = "Não foi possível tocar este episódio.";
