@@ -61,6 +61,8 @@ internal class ChapterListeningControllerImpl(
     private val getChapterListeningAccess: GetChapterListeningAccess,
     private val findAdjacentSegment: FindAdjacentListeningSegmentUseCase,
     private val tracker: ChapterListeningAnalyticsTracker,
+    // Why: a chapter takes the player when it starts loading, so an episode started meanwhile isn't overtaken later.
+    private val claimAudioFocus: () -> Unit,
     nowPlayingMapper: ListeningNowPlayingMapper,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
 ) : ChapterListeningController {
@@ -102,6 +104,7 @@ internal class ChapterListeningControllerImpl(
         chapter: ChapterLocationModel,
         shouldForceCanonOrder: Boolean,
     ) {
+        claimAudioFocus()
         launchLoad {
             openSegment(
                 session = createListeningSession(
@@ -120,6 +123,7 @@ internal class ChapterListeningControllerImpl(
         chapter: ChapterLocationModel,
     ) {
         val segment = day.segments.find { it.chapter == chapter } ?: day.segments.firstOrNull() ?: return
+        claimAudioFocus()
         launchLoad {
             openSegment(
                 session = createListeningSession(
@@ -152,6 +156,7 @@ internal class ChapterListeningControllerImpl(
     override fun continueLockedChapter() {
         val current = session ?: return
         val locked = current.lockedSegment ?: return
+        claimAudioFocus()
         launchLoad {
             openSegment(
                 session = current.copy(
@@ -369,6 +374,7 @@ internal class ChapterListeningControllerImpl(
 
     private fun resume() {
         val current = session ?: return
+        claimAudioFocus()
         when {
             current.status.isUnavailable -> launchLoad { openSegment(session = current) }
 

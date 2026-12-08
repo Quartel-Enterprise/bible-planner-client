@@ -53,6 +53,20 @@ internal class ListeningAudioFocus(
     private val playOwners = mutableMapOf<Int, RoutedPlaybackId>()
     private val lastNowPlaying = mutableMapOf<ListeningAudioOwner, NowPlayingModel>()
     private var globalPlaybackId = 0
+    private var unclaimedPublisher: ListeningAudioOwner? = null
+    private var replacedOwner: ListeningAudioOwner? = null
+    private val players = ListeningAudioOwner.entries.associateWith { owner ->
+        OwnedChapterAudioPlayer(
+            owner = owner,
+            focus = this,
+        )
+    }
+    private val sessions = ListeningAudioOwner.entries.associateWith { owner ->
+        OwnedListeningMediaSession(
+            owner = owner,
+            focus = this,
+        )
+    }
 
     init {
         scope.launch {
@@ -81,20 +95,21 @@ internal class ListeningAudioFocus(
         clients[owner] = client
     }
 
-    fun playerFor(owner: ListeningAudioOwner): ChapterAudioPlayer = OwnedChapterAudioPlayer(
-        owner = owner,
-        focus = this,
-    )
+    // Why: one view per owner, since each owner's events and commands reach a single collector.
+    fun playerFor(owner: ListeningAudioOwner): ChapterAudioPlayer = players.getValue(owner)
 
-    fun sessionFor(owner: ListeningAudioOwner): ListeningMediaSession = OwnedListeningMediaSession(
-        owner = owner,
-        focus = this,
-    )
+    fun sessionFor(owner: ListeningAudioOwner): ListeningMediaSession = sessions.getValue(owner)
 
     fun claim(owner: ListeningAudioOwner) {
         val previous = ownerState.value
         if (previous == owner) return
-        if (previous != null) clients[previous]?.onReplaced()
+        unclaimedPublisher = null
+        if (previous != null) {
+            // Why: the replaced owner pauses while it still owns the player, but its paused Now Playing isn't shown.
+            replacedOwner = previous
+            clients[previous]?.onReplaced()
+            replacedOwner = null
+        }
         ownerState.value = owner
         lastNowPlaying[owner]?.let(mediaSession::update)
     }
@@ -105,8 +120,11 @@ internal class ListeningAudioFocus(
      * Why: before anyone activates the session (a chapter still loading its first segment), its Now Playing still
      * shows and keeps the device awake, as it did before the session was shared.
      */
-    private fun isOwnerOrUnclaimed(owner: ListeningAudioOwner): Boolean =
-        ownerState.value == null || ownerState.value == owner
+    private fun isOwnerOrUnclaimed(owner: ListeningAudioOwner): Boolean = if (ownerState.value == null) {
+        unclaimedPublisher == null || unclaimedPublisher == owner
+    } else {
+        ownerState.value == owner && replacedOwner != owner
+    }
 
     val isSupported: Boolean get() = audioPlayer.isSupported
 
@@ -164,7 +182,10 @@ internal class ListeningAudioFocus(
         nowPlaying: NowPlayingModel,
     ) {
         lastNowPlaying[owner] = nowPlaying
-        if (isOwnerOrUnclaimed(owner)) mediaSession.update(nowPlaying)
+        if (!isOwnerOrUnclaimed(owner)) return
+        // Why: while nobody owns the session, the first owner to show something keeps it until someone claims it.
+        if (ownerState.value == null) unclaimedPublisher = owner
+        mediaSession.update(nowPlaying)
     }
 
     fun deactivate(owner: ListeningAudioOwner) {
@@ -172,6 +193,7 @@ internal class ListeningAudioFocus(
         if (!isOwnerOrUnclaimed(owner)) return
         mediaSession.deactivate()
         ownerState.value = null
+        unclaimedPublisher = null
     }
 
     /*

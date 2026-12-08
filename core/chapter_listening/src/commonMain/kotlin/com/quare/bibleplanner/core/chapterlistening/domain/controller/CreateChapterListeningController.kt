@@ -99,6 +99,7 @@ internal fun createChapterListeningController(
             getListeningTime = getListeningTime,
         ),
         observeAuthenticatedUserId = observeAuthenticatedUserId,
+        claimAudioFocus = { audioFocus.claim(ListeningAudioOwner.CHAPTER) },
     )
     // Why: an episode that takes the player pauses the chapter, which keeps its place to resume from.
     audioFocus.register(

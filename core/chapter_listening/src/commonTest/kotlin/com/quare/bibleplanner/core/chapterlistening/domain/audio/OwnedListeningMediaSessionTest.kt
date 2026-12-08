@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -179,6 +180,53 @@ internal class OwnedListeningMediaSessionTest {
             // Then
             assertEquals(ListeningAudioOwner.EPISODE, focus.owner.value)
         }
+
+    @Test
+    fun `GIVEN the chapter showed first WHEN the episode updates and deactivates THEN the chapter keeps it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(owner = null)
+            chapterSession.update(chapterNowPlaying)
+            val episodeNowPlaying = chapterNowPlaying.copy(chapterTitle = "Genesis episode 1")
+
+            // When
+            episodeSession.update(episodeNowPlaying)
+            episodeSession.deactivate()
+
+            // Then
+            assertEquals(listOf(chapterNowPlaying), mediaSession.updates)
+            assertEquals(0, mediaSession.deactivationCount)
+        }
+
+    @Test
+    fun `GIVEN the chapter updates while it is being replaced WHEN the episode claims THEN that update is not shown`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(owner = ListeningAudioOwner.CHAPTER)
+            focus.register(
+                owner = ListeningAudioOwner.CHAPTER,
+                client = { chapterSession.update(chapterNowPlaying) },
+            )
+
+            // When
+            focus.claim(ListeningAudioOwner.EPISODE)
+
+            // Then
+            assertTrue(mediaSession.updates.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an owner WHEN asking for its session twice THEN gets the same view`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(owner = null)
+
+        // When
+        val again = focus.sessionFor(ListeningAudioOwner.CHAPTER)
+
+        // Then
+        assertSame(chapterSession, again)
+        assertSame(focus.playerFor(ListeningAudioOwner.CHAPTER), focus.playerFor(ListeningAudioOwner.CHAPTER))
+    }
 
     private fun TestScope.prepareScenario(
         owner: ListeningAudioOwner?,

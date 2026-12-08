@@ -1292,6 +1292,23 @@ internal class ChapterListeningControllerImplTest {
         }
 
     @Test
+    fun `GIVEN an episode owns the audio focus WHEN a chapter starts THEN takes the focus at once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            audioFocus.sessionFor(ListeningAudioOwner.EPISODE).requestActivation()
+
+            // When
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+
+            // Then
+            assertEquals(ListeningAudioOwner.CHAPTER, audioFocus.owner.value)
+        }
+
+    @Test
     fun `GIVEN half of a verse heard WHEN going to the previous verse THEN restarts the same verse`() =
         runTest(testDispatcher) {
             // Given
