@@ -1,0 +1,137 @@
+package com.quare.bibleplanner.feature.episodes.domain.usecase.impl
+
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.feature.episodes.FakeEpisodeProgressRepository
+import com.quare.bibleplanner.feature.episodes.FakeEpisodesRepository
+import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
+import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.progress
+import com.quare.bibleplanner.feature.episodes.series
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class ObserveBookSeriesUseCaseTest {
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val genesisSeries = series(
+        bookId = BookId.GEN,
+        episodes = listOf(episode(0), episode(1)),
+    )
+    private lateinit var progressRepository: FakeEpisodeProgressRepository
+    private lateinit var emissions: MutableList<BookSeriesModel>
+
+    @Test
+    fun `GIVEN a published series WHEN observing THEN emits Loading then the series with its progress`() =
+        runTest(testDispatcher) {
+            // Given
+            val savedProgress = listOf(
+                progress(
+                    episode = 0,
+                    isFinished = true,
+                ),
+            )
+            prepareScenario(
+                result = EpisodeSeriesResultModel.Success(genesisSeries),
+                savedProgress = savedProgress,
+            )
+
+            // When
+            val observed = emissions.toList()
+
+            // Then
+            assertEquals(
+                listOf(
+                    BookSeriesModel.Loading,
+                    BookSeriesModel.Loaded(
+                        EpisodeSeriesProgressModel(
+                            series = genesisSeries,
+                            progress = savedProgress,
+                        ),
+                    ),
+                ),
+                observed,
+            )
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN the progress changes THEN emits the series with the new progress`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(result = EpisodeSeriesResultModel.Success(genesisSeries))
+            val newProgress = listOf(
+                progress(
+                    episode = 1,
+                    positionSeconds = 30.0,
+                ),
+            )
+
+            // When
+            progressRepository.progressOf(BookId.GEN).value = newProgress
+
+            // Then
+            assertEquals(
+                BookSeriesModel.Loaded(
+                    EpisodeSeriesProgressModel(
+                        series = genesisSeries,
+                        progress = newProgress,
+                    ),
+                ),
+                emissions.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a series not published WHEN observing THEN emits Loading then NotPublished`() = runTest(testDispatcher) {
+        // Given
+        val result = EpisodeSeriesResultModel.NotPublished
+        prepareScenario(result = result)
+
+        // When
+        val observed = emissions.toList()
+
+        // Then
+        assertEquals(
+            listOf(BookSeriesModel.Loading, BookSeriesModel.NotPublished),
+            observed,
+        )
+    }
+
+    @Test
+    fun `GIVEN a failing fetch WHEN observing THEN emits Loading then Failed`() = runTest(testDispatcher) {
+        // Given
+        val result = EpisodeSeriesResultModel.Failed(EpisodeFailureModel.NO_CONNECTION)
+        prepareScenario(result = result)
+
+        // When
+        val observed = emissions.toList()
+
+        // Then
+        assertEquals(
+            listOf(BookSeriesModel.Loading, BookSeriesModel.Failed),
+            observed,
+        )
+    }
+
+    private fun TestScope.prepareScenario(
+        result: EpisodeSeriesResultModel,
+        savedProgress: List<EpisodeProgressModel> = emptyList(),
+    ) {
+        progressRepository = FakeEpisodeProgressRepository()
+        progressRepository.progressOf(BookId.GEN).value = savedProgress
+        val useCase = ObserveBookSeriesUseCase(
+            episodesRepository = FakeEpisodesRepository(mapOf(BookId.GEN to result)),
+            progressRepository = progressRepository,
+        )
+        emissions = mutableListOf()
+        backgroundScope.launch { useCase(BookId.GEN).collect { model -> emissions += model } }
+    }
+}

@@ -194,7 +194,8 @@ class EpisodesViewModel internal constructor(
             episode = episode,
             appLanguage = locale.language,
         )
-        val progress = series.find { seriesProgress -> seriesProgress.series.bookId == continueEpisode.bookId }
+        val progress = series
+            .find { seriesProgress -> seriesProgress.series.bookId == continueEpisode.bookId }
             ?.progress
             .orEmpty()
         return EpisodesContinueUiModel(

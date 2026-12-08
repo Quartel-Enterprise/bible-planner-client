@@ -42,7 +42,6 @@ import com.quare.bibleplanner.feature.applanguage.di.appLanguageModule
 import com.quare.bibleplanner.feature.bibleversion.di.bibleVersionModule
 import com.quare.bibleplanner.feature.bookdetails.di.bookDetailsModule
 import com.quare.bibleplanner.feature.books.di.featureBooksModule
-import com.quare.bibleplanner.feature.episodes.di.featureEpisodesModule
 import com.quare.bibleplanner.feature.chapterstudy.di.featureChapterStudyModule
 import com.quare.bibleplanner.feature.chat.di.chatModule
 import com.quare.bibleplanner.feature.congrats.di.congratsModule
@@ -58,6 +57,7 @@ import com.quare.bibleplanner.feature.donation.di.donationModule
 import com.quare.bibleplanner.feature.donation.pixqr.di.pixQrModule
 import com.quare.bibleplanner.feature.editplanstartdate.di.editPlanStartDateModule
 import com.quare.bibleplanner.feature.editprofile.di.editProfileModule
+import com.quare.bibleplanner.feature.episodes.di.featureEpisodesModule
 import com.quare.bibleplanner.feature.inappupdate.di.featureInAppUpdateModule
 import com.quare.bibleplanner.feature.login.di.loginModule
 import com.quare.bibleplanner.feature.loginsyncnudge.di.loginSyncNudgeModule

@@ -14,5 +14,6 @@ internal object RootBookEpisodesSection : BookEpisodesSectionSlot {
     override fun Content(
         route: BookDetailsNavRoute,
         modifier: Modifier,
-    ) = Unit
+    ) {
+    }
 }

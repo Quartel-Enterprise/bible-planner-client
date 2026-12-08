@@ -38,11 +38,11 @@ import kotlinx.coroutines.launch
 // Why: the card of the book's series between its synopsis and its chapters, shown only for a published series.
 @OptIn(ExperimentalCoroutinesApi::class)
 class BookEpisodesSectionViewModel internal constructor(
-    route: BookDetailsNavRoute,
     private val progressSummarizer: SeriesProgressSummarizer,
     private val continueSelector: ContinueEpisodeSelector,
     private val playbackRequester: EpisodePlaybackRequester,
     private val navigator: Navigator,
+    route: BookDetailsNavRoute,
     trackEvent: TrackEvent,
     observeAreEpisodesAvailable: ObserveAreEpisodesAvailable,
     observeEpisodeBookIds: ObserveEpisodeBookIds,

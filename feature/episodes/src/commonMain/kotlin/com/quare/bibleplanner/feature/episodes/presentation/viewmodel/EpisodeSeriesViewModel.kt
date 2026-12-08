@@ -145,20 +145,21 @@ class EpisodeSeriesViewModel internal constructor(
                 episodeCount = summary.episodeCount,
                 percent = summary.percent,
                 continueAction = continueEpisode?.toSeriesContinueUiModel(),
-                parts = partGrouper.buildGroups(
-                    series = seriesProgress.series,
-                    appLanguage = input.locale.language,
-                ).map { group ->
-                    EpisodePartUiModel(
-                        title = group.title,
-                        rows = group.episodes.map { episode ->
-                            rowMapper.toRow(
-                                episode = episode,
-                                context = rowContext,
-                            )
-                        },
-                    )
-                },
+                parts = partGrouper
+                    .buildGroups(
+                        series = seriesProgress.series,
+                        appLanguage = input.locale.language,
+                    ).map { group ->
+                        EpisodePartUiModel(
+                            title = group.title,
+                            rows = group.episodes.map { episode ->
+                                rowMapper.toRow(
+                                    episode = episode,
+                                    context = rowContext,
+                                )
+                            },
+                        )
+                    },
             )
         }
     }
@@ -188,12 +189,13 @@ class EpisodeSeriesViewModel internal constructor(
         val currentInput = input ?: return
         val seriesProgress = (currentInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress ?: return
         viewModelScope.launch {
-            playbackRequester.requestContinuePlayback(
-                seriesProgress = listOf(seriesProgress),
-                isPro = currentInput.isPro,
-                locale = currentInput.locale,
-                source = EpisodeAnalyticsSources.EPISODE_SERIES,
-            )?.let { episode -> startedEpisodeNumber = episode.number }
+            playbackRequester
+                .requestContinuePlayback(
+                    seriesProgress = listOf(seriesProgress),
+                    isPro = currentInput.isPro,
+                    locale = currentInput.locale,
+                    source = EpisodeAnalyticsSources.EPISODE_SERIES,
+                )?.let { episode -> startedEpisodeNumber = episode.number }
         }
     }
 

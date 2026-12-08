@@ -2,9 +2,9 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
-import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 
 /*
  * Why: the episode last heard partway goes on first; with none, the first one not heard to the end starts; once every

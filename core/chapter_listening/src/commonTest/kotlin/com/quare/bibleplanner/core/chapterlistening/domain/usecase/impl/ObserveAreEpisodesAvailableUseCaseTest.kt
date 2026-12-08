@@ -57,20 +57,19 @@ internal class ObserveAreEpisodesAvailableUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a player that cannot stream and the flag on WHEN observing THEN episodes are not available`() =
-        runTest {
-            // Given
-            prepareScenario(
-                isSupported = false,
-                flagValues = listOf(true),
-            )
+    fun `GIVEN a player that cannot stream and the flag on WHEN observing THEN episodes are not available`() = runTest {
+        // Given
+        prepareScenario(
+            isSupported = false,
+            flagValues = listOf(true),
+        )
 
-            // When
-            val values = useCase().toList()
+        // When
+        val values = useCase().toList()
 
-            // Then
-            assertEquals(listOf(false), values)
-        }
+        // Then
+        assertEquals(listOf(false), values)
+    }
 
     private fun prepareScenario(
         isSupported: Boolean,

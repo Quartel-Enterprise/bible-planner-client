@@ -1,0 +1,256 @@
+package com.quare.bibleplanner.feature.episodes.presentation.helper
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.model.NavigationCommand
+import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
+import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
+import com.quare.bibleplanner.feature.episodes.progress
+import com.quare.bibleplanner.feature.episodes.seriesProgress
+import com.quare.bibleplanner.feature.episodes.session
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class EpisodePlaybackRequesterTest {
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val locale = EpisodeLocaleModel(
+        language = Language.ENGLISH,
+        bookNames = mapOf(BookId.GEN to "Genesis"),
+    )
+    private val genesisSeries = seriesProgress(
+        bookId = BookId.GEN,
+        episodes = listOf(episode(0), episode(1), episode(2)),
+        progress = listOf(
+            progress(
+                episode = 2,
+                positionSeconds = 30.0,
+                updatedAtEpochMillis = 10,
+            ),
+        ),
+    )
+    private lateinit var requester: EpisodePlaybackRequester
+    private lateinit var controller: FakeEpisodePlaybackController
+    private lateinit var commands: MutableList<NavigationCommand>
+    private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+
+    @Test
+    fun `GIVEN an unlocked episode WHEN requesting playback THEN starts it titled after the localized book`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            val isStarted = requester.requestPlayback(
+                bookId = BookId.GEN,
+                episode = episode(0),
+                isPro = false,
+                locale = locale,
+            )
+
+            // Then
+            assertTrue(isStarted)
+            assertEquals("Genesis", controller.startedRequests.single().seriesTitle)
+        }
+
+    @Test
+    fun `GIVEN a book without a localized name WHEN requesting playback THEN titles the series after the book id`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            requester.requestPlayback(
+                bookId = BookId.EXO,
+                episode = episode(0),
+                isPro = false,
+                locale = locale,
+            )
+
+            // Then
+            assertEquals("EXO", controller.startedRequests.single().seriesTitle)
+        }
+
+    @Test
+    fun `GIVEN a locked episode WHEN requesting playback THEN opens the paywall and does not play`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            val isStarted = requester.requestPlayback(
+                bookId = BookId.GEN,
+                episode = episode(1),
+                isPro = false,
+                locale = locale,
+            )
+
+            // Then
+            assertFalse(isStarted)
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode already playing WHEN requesting playback THEN toggles it and reports no new start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
+
+            // When
+            val isStarted = requester.requestPlayback(
+                bookId = BookId.GEN,
+                episode = episode(0),
+                isPro = false,
+                locale = locale,
+            )
+
+            // Then
+            assertFalse(isStarted)
+            assertEquals(1, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN an episode to continue WHEN requesting continue playback THEN tracks the click and starts it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            val started = requester.requestContinuePlayback(
+                seriesProgress = listOf(genesisSeries),
+                isPro = true,
+                locale = locale,
+                source = "episodes_tab",
+            )
+
+            // Then
+            assertEquals(episode(2), started)
+            assertEquals(2, controller.startedRequests.single().episode)
+            assertEquals(
+                listOf(
+                    "episode_series_continue_clicked" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "source" to "episodes_tab",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN nothing to continue WHEN requesting continue playback THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        val started = requester.requestContinuePlayback(
+            seriesProgress = emptyList(),
+            isPro = true,
+            locale = locale,
+            source = "episodes_tab",
+        )
+
+        // Then
+        assertNull(started)
+        assertTrue(trackedEvents.isEmpty())
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a locked episode to continue WHEN requesting continue playback THEN tracks both and returns null`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            val started = requester.requestContinuePlayback(
+                seriesProgress = listOf(genesisSeries),
+                isPro = false,
+                locale = locale,
+                source = "book_details",
+            )
+
+            // Then
+            assertNull(started)
+            assertEquals(
+                listOf("episode_series_continue_clicked", "episode_locked"),
+                trackedEvents.map { (name, _) -> name },
+            )
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode to continue loaded WHEN requesting continue playback THEN toggles it and returns null`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 2,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            val started = requester.requestContinuePlayback(
+                seriesProgress = listOf(genesisSeries),
+                isPro = true,
+                locale = locale,
+                source = "episode_series",
+            )
+
+            // Then
+            assertNull(started)
+            assertEquals(1, controller.toggleCount)
+        }
+
+    private fun TestScope.prepareScenario(session: EpisodePlaybackSessionModel? = null) {
+        val navigator = Navigator()
+        commands = mutableListOf()
+        trackedEvents = mutableListOf()
+        controller = FakeEpisodePlaybackController()
+        controller.setSession(session)
+        val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
+        requester = EpisodePlaybackRequester(
+            accessGate = EpisodeAccessGate(
+                getAuthenticatedUserId = { "user-1" },
+                navigator = navigator,
+                trackEvent = trackEvent,
+            ),
+            playbackStarter = EpisodePlaybackStarter(
+                playbackController = controller,
+                languagePicker = EpisodeLanguagePicker(),
+                trackEvent = trackEvent,
+            ),
+            continueSelector = ContinueEpisodeSelector(),
+            trackEvent = trackEvent,
+        )
+        backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
+    }
+}
