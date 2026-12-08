@@ -30,6 +30,9 @@ internal class IosNativeTabContentProvider(
             }
         }
 
+        // Why: the SwiftUI Episodes tab comes later; until then the shared entry stands in.
+        MainNavRouteDestination.Episodes -> null
+
         MainNavRouteDestination.Profile -> {
             {
                 NativeTabContent(
