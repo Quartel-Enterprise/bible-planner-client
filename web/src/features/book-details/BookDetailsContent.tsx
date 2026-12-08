@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Heart, X } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -33,6 +33,8 @@ interface Props {
   /** The book's synopsis, null until it loads. */
   synopsis: string | null
   events: BookDetailsEvents
+  /** The card of the book's series of episodes, with a presenter of its own; it draws nothing while there is none. */
+  episodes?: ReactNode
 }
 
 function ProgressSection({ state }: { state: BookDetailsState }) {
@@ -212,11 +214,12 @@ function BookDetailsSkeleton() {
 }
 
 /**
- * A book: its reading progress, its synopsis and group, and its chapters, each opening the reader. The main screen
+ * A book: its reading progress, its synopsis and group, its series of episodes, and its chapters, each opening the
+ * reader. The main screen
  * draws it inside its frame: in the tab's place on a phone or a tablet, under a bar with the way back, and beside the
  * books on the desktop, where it is a panel with a close button instead.
  */
-export function BookDetailsContent({ state, bookName, groupTitle, synopsis, events }: Props) {
+export function BookDetailsContent({ state, bookName, groupTitle, synopsis, events, episodes }: Props) {
   const { bookDetails: strings } = useMessages()
   // Why: back pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
@@ -260,6 +263,7 @@ export function BookDetailsContent({ state, bookName, groupTitle, synopsis, even
           <>
             <ProgressSection state={state} />
             <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
+            {episodes}
             <ChaptersSection state={state} bookName={bookName} events={events} />
           </>
         ) : (

@@ -75,6 +75,24 @@ describe('BookDetailsContent', () => {
     expect(synopsis.textContent).toContain('History')
   })
 
+  it("places the book's series card between the synopsis and the chapters", () => {
+    render(
+      <BookDetailsContent
+        state={aState()}
+        bookName="Ruth"
+        groupTitle="History"
+        synopsis="Ruth stays with Naomi."
+        events={fakeEvents()}
+        episodes={<p>Series card</p>}
+      />,
+    )
+
+    const order = ['Synopsis', 'Series card', 'Chapters'].map((text) => screen.getByText(text))
+    const [synopsis, card, chapters] = order as [HTMLElement, HTMLElement, HTMLElement]
+    expect(synopsis.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card.compareDocumentPosition(chapters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('goes back once, however often it is clicked', () => {
     const events = renderContent(aState())
 
