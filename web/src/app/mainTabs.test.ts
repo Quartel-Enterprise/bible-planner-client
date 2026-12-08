@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
-import { isTabKey, tabOwning } from './mainTabs'
+import { isTabKey, tabOfKind, tabOwning } from './mainTabs'
 
 describe('isTabKey', () => {
   it('knows the tabs the web draws', () => {
-    expect(['plans', 'books', 'profile', 'more'].map(isTabKey)).toEqual([true, true, true, false])
+    expect(['plans', 'books', 'episodes', 'profile', 'more'].map(isTabKey)).toEqual([true, true, true, true, false])
+  })
+})
+
+describe('tabOfKind', () => {
+  it('gives each panel the tab that lists it', () => {
+    expect(tabOfKind('book_details')).toBe('books')
+    expect(tabOfKind('episode_series')).toBe('episodes')
+  })
+
+  it('gives no tab to a kind every tab opens', () => {
+    expect(tabOfKind('paywall')).toBeUndefined()
+    expect(tabOfKind('main')).toBeUndefined()
   })
 })
 
@@ -21,6 +33,15 @@ describe('tabOwning', () => {
   it('gives a book, and the reader opened from it, to the Books tab', () => {
     expect(tabOwning(['main', 'book_details'])).toBe('books')
     expect(tabOwning(['main', 'book_details', 'read'])).toBe('books')
+  })
+
+  it('gives a series, and the paywall a locked episode opens over it, to the Episodes tab', () => {
+    expect(tabOwning(['main', 'episode_series'])).toBe('episodes')
+    expect(tabOwning(['main', 'episode_series', 'paywall', 'login_warning'])).toBe('episodes')
+  })
+
+  it("keeps a series opened from a book's page in the Books tab", () => {
+    expect(tabOwning(['main', 'book_details', 'episode_series'])).toBe('books')
   })
 
   it('gives the annotations, and the reader opened from one, to the Profile tab', () => {

@@ -1,0 +1,238 @@
+import { ChevronRight, CloudOff, Play, SearchX } from 'lucide-react'
+import { useId } from 'react'
+
+import type { BookTitles } from '@/bridge/useBookTitles'
+import { SearchField } from '@/components/SearchField'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
+import { useMessages } from '@/i18n/I18nProvider'
+import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
+import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
+import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
+import { continueLabel } from './format'
+import type { EpisodeBook, EpisodesContinue, EpisodesEvents, EpisodesState } from './model'
+import type { OpenSeries } from './openSeries'
+
+function SectionTitle({ id, children }: { id: string; children: string }) {
+  return (
+    <h2 id={id} className="text-sm leading-5 font-semibold text-muted-foreground">
+      {children}
+    </h2>
+  )
+}
+
+/** The episode to go on with: its tile, book, title and what the click does, with a play button's look. */
+function ContinueCard({ episode, onClick }: { episode: EpisodesContinue; onClick: () => void }) {
+  const { episodes: strings } = useMessages()
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <SectionTitle id={titleId}>{strings.continueListening}</SectionTitle>
+      <div
+        className={cn(
+          'relative flex items-center gap-3.5 overflow-hidden rounded-2xl border bg-card p-3 text-card-foreground',
+          itemHoverTint,
+        )}
+      >
+        <EpisodeTile
+          episodeNumber={episode.episodeNumber}
+          progressPercent={episode.progressPercent}
+          isFinished={episode.isFinished}
+          isLocked={episode.isLocked}
+          className="w-28 sm:w-32"
+        />
+        <button type="button" className={cn(stretchedButton, 'min-w-0 flex-1')} onClick={onClick}>
+          <span className="block text-sm text-muted-foreground">{episode.bookName}</span>
+          <span className="line-clamp-2 font-semibold">{episode.title}</span>
+          <span className="block text-xs font-semibold text-primary">
+            {continueLabel(episode.kind, episode.episodeNumber, strings)}
+            {episode.isLocked && <span className="sr-only">, {strings.statePro}</span>}
+          </span>
+        </button>
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+        >
+          <Play className="size-5 fill-current" />
+        </span>
+      </div>
+    </section>
+  )
+}
+
+/** Some series couldn't load beside the ones that did, which would otherwise just be missing. */
+function PartialFailureRow({ onRetry }: { onRetry: () => void }) {
+  const { episodes: strings } = useMessages()
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border bg-card py-2 ps-4 pe-2 text-card-foreground">
+      <CloudOff aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+      <p role="status" className="min-w-0 flex-1 text-sm">
+        {strings.partialFailed}
+      </p>
+      <Button variant="ghost" onClick={onRetry}>
+        {strings.retry}
+      </Button>
+    </div>
+  )
+}
+
+/** A book's series: its tile, name, how much was heard and a bar; the row opens the series. */
+function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean; onClick: () => void }) {
+  const { episodes: strings } = useMessages()
+  return (
+    <li
+      className={cn(
+        'relative flex min-h-[72px] items-center gap-3.5 overflow-hidden border-x border-b bg-card py-2.5 ps-3 pe-2 text-card-foreground first:rounded-t-xl first:border-t last:rounded-b-xl',
+        isOpen ? itemOpenTint : itemHoverTint,
+      )}
+    >
+      <EpisodeSeriesTile className="w-20 sm:w-22" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="font-semibold">
+          <button
+            type="button"
+            className={stretchedButton}
+            aria-current={isOpen ? 'true' : undefined}
+            onClick={onClick}
+          >
+            <span className="block truncate">{book.name}</span>
+          </button>
+        </p>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {strings.progress(book.listenedCount, book.episodeCount, book.percent)}
+        </p>
+        <Progress aria-hidden className="mt-0.5 h-1" value={book.percent} />
+      </div>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+    </li>
+  )
+}
+
+function BookGroupSection({
+  title,
+  books,
+  openBookId,
+  onBookClick,
+}: {
+  title: string
+  books: readonly EpisodeBook[]
+  openBookId: string | null
+  onBookClick: (bookId: string) => void
+}) {
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <SectionTitle id={titleId}>{title}</SectionTitle>
+      <ul className="flex flex-col">
+        {books.map((book) => (
+          <BookRow
+            key={book.bookId}
+            book={book}
+            isOpen={book.bookId === openBookId}
+            onClick={() => {
+              onBookClick(book.bookId)
+            }}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function LoadedBody({
+  state,
+  titles,
+  events,
+  openSeries,
+}: {
+  state: EpisodesState
+  titles: BookTitles
+  events: EpisodesEvents
+  openSeries: OpenSeries | null
+}) {
+  const { episodes: strings } = useMessages()
+  const openBookId = openSeries?.bookId ?? null
+  // Why: the open series' own row does nothing; another one replaces it, which the ViewModel closes first.
+  const onBookClick = (bookId: string) => {
+    if (bookId === openBookId) return
+    events.handleBookClick(bookId, openBookId)
+  }
+  return (
+    <>
+      {state.continueListening && (
+        <ContinueCard
+          episode={state.continueListening}
+          onClick={() => {
+            events.handleContinueClick()
+          }}
+        />
+      )}
+      {state.hasFailedSeries && (
+        <PartialFailureRow
+          onRetry={() => {
+            events.handleRetryClick()
+          }}
+        />
+      )}
+      {state.isSearchEmpty && <EpisodesMessage Icon={SearchX} message={strings.emptySearch} />}
+      {state.groups.map((group) => (
+        <BookGroupSection
+          key={group.key}
+          title={titles.groups.get(group.key) ?? group.key}
+          books={group.books}
+          openBookId={openBookId}
+          onBookClick={onBookClick}
+        />
+      ))}
+    </>
+  )
+}
+
+interface Props {
+  /** null until the presenter's first state. */
+  state: EpisodesState | null
+  /** null until the group titles are read from the shared resources. */
+  titles: BookTitles | null
+  events: EpisodesEvents
+  /** The series the main screen shows beside the list; null while none is open. */
+  openSeries: OpenSeries | null
+}
+
+/**
+ * The Episodes tab: a search over the series, the episode to continue, and the books' series by group, as the Books
+ * tab lists the books. A series opens through the shared back stack, beside the list on the desktop. It only draws the
+ * state and sends events; EpisodesScreen connects it to the shared ViewModel.
+ */
+export function EpisodesContent({ state, titles, events, openSeries }: Props) {
+  const { episodes: strings } = useMessages()
+  if (!state) return <EpisodesSkeleton />
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-4">
+      <div className="sticky top-(--header-height,0px) z-[5] -mx-4 -mt-3 flex bg-background/90 px-4 py-3 backdrop-blur">
+        <SearchField
+          initialQuery={state.searchQuery}
+          label={strings.search}
+          placeholder={strings.search}
+          clearLabel={strings.clearSearch}
+          onQueryChange={(query) => {
+            events.handleSearchQueryChange(query)
+          }}
+          onClear={() => {
+            events.handleSearchClear()
+          }}
+        />
+      </div>
+      {state.status === 'failed' && (
+        <EpisodesFailed
+          onRetry={() => {
+            events.handleRetryClick()
+          }}
+        />
+      )}
+      {state.status === 'loaded' && titles && (
+        <LoadedBody state={state} titles={titles} events={events} openSeries={openSeries} />
+      )}
+      {(state.status === 'loading' || (state.status === 'loaded' && !titles)) && <EpisodesSkeleton />}
+    </div>
+  )
+}

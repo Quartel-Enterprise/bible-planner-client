@@ -55,6 +55,18 @@ describe('LoginWarningContent', () => {
 })
 
 describe('loginWarningMessage', () => {
+  it('asks to log in and subscribe for the episodes, in each language', () => {
+    expect(loginWarningMessage('episodes', messages.en.loginWarning)).toBe(
+      'Log in and subscribe to Pro to listen to every episode.',
+    )
+    expect(loginWarningMessage('episodes', messages['pt-BR'].loginWarning)).toBe(
+      'Entre e assine o Pro para ouvir todos os episódios.',
+    )
+    expect(loginWarningMessage('episodes', messages.es.loginWarning)).toBe(
+      'Inicia sesión y suscríbete a Pro para escuchar todos los episodios.',
+    )
+  })
+
   it('shares the day study message with the chapter study and falls back to the purchase one', () => {
     const strings = messages.en.loginWarning
 

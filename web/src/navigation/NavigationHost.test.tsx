@@ -20,6 +20,7 @@ function Screen({ route, controls }: { route: Route; controls: ScreenControls })
       {controls.panel && <section aria-label={`panel of ${route.id}`}>{controls.panel.content}</section>}
       <h1>{route.id}</h1>
       <p>{`${route.id} is ${isTop ? 'on top' : 'covered'}`}</p>
+      {controls.isPanel && <p>{`${route.id} is a panel`}</p>}
       <button
         type="button"
         onClick={() => {
@@ -233,6 +234,22 @@ describe('NavigationHost', () => {
     renderHost([aRoute('main'), aRoute('day'), aRoute('book', 'book_details')])
 
     expect(visibleHeadings()).toEqual(['book'])
+    expect(screen.queryByText('book is a panel')).toBeNull()
+  })
+
+  it('tells a series beside the Episodes list that it is a panel of the main screen', () => {
+    renderHost([aRoute('main'), aRoute('series', 'episode_series')])
+
+    const panel = screen.getByRole('region', { name: 'panel of main' })
+    expect(within(panel).getByText('series is a panel')).toBeTruthy()
+    expect(screen.queryByText('main is a panel')).toBeNull()
+  })
+
+  it("draws a series opened from a book's page as a screen of its own over the book", () => {
+    renderHost([aRoute('main'), aRoute('book', 'book_details'), aRoute('series', 'episode_series')])
+
+    expect(visibleHeadings()).toEqual(['series'])
+    expect(screen.queryByText('series is a panel')).toBeNull()
   })
 
   it('shows the placeholder for a route the web lacks, whose back pops the stack once', () => {

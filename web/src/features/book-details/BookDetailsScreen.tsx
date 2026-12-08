@@ -9,6 +9,7 @@ import {
 import { useBookNames } from '@/bridge/useBookNames'
 import { useBookTitles } from '@/bridge/useBookTitles'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
+import { BookEpisodesSection } from '@/features/episodes/BookEpisodesSection'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { BookDetailsContent } from './BookDetailsContent'
 
@@ -33,6 +34,7 @@ export function BookDetailsScreen({ route }: { route: JsBookDetailsRoute }) {
       groupTitle={state ? (titles?.groups.get(state.groupKey) ?? '') : ''}
       synopsis={synopsis}
       events={presenter}
+      episodes={<BookEpisodesSection route={route} />}
     />
   )
 }

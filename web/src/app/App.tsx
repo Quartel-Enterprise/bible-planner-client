@@ -29,6 +29,7 @@ import { DeleteNotesDialog } from '@/features/delete-notes/DeleteNotesDialog'
 import { DeleteProgressDialog } from '@/features/delete-progress/DeleteProgressDialog'
 import { DeleteVersionDialog } from '@/features/delete-version/DeleteVersionDialog'
 import { DonationDialog } from '@/features/donation/DonationDialog'
+import { EpisodeSeriesScreen } from '@/features/episodes/EpisodeSeriesScreen'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
 import { ListeningPlayerDialog } from '@/features/listening/ListeningPlayerDialog'
 import { RootListeningMiniPlayer } from '@/features/listening/RootListeningMiniPlayer'
@@ -82,6 +83,10 @@ function renderScreen(route: JsRoute, controls: ScreenControls<JsRoute>) {
         <BookDetailsScreen route={route.bookDetails} />
       </main>
     )
+  }
+  if (route.kind === 'episode_series' && route.episodeSeries) {
+    // Why: beside the Episodes list it is a panel of the main screen; opened from a book's page, a screen of its own.
+    return <EpisodeSeriesScreen route={route.episodeSeries} isPanel={controls.isPanel ?? false} />
   }
   if (route.kind === 'chapter_study' && route.chapterStudy) {
     return <ChapterStudyScreen route={route.chapterStudy} onBack={controls.onBack} />

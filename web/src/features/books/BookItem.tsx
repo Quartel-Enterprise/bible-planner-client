@@ -5,7 +5,7 @@ import { CheckDot } from '@/components/CheckDot'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookGridLayoutKey } from '@/i18n/messages'
-import { cn } from '@/lib/utils'
+import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { highlightMatch } from './format'
 import type { Book } from './model'
 
@@ -17,13 +17,6 @@ interface Props {
   onFavoriteToggle: (bookId: string) => void
   onBookClick: (bookId: string) => void
 }
-
-/** The hover of a row or a card: the accent mixed into the card's own surface, which each item paints itself. */
-const hoverTint = 'hover:bg-[color-mix(in_srgb,var(--accent)_50%,var(--card))]'
-
-/** The faint primary tint of the book that is open beside the books, over the card's own surface. */
-const openTint =
-  'bg-[color-mix(in_srgb,var(--primary)_6%,var(--card))] hover:bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))]'
 
 /** A book in primary, or the check of a completed one. */
 function StatusIcon({ isCompleted }: { isCompleted: boolean }) {
@@ -59,7 +52,7 @@ function BookName({
     <p id={id} className={cn('text-sm leading-5', weight)}>
       <button
         type="button"
-        className="block w-full text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+        className={stretchedButton}
         aria-current={isOpen ? 'true' : undefined}
         onClick={() => {
           onBookClick(book.id)
@@ -138,7 +131,7 @@ export function BookRow({ className, ...props }: Props & { className?: string })
     <li
       className={cn(
         'relative flex min-h-[52px] items-center gap-3 overflow-hidden border-x border-b bg-card px-4 py-2 text-card-foreground first:rounded-t-xl first:border-t last:rounded-b-xl',
-        props.isOpen ? openTint : hoverTint,
+        props.isOpen ? itemOpenTint : itemHoverTint,
         className,
       )}
     >
@@ -178,7 +171,7 @@ export function BookCard({ density, ...props }: Props & { density: BookGridLayou
       className={cn(
         'relative flex flex-col gap-1.5 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm',
         cardPadding[density],
-        props.isOpen ? openTint : hoverTint,
+        props.isOpen ? itemOpenTint : itemHoverTint,
       )}
     >
       <div className="flex min-h-7 items-center justify-between gap-2">

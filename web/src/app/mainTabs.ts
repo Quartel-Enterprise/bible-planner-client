@@ -5,7 +5,11 @@ import type { Messages } from '@/i18n/messages'
 /** A main tab the web draws. */
 export type TabKey = keyof Messages['tabs']
 
-const tabKeys: ReadonlySet<string> = new Set<TabKey>(['plans', 'books', 'profile'])
+/*
+ * Why: the shared MainScreenViewModel decides which tabs show (Episodes only while its Remote Config flag is on and the
+ * player can stream), and the frame draws the ones it lists that are here, in its order.
+ */
+const tabKeys: ReadonlySet<string> = new Set<TabKey>(['plans', 'books', 'episodes', 'profile'])
 
 /** Whether the web draws the tab the shared ViewModel lists under this key. */
 export function isTabKey(key: string): key is TabKey {
@@ -19,9 +23,15 @@ export function isTabKey(key: string): key is TabKey {
 const tabsByKind: ReadonlyMap<string, TabKey> = new Map([
   ['day', 'plans'],
   ['book_details', 'books'],
+  ['episode_series', 'episodes'],
   ['annotations', 'profile'],
   ['release_notes', 'profile'],
 ])
+
+/** The tab that opens screens of this kind, undefined for a kind every tab opens: the owner of a panel. */
+export function tabOfKind(kind: string): TabKey | undefined {
+  return tabsByKind.get(kind)
+}
 
 /**
  * The tab the screens on the back stack were opened from, by their kinds, bottom first; undefined when none of them

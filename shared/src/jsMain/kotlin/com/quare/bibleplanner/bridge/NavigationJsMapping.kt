@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
@@ -85,6 +86,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
         is DeleteHighlightColorNavRoute -> "delete_highlight_color"
         is AddNotesFreeWarningNavRoute -> "add_notes_free_warning"
         is BookDetailsNavRoute -> "book_details"
+        is EpisodeSeriesNavRoute -> "episode_series"
         is DayReadingCompleteNavRoute -> "day_reading_complete"
         PendingBibleUpdatesNavRoute -> "pending_bible_updates"
         is DeleteVersionNavRoute -> "delete_version"
@@ -134,6 +136,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     shareVerse = (this as? ShareVerseNavRoute)?.let(::JsShareVerseRoute),
     shareVerseImage = (this as? ShareVerseImageNavRoute)?.toShareVerseRoute()?.let(::JsShareVerseRoute),
     cropPhoto = (this as? CropPhotoNavRoute)?.let(::JsCropPhotoRoute),
+    episodeSeries = (this as? EpisodeSeriesNavRoute)?.let(::JsEpisodeSeriesRoute),
 )
 
 // Why: the image composer builds its ShareVerseViewModel from the share route's arguments, as its Compose entry does.

@@ -36,6 +36,14 @@ class MainPresenter {
         return JsWatch(watch::cancel)
     }
 
+    // Why: silent until episodes' availability is known, so the web falls back from a tab only once the list settles.
+    fun observeSettledTabKeys(onChange: (Array<String>) -> Unit): JsWatch {
+        val watch = holder.viewModel.settledTabsWatcher.observe { routes ->
+            onChange(routes.map(::toTabKey).toTypedArray())
+        }
+        return JsWatch(watch::cancel)
+    }
+
     fun dispose() {
         holder.clear()
     }
@@ -44,13 +52,15 @@ class MainPresenter {
 private fun toJsMainTab(item: MainNavigationItemModel<MainNavRouteDestination>): JsMainTab {
     val profileIcon = item.presentationModel.icon as? MainNavigationIcon.Profile
     return JsMainTab(
-        key = when (item.route) {
-            MainNavRouteDestination.Plans -> "plans"
-            MainNavRouteDestination.Books -> "books"
-            MainNavRouteDestination.Episodes -> "episodes"
-            MainNavRouteDestination.Profile -> "profile"
-        },
+        key = toTabKey(item.route),
         profileName = profileIcon?.displayName,
         profilePhotoUrl = profileIcon?.avatar?.photoUrl,
     )
+}
+
+private fun toTabKey(route: MainNavRouteDestination): String = when (route) {
+    MainNavRouteDestination.Plans -> "plans"
+    MainNavRouteDestination.Books -> "books"
+    MainNavRouteDestination.Episodes -> "episodes"
+    MainNavRouteDestination.Profile -> "profile"
 }

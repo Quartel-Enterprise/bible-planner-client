@@ -567,6 +567,7 @@ export interface Messages {
   tabs: {
     plans: string
     books: string
+    episodes: string
     profile: string
   }
   error: {
@@ -575,6 +576,7 @@ export interface Messages {
   }
   readingPlan: ReadingPlanMessages
   books: BooksMessages
+  episodes: EpisodesMessages
   day: DayMessages
   deleteNotes: DeleteNotesMessages
   unsupportedRoute: UnsupportedRouteMessages
@@ -624,9 +626,10 @@ function plural(locale: Locale, one: (count: number) => string, other: (count: n
  * feature/paywall's error_unknown and feature/chat's chat_retry, and readingPlan from android/feature/reading_plan's
  * strings.xml (planOrder from the SwiftUI screen's ReadingPlan.strings), books from android/feature/books'
  * strings.xml (the view options, completed, progress, count and empty state from the SwiftUI screen's Books.strings),
- * day from the SwiftUI screen's Day.strings and Day.stringsdict, and deleteNotes from android/feature/delete_notes'
- * strings.xml. The unsupported route's title extends feature/release_notes' release_notes_tag_upcoming ("Not available
- * yet"), and its message and back come from the web and Day.strings. profile comes from the SwiftUI screen's
+ * episodes from android/feature/episodes' and android/designsystem's strings.xml (see EpisodesMessages), day from the
+ * SwiftUI screen's Day.strings and Day.stringsdict, and deleteNotes from android/feature/delete_notes' strings.xml.
+ * The unsupported route's title extends feature/release_notes' release_notes_tag_upcoming ("Not available yet"), and
+ * its message and back come from the web and Day.strings. profile comes from the SwiftUI screen's
  * Profile.strings and Profile.stringsdict, preferences and languageNames from the SwiftUI sheets' Preferences.strings,
  * contactSupport from ContactSupport.strings, and read from feature/read's strings.xml. listening comes from the
  * SwiftUI player's Listening.strings and Listening.stringsdict, with the web's short listen label from the v2 design and
@@ -649,7 +652,7 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'You are here',
     back: 'Back',
     opensInNewTab: '(opens in a new tab)',
-    tabs: { plans: 'Plans', books: 'Books', profile: 'Profile' },
+    tabs: { plans: 'Plans', books: 'Books', episodes: 'Episodes', profile: 'Profile' },
     error: { message: 'Something went wrong. Please try again.', retry: 'Try again' },
     readingPlan: {
       planOrder: 'Reading order',
@@ -1206,6 +1209,7 @@ export const messages: Record<Locale, Messages> = {
         chapter_study: 'Log in first so your free AI analyses stay linked to your account across all your devices.',
         ai_chat: 'Log in first so your conversations with the AI stay saved in your account across all your devices.',
         chapter_listening: 'Log in to listen to the chapters narrated with natural voices.',
+        episodes: 'Log in and subscribe to Pro to listen to every episode.',
         preferences_theme: 'Log in first to keep your theme synced across all your devices.',
         preferences_language: 'Log in first to keep your language synced across all your devices.',
         preferences_study_suggestion: 'Log in first to keep your study suggestion setting synced across all your devices.',
@@ -1448,6 +1452,39 @@ export const messages: Record<Locale, Messages> = {
       seePlans: 'See Plans',
       cancel: 'Cancel',
     },
+    episodes: {
+      search: 'Search series…',
+      clearSearch: 'Clear search',
+      continueListening: 'Continue listening',
+      partIntroduction: 'Introduction',
+      partRange: (first, last) => `Episodes ${String(first)}–${String(last)}`,
+      durationMinutes: (minutes) => `${String(minutes)} min`,
+      chaptersRange: (first, last) => `Chapters ${String(first)}–${String(last)}`,
+      chapter: (chapter) => `Chapter ${String(chapter)}`,
+      episodeNumber: (episode) => `Ep. ${String(episode)}`,
+      statePro: 'Pro episode',
+      stateListened: 'Listened',
+      statePlaying: 'Playing',
+      statePaused: 'Paused',
+      emptySearch: 'No series found',
+      failed: "Couldn't load the episodes. Check your connection.",
+      partialFailed: "Some series couldn't load.",
+      retry: 'Retry',
+      back: 'Back',
+      close: 'Close',
+      notPublished: "This series isn't available yet.",
+      episodesCount: plural(
+        'en',
+        (n) => `${String(n)} episode`,
+        (n) => `${String(n)} episodes`,
+      ),
+      continueEpisode: (episode) => `Continue · Ep. ${String(episode)}`,
+      startEpisode: (episode) => `Start · Ep. ${String(episode)}`,
+      listenAgain: 'Listen again',
+      progress: (listened, total, percent) =>
+        `${String(listened)} / ${String(total)} listened · ${String(percent)}%`,
+      playbackFailed: "Couldn't play this episode.",
+    },
     bookDetails: {
       back: 'Back',
       close: 'Close',
@@ -1471,6 +1508,11 @@ export const messages: Record<Locale, Messages> = {
       unmarkAllConfirm: 'Unmark',
       chapterRead: 'Read',
       chapterUnread: 'Unread',
+      episodesSeries: plural(
+        'en',
+        (n) => `Series · ${String(n)} episode`,
+        (n) => `Series · ${String(n)} episodes`,
+      ),
     },
     dayReadingComplete: {
       ok: 'OK',
@@ -1886,7 +1928,7 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'Você está em',
     back: 'Voltar',
     opensInNewTab: '(abre em uma nova aba)',
-    tabs: { plans: 'Planos', books: 'Livros', profile: 'Perfil' },
+    tabs: { plans: 'Planos', books: 'Livros', episodes: 'Episódios', profile: 'Perfil' },
     error: { message: 'Algo deu errado. Por favor, tente novamente.', retry: 'Tentar novamente' },
     readingPlan: {
       planOrder: 'Ordem de leitura',
@@ -2447,6 +2489,7 @@ export const messages: Record<Locale, Messages> = {
         ai_chat:
           'Faça login primeiro para que suas conversas com a IA fiquem salvas na sua conta em todos os seus dispositivos.',
         chapter_listening: 'Faça login para ouvir os capítulos narrados com vozes naturais.',
+        episodes: 'Entre e assine o Pro para ouvir todos os episódios.',
         preferences_theme: 'Faça login primeiro para manter seu tema sincronizado em todos os seus dispositivos.',
         preferences_language: 'Faça login primeiro para manter seu idioma sincronizado em todos os seus dispositivos.',
         preferences_study_suggestion:
@@ -2698,6 +2741,39 @@ export const messages: Record<Locale, Messages> = {
       seePlans: 'Ver Planos',
       cancel: 'Cancelar',
     },
+    episodes: {
+      search: 'Pesquisar série…',
+      clearSearch: 'Limpar pesquisa',
+      continueListening: 'Continue ouvindo',
+      partIntroduction: 'Introdução',
+      partRange: (first, last) => `Episódios ${String(first)}–${String(last)}`,
+      durationMinutes: (minutes) => `${String(minutes)} min`,
+      chaptersRange: (first, last) => `Capítulos ${String(first)}–${String(last)}`,
+      chapter: (chapter) => `Capítulo ${String(chapter)}`,
+      episodeNumber: (episode) => `Ep. ${String(episode)}`,
+      statePro: 'Episódio Pro',
+      stateListened: 'Ouvido',
+      statePlaying: 'Tocando',
+      statePaused: 'Pausado',
+      emptySearch: 'Nenhuma série encontrada',
+      failed: 'Não foi possível carregar os episódios. Verifique sua conexão.',
+      partialFailed: 'Algumas séries não puderam ser carregadas.',
+      retry: 'Tentar novamente',
+      back: 'Voltar',
+      close: 'Fechar',
+      notPublished: 'Esta série ainda não está disponível.',
+      episodesCount: plural(
+        'pt-BR',
+        (n) => `${String(n)} episódio`,
+        (n) => `${String(n)} episódios`,
+      ),
+      continueEpisode: (episode) => `Continuar · Ep. ${String(episode)}`,
+      startEpisode: (episode) => `Começar · Ep. ${String(episode)}`,
+      listenAgain: 'Ouvir de novo',
+      progress: (listened, total, percent) =>
+        `${String(listened)} / ${String(total)} ouvidos · ${String(percent)}%`,
+      playbackFailed: 'Não foi possível tocar este episódio.',
+    },
     bookDetails: {
       back: 'Voltar',
       close: 'Fechar',
@@ -2721,6 +2797,11 @@ export const messages: Record<Locale, Messages> = {
       unmarkAllConfirm: 'Desmarcar',
       chapterRead: 'Lido',
       chapterUnread: 'Não lido',
+      episodesSeries: plural(
+        'pt-BR',
+        (n) => `Série · ${String(n)} episódio`,
+        (n) => `Série · ${String(n)} episódios`,
+      ),
     },
     dayReadingComplete: {
       ok: 'OK',
@@ -3133,7 +3214,7 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'Estás en',
     back: 'Volver',
     opensInNewTab: '(se abre en una pestaña nueva)',
-    tabs: { plans: 'Planes', books: 'Libros', profile: 'Perfil' },
+    tabs: { plans: 'Planes', books: 'Libros', episodes: 'Episodios', profile: 'Perfil' },
     error: { message: 'Algo salió mal. Por favor, inténtalo de nuevo.', retry: 'Intentar de nuevo' },
     readingPlan: {
       planOrder: 'Orden de lectura',
@@ -3700,6 +3781,7 @@ export const messages: Record<Locale, Messages> = {
         ai_chat:
           'Inicia sesión primero para que tus conversaciones con la IA queden guardadas en tu cuenta en todos tus dispositivos.',
         chapter_listening: 'Inicia sesión para escuchar los capítulos narrados con voces naturales.',
+        episodes: 'Inicia sesión y suscríbete a Pro para escuchar todos los episodios.',
         preferences_theme: 'Inicia sesión primero para mantener tu tema sincronizado en todos tus dispositivos.',
         preferences_language: 'Inicia sesión primero para mantener tu idioma sincronizado en todos tus dispositivos.',
         preferences_study_suggestion:
@@ -3952,6 +4034,39 @@ export const messages: Record<Locale, Messages> = {
       seePlans: 'Ver Planes',
       cancel: 'Cancelar',
     },
+    episodes: {
+      search: 'Buscar serie…',
+      clearSearch: 'Borrar búsqueda',
+      continueListening: 'Sigue escuchando',
+      partIntroduction: 'Introducción',
+      partRange: (first, last) => `Episodios ${String(first)}–${String(last)}`,
+      durationMinutes: (minutes) => `${String(minutes)} min`,
+      chaptersRange: (first, last) => `Capítulos ${String(first)}–${String(last)}`,
+      chapter: (chapter) => `Capítulo ${String(chapter)}`,
+      episodeNumber: (episode) => `Ep. ${String(episode)}`,
+      statePro: 'Episodio Pro',
+      stateListened: 'Escuchado',
+      statePlaying: 'Reproduciendo',
+      statePaused: 'En pausa',
+      emptySearch: 'No se encontró ninguna serie',
+      failed: 'No se pudieron cargar los episodios. Revisa tu conexión.',
+      partialFailed: 'Algunas series no se pudieron cargar.',
+      retry: 'Reintentar',
+      back: 'Volver',
+      close: 'Cerrar',
+      notPublished: 'Esta serie aún no está disponible.',
+      episodesCount: plural(
+        'es',
+        (n) => `${String(n)} episodio`,
+        (n) => `${String(n)} episodios`,
+      ),
+      continueEpisode: (episode) => `Continuar · Ep. ${String(episode)}`,
+      startEpisode: (episode) => `Empezar · Ep. ${String(episode)}`,
+      listenAgain: 'Escuchar de nuevo',
+      progress: (listened, total, percent) =>
+        `${String(listened)} / ${String(total)} escuchados · ${String(percent)}%`,
+      playbackFailed: 'No se pudo reproducir este episodio.',
+    },
     bookDetails: {
       back: 'Volver',
       close: 'Cerrar',
@@ -3975,6 +4090,11 @@ export const messages: Record<Locale, Messages> = {
       unmarkAllConfirm: 'Desmarcar',
       chapterRead: 'Leído',
       chapterUnread: 'No leído',
+      episodesSeries: plural(
+        'es',
+        (n) => `Serie · ${String(n)} episodio`,
+        (n) => `Serie · ${String(n)} episodios`,
+      ),
     },
     dayReadingComplete: {
       ok: 'OK',
@@ -4510,6 +4630,42 @@ export interface BookDetailsMessages {
   unmarkAllConfirm: string
   chapterRead: string
   chapterUnread: string
+  /** The book's series card: "Series · 12 episodes". */
+  episodesSeries: Plural
+}
+
+/**
+ * The Episodes tab, a book's series and the series card of a book's page, from android/feature/episodes' strings.xml,
+ * with the continue button, the progress and the playback failure from android/designsystem's. progress is "3 / 12
+ * listened · 25%".
+ */
+export interface EpisodesMessages {
+  search: string
+  clearSearch: string
+  continueListening: string
+  partIntroduction: string
+  partRange: (first: number, last: number) => string
+  durationMinutes: (minutes: number) => string
+  chaptersRange: (first: number, last: number) => string
+  chapter: (chapter: number) => string
+  episodeNumber: (episode: number) => string
+  statePro: string
+  stateListened: string
+  statePlaying: string
+  statePaused: string
+  emptySearch: string
+  failed: string
+  partialFailed: string
+  retry: string
+  back: string
+  close: string
+  notPublished: string
+  episodesCount: Plural
+  continueEpisode: (episode: number) => string
+  startEpisode: (episode: number) => string
+  listenAgain: string
+  progress: (listened: number, total: number, percent: number) => string
+  playbackFailed: string
 }
 
 /*
@@ -4723,6 +4879,7 @@ export type LoginWarningReasonKey =
   | 'chapter_study'
   | 'ai_chat'
   | 'chapter_listening'
+  | 'episodes'
   | 'preferences_theme'
   | 'preferences_language'
   | 'preferences_study_suggestion'

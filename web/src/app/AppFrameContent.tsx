@@ -1,8 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { MainNavigation, type MainTab } from '@/app/MainNavigation'
 import { MainTabsContext, type MainTabs, type TabKey } from '@/app/mainTabs'
 import { frameOf } from '@/navigation/stackLayout'
+
+/** How long the frame waits before asking again to close the screens of a tab that left the list. */
+const OWNER_TAB_POP_RETRY_MS = 1000
 
 interface Props {
   /** The main tabs the web draws, empty until the shared ViewModel lists them. */
@@ -11,6 +14,8 @@ interface Props {
   shownKind: string | undefined
   /** How many entries the back stack holds. */
   stackSize: number
+  /** The keys of the tabs that show once the shared ViewModel knows, null until then. */
+  settledTabKeys: readonly string[] | null
   /** The tab the back stack's screens were opened from, undefined when they belong to none. */
   ownerTab: TabKey | undefined
   /** Goes back on the shared back stack until the main screen shows. */
@@ -24,8 +29,12 @@ interface Props {
  * while a day opens inside it, instead of each screen drawing a frame of its own. Picking a tab from a screen pushed
  * over the main one goes back to the main screen first.
  */
-export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
-  const [currentKey, setCurrentKey] = useState<TabKey>('plans')
+export function AppFrameContent({ tabs, settledTabKeys, shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
+  // Why: a stack restored before the first render (a page back from a web sign-in) starts in the tab it belongs to.
+  const [currentKey, setCurrentKey] = useState<TabKey>(ownerTab ?? 'plans')
+  // Why: until the shared ViewModel knows which tabs show (episodes' flag still loading), every tab counts as listed,
+  // so a stack restored after signing in isn't dropped before the list settles.
+  const isListed = (key: TabKey) => settledTabKeys === null || settledTabKeys.includes(key)
   /*
    * Why: a screen the stack brings back on its own (the browser's Forward after a tab switch left it) belongs to the
    * tab that opened it, so the tab follows it instead of the frame marking the tab that was picked meanwhile.
@@ -33,8 +42,24 @@ export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToM
   const [seenOwnerTab, setSeenOwnerTab] = useState(ownerTab)
   if (ownerTab !== seenOwnerTab) {
     setSeenOwnerTab(ownerTab)
-    if (ownerTab !== undefined && ownerTab !== currentKey) setCurrentKey(ownerTab)
+    if (ownerTab !== undefined && ownerTab !== currentKey && isListed(ownerTab)) setCurrentKey(ownerTab)
   }
+  /*
+   * Why: a tab the shared ViewModel stops listing (Episodes, once its Remote Config flag turns off) leaves the frame, so
+   * the selection falls back to Plans, as NavTabState.keepSelectedIn does on the other UIs, and the screens it opened
+   * leave the back stack with it.
+   */
+  if (!isListed(currentKey)) setCurrentKey('plans')
+  const isOwnerTabGone = ownerTab !== undefined && !isListed(ownerTab)
+  // Why: App drops a pop asked again too soon after a back from the same screen, so it is asked again until it lands.
+  useEffect(() => {
+    if (!isOwnerTabGone) return
+    onPopToMain()
+    const retry = setInterval(onPopToMain, OWNER_TAB_POP_RETRY_MS)
+    return () => {
+      clearInterval(retry)
+    }
+  }, [isOwnerTabGone, stackSize, onPopToMain])
   const [beforeTabSelect] = useState(() => new Set<() => void>())
   const onBeforeTabSelect = useCallback(
     (listener: () => void) => {
