@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -12,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
 // Why: the controller, its playback, loader and sleep timer all read and write this one state and its events.
-internal class ChapterListeningStateStore {
+internal class ChapterListeningStateStore : ListeningSleepTimerHost {
     val state: StateFlow<ChapterListeningStateModel>
         field = MutableStateFlow<ChapterListeningStateModel>(
             ChapterListeningStateModel(
@@ -35,8 +36,23 @@ internal class ChapterListeningStateStore {
     val settings: ChapterListeningSettingsModel
         get() = state.value.settings
 
-    val sleepTimer: ListeningSleepTimerModel
+    override val sleepTimer: ListeningSleepTimerModel
         get() = state.value.sleepTimer
+
+    // Why: the sleep timer counts down only while the chapter plays.
+    override val isPlaying: Boolean
+        get() = state.value.session?.status == ListeningStatusModel.PLAYING
+
+    override val speed: Float
+        get() = state.value.settings.speed
+
+    override fun setSleepTimer(timer: ListeningSleepTimerModel) {
+        state.update { it.copy(sleepTimer = timer) }
+    }
+
+    override suspend fun emitSleepTimerEnded() {
+        emit(ChapterListeningEventModel.SleepTimerEnded)
+    }
 
     fun update(transform: (ChapterListeningStateModel) -> ChapterListeningStateModel) {
         state.update(transform)

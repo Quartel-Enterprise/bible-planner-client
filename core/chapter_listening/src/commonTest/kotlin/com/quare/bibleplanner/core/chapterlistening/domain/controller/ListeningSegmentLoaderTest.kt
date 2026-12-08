@@ -613,8 +613,8 @@ internal class ListeningSegmentLoaderTest {
             store = store,
             sleepTimer = ListeningSleepTimer(
                 scope = backgroundScope,
-                store = store,
-                tracker = tracker,
+                host = store,
+                trackSleepTimerEnded = tracker::trackSleepTimerEnded,
             ),
             prefetcher = prefetcher,
             tracker = tracker,
