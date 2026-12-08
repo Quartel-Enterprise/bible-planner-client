@@ -23,6 +23,7 @@
 "warning_message_day_study" = "Inicia sesión primero para que tus análisis gratis de IA queden vinculados a tu cuenta en todos tus dispositivos.";
 "warning_message_ai_chat" = "Inicia sesión primero para que tus conversaciones con la IA queden guardadas en tu cuenta en todos tus dispositivos.";
 "warning_message_chapter_listening" = "Inicia sesión para escuchar los capítulos narrados con voces naturales.";
+"warning_message_episodes" = "Inicia sesión y suscríbete a Pro para escuchar todos los episodios.";
 "warning_message_study_suggestion" = "Inicia sesión primero para mantener tu sugerencia de estudio sincronizada en todos tus dispositivos.";
 "log_in" = "Iniciar sesión";
 "sync_nudge_title" = "Guarda tu progreso";
