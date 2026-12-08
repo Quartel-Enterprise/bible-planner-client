@@ -1,4 +1,4 @@
-import com.bibleplanner.buildlogic.dependWebTargetsOnWebMain
+import com.bibleplanner.buildlogic.dependJsMainOnWebMain
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 
 plugins {
@@ -92,7 +92,7 @@ kotlin {
     }
 
     // Why: the dependsOn edges above turn off the default hierarchy.
-    dependWebTargetsOnWebMain()
+    dependJsMainOnWebMain()
 }
 
 buildkonfig {

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, CircleUser } from 'lucide-react'
+import { BookOpen, CalendarDays, CircleUser, MonitorPlay } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { ProfilePhoto } from '@/features/profile/Avatar'
@@ -19,6 +19,7 @@ export interface MainTab {
 const tabIcons: Record<TabKey, typeof CircleUser> = {
   plans: CalendarDays,
   books: BookOpen,
+  episodes: MonitorPlay,
   profile: CircleUser,
 }
 

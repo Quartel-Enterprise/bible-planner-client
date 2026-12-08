@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Route } from './model'
-import { shownScreenIndex, topScreenIndex } from './stackLayout'
+import { frameOf, isPanelAt, shownScreenIndex, topScreenIndex } from './stackLayout'
 
 function aStack(...kinds: string[]): Route[] {
   return kinds.map((kind, index) => ({ id: String(index), kind, day: null, deleteNotes: null }))
@@ -39,7 +39,38 @@ describe('shownScreenIndex', () => {
     expect(shownScreenIndex(aStack('main', 'book_details', 'read'))).toBe(2)
   })
 
+  it('is the main screen while a series is drawn inside it', () => {
+    expect(shownScreenIndex(aStack('main', 'episode_series'))).toBe(0)
+    expect(shownScreenIndex(aStack('main', 'episode_series', 'login_warning'))).toBe(0)
+  })
+
+  it("is a series opened from a book's page, a screen of its own over the book", () => {
+    expect(shownScreenIndex(aStack('main', 'book_details', 'episode_series'))).toBe(2)
+  })
+
   it('is nothing for an empty stack', () => {
     expect(shownScreenIndex(aStack())).toBe(-1)
+  })
+})
+
+describe('isPanelAt', () => {
+  it('draws a book and a series inside the main screen right below them', () => {
+    expect(isPanelAt(aStack('main', 'book_details'), 1)).toBe(true)
+    expect(isPanelAt(aStack('main', 'episode_series'), 1)).toBe(true)
+  })
+
+  it('draws a series over a book as a screen', () => {
+    expect(isPanelAt(aStack('main', 'book_details', 'episode_series'), 2)).toBe(false)
+  })
+})
+
+describe('frameOf', () => {
+  it("frames a series opened from a book's page, with the phone's tabs under it", () => {
+    expect(frameOf('episode_series')).toEqual({ hasBottomBar: true })
+  })
+
+  it('leaves a screen outside the frame undefined', () => {
+    expect(frameOf('crop_photo')).toBeUndefined()
+    expect(frameOf(undefined)).toBeUndefined()
   })
 })

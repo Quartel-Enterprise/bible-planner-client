@@ -1,0 +1,133 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { EpisodeSeriesContent } from './EpisodeSeriesContent'
+import { SERIES_TITLE_ID, type EpisodeSeriesState } from './model'
+import { aRow, aSeries, aSeriesState, fakeSeriesEvents } from './testData'
+
+function renderContent(state: EpisodeSeriesState | null, isPanel = true) {
+  const events = fakeSeriesEvents()
+  render(<EpisodeSeriesContent state={state} bookName="Genesis" isPanel={isPanel} events={events} />)
+  return events
+}
+
+function rowButton(title: string): HTMLElement {
+  const button = screen.getAllByRole('button').find((element) => element.textContent.includes(title))
+  if (!button) throw new Error(`No episode ${title}`)
+  return button
+}
+
+describe('EpisodeSeriesContent', () => {
+  it('names the series by its book while it loads', () => {
+    renderContent(null)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Genesis' }).id).toBe(SERIES_TITLE_ID)
+    expect(screen.getByRole('status').textContent).toBe('Loading')
+  })
+
+  it('shows how much was heard and plays where the listening goes on', () => {
+    const events = renderContent(aSeriesState())
+
+    expect(screen.getByText('12 episodes')).toBeTruthy()
+    expect(screen.getByText('3 / 12 listened · 25%')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue · Ep. 4' }))
+
+    expect(events.handleContinueClick).toHaveBeenCalledOnce()
+  })
+
+  it('words the button to start a series and to hear a finished one again, and leaves it out with nothing to play', () => {
+    renderContent(aSeriesState(aSeries({ continueAction: { episodeNumber: 1, kind: 'start' } })))
+    expect(screen.getByRole('button', { name: 'Start · Ep. 1' })).toBeTruthy()
+    cleanup()
+
+    renderContent(aSeriesState(aSeries({ continueAction: { episodeNumber: 1, kind: 'listen_again' } })))
+    expect(screen.getByRole('button', { name: 'Listen again' })).toBeTruthy()
+    cleanup()
+
+    renderContent(aSeriesState(aSeries({ bookId: 'EXO', bookName: 'Exodus', continueAction: null })))
+    expect(screen.queryAllByRole('button', { name: /Continue|Start|Listen again/ })).toHaveLength(0)
+  })
+
+  it('lists the episodes by part, each with its chapters and length', () => {
+    renderContent(aSeriesState())
+
+    const parts = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(parts).toEqual(['Introduction', 'The beginnings'])
+    const introduction = screen.getByRole('region', { name: 'Introduction' })
+    expect(within(introduction).getByRole('button').textContent).toContain('Ep. 1')
+    expect(within(introduction).getByRole('button').textContent).toContain('12 min')
+    expect(rowButton('Creation').textContent).toContain('Chapters 1–2 · 12 min')
+    expect(rowButton('The fall').textContent).toContain('Chapter 3 · 12 min')
+  })
+
+  it('says which episode is Pro, listened or playing', () => {
+    renderContent(aSeriesState())
+
+    expect(rowButton('Creation').textContent).toContain(', Listened')
+    expect(rowButton('The fall').textContent).toContain(', Playing')
+    expect(rowButton('The flood').textContent).toContain(', Pro episode, Listened')
+  })
+
+  it('shows a lock rather than a play button on a Pro episode, and a pause on the one playing', () => {
+    renderContent(aSeriesState())
+
+    const flood = rowButton('The flood').closest('li')
+    expect(flood?.querySelectorAll('.lucide-lock')).toHaveLength(2)
+    expect(rowButton('The fall').closest('li')?.querySelector('.lucide-pause')).not.toBeNull()
+  })
+
+  it('plays, pauses or unlocks an episode through the ViewModel', () => {
+    const events = renderContent(aSeriesState())
+
+    fireEvent.click(rowButton('The flood'))
+
+    expect(events.handleEpisodeClick).toHaveBeenCalledWith(4)
+  })
+
+  it('marks an episode loading as busy', () => {
+    renderContent(aSeriesState(aSeries({ parts: [{ titleKind: 'introduction', title: null, firstEpisode: null, lastEpisode: null, rows: [aRow({ playback: 'loading' })] }] })))
+
+    expect(rowButton('In the beginning').getAttribute('aria-busy')).toBe('true')
+  })
+
+  it('offers to try again a series that failed to load', () => {
+    const events = renderContent({ status: 'failed', series: null })
+
+    expect(screen.getByRole('status').textContent).toContain("Couldn't load the episodes.")
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(events.handleRetry).toHaveBeenCalledOnce()
+  })
+
+  it('says a series is not out yet', () => {
+    renderContent({ status: 'not_published', series: null })
+
+    expect(screen.getByRole('status').textContent).toBe("This series isn't available yet.")
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('goes back from the tab place and closes beside the list, once however often it is clicked', () => {
+    const events = renderContent(aSeriesState())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(events.handleBack).toHaveBeenCalledOnce()
+    expect(events.handleClose).not.toHaveBeenCalled()
+  })
+
+  it('closes beside the list', () => {
+    const events = renderContent(aSeriesState())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(events.handleClose).toHaveBeenCalledOnce()
+  })
+
+  it("is a screen of its own over a book's page, with no close button", () => {
+    renderContent(aSeriesState(), false)
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Genesis' }).id).not.toBe(SERIES_TITLE_ID)
+    expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).toContain('Episodes')
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  })
+})

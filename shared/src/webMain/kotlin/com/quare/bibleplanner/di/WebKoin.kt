@@ -10,9 +10,8 @@ import org.koin.core.module.Module
 import org.koin.mp.KoinPlatform
 
 /*
- * Why: the Compose web app (wasmJs) and the React app's JS library (js) start the same graph. A second call is
- * ignored, so each React screen can make sure Koin runs before it builds its ViewModel. The README image's capture
- * starts it first, with the seed's overrides (startStoreScreenshots).
+ * Why: a second call is ignored, so each React screen can make sure Koin runs before it builds its ViewModel. The
+ * README image's capture starts it first, with the seed's overrides (startStoreScreenshots).
  */
 fun initializeKoinForWeb(overrideModules: List<Module> = emptyList()) {
     if (KoinPlatform.getKoinOrNull() != null) return

@@ -19,6 +19,8 @@ export interface ScreenControls<R extends Route = Route> {
   panel?: ScreenPanel<R> | null
   /** Whether the screen draws itself as a dialog over the one below, as a day does on a wide window. */
   isDialog?: boolean
+  /** Whether the screen is drawn as a panel inside the main screen below it, as a book or a series is. */
+  isPanel?: boolean
 }
 
 interface Props<R extends Route> {
@@ -122,6 +124,7 @@ export function NavigationHost<R extends Route>({
   const { rootRef, onFocus } = useScreenRestoration(visibleId, stack)
   const controls = useMemo<ScreenControls<R>>(() => ({ onBack }), [onBack])
   const dialogControls = useMemo<ScreenControls<R>>(() => ({ onBack, isDialog: true }), [onBack])
+  const panelControls = useMemo<ScreenControls<R>>(() => ({ onBack, isPanel: true }), [onBack])
   /*
    * Why: the screen that draws the panel re-renders only when the panel changes (another book, or a screen covering
    * it), not on every change of the stack. The panel keeps the id of its entry, so it stays the same route to the memo.
@@ -137,14 +140,14 @@ export function NavigationHost<R extends Route>({
         content: (
           <ScreenIdContext key={route.id} value={route.id}>
             <ScreenVisibilityContext value={isPanelOnTop}>
-              <ScreenEntry route={route} controls={controls} renderScreen={renderScreen} />
+              <ScreenEntry route={route} controls={panelControls} renderScreen={renderScreen} />
             </ScreenVisibilityContext>
           </ScreenIdContext>
         ),
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the entry is read by its id, which it keeps on the stack
-  }, [panelId, isPanelOnTop, controls, onBack, renderScreen])
+  }, [panelId, isPanelOnTop, controls, panelControls, onBack, renderScreen])
 
   return (
     <div ref={rootRef} onFocus={onFocus}>

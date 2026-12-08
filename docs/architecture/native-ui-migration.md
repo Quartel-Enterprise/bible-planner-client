@@ -37,11 +37,11 @@ platform after each one.
    Navigation becomes a shared back stack the ViewModels drive, which each UI draws. `:shared` becomes the
    composition root that builds the Apple framework and the JS library. The web needs a `js` target with
    `@JsExport` for that: Kotlin/Wasm can't export generic classes, `fun interface`s or lambdas, so the modules the
-   web reaches gain a `js` target next to (and later instead of) `wasmJs`. Every multiplatform module now has both
-   targets: web code goes in `webMain`, which both share, and `:shared` builds the `shared` JS library with
+   web reaches gain a `js` target next to (and later instead of) `wasmJs`. Web code goes in `webMain`, which fed both
+   targets while the Compose web app lived, and `:shared` builds the `shared` JS library with
    TypeScript definitions (`./gradlew :shared:jsBrowserProductionLibraryDistribution`). A module whose build adds its
-   own `dependsOn` edges turns off the default hierarchy, so it calls `dependWebTargetsOnWebMain()` (build-logic)
-   to wire `jsMain` and `wasmJsMain` to `webMain`. The js target builds ES modules, so `import.meta.url` (the Room
+   own `dependsOn` edges turns off the default hierarchy, so it calls `dependJsMainOnWebMain()` (build-logic)
+   to wire `jsMain` to `webMain`. The js target builds ES modules, so `import.meta.url` (the Room
    worker) keeps working once the React app bundles the library.
 2. **Android native.** The composables move out of the shared feature modules into Android modules with a design
    system on Material 3 Expressive, laid out like Blitz Split's `android/`:
@@ -63,8 +63,8 @@ platform after each one.
      The convention plugin fails the build when that file is missing or lists no factory from the module's own package.
    - `:androidApp` binds a `RequiredNativeEntryProvider` (`:core:navigation`) that asks the factories
      `ServiceLoader` finds and fails for a key none of them draws. Every route and main tab has a native screen, so
-     the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS and the web bind
-     a `NativeEntryProvider` instead (or nothing), which `RootAppNavDisplay` asks first before falling back to the
+     the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS binds
+     a `NativeEntryProvider` instead, which `RootAppNavDisplay` asks first before falling back to the
      shared entry, until step 4. It is a Koin binding rather than a parameter, so the shared end-to-end flows, whose
      Koin graph binds neither, keep driving the shared screens through `MainActivity`. The shared ViewModel
      becomes `public` with an `internal` constructor so the Android module can name it.
@@ -83,9 +83,8 @@ platform after each one.
      (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
      `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
-     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)); the shared
-     Compose entries are empty frames, and the React app leaves the tab out until it draws it (`tabKeys` in
-     `web/src/app/mainTabs.ts` doesn't list it).
+    card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
+    app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -94,8 +93,7 @@ platform after each one.
      depends on another one, and none depends on `:shared`. jscpd doesn't scan `android/` while its screens
      still duplicate the Compose Multiplatform ones they replace.
 3. **SwiftUI and React**, one feature at a time, starting with the reading flow (main, reading plan, day, read,
-   books). Until a screen is migrated, iOS shows its Compose version. The React app lives in `web/`, next to the
-   Compose one in `webApp/` (see [The React web app](#the-react-web-app)).
+   books). Until a screen is migrated, iOS shows its Compose version. The React app lives in `web/` (see [The React web app](#the-react-web-app)).
 4. **Removing the old UI.** Compose Multiplatform leaves iOS and the web. The JVM desktop app is already gone: the
    macOS app replaced it on the Mac, and the web app on Windows and Linux. The `jvm` target stays, since the unit
    tests, the shared end-to-end flows and `agent-cli` run on it.
@@ -147,8 +145,8 @@ platform after each one.
    Compose root still selectable for one release (see [The SwiftUI root](#the-swiftui-root)).
    The website switches to the React app, with placeholders for the few routes it doesn't draw yet: the `web-site`
    workflow builds `web/` with the production keys (`scripts/build_web_site.sh`) and deploys it to Cloudflare Pages, in place of
-   `:webApp`'s wasm build (see [CI](../ci.md#react-web-app)). `webApp/` and the `wasmJs` targets stay until the
-   React site is live, and leave in a later change.
+   `:webApp`'s wasm build (see [CI](../ci.md#react-web-app)). Once the React site was live, `webApp/`, the
+   `wasmJs` target and its `kotlin-js-store/wasm` lock left; `webMain` now feeds the js target alone.
 
 Shared repositories for what Bible Planner and Blitz Split have in common come after step 4.
 
@@ -596,8 +594,9 @@ A route the SwiftUI root can't draw shows a page the user can close (`Unsupporte
 
 ### Making a screen reachable from React
 
-Members of a Kotlin class that isn't `@JsExport`ed get mangled names in the JS output, and a feature module can't
-export its types from `commonMain`, since Kotlin/Wasm only exports functions. So React doesn't reach the ViewModel
+Members of a Kotlin class that isn't `@JsExport`ed get mangled names in the JS output, and the feature modules don't
+export their types from `commonMain` (they couldn't while they also built for Kotlin/Wasm, which only exports
+functions, and it keeps the exports in one place). So React doesn't reach the ViewModel
 itself, as Swift does, but a presenter in `:shared`'s `jsMain` (`com.quare.bibleplanner.bridge`, files marked
 `@file:JsExport`), like Blitz Split's:
 
@@ -611,8 +610,7 @@ itself, as Swift does, but a presenter in `:shared`'s `jsMain` (`com.quare.bible
    `:core:presentation`'s `Watch` is a common `fun interface`. Each `UiEvent` the web sends becomes a method that
    calls `onEvent`, and `dispose()` clears the holder.
 
-`startBiblePlanner()` starts Koin with the web graph (`initializeKoinForWeb()` in `:shared`'s `webMain`, which the
-Compose web app's `main()` calls too) before any presenter is created, and runs `InitializeAppContent` for the page's
+`startBiblePlanner()` starts Koin with the web graph (`initializeKoinForWeb()` in `:shared`'s `webMain`) before any presenter is created, and runs `InitializeAppContent` for the page's
 lifetime, as the Compose root's `AppViewModel` does elsewhere (it fills the books table, among others). It also
 maps the page's visibility (`visibilitychange`) to `AppForegroundStateHolder`, the web's analogue of the lifecycle
 events `AppViewModel` receives, since sync subscribes to Realtime, and pulls the account's data, only in the
@@ -630,7 +628,7 @@ components in `src/components/ui`
 `./gradlew :shared:jsBrowserProductionLibraryDistribution` builds in `shared/build/dist/js/productionLibrary`, as
 the local package `bibleplanner-shared` (`file:`), with its TypeScript definitions.
 Three things in `vite.config.ts` let Vite bundle it: a plugin that points the Room worker URL
-(`bibleplanner-sqlite-worker/worker.js`, a local npm package webpack resolves for `webApp`) at
+(`bibleplanner-sqlite-worker/worker.js`, a local npm package) at
 `core/provider/room/web-worker/worker.js`, a plugin that serves the library's `composeResources` folder in dev and
 copies it into the build (the library fetches the reading plans' JSON files and its strings from
 `./composeResources/...`), and an alias of Ktor's Node-only `ws` import to the browser's `WebSocket`.
@@ -673,7 +671,7 @@ exactly one), tracks the destination on top, and reports the entries as `JsRoute
 while it is on the stack, since a plain `object` route has no readable `toString()` on JS), a `kind` (`"main"`, `"day"`,
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
 `"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
-`"day_study"`, `"book_details"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
+`"day_study"`, `"book_details"`, `"episode_series"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
 `"pix_qr"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
@@ -731,8 +729,19 @@ hands it to the main screen right below it (`ScreenControls.panel`) instead of d
 so the main screen stays the one that shows and draws the book inside its frame, beside the books on the desktop (1024+)
 and in the tab's place on a tablet or a phone. Picking another book beside the open one pops it first, so the back
 stack holds one book, and `usePanelPlace` keeps the page's scroll position and the keyboard focus across the two
-layouts. The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day
-as outlined buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
+layouts. The Episodes tab (`src/features/episodes`, over `EpisodesPresenter`) shows while `MainPresenter` lists it,
+between Books and Profile, and the frame falls back to Plans, closing the series it opened, when it stops listing it.
+It draws the series as Books draws the books: a search, the episode to continue, the books' series by group with how
+much was heard, and a row to try again the series that failed beside the others. A series (`EpisodeSeriesPresenter`)
+is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKind`, so the main screen draws a panel
+only while its tab is the selected one, and `ScreenControls.isPanel` tells it so): beside the list on the desktop with a
+close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card
+of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
+own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
+episode that fails to play says so in the root snackbar.
+
+The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day as outlined
+buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
 the screen's only filled one, the planned and completed dates, and the notes. The desktop reads the passages and the
 notes in a wide column with the study and the dates beside them; a tablet and a phone lead with the study in one
 column, and the cards are placed in each layout's order rather than reordered with CSS. The study's card has the
@@ -799,7 +808,7 @@ element plays, since a page has no file system for the disk cache of the other p
 `BrowserListeningMediaSession` hands the chapter and its buttons to the Media Session API, so the browser's and the
 system's media controls and the media keys work (the position shows there but can't be dragged, since it counts the
 verses at the chosen speed). A play the browser refuses until the page is used, or a pause it makes itself (a call on
-a phone), pauses the session. `wasmJsMain` keeps the unsupported player, so the Compose web app shows no listening.
+a phone), pauses the session.
 The reading ruler (`ReadingRuler`) is drawn fixed over the viewport. Under 768 pixels it covers the whole screen,
 bars included, and carries a handle and a close button on its band; its height is set in the appearance sheet. From
 768 it lights the reading pane alone, under the row of actions, which stays lit with the header; the band follows a
@@ -908,7 +917,7 @@ placeholder, but every click sends its `UiEvent`, so analytics stay the same.
 The login and paywall routes are drawn too. The login sheet (`src/features/login`, over `LoginPresenter`) is a
 `SheetDialog` with a button per provider in its brand's look (Google's on a neutral surface, Apple's in the foreground
 color), the last try's error, the terms and Not now. The web graph's sign-in starter (`WebSignInStarter`) sends the page
-to the provider's OAuth page through Supabase and back to the site, as the Compose web app does, so the click event
+to the provider's OAuth page through Supabase and back to the site, so the click event
 carries only the provider, and no native sign-in result ever reaches the page: the Google account dialog and the result
 snackbar the other UIs show never appear on the web. The login warning (`src/features/login-warning`) and the login sync
 nudge (`src/features/login-sync-nudge`, with its don't show again checkbox) are alert dialogs, drawn like the delete

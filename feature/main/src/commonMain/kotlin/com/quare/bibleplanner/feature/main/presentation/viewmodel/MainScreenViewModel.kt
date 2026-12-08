@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -72,6 +73,11 @@ class MainScreenViewModel internal constructor(
     }
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
+
+    // Why: emits only once the tabs are settled; a UI that hasn't heard from it yet treats the list as unknown.
+    val settledTabsWatcher: FlowWatcher<List<MainNavRouteDestination>> by lazy {
+        FlowWatcher(settledTabRoutes.filterNotNull(), viewModelScope)
+    }
 
     override fun handleEvent(event: MainScreenUiEvent) {
         when (event) {
