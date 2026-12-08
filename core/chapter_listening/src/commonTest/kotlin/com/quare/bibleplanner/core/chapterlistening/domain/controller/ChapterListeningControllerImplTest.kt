@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.controller
 
 import com.quare.bibleplanner.core.books.domain.model.ChapterVerseContentModel
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioFailureModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
@@ -184,6 +186,7 @@ internal class ChapterListeningControllerImplTest {
     private val chapterGap = 1.5.seconds
 
     private lateinit var controller: ChapterListeningControllerImpl
+    private lateinit var audioFocus: ListeningAudioFocus
     private lateinit var audioPlayer: FakeChapterAudioPlayer
     private lateinit var audioRepository: FakeChapterAudioRepository
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
@@ -1250,6 +1253,62 @@ internal class ChapterListeningControllerImplTest {
     }
 
     @Test
+    fun `GIVEN a chapter playing WHEN an episode takes the audio focus THEN pauses and keeps the session`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            val pausesBefore = audioPlayer.pauseCount
+
+            // When
+            audioFocus.sessionFor(ListeningAudioOwner.EPISODE).requestActivation()
+
+            // Then
+            assertEquals(ListeningStatusModel.PAUSED, session?.status)
+            assertEquals(pausesBefore + 1, audioPlayer.pauseCount)
+        }
+
+    @Test
+    fun `GIVEN an episode owns the audio focus WHEN the chapter stops THEN leaves the player and the session to it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            audioFocus.sessionFor(ListeningAudioOwner.EPISODE).requestActivation()
+
+            // When
+            controller.stop()
+
+            // Then
+            assertEquals(0, audioPlayer.releaseCount)
+            assertEquals(0, mediaSession.deactivationCount)
+            assertEquals(ListeningAudioOwner.EPISODE, audioFocus.owner.value)
+        }
+
+    @Test
+    fun `GIVEN an episode owns the audio focus WHEN a chapter starts THEN takes the focus at once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            audioFocus.sessionFor(ListeningAudioOwner.EPISODE).requestActivation()
+
+            // When
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+
+            // Then
+            assertEquals(ListeningAudioOwner.CHAPTER, audioFocus.owner.value)
+        }
+
+    @Test
     fun `GIVEN half of a verse heard WHEN going to the previous verse THEN restarts the same verse`() =
         runTest(testDispatcher) {
             // Given
@@ -2053,6 +2112,11 @@ internal class ChapterListeningControllerImplTest {
         audioRepository.failure = failure
         authenticatedUserId = MutableStateFlow("user-1")
         mediaSession = FakeListeningMediaSession(canActivate)
+        audioFocus = ListeningAudioFocus(
+            scope = backgroundScope,
+            audioPlayer = audioPlayer,
+            mediaSession = mediaSession,
+        )
         settingsRepository = FakeSettingsRepository(
             ChapterListeningSettingsModel(
                 speed = 1f,
@@ -2065,8 +2129,7 @@ internal class ChapterListeningControllerImplTest {
         val order = listOf(genesisOne, genesisTwo, genesisThree)
         controller = createChapterListeningController(
             scope = backgroundScope,
-            audioPlayer = audioPlayer,
-            mediaSession = mediaSession,
+            audioFocus = audioFocus,
             settingsRepository = settingsRepository,
             chapterAudioRepository = audioRepository,
             observeAuthenticatedUserId = { authenticatedUserId },

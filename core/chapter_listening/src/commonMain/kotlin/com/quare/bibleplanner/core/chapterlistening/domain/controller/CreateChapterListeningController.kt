@@ -2,11 +2,11 @@ package com.quare.bibleplanner.core.chapterlistening.domain.controller
 
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterVerseContents
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.ListeningNowPlayingMapper
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
-import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
-import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.FindAdjacentListeningSegmentUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetAdjacentListeningChapter
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
@@ -24,8 +24,7 @@ import kotlinx.coroutines.CoroutineScope
  */
 internal fun createChapterListeningController(
     scope: CoroutineScope,
-    audioPlayer: ChapterAudioPlayer,
-    mediaSession: ListeningMediaSession,
+    audioFocus: ListeningAudioFocus,
     settingsRepository: ChapterListeningSettingsRepository,
     chapterAudioRepository: ChapterAudioRepository,
     getChapterVerseContents: GetChapterVerseContents,
@@ -38,6 +37,8 @@ internal fun createChapterListeningController(
     trackEvent: TrackEvent,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
 ): ChapterListeningControllerImpl {
+    val audioPlayer = audioFocus.playerFor(ListeningAudioOwner.CHAPTER)
+    val mediaSession = audioFocus.sessionFor(ListeningAudioOwner.CHAPTER)
     val store = ChapterListeningStateStore()
     val tracker = ChapterListeningAnalyticsTracker(trackEvent)
     val findAdjacentSegment = FindAdjacentListeningSegmentUseCase(getAdjacentListeningChapter)
@@ -98,6 +99,12 @@ internal fun createChapterListeningController(
             getListeningTime = getListeningTime,
         ),
         observeAuthenticatedUserId = observeAuthenticatedUserId,
+        claimAudioFocus = { audioFocus.claim(ListeningAudioOwner.CHAPTER) },
+    )
+    // Why: an episode that takes the player pauses the chapter, which keeps its place to resume from.
+    audioFocus.register(
+        owner = ListeningAudioOwner.CHAPTER,
+        client = { playback.pause() },
     )
     return controller
 }

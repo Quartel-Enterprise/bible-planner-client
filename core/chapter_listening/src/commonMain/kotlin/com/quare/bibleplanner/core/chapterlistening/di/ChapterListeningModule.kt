@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterAudio
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningSettingsRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ChapterListeningUnlockRepositoryImpl
 import com.quare.bibleplanner.core.chapterlistening.data.repository.ReaderSidePanelRepositoryImpl
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.createChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
@@ -35,11 +36,13 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
 private const val CACHE_MAX_BYTES = 300L * 1024 * 1024
 internal const val CHAPTER_AUDIO_DIRECTORY = "chapter_audio"
+private const val LISTENING_SCOPE = "listeningScope"
 
 val chapterListeningModule = module {
     includes(platformChapterListeningModule)
@@ -66,12 +69,19 @@ val chapterListeningModule = module {
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()
-    // Why: the player calls back on its own threads, and the controller's state is only touched on main.
-    single<ChapterListeningController> {
-        createChapterListeningController(
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    // Why: the player calls back on its own threads, and the listening state is only touched on main.
+    single(named(LISTENING_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    single {
+        ListeningAudioFocus(
+            scope = get(named(LISTENING_SCOPE)),
             audioPlayer = get(),
             mediaSession = get(),
+        )
+    }
+    single<ChapterListeningController> {
+        createChapterListeningController(
+            scope = get(named(LISTENING_SCOPE)),
+            audioFocus = get(),
             settingsRepository = get(),
             chapterAudioRepository = get(),
             getChapterVerseContents = get(),

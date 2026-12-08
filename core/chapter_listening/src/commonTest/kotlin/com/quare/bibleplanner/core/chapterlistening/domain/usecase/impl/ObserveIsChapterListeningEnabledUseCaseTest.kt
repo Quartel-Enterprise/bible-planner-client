@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.ObserveBooleanRemoteConfig
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.ObserveStringRemoteConfig
@@ -172,11 +173,12 @@ private class FakeObserveStringRemoteConfig(
 private class SupportAudioPlayer(
     override val isSupported: Boolean,
 ) : ChapterAudioPlayer {
+    override val supportsStreaming: Boolean = false
     override val events: Flow<ChapterAudioPlayerEvent> = emptyFlow()
     override val position: Duration = Duration.ZERO
 
     override fun play(
-        audioPath: String,
+        source: ListeningAudioSource,
         position: Duration,
         speed: Float,
         playbackId: Int,

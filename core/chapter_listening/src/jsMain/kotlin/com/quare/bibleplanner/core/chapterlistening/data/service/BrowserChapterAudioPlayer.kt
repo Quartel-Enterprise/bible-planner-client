@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import kotlinx.browser.document
 import kotlinx.coroutines.channels.Channel
@@ -27,6 +28,7 @@ internal class BrowserChapterAudioPlayer(
     )
 
     override val isSupported: Boolean = true
+    override val supportsStreaming: Boolean = true
 
     private val eventChannel = Channel<ChapterAudioPlayerEvent>(Channel.UNLIMITED)
     override val events: Flow<ChapterAudioPlayerEvent> = eventChannel.receiveAsFlow()
@@ -51,17 +53,17 @@ internal class BrowserChapterAudioPlayer(
         }
 
     override fun play(
-        audioPath: String,
+        source: ListeningAudioSource,
         position: Duration,
         speed: Float,
         playbackId: Int,
     ) {
         this.playbackId = playbackId
         // Why: a file that failed is loaded again, so a retry doesn't wait on the element's error state.
-        if (loadedPath != audioPath || hasReportedFailure) {
+        if (loadedPath != source.location || hasReportedFailure) {
             requestPause()
-            audio.src = audioPath
-            loadedPath = audioPath
+            audio.src = source.location
+            loadedPath = source.location
             hasReportedFailure = false
         }
         // Why: before the file's metadata loads, the browser keeps this as the position to start from.

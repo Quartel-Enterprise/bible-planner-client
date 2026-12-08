@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.mapper.findNextWordCh
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.withPosition
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
@@ -89,7 +90,7 @@ internal class ListeningPlayback(
         playbackJob = scope.launch {
             delay(leadingSilence)
             audioPlayer.play(
-                audioPath = chapterAudio.audioPath,
+                source = ListeningAudioSource.File(chapterAudio.audioPath),
                 position = start,
                 speed = store.settings.speed,
                 playbackId = id,
