@@ -92,6 +92,7 @@ val chapterListeningModule = module {
             settingsRepository = get(),
             currentTimestampProvider = get(),
             observeAuthenticatedUserId = get(),
+            trackEvent = get(),
         )
     }
     single<ChapterListeningController> {

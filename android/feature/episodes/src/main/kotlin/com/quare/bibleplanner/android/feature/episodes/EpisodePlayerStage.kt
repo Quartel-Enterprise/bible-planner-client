@@ -1,0 +1,257 @@
+package com.quare.bibleplanner.android.feature.episodes
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import com.quare.bibleplanner.core.episodes.data.mapper.toEpisodeFileCacheKey
+import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
+import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
+
+// Why: the stage is artwork, dark in the light theme too, so its colors don't follow the color scheme.
+internal val stageBackground = Color(0xFF0C0E16)
+internal val onStage = Color.White
+internal val onStageMuted = Color.White.copy(alpha = 0.72f)
+internal val stageAccent = Color(0xFFFFD700)
+private val subtitleBackground = Color.Black.copy(alpha = 0.62f)
+private val chipBackground = Color.Black.copy(alpha = 0.45f)
+private const val KEN_BURNS_ZOOM = 0.12f
+private const val PAN_SHIFT = 0.04f
+private const val FRAME_TICK_MILLIS = 100
+private const val SCENE_FADE_MILLIS = 600
+
+// Why: overlayModifier pads what sits over the picture (a full screen stage keeps it off the cutout and the bars).
+@Composable
+internal fun EpisodeStageDisplay(
+    state: EpisodePlayerUiState.Loaded,
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    overlayModifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .background(stageBackground),
+    ) {
+        state.frame?.scenes?.forEach { scene ->
+            // Why: keyed without the grant, so a renewed grant on the same picture doesn't fade it in again.
+            key(scene.scene.imageUrl.toEpisodeFileCacheKey(), scene.scene.fromSeconds) {
+                StageSceneImage(scene = scene)
+            }
+        }
+        StageVignetteBox()
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(overlayModifier),
+        ) {
+            state.frame?.elements?.let { elements ->
+                StageElementsColumn(
+                    elements = elements,
+                    onReferenceClick = { reference -> onEvent(EpisodePlayerUiEvent.OnReferenceClick(reference)) },
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+            state.speakerName?.let { name ->
+                SpeakerChip(
+                    name = name,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp),
+                )
+            }
+            state.subtitle?.let { subtitle ->
+                StageSubtitleText(
+                    subtitle = subtitle,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 14.dp,
+                        ),
+                )
+            }
+            StageStatusOverlay(
+                state = state,
+                onEvent = onEvent,
+            )
+        }
+    }
+}
+
+/*
+ * Why: a scene fades in over the one before it, which the timeline keeps on for a moment, so the two cross-fade;
+ * the slow zoom or pan follows the scene's progress, eased between the ViewModel's ticks.
+ */
+@Composable
+private fun BoxScope.StageSceneImage(scene: ActiveSceneModel) {
+    val context = LocalContext.current
+    val url = scene.scene.imageUrl
+    val request = remember(url) {
+        val cacheKey = url.toEpisodeFileCacheKey()
+        ImageRequest
+            .Builder(context)
+            .data(url)
+            .memoryCacheKey(cacheKey)
+            .diskCacheKey(cacheKey)
+            .build()
+    }
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { alpha.animateTo(1f, tween(SCENE_FADE_MILLIS)) }
+    val progress by animateFloatAsState(
+        targetValue = scene.progress.toFloat(),
+        animationSpec = tween(
+            durationMillis = FRAME_TICK_MILLIS,
+            easing = LinearEasing,
+        ),
+    )
+    AsyncImage(
+        model = request,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .matchParentSize()
+            .graphicsLayer {
+                this.alpha = alpha.value
+                val zoom = when (scene.scene.motion) {
+                    SceneMotionModel.ZOOM_IN -> 1f + KEN_BURNS_ZOOM * progress
+                    SceneMotionModel.ZOOM_OUT -> 1f + KEN_BURNS_ZOOM * (1f - progress)
+                    SceneMotionModel.PAN -> 1f + KEN_BURNS_ZOOM
+                }
+                scaleX = zoom
+                scaleY = zoom
+                if (scene.scene.motion == SceneMotionModel.PAN) {
+                    translationX = size.width * PAN_SHIFT * (2f * progress - 1f)
+                }
+            },
+    )
+}
+
+@Composable
+private fun BoxScope.StageVignetteBox() {
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .background(
+                Brush.radialGradient(
+                    0.55f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.55f),
+                ),
+            ),
+    )
+}
+
+@Composable
+private fun SpeakerChip(
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .background(
+                color = chipBackground,
+                shape = RoundedCornerShape(50),
+            ).padding(
+                horizontal = 10.dp,
+                vertical = 4.dp,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.GraphicEq,
+            contentDescription = null,
+            tint = stageAccent,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = stringResource(
+                R.string.episode_player_speaking,
+                name,
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = onStage,
+        )
+    }
+}
+
+@Composable
+private fun StageSubtitleText(
+    subtitle: EpisodeSubtitleUiModel,
+    modifier: Modifier = Modifier,
+) {
+    val speakerLabel = subtitle.speakerName?.let { name ->
+        stringResource(
+            R.string.episode_player_subtitle_speaker,
+            name,
+        )
+    }
+    Text(
+        text = buildAnnotatedString {
+            speakerLabel?.let { label ->
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(label) }
+                append(" ")
+            }
+            append(subtitle.text)
+        },
+        modifier = modifier
+            .background(
+                color = subtitleBackground,
+                shape = RoundedCornerShape(6.dp),
+            ).padding(
+                horizontal = 10.dp,
+                vertical = 4.dp,
+            ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = onStage,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+internal fun BoxScope.StageScrimBox() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.62f)),
+    )
+}

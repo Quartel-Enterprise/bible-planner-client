@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectio
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
@@ -46,7 +47,6 @@ class ChapterListeningPlayerViewModel internal constructor(
      * Why: the speeds both apps offer, so the Android and SwiftUI players don't each keep a copy. Declared before
      * uiState, whose initial value reads it.
      */
-    private val speedOptions = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
     private val adjacentChapters = MutableStateFlow<Pair<ChapterLocationModel?, ChapterLocationModel?>>(null to null)
 
     val uiState: StateFlow<ChapterListeningPlayerUiState> = combine(
@@ -219,7 +219,7 @@ class ChapterListeningPlayerViewModel internal constructor(
             previousChapter = previousChapter,
             nextChapter = nextChapter,
             speed = state.settings.speed,
-            speedOptions = speedOptions,
+            speedOptions = listeningSpeedOptions,
             sleepTimer = toSleepTimer(state.sleepTimer),
             isAutoNextEnabled = state.settings.isAutoNextEnabled,
             isWordHighlightEnabled = state.settings.isWordHighlightEnabled,

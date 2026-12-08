@@ -124,7 +124,7 @@ internal class EpisodePlaybackStarterTest {
     }
 
     @Test
-    fun `GIVEN the episode playing WHEN starting it again THEN pauses it and tracks the toggle`() {
+    fun `GIVEN the episode playing WHEN starting it again THEN keeps it playing untracked`() {
         // Given
         prepareScenario(
             session = session(
@@ -135,7 +135,7 @@ internal class EpisodePlaybackStarterTest {
         )
 
         // When
-        val isStarted = starter.start(
+        val isInPlayer = starter.start(
             bookId = BookId.GEN,
             seriesTitle = "Genesis",
             episode = episode(2),
@@ -144,7 +144,61 @@ internal class EpisodePlaybackStarterTest {
         )
 
         // Then
-        assertFalse(isStarted)
+        assertTrue(isInPlayer)
+        assertEquals(0, controller.toggleCount)
+        assertTrue(controller.startedRequests.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the episode preparing WHEN starting it again THEN leaves it loading`() {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.PREPARING,
+            ),
+        )
+
+        // When
+        val isInPlayer = starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
+        )
+
+        // Then
+        assertTrue(isInPlayer)
+        assertEquals(0, controller.toggleCount)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN no player screen and the episode playing WHEN starting it again THEN pauses it and tracks the toggle`() {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+            isPlayerScreenAvailable = false,
+        )
+
+        // When
+        val isPlaying = starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
+        )
+
+        // Then
+        assertFalse(isPlaying)
         assertEquals(1, controller.toggleCount)
         assertTrue(controller.startedRequests.isEmpty())
         assertEquals(
@@ -160,7 +214,7 @@ internal class EpisodePlaybackStarterTest {
     }
 
     @Test
-    fun `GIVEN the episode preparing WHEN starting it again THEN toggles it to not playing`() {
+    fun `GIVEN no player screen and the episode preparing WHEN starting it again THEN toggles it to not playing`() {
         // Given
         prepareScenario(
             session = session(
@@ -168,6 +222,7 @@ internal class EpisodePlaybackStarterTest {
                 episode = 2,
                 status = EpisodePlaybackStatusModel.PREPARING,
             ),
+            isPlayerScreenAvailable = false,
         )
 
         // When
@@ -182,6 +237,32 @@ internal class EpisodePlaybackStarterTest {
         // Then
         assertEquals(1, controller.toggleCount)
         assertEquals(false, trackedEvents.single().second["is_playing"])
+    }
+
+    @Test
+    fun `GIVEN no player screen and the episode paused WHEN starting it again THEN resumes it`() {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.PAUSED,
+            ),
+            isPlayerScreenAvailable = false,
+        )
+
+        // When
+        val isPlaying = starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
+        )
+
+        // Then
+        assertTrue(isPlaying)
+        assertEquals(1, controller.toggleCount)
     }
 
     @Test
@@ -338,13 +419,17 @@ internal class EpisodePlaybackStarterTest {
         assertEquals(BookId.GEN, controller.startedRequests.single().bookId)
     }
 
-    private fun prepareScenario(session: EpisodePlaybackSessionModel?) {
+    private fun prepareScenario(
+        session: EpisodePlaybackSessionModel?,
+        isPlayerScreenAvailable: Boolean = true,
+    ) {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         trackedEvents = mutableListOf()
         starter = EpisodePlaybackStarter(
             playbackController = controller,
             languagePicker = EpisodeLanguagePicker(),
+            isPlayerScreenAvailable = { isPlayerScreenAvailable },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
     }

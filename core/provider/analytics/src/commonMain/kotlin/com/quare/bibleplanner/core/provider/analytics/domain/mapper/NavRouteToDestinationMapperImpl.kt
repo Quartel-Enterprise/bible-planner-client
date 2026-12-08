@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
@@ -104,6 +105,14 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
         is EpisodeSeriesNavRoute -> createScreenDestination(
             name = "episode_series",
             params = mapOf(AnalyticsParams.BOOK_ID to route.bookId),
+        )
+
+        is EpisodePlayerNavRoute -> createScreenDestination(
+            name = "episode_player",
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to route.bookId,
+                AnalyticsParams.EPISODE_NUMBER to route.episodeNumber,
+            ),
         )
 
         is CongratsNavRoute -> createBottomSheetDestination("congrats")

@@ -366,9 +366,12 @@ internal class BookEpisodesSectionViewModelTest {
                     playbackStarter = EpisodePlaybackStarter(
                         playbackController = controller,
                         languagePicker = languagePicker,
+                        isPlayerScreenAvailable = { true },
                         trackEvent = trackEvent,
                     ),
                     continueSelector = continueSelector,
+                    navigator = navigator,
+                    isPlayerScreenAvailable = { true },
                     trackEvent = trackEvent,
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),

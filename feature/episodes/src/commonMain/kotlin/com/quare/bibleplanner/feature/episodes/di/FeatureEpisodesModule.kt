@@ -13,10 +13,15 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGr
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import org.koin.core.module.dsl.factoryOf
@@ -34,11 +39,15 @@ val featureEpisodesModule = module {
     factoryOf(::ContinueEpisodeSelector)
     factoryOf(::EpisodePartGrouper)
     factoryOf(::EpisodeRowMapper)
+    factory { IsEpisodePlayerScreenAvailable { isEpisodePlayerScreenDrawn } }
     factoryOf(::EpisodeAccessGate)
     factoryOf(::EpisodePlaybackStarter)
     factoryOf(::EpisodePlaybackRequester)
     factoryOf(::EpisodePlaybackFailureWatcher)
+    factoryOf(::EpisodeReferenceRouteFinder)
+    factoryOf(::EpisodePlayerUiStateMapper)
     viewModelOf(::EpisodesViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
     viewModelOf(::BookEpisodesSectionViewModel)
+    viewModelOf(::EpisodePlayerViewModel)
 }

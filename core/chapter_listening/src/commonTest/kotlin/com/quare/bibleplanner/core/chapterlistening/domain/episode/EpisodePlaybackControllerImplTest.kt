@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,6 +78,7 @@ internal class EpisodePlaybackControllerImplTest {
     private lateinit var settingsRepository: FakeSettingsRepository
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private lateinit var emittedEvents: MutableList<ChapterListeningEventModel>
+    private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private var chapterReplacedCount = 0
     private var currentTimestamp = 0L
 
@@ -870,6 +872,88 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
+    fun `GIVEN the end of episode sleep timer WHEN the player ends THEN marks the episode as ended by the timer`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            controller.setSleepTimer(ListeningSleepTimerOption.END_OF_CHAPTER)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.FINISHED, session?.status)
+            assertEquals(true, session?.hasEndedBySleepTimer)
+        }
+
+    @Test
+    fun `GIVEN the end of episode sleep timer WHEN the player ends THEN tracks the timer ending at the episode end`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            controller.setSleepTimer(ListeningSleepTimerOption.END_OF_CHAPTER)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(
+                listOf<Pair<String, Map<String, Any>>>(
+                    "chapter_listening_sleep_timer_ended" to mapOf("option" to "end_of_episode"),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN no sleep timer WHEN the player ends THEN the episode did not end by the timer`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(false, session?.hasEndedBySleepTimer)
+        }
+
+    @Test
+    fun `GIVEN an episode ended by the sleep timer WHEN playing it again THEN it no longer counts as ended by it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            controller.setSleepTimer(ListeningSleepTimerOption.END_OF_CHAPTER)
+            audioPlayer.finish()
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(false, session?.hasEndedBySleepTimer)
+        }
+
+    @Test
+    fun `GIVEN an episode ended by the sleep timer WHEN seeking in it THEN it no longer counts as ended by it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            controller.setSleepTimer(ListeningSleepTimerOption.END_OF_CHAPTER)
+            audioPlayer.finish()
+
+            // When
+            controller.seekTo(30.seconds)
+
+            // Then
+            assertEquals(false, session?.hasEndedBySleepTimer)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN the player fails once THEN fetches the media again and resumes there`() =
         runTest(testDispatcher) {
             // Given
@@ -1632,6 +1716,7 @@ internal class EpisodePlaybackControllerImplTest {
         )
         authenticatedUserId = MutableStateFlow(initialUserId)
         emittedEvents = mutableListOf()
+        trackedEvents = mutableListOf()
         controller = createEpisodePlaybackController(
             scope = backgroundScope,
             audioFocus = audioFocus,
@@ -1640,6 +1725,7 @@ internal class EpisodePlaybackControllerImplTest {
             settingsRepository = settingsRepository,
             currentTimestampProvider = { currentTimestamp },
             observeAuthenticatedUserId = { authenticatedUserId },
+            trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
         )
         backgroundScope.launch { controller.events.collect { event -> emittedEvents += event } }
     }

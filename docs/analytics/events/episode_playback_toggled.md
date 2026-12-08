@@ -2,20 +2,20 @@
 
 **Tier:** P2 | **Domain:** Episodes
 
-Captures the user pausing or resuming the episode already in the player by tapping it again.
+Captures the user resuming, or pausing, the episode already in the player by tapping it again.
 
 ## When it fires
 
-User taps the row, or the continue button, of the episode loaded in the player while it is loading, playing, paused or interrupted. An episode heard to the end or that failed to load starts over instead and is not logged here.
+User taps the row, or the continue button, of the episode loaded in the player while it is paused or interrupted: it resumes (and, on Android, its player opens). On Android an episode playing or loading only opens its player and isn't logged; on the platforms that don't draw the episode player yet (iOS, macOS, the web) that tap pauses it, logged with `is_playing` `"false"`. One heard to the end or that failed to load starts over and is not logged here.
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodePlaybackStarter.kt` — `start`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick` and the three `OnContinueClick` events
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodePlaybackStarter.kt` — `start`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick`, the three `OnContinueClick` events and `EpisodePlayerUiEvent.OnNextEpisodeClick`
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
-| `episode_number` | int | `3` | The episode toggled |
-| `is_playing` | string | `"false"` | Whether the episode plays after the tap (`"false"` when it paused it) |
+| `episode_number` | int | `3` | The episode resumed |
+| `is_playing` | string | `"true"` | Whether the episode plays after the tap (`"false"` when it paused it, only where no player screen opens) |

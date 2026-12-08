@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -50,7 +51,7 @@ internal class EpisodePlaybackRequesterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
     @Test
-    fun `GIVEN an unlocked episode WHEN requesting playback THEN starts it titled after the localized book`() =
+    fun `GIVEN an unlocked episode WHEN requesting it THEN starts it named after the book and opens its player`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -67,6 +68,66 @@ internal class EpisodePlaybackRequesterTest {
             // Then
             assertTrue(isStarted)
             assertEquals("Genesis", controller.startedRequests.single().seriesTitle)
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        EpisodePlayerNavRoute(
+                            bookId = "GEN",
+                            episodeNumber = 0,
+                        ),
+                    ),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN no player screen WHEN requesting an unlocked episode THEN starts it without opening a player`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isPlayerScreenAvailable = false)
+
+            // When
+            val isStarted = requester.requestPlayback(
+                bookId = BookId.GEN,
+                episode = episode(0),
+                isPro = false,
+                locale = locale,
+                preferredLanguage = null,
+            )
+
+            // Then
+            assertTrue(isStarted)
+            assertEquals(1, controller.startedRequests.size)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN no player screen and the episode playing WHEN requesting it THEN pauses it in place`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+                isPlayerScreenAvailable = false,
+            )
+
+            // When
+            val isPlaying = requester.requestPlayback(
+                bookId = BookId.GEN,
+                episode = episode(0),
+                isPro = false,
+                locale = locale,
+                preferredLanguage = null,
+            )
+
+            // Then
+            assertFalse(isPlaying)
+            assertEquals(1, controller.toggleCount)
+            assertTrue(commands.isEmpty())
         }
 
     @Test
@@ -113,7 +174,7 @@ internal class EpisodePlaybackRequesterTest {
         }
 
     @Test
-    fun `GIVEN the episode already playing WHEN requesting playback THEN toggles it and reports no new start`() =
+    fun `GIVEN the episode already playing WHEN requesting playback THEN keeps it playing and opens its player`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -125,7 +186,7 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // When
-            val isStarted = requester.requestPlayback(
+            val isInPlayer = requester.requestPlayback(
                 bookId = BookId.GEN,
                 episode = episode(0),
                 isPro = false,
@@ -134,8 +195,19 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // Then
-            assertFalse(isStarted)
-            assertEquals(1, controller.toggleCount)
+            assertTrue(isInPlayer)
+            assertEquals(0, controller.toggleCount)
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        EpisodePlayerNavRoute(
+                            bookId = "GEN",
+                            episodeNumber = 0,
+                        ),
+                    ),
+                ),
+                commands,
+            )
         }
 
     @Test
@@ -234,7 +306,10 @@ internal class EpisodePlaybackRequesterTest {
             assertEquals(1, controller.toggleCount)
         }
 
-    private fun TestScope.prepareScenario(session: EpisodePlaybackSessionModel? = null) {
+    private fun TestScope.prepareScenario(
+        session: EpisodePlaybackSessionModel? = null,
+        isPlayerScreenAvailable: Boolean = true,
+    ) {
         val navigator = Navigator()
         commands = mutableListOf()
         trackedEvents = mutableListOf()
@@ -250,9 +325,12 @@ internal class EpisodePlaybackRequesterTest {
             playbackStarter = EpisodePlaybackStarter(
                 playbackController = controller,
                 languagePicker = EpisodeLanguagePicker(),
+                isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 trackEvent = trackEvent,
             ),
             continueSelector = ContinueEpisodeSelector(),
+            navigator = navigator,
+            isPlayerScreenAvailable = { isPlayerScreenAvailable },
             trackEvent = trackEvent,
         )
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }

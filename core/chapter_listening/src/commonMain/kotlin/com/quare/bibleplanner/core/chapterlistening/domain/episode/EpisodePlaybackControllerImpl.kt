@@ -147,6 +147,7 @@ internal class EpisodePlaybackControllerImpl(
                     duration = request.duration,
                     status = EpisodePlaybackStatusModel.PREPARING,
                     failure = null,
+                    hasEndedBySleepTimer = false,
                 ),
             )
         }
@@ -182,6 +183,7 @@ internal class EpisodePlaybackControllerImpl(
             it.copy(
                 position = target,
                 status = status,
+                hasEndedBySleepTimer = false,
             )
         }
         store.session?.let(progressSaver::saveNow)
@@ -280,6 +282,7 @@ internal class EpisodePlaybackControllerImpl(
                 position = start,
                 status = EpisodePlaybackStatusModel.PREPARING,
                 failure = null,
+                hasEndedBySleepTimer = false,
             )
         }
         loadJob = scope.launch { loadAndPlay(isFetchForced = current.status == EpisodePlaybackStatusModel.UNAVAILABLE) }
@@ -372,14 +375,16 @@ internal class EpisodePlaybackControllerImpl(
         playbackId++
         followJob?.cancel()
         progressSaver.stopPeriodic()
+        val isSleepTimerEnd = store.sleepTimer == ListeningSleepTimerModel.EndOfChapter
         store.updateSession {
             it.copy(
                 status = EpisodePlaybackStatusModel.FINISHED,
                 position = it.duration,
+                hasEndedBySleepTimer = isSleepTimerEnd,
             )
         }
         store.session?.let(progressSaver::saveNow)
-        if (store.sleepTimer == ListeningSleepTimerModel.EndOfChapter) {
+        if (isSleepTimerEnd) {
             store.setSleepTimer(ListeningSleepTimerModel.Off)
             scope.launch { sleepTimer.end(SLEEP_TIMER_END_OF_EPISODE_KEY) }
         }

@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -316,28 +317,37 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN the episode playing WHEN clicking it THEN pauses it and tracks the toggle`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(series = loadedGenesis)
-        controller.setSession(
-            session(
-                bookId = BookId.GEN,
-                episode = 0,
-                status = EpisodePlaybackStatusModel.PLAYING,
-            ),
-        )
+    fun `GIVEN the episode playing WHEN clicking it THEN keeps it playing and opens its player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
 
-        // When
-        viewModel.onEvent(EpisodeSeriesUiEvent.OnEpisodeClick(0))
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnEpisodeClick(0))
 
-        // Then
-        assertEquals(1, controller.toggleCount)
-        assertTrue(controller.startedRequests.isEmpty())
-        assertEquals(
-            listOf("episode_clicked", "episode_playback_toggled"),
-            trackedEvents.map { (name, _) -> name },
-        )
-    }
+            // Then
+            assertEquals(0, controller.toggleCount)
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(listOf("episode_clicked"), trackedEvents.map { (name, _) -> name })
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        EpisodePlayerNavRoute(
+                            bookId = "GEN",
+                            episodeNumber = 0,
+                        ),
+                    ),
+                ),
+                commands,
+            )
+        }
 
     @Test
     fun `GIVEN a loaded series WHEN clicking an episode it does not have THEN does nothing`() = viewModelStore.runTest {
@@ -567,34 +577,6 @@ internal class EpisodeSeriesViewModelTest {
             assertTrue(actions.isEmpty())
         }
 
-    @Test
-    fun `GIVEN an episode playing that was started elsewhere WHEN toggling it here and it fails THEN shows nothing`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(series = loadedGenesis)
-            controller.setSession(
-                session(
-                    bookId = BookId.GEN,
-                    episode = 0,
-                    status = EpisodePlaybackStatusModel.PLAYING,
-                ),
-            )
-            viewModel.onEvent(EpisodeSeriesUiEvent.OnEpisodeClick(0))
-
-            // When
-            controller.setSession(
-                session(
-                    bookId = BookId.GEN,
-                    episode = 0,
-                    status = EpisodePlaybackStatusModel.UNAVAILABLE,
-                    failure = EpisodeFailureModel.NO_CONNECTION,
-                ),
-            )
-
-            // Then
-            assertTrue(actions.isEmpty())
-        }
-
     private fun getLoadedState(): EpisodeSeriesUiState.Loaded = viewModel.uiState.value as EpisodeSeriesUiState.Loaded
 
     private fun findRow(number: Int): EpisodeRowUiModel = getLoadedState()
@@ -634,9 +616,12 @@ internal class EpisodeSeriesViewModelTest {
                     playbackStarter = EpisodePlaybackStarter(
                         playbackController = controller,
                         languagePicker = languagePicker,
+                        isPlayerScreenAvailable = { true },
                         trackEvent = trackEvent,
                     ),
                     continueSelector = continueSelector,
+                    navigator = navigator,
+                    isPlayerScreenAvailable = { true },
                     trackEvent = trackEvent,
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
