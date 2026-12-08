@@ -21,10 +21,10 @@ struct BooksText: Equatable, LocalizedStringTable {
     }
 
     func testamentSymbol(_ filter: BookTestamentFilter) -> String {
-        switch filter.testament?.name {
-        case "OldTestament": "scroll"
-        case "NewTestament": "book"
-        default: "books.vertical"
+        switch BookTestamentFilterKind(filter) {
+        case .all: "books.vertical"
+        case .oldTestament: "scroll"
+        case .newTestament: "book"
         }
     }
 
