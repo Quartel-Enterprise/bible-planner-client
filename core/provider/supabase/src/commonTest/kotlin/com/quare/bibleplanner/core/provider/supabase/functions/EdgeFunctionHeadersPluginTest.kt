@@ -1,11 +1,15 @@
 package com.quare.bibleplanner.core.provider.supabase.functions
 
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -29,6 +33,8 @@ internal class EdgeFunctionHeadersPluginTest {
                 tokenRequests++
                 TOKEN
             },
+            // Why: the fake answers at once, before runTest's clock could skip the App Check wait.
+            applicationScope = ApplicationScope(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)),
         )
         client = HttpClient(
             MockEngine { request ->

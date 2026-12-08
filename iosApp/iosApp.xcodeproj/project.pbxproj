@@ -539,6 +539,7 @@
 			);
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
 			);
 			name = "Add App Check debug token";
 			outputFileListPaths = (
@@ -547,14 +548,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Why: the one App Check debug token (docs/getting-started.md) comes from local.properties, which no xcconfig can read, so it is written into the built Info.plist here. Only a Debug build gets it; APP_CHECK_DEBUG_TOKEN in the environment overrides it.
-[ \"$CONFIGURATION\" = \"Debug\" ] || exit 0
-plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
-/usr/libexec/PlistBuddy -c \"Delete :AppCheckDebugToken\" \"$plist\" > /dev/null 2>&1 || true
-token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
-[ -n \"$token\" ] || exit 0
-/usr/libexec/PlistBuddy -c \"Add :AppCheckDebugToken string $token\" \"$plist\"
-";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
 		};
 		AC0DEB0C0000000000000002 /* Add App Check debug token */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -566,6 +560,7 @@ token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[
 			);
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
 			);
 			name = "Add App Check debug token";
 			outputFileListPaths = (
@@ -574,14 +569,7 @@ token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Why: the one App Check debug token (docs/getting-started.md) comes from local.properties, which no xcconfig can read, so it is written into the built Info.plist here. Only a Debug build gets it; APP_CHECK_DEBUG_TOKEN in the environment overrides it.
-[ \"$CONFIGURATION\" = \"Debug\" ] || exit 0
-plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
-/usr/libexec/PlistBuddy -c \"Delete :AppCheckDebugToken\" \"$plist\" > /dev/null 2>&1 || true
-token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
-[ -n \"$token\" ] || exit 0
-/usr/libexec/PlistBuddy -c \"Add :AppCheckDebugToken string $token\" \"$plist\"
-";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

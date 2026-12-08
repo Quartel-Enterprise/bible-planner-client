@@ -1,12 +1,19 @@
 package com.quare.bibleplanner.core.provider.supabase.functions
 
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.url
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,6 +23,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class EdgeFunctionHeadersTest {
     private val appCheckTimeout: Duration = 3.seconds
     private val tokenWithinTimeoutDelay: Duration = 2.seconds
+    private val uncancellableTokenDelay: Duration = 20.seconds
     private lateinit var tokenProvider: FakeAppCheckTokenProvider
     private lateinit var edgeFunctionHeaders: EdgeFunctionHeaders
 
@@ -112,6 +120,26 @@ internal class EdgeFunctionHeadersTest {
             // Then
             assertNull(request.headers[APP_CHECK_HEADER])
             assertEquals(APP_VERSION, request.headers[APP_VERSION_HEADER])
+            assertEquals(appCheckTimeout.inWholeMilliseconds, currentTime)
+        }
+
+    @Test
+    fun `GIVEN a provider that ignores cancellation WHEN calling an edge function THEN stops waiting on time`() =
+        runTest {
+            // Given
+            prepareScenario(
+                getToken = {
+                    withContext(NonCancellable) { delay(uncancellableTokenDelay) }
+                    TOKEN
+                },
+            )
+            val request = functionRequest()
+
+            // When
+            edgeFunctionHeaders.applyTo(request)
+
+            // Then
+            assertNull(request.headers[APP_CHECK_HEADER])
             assertEquals(appCheckTimeout.inWholeMilliseconds, currentTime)
         }
 
@@ -226,7 +254,7 @@ internal class EdgeFunctionHeadersTest {
 
     private fun requestTo(urlString: String): HttpRequestBuilder = HttpRequestBuilder().apply { url(urlString) }
 
-    private fun prepareScenario(
+    private fun TestScope.prepareScenario(
         getToken: suspend () -> String? = { TOKEN },
         appPlatform: AppPlatform = AppPlatform.ANDROID,
     ) {
@@ -235,6 +263,10 @@ internal class EdgeFunctionHeadersTest {
             appVersion = APP_VERSION,
             appPlatform = appPlatform,
             appCheckTokenProvider = tokenProvider,
+            // Why: the fetch runs on the test's clock, apart from the test, as it does apart from the call in the app.
+            applicationScope = ApplicationScope(
+                CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            ),
         )
     }
 

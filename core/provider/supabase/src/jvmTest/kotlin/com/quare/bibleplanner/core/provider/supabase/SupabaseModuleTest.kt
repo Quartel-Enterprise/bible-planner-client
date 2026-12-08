@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDat
 import com.quare.bibleplanner.core.provider.supabase.functions.AppPlatform
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.session.MonitoredSessionManager
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
@@ -53,6 +54,7 @@ internal class SupabaseModuleTest {
                 appVersion = APP_VERSION,
                 appPlatform = AppPlatform.DESKTOP,
                 appCheckTokenProvider = { null },
+                applicationScope = ApplicationScope(),
             ),
         )
         koin = koinApplication {

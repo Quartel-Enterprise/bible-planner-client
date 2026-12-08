@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.supabase
 
 import com.quare.bibleplanner.core.provider.supabase.functions.AppPlatform
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
@@ -37,6 +38,7 @@ internal class SupabaseClientProviderTest {
                 appVersion = APP_VERSION,
                 appPlatform = AppPlatform.DESKTOP,
                 appCheckTokenProvider = { null },
+                applicationScope = ApplicationScope(),
             ),
         )
     }

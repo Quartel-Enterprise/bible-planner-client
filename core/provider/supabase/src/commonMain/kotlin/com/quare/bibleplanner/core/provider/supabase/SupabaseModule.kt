@@ -57,6 +57,7 @@ val supabaseModule = module {
                 appVersion = SupabaseBuildKonfig.APP_VERSION,
                 appPlatform = getCurrentAppPlatform(),
                 appCheckTokenProvider = get(),
+                applicationScope = get(),
             ),
         )
     }
