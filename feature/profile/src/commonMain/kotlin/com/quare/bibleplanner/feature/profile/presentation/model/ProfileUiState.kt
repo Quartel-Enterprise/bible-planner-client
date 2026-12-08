@@ -27,4 +27,5 @@ data class ProfileUiState(
     val isUpdateRowVisible: Boolean,
     val isCheckingForUpdate: Boolean,
     val isPrivacyOptionsVisible: Boolean,
+    val isRatingStoreChooserVisible: Boolean,
 )

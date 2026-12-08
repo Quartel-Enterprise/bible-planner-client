@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import type { AnnotationsSummary, ProfileAccount, ProfileEvents, ProfileItemType, ProfileState } from './model'
+import type { AnnotationsSummary, ProfileAccount, ProfileEvents, ProfileItemType, ProfileState, RatingStore } from './model'
 
 export function anAccount(overrides: Partial<ProfileAccount> = {}): ProfileAccount {
   return { status: 'logged_out', displayName: null, email: null, photoUrl: null, ...overrides }
@@ -36,6 +36,7 @@ export function aProfile(overrides: Partial<ProfileState> = {}): ProfileState {
     isUpdateRowVisible: false,
     isCheckingForUpdate: false,
     isPrivacyOptionsVisible: false,
+    isRatingStoreChooserVisible: false,
     ...overrides,
   }
 }
@@ -43,6 +44,8 @@ export function aProfile(overrides: Partial<ProfileState> = {}): ProfileState {
 export function fakeEvents() {
   return {
     handleItemClick: vi.fn<(type: ProfileItemType) => void>(),
+    handleRatingStoreClick: vi.fn<(store: RatingStore) => void>(),
+    handleRatingStoreChooserDismiss: vi.fn<() => void>(),
     handleProCardClick: vi.fn<() => void>(),
     handleAccountCardClick: vi.fn<() => void>(),
     handleEditProfileClick: vi.fn<() => void>(),

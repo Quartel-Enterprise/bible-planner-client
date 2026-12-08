@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.platform.domain.usecase
 
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,6 +66,87 @@ internal class GetAppStoreLinkUseCaseTest {
 
         // Then
         assertEquals("https://bibleplanner.app", link)
+    }
+
+    @Test
+    fun `GIVEN the web WHEN getting the store link THEN points to the website`() {
+        // Given
+        prepareScenario(platform = Platform.Web)
+
+        // When
+        val link = useCase()
+
+        // Then
+        assertEquals("https://bibleplanner.app", link)
+    }
+
+    @Test
+    fun `GIVEN the web in each language WHEN asking for Google Play THEN opens Google Play in it`() {
+        // Given
+        prepareScenario(platform = Platform.Web)
+
+        // When
+        val links = Language.entries.associateWith { language ->
+            languageProvider.language = language
+            useCase(RatingStore.PLAY_STORE)
+        }
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.ENGLISH to "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=en",
+                Language.PORTUGUESE_BRAZIL to
+                    "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=pt-BR",
+                Language.SPANISH to "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=es",
+            ),
+            links,
+        )
+    }
+
+    @Test
+    fun `GIVEN the web in each language WHEN asking for the App Store THEN points to the matching App Store`() {
+        // Given
+        prepareScenario(platform = Platform.Web)
+
+        // When
+        val links = Language.entries.associateWith { language ->
+            languageProvider.language = language
+            useCase(RatingStore.APP_STORE)
+        }
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.ENGLISH to "https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777",
+                Language.PORTUGUESE_BRAZIL to "https://apps.apple.com/br/app/bible-planner-reading-plans/id6756151777",
+                Language.SPANISH to "https://apps.apple.com/es/app/bible-planner-reading-plans/id6756151777",
+            ),
+            links,
+        )
+    }
+
+    @Test
+    fun `GIVEN an iPhone WHEN asking for Google Play THEN opens Google Play`() {
+        // Given
+        prepareScenario(platform = Platform.Ios)
+
+        // When
+        val link = useCase(RatingStore.PLAY_STORE)
+
+        // Then
+        assertEquals("https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=en", link)
+    }
+
+    @Test
+    fun `GIVEN an Android phone WHEN asking for the App Store THEN points to the App Store`() {
+        // Given
+        prepareScenario(platform = Platform.Android)
+
+        // When
+        val link = useCase(RatingStore.APP_STORE)
+
+        // Then
+        assertEquals("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777", link)
     }
 
     private fun prepareScenario(platform: Platform) {

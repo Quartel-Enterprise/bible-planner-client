@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import type { ProfileState } from './model'
 import { ProfileContent } from './ProfileContent'
 import { aProfile, aSignedInAccount, aSummary, anAccount, fakeEvents } from './testData'
@@ -239,5 +240,46 @@ describe('ProfileContent', () => {
 
     expect(screen.getByRole('region', { name: 'Preferencias' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Tema', description: 'Oscuro • Contraste estándar' })).toBeTruthy()
+  })
+
+  describe('rating the app', () => {
+    it('shows no store chooser until the ViewModel asks for it', () => {
+      renderContent(aProfile())
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it.each([
+      ['Google Play', 'PLAY_STORE'],
+      ['App Store', 'APP_STORE'],
+    ])('asks which store and sends %s to the ViewModel only once', (name, store) => {
+      const events = renderContent(aProfile({ isRatingStoreChooserVisible: true }))
+      const button = within(screen.getByRole('dialog', { name: 'Rate the app' })).getByRole('button', { name })
+
+      fireEvent.click(button)
+      fireEvent.click(button)
+
+      expect(events.handleRatingStoreClick.mock.calls).toEqual([[store]])
+    })
+
+    it('dismisses the chooser once another screen covers the profile', () => {
+      const events = fakeEvents()
+      render(
+        <ScreenVisibilityContext value={false}>
+          <ProfileContent state={aProfile({ isRatingStoreChooserVisible: true })} events={events} />
+        </ScreenVisibilityContext>,
+      )
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(events.handleRatingStoreChooserDismiss).toHaveBeenCalledOnce()
+    })
+
+    it('tells the ViewModel when the chooser is cancelled', () => {
+      const events = renderContent(aProfile({ isRatingStoreChooserVisible: true }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(events.handleRatingStoreChooserDismiss).toHaveBeenCalledOnce()
+    })
   })
 })

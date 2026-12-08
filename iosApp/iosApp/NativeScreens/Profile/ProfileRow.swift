@@ -14,6 +14,8 @@ enum ProfileRowAccessory {
 struct ProfileRow: View {
     let title: String
     let systemImage: String
+    /// `systemImage` names a template image of the asset catalog instead of an SF Symbol, for a brand's glyph.
+    var isAssetImage = false
     var subtitle: String? = nil
     /// Draws a placeholder where the subtitle goes while its value loads.
     var isSubtitleLoading = false
@@ -25,7 +27,7 @@ struct ProfileRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                ProfileRowSymbol(systemImage: systemImage)
+                ProfileRowSymbol(systemImage: systemImage, isAssetImage: isAssetImage)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .foregroundStyle(Color.primary)
@@ -77,16 +79,37 @@ struct ProfileRow: View {
 /// with Dynamic Type.
 struct ProfileRowSymbol: View {
     let systemImage: String
+    var isAssetImage = false
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 28
+    /// The size of an asset glyph beside the SF Symbols of the other rows at the body font.
+    @ScaledMetric(relativeTo: .body) private var assetSize: CGFloat = bodySymbolSize
 
     var body: some View {
-        Image(systemName: systemImage)
-            .font(.body)
+        symbol
             .foregroundStyle(Color.accentColor)
             .frame(width: width)
             .accessibilityHidden(true)
     }
+
+    @ViewBuilder
+    private var symbol: some View {
+        if isAssetImage {
+            Image(systemImage)
+                .resizable()
+                .scaledToFit()
+                .frame(width: assetSize, height: assetSize)
+        } else {
+            Image(systemName: systemImage)
+                .font(.body)
+        }
+    }
 }
+
+#if os(macOS)
+private let bodySymbolSize: CGFloat = 16
+#else
+private let bodySymbolSize: CGFloat = 21
+#endif
 
 /// The small symbol at a row's end that says where its tap leads.
 struct ProfileChevron: View {
