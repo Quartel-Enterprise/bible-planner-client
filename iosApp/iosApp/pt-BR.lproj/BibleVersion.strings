@@ -20,7 +20,7 @@
 "updates_description" = "Novas revisões para versões que você baixou. Escolha quais atualizar.";
 "update_count" = "Atualizar (%ld)";
 "cancel" = "Cancelar";
-"done" = "OK";
+"close" = "Fechar";
 "delete_version_title" = "Excluir Versão da Bíblia";
 "delete_version_message" = "Tem certeza de que deseja excluir esta versão baixada?";
 "delete_version_progress" = "Excluindo…";

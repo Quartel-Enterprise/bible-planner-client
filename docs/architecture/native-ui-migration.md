@@ -14,6 +14,10 @@ Linux and Windows have no app of their own: their users use the web app. Every U
 UI may change wherever it makes the app follow the platform's guidelines (Material, the Human Interface Guidelines,
 the web's conventions).
 
+Every item of a dropdown, context, overflow or filter menu has an icon, on every platform, with the same symbol for
+the same option: Material icons on Android, SF Symbols on Apple, lucide on the web. A switch or a selected option keeps
+its check next to the icon. Value pickers inside a form (the sleep timer, the reader's font) are not menus.
+
 ### Steps
 
 The migration is incremental: each step is a series of small pull requests, and the app keeps working on every
@@ -140,6 +144,22 @@ screens, not from Compose. So it names no library without a macOS artifact: no a
 removed), and `Modifier.shimmer()` in `:ui:component` is drawn locally rather than by compose-shimmer, which only the
 native Android screens in `android/` still use. SF Symbol names stay plain strings (`AppIcon.sfSymbol`) for the iOS
 icon painter.
+
+### Closing a sheet or a dialog
+
+A sheet or dialog whose only way out is closing it has a close button at its top, not a Done, Close, OK or "Maybe
+later" button under or beside the content. Each platform draws it as its guidelines do, and every one sends the same
+dismiss event as Escape, the system back and a swipe down:
+
+| Platform | Close button |
+| --- | --- |
+| Web | An X at the top right: `SheetDialog` draws it, and `DialogCloseButton` is the one for other dialogs |
+| iOS, iPadOS | The system close button (`xmark`) at the leading edge of the sheet's toolbar, where the Human Interface Guidelines put it (`SheetCloseButton`, or `SheetNavigation`) |
+| macOS | An X at the top right of the sheet's toolbar, and of the pane beside the Profile (`SheetCloseButton`) |
+| Android | An X at the top right of a bottom sheet (`AppModalBottomSheet`, `SheetCloseButton`). A basic dialog keeps its text button, as Material 3 asks |
+
+Alerts, confirmations and anything that asks for a choice (Cancel and Save, "Not now" beside an upgrade) keep their
+buttons.
 
 ### Making a screen reachable from Swift
 
@@ -418,10 +438,10 @@ name:
   they are in the shared back stack: `NativeRootController` draws the sheet route on top (a `SwiftUISheetScreen`
   with a `profilePaneKind`) as the main page's trailing pane, with the width the book beside the Books list takes,
   and doesn't present it. `ProfileSidePane` tells the profile which row to mark and lets it close the open screen
-  before it opens another, so the new one takes the pane. The pane closes with its Done button, the Mac's Back
+  before it opens another, so the new one takes the pane. The pane closes with its close button, the Mac's Back
   command or a change of tab, each through the screen's ViewModel. A window that narrows turns it into the sheet; a
   sheet already presented stays one when the window widens. On the Mac the pane leaves the window's toolbar to the
-  profile (`setShownInPane`), so `SheetNavigation` draws the title and Done itself there, and Escape closes it. Login, log out, delete account and the other alerts
+  profile (`setShownInPane`), so `SheetNavigation` draws the title and the X itself there, and Escape closes it. Login, log out, delete account and the other alerts
   stay sheets and alerts over the window.
 - From 840 points of width, and on an iPhone on its side, Annotations shows its filters in a column beside the list
   (`AnnotationsFilterColumn`) instead of in the list's first section: the types, the highlight colors, the periods
@@ -635,8 +655,8 @@ arguments in the field named after its kind (`JsDayRoute`), which the screen's p
 through the `Navigator` exactly as on the other
 platforms; the web never reports a wide layout, so the study opens as a screen of its own, as on a phone.
 `NavigationHost` keeps every entry mounted, as each keeps its ViewModel elsewhere, shows the top screen with the dialog
-routes above it (`delete_notes`, an alert dialog, and the routes the other UIs draw as sheets, a `SheetDialog` with a
-Done button that only sends the dismiss event), and gives a screen that comes back on top its scroll position and
+routes above it (`delete_notes`, an alert dialog, and the routes the other UIs draw as sheets, a `SheetDialog` whose
+X only sends the dismiss event), and gives a screen that comes back on top its scroll position and
 focus. Radix portals dialogs and menus out of the hidden entry, so each entry tells its screen whether it is on top
 (`useIsTopScreen`), and a screen's own overlays close while it is covered (`useScreenOverlay` for a menu; the day's date
 editor dismisses its picker). A route the web doesn't draw yet shows `UnsupportedRouteScreen`, "not available on the web
@@ -793,9 +813,9 @@ The preference routes are drawn too, and the Profile tab's rows open them (the B
 suggestion and release notes rows), as do the reader's header buttons (its appearance and Bible version). The release
 notes (`src/features/release-notes`, over `ReleaseNotesPresenter`) are a screen inside the frame whose GitHub links open
 in a new tab, with neutral tags (the latest on the secondary surface, the upcoming outlined). The routes the other UIs
-show as a sheet are dialog routes in `NavigationHost`, each in a `SheetDialog` (the title over the content and an
-outlined Done button under it, both kept in view while the content scrolls) whose Done only sends the
-ViewModel's dismiss event: the Bible versions (`src/features/bible-version`), whose downloads run in the page through
+show as a sheet are dialog routes in `NavigationHost`, each in a `SheetDialog` (the title and an X over the content,
+kept in view while it scrolls) whose X only sends the
+ViewModel's dismiss event (see [Closing a sheet or a dialog](#closing-a-sheet-or-a-dialog)): the Bible versions (`src/features/bible-version`), whose downloads run in the page through
 the web graph's `InProcessBibleVersionDownloader`, the study suggestion (`src/features/study-suggestion`), with its
 snackbar inside the dialog and the theme sheet's sync switch (`SyncToggle`), and the reader's appearance
 (`src/features/reader-appearance`), with the reading ruler and its band's height (no focused verse, which no reader
@@ -881,8 +901,8 @@ paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`
 `PromptDialog`s, short centered sheets whose buttons are the way out (the teaser's icon on a muted tile,
 `PromptIconTile`, the congratulations' a bare check, never gold, and one filled button), as is the donation dialog
 (`src/features/donation`), with its icon on the same tile and no filled button, whose ways to give are bordered rows
-with each method's icon in its brand's color and whose way out, "Maybe later", stays in view while they scroll, and the
-subscription details (`src/features/subscription-details`) a dialog of bordered cards, the active plan and the purchase's details, whose outlined Close sends
+with each method's icon in its brand's color and whose way out, an X, stays in view while they scroll, and the
+subscription details (`src/features/subscription-details`) a dialog of bordered cards, the active plan and the purchase's details, whose X sends
 `SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route. A Google Play subscription,
 or one made on the website whose `hasWebManagementPage` is set, ends in a "Manage subscription" row, which sends
 `OnManageSubscriptionClick` and opens the page from the `OpenLink` action (Play's, or the website's customer portal);
@@ -1086,7 +1106,8 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   `NativeSheetContent`) stays in `iosMain`.
 - In Swift, `Platform.swift` names what differs: `PlatformViewController`, `PlatformHostingController`,
   `PlatformImage` and `PlatformFont`, the UIKit colors the screens use (AppKit's closest on the Mac), the title, list,
-  picker style (`adaptiveSegmentedPickerStyle`: on the Mac always segmented, label hidden) and toolbar placement modifiers, and `PlatformActions` (links, the clipboard, the share sheet). A screen hosted as a
+  picker style (`AdaptiveSegmentedPicker`: on the Mac always segmented, label hidden; its options draw their icon
+  through `PickerOptionLabel` where it falls back to a menu) and toolbar placement modifiers, and `PlatformActions` (links, the clipboard, the share sheet). A screen hosted as a
   page goes through `makePageController`: a `UINavigationController` on iOS, a hosting controller that hands its title
   and toolbar items to the window on the Mac. The rest is `#if os(iOS)` where the Mac does without: the camera, the
   size classes (a Mac window lays out as a regular width). The profile photo's library picker shows on both:

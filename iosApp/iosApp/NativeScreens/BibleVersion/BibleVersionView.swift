@@ -40,8 +40,8 @@ struct BibleVersionView: View {
         let strings = BibleVersionText(localization: localization)
         SheetNavigation(
             title: strings.text("title"),
-            doneTitle: strings.text("done"),
-            onDone: { model.send(BibleVersionUiEventOnDismiss.shared) }
+            closeTitle: strings.text("close"),
+            onClose: { model.send(BibleVersionUiEventOnDismiss.shared) }
         ) {
             List {
                 Section {

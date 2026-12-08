@@ -32,6 +32,13 @@ struct ReadingPlanText: Equatable, LocalizedStringTable {
         }
     }
 
+    func planTypeSymbol(_ type: ReadingPlanType) -> String {
+        switch ReadingPlanTypeKind(type) {
+        case .chronological: "clock"
+        case .books: "book"
+        }
+    }
+
     func overflowTitle(_ option: OverflowOptionKind) -> String {
         switch option {
         case .editStartDay: text("edit_start_day")

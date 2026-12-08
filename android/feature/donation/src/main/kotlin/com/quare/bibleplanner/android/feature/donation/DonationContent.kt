@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.donation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
@@ -40,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,10 +58,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
 import com.quare.bibleplanner.android.designsystem.icon.SheetIconTile
+import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
-import com.quare.bibleplanner.android.designsystem.sheet.sheetDismissButtonMinHeight
 import com.quare.bibleplanner.feature.donation.presentation.DonationIcons
 import com.quare.bibleplanner.feature.donation.presentation.DonationSection
 import com.quare.bibleplanner.feature.donation.presentation.DonationType
@@ -93,53 +93,57 @@ internal fun DonationContent(
         sheetState = sheetState,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    bottom = 16.dp,
-                ),
-        ) {
-            SheetIconTile(imageVector = Icons.Rounded.VolunteerActivism)
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.donation_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                modifier = Modifier.widthIn(max = bodyMaxWidth),
-                text = stringResource(R.string.donation_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                uiState.sections.forEach { section ->
-                    DonationSectionCard(
-                        section = section,
-                        uiState = uiState,
-                        onEvent = onEvent,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            TextButton(
+        // Why: the X stays over the sheet's top corner while the ways to give scroll under it.
+        Box(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = sheetDismissButtonMinHeight),
-                onClick = onDismiss,
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        bottom = 16.dp,
+                    ),
             ) {
-                Text(text = stringResource(R.string.donation_maybe_later))
+                SheetIconTile(imageVector = Icons.Rounded.VolunteerActivism)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.donation_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    modifier = Modifier.widthIn(max = bodyMaxWidth),
+                    text = stringResource(R.string.donation_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.sections.forEach { section ->
+                        DonationSectionCard(
+                            section = section,
+                            uiState = uiState,
+                            onEvent = onEvent,
+                        )
+                    }
+                }
             }
+            SheetCloseButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 8.dp)
+                    // Why: opaque in the sheet's color, so a card scrolling under it doesn't draw through the X.
+                    .background(
+                        color = BottomSheetDefaults.ContainerColor,
+                        shape = CircleShape,
+                    ),
+            )
         }
     }
 }

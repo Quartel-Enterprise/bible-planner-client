@@ -390,13 +390,18 @@ private struct BooksContent: View {
                 }
             }
         )
-        return Picker(strings.text("testament"), selection: selection) {
-            ForEach(BookTestamentFilter.entries, id: \.self) { filter in
-                Text(strings.testamentTitle(filter))
+        return AdaptiveSegmentedPicker { isMenu in
+            Picker(strings.text("testament"), selection: selection) {
+                ForEach(BookTestamentFilter.entries, id: \.self) { filter in
+                    PickerOptionLabel(
+                        title: strings.testamentTitle(filter),
+                        systemImage: strings.testamentSymbol(filter),
+                        isMenu: isMenu
+                    )
                     .tag(filter)
+                }
             }
         }
-        .adaptiveSegmentedPickerStyle()
     }
 
     // MARK: Toolbar

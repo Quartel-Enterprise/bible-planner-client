@@ -97,12 +97,12 @@ describe('StudySuggestionContent', () => {
     expect(events.handleSyncToggle).not.toHaveBeenCalled()
   })
 
-  it('dismisses once from Done', () => {
+  it('dismisses once from the X', () => {
     const events = fakeEvents()
     render(<StudySuggestionContent state={aState()} events={events} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()
   })
@@ -115,7 +115,7 @@ describe('StudySuggestionContent', () => {
     )
 
     expect(screen.getByRole('dialog', { name: 'Sugestão de estudo' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'OK' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy()
   })
 })
 

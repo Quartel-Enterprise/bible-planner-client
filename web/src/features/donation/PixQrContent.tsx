@@ -1,6 +1,8 @@
 import { Share } from 'lucide-react'
 import { useMemo } from 'react'
 
+import { DialogCloseButton } from '@/components/DialogCloseButton'
+import { focusContentFirst } from '@/components/focusContentFirst'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -33,7 +35,7 @@ interface Props {
 
 /*
  * Why: the PIX QR code to scan with a banking app, dark on white in either theme so the apps read it best. It stays open
- * until its ViewModel pops it, so Close, Escape and a click outside only send the dismiss event, once. Share opens the
+ * until its ViewModel pops it, so the X, Escape and a click outside only send the dismiss event, once. Share opens the
  * browser's share sheet itself, with the message read beforehand, and tells the ViewModel, which tracks it.
  */
 export function PixQrContent({ image, shareMessage, canShare, events }: Props) {
@@ -53,7 +55,8 @@ export function PixQrContent({ image, shareMessage, canShare, events }: Props) {
         if (!open) dismiss()
       }}
     >
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" onOpenAutoFocus={focusContentFirst}>
+        <DialogCloseButton className="absolute top-3 right-3" onClick={dismiss} />
         <DialogHeader>
           <DialogTitle>{strings.pixQrTitle}</DialogTitle>
         </DialogHeader>
@@ -69,8 +72,8 @@ export function PixQrContent({ image, shareMessage, canShare, events }: Props) {
           )}
         </div>
         <DialogDescription className="text-center">{strings.pixQrInstruction}</DialogDescription>
-        <DialogFooter>
-          {canShare && typeof shareMessage === 'string' && (
+        {canShare && typeof shareMessage === 'string' && (
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -82,9 +85,8 @@ export function PixQrContent({ image, shareMessage, canShare, events }: Props) {
               <Share aria-hidden />
               {strings.share}
             </Button>
-          )}
-          <Button onClick={dismiss}>{strings.close}</Button>
-        </DialogFooter>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )

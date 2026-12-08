@@ -42,8 +42,8 @@ struct AppLanguageView: View {
         let strings = PreferencesText(localization: localization)
         SheetNavigation(
             title: strings.text("language_title"),
-            doneTitle: strings.text("done"),
-            onDone: { model.send(AppLanguageUiEventOnDismiss.shared) }
+            closeTitle: strings.text("close"),
+            onClose: { model.send(AppLanguageUiEventOnDismiss.shared) }
         ) {
             if let state = model.state {
                 AppLanguageForm(state: state, strings: strings, onEvent: model.send)

@@ -58,8 +58,8 @@ struct ContactSupportView: View {
         let strings = ContactSupportText(localization: localization)
         SheetNavigation(
             title: strings.text("title"),
-            doneTitle: strings.text("done"),
-            onDone: { model.send(ContactSupportUiEventOnDismiss.shared) }
+            closeTitle: strings.text("close"),
+            onClose: { model.send(ContactSupportUiEventOnDismiss.shared) }
         ) {
             ContactSupportList(state: model.state, strings: strings, onEvent: model.send)
                 .overlay(alignment: .bottom) {

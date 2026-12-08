@@ -1,7 +1,7 @@
 /* Strings of the SwiftUI account screens: account details, rename device, edit profile, sign out and the
  * delete account and delete progress flows. Plurals are in Account.stringsdict. */
 
-"done" = "OK";
+"close" = "Fechar";
 "ok" = "OK";
 
 "account_details_title" = "Detalhes da conta";

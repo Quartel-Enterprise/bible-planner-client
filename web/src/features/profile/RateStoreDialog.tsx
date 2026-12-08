@@ -26,7 +26,7 @@ export function RateStoreDialog({ events }: { events: ProfileEvents }) {
   return (
     <SheetDialog
       title={strings.rateAppOption}
-      doneLabel={strings.rateStore.cancel}
+      cancelLabel={strings.rateStore.cancel}
       onDismiss={dismiss}
       className="sm:max-w-sm"
     >

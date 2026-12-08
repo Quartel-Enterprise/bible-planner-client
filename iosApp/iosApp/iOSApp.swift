@@ -16,9 +16,12 @@ struct iOSApp: App {
     let rewardedAdDataSource: IosRewardedAdDataSource
     let adsConsentDataSource: IosAdsConsentDataSource
     let nativeScreenFactory: SwiftUINativeScreenFactory
+    let appCheckTokenProvider: AppCheckTokenProvider
 
     init() {
+        AppCheckConfiguration.configure()
         FirebaseApp.configure()
+        AppCheckConfiguration.disableAutoRefresh()
         #if DEBUG
         // An App Store capture's launch sends nothing to Firebase Analytics (docs/store-listing-screenshots.md).
         if StoreScreenshotsRun.current != nil {
@@ -32,6 +35,7 @@ struct iOSApp: App {
         rewardedAdDataSource = IosRewardedAdDataSource()
         adsConsentDataSource = IosAdsConsentDataSource()
         nativeScreenFactory = SwiftUINativeScreenFactory()
+        appCheckTokenProvider = FirebaseAppCheckTokenProvider()
         downloadLiveActivity = BibleDownloadLiveActivity()
         LegacyBibleDownloadSession.cancelLeftoverTasks()
 
@@ -52,7 +56,8 @@ struct iOSApp: App {
             reviewRequester: reviewRequester,
             rewardedAdDataSource: rewardedAdDataSource,
             adsConsentDataSource: adsConsentDataSource,
-            nativeScreenFactory: nativeScreenFactory
+            nativeScreenFactory: nativeScreenFactory,
+            appCheckTokenProvider: appCheckTokenProvider
         )
 
         dlog("Koin initialized", tag: "INIT")
@@ -77,7 +82,8 @@ struct iOSApp: App {
                 reviewRequester: reviewRequester,
                 rewardedAdDataSource: rewardedAdDataSource,
                 adsConsentDataSource: adsConsentDataSource,
-                nativeScreenFactory: nativeScreenFactory
+                nativeScreenFactory: nativeScreenFactory,
+                appCheckTokenProvider: appCheckTokenProvider
             )
             .hidingStatusBarForStoreScreenshots()
             .onOpenURL { url in

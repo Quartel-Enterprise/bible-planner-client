@@ -57,21 +57,21 @@ describe('PhotoSourceContent', () => {
     expect(events.handlePickFromGalleryClick).toHaveBeenCalledTimes(2)
   })
 
-  it('closes from Done', () => {
+  it('closes from the X', () => {
     const events = fakePhotoEvents()
     render(<PhotoSourceContent state={null} events={events} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()
   })
 
-  it('still closes, once, from Done and Escape after a row whose change never came', () => {
+  it('still closes, once, from the X and Escape after a row whose change never came', () => {
     const events = fakePhotoEvents()
     render(<PhotoSourceContent state={aPhotoState()} events={events} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove current photo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleRemovePhotoClick).toHaveBeenCalledOnce()

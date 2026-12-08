@@ -205,7 +205,7 @@ private final class ListeningPlayerPresenter: NSViewController {
     func presentSheet() {
         wantsSheet = true
         guard sheet == nil, viewIfLoaded?.window != nil else { return }
-        // Sized and with its toolbar bridged as the other sheets, so its Done button shows.
+        // Sized and with its toolbar bridged as the other sheets, so its close button shows.
         let hostingController = SheetHostingController.sheet(
             rootView: ListeningPlayerView(model: model),
             height: SheetDetent.large().height

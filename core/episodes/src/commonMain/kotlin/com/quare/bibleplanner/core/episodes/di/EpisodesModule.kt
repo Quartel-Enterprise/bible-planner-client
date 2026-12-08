@@ -40,6 +40,7 @@ val episodesModule = module {
     factoryOf(::EpisodeFailureMapper)
     factoryOf(::EpisodeProgressMapper)
     factoryOf(::TimelineResolver)
+    // Why: each platform with App Check replaces this in its own module, loaded after this one.
     factoryOf(::NoAppCheckTokenProvider).bind<AppCheckTokenProvider>()
     factory<EpisodesRemoteDataSource> {
         EpisodesRemoteDataSourceImpl(

@@ -114,8 +114,8 @@ struct StudySuggestionView: View {
         let preferences = PreferencesText(localization: localization)
         SheetNavigation(
             title: strings.text("title"),
-            doneTitle: strings.text("done"),
-            onDone: { model.send(StudySuggestionUiEventOnDismiss.shared) }
+            closeTitle: strings.text("close"),
+            onClose: { model.send(StudySuggestionUiEventOnDismiss.shared) }
         ) {
             Form {
                 Section {

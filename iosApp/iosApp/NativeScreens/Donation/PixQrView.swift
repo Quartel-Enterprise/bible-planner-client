@@ -64,12 +64,12 @@ struct PixQrView: View {
             .navigationTitle(strings.text("pix_qr_title"))
             .inlineNavigationTitle()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(strings.text("close")) {
+                ToolbarItem(placement: .cancellationAction) {
+                    SheetCloseButton(label: strings.text("close")) {
                         onEvent(PixQrUiEventDismiss.shared)
                     }
                 }
-                ToolbarItem(placement: .leadingBar) {
+                ToolbarItem(placement: .trailingBar) {
                     Button {
                         onEvent(PixQrUiEventShare.shared)
                     } label: {
