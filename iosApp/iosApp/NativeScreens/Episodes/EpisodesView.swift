@@ -7,6 +7,9 @@ struct EpisodesView: View {
     @State private var localization = NativeLocalization.current()
     @State private var groupTitles: [String: String] = [:]
     @State private var searchText = ""
+    /// The ViewModel never changes the query on its own, so its query only fills the field once (a restored search):
+    /// writing back every state would let a late one overwrite what was typed since.
+    @State private var hasRestoredQuery = false
 
     /// Nil until the catalog loads, so a query typed or cleared meanwhile is still sent, and a retry doesn't blank it.
     private var searchQuery: String? {
@@ -29,13 +32,19 @@ struct EpisodesView: View {
                         prompt: Text(strings.text("search_prompt"))
                     )
             }
-            .onChange(of: searchText) { _, query in
+            .onChange(of: searchText) { previous, query in
                 guard query != searchQuery else { return }
-                // The field's own clear and Cancel buttons empty it too, so an empty query stands for both.
-                model.send(EpisodesUiEventOnSearchQueryChange(query: query))
+                // The field's own clear and Cancel buttons empty it, which is a clear like Android's.
+                if query.isEmpty && !previous.isEmpty {
+                    model.send(EpisodesUiEventOnSearchClear.shared)
+                } else {
+                    model.send(EpisodesUiEventOnSearchQueryChange(query: query))
+                }
             }
             .onChange(of: searchQuery, initial: true) { _, query in
-                if let query, query != searchText { searchText = query }
+                guard !hasRestoredQuery, let query else { return }
+                hasRestoredQuery = true
+                if query != searchText { searchText = query }
             }
             .environment(\.locale, localization.locale)
             .task(id: localization.languageTag) {
@@ -60,13 +69,13 @@ struct EpisodesView: View {
             return
         }
         #endif
-        let pane = BooksSidePane.shared
-        guard pane.openBookId != bookId.name else { return }
-        let openBookId = pane.openBookId.flatMap { name in BookId.entries.first { $0.name == name } }
+        let pane = ListSidePane.shared
+        guard pane.openItemId != bookId.name else { return }
+        let openItemId = pane.openItemId.flatMap { name in BookId.entries.first { $0.name == name } }
         // The ViewModel pops the open series itself, and a second tap before the root draws it finds this one open.
-        pane.closeOpenBook = nil
-        pane.openBookId = bookId.name
-        model.send(EpisodesUiEventOnBookClick(bookId: bookId, openBookId: openBookId))
+        pane.closeOpenItem = nil
+        pane.openItemId = bookId.name
+        model.send(EpisodesUiEventOnBookClick(bookId: bookId, openBookId: openItemId))
     }
 }
 
@@ -196,36 +205,16 @@ private struct EpisodesBookRow: View {
     @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 88
 
     var body: some View {
-        let progress = strings.progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent)
-        Button(action: action) {
-            HStack(spacing: 14) {
-                EpisodeSeriesTile()
-                    .frame(width: tileWidth)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(book.name)
-                        .font(.headline)
-                    Text(progress)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                    ProgressView(value: Double(book.percent), total: 100)
-                        .tint(.accentColor)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, 2)
-            .contentShape(Rectangle())
+        EpisodeSeriesLinkRow(
+            title: book.name,
+            progress: strings.progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent),
+            tileWidth: tileWidth,
+            action: action
+        ) {
+            ProgressView(value: Double(book.percent), total: 100)
+                .tint(.accentColor)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(book.name)
-        .accessibilityValue(progress)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { action() }
+        .padding(.vertical, 2)
     }
 }
 
@@ -266,6 +255,6 @@ struct EpisodesFailureView: View {
 extension EpisodeBookGroupUiModel {
     /// A stable identity for the group's section, which a book's progress or a search changing inside it keeps.
     var groupKey: String {
-        NativeBookNames.shared.getGroupKey(group: group)
+        BookGroupTitles.key(group)
     }
 }

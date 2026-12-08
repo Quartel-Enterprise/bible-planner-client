@@ -35,7 +35,7 @@ struct EpisodesText: Equatable, LocalizedStringTable {
     var groupTitles: [String: String] = [:]
 
     func groupTitle(_ group: any BookGroup) -> String {
-        groupTitles[NativeBookNames.shared.getGroupKey(group: group)] ?? ""
+        BookGroupTitles.title(group, in: groupTitles)
     }
 
     /// "Continue · Ep. 3", "Start · Ep. 1" or "Listen again", the same words on every surface.

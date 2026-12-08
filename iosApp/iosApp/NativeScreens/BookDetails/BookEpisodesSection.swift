@@ -66,34 +66,13 @@ private struct BookEpisodesCard: View {
     var body: some View {
         let progress = strings.progress(listened: state.listenedCount, total: state.episodeCount, percent: state.percent)
         VStack(alignment: .leading, spacing: 12) {
-            Button {
-                onEvent(BookEpisodesSectionUiEventOnCardClick.shared)
-            } label: {
-                HStack(spacing: 14) {
-                    EpisodeSeriesTile()
-                        .frame(width: tileWidth)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(strings.seriesEpisodes(state.episodeCount))
-                            .font(.headline)
-                        Text(progress)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(strings.seriesEpisodes(state.episodeCount))
-            .accessibilityValue(progress)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onEvent(BookEpisodesSectionUiEventOnCardClick.shared) }
+            EpisodeSeriesLinkRow(
+                title: strings.seriesEpisodes(state.episodeCount),
+                progress: progress,
+                tileWidth: tileWidth,
+                action: { onEvent(BookEpisodesSectionUiEventOnCardClick.shared) },
+                footer: { EmptyView() }
+            )
             ProgressView(value: Double(state.percent), total: 100)
                 .tint(.accentColor)
                 .accessibilityHidden(true)

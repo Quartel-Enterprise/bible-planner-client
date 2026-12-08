@@ -12,7 +12,7 @@ struct BooksText: Equatable, LocalizedStringTable {
     let testamentTitles: [String: String]
 
     func groupTitle(_ group: any BookGroup) -> String {
-        groupTitles[NativeBookNames.shared.getGroupKey(group: group)] ?? ""
+        BookGroupTitles.title(group, in: groupTitles)
     }
 
     func testamentTitle(_ filter: BookTestamentFilter) -> String {
