@@ -22,3 +22,4 @@ None.
 ## Notes
 
 - A search still waiting for its debounce is dropped, so a cleared search never logs [episodes_search_used](episodes_search_used.md).
+- On iOS and macOS the search field's own clear and Cancel buttons send it when they empty a non-empty search.

@@ -14,9 +14,6 @@ import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 
-// Why: the SwiftUI Episodes screens come in a later change; until then the tab stays hidden here.
-internal actual val areEpisodeScreensPending: Boolean = true
-
 internal actual val platformChapterListeningModule: Module = module {
     fileChapterAudioCache()
     single {

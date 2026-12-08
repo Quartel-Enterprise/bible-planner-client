@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
@@ -93,6 +94,14 @@ internal class IosNativeEntryProvider(
             NativeScreenContent(
                 key = BOOK_DETAILS_KEY,
                 createScreen = { screenFactory.createBookDetailsScreen(key) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        is EpisodeSeriesNavRoute -> NavEntry(key) {
+            NativeScreenContent(
+                key = EPISODE_SERIES_KEY,
+                createScreen = { screenFactory.createEpisodeSeriesScreen(key) },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -268,6 +277,7 @@ internal class IosNativeEntryProvider(
         const val MIN_PANEL_HEIGHT = 1
         const val NARROW_PANEL_MAX_HEIGHT_FRACTION = 0.9f
         const val BOOK_DETAILS_KEY = "native_book_details_screen"
+        const val EPISODE_SERIES_KEY = "native_episode_series_screen"
         const val ANNOTATIONS_KEY = "native_annotations_screen"
         const val CHAPTER_STUDY_KEY = "native_chapter_study_screen"
         const val DAY_STUDY_KEY = "native_day_study_screen"

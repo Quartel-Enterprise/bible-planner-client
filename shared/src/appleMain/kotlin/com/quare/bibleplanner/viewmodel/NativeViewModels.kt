@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -52,6 +53,9 @@ import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.CropPho
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditNameViewModel
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditProfileViewModel
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.ProfilePhotoViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import com.quare.bibleplanner.feature.inappupdate.presentation.InAppUpdateViewModel
 import com.quare.bibleplanner.feature.login.presentation.LoginViewModel
 import com.quare.bibleplanner.feature.loginsyncnudge.presentation.viewmodel.LoginSyncNudgeViewModel
@@ -343,6 +347,24 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createBookDetails(route: BookDetailsNavRoute): ViewModelHolder<BookDetailsViewModel> =
         ViewModelHolder(BookDetailsViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    @Throws(Exception::class)
+    fun createEpisodes(): ViewModelHolder<EpisodesViewModel> = ViewModelHolder(EpisodesViewModel::class) {
+        KoinPlatform.getKoin().get()
+    }
+
+    @Throws(Exception::class)
+    fun createEpisodeSeries(route: EpisodeSeriesNavRoute): ViewModelHolder<EpisodeSeriesViewModel> =
+        ViewModelHolder(EpisodeSeriesViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    // Why: the series card on a book's page, which keeps its own ViewModel beside the book's.
+    @Throws(Exception::class)
+    fun createBookEpisodesSection(route: BookDetailsNavRoute): ViewModelHolder<BookEpisodesSectionViewModel> =
+        ViewModelHolder(BookEpisodesSectionViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
         }
 

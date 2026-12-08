@@ -8,10 +8,13 @@ final class BookDetailsScreenModel {
     private(set) var state: (any BookDetailsUiState)? = nil
     /// Whether the root shows the book beside the Books list, where it closes instead of going back.
     var isBesideList = false
+    /// The book's series card, with a ViewModel of its own.
+    let episodes: BookEpisodesSectionModel
 
     @ObservationIgnored private let connection: ViewModelConnection<BookDetailsViewModel>
 
     init(route: BookDetailsNavRoute) {
+        episodes = BookEpisodesSectionModel(route: route)
         connection = ViewModelConnection { try NativeViewModels.shared.createBookDetails(route: route) }
         // The ViewModel has no UiAction: it navigates through the shared back stack itself.
         connection.watch { viewModel in
@@ -24,6 +27,7 @@ final class BookDetailsScreenModel {
     }
 
     func clear() {
+        episodes.clear()
         connection.clear()
     }
 }

@@ -11,12 +11,14 @@ import AppKit
 enum RootTab: Hashable {
     case plans
     case books
+    case episodes
     case profile
 
     init?(route: Any) {
         switch route {
         case is MainNavRouteDestinationPlans: self = .plans
         case is MainNavRouteDestinationBooks: self = .books
+        case is MainNavRouteDestinationEpisodes: self = .episodes
         case is MainNavRouteDestinationProfile: self = .profile
         default: return nil
         }
@@ -26,6 +28,7 @@ enum RootTab: Hashable {
         switch self {
         case .plans: MainNavRouteDestinationPlans.shared
         case .books: MainNavRouteDestinationBooks.shared
+        case .episodes: MainNavRouteDestinationEpisodes.shared
         case .profile: MainNavRouteDestinationProfile.shared
         }
     }
@@ -35,6 +38,7 @@ enum RootTab: Hashable {
         switch self {
         case .plans: "calendar"
         case .books: "book"
+        case .episodes: "play.tv"
         case .profile: "person.crop.circle"
         }
     }
@@ -50,6 +54,7 @@ struct NativeRootText: LocalizedStringTable {
         switch tab {
         case .plans: localization.text("title", table: "ReadingPlan")
         case .books: localization.text("title", table: "Books")
+        case .episodes: localization.text("title", table: "Episodes")
         case .profile: localization.text("title", table: "Profile")
         }
     }
@@ -60,6 +65,8 @@ struct NativeRootText: LocalizedStringTable {
 @Observable
 final class NativeRootTabsModel {
     private(set) var selected: RootTab = .plans
+    /// The tabs the shared main screen lists, in its order: Episodes only while episodes are available.
+    private(set) var tabs: [RootTab] = [.plans, .books, .profile]
     /// Whether a page covers the tabs on the Mac, where the tabs then leave the window's bar to it (`PageCover`).
     var isCovered = false
     /// The signed in account's photo, which the Profile tab shows instead of its symbol.
@@ -93,6 +100,8 @@ final class NativeRootTabsModel {
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] items in
+                    let models = items.compactMap { $0 as? MainNavigationItemModel<AnyObject> }
+                    self?.showTabs(models.compactMap { RootTab(route: $0.route) })
                     let profileIcon = items
                         .compactMap { ($0 as? MainNavigationItemModel<AnyObject>)?.presentationModel.icon }
                         .compactMap { $0 as? MainNavigationIconProfile }
@@ -102,7 +111,8 @@ final class NativeRootTabsModel {
                 },
                 viewModel.actionWatcher.observe { [weak self] action in
                     guard let switchTab = action as? MainScreenUiActionNavigateToBottomRoute,
-                          let tab = RootTab(route: switchTab.route) else { return }
+                          let tab = RootTab(route: switchTab.route),
+                          self?.tabs.contains(tab) == true else { return }
                     self?.show(tab)
                 },
             ]
@@ -125,6 +135,7 @@ final class NativeRootTabsModel {
         switch tab {
         case .plans: screen = screenFactory.createReadingPlanScreen()
         case .books: screen = screenFactory.createBooksScreen()
+        case .episodes: screen = screenFactory.createEpisodesScreen()
         case .profile: screen = screenFactory.createProfileScreen()
         }
         screens[tab] = screen
@@ -197,6 +208,16 @@ final class NativeRootTabsModel {
         connection.clear()
     }
 
+    /// Follows the shared tab list; when the selected tab leaves it, Plans shows instead, as `NavTabState.keepSelectedIn`
+    /// does for Android.
+    private func showTabs(_ newTabs: [RootTab]) {
+        guard !newTabs.isEmpty, newTabs != tabs else { return }
+        tabs = newTabs
+        if !newTabs.contains(selected) {
+            show(.plans)
+        }
+    }
+
     private func show(_ tab: RootTab) {
         guard tab != selected else { return }
         selected = tab
@@ -213,9 +234,9 @@ struct NativeRootTabsView: View {
     var body: some View {
         let strings = NativeRootText(localization: localization)
         TabView(selection: selection) {
-            tab(.plans, strings: strings)
-            tab(.books, strings: strings)
-            tab(.profile, strings: strings)
+            ForEach(model.tabs, id: \.self) { rootTab in
+                tab(rootTab, strings: strings)
+            }
         }
         #if os(macOS)
         // The Mac's tabs in the sidebar, the Mac's counterpart of a navigation rail, as in Blitz Split, instead of

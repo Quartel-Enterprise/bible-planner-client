@@ -30,8 +30,14 @@ internal class IosNativeTabContentProvider(
             }
         }
 
-        // Why: the SwiftUI Episodes tab comes later; until then the tab stays hidden on iOS, so it never shows here.
-        MainNavRouteDestination.Episodes -> null
+        MainNavRouteDestination.Episodes -> {
+            {
+                NativeTabContent(
+                    key = EPISODES_KEY,
+                    createScreen = screenFactory::createEpisodesScreen,
+                )
+            }
+        }
 
         MainNavRouteDestination.Profile -> {
             {
@@ -46,6 +52,7 @@ internal class IosNativeTabContentProvider(
     private companion object {
         const val READING_PLAN_KEY = "native_reading_plan_screen"
         const val BOOKS_KEY = "native_books_screen"
+        const val EPISODES_KEY = "native_episodes_screen"
         const val PROFILE_KEY = "native_profile_screen"
     }
 }
