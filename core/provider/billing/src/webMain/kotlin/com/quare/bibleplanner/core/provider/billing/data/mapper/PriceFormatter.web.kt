@@ -19,7 +19,6 @@ private external class CurrencyFormatter : JsAny {
     fun format(amount: Double): String
 }
 
-// Why: js() as a whole body is the interop both web targets compile; @JsFun is Wasm only.
 @OptIn(ExperimentalWasmJsInterop::class)
 @Suppress("UNUSED_PARAMETER")
 private fun createCurrencyFormatter(currency: String): CurrencyFormatter =

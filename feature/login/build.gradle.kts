@@ -1,4 +1,4 @@
-import com.bibleplanner.buildlogic.dependWebTargetsOnWebMain
+import com.bibleplanner.buildlogic.dependJsMainOnWebMain
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
@@ -116,5 +116,5 @@ kotlin {
     }
 
     // Why: the dependsOn edges above turn off the default hierarchy.
-    dependWebTargetsOnWebMain()
+    dependJsMainOnWebMain()
 }

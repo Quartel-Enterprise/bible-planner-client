@@ -109,26 +109,6 @@ Use the run configuration in your IDE's run widget, or build it from the termina
   .\gradlew.bat :androidApp:assembleDebug
   ```
 
-## Build and run the Compose web app
-
-The Compose web app in [/webApp](../webApp) is the Compose Multiplatform UI compiled to Kotlin/Wasm.
-It no longer builds the public website, which the React app below does, and leaves with the Compose UI
-(see [native UI migration](architecture/native-ui-migration.md)). Run it from the terminal:
-
-- on macOS/Linux
-  ```shell
-  ./gradlew :webApp:wasmJsBrowserDevelopmentRun
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :webApp:wasmJsBrowserDevelopmentRun
-  ```
-
-Then open http://localhost:8080. Swap `Development` for `Production` (`wasmJsBrowserProductionRun`)
-to run the optimized build, which loads much faster. The local database lives in the browser's
-storage for that origin, and only one tab can hold it at a time: keep a single tab open, and clear
-it from DevTools → Application → Storage → Clear site data to start over.
-
 ## Build and run the React web app
 
 The React app in [/web](../web) is the web UI that replaces the Compose one screen by screen (see

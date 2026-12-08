@@ -11,9 +11,9 @@ const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../shared/buil
 
 /*
  * Why: :core:provider:room starts its SQLite worker with new URL("bibleplanner-sqlite-worker/worker.js",
- * import.meta.url), a package webpack resolves for the Compose web app. Vite reads that URL as a file next to the
- * library, which isn't there (the library's package.json leaves local npm packages out), so this points it at the
- * worker's source in the module.
+ * import.meta.url), a local npm package of that module. Vite reads that URL as a file next to the library, which
+ * isn't there (the library's package.json leaves local npm packages out), so this points it at the worker's source
+ * in the module.
  */
 function sqliteWorker(): Plugin {
   const worker = path.join(sqliteWorkerDirectory, 'worker.js')
@@ -56,8 +56,8 @@ const composeResourceTypes: Record<string, string> = {
 
 /*
  * Why: the shared library reads its Compose resources (the reading plans' JSON files, the strings such as the book
- * names) with fetch("./composeResources/..."), which webpack copies for the Compose web app. The library build puts
- * them next to it, so this serves that folder in dev and copies it into the build.
+ * names) with fetch("./composeResources/..."), relative to the page. The library build puts them next to it, so
+ * this serves that folder in dev and copies it into the build.
  */
 function composeResources(): Plugin {
   return {
