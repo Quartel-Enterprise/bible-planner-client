@@ -8,8 +8,8 @@ import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
 
 /*
- * Why: called from Swift onOpenURL for the Live Activity Pause/Resume/Cancel buttons; the action
- * strings must match the deep links the widget sends.
+ * Why: called from Swift, through onOpenURL and the Darwin notifications, for the Live Activity
+ * Pause/Resume/Cancel buttons; the action strings must match the deep links the widget sends.
  */
 fun handleDownloadAction(
     action: String,
