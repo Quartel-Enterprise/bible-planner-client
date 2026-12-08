@@ -40,6 +40,7 @@ enum LoginWarningReasonKind: String {
     case chapterStudy = "chapter_study"
     case aiChat = "ai_chat"
     case chapterListening = "chapter_listening"
+    case episodes
     case theme = "preferences_theme"
     case language = "preferences_language"
     case studySuggestion = "preferences_study_suggestion"
@@ -65,6 +66,7 @@ struct LoginText: Equatable, LocalizedStringTable {
         case .dayStudy, .chapterStudy: text("warning_message_day_study")
         case .aiChat: text("warning_message_ai_chat")
         case .chapterListening: text("warning_message_chapter_listening")
+        case .episodes: text("warning_message_episodes")
         case .theme: text("warning_message_theme")
         case .language: text("warning_message_language")
         case .studySuggestion: text("warning_message_study_suggestion")

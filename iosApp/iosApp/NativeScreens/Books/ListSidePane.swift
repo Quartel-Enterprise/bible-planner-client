@@ -1,22 +1,23 @@
 import SwiftUI
 
-/// The book that shows beside the Books list on a wide window instead of over it. One for the app, since the list
-/// and the book are separate screens the root lays out: the list closes the open book before it opens another.
-final class BooksSidePane {
-    static let shared = BooksSidePane()
+/// The book beside the Books list, or the series beside the Episodes list, on a wide window instead of over it. One
+/// for the app, since the list and the item are separate screens the root lays out: the list closes the open item
+/// before it opens another.
+final class ListSidePane {
+    static let shared = ListSidePane()
 
     /// Pops the book beside the list; nil with none.
-    var closeOpenBook: (() -> Void)?
+    var closeOpenItem: (() -> Void)?
     /// The `BookId` name of the book beside the list, so a tap on its own row leaves it open.
-    var openBookId: String?
+    var openItemId: String?
 
     /// Before the list opens `bookId`: the book beside it leaves first, unless it is that same book.
     func willOpen(bookId: String) -> Bool {
-        if openBookId == bookId { return false }
-        closeOpenBook?()
+        if openItemId == bookId { return false }
+        closeOpenItem?()
         // Already the open book for a second tap that comes before the root draws it.
-        closeOpenBook = nil
-        openBookId = bookId
+        closeOpenItem = nil
+        openItemId = bookId
         return true
     }
 

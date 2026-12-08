@@ -23,6 +23,7 @@
 "warning_message_day_study" = "Log in first so your free AI analyses stay linked to your account across all your devices.";
 "warning_message_ai_chat" = "Log in first so your conversations with the AI stay saved in your account across all your devices.";
 "warning_message_chapter_listening" = "Log in to listen to the chapters narrated with natural voices.";
+"warning_message_episodes" = "Log in and subscribe to Pro to listen to every episode.";
 "warning_message_study_suggestion" = "Log in first to keep your study suggestion setting synced across all your devices.";
 "log_in" = "Log in";
 "sync_nudge_title" = "Save your progress";

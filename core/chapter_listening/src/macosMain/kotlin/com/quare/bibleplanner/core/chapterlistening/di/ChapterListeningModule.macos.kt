@@ -12,9 +12,6 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-// Why: the SwiftUI Episodes screens come in a later change; until then the tab stays hidden here.
-internal actual val areEpisodeScreensPending: Boolean = true
-
 internal actual val platformChapterListeningModule: Module = module {
     fileChapterAudioCache()
     single { ChapterAudioCacheDirectory(Path(resolveAppCacheDirectory(), CHAPTER_AUDIO_DIRECTORY)) }

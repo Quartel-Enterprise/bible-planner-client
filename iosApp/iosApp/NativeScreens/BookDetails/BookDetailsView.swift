@@ -25,7 +25,13 @@ struct BookDetailsView: View {
         let success = model.state as? BookDetailsUiStateSuccess
         Group {
             if let success {
-                BookDetailsList(state: success, synopsis: synopsis, strings: strings, onEvent: model.send)
+                BookDetailsList(
+                    state: success,
+                    synopsis: synopsis,
+                    strings: strings,
+                    episodes: BookEpisodesSection(model: model.episodes, localization: localization),
+                    onEvent: model.send
+                )
             } else {
                 BookDetailsSkeleton(label: strings.text("loading"))
             }
@@ -138,6 +144,8 @@ private struct BookDetailsList: View {
     let state: BookDetailsUiStateSuccess
     let synopsis: String
     let strings: BookDetailsText
+    /// The book's series of episodes, between the synopsis and the chapters.
+    let episodes: BookEpisodesSection
     let onEvent: (any BookDetailsUiEvent) -> Void
 
     #if os(iOS)
@@ -164,6 +172,7 @@ private struct BookDetailsList: View {
                     List {
                         progressSection
                         synopsisSection
+                        episodes
                     }
                     List {
                         chaptersSection
@@ -174,6 +183,7 @@ private struct BookDetailsList: View {
                 List {
                     progressSection
                     synopsisSection
+                    episodes
                     chaptersSection
                 }
             }

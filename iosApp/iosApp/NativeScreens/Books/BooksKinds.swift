@@ -67,6 +67,6 @@ enum BookLayoutKind: String {
 extension BookGroupPresentationModel {
     /// A stable identity for the group's section, which a book changing inside the group keeps.
     var groupKey: String {
-        NativeBookNames.shared.getGroupKey(group: group)
+        BookGroupTitles.key(group)
     }
 }

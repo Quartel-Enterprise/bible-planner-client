@@ -10,6 +10,14 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         BooksScreens.books()
     }
 
+    func createEpisodesScreen() -> any NativeScreen {
+        EpisodesScreens.episodes()
+    }
+
+    func createEpisodeSeriesScreen(route: EpisodeSeriesNavRoute) -> any NativeScreen {
+        EpisodesScreens.series(route: route)
+    }
+
     func createDayScreen(route: DayNavRoute) -> any NativeScreen {
         SwiftUIDayScreen(route: route)
     }
