@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.date.toClockText
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel

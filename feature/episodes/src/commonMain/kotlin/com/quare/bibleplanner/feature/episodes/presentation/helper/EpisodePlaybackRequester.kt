@@ -21,7 +21,10 @@ internal class EpisodePlaybackRequester(
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     private val trackEvent: TrackEvent,
 ) {
-    // Why: true when the episode plays afterwards, so the screen watches it; its player opens where drawn.
+    /*
+     * Why: true when the episode plays where the screen is, so the screen watches it for a failure to play; false
+     * when nothing plays or its player opened, which shows a failure itself.
+     */
     suspend fun requestPlayback(
         bookId: BookId,
         episode: EpisodeModel,
@@ -41,18 +44,18 @@ internal class EpisodePlaybackRequester(
             appLanguage = locale.language,
             preferredLanguage = preferredLanguage,
         )
-        if (isInPlayer && isPlayerScreenAvailable()) {
-            navigator.navigate(
-                EpisodePlayerNavRoute(
-                    bookId = bookId.name,
-                    episodeNumber = episode.number,
-                ),
-            )
-        }
-        return isInPlayer
+        if (!isInPlayer || !isPlayerScreenAvailable()) return isInPlayer
+        // Why: a player already in the back stack (under the reader it opened) is shown again rather than ignored.
+        navigator.navigateOrPopTo(
+            EpisodePlayerNavRoute(
+                bookId = bookId.name,
+                episodeNumber = episode.number,
+            ),
+        )
+        return false
     }
 
-    // Why: the episode now in the player, null when none is (locked, no language or nothing to continue).
+    // Why: the episode to watch for a failure, null when none plays here (locked, nothing, or its player opened).
     suspend fun requestContinuePlayback(
         seriesProgress: List<EpisodeSeriesProgressModel>,
         isPro: Boolean,

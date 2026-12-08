@@ -65,6 +65,8 @@ internal class EpisodePlaybackStarterTest {
                     seriesTitle = "Genesis",
                     duration = PORTUGUESE_DURATION_SECONDS.seconds,
                     startPosition = null,
+                    media = null,
+                    shouldPlay = true,
                 ),
             ),
             controller.startedRequests,
@@ -96,6 +98,8 @@ internal class EpisodePlaybackStarterTest {
                 seriesTitle = "Genesis",
                 duration = ENGLISH_DURATION_SECONDS.seconds,
                 startPosition = null,
+                media = null,
+                shouldPlay = true,
             ),
             controller.startedRequests.single(),
         )

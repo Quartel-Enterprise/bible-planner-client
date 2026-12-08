@@ -3,9 +3,10 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
+import com.quare.bibleplanner.core.chapterlistening.domain.model.remainingOrNull
+import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
@@ -14,8 +15,10 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeAfterOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
+import com.quare.bibleplanner.feature.episodes.presentation.helper.loadedSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
@@ -38,6 +41,9 @@ internal class EpisodePlayerUiStateMapper(
     // Why: the transcript only changes with the timeline, while the state is rebuilt several times a second.
     private var transcriptCache: Pair<EpisodeTimelineModel, List<EpisodeTranscriptLineUiModel>>? = null
 
+    // Why: the languages and the next episode only change with the series, the episode or its language, not each tick.
+    private var detailsCache: EpisodeDetails? = null
+
     fun toUiState(
         bookId: BookId,
         playback: EpisodePlaybackStateModel,
@@ -52,8 +58,13 @@ internal class EpisodePlayerUiStateMapper(
                 input = input,
                 local = local,
             )
-        val series = (input?.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress?.series
-        val episode = series?.episodes?.find { candidate -> candidate.number == session.episode }
+        val series = input?.loadedSeries
+        val episode = input?.findEpisodeOrNull(session.episode)
+        val details = getEpisodeDetails(
+            input = input,
+            session = session,
+            episode = episode,
+        )
         val timeline = session.media?.timeline
         val frame = timeline?.let { safeTimeline ->
             timelineResolver.getFrameAt(
@@ -87,20 +98,45 @@ internal class EpisodePlayerUiStateMapper(
             isSubtitlesEnabled = local.isSubtitlesEnabled,
             isSpeakerNameShown = local.isSpeakerNameShown,
             language = session.language,
-            languages = episode?.languages?.keys?.sortedBy(Language::ordinal) ?: listOf(session.language),
+            languages = details.languages,
             speed = playback.speed,
             speedOptions = listeningSpeedOptions,
-            sleepTimer = playback.sleepTimer.toUiModel(),
+            sleepTimer = EpisodeSleepTimerUiModel(
+                selectedOption = playback.sleepTimer.selectedOption,
+                options = sleepTimerOptions,
+                remaining = playback.sleepTimer.remainingOrNull,
+            ),
             openSheet = local.openSheet,
-            nextEpisode = series?.findEpisodeAfterOrNull(session.episode)?.let { next ->
-                toNextUiModel(
-                    next = next,
-                    session = session,
-                    isPro = input.isPro,
-                )
-            },
+            nextEpisode = details.nextEpisode,
             countdownSeconds = local.countdownSeconds,
         )
+    }
+
+    private fun getEpisodeDetails(
+        input: EpisodePlayerInputModel?,
+        session: EpisodePlaybackSessionModel,
+        episode: EpisodeModel?,
+    ): EpisodeDetails {
+        detailsCache
+            ?.takeIf { cached -> cached.isFor(input, session) }
+            ?.let { cached -> return cached }
+        val details = EpisodeDetails(
+            input = input,
+            episodeNumber = session.episode,
+            language = session.language,
+            languages = episode?.languages?.keys?.sortedBy(Language::ordinal) ?: listOf(session.language),
+            nextEpisode = input?.let { safeInput ->
+                safeInput.findNextEpisodeOrNull(session.episode)?.let { next ->
+                    toNextUiModel(
+                        next = next,
+                        session = session,
+                        input = safeInput,
+                    )
+                }
+            },
+        )
+        detailsCache = details
+        return details
     }
 
     private fun toWaitingState(
@@ -111,11 +147,7 @@ internal class EpisodePlayerUiStateMapper(
         val bookSeries = input?.bookSeries
         val hasSeriesFailed = bookSeries is BookSeriesModel.Failed || bookSeries is BookSeriesModel.NotPublished
         if (input == null || !(local.hasCheckedPlayback || hasSeriesFailed)) return EpisodePlayerUiState.Loading
-        val episode = (bookSeries as? BookSeriesModel.Loaded)
-            ?.seriesProgress
-            ?.series
-            ?.episodes
-            ?.find { candidate -> candidate.number == local.episodeNumber }
+        val episode = input.findEpisodeOrNull(local.episodeNumber)
         val language = episode?.let { safeEpisode ->
             languagePicker.findLanguageOrNull(
                 episode = safeEpisode,
@@ -157,16 +189,19 @@ internal class EpisodePlayerUiStateMapper(
         return lines
     }
 
-    // Why: the next episode reads in the language this one plays in, when it is recorded in it.
+    /*
+     * Why: the next episode reads in the language this one plays in, when it is recorded in it, and otherwise in the
+     * one it will play in, picked from the app's language as playing it does.
+     */
     private fun toNextUiModel(
         next: EpisodeModel,
         session: EpisodePlaybackSessionModel,
-        isPro: Boolean,
+        input: EpisodePlayerInputModel,
     ): EpisodeNextUiModel {
         val language = languagePicker.findPlaybackLanguageOrNull(
             episode = next,
             preferredLanguage = session.language,
-            appLanguage = session.language,
+            appLanguage = input.locale.language,
         )
         val details = language?.let(next.languages::get)
         return EpisodeNextUiModel(
@@ -179,7 +214,7 @@ internal class EpisodePlayerUiStateMapper(
                 ?.seconds
                 ?.inWholeMinutes
                 ?.toInt() ?: 0,
-            isLocked = next.isLocked(isPro),
+            isLocked = next.isLocked(input.isPro),
         )
     }
 
@@ -190,30 +225,17 @@ internal class EpisodePlayerUiStateMapper(
         EpisodePlaybackStatusModel.FINISHED -> EpisodePlayerStatus.ENDED
         EpisodePlaybackStatusModel.UNAVAILABLE -> EpisodePlayerStatus.FAILED
     }
+}
 
-    private fun ListeningSleepTimerModel.toUiModel(): EpisodeSleepTimerUiModel = when (this) {
-        ListeningSleepTimerModel.Off -> toSleepTimer(
-            selectedOption = ListeningSleepTimerOption.OFF,
-            remaining = null,
-        )
-
-        is ListeningSleepTimerModel.Countdown -> toSleepTimer(
-            selectedOption = option,
-            remaining = remaining,
-        )
-
-        ListeningSleepTimerModel.EndOfChapter -> toSleepTimer(
-            selectedOption = ListeningSleepTimerOption.END_OF_CHAPTER,
-            remaining = null,
-        )
-    }
-
-    private fun toSleepTimer(
-        selectedOption: ListeningSleepTimerOption,
-        remaining: Duration?,
-    ): EpisodeSleepTimerUiModel = EpisodeSleepTimerUiModel(
-        selectedOption = selectedOption,
-        options = sleepTimerOptions,
-        remaining = remaining,
-    )
+private class EpisodeDetails(
+    val input: EpisodePlayerInputModel?,
+    val episodeNumber: Int,
+    val language: Language,
+    val languages: List<Language>,
+    val nextEpisode: EpisodeNextUiModel?,
+) {
+    fun isFor(
+        input: EpisodePlayerInputModel?,
+        session: EpisodePlaybackSessionModel,
+    ): Boolean = this.input === input && episodeNumber == session.episode && language == session.language
 }

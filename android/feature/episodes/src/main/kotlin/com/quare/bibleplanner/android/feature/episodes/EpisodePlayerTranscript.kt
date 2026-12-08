@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.date.toClockText
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration.Companion.seconds
@@ -65,7 +66,14 @@ internal fun EpisodeTranscriptList(
             )
         }
     }
-    val speakerIds = lines.map(EpisodeTranscriptLineUiModel::speakerId).distinct()
+    // Why: the state is rebuilt ten times a second while the transcript only changes with the episode.
+    val speakerIndexes = remember(lines) {
+        lines
+            .map(EpisodeTranscriptLineUiModel::speakerId)
+            .distinct()
+            .withIndex()
+            .associate { (index, speakerId) -> speakerId to index }
+    }
     LazyColumn(
         modifier = modifier,
         state = listState,
@@ -87,7 +95,7 @@ internal fun EpisodeTranscriptList(
                 line = line,
                 isCurrent = line.number == currentLineNumber,
                 // Why: each voice keeps its own color, so a conversation reads at a glance.
-                speakerColor = if (speakerIds.indexOf(line.speakerId) % 2 == 0) {
+                speakerColor = if (speakerIndexes.getValue(line.speakerId) % 2 == 0) {
                     MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.tertiary

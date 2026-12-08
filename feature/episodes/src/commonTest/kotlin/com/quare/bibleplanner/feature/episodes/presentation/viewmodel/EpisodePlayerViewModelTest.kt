@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
@@ -48,6 +49,8 @@ import com.quare.bibleplanner.feature.episodes.timeline
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -144,6 +147,7 @@ internal class EpisodePlayerViewModelTest {
         ),
     )
     private lateinit var viewModel: EpisodePlayerViewModel
+    private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var episodesRepository: FakeEpisodesRepository
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
@@ -176,6 +180,35 @@ internal class EpisodePlayerViewModelTest {
 
             // Then
             assertEquals(EpisodePlayerUiState.Loading, state)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN nothing playing WHEN the series loads without the episode of the route THEN offers to play it again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(episode(0)),
+                ),
+            )
+
+            // Then
+            assertEquals(
+                EpisodePlayerUiState.Stopped(
+                    bookName = "Genesis",
+                    episodeNumber = 1,
+                    title = null,
+                ),
+                viewModel.uiState.value,
+            )
             assertTrue(controller.startedRequests.isEmpty())
         }
 
@@ -724,6 +757,108 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN the episode playing WHEN picking Portuguese THEN plays on with the files the switch fetched`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 6.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Success(media(portugueseTimeline)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+            runCurrent()
+
+            // Then
+            val started = controller.startedRequests.single()
+            assertEquals(true, started.shouldPlay)
+            assertEquals(media(portugueseTimeline), started.media)
+            assertEquals(1, episodesRepository.mediaRequests.size)
+        }
+
+    @Test
+    fun `GIVEN the subscription unknown WHEN opening a restored player THEN neither starts nor opens the paywall`() =
+        viewModelStore.runTest {
+            // Given
+            val isProUser = MutableSharedFlow<Boolean>()
+            prepareScenario(
+                session = null,
+                isProUser = isProUser,
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodePlayerUiState.Loading, state)
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a restored player of a Pro user WHEN the subscription becomes known THEN starts the episode`() =
+        viewModelStore.runTest {
+            // Given
+            val isProUser = MutableSharedFlow<Boolean>()
+            prepareScenario(
+                session = null,
+                isProUser = isProUser,
+            )
+
+            // When
+            isProUser.emit(true)
+
+            // Then
+            assertEquals(listOf(1), controller.startedRequests.map { request -> request.episode })
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a player saved on a later episode WHEN it is restored with nothing playing THEN starts that episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+                savedState = SavedStateHandle(mapOf("episode_number" to 2)),
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertEquals(listOf(2), controller.startedRequests.map { request -> request.episode })
+        }
+
+    @Test
+    fun `GIVEN the next episode played here WHEN it starts THEN saves its number for a restored player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // Then
+            assertEquals(2, savedStateHandle.get<Int>("episode_number"))
+        }
+
+    @Test
+    fun `GIVEN a sheet open WHEN the episode stops THEN closes the sheet`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+        // When
+        controller.setSession(null)
+        controller.setSession(genesisSession())
+
+        // Then
+        assertNull(loadedState().openSheet)
+    }
+
+    @Test
     fun `GIVEN English on the second line WHEN picking Portuguese THEN restarts at the start of that line`() =
         viewModelStore.runTest {
             // Given
@@ -746,6 +881,8 @@ internal class EpisodePlayerViewModelTest {
                         seriesTitle = BookId.GEN.name,
                         duration = PORTUGUESE_DURATION_SECONDS.seconds,
                         startPosition = 7.seconds,
+                        media = media(portugueseTimeline),
+                        shouldPlay = false,
                     ),
                 ),
                 controller.startedRequests,
@@ -1279,6 +1416,8 @@ internal class EpisodePlayerViewModelTest {
         seriesTitle: String,
         duration: Duration,
         startPosition: Duration?,
+        media: EpisodeMediaModel? = null,
+        shouldPlay: Boolean = true,
     ): EpisodePlaybackRequestModel = EpisodePlaybackRequestModel(
         bookId = BookId.GEN,
         episode = episode,
@@ -1287,6 +1426,8 @@ internal class EpisodePlayerViewModelTest {
         seriesTitle = seriesTitle,
         duration = duration,
         startPosition = startPosition,
+        media = media,
+        shouldPlay = shouldPlay,
     )
 
     private fun genesisSession(
@@ -1308,8 +1449,11 @@ internal class EpisodePlayerViewModelTest {
         userId: String? = "user-1",
         position: Duration = Duration.ZERO,
         portugueseMedia: EpisodeMediaResultModel = EpisodeMediaResultModel.Failed(EpisodeFailureModel.NOT_FOUND),
+        isProUser: Flow<Boolean> = MutableStateFlow(isPro),
+        savedState: SavedStateHandle = SavedStateHandle(),
     ) {
         bookSeries = MutableStateFlow(series)
+        savedStateHandle = savedState
         seriesObservations = 0
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
@@ -1353,6 +1497,7 @@ internal class EpisodePlayerViewModelTest {
                     ),
                 ),
                 navigator = navigator,
+                savedStateHandle = savedStateHandle,
                 uiStateMapper = EpisodePlayerUiStateMapper(
                     timelineResolver = resolver,
                     languagePicker = languagePicker,
@@ -1366,7 +1511,7 @@ internal class EpisodePlayerViewModelTest {
                     getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
-                observeIsProUser = { MutableStateFlow(isPro) },
+                observeIsProUser = { isProUser },
             )
         }
         backgroundScope.launch { viewModel.uiState.collect { state -> states += state } }

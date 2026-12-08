@@ -67,6 +67,8 @@ internal class EpisodePlaybackControllerImplTest {
         seriesTitle = "Genesis",
         duration = episodeDuration,
         startPosition = null,
+        media = null,
+        shouldPlay = true,
     )
 
     private lateinit var controller: EpisodePlaybackControllerImpl
@@ -905,6 +907,50 @@ internal class EpisodePlaybackControllerImplTest {
                 ),
                 trackedEvents,
             )
+        }
+
+    @Test
+    fun `GIVEN media already fetched WHEN starting the episode paused THEN shows it paused there without fetching`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            controller.startEpisode(
+                request.copy(
+                    startPosition = 90.seconds,
+                    media = media,
+                    shouldPlay = false,
+                ),
+            )
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.PAUSED, session?.status)
+            assertEquals(90.seconds, session?.position)
+            assertEquals(media, session?.media)
+            assertTrue(audioPlayer.plays.isEmpty())
+            assertTrue(episodesRepository.requests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an episode started paused WHEN resuming it THEN plays it from where it was placed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(
+                request.copy(
+                    startPosition = 90.seconds,
+                    media = media,
+                    shouldPlay = false,
+                ),
+            )
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.PLAYING, session?.status)
+            assertEquals(90.seconds, audioPlayer.plays.last().position)
         }
 
     @Test

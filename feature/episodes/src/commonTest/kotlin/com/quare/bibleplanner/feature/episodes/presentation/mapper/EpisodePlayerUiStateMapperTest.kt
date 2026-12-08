@@ -679,6 +679,26 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a next episode not recorded in the session language WHEN mapping THEN reads it in the app language`() {
+        // Given
+        val playback = playback(session = genesisSession(language = Language.SPANISH))
+
+        // When
+        val state = map(
+            playback = playback,
+            input = input(
+                isPro = false,
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+            ),
+        )
+
+        // Then
+        val next = assertIs<EpisodePlayerUiState.Loaded>(state).nextEpisode
+        assertEquals("Episodio 3", next?.title)
+        assertEquals(PORTUGUESE_DURATION_SECONDS / 60, next?.durationMinutes)
+    }
+
+    @Test
     fun `GIVEN the introduction playing WHEN mapping THEN the next one is the lowest numbered episode after it`() {
         // Given
         val playback = playback(
@@ -777,6 +797,7 @@ private fun local(
 private fun input(
     isPro: Boolean,
     bookSeries: BookSeriesModel? = null,
+    appLanguage: Language = Language.ENGLISH,
 ): EpisodePlayerInputModel = EpisodePlayerInputModel(
     bookSeries = bookSeries ?: BookSeriesModel.Loaded(
         seriesProgress(
@@ -812,7 +833,7 @@ private fun input(
         ),
     ),
     locale = EpisodeLocaleModel(
-        language = Language.ENGLISH,
+        language = appLanguage,
         bookNames = mapOf(BookId.GEN to "Genesis"),
     ),
     isPro = isPro,

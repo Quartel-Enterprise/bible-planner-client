@@ -51,7 +51,7 @@ internal class EpisodePlaybackRequesterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
     @Test
-    fun `GIVEN an unlocked episode WHEN requesting it THEN starts it named after the book and opens its player`() =
+    fun `GIVEN an unlocked episode WHEN requesting it THEN starts it and opens its player which watches it`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -66,11 +66,11 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // Then
-            assertTrue(isStarted)
+            assertFalse(isStarted)
             assertEquals("Genesis", controller.startedRequests.single().seriesTitle)
             assertEquals(
                 listOf<NavigationCommand>(
-                    NavigationCommand.Navigate(
+                    NavigationCommand.NavigateOrPopTo(
                         EpisodePlayerNavRoute(
                             bookId = "GEN",
                             episodeNumber = 0,
@@ -174,7 +174,7 @@ internal class EpisodePlaybackRequesterTest {
         }
 
     @Test
-    fun `GIVEN the episode already playing WHEN requesting playback THEN keeps it playing and opens its player`() =
+    fun `GIVEN the episode already playing WHEN requesting playback THEN keeps it playing and shows its player`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -195,11 +195,11 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // Then
-            assertTrue(isInPlayer)
+            assertFalse(isInPlayer)
             assertEquals(0, controller.toggleCount)
             assertEquals(
                 listOf<NavigationCommand>(
-                    NavigationCommand.Navigate(
+                    NavigationCommand.NavigateOrPopTo(
                         EpisodePlayerNavRoute(
                             bookId = "GEN",
                             episodeNumber = 0,
@@ -211,10 +211,10 @@ internal class EpisodePlaybackRequesterTest {
         }
 
     @Test
-    fun `GIVEN an episode to continue WHEN requesting continue playback THEN tracks the click and starts it`() =
+    fun `GIVEN no player screen and an episode to continue WHEN continuing THEN tracks the click and starts it`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario()
+            prepareScenario(isPlayerScreenAvailable = false)
 
             // When
             val started = requester.requestContinuePlayback(
@@ -236,6 +236,36 @@ internal class EpisodePlaybackRequesterTest {
                     ),
                 ),
                 trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode to continue WHEN continuing THEN starts it and opens its player instead of returning it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            val started = requester.requestContinuePlayback(
+                seriesProgress = listOf(genesisSeries),
+                isPro = true,
+                locale = locale,
+                source = "episodes_tab",
+            )
+
+            // Then
+            assertNull(started)
+            assertEquals(2, controller.startedRequests.single().episode)
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.NavigateOrPopTo(
+                        EpisodePlayerNavRoute(
+                            bookId = "GEN",
+                            episodeNumber = 2,
+                        ),
+                    ),
+                ),
+                commands,
             )
         }
 
@@ -282,7 +312,7 @@ internal class EpisodePlaybackRequesterTest {
         }
 
     @Test
-    fun `GIVEN the episode to continue paused WHEN requesting continue playback THEN resumes it and returns it`() =
+    fun `GIVEN no player screen and the episode to continue paused WHEN continuing THEN resumes and returns it`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -291,6 +321,7 @@ internal class EpisodePlaybackRequesterTest {
                     episode = 2,
                     status = EpisodePlaybackStatusModel.PAUSED,
                 ),
+                isPlayerScreenAvailable = false,
             )
 
             // When

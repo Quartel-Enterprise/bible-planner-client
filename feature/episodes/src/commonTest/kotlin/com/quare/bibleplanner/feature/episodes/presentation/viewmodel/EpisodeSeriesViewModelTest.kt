@@ -320,7 +320,10 @@ internal class EpisodeSeriesViewModelTest {
     fun `GIVEN the episode playing WHEN clicking it THEN keeps it playing and opens its player`() =
         viewModelStore.runTest {
             // Given
-            prepareScenario(series = loadedGenesis)
+            prepareScenario(
+                series = loadedGenesis,
+                isPlayerScreenAvailable = true,
+            )
             controller.setSession(
                 session(
                     bookId = BookId.GEN,
@@ -338,7 +341,7 @@ internal class EpisodeSeriesViewModelTest {
             assertEquals(listOf("episode_clicked"), trackedEvents.map { (name, _) -> name })
             assertEquals(
                 listOf<NavigationCommand>(
-                    NavigationCommand.Navigate(
+                    NavigationCommand.NavigateOrPopTo(
                         EpisodePlayerNavRoute(
                             bookId = "GEN",
                             episodeNumber = 0,
@@ -587,6 +590,7 @@ internal class EpisodeSeriesViewModelTest {
     private fun TestScope.prepareScenario(
         series: BookSeriesModel,
         isPro: Boolean = false,
+        isPlayerScreenAvailable: Boolean = false,
     ) {
         bookSeries = MutableStateFlow(series)
         isProUser = MutableStateFlow(isPro)
@@ -616,12 +620,12 @@ internal class EpisodeSeriesViewModelTest {
                     playbackStarter = EpisodePlaybackStarter(
                         playbackController = controller,
                         languagePicker = languagePicker,
-                        isPlayerScreenAvailable = { true },
+                        isPlayerScreenAvailable = { isPlayerScreenAvailable },
                         trackEvent = trackEvent,
                     ),
                     continueSelector = continueSelector,
                     navigator = navigator,
-                    isPlayerScreenAvailable = { true },
+                    isPlayerScreenAvailable = { isPlayerScreenAvailable },
                     trackEvent = trackEvent,
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
