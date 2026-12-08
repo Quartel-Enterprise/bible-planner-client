@@ -83,8 +83,8 @@ platform after each one.
      (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
      `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
-     card); the shared Compose entries are empty frames, and the SwiftUI root and the React app leave the tab out until
-     they draw it.
+     card), and so does the React app (see [The React web app](#the-react-web-app)); the shared Compose entries are
+     empty frames, and the SwiftUI root leaves the tab out until it draws it.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -656,7 +656,7 @@ exactly one), tracks the destination on top, and reports the entries as `JsRoute
 while it is on the stack, since a plain `object` route has no readable `toString()` on JS), a `kind` (`"main"`, `"day"`,
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
 `"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
-`"day_study"`, `"book_details"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
+`"day_study"`, `"book_details"`, `"episode_series"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
 `"pix_qr"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
@@ -714,7 +714,16 @@ hands it to the main screen right below it (`ScreenControls.panel`) instead of d
 so the main screen stays the one that shows and draws the book inside its frame, beside the books on the desktop (1024+)
 and in the tab's place on a tablet or a phone. Picking another book beside the open one pops it first, so the back
 stack holds one book, and `usePanelPlace` keeps the page's scroll position and the keyboard focus across the two
-layouts. The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day
+layouts. The Episodes tab (`src/features/episodes`, over `EpisodesPresenter`) shows while `MainPresenter` lists it,
+between Books and Profile, and the frame falls back to Plans, closing the series it opened, when it stops listing it.
+It draws the series as Books draws the books: a search, the episode to continue, the books' series by group with how
+much was heard, and a row to try again the series that failed beside the others. A series (`EpisodeSeriesPresenter`)
+is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKind`, so the main screen draws a panel
+only while its tab is the selected one, and `ScreenControls.isPanel` tells it so): beside the list on the desktop with a
+close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card
+of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
+own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
+episode that fails to play says so in the root snackbar. The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day
 as outlined buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
 the screen's only filled one, the planned and completed dates, and the notes. The desktop reads the passages and the
 notes in a wide column with the study and the dates beside them; a tablet and a phone lead with the study in one
