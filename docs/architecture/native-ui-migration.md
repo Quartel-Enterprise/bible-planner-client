@@ -84,8 +84,8 @@ platform after each one.
      `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
      card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)); the shared
-     Compose entries are empty frames, and the React app leaves the tab out until it draws it
-     (`areEpisodeScreensPending`).
+     Compose entries are empty frames, and the React app leaves the tab out until it draws it (`tabKeys` in
+     `web/src/app/mainTabs.ts` doesn't list it).
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and

@@ -14,8 +14,6 @@ import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 
-internal actual val areEpisodeScreensPending: Boolean = false
-
 internal actual val platformChapterListeningModule: Module = module {
     fileChapterAudioCache()
     single {

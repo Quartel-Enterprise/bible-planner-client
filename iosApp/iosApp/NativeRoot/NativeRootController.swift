@@ -305,8 +305,9 @@ final class NativeRootController: PlatformViewController {
         show(newPages)
     }
 
-    /// The book opened from the Books list, when the window is wide enough to show it beside the list: the route
-    /// right above the main one. Only the Books list opens it there, and a tab switch pops it; the tab on screen is
+    /// The book opened from the Books list, or the series opened from the Episodes list, when the window is wide
+    /// enough to show it beside the list: the route right above the main one. Only those two lists open it there,
+    /// and a tab switch pops it; the tab on screen is
     /// not asked, or the book would slide over the next tab as a page for the moment its pop takes to arrive. The
     /// shared back stack keeps it as any other page, as the Android and web hosts do; only where it is drawn changes.
     private func bookBesideList(in state: NativeRootState) -> (record: RootEntryRecord, width: CGFloat)? {

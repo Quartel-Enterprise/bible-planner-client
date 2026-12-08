@@ -12,8 +12,6 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-internal actual val areEpisodeScreensPending: Boolean = false
-
 internal actual val platformChapterListeningModule: Module = module {
     fileChapterAudioCache()
     single { ChapterAudioCacheDirectory(Path(resolveAppCacheDirectory(), CHAPTER_AUDIO_DIRECTORY)) }

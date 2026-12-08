@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The book that shows beside the Books list on a wide window instead of over it. One for the app, since the list
-/// and the book are separate screens the root lays out: the list closes the open book before it opens another.
+/// The book beside the Books list, or the series beside the Episodes list, on a wide window instead of over it. One
+/// for the app, since the list and the item are separate screens the root lays out: the list closes the open item
+/// before it opens another.
 final class BooksSidePane {
     static let shared = BooksSidePane()
 
