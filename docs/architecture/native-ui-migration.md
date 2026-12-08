@@ -14,6 +14,10 @@ Linux and Windows have no app of their own: their users use the web app. Every U
 UI may change wherever it makes the app follow the platform's guidelines (Material, the Human Interface Guidelines,
 the web's conventions).
 
+Every item of a dropdown, context, overflow or filter menu has an icon, on every platform, with the same symbol for
+the same option: Material icons on Android, SF Symbols on Apple, lucide on the web. A switch or a selected option keeps
+its check next to the icon. Value pickers inside a form (the sleep timer, the reader's font) are not menus.
+
 ### Steps
 
 The migration is incremental: each step is a series of small pull requests, and the app keeps working on every

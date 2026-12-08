@@ -53,6 +53,7 @@ struct AnnotationsFilterSection: View {
             ForEach(content.bookFilters, id: \.self) { filter in
                 optionButton(
                     title: strings.counted(strings.bookTitle(filter.bookId), filter.count),
+                    systemImage: filter.bookId == nil ? "books.vertical" : "book",
                     isSelected: filter.isSelected
                 ) {
                     onEvent(AnnotationsUiEventOnBookSelected(bookId: filter.bookId))
@@ -67,7 +68,11 @@ struct AnnotationsFilterSection: View {
     private var periodMenu: some View {
         Menu {
             ForEach(content.periodFilters, id: \.self) { filter in
-                optionButton(title: strings.periodOption(filter, content: content), isSelected: filter.isSelected) {
+                optionButton(
+                    title: strings.periodOption(filter, content: content),
+                    systemImage: periodSymbol(AnnotationPeriodKind(filter.period)),
+                    isSelected: filter.isSelected
+                ) {
                     onEvent(AnnotationsUiEventOnPeriodSelected(period: filter.period))
                 }
             }
@@ -77,13 +82,25 @@ struct AnnotationsFilterSection: View {
         .filterMenuStyle(isActive: AnnotationPeriodKind(content.selectedPeriod) != .any)
     }
 
-    private func optionButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            if isSelected {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
+    /// A toggle, so the menu draws the option's icon and, while selected, its check.
+    private func optionButton(
+        title: String,
+        systemImage: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Toggle(isOn: Binding(get: { isSelected }, set: { _ in action() })) {
+            Label(title, systemImage: systemImage)
+        }
+    }
+
+    private func periodSymbol(_ period: AnnotationPeriodKind) -> String {
+        switch period {
+        case .any: "calendar"
+        case .today: "calendar.circle"
+        case .last7Days: "calendar.day.timeline.left"
+        case .last30Days: "calendar.badge.clock"
+        case .custom: "calendar.badge.plus"
         }
     }
 

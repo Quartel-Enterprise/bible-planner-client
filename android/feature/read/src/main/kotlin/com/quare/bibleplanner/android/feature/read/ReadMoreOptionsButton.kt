@@ -2,8 +2,12 @@ package com.quare.bibleplanner.android.feature.read
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Straighten
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -16,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -79,6 +84,12 @@ private fun ReadMoreOptionItem(
                 }
             },
         text = { Text(text = stringResource(option.getTitleRes())) },
+        leadingIcon = {
+            Icon(
+                imageVector = option.getIcon(),
+                contentDescription = null,
+            )
+        },
         onClick = onClick,
         trailingIcon = if (isOn == true) {
             {
@@ -99,6 +110,13 @@ private fun ReaderMoreOption.getIsOn(settings: ReaderSettingsModel): Boolean? = 
     ReaderMoreOption.ANNOTATIONS, ReaderMoreOption.BIBLE_VERSIONS -> null
     ReaderMoreOption.VERTICAL_READING -> settings.isVerticalReadingEnabled
     ReaderMoreOption.READING_RULER -> settings.isRulerEnabled
+}
+
+private fun ReaderMoreOption.getIcon(): ImageVector = when (this) {
+    ReaderMoreOption.ANNOTATIONS -> Icons.Outlined.BookmarkBorder
+    ReaderMoreOption.BIBLE_VERSIONS -> Icons.AutoMirrored.Outlined.LibraryBooks
+    ReaderMoreOption.VERTICAL_READING -> Icons.Outlined.SwapVert
+    ReaderMoreOption.READING_RULER -> Icons.Outlined.Straighten
 }
 
 private fun ReaderMoreOption.getTitleRes(): Int = when (this) {

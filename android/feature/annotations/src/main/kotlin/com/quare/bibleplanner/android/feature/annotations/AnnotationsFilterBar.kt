@@ -14,9 +14,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CalendarViewMonth
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -85,6 +92,11 @@ internal fun AnnotationsFilterBar(
                 content.bookFilters.forEach { filter ->
                     AnnotationsFilterMenuItem(
                         title = "${bookFilterLabel(filter.bookId)} (${filter.count})",
+                        icon = if (filter.bookId == null) {
+                            Icons.AutoMirrored.Outlined.LibraryBooks
+                        } else {
+                            Icons.AutoMirrored.Outlined.MenuBook
+                        },
                         isSelected = filter.isSelected,
                         onClick = { onEvent(AnnotationsUiEvent.OnBookSelected(filter.bookId)) },
                     )
@@ -116,6 +128,7 @@ internal fun AnnotationsFilterBar(
                             )
                             "$label (${filter.count})"
                         },
+                        icon = filter.period.toIcon(),
                         isSelected = filter.isSelected,
                         onClick = { onEvent(AnnotationsUiEvent.OnPeriodSelected(filter.period)) },
                     )
@@ -186,12 +199,19 @@ private fun AnnotationsDropdownFilterChip(
 @Composable
 private fun AnnotationsFilterMenuItem(
     title: String,
+    icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         text = { Text(text = title) },
         onClick = onClick,
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+            )
+        },
         trailingIcon = if (isSelected) {
             {
                 Icon(
@@ -204,4 +224,12 @@ private fun AnnotationsFilterMenuItem(
             null
         },
     )
+}
+
+private fun AnnotationPeriod.toIcon(): ImageVector = when (this) {
+    AnnotationPeriod.ANY -> Icons.Outlined.CalendarMonth
+    AnnotationPeriod.TODAY -> Icons.Outlined.Today
+    AnnotationPeriod.LAST_7_DAYS -> Icons.Outlined.DateRange
+    AnnotationPeriod.LAST_30_DAYS -> Icons.Outlined.CalendarViewMonth
+    AnnotationPeriod.CUSTOM -> Icons.Outlined.EditCalendar
 }

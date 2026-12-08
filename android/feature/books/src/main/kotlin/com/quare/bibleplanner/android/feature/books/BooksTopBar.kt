@@ -24,6 +24,11 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SortByAlpha
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -123,6 +128,7 @@ internal fun BooksTopBar(
                                 options = BookSortOrder.entries.map { order ->
                                     BooksMenuOption(
                                         title = stringResource(order.toLabelRes()),
+                                        icon = order.toIcon(),
                                         isSelected = successState.sortOrder == order,
                                         onClick = { onEvent(BooksUiEvent.OnSortOrderSelect(order)) },
                                     )
@@ -144,6 +150,7 @@ internal fun BooksTopBar(
                                 options = successState.filterOptions.map { option ->
                                     BooksMenuOption(
                                         title = stringResource(option.type.toLabelRes()),
+                                        icon = option.type.toIcon(),
                                         isSelected = option.isSelected,
                                         onClick = { onEvent(BooksUiEvent.OnToggleFilter(option.type)) },
                                     )
@@ -262,4 +269,15 @@ private fun BookFilterType.toLabelRes(): Int = when (this) {
     BookFilterType.OnlyRead -> R.string.books_filter_read
     BookFilterType.OnlyUnread -> R.string.books_filter_unread
     BookFilterType.Favorites -> R.string.books_filter_favorites
+}
+
+private fun BookSortOrder.toIcon(): ImageVector = when (this) {
+    BookSortOrder.AlphabeticalAscending -> Icons.Outlined.ArrowUpward
+    BookSortOrder.AlphabeticalDescending -> Icons.Outlined.ArrowDownward
+}
+
+private fun BookFilterType.toIcon(): ImageVector = when (this) {
+    BookFilterType.OnlyRead -> Icons.Outlined.CheckCircle
+    BookFilterType.OnlyUnread -> Icons.Outlined.RadioButtonUnchecked
+    BookFilterType.Favorites -> Icons.Outlined.FavoriteBorder
 }

@@ -1,4 +1,19 @@
-import { BookOpen, Bookmark, CalendarDays, Check, ChevronDown, Highlighter, LayoutGrid, NotebookPen, type LucideIcon } from 'lucide-react'
+import {
+  BookOpen,
+  Bookmark,
+  Calendar,
+  CalendarCheck,
+  CalendarCog,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  ChevronDown,
+  Highlighter,
+  LayoutGrid,
+  Library,
+  NotebookPen,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -9,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
-import type { AnnotationTypeKey } from '@/i18n/messages'
+import type { AnnotationPeriodKey, AnnotationTypeKey } from '@/i18n/messages'
 import { bookName, labelOf } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { colorName, periodLabel, swatchColor } from './format'
@@ -21,6 +36,18 @@ const typeIcons: Record<AnnotationTypeKey, LucideIcon> = {
   highlights: Highlighter,
   saved: Bookmark,
   notes: NotebookPen,
+}
+
+const periodIcons: Record<AnnotationPeriodKey, LucideIcon> = {
+  any: Calendar,
+  today: CalendarCheck,
+  last_7_days: CalendarRange,
+  last_30_days: CalendarDays,
+  custom: CalendarCog,
+}
+
+function periodIcon(period: string): LucideIcon {
+  return period in periodIcons ? periodIcons[period as AnnotationPeriodKey] : Calendar
 }
 
 interface Props {
@@ -119,6 +146,7 @@ function BookFilter({ content, bookNames, events }: Props) {
               })
             }}
           >
+            {filter.bookId ? <BookOpen aria-hidden /> : <Library aria-hidden />}
             {`${filter.bookId ? bookName(filter.bookId, bookNames) : strings.allBooks} (${String(filter.count)})`}
           </DropdownMenuCheckboxItem>
         ))
@@ -145,6 +173,7 @@ function PeriodFilter({ content, events }: Omit<Props, 'bookNames'>) {
         content.periodFilters.map((filter) => {
           const label = periodLabel(filter.period, content, strings, locale, false)
           const isUnappliedCustom = filter.period === 'custom' && !content.customRangeStart
+          const Icon = periodIcon(filter.period)
           return (
             <DropdownMenuCheckboxItem
               key={filter.period}
@@ -155,6 +184,7 @@ function PeriodFilter({ content, events }: Omit<Props, 'bookNames'>) {
                 })
               }}
             >
+              <Icon aria-hidden />
               {isUnappliedCustom ? label : `${label} (${String(filter.count)})`}
             </DropdownMenuCheckboxItem>
           )
