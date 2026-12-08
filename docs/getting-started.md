@@ -15,7 +15,7 @@ maintainer for them before the first build:
 
 | File | What it carries |
 |---|---|
-| `local.properties` | The Android SDK path plus every secret the app reads: Supabase, RevenueCat and the donation keys. |
+| `local.properties` | The Android SDK path plus every secret the app reads: Supabase, RevenueCat, the donation keys and the App Check debug token. |
 | `androidApp/google-services.json` | Firebase for Android — Crashlytics, Analytics and Remote Config. |
 | `iosApp/iosApp/GoogleService-Info.plist` | The same, for iOS. |
 | `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app (`com.quare.bibleplanner.macos`): Crashlytics, Analytics and Remote Config. Optional: without it the Mac app runs with the first two off and reads remote config from the Supabase proxy. |
@@ -57,25 +57,44 @@ To verify afterwards, relaunch the app: both warnings disappear, and the config 
 activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's private storage
 (`adb shell run-as <package> ls files/`).
 
-### Register your App Check debug token, or episodes are refused (Android, iOS, macOS)
+### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS)
 
-The `get-episode-access` function answers only requests that carry a Firebase App Check token. A
-release build gets one from Play Integrity (Android) or DeviceCheck (iOS, macOS); a debug build
-isn't attested by Google or Apple, so it uses App Check's debug provider, and Firebase accepts its
-token only once it is registered. Until then every episode, free episode 0 included, fails as
-unavailable.
+Every Supabase edge function call carries three headers, added in one place (`EdgeFunctionHeaders`
+in `core/provider/supabase`): `x-firebase-appcheck` (a Firebase App Check token, left out when the
+platform can't get one), `x-app-version` (the app's `versionName`) and `x-app-platform` (`android`,
+`ios`, `macos`, `web` or `desktop`). A release build gets its token from Play Integrity (Android)
+or DeviceCheck (iOS, macOS); a debug build isn't attested by Google or Apple, so it uses App Check's
+debug provider, and Firebase accepts its token only once it is registered.
 
-The debug provider prints its token once per install:
+The `get-episode-access` function already requires the token: until yours is registered every
+episode, free episode 0 included, fails as unavailable. The other functions only log it for now,
+but as the backend enforces them one by one (for app versions from `APP_CHECK_MIN_ENFORCED_VERSION`
+on; the JVM desktop app is always exempt), an unregistered debug build is refused by each of them
+too: studies, the chat, chapter audio and the rest.
+
+Use the team's fixed debug token, so every emulator, simulator and install sends the same one and
+nothing needs registering again: the skills create a fresh emulator per task. It is the
+`APP_CHECK_DEBUG_TOKEN` key of `local.properties` (which `start-task` copies into each worktree):
+
+```text
+APP_CHECK_DEBUG_TOKEN=<a UUID v4>
+```
+
+The Android debug build reads it at build time, and the iOS and Mac Debug builds get it from the
+"Add App Check debug token" build phase, which writes it into the built `Info.plist`. An
+`APP_CHECK_DEBUG_TOKEN` environment variable overrides it (for CI). Release builds never carry it. To
+start one, generate a UUID (`uuidgen | tr 'A-Z' 'a-z'`) and register it once per Firebase app (the
+Android, iOS and macOS apps) in the Firebase console: App Check → Apps → the app's ⋮ menu → Manage
+debug tokens. Then rebuild.
+
+Without the key, the debug provider makes a token per install and prints it once:
 
 ```text
 D/com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider  Enter this debug secret into the allow list in the Firebase Console for your project: <token>
 ```
 
 On iOS and macOS it is printed in the Xcode console as `[AppCheckCore][I-GAC004001] App Check debug
-token: '<token>'`. Ask a maintainer to add it in the Firebase console (App Check → Apps → the app's
-⋮ menu → Manage debug tokens). An Android install, a new emulator included, makes a new token;
-on iOS and macOS a fixed one can be set instead with the `FIRAAppCheckDebugToken` environment
-variable in the scheme, so it is registered once.
+token: '<token>'`. Each one has to be registered as above before the edge functions accept it.
 
 ## Build and run the Android app
 

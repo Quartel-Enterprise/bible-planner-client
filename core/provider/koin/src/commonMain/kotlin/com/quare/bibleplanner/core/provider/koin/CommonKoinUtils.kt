@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.preferences.themeselection.di.themeSelectionM
 import com.quare.bibleplanner.core.profile.di.profileModule
 import com.quare.bibleplanner.core.provider.ads.di.adsModule
 import com.quare.bibleplanner.core.provider.analytics.di.analyticsModule
+import com.quare.bibleplanner.core.provider.appcheck.di.appCheckModule
 import com.quare.bibleplanner.core.provider.billing.di.billingProviderModule
 import com.quare.bibleplanner.core.provider.crashlytics.di.crashlyticsModule
 import com.quare.bibleplanner.core.provider.platform.di.platformModule
@@ -151,6 +152,7 @@ object CommonKoinUtils {
         loginNudgeModule,
         reviewModule,
         logoutModule,
+        appCheckModule,
         supabaseModule,
         userModule,
         bibleVersionModule,

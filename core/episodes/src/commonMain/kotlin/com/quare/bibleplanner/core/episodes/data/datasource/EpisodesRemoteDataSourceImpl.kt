@@ -6,7 +6,9 @@ import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesRequestDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesResponseDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
-import com.quare.bibleplanner.core.episodes.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.appcheck.APP_CHECK_HEADER
+import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.supabase.functions.AppCheckFetchedByCaller
 import com.quare.bibleplanner.core.provider.supabase.isUnauthorized
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import io.github.jan.supabase.exceptions.RestException
@@ -75,12 +77,12 @@ internal class EpisodesRemoteDataSourceImpl(
     }
 
     private fun HttpRequestBuilder.withAppCheck(token: String?) {
+        attributes.put(AppCheckFetchedByCaller, Unit)
         if (token != null) header(APP_CHECK_HEADER, token)
     }
 
     private companion object {
         const val FUNCTION_NAME = "get-episode-access"
         const val SERIES_ACTION = "series"
-        const val APP_CHECK_HEADER = "X-Firebase-AppCheck"
     }
 }

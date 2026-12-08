@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
+import com.quare.bibleplanner.core.provider.supabase.functions.getCurrentAppPlatform
 import com.quare.bibleplanner.core.provider.supabase.generated.SupabaseBuildKonfig
 import com.quare.bibleplanner.core.provider.supabase.session.DataStoreSessionAuditStore
 import com.quare.bibleplanner.core.provider.supabase.session.ExpectedSessionDeletion
@@ -51,6 +53,12 @@ val supabaseModule = module {
             supabaseKey = SupabaseBuildKonfig.SUPABASE_API_KEY,
             googleWebClientId = SupabaseBuildKonfig.SUPABASE_GOOGLE_WEB_CLIENT_ID,
             monitoredSessionManager = get(),
+            edgeFunctionHeaders = EdgeFunctionHeaders(
+                appVersion = SupabaseBuildKonfig.APP_VERSION,
+                appPlatform = getCurrentAppPlatform(),
+                appCheckTokenProvider = get(),
+                applicationScope = get(),
+            ),
         )
     }
     single<Auth> { get<SupabaseClient>().auth }

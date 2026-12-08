@@ -20,6 +20,7 @@ kotlin {
             implementation(projects.core.sync)
             implementation(projects.core.user)
             implementation(projects.core.utils)
+            implementation(projects.core.provider.appCheck)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
 
@@ -42,12 +43,6 @@ kotlin {
 
             // Logging
             implementation(libs.kermit)
-        }
-
-        androidMain.dependencies {
-            // Firebase App Check, which proves to the episode function that the request comes from this app
-            implementation(project.dependencies.platform(libs.firebase.bom))
-            implementation(libs.firebase.appcheck.playintegrity)
         }
 
         commonTest.dependencies {

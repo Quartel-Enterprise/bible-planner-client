@@ -17,6 +17,7 @@ kotlin {
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.billing)
             implementation(projects.core.provider.analytics)
+            implementation(projects.core.provider.appCheck)
             implementation(projects.core.provider.crashlytics)
             implementation(projects.core.provider.ads)
             implementation(projects.core.remoteConfig)
