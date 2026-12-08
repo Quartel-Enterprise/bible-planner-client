@@ -1,0 +1,162 @@
+package com.quare.bibleplanner.bridge
+
+import com.quare.bibleplanner.core.books.presentation.model.key
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
+
+/*
+ * Why: the mapping of the episodes presenters lives in a file that isn't @JsExport, so its helpers stay out of the
+ * library's exports (and their names can't clash there).
+ */
+internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
+    EpisodesUiState.Loading -> createEmptyEpisodesState(status = "loading")
+
+    EpisodesUiState.Failed -> createEmptyEpisodesState(status = "failed")
+
+    is EpisodesUiState.Loaded -> JsEpisodesState(
+        status = "loaded",
+        searchQuery = searchQuery,
+        continueListening = continueListening?.toJs(),
+        groups = groups.map { it.toJs() }.toTypedArray(),
+        isSearchEmpty = isSearchEmpty,
+        hasFailedSeries = hasFailedSeries,
+    )
+}
+
+private fun createEmptyEpisodesState(status: String): JsEpisodesState = JsEpisodesState(
+    status = status,
+    searchQuery = "",
+    continueListening = null,
+    groups = emptyArray(),
+    isSearchEmpty = false,
+    hasFailedSeries = false,
+)
+
+private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesContinue(
+    bookId = bookId.name,
+    bookName = bookName,
+    episodeNumber = episodeNumber,
+    title = title,
+    progressPercent = progressPercent,
+    kind = kind.toJsKey(),
+    isLocked = isLocked,
+    isFinished = isFinished,
+)
+
+private fun EpisodeBookGroupUiModel.toJs(): JsEpisodeBookGroup = JsEpisodeBookGroup(
+    key = group.key,
+    books = books
+        .map { book ->
+            JsEpisodeBook(
+                bookId = book.bookId.name,
+                name = book.name,
+                listenedCount = book.listenedCount,
+                episodeCount = book.episodeCount,
+                percent = book.percent,
+            )
+        }.toTypedArray(),
+)
+
+internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
+    EpisodeSeriesUiState.Loading -> JsEpisodeSeriesState(
+        status = "loading",
+        series = null,
+    )
+
+    EpisodeSeriesUiState.NotPublished -> JsEpisodeSeriesState(
+        status = "not_published",
+        series = null,
+    )
+
+    EpisodeSeriesUiState.Failed -> JsEpisodeSeriesState(
+        status = "failed",
+        series = null,
+    )
+
+    is EpisodeSeriesUiState.Loaded -> JsEpisodeSeriesState(
+        status = "loaded",
+        series = JsEpisodeSeries(
+            bookId = bookId.name,
+            bookName = bookName,
+            listenedCount = listenedCount,
+            episodeCount = episodeCount,
+            percent = percent,
+            continueAction = continueAction?.toJs(),
+            parts = parts.map { it.toJs() }.toTypedArray(),
+        ),
+    )
+}
+
+private fun EpisodePartUiModel.toJs(): JsEpisodePart {
+    val partTitle = title
+    return JsEpisodePart(
+        titleKind = when (partTitle) {
+            EpisodePartTitleModel.Introduction -> "introduction"
+            is EpisodePartTitleModel.Named -> "named"
+            is EpisodePartTitleModel.Range -> "range"
+        },
+        title = (partTitle as? EpisodePartTitleModel.Named)?.title,
+        firstEpisode = (partTitle as? EpisodePartTitleModel.Range)?.firstEpisode,
+        lastEpisode = (partTitle as? EpisodePartTitleModel.Range)?.lastEpisode,
+        rows = rows.map { it.toJs() }.toTypedArray(),
+    )
+}
+
+private fun EpisodeRowUiModel.toJs(): JsEpisodeRow = JsEpisodeRow(
+    number = number,
+    title = title,
+    firstChapter = firstChapter,
+    lastChapter = lastChapter,
+    durationMinutes = durationMinutes,
+    progressPercent = progressPercent,
+    isFinished = isFinished,
+    isLocked = isLocked,
+    playback = when (playback) {
+        EpisodeRowPlayback.NONE -> "none"
+        EpisodeRowPlayback.LOADING -> "loading"
+        EpisodeRowPlayback.PLAYING -> "playing"
+        EpisodeRowPlayback.PAUSED -> "paused"
+    },
+)
+
+internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = when (this) {
+    BookEpisodesSectionUiState.Hidden -> createEmptySectionState(status = "hidden")
+
+    BookEpisodesSectionUiState.Loading -> createEmptySectionState(status = "loading")
+
+    is BookEpisodesSectionUiState.Loaded -> JsBookEpisodesSectionState(
+        status = "loaded",
+        episodeCount = episodeCount,
+        listenedCount = listenedCount,
+        percent = percent,
+        continueAction = continueAction?.toJs(),
+    )
+}
+
+private fun createEmptySectionState(status: String): JsBookEpisodesSectionState = JsBookEpisodesSectionState(
+    status = status,
+    episodeCount = 0,
+    listenedCount = 0,
+    percent = 0,
+    continueAction = null,
+)
+
+private fun SeriesContinueUiModel.toJs(): JsSeriesContinue = JsSeriesContinue(
+    episodeNumber = episodeNumber,
+    kind = kind.toJsKey(),
+)
+
+private fun ContinueEpisodeKind.toJsKey(): String = when (this) {
+    ContinueEpisodeKind.CONTINUE -> "continue"
+    ContinueEpisodeKind.START -> "start"
+    ContinueEpisodeKind.LISTEN_AGAIN -> "listen_again"
+}
