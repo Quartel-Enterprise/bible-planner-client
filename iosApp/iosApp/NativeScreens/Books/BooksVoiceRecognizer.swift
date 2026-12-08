@@ -25,6 +25,8 @@ final class BooksVoiceRecognizer {
     private var hasTap = false
     #if os(macOS)
     private var microphoneCapture: BooksMicrophoneCapture?
+    /// The inputs reported for this session, where the picked one is looked up instead of discovering them again.
+    private var microphones: [AVCaptureDevice] = []
     #endif
     private var onEvent: ((BooksUiEvent) -> Void)?
     /// Goes up on every start and stop, so callbacks of a session that ended (permission prompts still open, a
@@ -138,9 +140,9 @@ final class BooksVoiceRecognizer {
 
     private func reportMicrophones() {
         #if os(macOS)
-        let microphones = BooksMicrophones.all().map { BookMicrophone(id: $0.uniqueID, name: $0.localizedName) }
+        microphones = BooksMicrophones.all()
         onEvent?(BooksUiEventOnMicrophonesAvailable(
-            microphones: microphones,
+            microphones: microphones.map { BookMicrophone(id: $0.uniqueID, name: $0.localizedName) },
             defaultMicrophoneId: BooksMicrophones.defaultId
         ))
         #endif
@@ -154,7 +156,7 @@ final class BooksVoiceRecognizer {
     ) -> Bool {
         #if os(macOS)
         guard let microphoneId, microphoneId != BooksMicrophones.defaultId else { return false }
-        if let device = BooksMicrophones.all().first(where: { $0.uniqueID == microphoneId }) {
+        if let device = microphones.first(where: { $0.uniqueID == microphoneId }) {
             microphoneCapture = BooksMicrophoneCapture(device: device, request: request)
         }
         if microphoneCapture == nil {
