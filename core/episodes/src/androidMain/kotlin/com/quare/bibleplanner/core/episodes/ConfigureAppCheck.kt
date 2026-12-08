@@ -14,7 +14,8 @@ private const val GET_INSTANCE = "getInstance"
  * only the app's debug build ships that library, so it's looked up by name and never reaches a release build.
  */
 fun configureAppCheck(isDebug: Boolean) {
-    val factory = findDebugProviderFactory().takeIf { isDebug } ?: PlayIntegrityAppCheckProviderFactory.getInstance()
+    val debugProviderFactory = if (isDebug) findDebugProviderFactory() else null
+    val factory = debugProviderFactory ?: PlayIntegrityAppCheckProviderFactory.getInstance()
     FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
 }
 

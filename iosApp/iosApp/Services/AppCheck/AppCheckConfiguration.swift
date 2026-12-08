@@ -1,3 +1,4 @@
+import DeviceCheck
 import FirebaseAppCheck
 import FirebaseCore
 
@@ -9,14 +10,17 @@ enum AppCheckConfiguration {
         #if DEBUG
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else
-        AppCheck.setAppCheckProviderFactory(AppAttestProviderFactory())
+        AppCheck.setAppCheckProviderFactory(BiblePlannerAppCheckProviderFactory())
         #endif
     }
 }
 
-/// App Attest, where the device supports it.
-private final class AppAttestProviderFactory: NSObject, AppCheckProviderFactory {
+/// App Attest where the device supports it; DeviceCheck elsewhere, as on a Mac where App Attest isn't available.
+private final class BiblePlannerAppCheckProviderFactory: NSObject, AppCheckProviderFactory {
     func createProvider(with app: FirebaseApp) -> AppCheckProvider? {
-        AppAttestProvider(app: app)
+        if DCAppAttestService.shared.isSupported {
+            return AppAttestProvider(app: app)
+        }
+        return DeviceCheckProvider(app: app)
     }
 }
