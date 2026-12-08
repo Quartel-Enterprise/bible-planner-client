@@ -798,6 +798,20 @@ internal class EpisodePlaybackControllerImplTest {
     }
 
     @Test
+    fun `GIVEN an episode playing WHEN the speed setting changes elsewhere THEN the player follows it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            settingsRepository.settings.update { it.copy(speed = 1.25f) }
+
+            // Then
+            assertEquals(1.25f, audioPlayer.speed)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN the player ends THEN it is finished at its full duration and saved`() =
         runTest(testDispatcher) {
             // Given
@@ -921,6 +935,40 @@ internal class EpisodePlaybackControllerImplTest {
             assertEquals(EpisodePlaybackStatusModel.INTERRUPTED, session?.status)
             assertTrue(audioPlayer.plays.isEmpty())
         }
+
+    @Test
+    fun `GIVEN a call that began while loading WHEN it ends before the files load THEN loads them once and plays`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val gate = CompletableDeferred<Unit>()
+            episodesRepository.gate = gate
+            controller.startEpisode(request)
+            mediaSession.interruptions.tryEmit(AudioInterruptionModel.BEGAN)
+            mediaSession.interruptions.tryEmit(AudioInterruptionModel.ENDED)
+
+            // When
+            gate.complete(Unit)
+
+            // Then
+            assertEquals(1, episodesRepository.requests.size)
+            assertEquals(1, audioPlayer.plays.size)
+            assertEquals(EpisodePlaybackStatusModel.PLAYING, session?.status)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN a call begins THEN saves where it stopped`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startEpisode(request)
+        audioPlayer.position = 75.seconds
+
+        // When
+        mediaSession.interruptions.tryEmit(AudioInterruptionModel.BEGAN)
+
+        // Then
+        assertEquals(createSave(positionSeconds = 75.0), progressRepository.saves.last())
+    }
 
     @Test
     fun `GIVEN the player past the episode end WHEN reading the position THEN stops at the end`() =

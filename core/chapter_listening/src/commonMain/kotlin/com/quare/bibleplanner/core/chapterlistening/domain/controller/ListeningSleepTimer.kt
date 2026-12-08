@@ -17,7 +17,7 @@ internal class ListeningSleepTimer(
     private val tick: Duration = 1.seconds
     private var job: Job? = null
 
-    // Why: the countdown only runs down while the chapter plays, and pausing does not cancel it.
+    // Why: the countdown only runs down while the chapter or episode plays, and pausing does not cancel it.
     fun ensureTicking(onElapsed: suspend () -> Unit) {
         if (host.sleepTimer !is ListeningSleepTimerModel.Countdown || job?.isActive == true) return
         job = scope.launch {

@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -57,17 +59,28 @@ internal class EpisodeProgressSaver(
         lastSaved = null
     }
 
+    // Why: a save still queued for the previous account must not land once another one is signed in.
+    fun cancelPendingSave() {
+        lastSaveJob?.cancel()
+    }
+
     private suspend fun save(session: EpisodePlaybackSessionModel) {
         val progress = session.toSavedProgress()
         if (progress == lastSaved) return
         lastSaved = progress
-        progressRepository.saveProgress(
-            bookId = session.bookId,
-            episode = session.episode,
-            language = session.language,
-            positionSeconds = progress.positionSeconds,
-            isFinished = progress.isFinished,
-        )
+        suspendRunCatching {
+            progressRepository.saveProgress(
+                bookId = session.bookId,
+                episode = session.episode,
+                language = session.language,
+                positionSeconds = progress.positionSeconds,
+                isFinished = progress.isFinished,
+            )
+        }.onFailure { throwable ->
+            Logger.e { "Could not save the progress of episode ${session.episode}: ${throwable.message}" }
+            // Why: a save that failed isn't the last one saved, so the same progress is tried again.
+            if (lastSaved == progress) lastSaved = null
+        }
     }
 
     // Why: whole seconds, so a save that only moved a few milliseconds counts as the same as the last one.

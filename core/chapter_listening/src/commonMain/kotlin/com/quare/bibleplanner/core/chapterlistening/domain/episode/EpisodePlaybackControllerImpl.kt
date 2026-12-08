@@ -100,9 +100,7 @@ internal class EpisodePlaybackControllerImpl(
 
     init {
         scope.launch {
-            settingsRepository.observe().collect { settings ->
-                store.update { it.copy(speed = settings.speed) }
-            }
+            settingsRepository.observe().collect { settings -> applySpeed(settings.speed) }
         }
         scope.launch {
             audioPlayer.events
@@ -150,7 +148,10 @@ internal class EpisodePlaybackControllerImpl(
             // Why: the previous episode's last save lands first, so restarting the same episode reads it.
             progressSaver.awaitPending()
             val start = request.startPosition ?: findSavedStart(request)
-            store.updateSession { it.copy(position = start.coerceIn(Duration.ZERO, request.duration)) }
+            // Why: a seek made while the start was looked up wins over it.
+            if (!hasProgressToSave) {
+                store.updateSession { it.copy(position = start.coerceIn(Duration.ZERO, request.duration)) }
+            }
             loadAndPlay(isFetchForced = false)
         }
     }
@@ -189,8 +190,7 @@ internal class EpisodePlaybackControllerImpl(
     }
 
     override fun setSpeed(speed: Float) {
-        store.update { it.copy(speed = speed) }
-        if (store.session?.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.setSpeed(speed)
+        applySpeed(speed)
         scope.launch { settingsRepository.setSpeed(speed) }
     }
 
@@ -218,6 +218,7 @@ internal class EpisodePlaybackControllerImpl(
                 progressSaver.saveNow(session.copy(position = currentPosition))
             }
         }
+        if (!shouldSaveProgress) progressSaver.cancelPendingSave()
         playbackId++
         audioPlayer.release()
         mediaSession.deactivate()
@@ -237,7 +238,7 @@ internal class EpisodePlaybackControllerImpl(
     private fun pause() {
         val current = store.session ?: return
         if (current.status !in pausableStatuses) return
-        loadJob?.cancel()
+        // Why: a load in progress goes on, so the saved start it reads is kept; it plays only on PREPARING.
         val position = currentPosition
         audioPlayer.pause()
         playbackId++
@@ -256,8 +257,18 @@ internal class EpisodePlaybackControllerImpl(
         val current = store.session ?: return
         if (current.isPlaying) return
         claimAudioFocus()
-        val start = if (current.status == EpisodePlaybackStatusModel.FINISHED) Duration.ZERO else current.position
         hasRetriedFailure = false
+        // Why: one paused or interrupted while it loaded plays when that load ends, rather than loading twice.
+        if (loadJob?.isActive == true) {
+            store.updateSession {
+                it.copy(
+                    status = EpisodePlaybackStatusModel.PREPARING,
+                    failure = null,
+                )
+            }
+            return
+        }
+        val start = if (current.status == EpisodePlaybackStatusModel.FINISHED) Duration.ZERO else current.position
         store.updateSession {
             it.copy(
                 position = start,
@@ -442,6 +453,15 @@ internal class EpisodePlaybackControllerImpl(
                 position = position,
             )
         }
+        // Why: a long call may end with the app killed, and the place it stopped would be lost with it.
+        if (hasProgressToSave) store.session?.let(progressSaver::saveNow)
+    }
+
+    // Why: the speed is shared with chapter listening, so a change made there reaches a playing episode too.
+    private fun applySpeed(speed: Float) {
+        if (store.speed == speed) return
+        store.update { it.copy(speed = speed) }
+        if (store.session?.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.setSpeed(speed)
     }
 
     private suspend fun onSleepTimerElapsed() {
