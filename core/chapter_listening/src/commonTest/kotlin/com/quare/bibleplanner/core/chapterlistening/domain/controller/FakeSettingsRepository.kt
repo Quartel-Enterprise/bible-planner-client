@@ -1,0 +1,27 @@
+package com.quare.bibleplanner.core.chapterlistening.domain.controller
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
+import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+internal class FakeSettingsRepository(
+    initial: ChapterListeningSettingsModel,
+) : ChapterListeningSettingsRepository {
+    val settings = MutableStateFlow(initial)
+
+    override fun observe(): Flow<ChapterListeningSettingsModel> = settings
+
+    override suspend fun setSpeed(speed: Float) {
+        settings.update { it.copy(speed = speed) }
+    }
+
+    override suspend fun setAutoNextEnabled(isEnabled: Boolean) {
+        settings.update { it.copy(isAutoNextEnabled = isEnabled) }
+    }
+
+    override suspend fun setWordHighlightEnabled(isEnabled: Boolean) {
+        settings.update { it.copy(isWordHighlightEnabled = isEnabled) }
+    }
+}

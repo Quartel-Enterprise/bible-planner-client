@@ -14,6 +14,7 @@ internal class FakeChapterAudioPlayer : ChapterAudioPlayer {
     override val events: Flow<ChapterAudioPlayerEvent> = eventFlow
     override var position: Duration = Duration.ZERO
     val plays = mutableListOf<PlayCall>()
+    val sources = mutableListOf<ListeningAudioSource>()
     var speed: Float? = null
     var releaseCount = 0
     var pauseCount = 0
@@ -33,6 +34,7 @@ internal class FakeChapterAudioPlayer : ChapterAudioPlayer {
         speed: Float,
         playbackId: Int,
     ) {
+        sources += source
         plays += PlayCall(
             audioPath = source.location,
             position = position,
