@@ -12,13 +12,14 @@ internal class AndroidAppCheckTokenProvider(
 ) : AppCheckTokenProvider {
     private val logger = Logger.withTag(LOG_TAG)
 
+    // Why: the complete listener also runs for a canceled task, which would otherwise leave the request waiting.
     override suspend fun getToken(): String? = suspendCancellableCoroutine { continuation ->
         appCheck
             .getAppCheckToken(false)
-            .addOnSuccessListener { result -> continuation.resume(result.token) }
-            .addOnFailureListener { exception ->
-                logger.w(exception) { "No App Check token" }
-                continuation.resume(null)
+            .addOnCompleteListener { task ->
+                val token = if (task.isSuccessful) task.result?.token else null
+                if (token == null) logger.w(task.exception) { "No App Check token" }
+                continuation.resume(token)
             }
     }
 

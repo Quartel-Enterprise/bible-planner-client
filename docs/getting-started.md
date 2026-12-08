@@ -57,6 +57,26 @@ To verify afterwards, relaunch the app: both warnings disappear, and the config 
 activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's private storage
 (`adb shell run-as <package> ls files/`).
 
+### Register your App Check debug token, or episodes are refused (Android, iOS, macOS)
+
+The `get-episode-access` function answers only requests that carry a Firebase App Check token. A
+release build gets one from Play Integrity (Android) or App Attest (iOS, macOS); a debug build
+isn't attested by Google or Apple, so it uses App Check's debug provider, and Firebase accepts its
+token only once it is registered. Until then every episode, free episode 0 included, fails as
+unavailable.
+
+The debug provider prints its token once per install:
+
+```text
+D/com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider  Enter this debug secret into the allow list in the Firebase Console for your project: <token>
+```
+
+On iOS and macOS it is printed in the Xcode console as `[AppCheckCore][I-GAC004001] App Check debug
+token: '<token>'`. Ask a maintainer to add it in the Firebase console (App Check → Apps → the app's
+⋮ menu → Manage debug tokens). An Android install, a new emulator included, makes a new token;
+on iOS and macOS a fixed one can be set instead with the `FIRAAppCheckDebugToken` environment
+variable in the scheme, so it is registered once.
+
 ## Build and run the Android app
 
 Use the run configuration in your IDE's run widget, or build it from the terminal:
