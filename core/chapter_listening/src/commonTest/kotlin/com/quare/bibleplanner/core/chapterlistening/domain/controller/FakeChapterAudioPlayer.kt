@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.time.Duration
 
 internal class FakeChapterAudioPlayer : ChapterAudioPlayer {
-    override val isSupported: Boolean = true
-    override val supportsStreaming: Boolean = true
+    override var isSupported: Boolean = true
+    override var supportsStreaming: Boolean = true
     private val eventFlow = MutableSharedFlow<ChapterAudioPlayerEvent>(extraBufferCapacity = 16)
     override val events: Flow<ChapterAudioPlayerEvent> = eventFlow
     override var position: Duration = Duration.ZERO

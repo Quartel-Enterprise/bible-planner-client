@@ -13,8 +13,12 @@ internal class FakeListeningMediaSession(
     override val interruptions = MutableSharedFlow<AudioInterruptionModel>(extraBufferCapacity = 16)
     val updates = mutableListOf<NowPlayingModel>()
     var deactivationCount = 0
+    var activationCount = 0
 
-    override fun requestActivation(): Boolean = canActivate
+    override fun requestActivation(): Boolean {
+        activationCount++
+        return canActivate
+    }
 
     override fun update(nowPlaying: NowPlayingModel) {
         updates += nowPlaying
