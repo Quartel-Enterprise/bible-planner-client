@@ -90,7 +90,7 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   depends on (find it in `kotlin-js-store/yarn.lock`). Keep the two equal: bump it only when
   kotlinx-datetime moves to a new one, never to npm's latest.
 - **`@sqlite.org/sqlite-wasm`** is pinned in two places that must agree: the Room worker
-  (`core/provider/room/web-worker/package.json`, which Gradle installs into the Kotlin locks) and the
+  (`core/provider/room/web-worker/package.json`, which Gradle installs into the Kotlin lock) and the
   React app (`web/package.json`, exact). Bump both together, then rebuild the locks (below).
 - **`bibleplanner-shared`** in `web/package.json` is a `file:` dependency on the JS library
   `:shared` builds: never bumped.
