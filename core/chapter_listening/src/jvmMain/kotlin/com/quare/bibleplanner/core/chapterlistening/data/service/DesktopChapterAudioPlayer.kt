@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.data.exception.ChapterAudioDecodeException
 import com.quare.bibleplanner.core.chapterlistening.data.exception.ChapterAudioOutputStalledException
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +32,7 @@ internal class DesktopChapterAudioPlayer(
     playbackDispatcher: CoroutineDispatcher,
 ) : ChapterAudioPlayer {
     override val isSupported: Boolean = true
+    override val supportsStreaming: Boolean = false
 
     private val eventChannel = Channel<ChapterAudioPlayerEvent>(Channel.UNLIMITED)
     override val events: Flow<ChapterAudioPlayerEvent> = eventChannel.receiveAsFlow()
@@ -60,15 +62,25 @@ internal class DesktopChapterAudioPlayer(
         get() = synchronized(lock) { readPosition() }
 
     override fun play(
-        audioPath: String,
+        source: ListeningAudioSource,
         position: Duration,
         speed: Float,
         playbackId: Int,
     ) {
+        // Why: JLayer decodes local MP3 files only, so a stream (an AAC episode) can't play here.
+        if (source !is ListeningAudioSource.File) {
+            eventChannel.trySend(
+                ChapterAudioPlayerEvent.Failed(
+                    playbackId = playbackId,
+                    isFileUnreadable = false,
+                ),
+            )
+            return
+        }
         synchronized(lock) {
             this.playbackId = playbackId
             this.speed = speed
-            loadedPath = audioPath
+            loadedPath = source.path
             startRun(position)
         }
     }

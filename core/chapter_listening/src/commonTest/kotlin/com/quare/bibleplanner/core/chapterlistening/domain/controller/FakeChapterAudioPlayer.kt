@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.controller
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -8,6 +9,7 @@ import kotlin.time.Duration
 
 internal class FakeChapterAudioPlayer : ChapterAudioPlayer {
     override val isSupported: Boolean = true
+    override val supportsStreaming: Boolean = true
     private val eventFlow = MutableSharedFlow<ChapterAudioPlayerEvent>(extraBufferCapacity = 16)
     override val events: Flow<ChapterAudioPlayerEvent> = eventFlow
     override var position: Duration = Duration.ZERO
@@ -26,13 +28,13 @@ internal class FakeChapterAudioPlayer : ChapterAudioPlayer {
     }
 
     override fun play(
-        audioPath: String,
+        source: ListeningAudioSource,
         position: Duration,
         speed: Float,
         playbackId: Int,
     ) {
         plays += PlayCall(
-            audioPath = audioPath,
+            audioPath = source.location,
             position = position,
             playbackId = playbackId,
         )

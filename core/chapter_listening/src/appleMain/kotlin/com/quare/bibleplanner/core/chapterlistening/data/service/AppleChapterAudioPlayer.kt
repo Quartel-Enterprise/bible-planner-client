@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
@@ -58,6 +59,7 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
     )
 
     override val isSupported: Boolean = true
+    override val supportsStreaming: Boolean = true
 
     private val eventChannel = Channel<ChapterAudioPlayerEvent>(Channel.UNLIMITED)
     override val events: Flow<ChapterAudioPlayerEvent> = eventChannel.receiveAsFlow()
@@ -78,7 +80,7 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
     private val statusPollInterval: Duration = 100.milliseconds
     private var statusJob: Job? = null
     private var loadedItem: AVPlayerItem? = null
-    private var loadedPath: String? = null
+    private var loadedSource: ListeningAudioSource? = null
     private var playbackId = 0
     private var hasReportedFailure = false
     private var seekTarget: Duration? = null
@@ -96,19 +98,19 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
         }
 
     override fun play(
-        audioPath: String,
+        source: ListeningAudioSource,
         position: Duration,
         speed: Float,
         playbackId: Int,
     ) {
         this.playbackId = playbackId
-        if (loadedPath != audioPath) {
-            val item = AVPlayerItem(uRL = NSURL.fileURLWithPath(audioPath))
+        if (loadedSource != source) {
+            val item = AVPlayerItem(uRL = source.toUrl())
             // Why: a faster or slower rate keeps the voice's pitch only with a time-pitch algorithm.
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
             player.replaceCurrentItemWithPlayerItem(item)
             loadedItem = item
-            loadedPath = audioPath
+            loadedSource = source
             hasReportedFailure = false
             watchStatus(item)
         }
@@ -185,14 +187,14 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
         player.replaceCurrentItemWithPlayerItem(null)
         seekTarget = null
         loadedItem = null
-        loadedPath = null
+        loadedSource = null
     }
 
     private fun reportFailure(error: NSError?) {
         if (hasReportedFailure) return
         hasReportedFailure = true
         Logger.e { "Could not play the chapter audio: ${error?.localizedDescription}" }
-        loadedPath = null
+        loadedSource = null
         val isAvFoundationError = error != null && error.domain == AVFoundationErrorDomain
         send(
             ChapterAudioPlayerEvent.Failed(
@@ -221,5 +223,10 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
 
     private companion object {
         const val TIMESCALE = 1000
+    }
+
+    private fun ListeningAudioSource.toUrl(): NSURL = when (this) {
+        is ListeningAudioSource.File -> NSURL.fileURLWithPath(path)
+        is ListeningAudioSource.Stream -> requireNotNull(NSURL.URLWithString(url)) { "Invalid episode audio URL" }
     }
 }

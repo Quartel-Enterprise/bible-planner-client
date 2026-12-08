@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -860,7 +861,7 @@ internal class DesktopChapterAudioPlayerTest {
         playbackId: Int = 1,
     ) {
         player.play(
-            audioPath = path,
+            source = ListeningAudioSource.File(path),
             position = position,
             speed = speed,
             playbackId = playbackId,
