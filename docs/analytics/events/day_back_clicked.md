@@ -11,8 +11,8 @@ without a back button, it is going back to the tab from the day: the tab's name 
 navigation.
 
 On a wide window, where the day is a dialog over the plan, it is the dialog's X. On the web, Escape and a click outside
-the dialog send it too, as do a swipe down of the iPad's sheet and Escape on the Mac's. On Android, a tap outside the
-dialog and the system back close it without this event, as the system back does on the day's screen.
+the dialog send it too, as do a tap outside the dialog and the system back on Android, a swipe down of the iPad's sheet
+and Escape on the Mac's. The system back on the Android day's screen (a phone) leaves without this event.
 
 ## Trigger source
 

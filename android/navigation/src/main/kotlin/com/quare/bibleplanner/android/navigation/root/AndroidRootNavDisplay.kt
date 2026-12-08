@@ -48,8 +48,8 @@ import com.quare.bibleplanner.android.designsystem.fold.LocalWindowFold
 import com.quare.bibleplanner.android.designsystem.fold.WindowFoldOrientation
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberWindowFoldReading
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsInWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.aboveRootMiniPlayer
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
@@ -375,7 +375,7 @@ private fun rememberRootMiniPlayerNavEntryDecorator(): NavEntryDecorator<NavKey>
     NavEntryDecorator { entry ->
         val metadata = entry.metadata
         // Why: the day in a dialog sits over the mini player, in the dialog's own window.
-        val isDayDialog = LocalIsInWideDialog.current
+        val isDayDialog = LocalWideDialog.current != null
         val isAboveMiniPlayer = metadata[MainListPaneKey] != true &&
             metadata[SheetPaneKey] != true &&
             !metadata.keys.containsAll(dialogKeys)

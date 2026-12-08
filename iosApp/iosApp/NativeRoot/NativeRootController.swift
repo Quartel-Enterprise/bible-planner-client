@@ -146,6 +146,13 @@ final class NativeRootController: PlatformViewController {
         }
     }
 
+    /// An iPad's sheet shrinks with its window. A Mac sheet keeps its height, so the window must be as tall.
+    #if os(iOS)
+    private static let wideDialogMinHeight: CGFloat = 480
+    #else
+    private static let wideDialogMinHeight = SheetDetent.large().height
+    #endif
+
     private func didLayout() {
         // RootAppNavDisplay's rule: wider than 700 points once the horizontal safe area is left out, and on the Mac the
         // tabs' sidebar beside the pages.
@@ -155,7 +162,7 @@ final class NativeRootController: PlatformViewController {
         layoutPages()
         #endif
         let isWide = width > 700
-        let fitsWideDialog = isWide && view.bounds.height >= 480
+        let fitsWideDialog = isWide && view.bounds.height >= Self.wideDialogMinHeight
         if isWide != self.isWide || fitsWideDialog != self.fitsWideDialog {
             self.isWide = isWide
             self.fitsWideDialog = fitsWideDialog

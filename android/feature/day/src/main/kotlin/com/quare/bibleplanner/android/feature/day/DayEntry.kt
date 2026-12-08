@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.day
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -12,7 +13,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsInWideDialog
+import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -33,7 +34,11 @@ internal fun DayNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     val viewModel = koinViewModel<DayViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsState()
     val onEvent = viewModel::onEvent
-    val isDialog = LocalIsInWideDialog.current
+    val wideDialog = LocalWideDialog.current
+    val isDialog = wideDialog != null
+    SideEffect {
+        wideDialog?.onDismissRequest = { onEvent(DayUiEvent.OnBackClick) }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current

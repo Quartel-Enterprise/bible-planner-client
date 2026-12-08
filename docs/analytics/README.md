@@ -124,6 +124,9 @@ Every route (`core/model/.../route/*.kt`) implements the sealed `NavRoute : NavK
 - `bottom_sheet` for a route that renders as a `ModalBottomSheet`.
 - `responsive` for a route that renders as a dialog on wide layouts and a bottom sheet on narrow ones, via the shared `ResponsiveDialogSheet` component (`ui/component/.../ResponsiveDialogSheet.kt`) — the actual shape depends on window width at render time, which the NavKey mapping can't see, so these get their own value instead of being forced into `dialog` or `bottom_sheet`.
 
+`DayNavRoute` stays `screen` although wide windows draw it as a dialog over the plan: the mapping can't see the window,
+and one value keeps day views comparable across window sizes.
+
 ### NavKey → screen_name / screen_class mapping
 
 | NavKey (`core/model/.../route/`) | `screen_name` | `screen_class` | Route args → params |

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -16,7 +17,8 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.OverlayScene
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
-import com.quare.bibleplanner.android.designsystem.layout.LocalIsInWideDialog
+import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
+import com.quare.bibleplanner.android.designsystem.layout.WideDialogHandle
 
 internal class DayDialogScene(
     override val key: Any,
@@ -35,8 +37,10 @@ internal class DayDialogScene(
             LocalWindowInfo.current.containerSize.height
                 .toDp()
         }
+        val handle = remember { WideDialogHandle() }
         Dialog(
-            onDismissRequest = onDismiss,
+            // Why: the screen's own close once it set one; popping the stack covers the frame before that.
+            onDismissRequest = { handle.onDismissRequest?.invoke() ?: onDismiss() },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Box(
@@ -47,7 +51,7 @@ internal class DayDialogScene(
                     .fillMaxWidth()
                     .heightIn(max = windowHeight * DIALOG_MAX_HEIGHT_FRACTION),
             ) {
-                CompositionLocalProvider(LocalIsInWideDialog provides true) {
+                CompositionLocalProvider(LocalWideDialog provides handle) {
                     entry.Content()
                 }
             }
