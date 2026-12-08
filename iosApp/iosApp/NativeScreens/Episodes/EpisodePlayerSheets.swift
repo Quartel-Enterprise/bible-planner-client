@@ -13,7 +13,7 @@ struct EpisodePlayerSettingsSheet: View {
     var body: some View {
         SheetNavigation(
             title: title,
-            closeTitle: strings.text("close"),
+            closeTitle: strings.text("close_sheet"),
             onClose: { onEvent(EpisodePlayerUiEventOnSheetDismiss.shared) }
         ) {
             Form {

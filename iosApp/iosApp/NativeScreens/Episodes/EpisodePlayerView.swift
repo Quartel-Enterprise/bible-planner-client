@@ -139,26 +139,60 @@ private struct NarrowEpisodePlayer: View {
                 .frame(maxWidth: .infinity)
             }
         } else {
-            VStack(spacing: 12) {
-                EpisodeHeading(state: state, strings: strings)
-                EpisodeModeToggle(mode: state.modeKind, strings: strings, onEvent: onEvent)
-                PodcastStatusCard(state: state, strings: strings, onEvent: onEvent)
-                EpisodeTranscriptList(
-                    lines: state.transcript,
-                    currentLineNumber: state.currentLineNumber?.int32Value,
-                    strings: strings,
-                    onEvent: onEvent
-                )
-                .frame(maxHeight: .infinity)
-                EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
-                EpisodePlaybackButtons(status: state.statusKind, strings: strings, onEvent: onEvent)
-                EpisodeSecondaryActions(state: state, strings: strings, onEvent: onEvent)
-                UpNextCard(state: state, strings: strings, onEvent: onEvent)
+            Group {
+                if isCramped {
+                    // Too short for the controls under a transcript that flexes: the column scrolls, with the
+                    // transcript or the status card at a height of its own.
+                    ScrollView {
+                        podcastColumn(bodyHeight: Self.crampedBodyHeight)
+                    }
+                } else {
+                    podcastColumn(bodyHeight: nil)
+                }
             }
-            .padding(16)
-            .frame(maxWidth: Self.columnMaxWidth)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
         }
+    }
+
+    private static let crampedMaxHeight: CGFloat = 620
+    private static let crampedBodyHeight: CGFloat = 320
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var columnHeight: CGFloat = .infinity
+
+    private var isCramped: Bool {
+        columnHeight < Self.crampedMaxHeight || dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// The podcast column; the status card (loading, a failure, the end) takes the transcript's place while it shows,
+    /// and both fill the height the controls leave unless `bodyHeight` fixes it.
+    private func podcastColumn(bodyHeight: CGFloat?) -> some View {
+        VStack(spacing: 12) {
+            EpisodeHeading(state: state, strings: strings)
+            EpisodeModeToggle(mode: state.modeKind, strings: strings, onEvent: onEvent)
+            Group {
+                if state.isShowingStatusOverlay {
+                    PodcastStatusCard(state: state, strings: strings, onEvent: onEvent)
+                } else {
+                    EpisodeTranscriptList(
+                        lines: state.transcript,
+                        currentLineNumber: state.currentLineNumber?.int32Value,
+                        strings: strings,
+                        onEvent: onEvent
+                    )
+                }
+            }
+            .frame(minHeight: bodyHeight == nil ? 200 : nil, maxHeight: bodyHeight ?? .infinity)
+            .frame(height: bodyHeight)
+            EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
+            EpisodePlaybackButtons(status: state.statusKind, strings: strings, onEvent: onEvent)
+            EpisodeSecondaryActions(state: state, strings: strings, onEvent: onEvent)
+            UpNextCard(state: state, strings: strings, onEvent: onEvent)
+        }
+        .padding(16)
+        .frame(maxWidth: Self.columnMaxWidth)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -176,8 +210,9 @@ private struct WideEpisodePlayer: View {
                 VStack(spacing: 16) {
                     if state.modeKind == .video {
                         RoundedEpisodeStage(state: state, strings: strings, onEvent: onEvent)
-                    } else {
+                    } else if state.isShowingStatusOverlay {
                         PodcastStatusCard(state: state, strings: strings, onEvent: onEvent)
+                            .frame(height: 220)
                     }
                     EpisodePlayerControlsSection(state: state, strings: strings, onEvent: onEvent)
                     UpNextCard(state: state, strings: strings, onEvent: onEvent)
@@ -247,13 +282,10 @@ private struct PodcastStatusCard: View {
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     var body: some View {
-        if state.isShowingStatusOverlay {
-            EpisodeStatusOverlay(state: state, strings: strings, onEvent: onEvent)
-                .frame(maxWidth: .infinity)
-                .frame(height: 220)
-                .background(EpisodeStageColors.background)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
+        EpisodeStatusOverlay(state: state, strings: strings, isFullScreen: false, onEvent: onEvent)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(EpisodeStageColors.background)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -270,6 +302,8 @@ private struct FullScreenEpisodePlayer: View {
 
     @State private var areControlsShown = true
     @State private var isScrubbing = false
+    /// VoiceOver can't tap the picture to bring hidden controls back, so they stay while it runs.
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     /// Bumped on every touch of the controls, so the timer that hides them starts over.
     @State private var lastTouch = 0
 
@@ -290,8 +324,15 @@ private struct FullScreenEpisodePlayer: View {
         .background(EpisodeStageColors.background.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.25), value: areControlsShown)
         .environment(\.colorScheme, .dark)
+        .onChange(of: isVoiceOverEnabled) { _, isEnabled in
+            if isEnabled { areControlsShown = true }
+        }
+        // A drag cut short by the status card, which takes the slider away, would otherwise keep the controls up.
+        .onChange(of: isShowingStatusOverlay) { _, isShowing in
+            if isShowing { isScrubbing = false }
+        }
         .task(id: HideKey(isShown: areControlsShown, touch: lastTouch, status: state.statusKind, isScrubbing: isScrubbing)) {
-            guard areControlsShown, !isScrubbing, state.statusKind == .playing else { return }
+            guard areControlsShown, !isScrubbing, !isVoiceOverEnabled, state.statusKind == .playing else { return }
             try? await Task.sleep(for: Self.controlsTimeout)
             guard !Task.isCancelled else { return }
             areControlsShown = false
@@ -320,6 +361,7 @@ private struct FullScreenEpisodePlayer: View {
                     },
                     onEvent: onEvent
                 )
+                .onDisappear { isScrubbing = false }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
                 .frame(maxHeight: .infinity, alignment: .bottom)

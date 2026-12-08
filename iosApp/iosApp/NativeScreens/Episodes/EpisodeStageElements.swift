@@ -155,6 +155,8 @@ private struct StageGrid: View {
     let highlightedColumns: Set<Int>
 
     var body: some View {
+        // A row without a label keeps an empty cell where the others have one, so the columns stay aligned.
+        let hasLabels = rows.contains { $0.label != nil }
         Grid(horizontalSpacing: 6, verticalSpacing: 6) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow(alignment: .center) {
@@ -163,6 +165,9 @@ private struct StageGrid: View {
                             .font(.caption.weight(.medium))
                             .foregroundStyle(EpisodeStageColors.mutedText)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    } else if hasLabels {
+                        Color.clear
+                            .gridCellUnsizedAxes(.vertical)
                     }
                     ForEach(Array(row.cells.enumerated()), id: \.offset) { column, cell in
                         cellView(cell, isHighlighted: highlightedColumns.contains(column))

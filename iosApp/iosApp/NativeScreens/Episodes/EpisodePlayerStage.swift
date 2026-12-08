@@ -22,11 +22,12 @@ struct EpisodeStageView: View {
 
     var body: some View {
         ZStack {
+            // Clipped before it runs under the safe areas, so the zoomed picture fills them rather than being cut back.
             picture
+                .clipped()
                 .ignoresSafeArea(edges: isFullScreen ? .all : [])
             overlays
         }
-        .clipped()
     }
 
     private var picture: some View {
@@ -71,7 +72,7 @@ struct EpisodeStageView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
             if state.isShowingStatusOverlay {
-                EpisodeStatusOverlay(state: state, strings: strings, onEvent: onEvent)
+                EpisodeStatusOverlay(state: state, strings: strings, isFullScreen: isFullScreen, onEvent: onEvent)
                     .transition(.opacity)
             }
         }
@@ -131,7 +132,8 @@ private struct StageSceneImage: View {
             .animation(.linear(duration: 0.1), value: progress)
             .opacity(isShown ? 1 : 0)
             .clipped()
-            .task(id: scene.scene.imageCacheKey) {
+            // Keyed by the URL so a renewed grant fetches a picture that failed again; a cached one stays a hit.
+            .task(id: scene.scene.imageUrl) {
                 if image == nil {
                     image = await EpisodeSceneImages.shared.image(
                         for: scene.scene.imageUrl,
@@ -227,11 +229,14 @@ private struct StageSubtitle: View {
 struct EpisodeStatusOverlay: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
+    /// Full screen, the scrim covers the picture under the safe areas too, while the card keeps inside them.
+    let isFullScreen: Bool
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     var body: some View {
         ZStack {
             EpisodeStageColors.scrim
+                .ignoresSafeArea(edges: isFullScreen ? .all : [])
             StageFit {
                 VStack(spacing: 10) {
                     content

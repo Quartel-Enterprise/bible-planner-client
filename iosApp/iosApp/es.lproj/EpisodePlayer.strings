@@ -2,6 +2,7 @@
 
 "title" = "%1$@ · Episodio %2$ld";
 "close" = "Cerrar reproductor";
+"close_sheet" = "Cerrar";
 "mode" = "Video o pódcast";
 "mode_video" = "Video";
 "mode_podcast" = "Pódcast";
