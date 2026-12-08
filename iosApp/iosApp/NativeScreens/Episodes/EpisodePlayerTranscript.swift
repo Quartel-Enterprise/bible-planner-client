@@ -16,7 +16,10 @@ struct EpisodeTranscriptList: View {
     @State private var followPausedUntil: Date?
 
     var body: some View {
-        let speakerIds = lines.map(\.speakerId).uniqued()
+        // Each speaker's place in the order they first speak, looked up once per line rather than searched for.
+        let speakerOrder = lines.reduce(into: [String: Int]()) { order, line in
+            if order[line.speakerId] == nil { order[line.speakerId] = order.count }
+        }
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
@@ -30,7 +33,7 @@ struct EpisodeTranscriptList: View {
                             line: line,
                             isCurrent: line.number == currentLineNumber,
                             // Each voice keeps its own color, so a conversation reads at a glance.
-                            speakerColor: (speakerIds.firstIndex(of: line.speakerId) ?? 0) % 2 == 0
+                            speakerColor: (speakerOrder[line.speakerId] ?? 0) % 2 == 0
                                 ? Color.accentColor
                                 : Color.orange,
                             strings: strings
@@ -101,13 +104,5 @@ private struct EpisodeTranscriptLine: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-    }
-}
-
-private extension Array where Element: Hashable {
-    /// The elements in their order, each one once.
-    func uniqued() -> [Element] {
-        var seen = Set<Element>()
-        return filter { seen.insert($0).inserted }
     }
 }

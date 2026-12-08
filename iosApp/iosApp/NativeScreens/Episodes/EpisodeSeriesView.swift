@@ -169,7 +169,8 @@ private struct EpisodeSeriesHeader: View {
     }
 }
 
-/// An episode: its tile, number, title, chapters and length, and what a tap does (play, pause or open the paywall).
+/// An episode: its tile, number, title, chapters and length, and what a tap does (play and open the player, or open
+/// the paywall).
 private struct EpisodeRow: View {
     let row: EpisodeRowUiModel
     let strings: EpisodesText

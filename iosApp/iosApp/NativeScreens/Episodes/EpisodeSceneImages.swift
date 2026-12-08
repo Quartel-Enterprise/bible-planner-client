@@ -9,7 +9,8 @@ final class EpisodeSceneImages {
     static let shared = EpisodeSceneImages()
 
     private let cache = NSCache<NSString, PlatformImage>()
-    /// Downloads under way, so two scenes of the same picture fetch it once.
+    /// Downloads under way by their URL, so two scenes of the same picture fetch it once, while a renewed grant
+    /// fetches again rather than waiting on a download of the old one, which may be failing.
     private var loads: [String: Task<PlatformImage?, Never>] = [:]
 
     private init() {
@@ -25,7 +26,7 @@ final class EpisodeSceneImages {
         if let image = cache.object(forKey: key as NSString) {
             return image
         }
-        if let load = loads[key] {
+        if let load = loads[url] {
             return await load.value
         }
         let load = Task<PlatformImage?, Never> {
@@ -33,9 +34,9 @@ final class EpisodeSceneImages {
                   let response = try? await URLSession.shared.data(from: remoteUrl) else { return nil }
             return await Self.decoded(response.0)
         }
-        loads[key] = load
+        loads[url] = load
         let image = await load.value
-        loads[key] = nil
+        loads[url] = nil
         if let image {
             cache.setObject(image, forKey: key as NSString)
         }

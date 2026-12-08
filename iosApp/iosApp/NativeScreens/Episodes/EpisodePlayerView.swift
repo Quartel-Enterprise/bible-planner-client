@@ -331,7 +331,14 @@ private struct FullScreenEpisodePlayer: View {
         .onChange(of: isShowingStatusOverlay) { _, isShowing in
             if isShowing { isScrubbing = false }
         }
-        .task(id: HideKey(isShown: areControlsShown, touch: lastTouch, status: state.statusKind, isScrubbing: isScrubbing)) {
+        // VoiceOver is part of the key, so turning it on while the controls show cancels the timer that would hide them.
+        .task(id: HideKey(
+            isShown: areControlsShown,
+            touch: lastTouch,
+            status: state.statusKind,
+            isScrubbing: isScrubbing,
+            isVoiceOverEnabled: isVoiceOverEnabled
+        )) {
             guard areControlsShown, !isScrubbing, !isVoiceOverEnabled, state.statusKind == .playing else { return }
             try? await Task.sleep(for: Self.controlsTimeout)
             guard !Task.isCancelled else { return }
@@ -385,5 +392,6 @@ private struct FullScreenEpisodePlayer: View {
         let touch: Int
         let status: EpisodePlayerStatusKind
         let isScrubbing: Bool
+        let isVoiceOverEnabled: Bool
     }
 }

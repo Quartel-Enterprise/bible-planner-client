@@ -104,7 +104,7 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
     /// "12:05", in whole minutes and seconds as the Android player shows them, past an hour too.
     func clock(_ seconds: Double) -> String {
         let total = Int(max(seconds, 0))
-        return String(format: "%d:%02d", total / 60, total % 60)
+        return String(format: "%ld:%02ld", total / 60, total % 60)
     }
 
     func title(_ state: EpisodePlayerUiStateLoaded) -> String {
