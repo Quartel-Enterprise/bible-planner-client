@@ -5,6 +5,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.episodes.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.core.navigation.NativeDayStudyBackgroundOverlay
 import com.quare.bibleplanner.core.navigation.NativeEntryProvider
 import com.quare.bibleplanner.core.navigation.NativeTabContentProvider
@@ -59,6 +60,7 @@ fun initializeKoinForIos(
     rewardedAdDataSource: RewardedAdDataSource,
     adsConsentDataSource: AdsConsentDataSource,
     nativeScreenFactory: NativeScreenFactory,
+    appCheckTokenProvider: AppCheckTokenProvider,
 ) {
     if (isInitialized) return
     try {
@@ -77,6 +79,7 @@ fun initializeKoinForIos(
                     single { rewardedAdDataSource }
                     single { adsConsentDataSource }
                     single { downloadLiveActivity }
+                    single<AppCheckTokenProvider> { appCheckTokenProvider }
                     single<NativeEntryProvider> { IosNativeEntryProvider(nativeScreenFactory) }
                     single<NativeTabContentProvider> { IosNativeTabContentProvider(nativeScreenFactory) }
                     single<NativeDayStudyBackgroundOverlay> { IosDayStudyBackgroundOverlay(nativeScreenFactory) }
@@ -106,6 +109,7 @@ fun MainViewController(
     rewardedAdDataSource: RewardedAdDataSource,
     adsConsentDataSource: AdsConsentDataSource,
     nativeScreenFactory: NativeScreenFactory,
+    appCheckTokenProvider: AppCheckTokenProvider,
 ): UIViewController = ComposeUIViewController(
     configure = {
         initializeKoinForIos(
@@ -117,6 +121,7 @@ fun MainViewController(
             rewardedAdDataSource = rewardedAdDataSource,
             adsConsentDataSource = adsConsentDataSource,
             nativeScreenFactory = nativeScreenFactory,
+            appCheckTokenProvider = appCheckTokenProvider,
         )
     },
 ) {

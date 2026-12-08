@@ -2,6 +2,7 @@ package com.quare.bibleplanner
 
 import android.app.Application
 import androidx.work.Configuration
+import com.quare.bibleplanner.core.episodes.configureAppCheck
 import com.quare.bibleplanner.core.provider.billing.configureRevenueCat
 import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
@@ -22,6 +23,7 @@ class MainApplication :
         // Why: RevenueCat is configured before Koin starts, so this can't inject IsDebugBuild.
         val isDebug = isDebuggable()
         configureRevenueCat(isDebug = isDebug)
+        configureAppCheck(isDebug = isDebug)
 
         val context = this@MainApplication
         initializeKoin(

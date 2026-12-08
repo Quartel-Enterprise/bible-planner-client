@@ -11,6 +11,7 @@ struct ComposeView: UIViewControllerRepresentable {
     let rewardedAdDataSource: IosRewardedAdDataSource
     let adsConsentDataSource: IosAdsConsentDataSource
     let nativeScreenFactory: SwiftUINativeScreenFactory
+    let appCheckTokenProvider: AppCheckTokenProvider
 
     func makeUIViewController(context: Context) -> UIViewController {
         MainViewControllerKt.MainViewController(
@@ -21,7 +22,8 @@ struct ComposeView: UIViewControllerRepresentable {
             reviewRequester: reviewRequester,
             rewardedAdDataSource: rewardedAdDataSource,
             adsConsentDataSource: adsConsentDataSource,
-            nativeScreenFactory: nativeScreenFactory
+            nativeScreenFactory: nativeScreenFactory,
+            appCheckTokenProvider: appCheckTokenProvider
         )
     }
 
@@ -37,6 +39,7 @@ struct ContentView: View {
     let rewardedAdDataSource: IosRewardedAdDataSource
     let adsConsentDataSource: IosAdsConsentDataSource
     let nativeScreenFactory: SwiftUINativeScreenFactory
+    let appCheckTokenProvider: AppCheckTokenProvider
 
     var body: some View {
         root.background(WindowAccentTint())
@@ -62,7 +65,8 @@ struct ContentView: View {
             reviewRequester: reviewRequester,
             rewardedAdDataSource: rewardedAdDataSource,
             adsConsentDataSource: adsConsentDataSource,
-            nativeScreenFactory: nativeScreenFactory
+            nativeScreenFactory: nativeScreenFactory,
+            appCheckTokenProvider: appCheckTokenProvider
         )
         .ignoresSafeArea()
     }

@@ -20,7 +20,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class EpisodesRemoteDataSourceImpl(
     private val functions: Functions,
@@ -29,6 +32,9 @@ internal class EpisodesRemoteDataSourceImpl(
     private val freshSessionRunner: FreshSessionRunner,
     private val json: Json,
 ) : EpisodesRemoteDataSource {
+    // Why: a stuck attestation (old Play services, a first App Attest) sends the request without a token instead.
+    private val appCheckTimeout: Duration = 10.seconds
+
     override suspend fun fetchSeries(book: String): SeriesDto {
         val body = invokeFunction(
             json.encodeToString(
@@ -59,7 +65,7 @@ internal class EpisodesRemoteDataSourceImpl(
     private suspend fun invokeFunction(body: String): String = freshSessionRunner.run(
         isUnauthorized = { throwable -> throwable is RestException && throwable.isUnauthorized },
     ) {
-        val appCheckToken = appCheckTokenProvider.getToken()
+        val appCheckToken = withTimeoutOrNull(appCheckTimeout) { appCheckTokenProvider.getToken() }
         functions
             .invoke(FUNCTION_NAME) {
                 contentType(ContentType.Application.Json)

@@ -44,6 +44,12 @@ kotlin {
             implementation(libs.kermit)
         }
 
+        androidMain.dependencies {
+            // Firebase App Check, which proves to the episode function that the request comes from this app
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.appcheck.playintegrity)
+        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

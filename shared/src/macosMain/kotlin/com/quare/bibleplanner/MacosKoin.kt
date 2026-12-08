@@ -1,6 +1,7 @@
 package com.quare.bibleplanner
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
+import com.quare.bibleplanner.core.episodes.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.core.provider.analytics.SilentAnalyticsService
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.crashlytics.SilentCrashReporter
@@ -38,6 +39,7 @@ fun initializeKoinForMacos(
     crashReporter: CrashReporter?,
     analyticsService: AnalyticsService?,
     remoteConfigDataSource: RemoteConfigDataSource?,
+    appCheckTokenProvider: AppCheckTokenProvider?,
 ) {
     if (KoinPlatform.getKoinOrNull() != null) return
     val storeScreenshotsModules = createStoreScreenshotsModules()
@@ -59,6 +61,8 @@ fun initializeKoinForMacos(
             module {
                 single<CrashReporter> { crashReporter ?: SilentCrashReporter }
                 single<AnalyticsService> { analyticsService ?: SilentAnalyticsService }
+                // Why: without Firebase there is no App Check token, so the episode function refuses this app.
+                if (appCheckTokenProvider != null) single<AppCheckTokenProvider> { appCheckTokenProvider }
             },
             remoteConfigDataSource?.let { dataSource ->
                 module { single<RemoteConfigDataSource> { dataSource } }
