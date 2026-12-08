@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.provider.supabase.functions.AppPlatform
+import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
@@ -31,6 +33,11 @@ internal class SupabaseClientProviderTest {
             supabaseKey = SUPABASE_KEY,
             googleWebClientId = GOOGLE_WEB_CLIENT_ID,
             monitoredSessionManager = sessionManager,
+            edgeFunctionHeaders = EdgeFunctionHeaders(
+                appVersion = APP_VERSION,
+                appPlatform = AppPlatform.DESKTOP,
+                appCheckTokenProvider = { null },
+            ),
         )
     }
 
@@ -89,6 +96,7 @@ internal class SupabaseClientProviderTest {
     }
 
     private companion object {
+        const val APP_VERSION = "2.16.0"
         const val SUPABASE_URL = "https://project.supabase.co"
         const val SUPABASE_KEY = "anon-key"
         const val GOOGLE_WEB_CLIENT_ID = "google-client-id"

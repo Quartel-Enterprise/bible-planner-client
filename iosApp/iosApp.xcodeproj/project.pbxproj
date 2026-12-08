@@ -257,6 +257,7 @@
 				CE11CC1C73696E55F7B5242E /* Frameworks */,
 				BAAB7040C3404B8E1A7CC3DB /* Resources */,
 				CBF3A7342F8B2E76008E92ED /* Embed Foundation Extensions */,
+				AC0DEB0C0000000000000001 /* Add App Check debug token */,
 				D5C0A11C0000000000000001 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
@@ -316,6 +317,7 @@
 				DD3E0F000000000000000005 /* Sources */,
 				DD3E0F000000000000000006 /* Frameworks */,
 				DD3E0F000000000000000007 /* Resources */,
+				AC0DEB0C0000000000000002 /* Add App Check debug token */,
 				DD3E0F000000000000000014 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
@@ -526,6 +528,60 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Why: GoogleService-Info.plist is gitignored, so a build without it skips the upload, which would fail on it.\nif [ ! -f \"${SRCROOT}/macosApp/GoogleService-Info.plist\" ]; then\n  echo \"note: no macosApp/GoogleService-Info.plist, skipping the Crashlytics dSYM upload\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
+		AC0DEB0C0000000000000001 /* Add App Check debug token */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Add App Check debug token";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Why: the one App Check debug token (docs/getting-started.md) comes from local.properties, which no xcconfig can read, so it is written into the built Info.plist here. Only a Debug build gets it; APP_CHECK_DEBUG_TOKEN in the environment overrides it.
+[ \"$CONFIGURATION\" = \"Debug\" ] || exit 0
+token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^APP_CHECK_DEBUG_TOKEN=//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
+[ -n \"$token\" ] || exit 0
+plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
+/usr/libexec/PlistBuddy -c \"Delete :AppCheckDebugToken\" \"$plist\" > /dev/null 2>&1 || true
+/usr/libexec/PlistBuddy -c \"Add :AppCheckDebugToken string $token\" \"$plist\"
+";
+		};
+		AC0DEB0C0000000000000002 /* Add App Check debug token */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Add App Check debug token";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Why: the one App Check debug token (docs/getting-started.md) comes from local.properties, which no xcconfig can read, so it is written into the built Info.plist here. Only a Debug build gets it; APP_CHECK_DEBUG_TOKEN in the environment overrides it.
+[ \"$CONFIGURATION\" = \"Debug\" ] || exit 0
+token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^APP_CHECK_DEBUG_TOKEN=//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
+[ -n \"$token\" ] || exit 0
+plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
+/usr/libexec/PlistBuddy -c \"Delete :AppCheckDebugToken\" \"$plist\" > /dev/null 2>&1 || true
+/usr/libexec/PlistBuddy -c \"Add :AppCheckDebugToken string $token\" \"$plist\"
+";
 		};
 /* End PBXShellScriptBuildPhase section */
 

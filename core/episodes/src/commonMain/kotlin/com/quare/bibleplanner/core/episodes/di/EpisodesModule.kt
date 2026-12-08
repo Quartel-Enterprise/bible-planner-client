@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.episodes.di
 
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
-import com.quare.bibleplanner.core.episodes.data.datasource.NoAppCheckTokenProvider
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EPISODES_JSON
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
@@ -19,7 +18,6 @@ import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressRemoteStore
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
-import com.quare.bibleplanner.core.episodes.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveIsEpisodesEnabled
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveIsEpisodesEnabledUseCase
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
@@ -40,8 +38,6 @@ val episodesModule = module {
     factoryOf(::EpisodeFailureMapper)
     factoryOf(::EpisodeProgressMapper)
     factoryOf(::TimelineResolver)
-    // Why: each platform with App Check replaces this in its own module, loaded after this one.
-    factoryOf(::NoAppCheckTokenProvider).bind<AppCheckTokenProvider>()
     factory<EpisodesRemoteDataSource> {
         EpisodesRemoteDataSourceImpl(
             functions = get(),

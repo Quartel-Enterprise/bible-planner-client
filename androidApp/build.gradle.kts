@@ -1,6 +1,7 @@
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -25,6 +26,22 @@ val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
 val admobAppId = "ca-app-pub-9748272108340789~1160645135"
 
 /*
+ * The one App Check debug token every debug build sends (docs/getting-started.md), so a new emulator needs no new
+ * registration: APP_CHECK_DEBUG_TOKEN from the environment, else from local.properties, where the Apple apps read it
+ * too. Empty without it, and the debug provider then makes a token per install.
+ */
+val appCheckDebugTokenKey = "APP_CHECK_DEBUG_TOKEN"
+val appCheckDebugToken: String = providers
+    .environmentVariable(appCheckDebugTokenKey)
+    .orElse(
+        providers
+            .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+            .asText
+            .map { text -> Properties().apply { load(text.reader()) }.getProperty(appCheckDebugTokenKey).orEmpty() },
+    ).getOrElse("")
+    .trim()
+
+/*
  * The end-to-end flows on the native root (src/androidTest) are named with backticked sentences, and D8 accepts a
  * space in a method name only from the DEX format of API 30 on. So a build that asks for the device tests raises the
  * minSdk, as build-logic does for the shared modules' device tests (ComposeUiTests.kt). Only that build: the app
@@ -42,6 +59,10 @@ val deviceTestMinSdk = libs.versions.android.deviceTestMinSdk
 
 android {
     namespace = "com.quare.bibleplanner"
+    buildFeatures {
+        // Why: the App Check debug token reaches the debug build as a string resource.
+        resValues = true
+    }
     compileSdk = libs.versions.android.compileSdk
         .get()
         .toInt()
@@ -60,6 +81,8 @@ android {
         versionCode = project.property("versionCode").toString().toInt()
         versionName = project.property("versionName").toString()
         manifestPlaceholders["admobAppId"] = admobAppId
+        // Why: only the debug build type below carries the token, so a shipped build never does.
+        resValue("string", "app_check_debug_token", "")
         // Why: MainApplication starts Koin itself, and each end-to-end flow starts its own graph.
         testInstrumentationRunner = "com.quare.bibleplanner.e2e.E2eTestRunner"
     }
@@ -92,6 +115,9 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            resValue("string", "app_check_debug_token", appCheckDebugToken)
+        }
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -180,8 +206,8 @@ dependencies {
     implementation(projects.core.provider.room)
     implementation(projects.core.utils)
     implementation(projects.core.date)
-    implementation(projects.core.episodes)
-    // The App Check debug provider, only in debug builds (core/episodes finds it by name)
+    implementation(projects.core.provider.appCheck)
+    // The App Check debug provider, only in debug builds (core/provider/app_check finds it by name)
     debugImplementation(project.dependencies.platform(libs.firebase.bom))
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(projects.core.plan)

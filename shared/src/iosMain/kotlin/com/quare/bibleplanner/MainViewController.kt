@@ -5,13 +5,13 @@ import androidx.compose.ui.window.ComposeUIViewController
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
-import com.quare.bibleplanner.core.episodes.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.core.navigation.NativeDayStudyBackgroundOverlay
 import com.quare.bibleplanner.core.navigation.NativeEntryProvider
 import com.quare.bibleplanner.core.navigation.NativeTabContentProvider
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentDataSource
 import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdDataSource
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
+import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.core.provider.billing.configureRevenueCat
 import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter

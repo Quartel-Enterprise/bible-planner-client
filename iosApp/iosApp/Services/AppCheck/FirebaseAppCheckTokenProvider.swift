@@ -1,8 +1,8 @@
 import FirebaseAppCheck
 import Shared
 
-/// The App Check token Kotlin sends with each episode request. A token App Check can't give (no App Attest on this
-/// device, an app it doesn't recognize) is left out, and the function then refuses the request.
+/// The App Check token Kotlin sends with each edge function call. A token App Check can't give (no attestation on this
+/// device, an app it doesn't recognize) is left out, and the call goes on without it.
 final class FirebaseAppCheckTokenProvider: AppCheckTokenProvider {
     func getToken() async throws -> String? {
         do {

@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
+import com.quare.bibleplanner.core.provider.supabase.functions.AppPlatform
+import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.session.MonitoredSessionManager
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
@@ -47,6 +49,11 @@ internal class SupabaseModuleTest {
             supabaseKey = SUPABASE_KEY,
             googleWebClientId = GOOGLE_WEB_CLIENT_ID,
             monitoredSessionManager = MemorySessionManager(),
+            edgeFunctionHeaders = EdgeFunctionHeaders(
+                appVersion = APP_VERSION,
+                appPlatform = AppPlatform.DESKTOP,
+                appCheckTokenProvider = { null },
+            ),
         )
         koin = koinApplication {
             modules(
@@ -121,6 +128,7 @@ internal class SupabaseModuleTest {
     }
 
     private companion object {
+        const val APP_VERSION = "2.16.0"
         const val NOW = 1_700_000_000_000L
         const val SUPABASE_URL = "https://project.supabase.co"
         const val SUPABASE_KEY = "anon-key"
