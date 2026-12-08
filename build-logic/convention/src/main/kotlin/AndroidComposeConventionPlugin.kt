@@ -10,7 +10,7 @@ import org.gradle.kotlin.dsl.dependencies
 
 /*
  * Why: the native Android UI lives in :android:* library modules (Blitz Split's layout), apart from the
- * shared feature modules that iOS and the web still draw with Compose Multiplatform until step 4.
+ * shared feature modules that iOS still draws with Compose Multiplatform until step 4.
  */
 class AndroidComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {

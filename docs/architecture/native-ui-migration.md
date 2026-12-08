@@ -63,8 +63,8 @@ platform after each one.
      The convention plugin fails the build when that file is missing or lists no factory from the module's own package.
    - `:androidApp` binds a `RequiredNativeEntryProvider` (`:core:navigation`) that asks the factories
      `ServiceLoader` finds and fails for a key none of them draws. Every route and main tab has a native screen, so
-     the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS and the web bind
-     a `NativeEntryProvider` instead (or nothing), which `RootAppNavDisplay` asks first before falling back to the
+     the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS binds
+     a `NativeEntryProvider` instead, which `RootAppNavDisplay` asks first before falling back to the
      shared entry, until step 4. It is a Koin binding rather than a parameter, so the shared end-to-end flows, whose
      Koin graph binds neither, keep driving the shared screens through `MainActivity`. The shared ViewModel
      becomes `public` with an `internal` constructor so the Android module can name it.

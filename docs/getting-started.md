@@ -111,7 +111,7 @@ Use the run configuration in your IDE's run widget, or build it from the termina
 
 ## Build and run the React web app
 
-The React app in [/web](../web) is the web UI that replaces the Compose one screen by screen (see
+The React app in [/web](../web) is the web UI (see
 [native UI migration](architecture/native-ui-migration.md#the-react-web-app)). It shows the Plans
 and Books tabs for now. It imports the shared Kotlin code as a JS library, so build that first, then
 install and start Vite:
