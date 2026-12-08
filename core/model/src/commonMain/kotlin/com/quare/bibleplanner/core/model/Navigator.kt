@@ -13,6 +13,14 @@ class Navigator {
         send(NavigationCommand.Navigate(route))
     }
 
+    /*
+     * Why: a route already in the back stack is shown again by popping what covers it, where navigate would leave the
+     * stack untouched and the screen hidden.
+     */
+    fun navigateOrPopTo(route: NavKey) {
+        send(NavigationCommand.NavigateOrPopTo(route))
+    }
+
     fun navigateReplacingTop(route: NavKey) {
         send(NavigationCommand.NavigateReplacingTop(route))
     }

@@ -65,7 +65,7 @@ internal class ChapterListeningPlayerViewModelTest {
         chapterNumber = 3,
     )
 
-    private val speedOptions = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
+    private val speedOptions = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
     private lateinit var viewModel: ChapterListeningPlayerViewModel
     private lateinit var controller: FakeChapterListeningController

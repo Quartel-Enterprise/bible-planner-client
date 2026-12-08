@@ -193,6 +193,7 @@ internal class TimelineMapperTest {
         assertEquals(
             TimelineSceneModel(
                 imageUrl = "image:path",
+                imageCacheKey = "image:path",
                 motion = SceneMotionModel.ZOOM_IN,
                 fromSeconds = 180.007,
                 toSeconds = 225.105,
@@ -375,6 +376,7 @@ internal class TimelineMapperTest {
             listOf(
                 TimelineSceneModel(
                     imageUrl = "image:lamp",
+                    imageCacheKey = "image:lamp",
                     motion = SceneMotionModel.ZOOM_IN,
                     fromSeconds = 12.5,
                     toSeconds = 40.0,

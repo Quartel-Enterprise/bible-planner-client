@@ -12,10 +12,14 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlin.time.Duration.Companion.seconds
 
-// Why: the episode already loaded in the player pauses or resumes; any other one starts where the person stopped.
+/*
+ * Why: tapping the episode already loaded in the player resumes it; one already playing keeps playing where the tap
+ * opens its player, and pauses where no player screen is drawn yet. Any other episode starts where the person stopped.
+ */
 internal class EpisodePlaybackStarter(
     private val playbackController: EpisodePlaybackController,
     private val languagePicker: EpisodeLanguagePicker,
+    private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     private val trackEvent: TrackEvent,
 ) {
     private val toggledStatuses = setOf(
@@ -25,7 +29,7 @@ internal class EpisodePlaybackStarter(
         EpisodePlaybackStatusModel.INTERRUPTED,
     )
 
-    // Why: true when an episode starts or resumes, so the screen knows to watch it for a failure to play.
+    // Why: true when the episode plays afterwards, so the screen opens its player and watches it.
     fun start(
         bookId: BookId,
         seriesTitle: String,
@@ -35,6 +39,7 @@ internal class EpisodePlaybackStarter(
     ): Boolean {
         val session = playbackController.state.value.session
         if (session != null && session.isOf(bookId, episode) && session.status in toggledStatuses) {
+            if (session.isPlaying && isPlayerScreenAvailable()) return true
             playbackController.togglePlayPause()
             trackEvent(
                 name = AnalyticsEventNames.EPISODE_PLAYBACK_TOGGLED,
@@ -62,6 +67,8 @@ internal class EpisodePlaybackStarter(
                 seriesTitle = seriesTitle,
                 duration = details.durationSeconds.seconds,
                 startPosition = null,
+                media = null,
+                shouldPlay = true,
             ),
         )
         return true

@@ -142,11 +142,16 @@ internal class EpisodePlaybackControllerImpl(
                     language = request.language,
                     title = request.title,
                     seriesTitle = request.seriesTitle,
-                    media = null,
+                    media = request.media,
                     position = Duration.ZERO,
                     duration = request.duration,
-                    status = EpisodePlaybackStatusModel.PREPARING,
+                    status = if (request.shouldPlay) {
+                        EpisodePlaybackStatusModel.PREPARING
+                    } else {
+                        EpisodePlaybackStatusModel.PAUSED
+                    },
                     failure = null,
+                    hasEndedBySleepTimer = false,
                 ),
             )
         }
@@ -158,6 +163,7 @@ internal class EpisodePlaybackControllerImpl(
             if (!hasProgressToSave) {
                 store.updateSession { it.copy(position = start.coerceIn(Duration.ZERO, request.duration)) }
             }
+            // Why: an episode started paused only gets its files here, and plays once resumed (even while this runs).
             loadAndPlay(isFetchForced = false)
         }
     }
@@ -182,6 +188,7 @@ internal class EpisodePlaybackControllerImpl(
             it.copy(
                 position = target,
                 status = status,
+                hasEndedBySleepTimer = false,
             )
         }
         store.session?.let(progressSaver::saveNow)
@@ -280,6 +287,7 @@ internal class EpisodePlaybackControllerImpl(
                 position = start,
                 status = EpisodePlaybackStatusModel.PREPARING,
                 failure = null,
+                hasEndedBySleepTimer = false,
             )
         }
         loadJob = scope.launch { loadAndPlay(isFetchForced = current.status == EpisodePlaybackStatusModel.UNAVAILABLE) }
@@ -372,14 +380,16 @@ internal class EpisodePlaybackControllerImpl(
         playbackId++
         followJob?.cancel()
         progressSaver.stopPeriodic()
+        val isSleepTimerEnd = store.sleepTimer == ListeningSleepTimerModel.EndOfChapter
         store.updateSession {
             it.copy(
                 status = EpisodePlaybackStatusModel.FINISHED,
                 position = it.duration,
+                hasEndedBySleepTimer = isSleepTimerEnd,
             )
         }
         store.session?.let(progressSaver::saveNow)
-        if (store.sleepTimer == ListeningSleepTimerModel.EndOfChapter) {
+        if (isSleepTimerEnd) {
             store.setSleepTimer(ListeningSleepTimerModel.Off)
             scope.launch { sleepTimer.end(SLEEP_TIMER_END_OF_EPISODE_KEY) }
         }

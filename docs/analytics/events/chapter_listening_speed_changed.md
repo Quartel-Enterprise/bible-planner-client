@@ -16,7 +16,7 @@ Tap on a speed chip of the expanded player.
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `speed` | double | `1.25` | The chosen speed: `0.75` \| `1` \| `1.25` \| `1.5` \| `2` |
+| `speed` | double | `1.25` | The chosen speed: `0.75` \| `1` \| `1.25` \| `1.5` \| `1.75` \| `2` |
 
 ## Notes
 

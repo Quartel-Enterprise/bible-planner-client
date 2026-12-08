@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -10,14 +12,19 @@ import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgres
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 
-// Why: every screen that plays an episode checks its lock first, so a Pro episode opens the paywall instead.
+// Why: every screen that plays an episode checks its lock first, so a Pro episode opens the paywall, not the player.
 internal class EpisodePlaybackRequester(
     private val accessGate: EpisodeAccessGate,
     private val playbackStarter: EpisodePlaybackStarter,
     private val continueSelector: ContinueEpisodeSelector,
+    private val navigator: Navigator,
+    private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     private val trackEvent: TrackEvent,
 ) {
-    // Why: true only when a new episode started, so a screen knows to watch it for a failure to play.
+    /*
+     * Why: true when the episode plays where the screen is, so the screen watches it for a failure to play; false
+     * when nothing plays or its player opened, which shows a failure itself.
+     */
     suspend fun requestPlayback(
         bookId: BookId,
         episode: EpisodeModel,
@@ -30,16 +37,25 @@ internal class EpisodePlaybackRequester(
             episode = episode,
             isPro = isPro,
         )
-        return isAllowed && playbackStarter.start(
+        val isInPlayer = isAllowed && playbackStarter.start(
             bookId = bookId,
             seriesTitle = locale.bookNames[bookId] ?: bookId.name,
             episode = episode,
             appLanguage = locale.language,
             preferredLanguage = preferredLanguage,
         )
+        if (!isInPlayer || !isPlayerScreenAvailable()) return isInPlayer
+        // Why: a player already in the back stack (under the reader it opened) is shown again rather than ignored.
+        navigator.navigateOrPopTo(
+            EpisodePlayerNavRoute(
+                bookId = bookId.name,
+                episodeNumber = episode.number,
+            ),
+        )
+        return false
     }
 
-    // Why: the episode that started, null when none did (locked, toggled or nothing to continue).
+    // Why: the episode to watch for a failure, null when none plays here (locked, nothing, or its player opened).
     suspend fun requestContinuePlayback(
         seriesProgress: List<EpisodeSeriesProgressModel>,
         isPro: Boolean,

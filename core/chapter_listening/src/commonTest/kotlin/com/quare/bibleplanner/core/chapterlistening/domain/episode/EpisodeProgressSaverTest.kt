@@ -30,6 +30,7 @@ internal class EpisodeProgressSaverTest {
         duration = 10.minutes,
         status = EpisodePlaybackStatusModel.PLAYING,
         failure = null,
+        hasEndedBySleepTimer = false,
     )
 
     private lateinit var saver: EpisodeProgressSaver

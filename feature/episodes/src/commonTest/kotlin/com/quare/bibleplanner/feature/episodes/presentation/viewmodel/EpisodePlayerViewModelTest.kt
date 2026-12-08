@@ -1,0 +1,1519 @@
+package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.model.NavigationCommand
+import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
+import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
+import com.quare.bibleplanner.feature.episodes.FakeEpisodesRepository
+import com.quare.bibleplanner.feature.episodes.PORTUGUESE_DURATION_SECONDS
+import com.quare.bibleplanner.feature.episodes.book
+import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
+import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.line
+import com.quare.bibleplanner.feature.episodes.media
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.progress
+import com.quare.bibleplanner.feature.episodes.seriesProgress
+import com.quare.bibleplanner.feature.episodes.session
+import com.quare.bibleplanner.feature.episodes.timeline
+import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class EpisodePlayerViewModelTest {
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val viewModelStore = ViewModelTestStore(testDispatcher)
+    private val route = EpisodePlayerNavRoute(
+        bookId = BookId.GEN.name,
+        episodeNumber = 1,
+    )
+    private val countdownLength = 5.seconds
+    private val afterCountdown = 6.seconds
+    private val englishTimeline = timeline(
+        lines = listOf(
+            line(
+                number = 1,
+                speakerId = "guide",
+                startSeconds = 0.0,
+                endSeconds = 4.0,
+            ),
+            line(
+                number = 2,
+                speakerId = "curious",
+                startSeconds = 5.0,
+                endSeconds = 9.0,
+            ),
+            line(
+                number = 3,
+                speakerId = "guide",
+                startSeconds = 10.0,
+                endSeconds = 14.0,
+            ),
+        ),
+    )
+    private val portugueseTimeline = timeline(
+        lines = listOf(
+            line(
+                number = 1,
+                speakerId = "guide",
+                startSeconds = 0.0,
+                endSeconds = 6.0,
+            ),
+            line(
+                number = 2,
+                speakerId = "curious",
+                startSeconds = 7.0,
+                endSeconds = 12.0,
+            ),
+        ),
+    )
+    private val genesis = BookSeriesModel.Loaded(
+        seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(
+                    number = 0,
+                    chapters = emptyList(),
+                ),
+                episode(
+                    number = 1,
+                    chapters = listOf(1, 2),
+                ),
+                episode(
+                    number = 2,
+                    chapters = listOf(3),
+                ),
+            ),
+        ),
+    )
+    private val genesisWithoutNext = BookSeriesModel.Loaded(
+        seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(0),
+                episode(1),
+            ),
+        ),
+    )
+    private lateinit var viewModel: EpisodePlayerViewModel
+    private lateinit var savedStateHandle: SavedStateHandle
+    private lateinit var controller: FakeEpisodePlaybackController
+    private lateinit var episodesRepository: FakeEpisodesRepository
+    private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
+    private var seriesObservations = 0
+    private lateinit var commands: MutableList<NavigationCommand>
+    private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var states: MutableList<EpisodePlayerUiState>
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `GIVEN nothing playing and the series loading WHEN opening the player THEN shows Loading and starts nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodePlayerUiState.Loading, state)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN nothing playing WHEN the series loads without the episode of the route THEN offers to play it again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(episode(0)),
+                ),
+            )
+
+            // Then
+            assertEquals(
+                EpisodePlayerUiState.Stopped(
+                    bookName = "Genesis",
+                    episodeNumber = 1,
+                    title = null,
+                ),
+                viewModel.uiState.value,
+            )
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN nothing playing WHEN the series loads THEN starts the episode of the route`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = BookSeriesModel.Loading,
+            session = null,
+        )
+
+        // When
+        bookSeries.value = genesis
+
+        // Then
+        assertEquals(
+            listOf(
+                request(
+                    episode = 1,
+                    language = Language.ENGLISH,
+                    title = "Episode 1",
+                    seriesTitle = "Genesis",
+                    duration = ENGLISH_DURATION_SECONDS.seconds,
+                    startPosition = null,
+                ),
+            ),
+            controller.startedRequests,
+        )
+    }
+
+    @Test
+    fun `GIVEN nothing playing and a free user WHEN a Pro episode loads THEN opens the paywall and starts nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+                isPro = false,
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "reason" to "not_pro",
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_LOCKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN nothing playing and signed out WHEN a Pro episode loads THEN opens the paywall and login warning`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+                isPro = false,
+                userId = null,
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(
+                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode of the route paused WHEN the series loads THEN neither restarts nor resumes it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN the episode of the route playing WHEN the series loads THEN neither restarts nor pauses it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN the episode started on opening WHEN the series emits again THEN does not start it again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+            bookSeries.value = genesis
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(
+                genesis.seriesProgress.copy(progress = listOf(progress(episode = 0))),
+            )
+
+            // Then
+            assertEquals(1, controller.startedRequests.size)
+        }
+
+    @Test
+    fun `GIVEN an episode of another book playing WHEN the series loads THEN starts the episode of the route`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = session(
+                    bookId = BookId.EXO,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertEquals(
+                listOf(BookId.GEN to 1),
+                controller.startedRequests.map { request -> request.bookId to request.episode },
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode of another book in the player WHEN opening the player THEN shows Loading`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = session(
+                    bookId = BookId.EXO,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodePlayerUiState.Loading, state)
+        }
+
+    @Test
+    fun `GIVEN another episode of the book in the player WHEN opening the player THEN offers to play its own`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 2,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertIs<EpisodePlayerUiState.Stopped>(state)
+        }
+
+    @Test
+    fun `GIVEN the episode of the route in the player WHEN opening THEN shows it at its position with defaults`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(position = 30.seconds)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+            assertEquals(1, loaded.episodeNumber)
+            assertEquals(3, loaded.episodeCount)
+            assertEquals(30.seconds, loaded.position)
+            assertEquals(EpisodePlayerMode.VIDEO, loaded.mode)
+            assertTrue(loaded.isSubtitlesEnabled)
+            assertEquals(false, loaded.isSpeakerNameShown)
+            assertNull(loaded.openSheet)
+            assertNull(loaded.countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN 100 ms pass THEN shows the new player position`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            position = 1.seconds,
+        )
+        controller.currentPosition = 6.seconds
+
+        // When
+        advanceTimeBy(100.milliseconds)
+        runCurrent()
+
+        // Then
+        val loaded = loadedState()
+        assertEquals(6.seconds, loaded.position)
+        assertEquals(2, loaded.currentLineNumber)
+    }
+
+    @Test
+    fun `GIVEN the video mode WHEN choosing the podcast mode THEN shows the podcast mode`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnModeClick(EpisodePlayerMode.PODCAST))
+
+        // Then
+        assertEquals(EpisodePlayerMode.PODCAST, loadedState().mode)
+    }
+
+    @Test
+    fun `GIVEN subtitles on WHEN turning them off THEN shows no subtitle`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(position = 6.seconds)
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(isEnabled = false))
+
+        // Then
+        val loaded = loadedState()
+        assertEquals(false, loaded.isSubtitlesEnabled)
+        assertNull(loaded.subtitle)
+    }
+
+    @Test
+    fun `GIVEN the speaker name hidden WHEN turning it on THEN shows it`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSpeakerNameToggle(isEnabled = true))
+
+        // Then
+        assertTrue(loadedState().isSpeakerNameShown)
+    }
+
+    @Test
+    fun `GIVEN no sheet open WHEN opening a sheet THEN shows it`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+        // Then
+        assertEquals(EpisodePlayerSheet.SPEED, loadedState().openSheet)
+    }
+
+    @Test
+    fun `GIVEN a sheet open WHEN dismissing it THEN closes it and tracks which sheet was dismissed`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.AUDIO_LANGUAGE))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetDismiss)
+
+            // Then
+            assertNull(loadedState().openSheet)
+            assertEquals(
+                listOf(mapOf("type" to "audio_language")),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SHEET_DISMISSED),
+            )
+        }
+
+    @Test
+    fun `GIVEN no sheet open WHEN dismissing a sheet THEN tracks nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSheetDismiss)
+
+        // Then
+        assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SHEET_DISMISSED).isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the speed sheet open WHEN picking a speed THEN sets it in the player and closes the sheet`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSpeedClick(1.5f))
+
+            // Then
+            assertEquals(listOf(1.5f), controller.speeds)
+            assertNull(loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the sleep timer sheet open WHEN picking an option THEN sets it in the player and closes the sheet`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SLEEP_TIMER))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSleepTimerClick(ListeningSleepTimerOption.THIRTY_MINUTES))
+
+            // Then
+            assertEquals(listOf(ListeningSleepTimerOption.THIRTY_MINUTES), controller.sleepTimerOptions)
+            assertNull(loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN tapping play pause THEN toggles the player and tracks a pause`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPlayPauseClick)
+
+            // Then
+            assertEquals(1, controller.toggleCount)
+            assertEquals(
+                listOf(mapOf("control" to "pause")),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode preparing WHEN tapping play pause THEN toggles the player and tracks a pause`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PREPARING))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPlayPauseClick)
+
+            // Then
+            assertEquals(1, controller.toggleCount)
+            assertEquals(
+                listOf(mapOf("control" to "pause")),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode paused WHEN tapping play pause THEN toggles the player and tracks a play`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPlayPauseClick)
+
+            // Then
+            assertEquals(1, controller.toggleCount)
+            assertEquals(
+                listOf(mapOf("control" to "play")),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode in the player WHEN skipping forward THEN skips forward in the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSkipForwardClick)
+
+            // Then
+            assertEquals(1, controller.skipForwardCount)
+        }
+
+    @Test
+    fun `GIVEN the episode in the player WHEN skipping backward THEN skips backward in the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSkipBackwardClick)
+
+            // Then
+            assertEquals(1, controller.skipBackwardCount)
+        }
+
+    @Test
+    fun `GIVEN the episode in the player WHEN seeking THEN seeks the player to that second`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSeek(positionSeconds = 12.5))
+
+        // Then
+        assertEquals(listOf(12.5.seconds), controller.seekPositions)
+    }
+
+    @Test
+    fun `GIVEN the transcript WHEN tapping a line THEN seeks the player to the start of that line`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnTranscriptLineClick(lineNumber = 2))
+
+            // Then
+            assertEquals(listOf(5.seconds), controller.seekPositions)
+        }
+
+    @Test
+    fun `GIVEN the episode failed WHEN retrying THEN toggles the player`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 1,
+                status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                failure = EpisodeFailureModel.NO_CONNECTION,
+            ),
+        )
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnRetryClick)
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+    }
+
+    @Test
+    fun `GIVEN the episode ended WHEN replaying THEN toggles the player`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnReplayClick)
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+    }
+
+    @Test
+    fun `GIVEN a slow switch to Portuguese WHEN picking English back before it lands THEN keeps English playing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                position = 6.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Success(media(portugueseTimeline)),
+            )
+            episodesRepository.mediaDelays[Language.PORTUGUESE_BRAZIL] = 5.seconds
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.ENGLISH))
+            advanceTimeBy(10.seconds)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a slow switch to Portuguese WHEN the episode stops before it lands THEN starts nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                position = 6.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Success(media(portugueseTimeline)),
+            )
+            episodesRepository.mediaDelays[Language.PORTUGUESE_BRAZIL] = 5.seconds
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+
+            // When
+            controller.setSession(null)
+            advanceTimeBy(10.seconds)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode loading again WHEN retrying twice THEN does not toggle it`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PREPARING))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnRetryClick)
+
+        // Then
+        assertEquals(0, controller.toggleCount)
+    }
+
+    @Test
+    fun `GIVEN the episode playing again WHEN replaying a second time THEN does not toggle it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnReplayClick)
+
+            // Then
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN picking Portuguese THEN plays on with the files the switch fetched`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 6.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Success(media(portugueseTimeline)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+            runCurrent()
+
+            // Then
+            val started = controller.startedRequests.single()
+            assertEquals(true, started.shouldPlay)
+            assertEquals(media(portugueseTimeline), started.media)
+            assertEquals(1, episodesRepository.mediaRequests.size)
+        }
+
+    @Test
+    fun `GIVEN the subscription unknown WHEN opening a restored player THEN neither starts nor opens the paywall`() =
+        viewModelStore.runTest {
+            // Given
+            val isProUser = MutableSharedFlow<Boolean>()
+            prepareScenario(
+                session = null,
+                isProUser = isProUser,
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodePlayerUiState.Loading, state)
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a restored player of a Pro user WHEN the subscription becomes known THEN starts the episode`() =
+        viewModelStore.runTest {
+            // Given
+            val isProUser = MutableSharedFlow<Boolean>()
+            prepareScenario(
+                session = null,
+                isProUser = isProUser,
+            )
+
+            // When
+            isProUser.emit(true)
+
+            // Then
+            assertEquals(listOf(1), controller.startedRequests.map { request -> request.episode })
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a player saved on a later episode WHEN it is restored with nothing playing THEN starts that episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+                savedState = SavedStateHandle(mapOf("episode_number" to 2)),
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertEquals(listOf(2), controller.startedRequests.map { request -> request.episode })
+        }
+
+    @Test
+    fun `GIVEN the next episode played here WHEN it starts THEN saves its number for a restored player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // Then
+            assertEquals(2, savedStateHandle.get<Int>("episode_number"))
+        }
+
+    @Test
+    fun `GIVEN a sheet open WHEN the episode stops THEN closes the sheet`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+        // When
+        controller.setSession(null)
+        controller.setSession(genesisSession())
+
+        // Then
+        assertNull(loadedState().openSheet)
+    }
+
+    @Test
+    fun `GIVEN English on the second line WHEN picking Portuguese THEN restarts at the start of that line`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                position = 6.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Success(media(portugueseTimeline)),
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.AUDIO_LANGUAGE))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+
+            // Then
+            assertEquals(
+                listOf(
+                    request(
+                        episode = 1,
+                        language = Language.PORTUGUESE_BRAZIL,
+                        title = "Episodio 1",
+                        seriesTitle = BookId.GEN.name,
+                        duration = PORTUGUESE_DURATION_SECONDS.seconds,
+                        startPosition = 7.seconds,
+                        media = media(portugueseTimeline),
+                        shouldPlay = false,
+                    ),
+                ),
+                controller.startedRequests,
+            )
+            assertNull(loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the other language files failing WHEN picking Portuguese THEN restarts at the same second`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                position = 6.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Failed(EpisodeFailureModel.NO_CONNECTION),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+
+            // Then
+            assertEquals(
+                listOf(Language.PORTUGUESE_BRAZIL to 6.seconds),
+                controller.startedRequests.map { request -> request.language to request.startPosition },
+            )
+        }
+
+    @Test
+    fun `GIVEN a line missing in the other language WHEN picking Portuguese THEN restarts at the same second`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                position = 11.seconds,
+                portugueseMedia = EpisodeMediaResultModel.Success(media(portugueseTimeline)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+
+            // Then
+            assertEquals(
+                listOf(Language.PORTUGUESE_BRAZIL to 11.seconds),
+                controller.startedRequests.map { request -> request.language to request.startPosition },
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode files not loaded yet WHEN picking Portuguese THEN restarts at the same second`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(media = null),
+                position = 6.seconds,
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.PORTUGUESE_BRAZIL))
+
+            // Then
+            assertEquals(
+                listOf(Language.PORTUGUESE_BRAZIL to 6.seconds),
+                controller.startedRequests.map { request -> request.language to request.startPosition },
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode in English WHEN picking English THEN only closes the sheet`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.AUDIO_LANGUAGE))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.ENGLISH))
+
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+        assertNull(loadedState().openSheet)
+    }
+
+    @Test
+    fun `GIVEN an episode not recorded in Spanish WHEN picking Spanish THEN starts nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnLanguageClick(Language.SPANISH))
+
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a Pro user and the next episode WHEN the episode ends THEN counts down from 5`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // Then
+            assertEquals(5, loadedState().countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN the episode ended WHEN the countdown runs THEN shows each second left without starting the next one`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // When
+            advanceTimeBy(countdownLength - 100.milliseconds)
+
+            // Then
+            assertEquals(
+                listOf(5, 4, 3, 2, 1),
+                states
+                    .filterIsInstance<EpisodePlayerUiState.Loaded>()
+                    .mapNotNull { state -> state.countdownSeconds }
+                    .distinct(),
+            )
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode ended in Portuguese WHEN the countdown ends THEN starts the next episode in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(
+                    status = EpisodePlaybackStatusModel.FINISHED,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+            )
+
+            // When
+            advanceTimeBy(countdownLength)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(
+                    request(
+                        episode = 2,
+                        language = Language.PORTUGUESE_BRAZIL,
+                        title = "Episodio 2",
+                        seriesTitle = "Genesis",
+                        duration = PORTUGUESE_DURATION_SECONDS.seconds,
+                        startPosition = null,
+                    ),
+                ),
+                controller.startedRequests,
+            )
+        }
+
+    @Test
+    fun `GIVEN the next episode started by the countdown WHEN it is in the player THEN shows the next episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            advanceTimeBy(countdownLength)
+            runCurrent()
+
+            // When
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 2,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // Then
+            val loaded = loadedState()
+            assertEquals(2, loaded.episodeNumber)
+            assertNull(loaded.countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN a free user and a locked next episode WHEN the episode ends THEN neither counts down nor starts it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+                isPro = false,
+            )
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the last episode WHEN it ends THEN does not count down`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = genesisWithoutNext)
+
+        // When
+        controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // Then
+        assertNull(loadedState().countdownSeconds)
+    }
+
+    @Test
+    fun `GIVEN the episode ended and the series loading WHEN the series loads THEN counts down to the next episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertEquals(5, loadedState().countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN an episode ended by the sleep timer WHEN the countdown time passes THEN offers the next but waits`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            controller.setSession(
+                genesisSession(status = EpisodePlaybackStatusModel.FINISHED).copy(hasEndedBySleepTimer = true),
+            )
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+            assertEquals(2, loadedState().nextEpisode?.number)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode started on opening WHEN it stops playing THEN offers to play it again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = null)
+
+            // When
+            controller.setSession(null)
+
+            // Then
+            assertEquals(
+                EpisodePlayerUiState.Stopped(
+                    bookName = "Genesis",
+                    episodeNumber = 1,
+                    title = "Episode 1",
+                ),
+                viewModel.uiState.value,
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode stopped WHEN playing it again THEN starts it again`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = null)
+        controller.startedRequests.clear()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnRetryClick)
+
+        // Then
+        assertEquals(listOf(1), controller.startedRequests.map { request -> request.episode })
+        assertEquals(0, controller.toggleCount)
+    }
+
+    @Test
+    fun `GIVEN the series failed WHEN retrying THEN asks for the series again`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = BookSeriesModel.Failed,
+            session = null,
+        )
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnRetryClick)
+
+        // Then
+        assertEquals(2, seriesObservations)
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the countdown running WHEN cancelling it THEN hides the countdown`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnCountdownCancelClick)
+
+        // Then
+        assertNull(loadedState().countdownSeconds)
+    }
+
+    @Test
+    fun `GIVEN a cancelled countdown WHEN its time passes THEN does not start the next episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnCountdownCancelClick)
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the countdown running WHEN the episode leaves the end THEN hides the countdown`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PAUSED))
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN the episode left the end in the countdown WHEN its time passes THEN does not start the next`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PAUSED))
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a Pro user WHEN tapping the next episode THEN tracks it and starts it right away`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "is_locked" to false,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED),
+            )
+            assertEquals(listOf(2), controller.startedRequests.map { request -> request.episode })
+        }
+
+    @Test
+    fun `GIVEN the next episode tapped during the countdown WHEN the countdown time passes THEN starts it only once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertEquals(listOf(2), controller.startedRequests.map { request -> request.episode })
+        }
+
+    @Test
+    fun `GIVEN a signed in free user WHEN tapping the locked next episode THEN opens the paywall and starts nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = false)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "is_locked" to true,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED),
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "reason" to "not_pro",
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_LOCKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN signed out WHEN tapping the locked next episode THEN opens the paywall and the login warning`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                isPro = false,
+                userId = null,
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(
+                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the last episode WHEN tapping the next episode THEN neither tracks nor starts anything`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = genesisWithoutNext)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick)
+
+            // Then
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED).isEmpty())
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a reference WHEN tapping it THEN opens it in the reader and tracks its book and chapter`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnReferenceClick("Gênesis 1:1"))
+
+            // Then
+            assertEquals<List<NavigationCommand>>(
+                listOf(
+                    NavigationCommand.Navigate(
+                        ReadNavRoute(
+                            bookId = BookId.GEN.name,
+                            chapterNumber = 1,
+                            isChapterRead = false,
+                            isFromBookDetails = false,
+                            targetVerseNumbers = listOf(1),
+                        ),
+                    ),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "chapter_number" to 1,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_REFERENCE_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN text that is not a reference WHEN tapping it THEN stays and tracks the tap without parameters`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnReferenceClick("the creation"))
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                listOf(emptyMap()),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_REFERENCE_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN closing the player THEN goes back from it and keeps the episode playing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnCloseClick)
+
+            // Then
+            assertEquals<List<NavigationCommand>>(listOf(NavigationCommand.NavigateBackFrom(route)), commands)
+            assertEquals(0, controller.stopCount)
+        }
+
+    private fun loadedState(): EpisodePlayerUiState.Loaded = assertIs(viewModel.uiState.value)
+
+    private fun paramsOf(eventName: String): List<Map<String, Any>> = trackedEvents
+        .filter { (name, _) -> name == eventName }
+        .map { (_, params) -> params }
+
+    private fun request(
+        episode: Int,
+        language: Language,
+        title: String,
+        seriesTitle: String,
+        duration: Duration,
+        startPosition: Duration?,
+        media: EpisodeMediaModel? = null,
+        shouldPlay: Boolean = true,
+    ): EpisodePlaybackRequestModel = EpisodePlaybackRequestModel(
+        bookId = BookId.GEN,
+        episode = episode,
+        language = language,
+        title = title,
+        seriesTitle = seriesTitle,
+        duration = duration,
+        startPosition = startPosition,
+        media = media,
+        shouldPlay = shouldPlay,
+    )
+
+    private fun genesisSession(
+        status: EpisodePlaybackStatusModel = EpisodePlaybackStatusModel.PAUSED,
+        language: Language = Language.ENGLISH,
+        media: EpisodeMediaModel? = media(englishTimeline),
+    ): EpisodePlaybackSessionModel = session(
+        bookId = BookId.GEN,
+        episode = 1,
+        status = status,
+        language = language,
+        media = media,
+    )
+
+    private fun TestScope.prepareScenario(
+        series: BookSeriesModel = genesis,
+        session: EpisodePlaybackSessionModel? = genesisSession(),
+        isPro: Boolean = true,
+        userId: String? = "user-1",
+        position: Duration = Duration.ZERO,
+        portugueseMedia: EpisodeMediaResultModel = EpisodeMediaResultModel.Failed(EpisodeFailureModel.NOT_FOUND),
+        isProUser: Flow<Boolean> = MutableStateFlow(isPro),
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ) {
+        bookSeries = MutableStateFlow(series)
+        savedStateHandle = savedState
+        seriesObservations = 0
+        controller = FakeEpisodePlaybackController()
+        controller.setSession(session)
+        controller.currentPosition = position
+        episodesRepository = FakeEpisodesRepository(emptyMap())
+        episodesRepository.mediaResults[Language.PORTUGUESE_BRAZIL] = portugueseMedia
+        commands = mutableListOf()
+        trackedEvents = mutableListOf()
+        states = mutableListOf()
+        val navigator = Navigator()
+        val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
+        val resolver = TimelineResolver()
+        val languagePicker = EpisodeLanguagePicker()
+        backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
+        viewModel = viewModelStore.create(EpisodePlayerViewModel::class) {
+            EpisodePlayerViewModel(
+                route = route,
+                playbackController = controller,
+                timelineResolver = resolver,
+                episodesRepository = episodesRepository,
+                accessGate = EpisodeAccessGate(
+                    getAuthenticatedUserId = { userId },
+                    navigator = navigator,
+                    trackEvent = trackEvent,
+                ),
+                playbackStarter = EpisodePlaybackStarter(
+                    playbackController = controller,
+                    languagePicker = languagePicker,
+                    isPlayerScreenAvailable = { true },
+                    trackEvent = trackEvent,
+                ),
+                referenceRouteFinder = EpisodeReferenceRouteFinder(
+                    findScripturePassages = FindScripturePassagesUseCase(),
+                    booksRepository = FakeBooksRepository(
+                        listOf(
+                            book(
+                                bookId = BookId.GEN,
+                                chapterCount = 50,
+                            ),
+                        ),
+                    ),
+                ),
+                navigator = navigator,
+                savedStateHandle = savedStateHandle,
+                uiStateMapper = EpisodePlayerUiStateMapper(
+                    timelineResolver = resolver,
+                    languagePicker = languagePicker,
+                ),
+                trackEvent = trackEvent,
+                observeBookSeries = {
+                    seriesObservations++
+                    bookSeries
+                },
+                localeObserver = EpisodeLocaleObserver(
+                    getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
+                    loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
+                ),
+                observeIsProUser = { isProUser },
+            )
+        }
+        backgroundScope.launch { viewModel.uiState.collect { state -> states += state } }
+    }
+}
