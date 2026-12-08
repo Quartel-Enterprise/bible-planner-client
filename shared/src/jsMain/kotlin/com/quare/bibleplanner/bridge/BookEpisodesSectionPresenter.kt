@@ -26,7 +26,7 @@ class JsBookEpisodesSectionState internal constructor(
  * The route is the book's; the ViewModel opens the series and plays through the shared back stack and player.
  */
 class BookEpisodesSectionPresenter(
-    private val route: JsBookDetailsRoute,
+    route: JsBookDetailsRoute,
 ) {
     private val holder = ViewModelHolder(BookEpisodesSectionViewModel::class) {
         KoinPlatform.getKoin().get { parametersOf(route.route) }

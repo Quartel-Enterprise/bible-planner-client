@@ -23,7 +23,14 @@ function renderFrame(shownKind: string, ownerTab?: TabKey, stackSize = 2) {
   const onPopToMain = vi.fn<() => void>()
   const onBeforeSelect = vi.fn<() => void>()
   const frame = (kind: string, owner: TabKey | undefined, size: number) => (
-    <AppFrameContent tabs={tabs} shownKind={kind} stackSize={size} ownerTab={owner} onPopToMain={onPopToMain}>
+    <AppFrameContent
+      tabs={tabs}
+      settledTabKeys={tabs.map((tab) => tab.key)}
+      shownKind={kind}
+      stackSize={size}
+      ownerTab={owner}
+      onPopToMain={onPopToMain}
+    >
       <Tab onBeforeSelect={onBeforeSelect} />
     </AppFrameContent>
   )
@@ -186,21 +193,34 @@ describe('AppFrameContent', () => {
       { key: 'profile', profileName: null, profilePhotoUrl: null },
     ]
 
-    function renderTabs(listed: MainTab[], ownerTab?: TabKey) {
+    function renderTabs(listed: MainTab[], ownerTab?: TabKey, isSettled = true) {
       const onPopToMain = vi.fn<() => void>()
-      const frame = (current: MainTab[], owner: TabKey | undefined) => (
-        <AppFrameContent tabs={current} shownKind="main" stackSize={2} ownerTab={owner} onPopToMain={onPopToMain}>
+      const frame = (current: MainTab[], owner: TabKey | undefined, settled: boolean) => (
+        <AppFrameContent
+          tabs={current}
+          settledTabKeys={settled ? current.map((tab) => tab.key) : null}
+          shownKind="main"
+          stackSize={2}
+          ownerTab={owner}
+          onPopToMain={onPopToMain}
+        >
           <Tab onBeforeSelect={vi.fn<() => void>()} />
         </AppFrameContent>
       )
-      const view = render(frame(listed, ownerTab))
+      const view = render(frame(listed, ownerTab, isSettled))
       return {
         onPopToMain,
-        rerender: (current: MainTab[], owner?: TabKey) => {
-          view.rerender(frame(current, owner))
+        rerender: (current: MainTab[], owner?: TabKey, settled = true) => {
+          view.rerender(frame(current, owner, settled))
         },
       }
     }
+
+    it('keeps a restored Episodes screen while the list of tabs is not settled yet', () => {
+      const { onPopToMain } = renderTabs(tabs, 'episodes', false)
+
+      expect(onPopToMain).not.toHaveBeenCalled()
+    })
 
     it('falls back to Plans when the selected tab leaves the list', () => {
       vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
@@ -228,8 +248,8 @@ describe('AppFrameContent', () => {
     })
 
     it('keeps a series the back stack brings back while the tabs are not listed yet', () => {
-      const { rerender, onPopToMain } = renderTabs([])
-      rerender([], 'episodes')
+      const { rerender, onPopToMain } = renderTabs([], undefined, false)
+      rerender([], 'episodes', false)
       expect(screen.getByText('Tab episodes')).toBeTruthy()
 
       rerender(withEpisodes, 'episodes')

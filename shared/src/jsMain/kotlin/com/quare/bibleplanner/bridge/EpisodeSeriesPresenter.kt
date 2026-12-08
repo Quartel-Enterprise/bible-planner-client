@@ -80,7 +80,7 @@ class JsEpisodeRow internal constructor(
  * navigates through the shared back stack itself (back, the paywall and the login warning of a locked episode).
  */
 class EpisodeSeriesPresenter(
-    private val route: JsEpisodeSeriesRoute,
+    route: JsEpisodeSeriesRoute,
 ) {
     private val holder = ViewModelHolder(EpisodeSeriesViewModel::class) {
         KoinPlatform.getKoin().get { parametersOf(route.route) }

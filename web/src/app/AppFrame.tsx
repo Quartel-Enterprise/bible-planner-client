@@ -22,6 +22,9 @@ interface Props {
 export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
   const presenter = usePresenter(() => new MainPresenter())
   const tabs = useWatch(presenter, (p, onChange: (tabs: JsMainTab[]) => void) => p.observeTabs(onChange))
+  const settledTabKeys = useWatch(presenter, (p, onChange: (keys: string[]) => void) =>
+    p.observeSettledTabKeys(onChange),
+  )
   return (
     <AppFrameContent
       // Why: a tab the shared ViewModel lists but the web doesn't draw yet would be an item that opens nothing.
@@ -30,6 +33,7 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
           isTabKey(key) ? [{ key, profileName, profilePhotoUrl }] : [],
         ) ?? []
       }
+      settledTabKeys={settledTabKeys ?? null}
       shownKind={shownKind}
       stackSize={stackSize}
       ownerTab={ownerTab}
