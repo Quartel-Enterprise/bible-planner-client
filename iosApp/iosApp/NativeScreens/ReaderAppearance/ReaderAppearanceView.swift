@@ -11,8 +11,8 @@ struct ReaderAppearanceView: View {
         let strings = ReaderAppearanceText(localization: localization)
         SheetNavigation(
             title: strings.text("title"),
-            doneTitle: strings.text("done"),
-            onDone: { model.send(ReaderAppearanceUiEventOnDismiss.shared) }
+            closeTitle: strings.text("close"),
+            onClose: { model.send(ReaderAppearanceUiEventOnDismiss.shared) }
         ) {
             if let state = model.state {
                 ReaderAppearanceForm(state: state, isWide: model.isWide, strings: strings, onEvent: model.send)

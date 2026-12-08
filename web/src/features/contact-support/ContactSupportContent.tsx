@@ -46,7 +46,6 @@ export function ContactSupportContent({ state, events, isEmailCopied }: Props) {
   return (
     <SheetDialog
       title={strings.title}
-      doneLabel={strings.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

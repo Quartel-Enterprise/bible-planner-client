@@ -29,7 +29,7 @@ final class EditProfileScreenModel {
         connection.hasViewModel
     }
 
-    /// Done or a swipe down: the ViewModel tracks the close and pops the route once, or without a ViewModel the
+    /// The close button or a swipe down: the ViewModel tracks the close and pops the route once, or without a ViewModel the
     /// route pops itself, only while it is on top.
     func close() {
         connection.send(orLeave: EditProfileNavRoute.shared) { viewModel in
@@ -51,8 +51,8 @@ struct EditProfileView: View {
         let strings = AccountText(localization: localization)
         SheetNavigation(
             title: strings.text("edit_profile_title"),
-            doneTitle: strings.text("done"),
-            onDone: model.close
+            closeTitle: strings.text("close"),
+            onClose: model.close
         ) {
             List {
                 Button {

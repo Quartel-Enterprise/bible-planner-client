@@ -192,8 +192,8 @@ struct EditPhotoSourceView: View {
         let strings = AccountText(localization: localization)
         SheetNavigation(
             title: strings.text("edit_profile_photo_title"),
-            doneTitle: strings.text("done"),
-            onDone: model.close
+            closeTitle: strings.text("close"),
+            onClose: model.close
         ) {
             List {
                 if let profile = model.profile, profile.hasProviderPhoto, !profile.isUsingProviderPhoto {

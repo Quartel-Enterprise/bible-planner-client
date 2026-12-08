@@ -60,7 +60,7 @@ final class SwiftUISheetScreen: NativeSheetScreen {
     }
 
     /// Tells the screen whether the root draws it beside the profile. On the Mac the pane leaves the window's toolbar
-    /// to the profile, as a book beside the Books list does, so the screen draws its own title and Done there, and
+    /// to the profile, as a book beside the Books list does, so the screen draws its own title and X there, and
     /// Escape, which the sheet's presenter only takes while it presents, closes the pane.
     func setShownInPane(_ isInPane: Bool, popRoute: @escaping () -> Void) {
         guard placement.isInPane != isInPane else { return }
@@ -79,7 +79,7 @@ final class SwiftUISheetScreen: NativeSheetScreen {
     }
 
     /// Closes the screen while it shows beside the profile, where no sheet reports a swipe down: through its
-    /// ViewModel, as its Done button does, or by popping its own route without one.
+    /// ViewModel, as its close button does, or by popping its own route without one.
     func closeFromPane(popRoute: () -> Void) {
         if let userDismiss {
             userDismiss()

@@ -79,10 +79,10 @@ describe('ThemeSelectionContent', () => {
     expect(events.handleSyncToggle).not.toHaveBeenCalled()
   })
 
-  it('dismisses once, from Done or Escape', () => {
+  it('dismisses once, from the X or Escape', () => {
     const events = renderContent(aThemeSelection())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

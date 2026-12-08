@@ -38,7 +38,7 @@ final class AccountDetailsScreenModel {
         connection.hasViewModel
     }
 
-    /// Done or a swipe down: the ViewModel tracks the close and pops the route once, or without a ViewModel the
+    /// The close button or a swipe down: the ViewModel tracks the close and pops the route once, or without a ViewModel the
     /// route pops itself, only while it is on top.
     func close() {
         connection.send(orLeave: AccountDetailsNavRoute.shared) { viewModel in
@@ -60,8 +60,8 @@ struct AccountDetailsView: View {
         let strings = AccountText(localization: localization)
         SheetNavigation(
             title: strings.text("account_details_title"),
-            doneTitle: strings.text("done"),
-            onDone: model.close
+            closeTitle: strings.text("close"),
+            onClose: model.close
         ) {
             if let state = model.state {
                 AccountDetailsList(state: state, strings: strings, onEvent: model.send)

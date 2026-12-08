@@ -19,4 +19,4 @@
 "open_email" = "Abrir correo";
 "copy_email" = "Copiar dirección de correo";
 "email_copied" = "Correo copiado al portapapeles";
-"done" = "OK";
+"close" = "Cerrar";

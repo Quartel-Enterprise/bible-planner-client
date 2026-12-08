@@ -10,10 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +29,7 @@ import com.quare.bibleplanner.android.designsystem.list.SegmentedListColumn
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListDefaults
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListIconTile
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListRow
+import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
 import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
@@ -38,7 +37,6 @@ import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountD
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.AccountDetailsUiState
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.DeviceUiModel
 import software.quare.loadable.valueOrNull
-import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,12 +74,7 @@ internal fun AccountDetailsContent(
                     fontWeight = FontWeight.Medium,
                 )
                 if (hasCloseButton) {
-                    IconButton(onClick = { sheetCloseGuard.close(onClose) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(DesignSystemR.string.sheet_close),
-                        )
-                    }
+                    SheetCloseButton(onClick = { sheetCloseGuard.close(onClose) })
                 }
             }
             AccountIdentityHeader(profile = uiState.profile)

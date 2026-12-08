@@ -106,7 +106,7 @@ function ThemeSelectionForm({ state, events }: { state: ThemeSelection; events: 
 
 /**
  * The theme sheet: light, dark or the system's scheme, the contrast, and saving the choice to the account. The page
- * repaints as soon as the ViewModel stores a choice; the sheet stays open until Done.
+ * repaints as soon as the ViewModel stores a choice; the sheet stays open until closed.
  */
 export function ThemeSelectionContent({ state, events }: { state: ThemeSelection | null; events: ThemeSelectionEvents }) {
   const { preferences: strings } = useMessages()
@@ -114,7 +114,6 @@ export function ThemeSelectionContent({ state, events }: { state: ThemeSelection
   return (
     <SheetDialog
       title={strings.themeTitle}
-      doneLabel={strings.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

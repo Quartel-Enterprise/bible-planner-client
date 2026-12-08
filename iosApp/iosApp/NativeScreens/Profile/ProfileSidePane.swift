@@ -18,7 +18,7 @@ final class ProfileSidePane {
 
     /// The screen beside the profile, or nil with none.
     var openKind: ProfilePaneKind?
-    /// Closes the screen beside the profile, as its own Done button does; nil with none.
+    /// Closes the screen beside the profile, as its own close button does; nil with none.
     @ObservationIgnored var closeOpenPane: (() -> Void)?
 
     /// Before the profile opens `kind`: false when it is the screen already beside it, which stays; any other screen

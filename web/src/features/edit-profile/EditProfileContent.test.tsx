@@ -29,14 +29,14 @@ describe('EditProfileContent', () => {
     expect(screen.getByRole('dialog', { name: 'Edit profile' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Change name' }))
     fireEvent.click(screen.getByRole('button', { name: 'Change image' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(events.handleChangeNameClick).toHaveBeenCalledOnce()
     expect(events.handleChangeImageClick).not.toHaveBeenCalled()
     expect(events.handleDismiss).not.toHaveBeenCalled()
   })
 
-  it('closes from Done', () => {
+  it('closes from the X', () => {
     const events = fakeEvents()
     render(
       <I18nProvider locale="es">
@@ -44,7 +44,7 @@ describe('EditProfileContent', () => {
       </I18nProvider>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()
   })

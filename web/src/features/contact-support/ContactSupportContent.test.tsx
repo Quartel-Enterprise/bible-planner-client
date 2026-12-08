@@ -85,10 +85,10 @@ describe('ContactSupportContent', () => {
     expect(screen.getByRole('status').textContent).toBe('Email copied to clipboard')
   })
 
-  it('dismisses once, from Done or Escape', () => {
+  it('dismisses once, from the X or Escape', () => {
     const events = renderContent(aState())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

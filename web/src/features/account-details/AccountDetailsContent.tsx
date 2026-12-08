@@ -252,12 +252,11 @@ interface Props {
  */
 export function AccountDetailsContent({ state, events }: Props) {
   const { account: strings } = useMessages()
-  // Why: Done pops the route, so a second click before the stack's new state renders would pop the screen below too.
+  // Why: closing pops the route, so a second click before the stack's new state renders would pop the screen below too.
   const once = useOnce()
   return (
     <SheetDialog
       title={strings.details.title}
-      doneLabel={strings.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

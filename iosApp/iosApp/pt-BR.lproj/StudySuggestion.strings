@@ -16,4 +16,4 @@
 "mode_blocked_message" = "Ative a sugestão para escolher como ela aparece";
 "sync_description" = "Salva sua sugestão de estudo na conta e aplica em todos os aparelhos";
 "ok" = "OK";
-"done" = "OK";
+"close" = "Fechar";

@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios", "mac", "web"],
+      "text": {
+        "en": "Windows that only needed closing, such as Theme or your subscription details, now close from an X at the top instead of a button.",
+        "pt": "As janelas que só precisavam ser fechadas, como Tema ou os detalhes da sua assinatura, agora fecham por um X no topo, no lugar de um botão.",
+        "es": "Las ventanas que solo había que cerrar, como Tema o los detalles de tu suscripción, ahora se cierran con una X arriba, en lugar de un botón."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "The donation window now closes from an X at the top.",
+        "pt": "A janela de doação agora fecha por um X no topo.",
+        "es": "La ventana de donación ahora se cierra con una X arriba."
+      }
+    }
+  ]
+}

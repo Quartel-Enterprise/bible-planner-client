@@ -1,10 +1,39 @@
 import SwiftUI
 
-/// The frame of every native sheet: an inline title and a Done button that closes it through its ViewModel.
+/// A sheet's close button, for one whose only way out is closing it, as the Human Interface Guidelines ask in place of
+/// a lone Done: the standard close symbol, never the word.
+struct SheetCloseButton: View {
+    /// "Close" in the app's language, which the system's own label doesn't follow.
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            Button(role: .close, action: action)
+                .accessibilityLabel(label)
+        } else {
+            symbolButton
+        }
+        #else
+        // The Mac draws the close role as the word, so it gets the symbol itself.
+        symbolButton
+        #endif
+    }
+
+    private var symbolButton: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// The frame of every native sheet: an inline title and a close button that closes it through its ViewModel.
 struct SheetNavigation<Content: View>: View {
     let title: String
-    let doneTitle: String
-    let onDone: () -> Void
+    let closeTitle: String
+    let onClose: () -> Void
     @ViewBuilder let content: Content
 
     #if os(macOS)
@@ -20,7 +49,7 @@ struct SheetNavigation<Content: View>: View {
     @ViewBuilder
     private var layout: some View {
         #if os(macOS)
-        // Beside the profile the window's toolbar stays the profile's, so the screen draws its title and Done itself.
+        // Beside the profile the window's toolbar stays the profile's, so the screen draws its title and X itself.
         if placement?.isInPane == true {
             VStack(spacing: 0) {
                 HStack {
@@ -28,8 +57,9 @@ struct SheetNavigation<Content: View>: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button(doneTitle, action: onDone)
-                        .keyboardShortcut(.defaultAction)
+                    // Escape reaches the pane through its controller (`SwiftUISheetScreen.setShownInPane`).
+                    SheetCloseButton(label: closeTitle, action: onClose)
+                        .buttonStyle(.borderless)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -53,8 +83,8 @@ struct SheetNavigation<Content: View>: View {
                 .navigationTitle(title)
                 .inlineNavigationTitle()
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(doneTitle, action: onDone)
+                    ToolbarItem(placement: .cancellationAction) {
+                        SheetCloseButton(label: closeTitle, action: onClose)
                     }
                 }
         }

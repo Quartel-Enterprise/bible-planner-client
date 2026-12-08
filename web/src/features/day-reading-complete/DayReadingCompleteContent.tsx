@@ -1,6 +1,7 @@
-import { CircleCheck, Crown, LockOpen, Sparkles, X, Zap } from 'lucide-react'
+import { CircleCheck, Crown, LockOpen, Sparkles, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
+import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { readingLabel } from '@/features/reading-plan/format'
@@ -128,7 +129,7 @@ function Loaded({
  * pop it is the only one sent, since a second would pop the reader below.
  */
 export function DayReadingCompleteContent({ state, bookNames, offlineNoticeCount, events, children }: Props) {
-  const { dayReadingComplete: strings, loading } = useMessages()
+  const { loading } = useMessages()
   const isTop = useIsTopScreen()
   const once = useOnce()
   const [isCtaHandling, runCta] = useCtaGuard(isTop, offlineNoticeCount)
@@ -157,15 +158,7 @@ export function DayReadingCompleteContent({ state, bookNames, offlineNoticeCount
         {...(state ? {} : { 'aria-describedby': undefined })}
         className="inset-0 m-auto h-fit max-h-[85svh] translate-none overflow-y-auto pt-12"
       >
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={strings.close}
-          className="absolute top-2 left-2"
-          onClick={dismiss}
-        >
-          <X aria-hidden />
-        </Button>
+        <DialogCloseButton className="absolute top-2 right-2" onClick={dismiss} />
         {state ? (
           <Loaded
             state={state}

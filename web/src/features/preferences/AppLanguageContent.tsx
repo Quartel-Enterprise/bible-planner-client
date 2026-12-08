@@ -9,7 +9,7 @@ import type { AppLanguageEvents, AppLanguageSelection } from './model'
 
 /*
  * Why: the app language sheet: the languages the app has, and saving the choice to the account. Picking a language
- * stores it and closes the sheet through the ViewModel, so the pick shares the once guard with Done and Escape.
+ * stores it and closes the sheet through the ViewModel, so the pick shares the once guard with the X and Escape.
  * Each language is named in the page's language, as on the other platforms.
  */
 export function AppLanguageContent({
@@ -24,7 +24,6 @@ export function AppLanguageContent({
   return (
     <SheetDialog
       title={strings.languageTitle}
-      doneLabel={strings.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()
