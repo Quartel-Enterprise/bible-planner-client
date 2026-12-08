@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="episodes_search">Buscar serie…</string>
+    <string name="episodes_search_icon">Buscar</string>
+    <string name="episodes_clear_search">Borrar búsqueda</string>
+    <string name="episodes_continue_listening">Sigue escuchando</string>
+    <string name="episodes_progress">%1$d / %2$d escuchados · %3$d%%</string>
+    <string name="episodes_continue_episode">Continuar · Ep. %d</string>
+    <string name="episodes_start_episode">Empezar · Ep. %d</string>
+    <string name="episodes_listen_again">Escuchar de nuevo</string>
+    <string name="episodes_part_introduction">Introducción</string>
+    <string name="episodes_part_range">Episodios %1$d–%2$d</string>
+    <string name="episodes_duration_minutes">%d min</string>
+    <string name="episodes_chapters_range">Capítulos %1$d–%2$d</string>
+    <string name="episodes_chapter">Capítulo %d</string>
+    <string name="episodes_episode_number">Ep. %d</string>
+    <string name="episodes_state_pro">Episodio Pro</string>
+    <string name="episodes_state_listened">Escuchado</string>
+    <string name="episodes_state_playing">Reproduciendo</string>
+    <string name="episodes_state_paused">En pausa</string>
+    <string name="episodes_empty_search">No se encontró ninguna serie</string>
+    <string name="episodes_failed">No se pudieron cargar los episodios. Revisa tu conexión.</string>
+    <string name="episodes_retry">Reintentar</string>
+    <string name="episodes_playback_failed">No se pudo reproducir este episodio.</string>
+    <string name="episodes_back">Volver</string>
+    <string name="episodes_close">Cerrar</string>
+    <string name="episodes_not_published">Esta serie aún no está disponible.</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%d episodio</item>
+        <item quantity="other">%d episodios</item>
+    </plurals>
+</resources>

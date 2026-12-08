@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="episodes_search">Search series…</string>
+    <string name="episodes_search_icon">Search</string>
+    <string name="episodes_clear_search">Clear search</string>
+    <string name="episodes_continue_listening">Continue listening</string>
+    <string name="episodes_progress">%1$d / %2$d listened · %3$d%%</string>
+    <string name="episodes_continue_episode">Continue · Ep. %d</string>
+    <string name="episodes_start_episode">Start · Ep. %d</string>
+    <string name="episodes_listen_again">Listen again</string>
+    <string name="episodes_part_introduction">Introduction</string>
+    <string name="episodes_part_range">Episodes %1$d–%2$d</string>
+    <string name="episodes_duration_minutes">%d min</string>
+    <string name="episodes_chapters_range">Chapters %1$d–%2$d</string>
+    <string name="episodes_chapter">Chapter %d</string>
+    <string name="episodes_episode_number">Ep. %d</string>
+    <string name="episodes_state_pro">Pro episode</string>
+    <string name="episodes_state_listened">Listened</string>
+    <string name="episodes_state_playing">Playing</string>
+    <string name="episodes_state_paused">Paused</string>
+    <string name="episodes_empty_search">No series found</string>
+    <string name="episodes_failed">Couldn\'t load the episodes. Check your connection.</string>
+    <string name="episodes_retry">Retry</string>
+    <string name="episodes_playback_failed">Couldn\'t play this episode.</string>
+    <string name="episodes_back">Back</string>
+    <string name="episodes_close">Close</string>
+    <string name="episodes_not_published">This series isn\'t available yet.</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+</resources>
