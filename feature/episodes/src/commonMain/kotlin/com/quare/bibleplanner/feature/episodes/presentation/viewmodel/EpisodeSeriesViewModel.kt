@@ -33,13 +33,17 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
 import com.quare.bibleplanner.ui.utils.observe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodeSeriesViewModel internal constructor(
@@ -85,13 +89,13 @@ class EpisodeSeriesViewModel internal constructor(
                 retryCount.flatMapLatest { observeBookSeries(bookId) },
                 localeObserver.observeLocale(),
                 observeIsProUser(),
-                playbackController.state,
-            ) { bookSeries, locale, isPro, playbackState ->
+                observeSessionWithoutPosition(playbackController),
+            ) { bookSeries, locale, isPro, session ->
                 EpisodeSeriesInputModel(
                     bookSeries = bookSeries,
                     locale = locale,
                     isPro = isPro,
-                    session = playbackState.session,
+                    session = session,
                 )
             },
         ) { latestInput ->
@@ -120,6 +124,13 @@ class EpisodeSeriesViewModel internal constructor(
             EpisodeSeriesUiEvent.OnRetryClick -> retryCount.value++
         }
     }
+
+    // Why: the player moves the position several times a second, which no row shows, so only other changes rebuild it.
+    private fun observeSessionWithoutPosition(
+        playbackController: EpisodePlaybackController,
+    ): Flow<EpisodePlaybackSessionModel?> = playbackController.state
+        .map { playbackState -> playbackState.session?.copy(position = Duration.ZERO) }
+        .distinctUntilChanged()
 
     private fun toUiState(input: EpisodeSeriesInputModel): EpisodeSeriesUiState = when (val series = input.bookSeries) {
         BookSeriesModel.Loading -> EpisodeSeriesUiState.Loading

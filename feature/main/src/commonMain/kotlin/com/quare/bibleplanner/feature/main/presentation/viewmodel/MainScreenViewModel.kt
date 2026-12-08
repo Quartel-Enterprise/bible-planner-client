@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -55,18 +56,11 @@ class MainScreenViewModel internal constructor(
 
     /*
      * Why: null until episodes' availability is known, so a restored Episodes tab isn't moved to Plans while the
-     * flag is still loading; a tab only falls back once the list is settled.
+     * flag is still loading; a tab only falls back once the list is settled. The tabs don't depend on the profile, so
+     * the list settles without waiting for it.
      */
     val settledTabRoutes: StateFlow<List<MainNavRouteDestination>?> =
-        combine(
-            observeUserProfile(),
-            observeAreEpisodesAvailable(),
-        ) { userProfile, areEpisodesAvailable ->
-            toMainNavigationItemModels(
-                userProfile = userProfile,
-                areEpisodesAvailable = areEpisodesAvailable,
-            ).map { item -> item.route }
-        }.stateIn(
+        observeAreEpisodesAvailable().map(::toTabRoutes).stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null,
@@ -97,16 +91,19 @@ class MainScreenViewModel internal constructor(
         }
     }
 
-    // Why: the Episodes tab sits between Books and Profile only while episodes are on and can play on this device.
     private fun toMainNavigationItemModels(
         userProfile: UserProfile?,
         areEpisodesAvailable: Boolean,
-    ): List<MainNavigationItemModel<MainNavRouteDestination>> = listOfNotNull(
+    ): List<MainNavigationItemModel<MainNavRouteDestination>> =
+        toTabRoutes(areEpisodesAvailable).map { route -> route.toMainNavigationItemModel(userProfile) }
+
+    // Why: the Episodes tab sits between Books and Profile only while episodes are on and can play on this device.
+    private fun toTabRoutes(areEpisodesAvailable: Boolean): List<MainNavRouteDestination> = listOfNotNull(
         MainNavRouteDestination.Plans,
         MainNavRouteDestination.Books,
         MainNavRouteDestination.Episodes.takeIf { areEpisodesAvailable },
         MainNavRouteDestination.Profile,
-    ).map { route -> route.toMainNavigationItemModel(userProfile) }
+    )
 
     private fun MainNavRouteDestination.toMainNavigationItemModel(
         userProfile: UserProfile?,
