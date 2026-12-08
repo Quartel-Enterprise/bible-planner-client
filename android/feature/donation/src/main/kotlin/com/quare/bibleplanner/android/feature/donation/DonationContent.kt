@@ -94,11 +94,10 @@ internal fun DonationContent(
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
     ) {
         // Why: the X stays over the sheet's top corner while the ways to give scroll under it.
-        Box {
+        Box(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(
