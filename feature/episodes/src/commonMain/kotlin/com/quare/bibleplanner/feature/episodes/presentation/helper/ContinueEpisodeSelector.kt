@@ -31,6 +31,7 @@ internal class ContinueEpisodeSelector {
                                     bookId = bookSeries.series.bookId,
                                     episode = episode,
                                     kind = ContinueEpisodeKind.CONTINUE,
+                                    language = progress.language,
                                 )
                             }
                     }
@@ -47,6 +48,7 @@ internal class ContinueEpisodeSelector {
                         bookId = bookSeries.series.bookId,
                         episode = episode,
                         kind = ContinueEpisodeKind.START,
+                        language = null,
                     )
                 }
         }
@@ -58,6 +60,7 @@ internal class ContinueEpisodeSelector {
                     bookId = bookSeries.series.bookId,
                     episode = episode,
                     kind = ContinueEpisodeKind.LISTEN_AGAIN,
+                    language = null,
                 )
             }
         }

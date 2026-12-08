@@ -90,8 +90,9 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
         }
     }
     val tabItems by viewModel.mainNavigationItemModels.collectAsState()
-    LaunchedEffect(tabItems) {
-        tabState.keepSelectedIn(tabItems.map { item -> item.route })
+    val settledTabRoutes by viewModel.settledTabRoutes.collectAsState()
+    LaunchedEffect(settledTabRoutes) {
+        settledTabRoutes?.let(tabState::keepSelectedIn)
     }
     MainContent(
         tabItems = tabItems,

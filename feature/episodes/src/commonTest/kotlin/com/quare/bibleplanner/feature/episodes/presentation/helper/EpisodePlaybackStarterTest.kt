@@ -22,6 +22,24 @@ internal class EpisodePlaybackStarterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
     @Test
+    fun `GIVEN progress saved in another language WHEN continuing THEN starts in that language`() {
+        // Given
+        prepareScenario(session = null)
+
+        // When
+        starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+            preferredLanguage = Language.ENGLISH,
+        )
+
+        // Then
+        assertEquals(Language.ENGLISH, controller.startedRequests.single().language)
+    }
+
+    @Test
     fun `GIVEN nothing playing WHEN starting an episode THEN starts it in the app language from where it stopped`() {
         // Given
         prepareScenario(session = null)
@@ -32,6 +50,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.PORTUGUESE_BRAZIL,
+            preferredLanguage = null,
         )
 
         // Then
@@ -64,6 +83,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.SPANISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -95,6 +115,7 @@ internal class EpisodePlaybackStarterTest {
                 languages = emptyMap(),
             ),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -119,6 +140,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -154,6 +176,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -178,6 +201,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -203,6 +227,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -227,6 +252,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -252,6 +278,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -276,6 +303,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then
@@ -301,6 +329,7 @@ internal class EpisodePlaybackStarterTest {
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
         )
 
         // Then

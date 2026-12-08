@@ -53,6 +53,25 @@ class MainScreenViewModel internal constructor(
             ),
         )
 
+    /*
+     * Why: null until episodes' availability is known, so a restored Episodes tab isn't moved to Plans while the
+     * flag is still loading; a tab only falls back once the list is settled.
+     */
+    val settledTabRoutes: StateFlow<List<MainNavRouteDestination>?> =
+        combine(
+            observeUserProfile(),
+            observeAreEpisodesAvailable(),
+        ) { userProfile, areEpisodesAvailable ->
+            toMainNavigationItemModels(
+                userProfile = userProfile,
+                areEpisodesAvailable = areEpisodesAvailable,
+            ).map { item -> item.route }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     // Why: SwiftUI can't collect a Flow; it observes the tabs and actions through these, built only when it asks.
     val stateWatcher: FlowWatcher<List<MainNavigationItemModel<MainNavRouteDestination>>> by lazy {
         FlowWatcher(mainNavigationItemModels, viewModelScope)

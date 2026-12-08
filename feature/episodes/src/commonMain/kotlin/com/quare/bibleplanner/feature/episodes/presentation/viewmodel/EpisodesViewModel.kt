@@ -66,7 +66,9 @@ class EpisodesViewModel internal constructor(
     private val searchQuery = MutableStateFlow("")
     private val retryCount = MutableStateFlow(0)
     private var searchTrackJob: Job? = null
-    private var isPro: Boolean = false
+
+    // Why: null until the subscription is known, so a Pro person is never sent to the paywall on a fast tap.
+    private var isPro: Boolean? = null
     private var catalogSeries: List<EpisodeSeriesProgressModel> = emptyList()
     private var locale: EpisodeLocaleModel? = null
 
@@ -214,10 +216,11 @@ class EpisodesViewModel internal constructor(
 
     private fun playContinueEpisode() {
         val currentLocale = locale ?: return
+        val isProUser = isPro ?: return
         viewModelScope.launch {
             playbackRequester.requestContinuePlayback(
                 seriesProgress = catalogSeries,
-                isPro = isPro,
+                isPro = isProUser,
                 locale = currentLocale,
                 source = EpisodeAnalyticsSources.EPISODES_TAB,
             )

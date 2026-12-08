@@ -209,6 +209,7 @@ class EpisodeSeriesViewModel internal constructor(
                 episode = episode,
                 isPro = input.isPro,
                 locale = input.locale,
+                preferredLanguage = null,
             )
             if (isStarted) startedEpisodeNumber = episode.number
         }

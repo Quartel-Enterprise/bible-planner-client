@@ -284,6 +284,43 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
+    fun `GIVEN no subscriber WHEN reading the settled tabs THEN they are unknown until availability is known`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(profile = null)
+
+            // When
+            val settled = viewModel.settledTabRoutes.value
+
+            // Then
+            assertEquals(null, settled)
+        }
+
+    @Test
+    fun `GIVEN episodes available WHEN collecting the settled tabs THEN they include episodes`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                profile = null,
+                isEpisodesAvailable = true,
+            )
+
+            // When
+            backgroundScope.launch { viewModel.settledTabRoutes.collect {} }
+
+            // Then
+            assertEquals(
+                listOf(
+                    MainNavRouteDestination.Plans,
+                    MainNavRouteDestination.Books,
+                    MainNavRouteDestination.Episodes,
+                    MainNavRouteDestination.Profile,
+                ),
+                viewModel.settledTabRoutes.value,
+            )
+        }
+
+    @Test
     fun `GIVEN episodes available WHEN collecting the tabs THEN lists episodes between books and profile`() =
         runTest(testDispatcher) {
             // Given

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
@@ -16,6 +17,7 @@ internal class SeriesContinueMapperTest {
             bookId = BookId.GEN,
             episode = episode(4),
             kind = ContinueEpisodeKind.CONTINUE,
+            language = Language.ENGLISH,
         )
 
         // When

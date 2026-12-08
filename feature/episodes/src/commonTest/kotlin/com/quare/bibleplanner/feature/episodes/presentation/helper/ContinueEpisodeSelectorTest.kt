@@ -50,6 +50,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(2),
                 kind = ContinueEpisodeKind.CONTINUE,
+                language = Language.ENGLISH,
             ),
             continueEpisode,
         )
@@ -86,6 +87,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(1),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -115,6 +117,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(0),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -144,6 +147,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(0),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -166,6 +170,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(1),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -198,6 +203,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(2),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -231,6 +237,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(0),
                 kind = ContinueEpisodeKind.LISTEN_AGAIN,
+                language = null,
             ),
             continueEpisode,
         )
@@ -298,6 +305,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.EXO,
                 episode = episode(2),
                 kind = ContinueEpisodeKind.CONTINUE,
+                language = Language.ENGLISH,
             ),
             continueEpisode,
         )
@@ -330,6 +338,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(1),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -362,6 +371,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.EXO,
                 episode = episode(0),
                 kind = ContinueEpisodeKind.START,
+                language = null,
             ),
             continueEpisode,
         )
@@ -400,6 +410,7 @@ internal class ContinueEpisodeSelectorTest {
                 bookId = BookId.GEN,
                 episode = episode(0),
                 kind = ContinueEpisodeKind.LISTEN_AGAIN,
+                language = null,
             ),
             continueEpisode,
         )

@@ -31,6 +31,7 @@ internal class EpisodePlaybackStarter(
         seriesTitle: String,
         episode: EpisodeModel,
         appLanguage: Language,
+        preferredLanguage: Language?,
     ): Boolean {
         val session = playbackController.state.value.session
         if (session != null && session.isOf(bookId, episode) && session.status in toggledStatuses) {
@@ -45,7 +46,7 @@ internal class EpisodePlaybackStarter(
             )
             return false
         }
-        val language = languagePicker.findLanguageOrNull(
+        val language = preferredLanguage?.takeIf { it in episode.languages } ?: languagePicker.findLanguageOrNull(
             episode = episode,
             appLanguage = appLanguage,
         ) ?: return false

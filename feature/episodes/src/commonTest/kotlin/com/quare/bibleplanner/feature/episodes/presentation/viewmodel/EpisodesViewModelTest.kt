@@ -34,6 +34,7 @@ import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -490,6 +491,20 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
+    fun `GIVEN the subscription not known yet WHEN clicking continue THEN neither plays nor opens the paywall`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isProKnown = false)
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnContinueClick)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
     fun `GIVEN the catalog failed WHEN clicking retry THEN observes the catalog again`() = viewModelStore.runTest {
         // Given
         prepareScenario(catalogModel = EpisodeCatalogModel.Failed)
@@ -568,6 +583,7 @@ internal class EpisodesViewModelTest {
         catalogModel: EpisodeCatalogModel = fullCatalog,
         language: Language = Language.ENGLISH,
         isPro: Boolean = false,
+        isProKnown: Boolean = true,
     ) {
         catalog = MutableStateFlow(catalogModel)
         appLanguage = MutableStateFlow(language)
@@ -612,7 +628,7 @@ internal class EpisodesViewModelTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
                 ),
-                observeIsProUser = { MutableStateFlow(isPro) },
+                observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
             )
         }
     }

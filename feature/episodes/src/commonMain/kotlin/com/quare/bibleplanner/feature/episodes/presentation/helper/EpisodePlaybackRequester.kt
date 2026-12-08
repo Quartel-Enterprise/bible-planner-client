@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 
@@ -21,6 +22,7 @@ internal class EpisodePlaybackRequester(
         episode: EpisodeModel,
         isPro: Boolean,
         locale: EpisodeLocaleModel,
+        preferredLanguage: Language?,
     ): Boolean {
         val isAllowed = accessGate.requestAccess(
             bookId = bookId,
@@ -32,6 +34,7 @@ internal class EpisodePlaybackRequester(
             seriesTitle = locale.bookNames[bookId] ?: bookId.name,
             episode = episode,
             appLanguage = locale.language,
+            preferredLanguage = preferredLanguage,
         )
     }
 
@@ -56,6 +59,7 @@ internal class EpisodePlaybackRequester(
             episode = continueEpisode.episode,
             isPro = isPro,
             locale = locale,
+            preferredLanguage = continueEpisode.language,
         )
         return continueEpisode.episode.takeIf { isStarted }
     }

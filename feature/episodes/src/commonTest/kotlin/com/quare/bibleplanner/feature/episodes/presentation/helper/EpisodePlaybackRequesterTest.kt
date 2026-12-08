@@ -61,6 +61,7 @@ internal class EpisodePlaybackRequesterTest {
                 episode = episode(0),
                 isPro = false,
                 locale = locale,
+                preferredLanguage = null,
             )
 
             // Then
@@ -80,6 +81,7 @@ internal class EpisodePlaybackRequesterTest {
                 episode = episode(0),
                 isPro = false,
                 locale = locale,
+                preferredLanguage = null,
             )
 
             // Then
@@ -98,6 +100,7 @@ internal class EpisodePlaybackRequesterTest {
                 episode = episode(1),
                 isPro = false,
                 locale = locale,
+                preferredLanguage = null,
             )
 
             // Then
@@ -127,6 +130,7 @@ internal class EpisodePlaybackRequesterTest {
                 episode = episode(0),
                 isPro = false,
                 locale = locale,
+                preferredLanguage = null,
             )
 
             // Then
