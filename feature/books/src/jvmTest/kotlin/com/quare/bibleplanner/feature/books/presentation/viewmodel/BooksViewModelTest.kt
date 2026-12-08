@@ -63,6 +63,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -2916,6 +2917,46 @@ internal class BooksViewModelTest {
         }
 
     @Test
+    fun `GIVEN a picked input that cannot be captured WHEN told THEN shows the default and keeps the pick`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+            val selectedBefore = successState().microphonePicker?.selectedId
+            val trackedBefore = trackedEvents.size
+
+            // When
+            sendEvent(BooksUiEvent.OnPickedMicrophoneUnavailable)
+
+            // Then
+            assertEquals(usbMicrophone.id, selectedBefore)
+            assertNotEquals(usbMicrophone.id, successState().microphonePicker?.selectedId)
+            assertEquals(usbMicrophone.id, repository.voiceSearchMicrophoneId.value)
+            assertEquals(trackedBefore, trackedEvents.size)
+        }
+
+    @Test
+    fun `GIVEN a session fallen back to the default WHEN listening again THEN shows the picked input`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+            sendEvent(BooksUiEvent.OnPickedMicrophoneUnavailable)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+            sendEvent(BooksUiEvent.OnVoiceSearchRetry)
+
+            // Then
+            assertEquals(usbMicrophone.id, successState().microphonePicker?.selectedId)
+            assertEquals(startRecognition(microphoneId = usbMicrophone.id), actions.last())
+        }
+
+    @Test
     fun `GIVEN a microphone picker WHEN opening its menu THEN only tracks the opening`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -3047,8 +3088,9 @@ internal class BooksViewModelTest {
             backgroundScope.launch { navigator.commands.collect { collected += it } }
         }
         val bookGroupMapper = BookGroupMapper()
+        val booksRepository = gatedMicrophoneRepository(repository)
         viewModel = BooksViewModel(
-            booksRepository = repository,
+            booksRepository = booksRepository,
             toggleBookFavorite = ToggleBookFavoriteUseCase(repository),
             bookGroupMapper = bookGroupMapper,
             bookCategorizationMapper = BookCategorizationMapper(bookGroupMapper),
@@ -3066,7 +3108,7 @@ internal class BooksViewModelTest {
                 },
             ),
             voiceSearch = BookVoiceSearch(
-                booksRepository = gatedMicrophoneRepository(repository),
+                booksRepository = booksRepository,
                 trackEvent = { name, params -> recordedEvents += name to params },
             ),
             trackEvent = { name, params -> recordedEvents += name to params },

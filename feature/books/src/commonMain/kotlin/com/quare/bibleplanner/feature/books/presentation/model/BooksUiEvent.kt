@@ -99,6 +99,11 @@ sealed interface BooksUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
+    // Why: the picked input couldn't be captured, so this session listens on the default one and the picker says so.
+    data object OnPickedMicrophoneUnavailable : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     data class OnMicrophoneSelect(
         val microphoneId: String,
     ) : BooksUiEvent {

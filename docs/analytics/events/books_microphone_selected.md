@@ -16,7 +16,7 @@ The user picks another input in the "Microphone" picker of the voice search shee
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `is_default` | Boolean | Whether the picked input is the system's default one. |
+| `is_default` | string (`"true"` or `"false"`) | Whether the picked input is the system's default one. |
 
 ## Notes
 

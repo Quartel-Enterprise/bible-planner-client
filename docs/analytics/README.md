@@ -78,7 +78,7 @@ Parameters shared across many events are defined once here; event files referenc
 | `method` | string | `google` \| `apple` | Auth provider |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
-| `is_default` | boolean | `true` | Whether the picked microphone is the system's default |
+| `is_default` | string | `"true"` | Whether the picked microphone is the system's default |
 | `surface` | string | `chapter_study` \| `day_study` \| `day_reading_complete` \| `chapter_listening` | Which locked surface offered a rewarded unlock |
 
 ## Auto-collected events

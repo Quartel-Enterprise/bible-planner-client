@@ -8,6 +8,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import kotlinx.coroutines.flow.first
 
 /*
@@ -21,16 +22,22 @@ internal class BookVoiceSearch(
     var state: BookVoiceSearchState = BookVoiceSearchState.Hidden
         private set
 
+    // Why: goes up on every start, so a start still reading the preference can tell a newer one replaced it.
+    var session = 0
+        private set
+
     private var microphones: List<BookMicrophone> = emptyList()
     private var defaultMicrophoneId: String? = null
     private var preferredMicrophoneId: String? = null
+    private var isPreferredMicrophoneUnavailable = false
 
     // Why: with a single input there is nothing to choose, and a picked one that is gone gives way to the default.
     val microphonePicker: BookMicrophonePickerModel?
         get() {
             if (microphones.size < 2) return null
             val ids = microphones.map { it.id }
-            val selectedId = listOfNotNull(preferredMicrophoneId, defaultMicrophoneId).firstOrNull { it in ids }
+            val usablePreferredId = preferredMicrophoneId.takeUnless { isPreferredMicrophoneUnavailable }
+            val selectedId = listOfNotNull(usablePreferredId, defaultMicrophoneId).firstOrNull { it in ids }
             return BookMicrophonePickerModel(
                 microphones = microphones,
                 selectedId = selectedId ?: ids.first(),
@@ -38,12 +45,19 @@ internal class BookVoiceSearch(
         }
 
     fun listen() {
+        session++
+        isPreferredMicrophoneUnavailable = false
         state = BookVoiceSearchState.Listening(transcript = "")
     }
 
-    // Why: a pick made on this screen wins over the stored one, which may still be being written.
-    suspend fun loadPreferredMicrophoneId(): String? = preferredMicrophoneId
-        ?: booksRepository.getVoiceSearchMicrophoneIdFlow().first().also { preferredMicrophoneId = it }
+    // Why: a pick made on this screen, even while the stored one is read, wins over it: it may still be being written.
+    suspend fun loadPreferredMicrophoneId(): String? {
+        if (preferredMicrophoneId == null) {
+            val storedId = booksRepository.getVoiceSearchMicrophoneIdFlow().first()
+            preferredMicrophoneId = preferredMicrophoneId ?: storedId
+        }
+        return preferredMicrophoneId
+    }
 
     fun hide() {
         state = BookVoiceSearchState.Hidden
@@ -82,12 +96,14 @@ internal class BookVoiceSearch(
         return true
     }
 
-    fun setMicrophones(
-        available: List<BookMicrophone>,
-        defaultId: String?,
-    ) {
-        microphones = available
-        defaultMicrophoneId = defaultId
+    // Why: an input that couldn't be captured stays remembered: it is only this session that listens on the default.
+    fun updateMicrophones(event: BooksUiEvent) {
+        if (event is BooksUiEvent.OnMicrophonesAvailable) {
+            microphones = event.microphones
+            defaultMicrophoneId = event.defaultMicrophoneId
+        } else if (event == BooksUiEvent.OnPickedMicrophoneUnavailable) {
+            isPreferredMicrophoneUnavailable = true
+        }
     }
 
     // Why: false when there is nothing to change, so the caller keeps listening as it was.

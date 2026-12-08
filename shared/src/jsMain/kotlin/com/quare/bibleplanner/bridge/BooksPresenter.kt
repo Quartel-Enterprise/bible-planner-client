@@ -214,6 +214,10 @@ class BooksPresenter {
         )
     }
 
+    fun handlePickedMicrophoneUnavailable() {
+        send(BooksUiEvent.OnPickedMicrophoneUnavailable)
+    }
+
     fun handleMicrophoneSelect(microphoneId: String) {
         send(BooksUiEvent.OnMicrophoneSelect(microphoneId))
     }

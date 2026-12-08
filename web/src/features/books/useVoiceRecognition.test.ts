@@ -37,6 +37,7 @@ function events() {
     handleVoiceSearchResult: vi.fn(),
     handleVoiceSearchFailure: vi.fn(),
     handleMicrophonesAvailable: vi.fn(),
+    handlePickedMicrophoneUnavailable: vi.fn(),
   }
 }
 
@@ -53,6 +54,7 @@ beforeEach(() => {
   vi.stubGlobal('SpeechRecognition', FakeRecognition)
   vi.stubGlobal('navigator', {
     userAgent: 'Mozilla/5.0 (Macintosh) Chrome',
+    maxTouchPoints: 0,
     mediaDevices: {
       getUserMedia,
       enumerateDevices: () =>
@@ -99,6 +101,18 @@ describe('useVoiceRecognition', () => {
     expect(sent.handleMicrophonesAvailable).not.toHaveBeenCalled()
   })
 
+  it('reports nothing once stopped, as the screen it would report to is gone', async () => {
+    const sent = events()
+    const { result } = renderHook(() => useVoiceRecognition(sent))
+
+    result.current.start('en', null)
+    onlyRecognition().onaudiostart?.()
+    result.current.stop()
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(sent.handleMicrophonesAvailable).not.toHaveBeenCalled()
+  })
+
   it('listens on the picked microphone and lets it go on stop', async () => {
     const { result } = renderHook(() => useVoiceRecognition(events()))
 
@@ -114,13 +128,15 @@ describe('useVoiceRecognition', () => {
 
   it('listens on the default microphone when the picked one is gone', async () => {
     getUserMedia.mockRejectedValue(new DOMException('gone', 'OverconstrainedError'))
-    const { result } = renderHook(() => useVoiceRecognition(events()))
+    const sent = events()
+    const { result } = renderHook(() => useVoiceRecognition(sent))
 
     result.current.start('en', 'unplugged')
 
     await waitFor(() => {
       expect(onlyRecognition().startedWith).toEqual([undefined])
     })
+    expect(sent.handlePickedMicrophoneUnavailable).toHaveBeenCalled()
   })
 
   it('starts nothing when cancelled while the picked microphone opens', async () => {

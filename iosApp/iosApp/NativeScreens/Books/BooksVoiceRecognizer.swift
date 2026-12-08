@@ -153,11 +153,13 @@ final class BooksVoiceRecognizer {
         request: SFSpeechAudioBufferRecognitionRequest
     ) -> Bool {
         #if os(macOS)
-        guard let microphoneId,
-              microphoneId != BooksMicrophones.defaultId,
-              let device = BooksMicrophones.all().first(where: { $0.uniqueID == microphoneId })
-        else { return false }
-        microphoneCapture = BooksMicrophoneCapture(device: device, request: request)
+        guard let microphoneId, microphoneId != BooksMicrophones.defaultId else { return false }
+        if let device = BooksMicrophones.all().first(where: { $0.uniqueID == microphoneId }) {
+            microphoneCapture = BooksMicrophoneCapture(device: device, request: request)
+        }
+        if microphoneCapture == nil {
+            onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
+        }
         return microphoneCapture != nil
         #else
         return false

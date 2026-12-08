@@ -202,11 +202,8 @@ class BooksViewModel internal constructor(
 
             BooksUiEvent.OnVoiceSearchInterrupted -> hideVoiceSearch()
 
-            is BooksUiEvent.OnMicrophonesAvailable -> {
-                voiceSearch.setMicrophones(
-                    available = event.microphones,
-                    defaultId = event.defaultMicrophoneId,
-                )
+            is BooksUiEvent.OnMicrophonesAvailable, BooksUiEvent.OnPickedMicrophoneUnavailable -> {
+                voiceSearch.updateMicrophones(event)
                 updateState()
             }
 
@@ -318,11 +315,12 @@ class BooksViewModel internal constructor(
 
     private fun startVoiceSearch() {
         voiceSearch.listen()
+        val session = voiceSearch.session
         updateState()
         viewModelScope.launch {
             val microphoneId = voiceSearch.loadPreferredMicrophoneId()
-            // Why: a Cancel while the preference is read must not turn the microphone on afterwards.
-            if (voiceSearch.state !is BookVoiceSearchState.Listening) return@launch
+            // Why: a Cancel, or a newer start, while the preference is read leaves this one nothing to turn on.
+            if (voiceSearch.state !is BookVoiceSearchState.Listening || voiceSearch.session != session) return@launch
             uiAction.emit(
                 BooksUiAction.StartVoiceRecognition(
                     languageTag = appLanguage.toLocaleTag(),

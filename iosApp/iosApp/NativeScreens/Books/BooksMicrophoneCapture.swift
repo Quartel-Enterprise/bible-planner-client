@@ -20,27 +20,30 @@ enum BooksMicrophones {
 /// engine can't be pointed at without its format going stale.
 final class BooksMicrophoneCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let captureSession = AVCaptureSession()
-    private let queue = DispatchQueue(label: "com.quare.bibleplanner.voice-search-microphone")
+    private let output = AVCaptureAudioDataOutput()
+    // Why: starting and stopping wait for the sample callbacks, which would deadlock on the queue that delivers them.
+    private let sessionQueue = DispatchQueue(label: "com.quare.bibleplanner.voice-search-microphone")
+    private let sampleQueue = DispatchQueue(label: "com.quare.bibleplanner.voice-search-microphone-samples")
     private let request: SFSpeechAudioBufferRecognitionRequest
 
     /// Nil when the input can't be captured, so the caller listens on the default one.
     init?(device: AVCaptureDevice, request: SFSpeechAudioBufferRecognitionRequest) {
         self.request = request
         super.init()
-        let output = AVCaptureAudioDataOutput()
         guard let input = try? AVCaptureDeviceInput(device: device),
               captureSession.canAddInput(input),
               captureSession.canAddOutput(output)
         else { return nil }
         captureSession.addInput(input)
         captureSession.addOutput(output)
-        output.setSampleBufferDelegate(self, queue: queue)
+        output.setSampleBufferDelegate(self, queue: sampleQueue)
         // Why: starting a capture session blocks until the device answers, which can take a while over Bluetooth.
-        queue.async { [captureSession] in captureSession.startRunning() }
+        sessionQueue.async { [captureSession] in captureSession.startRunning() }
     }
 
     func stop() {
-        queue.async { [captureSession] in captureSession.stopRunning() }
+        output.setSampleBufferDelegate(nil, queue: nil)
+        sessionQueue.async { [captureSession] in captureSession.stopRunning() }
     }
 
     func captureOutput(

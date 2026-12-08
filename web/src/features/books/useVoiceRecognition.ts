@@ -9,6 +9,7 @@ export interface VoiceRecognitionEvents {
   handleVoiceSearchResult(transcript: string): void
   handleVoiceSearchFailure(failure: string): void
   handleMicrophonesAvailable(ids: string[], names: string[], defaultId: string | null): void
+  handlePickedMicrophoneUnavailable(): void
 }
 
 /*
@@ -32,8 +33,17 @@ async function openMicrophone(microphoneId: string): Promise<MediaStreamTrack | 
   }
 }
 
-async function reportMicrophones(events: VoiceRecognitionEvents) {
-  const { microphones, defaultId } = listMicrophones(await navigator.mediaDevices.enumerateDevices())
+async function reportMicrophones(events: VoiceRecognitionEvents, isCurrent: () => boolean) {
+  let devices: MediaDeviceInfo[]
+  try {
+    devices = await navigator.mediaDevices.enumerateDevices()
+  } catch {
+    // Why: without the list there is no picker, and voice search listens all the same.
+    return
+  }
+  // Why: leaving the Books tab meanwhile disposes the presenter the events go to.
+  if (!isCurrent()) return
+  const { microphones, defaultId } = listMicrophones(devices)
   events.handleMicrophonesAvailable(
     microphones.map((microphone) => microphone.id),
     microphones.map((microphone) => microphone.name),
@@ -100,7 +110,7 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
     let canListenOnTrack = false
     recognition.onaudiostart = () => {
       // Why: the inputs are only named once the microphone is allowed, which this event confirms.
-      if (isCurrent() && canListenOnTrack) void reportMicrophones(events)
+      if (isCurrent() && canListenOnTrack) void reportMicrophones(events, isCurrent)
     }
     recognition.onresult = (event) => {
       if (!isCurrent()) return
@@ -120,6 +130,7 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
       if (!isCurrent() || event.error === 'aborted') return
       // Why: a chosen microphone that can't be captured falls back to the default one instead of closing the sheet.
       if (event.error === 'audio-capture' && trackRef.current) {
+        events.handlePickedMicrophoneUnavailable()
         start(languageTag, null)
         return
       }
@@ -162,6 +173,7 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
           track?.stop()
           return
         }
+        if (!track) events.handlePickedMicrophoneUnavailable()
         trackRef.current = track
         listen(track)
       },

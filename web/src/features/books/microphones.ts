@@ -7,7 +7,10 @@ export interface Microphones {
  * Why: on phones and tablets the system routes the microphone (headset, Bluetooth), so there is nothing to pick there.
  */
 export function canPickMicrophone(): boolean {
-  return !/Android|iPhone|iPad|iPod/.test(navigator.userAgent) && 'mediaDevices' in navigator
+  const { userAgent, maxTouchPoints } = navigator
+  if (/Android|iPhone|iPad|iPod/.test(userAgent) || !('mediaDevices' in navigator)) return false
+  // Why: iPadOS, and Chrome on large Android tablets, ask for the desktop site as a Mac or a Linux computer would.
+  return !(/Macintosh|X11; Linux/.test(userAgent) && maxTouchPoints > 1)
 }
 
 /*

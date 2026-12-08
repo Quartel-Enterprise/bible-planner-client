@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { acceptsAudioTrack, listMicrophones } from './microphones'
+import { acceptsAudioTrack, canPickMicrophone, listMicrophones } from './microphones'
 
 function aDevice(deviceId: string, label: string, groupId = deviceId, kind: MediaDeviceKind = 'audioinput') {
   return { deviceId, label, groupId, kind } as MediaDeviceInfo
@@ -52,5 +52,23 @@ describe('acceptsAudioTrack', () => {
     }
 
     expect(acceptsAudioTrack(recognition)).toBe(false)
+  })
+})
+
+describe('canPickMicrophone', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['a Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome', 0, true],
+    ['a Windows touch laptop', 'Mozilla/5.0 (Windows NT 10.0) Chrome', 10, true],
+    ['an iPad asking for the desktop site', 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari', 5, false],
+    ['an Android tablet asking for the desktop site', 'Mozilla/5.0 (X11; Linux x86_64) Chrome', 5, false],
+    ['an Android phone', 'Mozilla/5.0 (Linux; Android 10; K) Chrome', 5, false],
+  ])('on %s', (_, userAgent, maxTouchPoints, expected) => {
+    vi.stubGlobal('navigator', { userAgent, maxTouchPoints, mediaDevices: {} })
+
+    expect(canPickMicrophone()).toBe(expected)
   })
 })
