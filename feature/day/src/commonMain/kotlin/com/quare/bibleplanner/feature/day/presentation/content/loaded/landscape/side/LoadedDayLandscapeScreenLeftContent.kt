@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.feature.day.presentation.component.AskAiButton
 import com.quare.bibleplanner.feature.day.presentation.component.ChangeReadStatusButton
 import com.quare.bibleplanner.feature.day.presentation.component.DayReadSection
@@ -28,11 +30,17 @@ internal fun LoadedDayLandscapeScreenLeftContent(
     day: DayModel,
     uiState: DayUiState.Loaded,
     onEvent: (DayUiEvent) -> Unit,
+    dayStudySection: @Composable (List<PassageModel>, DayNavRoute, Modifier) -> Unit,
 ) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        dayStudySection(
+            day.passages,
+            uiState.dayRoute,
+            Modifier,
+        )
         PassagesCard(
             day = day,
             uiState = uiState,

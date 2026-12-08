@@ -23,7 +23,6 @@ struct DayStudyView: View {
                 DayStudyContent(
                     state: state,
                     card: model.card,
-                    isWide: model.isWide,
                     strings: strings,
                     onEvent: model.send
                 )
@@ -35,7 +34,6 @@ struct DayStudyView: View {
 private struct DayStudyContent: View {
     let state: DayStudyRouteUiState
     let card: DayStudyCardUiModel?
-    let isWide: Bool
     let strings: StudyText
     let onEvent: (any DayStudyRouteUiEvent) -> Void
 
@@ -67,7 +65,6 @@ private struct DayStudyContent: View {
         } else if let study = state.openStudy {
             DayStudyTabsView(
                 study: study,
-                showsHeader: isWide,
                 strings: strings,
                 onAskAiClick: { onEvent(DayStudyRouteUiEventOnAskAiClick.shared) }
             )
@@ -96,7 +93,6 @@ private struct DayStudyContent: View {
 
 private struct DayStudyTabsView: View {
     let study: DayStudyModel
-    let showsHeader: Bool
     let strings: StudyText
     let onAskAiClick: () -> Void
 
@@ -108,9 +104,6 @@ private struct DayStudyTabsView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                if showsHeader {
-                    header
-                }
                 Picker(strings.text("day_title"), selection: $selectedTab) {
                     ForEach(DayStudyTabKind.allCases, id: \.self) { tab in
                         Text(strings.tabTitle(tab)).tag(tab)
@@ -121,7 +114,7 @@ private struct DayStudyTabsView: View {
                 .accessibilityIdentifier("dayStudyTabs")
             }
             .padding(.horizontal, 16)
-            .padding(.top, showsHeader ? 20 : 4)
+            .padding(.top, 4)
             .padding(.bottom, 8)
             .frame(maxWidth: studyContentMaxWidth)
             ScrollView {
@@ -144,10 +137,6 @@ private struct DayStudyTabsView: View {
             .id(selectedTab)
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private var header: some View {
-        StudyPaneHeader(title: strings.text("day_title"), subtitle: study.passageLabel) {}
     }
 
     // MARK: Tabs

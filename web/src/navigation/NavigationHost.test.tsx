@@ -253,4 +253,40 @@ describe('NavigationHost', () => {
     expect(screen.getByText('main is covered')).toBeTruthy()
     expect(screen.getByText('day is on top')).toBeTruthy()
   })
+
+  it('keeps a day mounted, as it was, when the window crosses between a screen and a dialog', () => {
+    const stack = [aRoute('main'), aRoute('day')]
+    const host = (isWide: boolean) => (
+      <NavigationHost
+        stack={stack}
+        isWide={isWide}
+        renderScreen={(route, controls) => <Screen route={route} controls={controls} />}
+        renderDialog={(route) => <Dialog route={route} />}
+        onBack={vi.fn()}
+      />
+    )
+    const view = render(host(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Open from day' }))
+
+    view.rerender(host(true))
+
+    expect(visibleHeadings()).toEqual(['main', 'day'])
+    expect(screen.getByText('day clicked 1')).toBeTruthy()
+    expect(screen.getByText('day is on top')).toBeTruthy()
+  })
+
+  it('tells a day under a screen it opened that it is covered on a wide window', () => {
+    render(
+      <NavigationHost
+        stack={[aRoute('main'), aRoute('day'), aRoute('read')]}
+        isWide
+        renderScreen={(route, controls) => <Screen route={route} controls={controls} />}
+        renderDialog={(route) => <Dialog route={route} />}
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(visibleHeadings()).toContain('read')
+    expect(screen.getByText('day is covered')).toBeTruthy()
+  })
 })

@@ -9,6 +9,8 @@ struct ProfileAccountSection: View {
     let strings: ProfileText
     let onEvent: (ProfileUiEvent) -> Void
 
+    @Environment(\.profileUsesCards) private var usesCards
+
     var body: some View {
         ProfileSection {
             switch account {
@@ -44,6 +46,8 @@ struct ProfileAccountSection: View {
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
         }
+        // Across both columns the card is as wide as the page, which a button shouldn't be.
+        .frame(maxWidth: usesCards ? 360 : .infinity)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .listRowSeparator(.hidden)

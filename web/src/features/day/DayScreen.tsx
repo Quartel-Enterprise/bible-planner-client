@@ -21,9 +21,10 @@ import { messageText } from './format'
 
 /**
  * A reading plan day over the shared DayViewModel, through its presenter, which also holds the day study card's
- * ViewModel; the route is its back stack entry's. The day's notices and the card's show in one snackbar.
+ * ViewModel; the route is its back stack entry's. The day's notices and the card's show in one snackbar. It is a
+ * screen, or with isDialog a dialog over the plan; the presenter stays when the window changes between them.
  */
-export function DayScreen({ route }: { route: JsDayRoute }) {
+export function DayScreen({ route, isDialog }: { route: JsDayRoute; isDialog: boolean }) {
   const strings = useMessages()
   const presenter = usePresenter(() => new DayPresenter(route))
   const state = useWatch(presenter, (p, onChange: (state: JsDayLoaded | null | undefined) => void) =>
@@ -58,17 +59,17 @@ export function DayScreen({ route }: { route: JsDayRoute }) {
     },
   )
   // Why: until the presenter exists there is nothing to send events to, and no state to draw anyway.
-  if (!presenter) return <LoadingState />
+  if (!presenter) return isDialog ? null : <LoadingState />
   return (
-    <>
-      <DayContent
-        state={state ?? null}
-        studyCard={studyCard}
-        bookNames={bookNames}
-        events={presenter}
-        notesRef={notesRef}
-      />
+    <DayContent
+      state={state ?? null}
+      studyCard={studyCard}
+      bookNames={bookNames}
+      events={presenter}
+      notesRef={notesRef}
+      isDialog={isDialog}
+    >
       <Snackbar message={message} dismissLabel={strings.day.ok} onDismiss={dismissMessage} />
-    </>
+    </DayContent>
   )
 }

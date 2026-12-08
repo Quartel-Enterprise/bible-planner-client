@@ -18,7 +18,7 @@ struct StudyScreenChrome<Content: View>: View {
     var body: some View {
         #if os(macOS)
         // The study never fills the window's toolbar on the Mac (`SwiftUIStudyScreen`): alone in the window it draws
-        // its own header with back and the title, and beside the day or the reader it leaves the bar to them.
+        // its own header with back and the title, and beside the reader it leaves the bar to it.
         VStack(spacing: 0) {
             if bar?.isHidden != true {
                 header

@@ -49,7 +49,7 @@ export function LoginSyncNudgeContent({
             events.handleDontShowAgainToggle(checked === true)
           }}
         />
-        <label htmlFor={checkboxId} className="text-sm">
+        <label htmlFor={checkboxId} className="cursor-pointer text-sm">
           {strings.dontShowAgain}
         </label>
       </div>

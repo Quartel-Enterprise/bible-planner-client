@@ -41,6 +41,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.provider.ads.testing.FakeAdsConsentService
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
 import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -271,6 +272,285 @@ internal class ProfileViewModelTest {
             assertEquals(
                 expected = listOf(ProfileUiAction.OpenLink("https://bibleplanner.app")),
                 actual = actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the web app WHEN tapping rate app THEN asks which store to open without opening a link`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            val states = observeStates()
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            runCurrent()
+
+            // Then
+            assertTrue(states.last().isRatingStoreChooserVisible)
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the chooser in portuguese WHEN picking google play THEN opens the listing and closes the chooser`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+                platform = Platform.Web,
+            )
+            val states = observeStates()
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink(
+                        "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=pt-BR",
+                    ),
+                ),
+                actual = actions,
+            )
+            assertFalse(states.last().isRatingStoreChooserVisible)
+        }
+
+    @Test
+    fun `GIVEN the chooser in spanish WHEN picking the app store THEN opens the listing and closes the chooser`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                appLanguage = Language.SPANISH,
+                platform = Platform.Web,
+            )
+            val states = observeStates()
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.APP_STORE))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink("https://apps.apple.com/es/app/bible-planner-reading-plans/id6756151777"),
+                ),
+                actual = actions,
+            )
+            assertFalse(states.last().isRatingStoreChooserVisible)
+        }
+
+    @Test
+    fun `GIVEN a store just picked WHEN the click is repeated THEN opens the store only once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink(
+                        "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=en",
+                    ),
+                ),
+                actual = actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the store chooser WHEN cancelling it THEN closes it and opens nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(platform = Platform.Web)
+        val states = observeStates()
+        viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+        // When
+        viewModel.onEvent(ProfileUiEvent.OnRatingStoreChooserDismiss)
+        runCurrent()
+
+        // Then
+        assertFalse(states.last().isRatingStoreChooserVisible)
+        assertTrue(actions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a cancelled store chooser WHEN tapping rate app again THEN shows the chooser again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            val states = observeStates()
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreChooserDismiss)
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            runCurrent()
+
+            // Then
+            assertTrue(states.last().isRatingStoreChooserVisible)
+        }
+
+    @Test
+    fun `GIVEN a store already picked WHEN tapping rate app again THEN shows the chooser again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            val states = observeStates()
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            runCurrent()
+
+            // Then
+            assertTrue(states.last().isRatingStoreChooserVisible)
+        }
+
+    @Test
+    fun `GIVEN a reopened store chooser WHEN picking another store THEN opens that store too`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.APP_STORE))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink(
+                        "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=en",
+                    ),
+                    ProfileUiAction.OpenLink("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777"),
+                ),
+                actual = actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the android app WHEN tapping rate app THEN opens google play without a chooser`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Android)
+            val states = observeStates()
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink(
+                        "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=en",
+                    ),
+                ),
+                actual = actions,
+            )
+            assertFalse(states.last().isRatingStoreChooserVisible)
+        }
+
+    @Test
+    fun `GIVEN the ios app WHEN tapping rate app THEN opens the app store without a chooser`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Ios)
+            val states = observeStates()
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<ProfileUiAction>(
+                    ProfileUiAction.OpenLink("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777"),
+                ),
+                actual = actions,
+            )
+            assertFalse(states.last().isRatingStoreChooserVisible)
+        }
+
+    @Test
+    fun `GIVEN the store chooser WHEN picking google play THEN tracks the play store click`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+
+            // Then
+            assertEquals(
+                expected = "rate_app_store_clicked" to mapOf<String, Any>("store" to "play_store"),
+                actual = trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the store chooser WHEN picking the app store THEN tracks the app store click`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.APP_STORE))
+
+            // Then
+            assertEquals(
+                expected = "rate_app_store_clicked" to mapOf<String, Any>("store" to "app_store"),
+                actual = trackedEvents.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the store chooser WHEN cancelling it THEN tracks the dismissal`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(platform = Platform.Web)
+        viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+
+        // When
+        viewModel.onEvent(ProfileUiEvent.OnRatingStoreChooserDismiss)
+
+        // Then
+        assertEquals(
+            expected = "rate_app_store_dismissed" to emptyMap<String, Any>(),
+            actual = trackedEvents.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a store already picked WHEN a late click and dismiss arrive THEN tracks neither`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(platform = Platform.Web)
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreClick(RatingStore.PLAY_STORE))
+            viewModel.onEvent(ProfileUiEvent.OnRatingStoreChooserDismiss)
+
+            // Then
+            assertEquals(
+                expected = listOf("profile_option_clicked", "rate_app_store_clicked"),
+                actual = trackedEvents.map { it.first },
             )
         }
 
@@ -668,6 +948,7 @@ internal class ProfileViewModelTest {
                 ),
             ),
             getInstagramUrl = GetInstagramUrlUseCase(languageProvider),
+            platform = platform,
             getAppStoreLink = GetAppStoreLinkUseCase(
                 platform = platform,
                 languageProvider = languageProvider,

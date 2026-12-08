@@ -2,7 +2,6 @@ import {
   BookOpen,
   Bookmark,
   CalendarDays,
-  Camera,
   CircleArrowDown,
   Crown,
   FileText,
@@ -17,6 +16,7 @@ import {
   UserX,
 } from 'lucide-react'
 
+import { InstagramIcon } from '@/components/InstagramIcon'
 import { LoadingState } from '@/components/LoadingState'
 import { Button } from '@/components/ui/button'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
@@ -32,6 +32,7 @@ import {
 import type { ProfileEvents, ProfileItemType, ProfileState } from './model'
 import { ProfileAccountCard } from './ProfileAccountCard'
 import { ProfileRow, ProfileSection } from './ProfileRow'
+import { RateStoreDialog } from './RateStoreDialog'
 
 interface SectionProps {
   state: ProfileState
@@ -155,7 +156,6 @@ function SupportAndAppSections({ state, events }: SectionProps) {
         <ProfileRow
           icon={<ThumbsUp />}
           title={strings.rateAppOption}
-          accessory="external"
           onClick={itemClick(events, 'RATE_APP')}
         />
       </ProfileSection>
@@ -186,7 +186,7 @@ function SupportAndAppSections({ state, events }: SectionProps) {
       {state.isInstagramLinkVisible && (
         <ProfileSection title={strings.socialSection}>
           <ProfileRow
-            icon={<Camera />}
+            icon={<InstagramIcon />}
             title={strings.instagram}
             accessory="external"
             onClick={itemClick(events, 'INSTAGRAM')}
@@ -264,20 +264,31 @@ function LegalFooter({ state, events }: SectionProps) {
 }
 
 /**
- * The Profile tab: the account, the annotations, Pro, the preferences, support, the app and the account's data. Every
- * row sends its event to the ViewModel, which opens the screen or the link through the shared back stack.
+ * The Profile tab: the account, the annotations, Pro, the preferences, support, the app and the account's data, in two
+ * columns under the account where there is room. Every row sends its event to the ViewModel, which opens the screen or
+ * the link through the shared back stack.
  */
 export function ProfileContent({ state, events }: { state: ProfileState | null; events: ProfileEvents }) {
   if (!state) return <LoadingState />
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <ProfileAccountCard account={state.account} events={events} />
-      <AnnotationsSection state={state} events={events} />
-      <ProSection state={state} events={events} />
-      <PreferencesSection state={state} events={events} />
-      <SupportAndAppSections state={state} events={events} />
-      <AccountDataSection state={state} events={events} />
-      <LegalFooter state={state} events={events} />
+    // Why: the container, not the window, decides the columns, since the sidebar takes part of the window.
+    <div className="@container">
+      <div className="mx-auto flex max-w-2xl flex-col gap-5 @3xl:max-w-5xl">
+        <ProfileAccountCard account={state.account} events={events} />
+        <div className="grid grid-cols-1 items-start gap-5 @3xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-5">
+            <AnnotationsSection state={state} events={events} />
+            <ProSection state={state} events={events} />
+            <PreferencesSection state={state} events={events} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            <SupportAndAppSections state={state} events={events} />
+            <AccountDataSection state={state} events={events} />
+          </div>
+        </div>
+        <LegalFooter state={state} events={events} />
+      </div>
+      {state.isRatingStoreChooserVisible && <RateStoreDialog events={events} />}
     </div>
   )
 }

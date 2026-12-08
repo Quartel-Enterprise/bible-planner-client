@@ -43,8 +43,24 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'listening_player',
 ])
 
-export function isDialogRoute(route: Route): boolean {
-  return dialogKinds.has(route.kind)
+/*
+ * The kinds that are a dialog on a wide window only, and a screen on a phone: a day holds too little to take a wide
+ * window. The host draws them in the same place either way, so resizing across the width keeps their state.
+ */
+const wideDialogKinds: ReadonlySet<string> = new Set(['day'])
+
+/*
+ * The window from which those kinds are dialogs: as wide as the one from which the app shows its sidebar, and tall
+ * enough for a dialog, which leaves out a phone on its side.
+ */
+export const WIDE_LAYOUT_QUERY = '(min-width: 768px) and (min-height: 480px)'
+
+export function isWideDialogRoute(route: Route): boolean {
+  return wideDialogKinds.has(route.kind)
+}
+
+export function isDialogRoute(route: Route, isWide = false): boolean {
+  return dialogKinds.has(route.kind) || (isWide && isWideDialogRoute(route))
 }
 
 /*
@@ -61,10 +77,10 @@ export function isPanelAt(stack: readonly Route[], index: number): boolean {
 }
 
 /** The index of the top screen: the last entry that isn't a dialog. */
-export function topScreenIndex(stack: readonly Route[]): number {
+export function topScreenIndex(stack: readonly Route[], isWide = false): number {
   for (let index = stack.length - 1; index >= 0; index--) {
     const route = stack[index]
-    if (route && !isDialogRoute(route)) return index
+    if (route && !isDialogRoute(route, isWide)) return index
   }
   return -1
 }
@@ -73,8 +89,8 @@ export function topScreenIndex(stack: readonly Route[]): number {
  * The index of the screen that shows: the top screen, or the main screen below it when the top one is a panel, which
  * leaves the screen it is drawn in showing, with its scroll position and focus.
  */
-export function shownScreenIndex(stack: readonly Route[]): number {
-  const topIndex = topScreenIndex(stack)
+export function shownScreenIndex(stack: readonly Route[], isWide = false): number {
+  const topIndex = topScreenIndex(stack, isWide)
   return isPanelAt(stack, topIndex) ? topIndex - 1 : topIndex
 }
 

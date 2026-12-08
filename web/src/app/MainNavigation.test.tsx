@@ -51,6 +51,11 @@ function buttonTexts(navigation: HTMLElement): (string | null)[] {
   return within(navigation).getAllByRole('button').map((button) => button.textContent)
 }
 
+/** The images of the tabs, leaving out the app's logo above the rail. */
+function tabImages(container: HTMLElement): HTMLImageElement[] {
+  return Array.from(container.querySelectorAll('nav img'))
+}
+
 describe('MainNavigation', () => {
   afterEach(() => {
     document.documentElement.style.removeProperty('--bottom-bar-height')
@@ -153,6 +158,12 @@ describe('MainNavigation', () => {
     expect(bottomBar?.hidden).toBe(true)
   })
 
+  it("draws the app's logo above the rail", () => {
+    const { container } = renderNavigation()
+
+    expect(container.querySelector('aside > p img')?.getAttribute('src')).toBe('/logo.svg')
+  })
+
   it('labels the profile tab with the signed in name', () => {
     renderNavigation({
       tabs: [
@@ -172,7 +183,7 @@ describe('MainNavigation', () => {
       ],
     })
 
-    const photos = Array.from(container.querySelectorAll('img')).map((image) => image.getAttribute('src'))
+    const photos = tabImages(container).map((image) => image.getAttribute('src'))
     expect(photos).toEqual(['https://storage.example/ana.jpg', 'https://storage.example/ana.jpg'])
   })
 
@@ -182,9 +193,9 @@ describe('MainNavigation', () => {
       currentKey: 'profile',
     })
 
-    container.querySelectorAll('img').forEach((image) => fireEvent.error(image))
+    tabImages(container).forEach((image) => fireEvent.error(image))
 
-    expect(container.querySelectorAll('img')).toHaveLength(0)
+    expect(tabImages(container)).toHaveLength(0)
     const { rail, bottomBar } = navigations()
     expect(rail.querySelector('button svg')).not.toBeNull()
     expect(bottomBar.querySelector('button svg')).not.toBeNull()
@@ -193,7 +204,7 @@ describe('MainNavigation', () => {
   it('shows the profile icon, not a photo, without a signed in photo', () => {
     const { container } = renderNavigation()
 
-    expect(container.querySelectorAll('img')).toHaveLength(0)
+    expect(tabImages(container)).toHaveLength(0)
   })
 
   it('labels the profile tab Profile when the signed in name is blank', () => {

@@ -142,12 +142,7 @@ export function MainNavigation({
         className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center gap-3 py-3.5 md:flex lg:w-60 lg:items-stretch lg:gap-4 lg:px-3 lg:py-4"
       >
         <p className="flex items-center gap-2.5 text-[15px] font-semibold lg:px-2">
-          <span
-            aria-hidden
-            className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-          >
-            <BookOpen className="size-4" />
-          </span>
+          <img src="/logo.svg" alt="" className="size-7 shrink-0" />
           <span className="hidden lg:inline">{strings.appName}</span>
         </p>
         {/* Why: no navigation landmark, empty, until the shared ViewModel lists the tabs. */}

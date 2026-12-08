@@ -3,6 +3,7 @@
 "day_title" = "Day %ld";
 "week_title" = "Week %ld";
 "back" = "Back";
+"close" = "Close";
 "ask_ai" = "Ask the AI";
 "mark_day_read" = "Mark as Read";
 "mark_day_unread" = "Mark as Unread";
@@ -32,5 +33,4 @@
 "delete" = "Delete";
 "delete_notes_progress" = "Deleting…";
 "edit" = "Edit";
-"open_passage" = "Open";
 "loading" = "Loading…";

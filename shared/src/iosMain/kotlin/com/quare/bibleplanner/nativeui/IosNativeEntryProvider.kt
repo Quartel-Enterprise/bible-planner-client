@@ -26,8 +26,6 @@ import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.core.model.route.getChapterStudyPane
-import com.quare.bibleplanner.core.model.route.getDayStudyDetailPane
-import com.quare.bibleplanner.core.model.route.getDayStudyMainPane
 import com.quare.bibleplanner.core.model.route.getReaderPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.core.navigation.NativeEntryProvider
@@ -52,17 +50,12 @@ internal class IosNativeEntryProvider(
             )
         }
 
-        // Why: the study panel scene puts the day study beside an entry that carries this metadata on wide screens.
-        is DayNavRoute -> NavEntry<NavKey>(
-            key = key,
-            metadata = getDayStudyMainPane(),
-        ) {
-            NativeWideLayoutContent(key = DAY_KEY) { isWide ->
-                screenFactory.createDayScreen(
-                    route = key,
-                    isWide = isWide,
-                )
-            }
+        is DayNavRoute -> NavEntry(key) {
+            NativeScreenContent(
+                key = DAY_KEY,
+                createScreen = { screenFactory.createDayScreen(key) },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
         is PaywallNavRoute -> NavEntry(key) {
@@ -125,17 +118,12 @@ internal class IosNativeEntryProvider(
             }
         }
 
-        // Why: the study panel scene puts the day study beside the day by this metadata on wide screens.
-        is DayStudyNavRoute -> NavEntry<NavKey>(
-            key = key,
-            metadata = getDayStudyDetailPane(),
-        ) {
-            NativeWideLayoutContent(key = DAY_STUDY_KEY) { isWide ->
-                screenFactory.createDayStudyScreen(
-                    route = key,
-                    isWide = isWide,
-                )
-            }
+        is DayStudyNavRoute -> NavEntry(key) {
+            NativeScreenContent(
+                key = DAY_STUDY_KEY,
+                createScreen = { screenFactory.createDayStudyScreen(key) },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
         is ChatNavRoute -> NavEntry(key) {

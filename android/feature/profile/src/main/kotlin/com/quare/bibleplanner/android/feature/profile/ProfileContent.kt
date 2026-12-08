@@ -245,7 +245,11 @@ private fun LazyListScope.profileSingleColumnItems(
     }
 }
 
-// Why: who you are and what you set up on one side, everything about the app and the account's data on the other.
+/*
+ * Why: who you are runs across the top, then what you set up is on one side and everything about the app and the
+ * account's data on the other. At a vertical hinge the account stays in the first column and the footer in the second,
+ * so neither lies across the fold.
+ */
 private fun LazyListScope.profileTwoColumnItems(
     state: ProfileUiState,
     transitionScopes: TransitionScopes?,
@@ -253,6 +257,15 @@ private fun LazyListScope.profileTwoColumnItems(
     onEvent: (ProfileUiEvent) -> Unit,
 ) {
     val isLoggedIn = state.accountStatusModel is AccountStatusModel.LoggedIn
+    if (foldSplit == null) {
+        item(key = "account") {
+            ProfileAccountCard(
+                accountStatusModel = state.accountStatusModel,
+                isEditLabelAllowed = true,
+                onEvent = onEvent,
+            )
+        }
+    }
     item(key = "columns") {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -262,11 +275,13 @@ private fun LazyListScope.profileTwoColumnItems(
                 modifier = if (foldSplit == null) Modifier.weight(1f) else Modifier.width(foldSplit.startColumnWidth),
                 verticalArrangement = Arrangement.spacedBy(sectionSpacing),
             ) {
-                ProfileAccountCard(
-                    accountStatusModel = state.accountStatusModel,
-                    isEditLabelAllowed = false,
-                    onEvent = onEvent,
-                )
+                if (foldSplit != null) {
+                    ProfileAccountCard(
+                        accountStatusModel = state.accountStatusModel,
+                        isEditLabelAllowed = false,
+                        onEvent = onEvent,
+                    )
+                }
                 ProfileAnnotationsCard(
                     summary = state.annotationsSummary,
                     onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS)) },
@@ -301,11 +316,21 @@ private fun LazyListScope.profileTwoColumnItems(
                 if (isLoggedIn) {
                     ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) })
                 }
-                ProfileFooterColumn(
-                    state = state,
-                    onEvent = onEvent,
-                )
+                if (foldSplit != null) {
+                    ProfileFooterColumn(
+                        state = state,
+                        onEvent = onEvent,
+                    )
+                }
             }
+        }
+    }
+    if (foldSplit == null) {
+        item(key = "footer") {
+            ProfileFooterColumn(
+                state = state,
+                onEvent = onEvent,
+            )
         }
     }
 }
