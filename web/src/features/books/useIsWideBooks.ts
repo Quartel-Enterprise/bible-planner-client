@@ -11,8 +11,9 @@ export function useIsWideBooks(): [(element: HTMLElement | null) => (() => void)
   const [isWide, setIsWide] = useState(false)
   const ref = useCallback((element: HTMLElement | null) => {
     if (!element || typeof ResizeObserver === 'undefined') return undefined
+    // Why: read once, not on every frame of a window being dragged.
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const observer = new ResizeObserver(([entry]) => {
-      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
       if (entry) setIsWide(entry.contentRect.width >= WIDE_BOOKS_REM * rem)
     })
     observer.observe(element)

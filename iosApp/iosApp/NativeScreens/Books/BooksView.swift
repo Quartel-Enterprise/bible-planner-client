@@ -177,6 +177,7 @@ private struct BooksContent: View {
 
     /// From this width a list row would stretch, so the list lays its books out in two columns.
     private let wideMinWidth: CGFloat = 600
+    private let accessibilityCardMinWidth: CGFloat = 220
 
     private func layout(state: BooksUiStateSuccess) -> some View {
         Group {
@@ -246,7 +247,9 @@ private struct BooksContent: View {
     private func gridColumns(density: BookLayoutKind) -> [GridItem] {
         let spacing: CGFloat = density == .grid ? 12 : 8
         if isWide {
-            return [GridItem(.adaptive(minimum: density.wideCardMinWidth), spacing: spacing)]
+            // An accessibility text size needs a wider card than any density's.
+            let minimum = dynamicTypeSize.isAccessibilitySize ? accessibilityCardMinWidth : density.wideCardMinWidth
+            return [GridItem(.adaptive(minimum: minimum), spacing: spacing)]
         }
         // An accessibility text size keeps the two columns, the fewest the grid has.
         let count = dynamicTypeSize.isAccessibilitySize ? 2 : density.narrowGridColumns

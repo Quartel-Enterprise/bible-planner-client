@@ -139,7 +139,7 @@ struct BookCard: View {
                     // Why: a long one-word name ("Tessalonicenses") can't wrap, so it shrinks instead of truncating.
                     .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.leading)
-                BookProgress(book: book, isCompact: isCompact, isTight: density != .grid)
+                BookProgress(book: book, density: density)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(contentPadding)
@@ -203,10 +203,13 @@ private struct BookStatusIcon: View {
 /// The chapters read, the percentage and a bar, as the shared screen shows them.
 private struct BookProgress: View {
     let book: BookPresentationModel
+    /// The grid card's density; a row of the list reads as the roomiest one.
+    var density = BookLayoutKind.grid
+
     /// The percentage alone, on the densest card.
-    var isCompact = false
+    private var isCompact: Bool { density == .gridDense }
     /// A smaller line, so "150 / 150" and its percentage fit a narrow card.
-    var isTight = false
+    private var isTight: Bool { density == .gridMedium || density == .gridDense }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

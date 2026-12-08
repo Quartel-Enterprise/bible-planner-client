@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,18 +54,18 @@ internal fun BooksToggleRow(
     isWide: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
-    Row(
+    // Why: on a narrow phone a long testament name and the four options don't share a line, so the options wrap under it.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.weight(1f)) {
-            TestamentFilterChip(
-                selectedTestamentFilter = selectedTestamentFilter,
-                isMenuVisible = isTestamentMenuVisible,
-                onEvent = onEvent,
-            )
-        }
+        TestamentFilterChip(
+            selectedTestamentFilter = selectedTestamentFilter,
+            isMenuVisible = isTestamentMenuVisible,
+            onEvent = onEvent,
+        )
         LayoutFormatToggle(
             selectedLayoutFormat = selectedLayoutFormat,
             isWide = isWide,
