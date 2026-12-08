@@ -83,8 +83,9 @@ platform after each one.
      (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
      `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
-     card); the shared Compose entries are empty frames, and the SwiftUI root and the React app leave the tab out until
-     they draw it.
+     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)); the shared
+     Compose entries are empty frames, and the React app leaves the tab out until it draws it
+     (`areEpisodeScreensPending`).
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -538,6 +539,14 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   the Mac it leaves the window's title and toolbar to the list (no scene bridging) and draws its own header. One
   book at a time: the list pops the open book before it opens another (`BooksSidePane.closeOpenBook`), and a tab
   switch or the Mac's Back command pops it too. A page pushed from the book (the reader) covers both.
+- The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` only while `MainScreenViewModel`'s tab list holds
+  it (`NativeRootTabsModel.tabs`), and Plans shows when the selected tab leaves the list. A series opened from it is a
+  `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
+  `EpisodesUiEvent.OnBookClick` the series open there (`BooksSidePane.openBookId`), and the ViewModel pops it before
+  it opens the next one. The book's page draws its series card between the synopsis and the chapters over its own
+  `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). The episode art is a placeholder tile
+  (`EpisodeArt.swift`), and a playback failure goes to the root's snackbar through `NativeSnackbar`. The search
+  field's clear and Cancel buttons send an empty `OnSearchQueryChange`, so `OnSearchClear` never comes from Apple.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and
