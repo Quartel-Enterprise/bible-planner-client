@@ -23,7 +23,7 @@ export function SyncToggle({ isOn, isLoggedIn, description, events }: Props) {
   return (
     <div className={cn('flex flex-col gap-1', !isLoggedIn && 'opacity-60')}>
       <div className="flex items-center justify-between gap-4">
-        <label htmlFor={switchId} className="text-sm font-medium">
+        <label htmlFor={switchId} className="cursor-pointer text-sm font-medium">
           {strings.syncTitle}
         </label>
         <Switch

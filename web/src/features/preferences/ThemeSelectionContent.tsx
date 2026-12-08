@@ -30,7 +30,7 @@ function DynamicColorsRow({ isOn, events }: { isOn: boolean; events: ThemeSelect
   const switchId = useId()
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={switchId} className="flex-1 text-sm font-medium">
+      <label htmlFor={switchId} className="flex-1 cursor-pointer text-sm font-medium">
         {strings.dynamicColors}
       </label>
       <Button
