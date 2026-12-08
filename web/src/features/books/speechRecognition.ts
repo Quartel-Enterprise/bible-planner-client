@@ -10,7 +10,9 @@ export interface BrowserSpeechRecognition {
   onresult: ((event: SpeechRecognitionEvent) => void) | null
   onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
   onend: (() => void) | null
-  start(): void
+  onaudiostart: (() => void) | null
+  /** Recent Chrome listens on the given track instead of the default microphone; others ignore it. */
+  start(audioTrack?: MediaStreamTrack): void
   abort(): void
 }
 

@@ -43,7 +43,10 @@ final class BooksScreenModel {
             MainActor.assumeIsolated {
                 let recognizer = voiceRecognizer ?? BooksVoiceRecognizer()
                 voiceRecognizer = recognizer
-                recognizer.start(languageTag: start.languageTag) { [weak self] event in
+                recognizer.start(
+                    languageTag: start.languageTag,
+                    microphoneId: start.microphoneId
+                ) { [weak self] event in
                     self?.send(event)
                 }
             }

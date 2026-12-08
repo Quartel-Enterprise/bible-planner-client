@@ -51,5 +51,9 @@ internal class ToggleBookFavoriteUseCaseTest {
         override fun getSelectedTestamentFlow(): Flow<String?> = emptyFlow()
 
         override suspend fun setSelectedTestament(testament: String) {}
+
+        override fun getVoiceSearchMicrophoneIdFlow(): Flow<String?> = emptyFlow()
+
+        override suspend fun setVoiceSearchMicrophoneId(microphoneId: String) {}
     }
 }

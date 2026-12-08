@@ -83,7 +83,12 @@ struct BooksView: View {
         // Why: a blocked microphone shows in the same sheet; an alert presented while the sheet leaves never appears.
         .sheet(isPresented: isVoiceSheetShown) {
             if let shownVoiceSearch {
-                BooksVoiceSearchSheet(voiceSearch: shownVoiceSearch, strings: strings, onEvent: model.send)
+                BooksVoiceSearchSheet(
+                    voiceSearch: shownVoiceSearch,
+                    microphonePicker: (model.state as? BooksUiStateSuccess)?.microphonePicker,
+                    strings: strings,
+                    onEvent: model.send
+                )
             }
         }
         .onChange(of: voiceSearchKind, initial: true) {

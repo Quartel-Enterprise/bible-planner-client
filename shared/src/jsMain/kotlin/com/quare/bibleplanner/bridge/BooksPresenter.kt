@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
@@ -29,12 +30,25 @@ class JsBooksState internal constructor(
     val referenceNotice: JsBookReferenceNotice?,
     val voiceSearch: String,
     val voiceTranscript: String,
+    val microphonePicker: JsMicrophonePicker?,
     val showsTestamentToggle: Boolean,
     val groups: Array<JsBookGroup>,
     val filteredBooks: Array<JsBook>,
     val filters: Array<JsBookFilter>,
     val sortOrder: String?,
     val layout: String,
+)
+
+// Why: null unless there is more than one input to choose from; selectedId is the one voice search listens on.
+class JsMicrophonePicker internal constructor(
+    val microphones: Array<JsMicrophone>,
+    val selectedId: String,
+)
+
+// Why: id is the browser's deviceId and name its label.
+class JsMicrophone internal constructor(
+    val id: String,
+    val name: String,
 )
 
 /*
@@ -142,12 +156,12 @@ class BooksPresenter {
 
     // Why: the browser's speech recognition runs in TypeScript, which starts and stops it when the ViewModel asks.
     fun observeVoiceRecognition(
-        onStart: (languageTag: String) -> Unit,
+        onStart: (languageTag: String, microphoneId: String?) -> Unit,
         onStop: () -> Unit,
     ): JsWatch {
         val watch = holder.viewModel.actionWatcher.observe { action ->
             when (action) {
-                is BooksUiAction.StartVoiceRecognition -> onStart(action.languageTag)
+                is BooksUiAction.StartVoiceRecognition -> onStart(action.languageTag, action.microphoneId)
                 BooksUiAction.StopVoiceRecognition -> onStop()
                 BooksUiAction.ScrollToTop, BooksUiAction.OpenMicrophoneSettings -> Unit
             }
@@ -179,6 +193,33 @@ class BooksPresenter {
 
     fun handleVoiceSearchCancel() {
         send(BooksUiEvent.OnVoiceSearchCancel)
+    }
+
+    // Why: ids and names are parallel arrays, since TypeScript can't build a Kotlin BookMicrophone.
+    fun handleMicrophonesAvailable(
+        ids: Array<String>,
+        names: Array<String>,
+        defaultId: String?,
+    ) {
+        send(
+            BooksUiEvent.OnMicrophonesAvailable(
+                microphones = ids.zip(names) { id, name ->
+                    BookMicrophone(
+                        id = id,
+                        name = name,
+                    )
+                },
+                defaultMicrophoneId = defaultId,
+            ),
+        )
+    }
+
+    fun handleMicrophoneSelect(microphoneId: String) {
+        send(BooksUiEvent.OnMicrophoneSelect(microphoneId))
+    }
+
+    fun handleMicrophoneMenuOpenChange(isOpen: Boolean) {
+        send(if (isOpen) BooksUiEvent.OnMicrophoneMenuOpen else BooksUiEvent.OnMicrophoneMenuDismiss)
     }
 
     fun handleMicrophoneDeniedDismiss() {

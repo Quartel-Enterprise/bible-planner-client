@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["mac", "web"],
+      "text": {
+        "en": "With more than one microphone, you can choose which one the voice search listens to.",
+        "pt": "Com mais de um microfone, você pode escolher qual deles a pesquisa por voz vai escutar.",
+        "es": "Con más de un micrófono, puedes elegir cuál escucha la búsqueda por voz."
+      }
+    }
+  ]
+}

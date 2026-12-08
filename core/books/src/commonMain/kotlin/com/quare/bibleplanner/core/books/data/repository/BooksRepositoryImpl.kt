@@ -158,8 +158,20 @@ class BooksRepositoryImpl(
         )
     }
 
+    override fun getVoiceSearchMicrophoneIdFlow(): Flow<String?> = dataStore.data.map { preferences ->
+        preferences[stringPreferencesKey(VOICE_SEARCH_MICROPHONE_ID)]
+    }
+
+    override suspend fun setVoiceSearchMicrophoneId(microphoneId: String) {
+        dataStore.write(
+            key = stringPreferencesKey(VOICE_SEARCH_MICROPHONE_ID),
+            value = microphoneId,
+        )
+    }
+
     companion object {
         private const val BOOK_LAYOUT_FORMAT = "book_layout_format"
         private const val SELECTED_TESTAMENT = "selected_testament"
+        private const val VOICE_SEARCH_MICROPHONE_ID = "voice_search_microphone_id"
     }
 }

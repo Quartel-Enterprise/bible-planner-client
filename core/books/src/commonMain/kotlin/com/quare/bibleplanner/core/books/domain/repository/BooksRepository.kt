@@ -27,4 +27,9 @@ interface BooksRepository {
     fun getSelectedTestamentFlow(): Flow<String?>
 
     suspend fun setSelectedTestament(testament: String)
+
+    // Why: an audio input's id only means something on the device that has it, so it is never synced.
+    fun getVoiceSearchMicrophoneIdFlow(): Flow<String?>
+
+    suspend fun setVoiceSearchMicrophoneId(microphoneId: String)
 }

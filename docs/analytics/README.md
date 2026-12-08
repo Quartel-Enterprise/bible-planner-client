@@ -78,6 +78,7 @@ Parameters shared across many events are defined once here; event files referenc
 | `method` | string | `google` \| `apple` | Auth provider |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
+| `is_default` | boolean | `true` | Whether the picked microphone is the system's default |
 | `surface` | string | `chapter_study` \| `day_study` \| `day_reading_complete` \| `chapter_listening` | Which locked surface offered a rewarded unlock |
 
 ## Auto-collected events
@@ -592,6 +593,9 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [books_voice_search_cancelled](events/books_voice_search_cancelled.md) | P2 | Books |
 | [books_microphone_settings_opened](events/books_microphone_settings_opened.md) | P2 | Books |
 | [books_microphone_denied_dismissed](events/books_microphone_denied_dismissed.md) | P2 | Books |
+| [books_microphone_selected](events/books_microphone_selected.md) | P2 | Books |
+| [books_microphone_menu_opened](events/books_microphone_menu_opened.md) | P2 | Books |
+| [books_microphone_menu_dismissed](events/books_microphone_menu_dismissed.md) | P2 | Books |
 | [testament_switched](events/testament_switched.md) | P2 | Books |
 | [synopsis_toggled](events/synopsis_toggled.md) | P2 | Books |
 | [plan_week_toggled](events/plan_week_toggled.md) | P2 | Books |

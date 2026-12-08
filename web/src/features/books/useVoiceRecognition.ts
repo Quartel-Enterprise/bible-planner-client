@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { acceptsAudioTrack, canPickMicrophone, listMicrophones } from './microphones'
 import { createSpeechRecognition, type BrowserSpeechRecognition } from './speechRecognition'
 
 /** The events the browser's recognizer reports to the books' ViewModel. */
@@ -7,6 +8,7 @@ export interface VoiceRecognitionEvents {
   handleVoiceSearchTranscript(transcript: string): void
   handleVoiceSearchResult(transcript: string): void
   handleVoiceSearchFailure(failure: string): void
+  handleMicrophonesAvailable(ids: string[], names: string[], defaultId: string | null): void
 }
 
 /*
@@ -19,6 +21,26 @@ function failureOf(error: string): string {
   return 'not_understood'
 }
 
+/** The chosen input's track, or null when that input is gone, so the browser listens on the default one. */
+async function openMicrophone(microphoneId: string): Promise<MediaStreamTrack | null> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: microphoneId } } })
+    return stream.getAudioTracks()[0] ?? null
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotAllowedError') throw error
+    return null
+  }
+}
+
+async function reportMicrophones(events: VoiceRecognitionEvents) {
+  const { microphones, defaultId } = listMicrophones(await navigator.mediaDevices.enumerateDevices())
+  events.handleMicrophonesAvailable(
+    microphones.map((microphone) => microphone.id),
+    microphones.map((microphone) => microphone.name),
+    defaultId,
+  )
+}
+
 /*
  * Why: the ViewModel decides when to listen (a tap on the microphone, or Try again) and when to stop (Cancel); this
  * runs the browser's recognizer in between and reports what it heard. A session that ends without a final result
@@ -26,23 +48,39 @@ function failureOf(error: string): string {
  */
 export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
+  /** The chosen microphone's track: it keeps the input on until it is stopped. */
+  const trackRef = useRef<MediaStreamTrack | null>(null)
+
+  /** Lets go of the current session and its microphone, without stopping a recognizer that ends by itself. */
+  const release = () => {
+    recognitionRef.current = null
+    trackRef.current?.stop()
+    trackRef.current = null
+  }
+
+  const stop = () => {
+    const recognition = recognitionRef.current
+    release()
+    recognition?.abort()
+  }
+
   // Why: leaving the Books tab mid-session turns the microphone off.
+  const stopRef = useRef(stop)
+  useEffect(() => {
+    stopRef.current = stop
+  })
   useEffect(
     () => () => {
-      recognitionRef.current?.abort()
-      recognitionRef.current = null
+      stopRef.current()
     },
     [],
   )
 
-  const stop = () => {
-    const recognition = recognitionRef.current
-    recognitionRef.current = null
-    recognition?.abort()
-  }
-
-  /** languageTag is the app language the ViewModel sends ("en", "pt-BR", "es"), the one the book names use. */
-  const start = (languageTag: string) => {
+  /**
+   * languageTag is the app language the ViewModel sends ("en", "pt-BR", "es"), the one the book names use, and
+   * microphoneId the input picked before on this browser, if any.
+   */
+  const start = (languageTag: string, microphoneId: string | null) => {
     stop()
     const recognition = createSpeechRecognition()
     if (!recognition || !events) {
@@ -58,13 +96,19 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
     recognition.maxAlternatives = 1
     // Why: a stopped session's late callbacks must not reach the one that replaced it.
     const isCurrent = () => recognitionRef.current === recognition
+    // Why: only a browser that can listen on a chosen input offers the choice.
+    let canListenOnTrack = false
+    recognition.onaudiostart = () => {
+      // Why: the inputs are only named once the microphone is allowed, which this event confirms.
+      if (isCurrent() && canListenOnTrack) void reportMicrophones(events)
+    }
     recognition.onresult = (event) => {
       if (!isCurrent()) return
       // Why: a browser may split a name like "Song of Songs" into several results of one utterance.
       const transcript = Array.from(event.results, (result) => result[0]?.transcript ?? '').join('')
       if (event.results[event.results.length - 1]?.isFinal) {
         hasReported = true
-        recognitionRef.current = null
+        release()
         events.handleVoiceSearchResult(transcript)
       } else {
         lastTranscript = transcript
@@ -74,26 +118,57 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
     recognition.onerror = (event) => {
       // Why: aborted is the recognizer being stopped on purpose, after Cancel or a new start.
       if (!isCurrent() || event.error === 'aborted') return
+      // Why: a chosen microphone that can't be captured falls back to the default one instead of closing the sheet.
+      if (event.error === 'audio-capture' && trackRef.current) {
+        start(languageTag, null)
+        return
+      }
       hasReported = true
-      recognitionRef.current = null
+      release()
       const failure = failureOf(event.error)
       if (lastTranscript && failure === 'not_understood') events.handleVoiceSearchResult(lastTranscript)
       else events.handleVoiceSearchFailure(failure)
     }
     recognition.onend = () => {
-      if (recognitionRef.current !== recognition) return
-      recognitionRef.current = null
+      if (!isCurrent()) return
+      release()
       if (!hasReported) events.handleVoiceSearchResult(lastTranscript)
     }
-    recognitionRef.current = recognition
-    try {
-      recognition.start()
-    } catch (error) {
-      // Why: a start the browser refuses fires no error event, which would leave "Listening…" open.
-      recognitionRef.current = null
+    // Why: a start the browser refuses fires no error event, which would leave "Listening…" open.
+    const fail = (error: unknown) => {
+      release()
       const isDenied = error instanceof DOMException && error.name === 'NotAllowedError'
       events.handleVoiceSearchFailure(isDenied ? 'microphone_denied' : 'not_understood')
     }
+    const listen = (track: MediaStreamTrack | null) => {
+      try {
+        if (track) recognition.start(track)
+        else recognition.start()
+      } catch (error) {
+        fail(error)
+        return
+      }
+      canListenOnTrack = canPickMicrophone() && acceptsAudioTrack(recognition)
+    }
+    recognitionRef.current = recognition
+    if (!microphoneId || !canPickMicrophone()) {
+      listen(null)
+      return
+    }
+    openMicrophone(microphoneId).then(
+      (track) => {
+        // Why: cancelled, or started again, while the microphone was opening.
+        if (!isCurrent()) {
+          track?.stop()
+          return
+        }
+        trackRef.current = track
+        listen(track)
+      },
+      (error: unknown) => {
+        if (isCurrent()) fail(error)
+      },
+    )
   }
 
   return { start, stop }

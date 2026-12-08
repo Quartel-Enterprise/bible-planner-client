@@ -153,4 +153,16 @@ internal class BooksRepositoryImplTest {
         assertEquals("new", repository.getSelectedTestamentFlow().first())
         assertNull(repository.getBookLayoutFormatFlow().first())
     }
+
+    @Test
+    fun `GIVEN a picked microphone WHEN storing it THEN the microphone flow goes from null to it`() = runTest {
+        // Given
+        assertNull(repository.getVoiceSearchMicrophoneIdFlow().first())
+
+        // When
+        repository.setVoiceSearchMicrophoneId("usb")
+
+        // Then
+        assertEquals("usb", repository.getVoiceSearchMicrophoneIdFlow().first())
+    }
 }
