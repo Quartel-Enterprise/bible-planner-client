@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { MainNavigation, type MainTab } from '@/app/MainNavigation'
 import { MainTabsContext, type MainTabs, type TabKey } from '@/app/mainTabs'
@@ -26,6 +26,8 @@ interface Props {
  */
 export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
   const [currentKey, setCurrentKey] = useState<TabKey>('plans')
+  // Why: until the shared ViewModel lists the tabs, every tab counts as listed, so nothing falls back meanwhile.
+  const isListed = (key: TabKey) => tabs.length === 0 || tabs.some((tab) => tab.key === key)
   /*
    * Why: a screen the stack brings back on its own (the browser's Forward after a tab switch left it) belongs to the
    * tab that opened it, so the tab follows it instead of the frame marking the tab that was picked meanwhile.
@@ -33,8 +35,18 @@ export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToM
   const [seenOwnerTab, setSeenOwnerTab] = useState(ownerTab)
   if (ownerTab !== seenOwnerTab) {
     setSeenOwnerTab(ownerTab)
-    if (ownerTab !== undefined && ownerTab !== currentKey) setCurrentKey(ownerTab)
+    if (ownerTab !== undefined && ownerTab !== currentKey && isListed(ownerTab)) setCurrentKey(ownerTab)
   }
+  /*
+   * Why: a tab the shared ViewModel stops listing (Episodes, once its Remote Config flag turns off) leaves the frame, so
+   * the selection falls back to Plans, as NavTabState.keepSelectedIn does on the other UIs, and the screens it opened
+   * leave the back stack with it.
+   */
+  if (!isListed(currentKey)) setCurrentKey('plans')
+  const isOwnerTabGone = ownerTab !== undefined && !isListed(ownerTab)
+  useEffect(() => {
+    if (isOwnerTabGone) onPopToMain()
+  }, [isOwnerTabGone, onPopToMain])
   const [beforeTabSelect] = useState(() => new Set<() => void>())
   const onBeforeTabSelect = useCallback(
     (listener: () => void) => {

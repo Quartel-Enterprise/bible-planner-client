@@ -8,6 +8,7 @@ import type { TabKey } from './mainTabs'
 const allTabs: MainTab[] = [
   { key: 'plans', profileName: null, profilePhotoUrl: null },
   { key: 'books', profileName: null, profilePhotoUrl: null },
+  { key: 'episodes', profileName: null, profilePhotoUrl: null },
   { key: 'profile', profileName: null, profilePhotoUrl: null },
 ]
 
@@ -66,8 +67,8 @@ describe('MainNavigation', () => {
     renderNavigation()
 
     const { rail, bottomBar } = navigations()
-    expect(buttonTexts(rail)).toEqual(['Plans', 'Books', 'Profile'])
-    expect(buttonTexts(bottomBar)).toEqual(['Plans', 'Books', 'Profile'])
+    expect(buttonTexts(rail)).toEqual(['Plans', 'Books', 'Episodes', 'Profile'])
+    expect(buttonTexts(bottomBar)).toEqual(['Plans', 'Books', 'Episodes', 'Profile'])
     expect(screen.getByText('Tab content')).toBeTruthy()
   })
 
@@ -225,7 +226,7 @@ describe('MainNavigation', () => {
     const navigationsInPortuguese = screen.getAllByRole('navigation', { name: 'Navegação principal' })
     expect(navigationsInPortuguese).toHaveLength(2)
     for (const navigation of navigationsInPortuguese) {
-      expect(buttonTexts(navigation)).toEqual(['Planos', 'Livros', 'Perfil'])
+      expect(buttonTexts(navigation)).toEqual(['Planos', 'Livros', 'Episódios', 'Perfil'])
     }
   })
 

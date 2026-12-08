@@ -1,11 +1,14 @@
 import type { JsRoute } from 'bibleplanner-shared'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 
-import { useMainTabs, type TabKey } from '@/app/mainTabs'
+import { tabOfKind, useMainTabs, type TabKey } from '@/app/mainTabs'
 import { usePanelPlace } from '@/app/usePanelPlace'
 import { BOOK_TITLE_ID } from '@/features/book-details/model'
 import { BooksScreen } from '@/features/books/BooksScreen'
 import { OpenBookContext, type OpenBook } from '@/features/books/openBook'
+import { EpisodesScreen } from '@/features/episodes/EpisodesScreen'
+import { SERIES_TITLE_ID } from '@/features/episodes/model'
+import { OpenSeriesContext, type OpenSeries } from '@/features/episodes/openSeries'
 import { ProfileScreen } from '@/features/profile/ProfileScreen'
 import { ReadingPlanScreen } from '@/features/reading-plan/ReadingPlanScreen'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -24,19 +27,26 @@ import { useIsTopScreen } from '@/navigation/screenVisibility'
 const screens: Record<TabKey, () => ReactNode> = {
   plans: ReadingPlanScreen,
   books: BooksScreen,
+  episodes: EpisodesScreen,
   profile: ProfileScreen,
 }
 
+/** The heading that names each kind of panel, which names the region it is drawn in. */
+const panelTitleIds: Readonly<Record<string, string>> = {
+  book_details: BOOK_TITLE_ID,
+  episode_series: SERIES_TITLE_ID,
+}
+
 interface Props {
-  /** The entry above the main screen that it draws inside its frame: a book of the Books tab. */
+  /** The entry above the main screen that it draws inside its frame: a book of the Books tab, a series of Episodes. */
   panel: ScreenPanel<JsRoute> | null
   /** Pops the panel off the shared back stack. */
   onPanelClose: () => void
 }
 
 /**
- * The main route: the selected tab, inside the app's frame. A book opens inside the frame too: beside the books on the
- * desktop, in the tab's place on a tablet or a phone.
+ * The main route: the selected tab, inside the app's frame. A book, or a series, opens inside the frame too: beside the
+ * books, or the Episodes list, on the desktop, in the tab's place on a tablet or a phone.
  */
 export function MainScreen({ panel: stackPanel, onPanelClose }: Props) {
   const strings = useMessages()
@@ -49,13 +59,13 @@ export function MainScreen({ panel: stackPanel, onPanelClose }: Props) {
   const panelRef = useRef<HTMLElement>(null)
   const isShown = useIsTopScreen()
   /*
-   * Why: a book belongs to the Books tab, so it leaves the frame with the tab, before the back stack has popped it.
-   * One the stack brings back on its own (the browser's Forward after a tab switch closed it) takes the tab with it,
-   * which the frame sees to.
+   * Why: a book belongs to the Books tab and a series to the Episodes tab, so each leaves the frame with its tab, before
+   * the back stack has popped it. One the stack brings back on its own (the browser's Forward after a tab switch closed
+   * it) takes the tab with it, which the frame sees to.
    */
-  const panel = currentKey === 'books' ? stackPanel : null
+  const panel = stackPanel && tabOfKind(stackPanel.route.kind) === currentKey ? stackPanel : null
   const place = usePanelPlace(panel?.route.id, panelRef, isShown)
-  // Why: the open book belongs to the tab being left, so the frame, which pops it, leaves no place to come back to.
+  // Why: the open panel belongs to the tab being left, so the frame, which pops it, leaves no place to come back to.
   const { forgetTabPlace } = place
   useEffect(() => onBeforeTabSelect(forgetTabPlace), [onBeforeTabSelect, forgetTabPlace])
   const openBookId = panel?.route.bookDetails?.bookId
@@ -63,14 +73,19 @@ export function MainScreen({ panel: stackPanel, onPanelClose }: Props) {
     () => (openBookId === undefined ? null : { bookId: openBookId, close: onPanelClose }),
     [openBookId, onPanelClose],
   )
+  const openSeriesId = panel?.route.episodeSeries?.bookId
+  const openSeries = useMemo<OpenSeries | null>(
+    () => (openSeriesId === undefined ? null : { bookId: openSeriesId }),
+    [openSeriesId],
+  )
 
   return (
     <>
       {/*
        * Why: the sidebar names the tab on the desktop and the bottom navigation on the phone, so only the tablet, whose
        * rail draws the icons alone, shows the title. The others keep it as the page's heading for screen readers,
-       * outside the bar, so the hidden bar measures 0 for what sticks under it. An open book is the page's heading
-       * instead, with a bar of its own where it takes the tab's place.
+       * outside the bar, so the hidden bar measures 0 for what sticks under it. An open book or series is the page's
+       * heading instead, with a bar of its own where it takes the tab's place.
        */}
       {!panel && <h1 className="sr-only md:max-lg:hidden">{title}</h1>}
       <header
@@ -84,29 +99,31 @@ export function MainScreen({ panel: stackPanel, onPanelClose }: Props) {
       </header>
       <main className="mx-auto w-full max-w-6xl p-4 md:p-6 lg:px-8">
         <OpenBookContext value={openBook}>
-          {/* Why: the tab keeps its place in the tree with and without a panel, so opening a book never remounts it. */}
-          <div className={cn(panel && 'lg:grid lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:items-start lg:gap-6')}>
-            <div
-              className={cn(panel && 'max-lg:hidden')}
-              onClickCapture={(event) => {
-                place.noteTabClick(event.target)
-              }}
-            >
-              <Screen />
-            </div>
-            {panel && (
-              <section
-                ref={panelRef}
-                tabIndex={-1}
-                role="region"
-                aria-labelledby={BOOK_TITLE_ID}
-                onScroll={place.notePanelScroll}
-                className="outline-none lg:sticky lg:top-6 lg:max-h-[calc(100dvh-4rem-var(--mini-player-height,0px))] lg:overflow-y-auto lg:border-s lg:ps-6"
+          <OpenSeriesContext value={openSeries}>
+            {/* Why: the tab keeps its place in the tree with and without a panel, so opening a panel never remounts it. */}
+            <div className={cn(panel && 'lg:grid lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:items-start lg:gap-6')}>
+              <div
+                className={cn(panel && 'max-lg:hidden')}
+                onClickCapture={(event) => {
+                  place.noteTabClick(event.target)
+                }}
               >
-                {panel.content}
-              </section>
-            )}
-          </div>
+                <Screen />
+              </div>
+              {panel && (
+                <section
+                  ref={panelRef}
+                  tabIndex={-1}
+                  role="region"
+                  aria-labelledby={panelTitleIds[panel.route.kind]}
+                  onScroll={place.notePanelScroll}
+                  className="outline-none lg:sticky lg:top-6 lg:max-h-[calc(100dvh-4rem-var(--mini-player-height,0px))] lg:overflow-y-auto lg:border-s lg:ps-6"
+                >
+                  {panel.content}
+                </section>
+              )}
+            </div>
+          </OpenSeriesContext>
         </OpenBookContext>
       </main>
     </>

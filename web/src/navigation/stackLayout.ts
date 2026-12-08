@@ -64,11 +64,12 @@ export function isDialogRoute(route: Route, isWide = false): boolean {
 }
 
 /*
- * The kinds drawn inside the screen below them instead of in its place: a book opens inside the main screen, beside the
- * books on a wide window, so the navigation stays in view. Only the Books tab opens a book, so one is always right
- * above the main screen, and its screen is laid out for that frame alone.
+ * The kinds drawn inside the main screen right below them instead of in its place: a book opens beside the books on a
+ * wide window, and a series beside the Episodes list, so the navigation stays in view. Each belongs to the tab that
+ * lists it (tabOfKind in src/app/mainTabs.ts), which the main screen draws it with. A series also opens from a book's
+ * page, over the book rather than the main screen, and is a screen of its own there.
  */
-const panelKinds: ReadonlySet<string> = new Set(['book_details'])
+const panelKinds: ReadonlySet<string> = new Set(['book_details', 'episode_series'])
 
 /** Whether the entry at index is drawn as a panel of the main screen right below it. */
 export function isPanelAt(stack: readonly Route[], index: number): boolean {
@@ -96,10 +97,10 @@ export function shownScreenIndex(stack: readonly Route[], isWide = false): numbe
 
 /*
  * The kinds of screen drawn inside the app's frame, with the main tabs around them: the main screen and the screens of
- * the reading flow pushed over it, with the studies of a day and of a chapter, the chat, the paywall, the annotations
- * and the release notes. The others still fill the page, as they did before the frame. hasBottomBar says whether the
- * phone keeps the tabs under the screen: the reader, with a bar of its own there, and the chat, whose composer needs
- * the height, don't. The tab a framed screen keeps marked comes from tabsByKind (src/app/mainTabs.ts), so a new framed
+ * the reading flow pushed over it, with the studies of a day and of a chapter, the chat, the paywall, the annotations,
+ * the release notes and a series opened from a book's page. The others still fill the page, as they did before the
+ * frame. hasBottomBar says whether the phone keeps the tabs under the screen: the reader, with a bar of its own there,
+ * and the chat, whose composer needs the height, don't. The tab a framed screen keeps marked comes from tabsByKind (src/app/mainTabs.ts), so a new framed
  * kind is listed there too when its tab doesn't come from the screens under it.
  */
 const framedKinds: ReadonlyMap<string, { hasBottomBar: boolean }> = new Map([
@@ -112,6 +113,7 @@ const framedKinds: ReadonlyMap<string, { hasBottomBar: boolean }> = new Map([
   ['paywall', { hasBottomBar: true }],
   ['annotations', { hasBottomBar: true }],
   ['release_notes', { hasBottomBar: true }],
+  ['episode_series', { hasBottomBar: true }],
 ])
 
 /** How the frame is drawn around a screen of this kind, undefined for a screen that fills the page. */
