@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -54,6 +55,7 @@ import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditNam
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditProfileViewModel
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.ProfilePhotoViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import com.quare.bibleplanner.feature.inappupdate.presentation.InAppUpdateViewModel
@@ -358,6 +360,12 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createEpisodeSeries(route: EpisodeSeriesNavRoute): ViewModelHolder<EpisodeSeriesViewModel> =
         ViewModelHolder(EpisodeSeriesViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    @Throws(Exception::class)
+    fun createEpisodePlayer(route: EpisodePlayerNavRoute): ViewModelHolder<EpisodePlayerViewModel> =
+        ViewModelHolder(EpisodePlayerViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
         }
 
