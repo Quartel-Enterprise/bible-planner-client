@@ -27,12 +27,9 @@ struct DayReadingCompleteView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    SheetCloseButton(label: strings.text("close")) {
                         model.send(DayReadingCompleteUiEventOnDismiss.shared)
-                    } label: {
-                        Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(strings.text("close"))
                 }
             }
         }

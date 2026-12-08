@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { DialogCloseButton } from '@/components/DialogCloseButton'
+import { focusContentFirst } from '@/components/focusContentFirst'
 import { RouteDialog } from '@/components/RouteDialog'
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -37,6 +38,7 @@ export function SheetDialog({ title, icon, cancelLabel, onDismiss, className, ch
        */}
       <DialogContent
         aria-describedby={undefined}
+        onOpenAutoFocus={focusContentFirst}
         className={cn('inset-0 m-auto h-fit max-h-[85svh] translate-none gap-0 overflow-y-auto p-0', className)}
       >
         <DialogHeader className="sticky top-0 z-10 flex-row items-center gap-3 bg-background pt-4 pr-4 pb-2 pl-6 text-left">

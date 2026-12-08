@@ -41,10 +41,7 @@ struct ShareVerseImageView: View {
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: onClose) {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel(strings.text("close"))
+                    SheetCloseButton(label: strings.text("close"), action: onClose)
                 }
             }
         }

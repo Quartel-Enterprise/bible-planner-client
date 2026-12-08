@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { DialogCloseButton } from '@/components/DialogCloseButton'
+import { focusContentFirst } from '@/components/focusContentFirst'
 import { RouteDialog } from '@/components/RouteDialog'
 import { DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
@@ -38,7 +39,10 @@ export function PromptDialog({ icon, title, description, isClosable = false, onD
   return (
     <RouteDialog onDismiss={onDismiss}>
       {/* Why: one column that can shrink, so a long address truncates instead of pushing the X off a phone. */}
-      <DialogContent className="max-h-[85svh] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-md">
+      <DialogContent
+        className="max-h-[85svh] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-md"
+        onOpenAutoFocus={focusContentFirst}
+      >
         {isClosable && (
           // Why: stays in view while the content scrolls under it, taking no height of its own.
           <div className="sticky top-0 z-10 -mb-4 flex h-0 justify-end">

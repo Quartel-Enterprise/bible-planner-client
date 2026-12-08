@@ -2,6 +2,7 @@ import { Share } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { DialogCloseButton } from '@/components/DialogCloseButton'
+import { focusContentFirst } from '@/components/focusContentFirst'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -54,7 +55,7 @@ export function PixQrContent({ image, shareMessage, canShare, events }: Props) {
         if (!open) dismiss()
       }}
     >
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" onOpenAutoFocus={focusContentFirst}>
         <DialogCloseButton className="absolute top-3 right-3" onClick={dismiss} />
         <DialogHeader>
           <DialogTitle>{strings.pixQrTitle}</DialogTitle>

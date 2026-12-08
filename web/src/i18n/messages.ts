@@ -1695,8 +1695,8 @@ export const messages: Record<Locale, Messages> = {
       ),
     },
     account: {
-      done: 'Done',
       ok: 'OK',
+      done: 'Done',
       details: {
         title: 'Account details',
         loginMethod: 'Login method',
@@ -2938,8 +2938,8 @@ export const messages: Record<Locale, Messages> = {
       ),
     },
     account: {
-      done: 'Concluir',
       ok: 'OK',
+      done: 'Concluir',
       details: {
         title: 'Detalhes da conta',
         loginMethod: 'Método de login',
@@ -4180,8 +4180,8 @@ export const messages: Record<Locale, Messages> = {
       ),
     },
     account: {
-      done: 'Listo',
       ok: 'Aceptar',
+      done: 'Listo',
       details: {
         title: 'Detalles de la cuenta',
         loginMethod: 'Método de inicio de sesión',
@@ -4812,8 +4812,8 @@ export type PhotoMessageKey = 'photo_synced' | 'photo_removed' | 'photo_updated'
  * delete_progress strings.xml, with android/designsystem's relative times. done is edit_profile_crop_confirm.
  */
 export interface AccountMessages {
-  done: string
   ok: string
+  done: string
   details: {
     title: string
     loginMethod: string

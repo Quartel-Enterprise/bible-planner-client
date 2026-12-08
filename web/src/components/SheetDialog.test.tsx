@@ -25,6 +25,18 @@ describe('SheetDialog', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
+  it('opens with the focus on the content, so Enter on the keyboard does not close it', () => {
+    render(
+      <ScreenVisibilityContext value>
+        <SheetDialog title="Theme" onDismiss={vi.fn<() => void>()}>
+          <button type="button">Dark</button>
+        </SheetDialog>
+      </ScreenVisibilityContext>,
+    )
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dark' }))
+  })
+
   it('only asks to be dismissed, from the X and from Escape', () => {
     const onDismiss = renderSheet()
 

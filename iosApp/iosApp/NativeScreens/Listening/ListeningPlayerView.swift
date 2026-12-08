@@ -107,12 +107,9 @@ struct ListeningPlayerView: View {
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    SheetCloseButton(label: strings.text("close_player")) {
                         model.send(ChapterListeningPlayerUiEventOnDismiss.shared)
-                    } label: {
-                        Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(strings.text("close_player"))
                 }
             }
         }

@@ -8,7 +8,15 @@ import { cn } from '@/lib/utils'
 export function DialogCloseButton({ onClick, className }: { onClick: () => void; className?: string }) {
   const { close } = useMessages()
   return (
-    <Button type="button" variant="ghost" size="icon" aria-label={close} className={cn('shrink-0', className)} onClick={onClick}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      data-dialog-close
+      aria-label={close}
+      className={cn('shrink-0', className)}
+      onClick={onClick}
+    >
       <X aria-hidden className="size-5" />
     </Button>
   )

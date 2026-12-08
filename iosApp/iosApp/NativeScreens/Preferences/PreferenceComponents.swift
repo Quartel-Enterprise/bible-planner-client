@@ -60,6 +60,7 @@ struct SheetNavigation<Content: View>: View {
                     // Escape reaches the pane through its controller (`SwiftUISheetScreen.setShownInPane`).
                     SheetCloseButton(label: closeTitle, action: onClose)
                         .buttonStyle(.borderless)
+                        .keyboardShortcut(.defaultAction)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
