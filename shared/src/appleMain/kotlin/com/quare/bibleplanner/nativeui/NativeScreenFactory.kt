@@ -42,7 +42,7 @@ interface NativeScreenFactory {
     // Why: the reader opens the chapter study beside itself by the root's width, which it gets as it is built.
     fun createReadScreen(
         route: ReadNavRoute,
-        host: NativeReadHost,
+        host: NativeHeightHost,
     ): NativeWideLayoutScreen
 
     fun createListeningPlayerScreen(): NativeListeningPlayerScreen
@@ -103,7 +103,7 @@ interface NativeScreenFactory {
 
     fun createDeleteProgressScreen(): NativeSheetScreen
 
-    fun createVerseSelectionScreen(host: NativeVerseSelectionHost): NativeVerseSelectionScreen
+    fun createVerseSelectionScreen(host: NativeHeightHost): NativeVerseSelectionScreen
 
     fun createDeleteHighlightColorScreen(route: DeleteHighlightColorNavRoute): NativeSheetScreen
 
@@ -146,6 +146,6 @@ interface NativeScreenFactory {
 
     fun createChatScreen(
         route: ChatNavRoute,
-        host: NativeBottomOverlayHost,
+        host: NativeHeightHost,
     ): NativeScreen
 }

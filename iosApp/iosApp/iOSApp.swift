@@ -8,15 +8,7 @@ import Shared
 
 @main
 struct iOSApp: App {
-    let remoteConfigService: RemoteConfigDataSource
-    let analyticsService: AnalyticsService
-    let crashReporter: CrashReporter
-    let downloadLiveActivity: BibleDownloadLiveActivity
-    let reviewRequester: StoreKitReviewRequester
-    let rewardedAdDataSource: IosRewardedAdDataSource
-    let adsConsentDataSource: IosAdsConsentDataSource
-    let nativeScreenFactory: SwiftUINativeScreenFactory
-    let appCheckTokenProvider: AppCheckTokenProvider
+    private let nativeScreenFactory: SwiftUINativeScreenFactory
 
     init() {
         AppCheckConfiguration.configure()
@@ -28,15 +20,15 @@ struct iOSApp: App {
             Analytics.setAnalyticsCollectionEnabled(false)
         }
         #endif
-        remoteConfigService = IosRemoteConfigService(remoteConfig: RemoteConfig.remoteConfig())
-        analyticsService = IosAnalyticsService()
-        crashReporter = IosCrashReporter()
-        reviewRequester = StoreKitReviewRequester()
-        rewardedAdDataSource = IosRewardedAdDataSource()
-        adsConsentDataSource = IosAdsConsentDataSource()
+        let remoteConfigService = IosRemoteConfigService(remoteConfig: RemoteConfig.remoteConfig())
+        let analyticsService = IosAnalyticsService()
+        let crashReporter = IosCrashReporter()
+        let reviewRequester = StoreKitReviewRequester()
+        let rewardedAdDataSource = IosRewardedAdDataSource()
+        let adsConsentDataSource = IosAdsConsentDataSource()
         nativeScreenFactory = SwiftUINativeScreenFactory()
-        appCheckTokenProvider = FirebaseAppCheckTokenProvider()
-        downloadLiveActivity = BibleDownloadLiveActivity()
+        let appCheckTokenProvider = FirebaseAppCheckTokenProvider()
+        let downloadLiveActivity = BibleDownloadLiveActivity()
         LegacyBibleDownloadSession.cancelLeftoverTasks()
 
         #if DEBUG
@@ -48,7 +40,7 @@ struct iOSApp: App {
         #endif
 
         // Initialize Koin before any UI so a Bible download cut off by iOS ending the app resumes at launch.
-        MainViewControllerKt.initializeKoinForIos(
+        IosKoinKt.initializeKoinForIos(
             remoteConfigService: remoteConfigService,
             analyticsService: analyticsService,
             crashReporter: crashReporter,
@@ -56,7 +48,6 @@ struct iOSApp: App {
             reviewRequester: reviewRequester,
             rewardedAdDataSource: rewardedAdDataSource,
             adsConsentDataSource: adsConsentDataSource,
-            nativeScreenFactory: nativeScreenFactory,
             appCheckTokenProvider: appCheckTokenProvider
         )
 
@@ -74,17 +65,7 @@ struct iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(
-                remoteConfigService: remoteConfigService,
-                analyticsService: analyticsService,
-                crashReporter: crashReporter,
-                downloadLiveActivity: downloadLiveActivity,
-                reviewRequester: reviewRequester,
-                rewardedAdDataSource: rewardedAdDataSource,
-                adsConsentDataSource: adsConsentDataSource,
-                nativeScreenFactory: nativeScreenFactory,
-                appCheckTokenProvider: appCheckTokenProvider
-            )
+            ContentView(nativeScreenFactory: nativeScreenFactory)
             .hidingStatusBarForStoreScreenshots()
             .onOpenURL { url in
                 // The Google sign-in the login sheet starts comes back through the app's Google URL scheme.
@@ -93,7 +74,7 @@ struct iOSApp: App {
                 if url.host == "download" {
                     let parts = url.pathComponents.filter { $0 != "/" }
                     guard parts.count == 2 else { return }
-                    MainViewControllerKt.handleDownloadAction(action: parts[0], versionId: parts[1])
+                    DownloadActionsKt.handleDownloadAction(action: parts[0], versionId: parts[1])
                 } else if url.host == "navigate" {
                     let path = url.pathComponents.filter { $0 != "/" }.first
                     if path == "bible-versions" {

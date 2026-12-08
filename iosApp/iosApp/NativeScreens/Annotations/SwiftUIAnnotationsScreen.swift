@@ -57,7 +57,7 @@ final class AnnotationsScreenModel {
         }
     }
 
-    /// The screen stays open under the root's snackbar, which the Compose root draws over it.
+    /// The screen stays open under the root's snackbar, which the root draws over it.
     private static func handle(_ action: any AnnotationsUiAction) {
         guard action is AnnotationsUiActionNotifyAnnotationRemoved else { return }
         let strings = AnnotationsText(localization: NativeLocalization.current(), bookNames: [:])

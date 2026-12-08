@@ -31,8 +31,8 @@ final class DayStudyScreenModel {
         connection.clear()
     }
 
-    /// The notices show on the root's snackbar, which the Compose root draws over this screen, as the shared screen's
-    /// snackbar does.
+    /// The notices show on the root's snackbar, which the root draws over this screen, as the shared screen's snackbar
+    /// does.
     private static func handle(_ action: any DayStudyRouteUiAction) {
         let strings = StudyText(localization: NativeLocalization.current(), bookNames: [:])
         if action is DayStudyRouteUiActionShowLimitReached {

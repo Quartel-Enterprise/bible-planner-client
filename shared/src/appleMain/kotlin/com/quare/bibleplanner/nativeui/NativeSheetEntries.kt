@@ -39,8 +39,8 @@ import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 
 /*
- * Why: the sheet and dialog routes drawn in SwiftUI, apart from IosNativeEntryProvider so each new one is a line here.
- * Shared by the iOS Compose root (entryFor) and the SwiftUI roots of iOS and macOS (createSheetOrNull).
+ * Why: the sheet and dialog routes drawn in SwiftUI, apart from NativeRootScreens so each new one is a line here.
+ * Shared by the SwiftUI roots of iOS and macOS.
  */
 internal class NativeSheetEntries(
     private val screenFactory: NativeScreenFactory,
@@ -78,7 +78,7 @@ internal class NativeSheetEntries(
     fun hasSheet(key: NavKey): Boolean = findScreenFactoryOrNull(key) != null
 
     // Why: a route that carries values can't be a key of the map, which matches routes by equality.
-    fun findScreenFactoryOrNull(key: NavKey): (() -> NativeSheetScreen)? =
+    private fun findScreenFactoryOrNull(key: NavKey): (() -> NativeSheetScreen)? =
         sheets[key] ?: findRouteScreenFactoryOrNull(key)
 
     private fun findRouteScreenFactoryOrNull(key: NavKey): (() -> NativeSheetScreen)? = when (key) {
