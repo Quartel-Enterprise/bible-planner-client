@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
@@ -25,7 +26,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccess
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
-import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeAfterOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
@@ -40,6 +42,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
@@ -68,26 +72,26 @@ class EpisodePlayerViewModel internal constructor(
     private val playbackStarter: EpisodePlaybackStarter,
     private val referenceRouteFinder: EpisodeReferenceRouteFinder,
     private val navigator: Navigator,
+    private val savedStateHandle: SavedStateHandle,
     uiStateMapper: EpisodePlayerUiStateMapper,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
 ) : TrackedViewModel<EpisodePlayerUiEvent>(trackEvent) {
-    val uiState: StateFlow<EpisodePlayerUiState>
-        field = MutableStateFlow<EpisodePlayerUiState>(EpisodePlayerUiState.Loading)
-
-    // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
-    val stateWatcher: FlowWatcher<EpisodePlayerUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
-
     // Why: the stage's scenes and elements move between the controller's 200 ms ticks, so they follow a finer one.
     private val frameTick: Duration = 100.milliseconds
     private val countdownStep: Duration = 1.seconds
 
+    // Why: a screen left in the background stops ticking a while after nothing draws it.
+    private val stopTimeout: Duration = 5.seconds
+
     private val bookId = BookId.valueOf(route.bookId)
+
+    // Why: the episode played on from this screen is saved, so a restored player shows it rather than the route's.
     private val localState = MutableStateFlow(
         EpisodePlayerLocalStateModel(
-            episodeNumber = route.episodeNumber,
+            episodeNumber = savedStateHandle[EPISODE_NUMBER_KEY] ?: route.episodeNumber,
             mode = EpisodePlayerMode.VIDEO,
             isSubtitlesEnabled = true,
             isSpeakerNameShown = false,
@@ -100,6 +104,28 @@ class EpisodePlayerViewModel internal constructor(
     private val seriesRetryCount = MutableStateFlow(0)
     private var countdownJob: Job? = null
     private var switchLanguageJob: Job? = null
+
+    val uiState: StateFlow<EpisodePlayerUiState> = combine(
+        playbackController.state,
+        observeFrameTicks(),
+        input,
+        localState,
+    ) { playback, _, latestInput, local ->
+        uiStateMapper.toUiState(
+            bookId = bookId,
+            playback = playback,
+            position = playbackController.currentPosition,
+            input = latestInput,
+            local = local,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
+        initialValue = EpisodePlayerUiState.Loading,
+    )
+
+    // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
+    val stateWatcher: FlowWatcher<EpisodePlayerUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
 
     init {
         observe(
@@ -118,22 +144,8 @@ class EpisodePlayerViewModel internal constructor(
             input.value = latestInput
             startIfNotPlaying(latestInput)
         }
-        observe(
-            combine(
-                playbackController.state,
-                observeFrameTicks(),
-                input,
-                localState,
-            ) { playback, _, latestInput, local ->
-                uiStateMapper.toUiState(
-                    bookId = bookId,
-                    playback = playback,
-                    position = playbackController.currentPosition,
-                    input = latestInput,
-                    local = local,
-                )
-            },
-        ) { state -> uiState.value = state }
+        // Why: a sheet belongs to the episode on screen, so it closes when the episode stops or another one plays.
+        observe(observeHasSession()) { hasSession -> if (!hasSession) closeSheet() }
         observe(observeCountdownTarget()) { nextEpisode ->
             if (nextEpisode == null) cancelCountdown() else startCountdown(nextEpisode)
         }
@@ -208,6 +220,13 @@ class EpisodePlayerViewModel internal constructor(
             }
         }
 
+    private fun observeHasSession(): Flow<Boolean> = combine(
+        playbackController.state,
+        localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
+    ) { playback, episodeNumber ->
+        playback.session?.isOf(episodeNumber) == true
+    }.distinctUntilChanged()
+
     /*
      * Why: the episode that plays on by itself once this one ends: only a free one to play, so a locked one waits for
      * the person. It follows the series and the subscription too, which may load after the episode ended.
@@ -241,7 +260,7 @@ class EpisodePlayerViewModel internal constructor(
     private suspend fun startIfNotPlaying(latestInput: EpisodePlayerInputModel) {
         if (localState.value.hasCheckedPlayback || latestInput.bookSeries !is BookSeriesModel.Loaded) return
         localState.update { it.copy(hasCheckedPlayback = true) }
-        val episode = latestInput.findEpisodeOrNull(route.episodeNumber) ?: return
+        val episode = latestInput.findEpisodeOrNull(localState.value.episodeNumber) ?: return
         if (currentSessionOrNull() != null) return
         play(
             episode = episode,
@@ -270,6 +289,7 @@ class EpisodePlayerViewModel internal constructor(
             preferredLanguage = preferredLanguage,
         )
         if (isInPlayer) {
+            savedStateHandle[EPISODE_NUMBER_KEY] = episode.number
             localState.update {
                 it.copy(
                     episodeNumber = episode.number,
@@ -343,7 +363,8 @@ class EpisodePlayerViewModel internal constructor(
 
     /*
      * Why: the other language's recording runs at its own pace, so the episode goes back to the line being spoken
-     * rather than to the same second; it keeps the second when the line can't be found there.
+     * rather than to the same second; it keeps the second when the line can't be found there. It plays on only if it
+     * was playing, and takes the files fetched here so the player doesn't fetch them again.
      */
     private fun switchLanguage(language: Language) {
         closeSheet()
@@ -355,25 +376,32 @@ class EpisodePlayerViewModel internal constructor(
             ?.findEpisodeOrNull(session.episode)
             ?.languages
             ?.get(language) ?: return
-        val position = playbackController.currentPosition
         val lineNumber = session.media
             ?.timeline
             ?.let { timeline ->
                 timelineResolver.findLineAt(
                     timeline = timeline,
-                    seconds = position.toDouble(DurationUnit.SECONDS),
+                    seconds = playbackController.currentPosition.toDouble(DurationUnit.SECONDS),
                 )
             }?.number
         switchLanguageJob = viewModelScope.launch {
-            val lineStart = lineNumber?.let { number ->
-                findLineStartOrNull(
-                    episodeNumber = session.episode,
+            val media = (
+                episodesRepository.fetchEpisodeMedia(
+                    bookId = bookId,
+                    episode = session.episode,
                     language = language,
-                    lineNumber = number,
-                )
-            }
-            // Why: the episode may have moved on (the next one, a stop) while the line was fetched.
+                ) as? EpisodeMediaResultModel.Success
+            )?.media
+            // Why: the episode may have moved on (the next one, a stop) while the files were fetched.
             if (currentSessionOrNull()?.episode != session.episode) return@launch
+            val lineStart = if (media != null && lineNumber != null) {
+                timelineResolver.startOfLine(
+                    timeline = media.timeline,
+                    lineNumber = lineNumber,
+                )
+            } else {
+                null
+            }
             playbackController.startEpisode(
                 EpisodePlaybackRequestModel(
                     bookId = bookId,
@@ -382,27 +410,12 @@ class EpisodePlayerViewModel internal constructor(
                     title = details.title,
                     seriesTitle = session.seriesTitle,
                     duration = details.durationSeconds.seconds,
-                    startPosition = lineStart ?: position,
+                    startPosition = lineStart?.seconds ?: playbackController.currentPosition,
+                    media = media,
+                    shouldPlay = session.isPlaying,
                 ),
             )
         }
-    }
-
-    private suspend fun findLineStartOrNull(
-        episodeNumber: Int,
-        language: Language,
-        lineNumber: Int,
-    ): Duration? {
-        val result = episodesRepository.fetchEpisodeMedia(
-            bookId = bookId,
-            episode = episodeNumber,
-            language = language,
-        ) as? EpisodeMediaResultModel.Success ?: return null
-        return timelineResolver
-            .startOfLine(
-                timeline = result.media.timeline,
-                lineNumber = lineNumber,
-            )?.seconds
     }
 
     // Why: a locked next episode opens the paywall through the access gate, as it does from the series.
@@ -483,20 +496,8 @@ class EpisodePlayerViewModel internal constructor(
         }
     }
 
-    private fun EpisodePlayerInputModel.findEpisodeOrNull(episodeNumber: Int): EpisodeModel? =
-        (bookSeries as? BookSeriesModel.Loaded)
-            ?.seriesProgress
-            ?.series
-            ?.episodes
-            ?.find { episode -> episode.number == episodeNumber }
-
-    private fun EpisodePlayerInputModel.findNextEpisodeOrNull(episodeNumber: Int): EpisodeModel? =
-        (bookSeries as? BookSeriesModel.Loaded)
-            ?.seriesProgress
-            ?.series
-            ?.findEpisodeAfterOrNull(episodeNumber)
-
     private companion object {
         const val COUNTDOWN_SECONDS = 5
+        const val EPISODE_NUMBER_KEY = "episode_number"
     }
 }

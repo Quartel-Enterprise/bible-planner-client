@@ -232,13 +232,6 @@ private fun NarrowPlayerLayout(
                     state = state,
                     onEvent = onEvent,
                 )
-                state.nextEpisode?.let { next ->
-                    EpisodeNextCard(
-                        next = next,
-                        bookName = state.bookName,
-                        onEvent = onEvent,
-                    )
-                }
             }
         } else {
             Column(
@@ -272,6 +265,10 @@ private fun NarrowPlayerLayout(
                     onEvent = onEvent,
                 )
                 EpisodeSecondaryActionsRow(
+                    state = state,
+                    onEvent = onEvent,
+                )
+                UpNextCard(
                     state = state,
                     onEvent = onEvent,
                 )
@@ -344,6 +341,24 @@ private fun PlayerControlsSection(
         state = state,
         onEvent = onEvent,
     )
+    UpNextCard(
+        state = state,
+        onEvent = onEvent,
+    )
+}
+
+@Composable
+private fun UpNextCard(
+    state: EpisodePlayerUiState.Loaded,
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+) {
+    state.nextEpisode?.let { next ->
+        EpisodeNextCard(
+            next = next,
+            bookName = state.bookName,
+            onEvent = onEvent,
+        )
+    }
 }
 
 @Composable

@@ -6,14 +6,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import java.text.NumberFormat
-import kotlin.time.Duration
 
-private const val CLOCK_SECONDS_DIGITS = 2
 private const val SPEED_FRACTION_DIGITS = 2
-
-internal fun Duration.toClockText(): String = coerceAtLeast(Duration.ZERO).toComponents { minutes, seconds, _ ->
-    "$minutes:${seconds.toString().padStart(CLOCK_SECONDS_DIGITS, '0')}"
-}
 
 // Why: the decimal separator follows the app's language ("0,75×" in Portuguese).
 @Composable

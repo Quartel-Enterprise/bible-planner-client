@@ -52,6 +52,9 @@ Navigation is a single injectable dependency, not a `NavController` and not lamb
 from the root. Inject `Navigator` (`core/model`) into the ViewModel and call it:
 
 - `navigate(route: NavKey)` — push a route
+- `navigateOrPopTo(route: NavKey)` — push a route, or, when it is already in the back stack (where `navigate`
+  leaves the stack untouched), pop what covers it so it shows again (the episode player tapped from a screen
+  opened over it)
 - `navigateReplacing(current, route)` — swap `current` for `route` where it sits, keeping what is
   shown over it (the reader the player moves on from, under the player sheet). The verse selection
   over it is dropped and the study beside it follows the new chapter; a `route` already in the back

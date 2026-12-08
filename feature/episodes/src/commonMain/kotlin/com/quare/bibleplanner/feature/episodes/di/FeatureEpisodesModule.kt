@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.di
 
 import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.core.presentation.di.getSavedStateHandleOrEmpty
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
@@ -25,6 +26,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePla
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -49,5 +51,22 @@ val featureEpisodesModule = module {
     viewModelOf(::EpisodesViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
     viewModelOf(::BookEpisodesSectionViewModel)
-    viewModelOf(::EpisodePlayerViewModel)
+    viewModel {
+        EpisodePlayerViewModel(
+            route = get(),
+            playbackController = get(),
+            timelineResolver = get(),
+            episodesRepository = get(),
+            accessGate = get(),
+            playbackStarter = get(),
+            referenceRouteFinder = get(),
+            navigator = get(),
+            savedStateHandle = getSavedStateHandleOrEmpty(),
+            uiStateMapper = get(),
+            trackEvent = get(),
+            observeBookSeries = get(),
+            localeObserver = get(),
+            observeIsProUser = get(),
+        )
+    }
 }

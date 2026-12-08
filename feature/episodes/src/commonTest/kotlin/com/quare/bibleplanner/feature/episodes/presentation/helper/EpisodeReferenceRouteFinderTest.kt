@@ -162,6 +162,38 @@ internal class EpisodeReferenceRouteFinderTest {
     }
 
     @Test
+    fun `GIVEN a book name another one starts with WHEN finding its route THEN opens the book named exactly`() =
+        runTest {
+            // Given
+            prepareScenario(
+                result = ScriptureReferenceSearch.Passages(
+                    listOf(
+                        passage(
+                            bookId = BookId.JOS,
+                            chapterNumber = 1,
+                        ),
+                        passage(
+                            bookId = BookId.JOB,
+                            chapterNumber = 1,
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            val route = finder.findRouteOrNull(
+                reference = "Jó 1:1",
+                bookNames = mapOf(
+                    BookId.JOS to "Josué",
+                    BookId.JOB to "Jó",
+                ),
+            )
+
+            // Then
+            assertEquals(BookId.JOB.name, route?.bookId)
+        }
+
+    @Test
     fun `GIVEN a reference WHEN finding its route THEN searches it with the books and the given book names`() =
         runTest {
             // Given

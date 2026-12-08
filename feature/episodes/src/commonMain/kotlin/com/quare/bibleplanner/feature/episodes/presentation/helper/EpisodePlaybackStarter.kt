@@ -67,6 +67,8 @@ internal class EpisodePlaybackStarter(
                 seriesTitle = seriesTitle,
                 duration = details.durationSeconds.seconds,
                 startPosition = null,
+                media = null,
+                shouldPlay = true,
             ),
         )
         return true

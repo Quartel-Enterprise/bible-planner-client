@@ -40,7 +40,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.quare.bibleplanner.core.episodes.data.mapper.toEpisodeFileCacheKey
 import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -74,7 +73,7 @@ internal fun EpisodeStageDisplay(
     ) {
         state.frame?.scenes?.forEach { scene ->
             // Why: keyed without the grant, so a renewed grant on the same picture doesn't fade it in again.
-            key(scene.scene.imageUrl.toEpisodeFileCacheKey(), scene.scene.fromSeconds) {
+            key(scene.scene.imageCacheKey, scene.scene.fromSeconds) {
                 StageSceneImage(scene = scene)
             }
         }
@@ -126,8 +125,8 @@ internal fun EpisodeStageDisplay(
 private fun BoxScope.StageSceneImage(scene: ActiveSceneModel) {
     val context = LocalContext.current
     val url = scene.scene.imageUrl
+    val cacheKey = scene.scene.imageCacheKey
     val request = remember(url) {
-        val cacheKey = url.toEpisodeFileCacheKey()
         ImageRequest
             .Builder(context)
             .data(url)

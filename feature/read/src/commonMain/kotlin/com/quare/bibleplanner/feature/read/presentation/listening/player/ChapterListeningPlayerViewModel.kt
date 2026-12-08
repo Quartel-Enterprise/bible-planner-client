@@ -5,8 +5,9 @@ import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterLis
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
+import com.quare.bibleplanner.core.chapterlistening.domain.model.remainingOrNull
+import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
@@ -222,20 +223,9 @@ class ChapterListeningPlayerViewModel internal constructor(
         )
     }
 
-    private fun toSleepTimer(sleepTimer: ListeningSleepTimerModel): ListeningSleepTimerUiModel = when (sleepTimer) {
-        ListeningSleepTimerModel.Off -> ListeningSleepTimerUiModel(
-            selectedOption = ListeningSleepTimerOption.OFF,
-            remaining = null,
+    private fun toSleepTimer(sleepTimer: ListeningSleepTimerModel): ListeningSleepTimerUiModel =
+        ListeningSleepTimerUiModel(
+            selectedOption = sleepTimer.selectedOption,
+            remaining = sleepTimer.remainingOrNull,
         )
-
-        is ListeningSleepTimerModel.Countdown -> ListeningSleepTimerUiModel(
-            selectedOption = sleepTimer.option,
-            remaining = sleepTimer.remaining,
-        )
-
-        ListeningSleepTimerModel.EndOfChapter -> ListeningSleepTimerUiModel(
-            selectedOption = ListeningSleepTimerOption.END_OF_CHAPTER,
-            remaining = null,
-        )
-    }
 }

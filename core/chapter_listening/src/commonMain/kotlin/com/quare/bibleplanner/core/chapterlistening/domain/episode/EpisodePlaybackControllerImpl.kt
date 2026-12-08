@@ -142,10 +142,14 @@ internal class EpisodePlaybackControllerImpl(
                     language = request.language,
                     title = request.title,
                     seriesTitle = request.seriesTitle,
-                    media = null,
+                    media = request.media,
                     position = Duration.ZERO,
                     duration = request.duration,
-                    status = EpisodePlaybackStatusModel.PREPARING,
+                    status = if (request.shouldPlay) {
+                        EpisodePlaybackStatusModel.PREPARING
+                    } else {
+                        EpisodePlaybackStatusModel.PAUSED
+                    },
                     failure = null,
                     hasEndedBySleepTimer = false,
                 ),
@@ -159,6 +163,7 @@ internal class EpisodePlaybackControllerImpl(
             if (!hasProgressToSave) {
                 store.updateSession { it.copy(position = start.coerceIn(Duration.ZERO, request.duration)) }
             }
+            // Why: an episode started paused only gets its files here, and plays once resumed (even while this runs).
             loadAndPlay(isFetchForced = false)
         }
     }

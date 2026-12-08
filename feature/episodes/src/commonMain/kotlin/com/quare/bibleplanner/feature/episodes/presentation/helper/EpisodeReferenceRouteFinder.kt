@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
+import com.quare.bibleplanner.core.books.domain.model.reference.toReadNavRoute
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.model.book.BookId
@@ -24,14 +25,12 @@ internal class EpisodeReferenceRouteFinder(
             books = booksRepository.getBooksFlow().first(),
             bookNames = bookNames,
         ) as? ScriptureReferenceSearch.Passages ?: return null
-        val passage = result.passages.firstOrNull() ?: return null
-        val start = passage.startVerse
-        return ReadNavRoute(
-            bookId = passage.bookId.name,
-            chapterNumber = passage.chapterNumber,
-            isChapterRead = passage.isChapterRead,
-            isFromBookDetails = false,
-            targetVerseNumbers = if (start == null) emptyList() else (start..(passage.endVerse ?: start)).toList(),
-        )
+        // Why: the search also matches names the reference only starts ("Jó" finds Josué first), so the exact one wins.
+        val passage = result.passages.firstOrNull { candidate ->
+            bookNames[candidate.bookId]?.let { name -> reference.isOfBook(name) } == true
+        } ?: result.passages.firstOrNull() ?: return null
+        return passage.toReadNavRoute()
     }
+
+    private fun String.isOfBook(bookName: String): Boolean = trim().lowercase().startsWith(bookName.lowercase() + " ")
 }
