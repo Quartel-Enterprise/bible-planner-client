@@ -6,7 +6,6 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.kotlin.dsl.configure
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class KotlinMultiplatformConventionPlugin : Plugin<Project> {
@@ -45,17 +44,12 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
                 // silicon only: several of the libraries the modules use publish no macosX64 variant.
                 macosArm64()
 
-                // Why: Kotlin/Wasm can't export generic classes, fun interfaces or lambdas, so the React web
-                // app reaches the ViewModels through the js target; wasmJs keeps the Compose web app running.
+                // Why: the React web app reaches the ViewModels through the js target, not Kotlin/Wasm, which
+                // can't export generic classes, fun interfaces or lambdas.
                 js {
                     browser()
                     // Why: ES modules keep import.meta.url, which the Room worker URL and Vite's bundling need.
                     useEsModules()
-                }
-
-                @OptIn(ExperimentalWasmDsl::class)
-                wasmJs {
-                    browser()
                 }
 
                 // remove expect actual warning

@@ -37,7 +37,7 @@ type. So the rule flags every expression body that declares `: Unit` or no retur
 `= dataStore.write(...)` and `= Unit`. Two kinds are left alone:
 
 - `@Test` functions, and any function whose body is `runTest { }`, such as a `@BeforeTest` or `@AfterTest`
-  that needs coroutines: on JS and wasm, `TestResult` is a promise the function has to return, so it can't
+  that needs coroutines: on JS, `TestResult` is a promise the function has to return, so it can't
   move into a block body.
 - Bodies that never return (`= error("unused")`, `= TODO()`, `= throw ...`), the usual stubs in fakes.
 

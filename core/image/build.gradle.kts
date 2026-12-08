@@ -1,4 +1,4 @@
-import com.bibleplanner.buildlogic.dependWebTargetsOnWebMain
+import com.bibleplanner.buildlogic.dependJsMainOnWebMain
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
@@ -13,7 +13,8 @@ kotlin {
     jvm()
 
     sourceSets {
-        // Why: iOS, macOS, the JVM and wasm all draw with Skia, so they share its PNG encoder and image decoder.
+        // Why: iOS, macOS and the JVM draw with Skia, so they share its PNG encoder and image decoder. webMain shares
+        // them only to fill the common expects: the React app never loads Skia and reads photos with browser APIs.
         val skikoMain = create("skikoMain") {
             dependsOn(commonMain.get())
         }
@@ -85,5 +86,5 @@ kotlin {
     }
 
     // Why: the dependsOn edges above turn off the default hierarchy.
-    dependWebTargetsOnWebMain()
+    dependJsMainOnWebMain()
 }
