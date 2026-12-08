@@ -60,8 +60,7 @@ activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's 
 ### Register your App Check debug token, or episodes are refused (Android, iOS, macOS)
 
 The `get-episode-access` function answers only requests that carry a Firebase App Check token. A
-release build gets one from Play Integrity (Android) or App Attest (iOS, macOS; DeviceCheck where
-App Attest isn't available); a debug build
+release build gets one from Play Integrity (Android) or DeviceCheck (iOS, macOS); a debug build
 isn't attested by Google or Apple, so it uses App Check's debug provider, and Firebase accepts its
 token only once it is registered. Until then every episode, free episode 0 included, fails as
 unavailable.

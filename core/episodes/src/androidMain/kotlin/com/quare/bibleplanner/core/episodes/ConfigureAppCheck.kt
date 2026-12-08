@@ -18,7 +18,10 @@ private const val LOG_TAG = "AppCheck"
 fun configureAppCheck(isDebug: Boolean) {
     val debugProviderFactory = if (isDebug) findDebugProviderFactory() else null
     val factory = debugProviderFactory ?: PlayIntegrityAppCheckProviderFactory.getInstance()
-    FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
+    val appCheck = FirebaseAppCheck.getInstance()
+    appCheck.installAppCheckProviderFactory(factory)
+    // Why: only episodes need a token, so it's fetched when one is asked for, not refreshed for every user from launch.
+    appCheck.setTokenAutoRefreshEnabled(false)
 }
 
 // Why: a debug build that lacks the debug provider falls back to Play Integrity, which refuses it.

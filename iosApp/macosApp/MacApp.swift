@@ -53,6 +53,7 @@ struct MacApp: App {
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return nil }
         AppCheckConfiguration.configure()
         FirebaseApp.configure()
+        AppCheckConfiguration.disableAutoRefresh()
         // So reports can tell Mac users apart from iOS ones, under the property the desktop app sends as "desktop".
         Analytics.setUserProperty("macos", forName: "platform")
         return FirebaseServices(

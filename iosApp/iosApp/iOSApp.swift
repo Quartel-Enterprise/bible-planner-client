@@ -21,6 +21,7 @@ struct iOSApp: App {
     init() {
         AppCheckConfiguration.configure()
         FirebaseApp.configure()
+        AppCheckConfiguration.disableAutoRefresh()
         #if DEBUG
         // An App Store capture's launch sends nothing to Firebase Analytics (docs/store-listing-screenshots.md).
         if StoreScreenshotsRun.current != nil {
