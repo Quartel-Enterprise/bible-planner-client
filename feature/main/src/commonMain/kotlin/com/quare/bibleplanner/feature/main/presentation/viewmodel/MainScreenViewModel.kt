@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.main.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -19,13 +20,14 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainScreenViewModel internal constructor(
     getAppLanguageFlow: GetAppLanguageFlow,
     observeUserProfile: ObserveUserProfile,
+    observeAreEpisodesAvailable: ObserveAreEpisodesAvailable,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<MainScreenUiEvent>(trackEvent) {
     val languageState: StateFlow<Language> = getAppLanguageFlow().stateIn(
@@ -38,10 +40,17 @@ class MainScreenViewModel internal constructor(
         field = MutableSharedFlow<MainScreenUiAction>()
 
     val mainNavigationItemModels: StateFlow<List<MainNavigationItemModel<MainNavRouteDestination>>> =
-        observeUserProfile().map(::toMainNavigationItemModels).stateIn(
+        combine(
+            observeUserProfile(),
+            observeAreEpisodesAvailable(),
+            ::toMainNavigationItemModels,
+        ).stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = toMainNavigationItemModels(null),
+            initialValue = toMainNavigationItemModels(
+                userProfile = null,
+                areEpisodesAvailable = false,
+            ),
         )
 
     // Why: SwiftUI can't collect a Flow; it observes the tabs and actions through these, built only when it asks.
@@ -69,11 +78,14 @@ class MainScreenViewModel internal constructor(
         }
     }
 
+    // Why: the Episodes tab sits between Books and Profile only while episodes are on and can play on this device.
     private fun toMainNavigationItemModels(
         userProfile: UserProfile?,
-    ): List<MainNavigationItemModel<MainNavRouteDestination>> = listOf(
+        areEpisodesAvailable: Boolean,
+    ): List<MainNavigationItemModel<MainNavRouteDestination>> = listOfNotNull(
         MainNavRouteDestination.Plans,
         MainNavRouteDestination.Books,
+        MainNavRouteDestination.Episodes.takeIf { areEpisodesAvailable },
         MainNavRouteDestination.Profile,
     ).map { route -> route.toMainNavigationItemModel(userProfile) }
 
@@ -92,6 +104,11 @@ class MainScreenViewModel internal constructor(
                 testTag = BOOKS_TAB_TAG,
             )
 
+            MainNavRouteDestination.Episodes -> MainNavigationItemPresentationModel(
+                icon = MainNavigationIcon.Default,
+                testTag = EPISODES_TAB_TAG,
+            )
+
             MainNavRouteDestination.Profile -> MainNavigationItemPresentationModel(
                 icon = MainNavigationIcon.Profile(
                     avatar = userProfile?.avatar ?: AvatarSource.None,
@@ -105,6 +122,7 @@ class MainScreenViewModel internal constructor(
     private companion object {
         const val PLANS_TAB_TAG = "plans_tab"
         const val BOOKS_TAB_TAG = "books_tab"
+        const val EPISODES_TAB_TAG = "episodes_tab"
         const val PROFILE_TAB_TAG = "profile_tab"
     }
 }

@@ -20,6 +20,7 @@ kotlin {
             implementation(projects.feature.main)
             implementation(projects.feature.readingPlan)
             implementation(projects.feature.books)
+            implementation(projects.feature.episodes)
             implementation(projects.feature.profile)
             implementation(projects.feature.preferences.themeSelection)
             implementation(projects.feature.preferences.studySuggestion)

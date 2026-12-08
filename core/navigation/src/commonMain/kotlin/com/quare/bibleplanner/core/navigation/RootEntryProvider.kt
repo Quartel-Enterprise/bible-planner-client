@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import com.quare.bibleplanner.core.navigation.slot.RootBookEpisodesSection
 import com.quare.bibleplanner.core.navigation.slot.RootDayCompletionBanner
 import com.quare.bibleplanner.core.navigation.slot.RootDayStudySection
 import com.quare.bibleplanner.feature.accountdetails.presentation.accountDetails
@@ -33,6 +34,7 @@ import com.quare.bibleplanner.feature.editprofile.presentation.editName
 import com.quare.bibleplanner.feature.editprofile.presentation.editPhotoSource
 import com.quare.bibleplanner.feature.editprofile.presentation.editProfile
 import com.quare.bibleplanner.feature.editprofile.presentation.expandedPhoto
+import com.quare.bibleplanner.feature.episodes.presentation.episodeSeries
 import com.quare.bibleplanner.feature.inappupdate.presentation.inAppUpdate
 import com.quare.bibleplanner.feature.login.presentation.loginRoot
 import com.quare.bibleplanner.feature.loginsyncnudge.presentation.loginSyncNudge
@@ -87,7 +89,11 @@ internal fun SharedTransitionScope.toEntryProvider(mainTabEntries: MainTabEntrie
         congrats()
         donation()
         pixQr()
-        bookDetails(sharedTransitionScope)
+        bookDetails(
+            sharedTransitionScope = sharedTransitionScope,
+            episodesSection = RootBookEpisodesSection,
+        )
+        episodeSeries()
         appLanguage()
         bibleVersionSelectionRoot()
         deleteVersion()

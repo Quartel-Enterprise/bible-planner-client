@@ -35,6 +35,7 @@ internal class RootMainTabEntriesTest {
         listOf(
             MainNavRouteDestination.Plans,
             MainNavRouteDestination.Books,
+            MainNavRouteDestination.Episodes,
             MainNavRouteDestination.Profile,
         ).forEach(provider::invoke)
 
@@ -76,6 +77,7 @@ internal class RootMainTabEntriesTest {
         listOf(
             MainNavRouteDestination.Plans,
             MainNavRouteDestination.Books,
+            MainNavRouteDestination.Episodes,
             MainNavRouteDestination.Profile,
         ).forEach(provider::invoke)
 
@@ -84,6 +86,7 @@ internal class RootMainTabEntriesTest {
             listOf(
                 MainNavRouteDestination.Plans,
                 MainNavRouteDestination.Books,
+                MainNavRouteDestination.Episodes,
                 MainNavRouteDestination.Profile,
             ),
             requestedTabs,

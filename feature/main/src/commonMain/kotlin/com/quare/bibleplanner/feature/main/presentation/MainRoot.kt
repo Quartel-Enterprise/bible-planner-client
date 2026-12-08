@@ -63,6 +63,9 @@ private fun MainRootContent(
     }
     val language by mainViewModel.languageState.collectAsState()
     val mainNavigationModels by mainViewModel.mainNavigationItemModels.collectAsState()
+    LaunchedEffect(mainNavigationModels) {
+        tabState.keepSelectedIn(mainNavigationModels.map { item -> item.route })
+    }
     val onEvent = mainViewModel::onEvent
     val navigationTransitions = rememberNavigationTransitions()
     NavigationForwardHandler(

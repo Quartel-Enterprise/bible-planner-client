@@ -39,6 +39,7 @@ fun BookDetailsScreen(
     state: BookDetailsUiState,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
+    episodesSection: @Composable (Modifier) -> Unit,
     onEvent: (BookDetailsUiEvent) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -99,6 +100,7 @@ fun BookDetailsScreen(
                                     animatedVisibilityScope = animatedVisibilityScope,
                                 )
                             }
+                            responsiveItem(key = "episodes") { episodesSection(Modifier.fillMaxWidth()) }
                             responsiveItem(key = "mid_spacer_2") { VerticalSpacer(24) }
                             responsiveItem(key = "chapters") {
                                 ChaptersGrid(
@@ -143,6 +145,7 @@ fun BookDetailsScreen(
                                             sharedTransitionScope = sharedTransitionScope,
                                             animatedVisibilityScope = animatedVisibilityScope,
                                         )
+                                        episodesSection(Modifier.fillMaxWidth())
                                         VerticalSpacer(32)
                                     }
 

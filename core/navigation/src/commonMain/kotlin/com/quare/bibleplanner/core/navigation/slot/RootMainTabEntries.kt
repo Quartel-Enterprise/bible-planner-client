@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.navigation.NativeTabContentProvider
 import com.quare.bibleplanner.feature.books.presentation.booksScreen
+import com.quare.bibleplanner.feature.episodes.presentation.episodesTab
 import com.quare.bibleplanner.feature.main.presentation.MainTabEntries
 import com.quare.bibleplanner.feature.profile.presentation.profile
 import com.quare.bibleplanner.feature.readingplan.presentation.readingPlan
@@ -46,6 +47,16 @@ internal class RootMainTabEntries(
                 navigationRail = navigationRail,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedContentScope,
+            )
+        }
+        scope.tab(
+            tab = MainNavRouteDestination.Episodes,
+            navigationBar = navigationBar,
+            navigationRail = navigationRail,
+        ) {
+            episodesTab(
+                navigationBar = navigationBar,
+                navigationRail = navigationRail,
             )
         }
         scope.tab(

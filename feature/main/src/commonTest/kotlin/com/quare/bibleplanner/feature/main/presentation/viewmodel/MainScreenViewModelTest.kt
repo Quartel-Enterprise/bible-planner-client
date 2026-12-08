@@ -4,8 +4,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SmartDisplay
 import bibleplanner.feature.main.generated.resources.Res
 import bibleplanner.feature.main.generated.resources.books
+import bibleplanner.feature.main.generated.resources.episodes
 import bibleplanner.feature.main.generated.resources.plans
 import bibleplanner.feature.main.generated.resources.profile
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
@@ -50,6 +52,7 @@ internal class MainScreenViewModelTest {
     )
     private lateinit var viewModel: MainScreenViewModel
     private lateinit var profileFlow: MutableStateFlow<UserProfile?>
+    private lateinit var areEpisodesAvailable: MutableStateFlow<Boolean>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var actions: List<MainScreenUiAction>
     private lateinit var navigationItems: List<List<MainNavigationItemModel<MainNavRouteDestination>>>
@@ -280,16 +283,92 @@ internal class MainScreenViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN episodes available WHEN collecting the tabs THEN lists episodes between books and profile`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isEpisodesAvailable = true)
+
+            // When
+            val items = navigationItems.last()
+
+            // Then
+            assertEquals(
+                listOf(
+                    MainNavRouteDestination.Plans,
+                    MainNavRouteDestination.Books,
+                    MainNavRouteDestination.Episodes,
+                    MainNavRouteDestination.Profile,
+                ),
+                items.map(MainNavigationItemModel<MainNavRouteDestination>::route),
+            )
+            assertEquals(
+                listOf(
+                    "plans_tab",
+                    "books_tab",
+                    "episodes_tab",
+                    "profile_tab",
+                ),
+                items.map { item -> item.presentationModel.testTag },
+            )
+            assertEquals(MainNavigationIcon.Default, items[2].presentationModel.icon)
+        }
+
+    @Test
+    fun `GIVEN episodes available WHEN they stop being available THEN the episodes tab leaves`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isEpisodesAvailable = true)
+
+            // When
+            areEpisodesAvailable.value = false
+
+            // Then
+            assertEquals(
+                listOf(MainNavRouteDestination.Plans, MainNavRouteDestination.Books, MainNavRouteDestination.Profile),
+                navigationItems.last().map(MainNavigationItemModel<MainNavRouteDestination>::route),
+            )
+        }
+
+    @Test
+    fun `GIVEN the episodes tab WHEN the Compose UI labels and draws it THEN gets its own title and icon`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isEpisodesAvailable = true)
+
+            // When
+            val episodesRoute = navigationItems.last()[2].route
+
+            // Then
+            assertEquals(Res.string.episodes, episodesRoute.toTabTitle())
+            assertEquals(Icons.Default.SmartDisplay, episodesRoute.toTabIcon())
+        }
+
+    @Test
+    fun `GIVEN the episodes tab WHEN clicking it THEN tracks the episodes tab name`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isEpisodesAvailable = true)
+
+        // When
+        viewModel.onEvent(MainScreenUiEvent.BottomNavItemClicked(MainNavRouteDestination.Episodes))
+
+        // Then
+        assertEquals("episodes", trackedEvents.single().second.getValue(AnalyticsParams.TAB))
+    }
+
     private fun TestScope.prepareScenario(
         language: Language = Language.ENGLISH,
         profile: UserProfile? = null,
+        isEpisodesAvailable: Boolean = false,
         collectInBackground: Boolean = true,
     ) {
         profileFlow = MutableStateFlow(profile)
+        areEpisodesAvailable = MutableStateFlow(isEpisodesAvailable)
         trackedEvents = mutableListOf()
         viewModel = MainScreenViewModel(
             getAppLanguageFlow = { MutableStateFlow(language) },
             observeUserProfile = { profileFlow },
+            observeAreEpisodesAvailable = { areEpisodesAvailable },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         actions = mutableListOf()

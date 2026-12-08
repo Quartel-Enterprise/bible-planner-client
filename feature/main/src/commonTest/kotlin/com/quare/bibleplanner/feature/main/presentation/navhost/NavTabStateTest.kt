@@ -16,6 +16,7 @@ internal class NavTabStateTest {
     private val tabs = listOf(
         MainNavRouteDestination.Plans,
         MainNavRouteDestination.Books,
+        MainNavRouteDestination.Episodes,
         MainNavRouteDestination.Profile,
     )
     private lateinit var state: NavTabState
@@ -139,6 +140,55 @@ internal class NavTabStateTest {
         state.switchTo(MainNavRouteDestination.Profile)
 
         // Then
+        assertFalse(state.canGoForward)
+    }
+
+    @Test
+    fun `GIVEN a selected tab that stops showing WHEN keeping it in the visible tabs THEN selects the start tab`() {
+        // Given
+        state.switchTo(MainNavRouteDestination.Episodes)
+        val visibleTabs = listOf(
+            MainNavRouteDestination.Plans,
+            MainNavRouteDestination.Books,
+            MainNavRouteDestination.Profile,
+        )
+
+        // When
+        state.keepSelectedIn(visibleTabs)
+
+        // Then
+        assertEquals(MainNavRouteDestination.Plans, state.selectedTab)
+    }
+
+    @Test
+    fun `GIVEN a selected tab still showing WHEN keeping it in the visible tabs THEN keeps it`() {
+        // Given
+        state.switchTo(MainNavRouteDestination.Books)
+        val visibleTabs = listOf(
+            MainNavRouteDestination.Plans,
+            MainNavRouteDestination.Books,
+            MainNavRouteDestination.Profile,
+        )
+
+        // When
+        state.keepSelectedIn(visibleTabs)
+
+        // Then
+        assertEquals(MainNavRouteDestination.Books, state.selectedTab)
+    }
+
+    @Test
+    fun `GIVEN a forward history to a hidden tab WHEN the selected tab stops showing THEN clears it`() {
+        // Given
+        state.switchTo(MainNavRouteDestination.Episodes)
+        backStacks.getValue(MainNavRouteDestination.Episodes).add(ThemeNavRoute)
+        state.goBack()
+
+        // When
+        state.keepSelectedIn(listOf(MainNavRouteDestination.Plans))
+
+        // Then
+        assertEquals(MainNavRouteDestination.Plans, state.selectedTab)
         assertFalse(state.canGoForward)
     }
 }

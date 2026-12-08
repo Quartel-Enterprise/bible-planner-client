@@ -11,7 +11,10 @@ import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDet
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-fun EntryProviderScope<NavKey>.bookDetails(sharedTransitionScope: SharedTransitionScope) {
+fun EntryProviderScope<NavKey>.bookDetails(
+    sharedTransitionScope: SharedTransitionScope,
+    episodesSection: BookEpisodesSectionSlot,
+) {
     entry<BookDetailsNavRoute> { route ->
         val viewModel = koinViewModel<BookDetailsViewModel> { parametersOf(route) }
         val state by viewModel.uiState.collectAsState()
@@ -20,6 +23,12 @@ fun EntryProviderScope<NavKey>.bookDetails(sharedTransitionScope: SharedTransiti
             state = state,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+            episodesSection = { modifier ->
+                episodesSection.Content(
+                    route = route,
+                    modifier = modifier,
+                )
+            },
             onEvent = viewModel::onEvent,
         )
     }

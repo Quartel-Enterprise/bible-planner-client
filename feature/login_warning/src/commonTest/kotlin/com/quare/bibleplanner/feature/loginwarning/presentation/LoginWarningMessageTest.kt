@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.loginwarning.presentation
 import bibleplanner.feature.login_warning.generated.resources.Res
 import bibleplanner.feature.login_warning.generated.resources.login_warning_message_ai_chat
 import bibleplanner.feature.login_warning.generated.resources.login_warning_message_day_study
+import bibleplanner.feature.login_warning.generated.resources.login_warning_message_episodes
 import bibleplanner.feature.login_warning.generated.resources.login_warning_message_language
 import bibleplanner.feature.login_warning.generated.resources.login_warning_message_purchase
 import bibleplanner.feature.login_warning.generated.resources.login_warning_message_study_suggestion
@@ -20,6 +21,7 @@ internal class LoginWarningMessageTest {
             LoginWarningReason.DayStudy,
             LoginWarningReason.ChapterStudy,
             LoginWarningReason.AiChat,
+            LoginWarningReason.Episodes,
             LoginWarningReason.Preferences.Theme,
             LoginWarningReason.Preferences.Language,
             LoginWarningReason.Preferences.StudySuggestion,
@@ -35,6 +37,7 @@ internal class LoginWarningMessageTest {
                 Res.string.login_warning_message_day_study,
                 Res.string.login_warning_message_day_study,
                 Res.string.login_warning_message_ai_chat,
+                Res.string.login_warning_message_episodes,
                 Res.string.login_warning_message_theme,
                 Res.string.login_warning_message_language,
                 Res.string.login_warning_message_study_suggestion,

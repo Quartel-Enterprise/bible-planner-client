@@ -21,6 +21,7 @@ sealed interface MainScreenUiEvent : UiEvent {
 private fun NavKey.toTabName(): String = when (this) {
     MainNavRouteDestination.Plans -> "plans"
     MainNavRouteDestination.Books -> "books"
+    MainNavRouteDestination.Episodes -> "episodes"
     MainNavRouteDestination.Profile -> "profile"
     else -> "unknown"
 }
