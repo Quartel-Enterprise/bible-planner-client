@@ -663,8 +663,8 @@ internal class ListeningPlaybackTest {
             store = store,
             sleepTimer = ListeningSleepTimer(
                 scope = backgroundScope,
-                store = store,
-                tracker = tracker,
+                host = store,
+                trackSleepTimerEnded = tracker::trackSleepTimerEnded,
             ),
             prefetcher = ChapterAudioPrefetcher(
                 scope = backgroundScope,

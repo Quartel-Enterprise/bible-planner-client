@@ -24,7 +24,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepT
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
-import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.model.book.BookId
@@ -33,10 +32,8 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -2170,25 +2167,5 @@ internal class ChapterListeningControllerImplTest {
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         backgroundScope.launch { controller.events.collect { event -> emittedEvents += event } }
-    }
-}
-
-private class FakeSettingsRepository(
-    initial: ChapterListeningSettingsModel,
-) : ChapterListeningSettingsRepository {
-    val settings = MutableStateFlow(initial)
-
-    override fun observe(): Flow<ChapterListeningSettingsModel> = settings
-
-    override suspend fun setSpeed(speed: Float) {
-        settings.update { it.copy(speed = speed) }
-    }
-
-    override suspend fun setAutoNextEnabled(isEnabled: Boolean) {
-        settings.update { it.copy(isAutoNextEnabled = isEnabled) }
-    }
-
-    override suspend fun setWordHighlightEnabled(isEnabled: Boolean) {
-        settings.update { it.copy(isWordHighlightEnabled = isEnabled) }
     }
 }

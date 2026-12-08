@@ -44,8 +44,8 @@ internal fun createChapterListeningController(
     val findAdjacentSegment = FindAdjacentListeningSegmentUseCase(getAdjacentListeningChapter)
     val sleepTimer = ListeningSleepTimer(
         scope = scope,
-        store = store,
-        tracker = tracker,
+        host = store,
+        trackSleepTimerEnded = tracker::trackSleepTimerEnded,
     )
     val prefetcher = ChapterAudioPrefetcher(
         scope = scope,

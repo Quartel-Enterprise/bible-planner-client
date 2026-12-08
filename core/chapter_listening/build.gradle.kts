@@ -24,6 +24,7 @@ kotlin {
             // Core
             implementation(projects.core.books)
             implementation(projects.core.date)
+            implementation(projects.core.episodes)
             implementation(projects.core.dayStudy)
             implementation(projects.core.model)
             implementation(projects.core.plan)

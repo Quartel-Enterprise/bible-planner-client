@@ -287,10 +287,11 @@ internal class ListeningSleepTimerTest {
         emittedEvents = mutableListOf()
         backgroundScope.launch { store.events.collect(emittedEvents::add) }
         runCurrent()
+        val tracker = ChapterListeningAnalyticsTracker { name, params -> trackedEvents += name to params }
         sleepTimer = ListeningSleepTimer(
             scope = backgroundScope,
-            store = store,
-            tracker = ChapterListeningAnalyticsTracker { name, params -> trackedEvents += name to params },
+            host = store,
+            trackSleepTimerEnded = tracker::trackSleepTimerEnded,
         )
     }
 }
