@@ -148,4 +148,30 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Why: Tailwind v4 leaves the arrow on buttons and the other controls, so what can be clicked takes the pointer here
+     instead of on each component. */
+  :is(
+      button,
+      select,
+      summary,
+      label[for],
+      input[type='checkbox'],
+      input[type='radio'],
+      [role='button'],
+      [role='menuitem'],
+      [role='option'],
+      [role='tab'],
+      [role='checkbox'],
+      [role='switch'],
+      [role='radio']
+    ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
+}
+
+/* Why: shadcn's menu items set cursor-default themselves, which beats the base layer. */
+@layer utilities {
+  :is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']):not([aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
 }
