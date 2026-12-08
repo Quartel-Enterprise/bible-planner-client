@@ -1034,7 +1034,7 @@ internal class EpisodePlaybackControllerImplTest {
     }
 
     @Test
-    fun `GIVEN an episode playing at double speed WHEN the remote seeks THEN seeks to twice the system time`() =
+    fun `GIVEN an episode playing at double speed WHEN the remote seeks THEN seeks to the media time it sent`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(speed = 2f)
@@ -1044,8 +1044,8 @@ internal class EpisodePlaybackControllerImplTest {
             mediaSession.commands.tryEmit(ListeningRemoteCommand.SeekTo(100.seconds))
 
             // Then
-            assertEquals(listOf(200.seconds), audioPlayer.seeks)
-            assertEquals(200.seconds, session?.position)
+            assertEquals(listOf(100.seconds), audioPlayer.seeks)
+            assertEquals(100.seconds, session?.position)
         }
 
     @Test
@@ -1273,6 +1273,22 @@ internal class EpisodePlaybackControllerImplTest {
     }
 
     @Test
+    fun `GIVEN an episode playing for an account WHEN it signs out THEN saves no progress`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startEpisode(request)
+        audioPlayer.position = 75.seconds
+        val savesBefore = progressRepository.saves.size
+
+        // When
+        authenticatedUserId.value = null
+        advanceTimeBy(1.minutes)
+
+        // Then
+        assertEquals(savesBefore, progressRepository.saves.size)
+    }
+
+    @Test
     fun `GIVEN an episode playing signed out WHEN an account signs in THEN keeps playing`() = runTest(testDispatcher) {
         // Given
         prepareScenario(initialUserId = null)
@@ -1301,6 +1317,23 @@ internal class EpisodePlaybackControllerImplTest {
             assertTrue(createSave(positionSeconds = 75.0) in progressRepository.saves)
             assertEquals(3, session?.episode)
             assertEquals(2, audioPlayer.plays.size)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN another episode fails to load THEN the first one stops sounding`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            val pausesBefore = audioPlayer.pauseCount
+            episodesRepository.result = EpisodeMediaResultModel.Failed(EpisodeFailureModel.NO_CONNECTION)
+
+            // When
+            controller.startEpisode(request.copy(episode = 3))
+
+            // Then
+            assertEquals(pausesBefore + 1, audioPlayer.pauseCount)
+            assertEquals(EpisodePlaybackStatusModel.UNAVAILABLE, session?.status)
         }
 
     @Test

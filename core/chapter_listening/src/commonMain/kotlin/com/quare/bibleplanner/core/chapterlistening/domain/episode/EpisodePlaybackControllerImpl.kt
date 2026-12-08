@@ -186,12 +186,24 @@ internal class EpisodePlaybackControllerImpl(
     }
 
     override fun stop() {
+        tearDown(shouldSaveProgress = true)
+    }
+
+    /*
+     * Why: on an account change the progress isn't saved, since the row has no owner and would be pushed into
+     * the next account once the old one's local data is wiped.
+     */
+    private fun tearDown(shouldSaveProgress: Boolean) {
         val current = store.session
         loadJob?.cancel()
         followJob?.cancel()
         sleepTimer.cancel()
         progressSaver.stopPeriodic()
-        current?.let { session -> progressSaver.saveNow(session.copy(position = currentPosition)) }
+        if (shouldSaveProgress) {
+            current?.let { session ->
+                progressSaver.saveNow(session.copy(position = currentPosition))
+            }
+        }
         playbackId++
         audioPlayer.release()
         mediaSession.deactivate()
@@ -370,11 +382,18 @@ internal class EpisodePlaybackControllerImpl(
     private fun handleRemoteCommand(command: ListeningRemoteCommand) {
         when (command) {
             ListeningRemoteCommand.Play -> resume()
+
             ListeningRemoteCommand.Pause -> pause()
+
             ListeningRemoteCommand.Stop -> stop()
-            is ListeningRemoteCommand.SeekTo -> seekTo(command.position * store.speed.toDouble())
+
+            // Why: the system player's seek bar is built from the media's own time, as for chapters.
+            is ListeningRemoteCommand.SeekTo -> seekTo(command.position)
+
             ListeningRemoteCommand.NextVerse -> skipForward()
+
             ListeningRemoteCommand.PreviousVerse -> skipBackward()
+
             ListeningRemoteCommand.NextChapter, ListeningRemoteCommand.PreviousChapter -> Unit
         }
     }
@@ -410,14 +429,17 @@ internal class EpisodePlaybackControllerImpl(
     private fun onAuthenticatedUserChanged(userId: String?) {
         val previousUserId = authenticatedUserId
         authenticatedUserId = userId
-        if (previousUserId != null && previousUserId != userId) stop()
+        if (previousUserId != null && previousUserId != userId) tearDown(shouldSaveProgress = false)
     }
 
+    // Why: the previous episode stops sounding at once, even if the next one then fails to load.
     private fun leave(previous: EpisodePlaybackSessionModel) {
+        val position = currentPosition
         loadJob?.cancel()
         followJob?.cancel()
         progressSaver.stopPeriodic()
-        progressSaver.saveNow(previous.copy(position = currentPosition))
+        audioPlayer.pause()
+        progressSaver.saveNow(previous.copy(position = position))
         playbackId++
     }
 
