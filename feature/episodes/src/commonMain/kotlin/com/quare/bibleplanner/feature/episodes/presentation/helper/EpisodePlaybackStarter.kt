@@ -25,7 +25,7 @@ internal class EpisodePlaybackStarter(
         EpisodePlaybackStatusModel.INTERRUPTED,
     )
 
-    // Why: true only when a new episode started, so the screen knows to watch it for a failure to play.
+    // Why: true when an episode starts or resumes, so the screen knows to watch it for a failure to play.
     fun start(
         bookId: BookId,
         seriesTitle: String,
@@ -44,7 +44,8 @@ internal class EpisodePlaybackStarter(
                     AnalyticsParams.IS_PLAYING to !session.isPlaying,
                 ),
             )
-            return false
+            // Why: resuming can fail to load (offline, expired grant), so the screen watches it as it does a new start.
+            return !session.isPlaying
         }
         val language = preferredLanguage?.takeIf { it in episode.languages } ?: languagePicker.findLanguageOrNull(
             episode = episode,

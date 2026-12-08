@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -33,9 +36,14 @@ private fun EpisodesTabEntryContent() {
     val listState = rememberLazyListState()
     val revealHostedTabBar = LocalRevealHostedTabBar.current
     val searchQuery = (state as? EpisodesUiState.Loaded)?.searchQuery
+    // Why: the last query seen survives leaving the tab, so coming back keeps the scroll instead of jumping to the top.
+    var handledQuery by rememberSaveable { mutableStateOf<String?>(null) }
     // Why: a new search shows its results from the top, with the bar back in view.
     LaunchedEffect(searchQuery) {
-        if (searchQuery == null) return@LaunchedEffect
+        if (searchQuery == null || searchQuery == handledQuery) return@LaunchedEffect
+        val isFirstQuery = handledQuery == null
+        handledQuery = searchQuery
+        if (isFirstQuery) return@LaunchedEffect
         revealHostedTabBar()
         listState.scrollToItem(0)
     }

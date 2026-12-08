@@ -51,8 +51,12 @@ fun EpisodeTile(
         contentAlignment = Alignment.Center,
     ) {
         EpisodeNumberBadge(episodeNumber)
-        if (isLocked) LockOverlay()
-        if (isFinished) FinishedBadge()
+        // Why: both badges share a corner, so a locked episode shows its lock even if it was heard before.
+        if (isLocked) {
+            LockOverlay()
+        } else if (isFinished) {
+            FinishedBadge()
+        }
         if (!isFinished && progressPercent > 0) {
             EpisodeProgressBar(progressPercent)
         }

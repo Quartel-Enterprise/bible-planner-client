@@ -59,6 +59,39 @@ internal class EpisodePartGrouperTest {
     }
 
     @Test
+    fun `GIVEN overlapping parts and a repeated episode WHEN grouping THEN lists each episode once`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(episode(1), episode(2), episode(2), episode(3)),
+            parts = listOf(
+                part(
+                    title = "A criacao",
+                    firstEpisode = 1,
+                    lastEpisode = 2,
+                ),
+                part(
+                    title = "Os patriarcas",
+                    firstEpisode = 2,
+                    lastEpisode = 3,
+                ),
+            ),
+        )
+
+        // When
+        val groups = grouper.buildGroups(
+            series = genesis,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(
+            listOf(1, 2, 3),
+            groups.flatMap { group -> group.episodes.map { episode -> episode.number } },
+        )
+    }
+
+    @Test
     fun `GIVEN parts WHEN grouping in English THEN titles each part by its episode range`() {
         // Given
         val genesis = series(

@@ -14,14 +14,17 @@ internal class EpisodePartGrouper {
         series: EpisodeSeriesModel,
         appLanguage: Language,
     ): List<EpisodePartGroupModel> {
-        val episodes = series.episodes.sortedBy(EpisodeModel::number)
+        // Why: a payload with a repeated episode or overlapping parts still lists each episode once.
+        val episodes = series.episodes.distinctBy(EpisodeModel::number).sortedBy(EpisodeModel::number)
         val parts = series.parts.sortedBy(EpisodeSeriesPartModel::firstEpisode)
         val introduction = episodes.filter { episode ->
             episode.number == INTRODUCTION_NUMBER || parts.none { part -> episode.number in part.toRange() }
         }
+        val assignedNumbers = mutableSetOf<Int>()
         val partGroups = parts.mapNotNull { part ->
             episodes
                 .filter { episode -> episode.number != INTRODUCTION_NUMBER && episode.number in part.toRange() }
+                .filter { episode -> assignedNumbers.add(episode.number) }
                 .takeIf(List<EpisodeModel>::isNotEmpty)
                 ?.let { partEpisodes ->
                     EpisodePartGroupModel(

@@ -210,7 +210,7 @@ internal class EpisodePlaybackRequesterTest {
         }
 
     @Test
-    fun `GIVEN the episode to continue loaded WHEN requesting continue playback THEN toggles it and returns null`() =
+    fun `GIVEN the episode to continue paused WHEN requesting continue playback THEN resumes it and returns it`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -230,7 +230,7 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // Then
-            assertNull(started)
+            assertEquals(2, started?.number)
             assertEquals(1, controller.toggleCount)
         }
 

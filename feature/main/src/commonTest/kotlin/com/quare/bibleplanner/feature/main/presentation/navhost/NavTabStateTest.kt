@@ -178,6 +178,26 @@ internal class NavTabStateTest {
     }
 
     @Test
+    fun `GIVEN a forward step to a tab that stops showing WHEN the selected tab still shows THEN drops that step`() {
+        // Given
+        state.switchTo(MainNavRouteDestination.Episodes)
+        state.goBack()
+
+        // When
+        state.keepSelectedIn(
+            listOf(
+                MainNavRouteDestination.Plans,
+                MainNavRouteDestination.Books,
+                MainNavRouteDestination.Profile,
+            ),
+        )
+
+        // Then
+        assertEquals(MainNavRouteDestination.Plans, state.selectedTab)
+        assertFalse(state.canGoForward)
+    }
+
+    @Test
     fun `GIVEN a forward history to a hidden tab WHEN the selected tab stops showing THEN clears it`() {
         // Given
         state.switchTo(MainNavRouteDestination.Episodes)

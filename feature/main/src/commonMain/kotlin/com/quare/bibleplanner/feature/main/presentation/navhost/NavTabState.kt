@@ -31,6 +31,8 @@ public class NavTabState internal constructor(
 
     // Why: a tab that stops showing (episodes turned off) can't stay selected, so the start tab takes its place.
     public fun keepSelectedIn(visibleTabs: List<MainNavRouteDestination>) {
+        // Why: going forward must not reopen a tab that stopped showing either.
+        forwardStack.removeAll { step -> step.tab !in visibleTabs }
         if (selectedTab in visibleTabs) return
         selectedIndex = tabs.indexOf(startTab)
         forwardStack.clear()

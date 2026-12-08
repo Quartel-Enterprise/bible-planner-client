@@ -71,6 +71,7 @@ class EpisodeSeriesViewModel internal constructor(
     private val failuresShown = setOf(
         EpisodeFailureModel.NO_CONNECTION,
         EpisodeFailureModel.UNAVAILABLE,
+        EpisodeFailureModel.NOT_FOUND,
     )
     private val retryCount = MutableStateFlow(0)
     private var input: EpisodeSeriesInputModel? = null

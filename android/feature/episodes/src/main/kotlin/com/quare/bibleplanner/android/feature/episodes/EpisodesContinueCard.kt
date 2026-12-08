@@ -50,8 +50,8 @@ internal fun EpisodesContinueCard(
             EpisodeTile(
                 episodeNumber = continueListening.episodeNumber,
                 progressPercent = continueListening.progressPercent,
-                isFinished = false,
-                isLocked = false,
+                isFinished = continueListening.isFinished,
+                isLocked = continueListening.isLocked,
                 modifier = Modifier.width(thumbnailWidth),
             )
             Column(

@@ -224,6 +224,8 @@ internal class EpisodesViewModelTest {
                     title = "Episodio 1",
                     progressPercent = 50,
                     kind = ContinueEpisodeKind.CONTINUE,
+                    isLocked = true,
+                    isFinished = false,
                 ),
                 loadedState.continueListening,
             )

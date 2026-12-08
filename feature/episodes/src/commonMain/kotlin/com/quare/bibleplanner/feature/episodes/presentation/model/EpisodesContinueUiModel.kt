@@ -9,4 +9,6 @@ data class EpisodesContinueUiModel(
     val title: String,
     val progressPercent: Int,
     val kind: ContinueEpisodeKind,
+    val isLocked: Boolean,
+    val isFinished: Boolean,
 )

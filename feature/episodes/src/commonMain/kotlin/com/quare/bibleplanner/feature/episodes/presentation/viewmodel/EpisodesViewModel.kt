@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
@@ -21,6 +22,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocale
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
@@ -73,15 +75,16 @@ class EpisodesViewModel internal constructor(
     private var locale: EpisodeLocaleModel? = null
 
     init {
-        observe(observeIsProUser()) { isProUser -> isPro = isProUser }
         val catalog = retryCount.flatMapLatest { observeEpisodeCatalog() }
         observe(
             combine(
                 catalog,
                 localeObserver.observeLocale(),
                 searchQuery,
-            ) { catalogModel, localeModel, query ->
+                observeIsProUser(),
+            ) { catalogModel, localeModel, query, isProUser ->
                 locale = localeModel
+                isPro = isProUser
                 toUiState(
                     catalog = catalogModel,
                     locale = localeModel,
@@ -211,6 +214,9 @@ class EpisodesViewModel internal constructor(
                 language = language,
             ),
             kind = continueEpisode.kind,
+            // Why: until the subscription is known a Pro episode shows its lock, as it would for a free account.
+            isLocked = !episode.isFree && isPro != true,
+            isFinished = continueEpisode.kind == ContinueEpisodeKind.LISTEN_AGAIN,
         )
     }
 
