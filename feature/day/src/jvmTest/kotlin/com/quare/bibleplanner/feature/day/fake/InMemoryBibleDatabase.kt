@@ -160,4 +160,8 @@ private class DaoBooksRepository(
     override fun getSelectedTestamentFlow(): Flow<String?> = error("unused")
 
     override suspend fun setSelectedTestament(testament: String) = error("unused")
+
+    override fun getVoiceSearchMicrophoneIdFlow(): Flow<String?> = error("unused")
+
+    override suspend fun setVoiceSearchMicrophoneId(microphoneId: String) = error("unused")
 }

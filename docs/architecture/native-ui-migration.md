@@ -203,6 +203,10 @@ SwiftUI root draws the same screens:
   `followingAppLanguage` (`AppLanguageObserver.swift`). SwiftUI's `Menu` and `Picker` don't report opening or
   closing, so the SwiftUI screens never send a ViewModel's menu open and dismiss events, and their analytics events
   say so.
+- The Books voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
+  browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the
+  system. The platform lists the inputs (`OnMicrophonesAvailable`), `BooksViewModel` decides whether there is a
+  choice and keeps the pick on the device, and each `StartVoiceRecognition` carries it.
 - Kotlin enums reach Swift as classes, so the screen mirrors each one by `name` in a Swift enum
   (`PlanModeKind`) to map it to text and an SF Symbol with an exhaustive `switch`.
 - The `iosApp` folder is a synchronized group in the Xcode project, so new Swift files and `.lproj` tables

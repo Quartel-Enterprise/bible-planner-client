@@ -13,6 +13,7 @@ class FakeBooksRepository(
     val books = MutableStateFlow(books)
     val layoutFormat = MutableStateFlow<String?>(null)
     val selectedTestament = MutableStateFlow<String?>(null)
+    val voiceSearchMicrophoneId = MutableStateFlow<String?>(null)
     val observedBookIds = mutableListOf<BookId>()
     val favoriteUpdates = mutableListOf<Pair<BookId, Boolean>>()
     val layoutFormats = mutableListOf<String>()
@@ -57,5 +58,11 @@ class FakeBooksRepository(
     override suspend fun setSelectedTestament(testament: String) {
         selectedTestaments += testament
         selectedTestament.value = testament
+    }
+
+    override fun getVoiceSearchMicrophoneIdFlow(): Flow<String?> = voiceSearchMicrophoneId
+
+    override suspend fun setVoiceSearchMicrophoneId(microphoneId: String) {
+        voiceSearchMicrophoneId.value = microphoneId
     }
 }

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
 import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
+import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
@@ -28,6 +29,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoom
 import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoomSource
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
+import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
@@ -62,6 +65,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -185,6 +189,21 @@ internal class BooksViewModelTest {
         BookId.MAT to "Matthew",
         BookId.JHN to "John",
     )
+
+    private val builtInMicrophone = BookMicrophone(
+        id = "built-in",
+        name = "Built-in microphone",
+    )
+    private val usbMicrophone = BookMicrophone(
+        id = "usb",
+        name = "USB microphone",
+    )
+    private val headsetMicrophone = BookMicrophone(
+        id = "headset",
+        name = "Headset",
+    )
+    private val microphones = listOf(usbMicrophone, builtInMicrophone, headsetMicrophone)
+    private var microphoneSaveGate: CompletableDeferred<Unit>? = null
 
     private val defaultLocale: Locale = Locale.getDefault()
 
@@ -2210,7 +2229,15 @@ internal class BooksViewModelTest {
 
             // Then
             assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
-            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
+                ),
+                actions,
+            )
             assertEquals(
                 listOf(AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED to emptyMap<String, Any>()),
                 trackedEvents,
@@ -2233,8 +2260,14 @@ internal class BooksViewModelTest {
             assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
             assertEquals(
                 listOf<BooksUiAction>(
-                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
-                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
                 ),
                 actions,
             )
@@ -2324,7 +2357,10 @@ internal class BooksViewModelTest {
             assertFalse(state.shouldShowTestamentToggle)
             assertEquals(
                 listOf<BooksUiAction>(
-                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
                     BooksUiAction.ScrollToTop,
                 ),
                 actions,
@@ -2411,7 +2447,10 @@ internal class BooksViewModelTest {
             assertEquals(
                 listOf<BooksUiAction>(
                     BooksUiAction.ScrollToTop,
-                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
                 ),
                 actions,
             )
@@ -2623,7 +2662,15 @@ internal class BooksViewModelTest {
             // Then
             assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
             assertEquals(eventsBefore, trackedEvents.size)
-            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
+                ),
+                actions,
+            )
         }
 
     @Test
@@ -2638,7 +2685,13 @@ internal class BooksViewModelTest {
             sendEvent(BooksUiEvent.OnVoiceSearchClick)
 
             // Then
-            assertEquals(BooksUiAction.StartVoiceRecognition(languageTag = "pt-BR"), actions.last())
+            assertEquals(
+                BooksUiAction.StartVoiceRecognition(
+                    languageTag = "pt-BR",
+                    microphoneId = null,
+                ),
+                actions.last(),
+            )
         }
 
     @Test
@@ -2658,7 +2711,10 @@ internal class BooksViewModelTest {
             assertEquals("", state.searchQuery)
             assertEquals(
                 listOf<BooksUiAction>(
-                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
                     BooksUiAction.StopVoiceRecognition,
                 ),
                 actions,
@@ -2684,7 +2740,10 @@ internal class BooksViewModelTest {
             assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
             assertEquals(
                 listOf<BooksUiAction>(
-                    BooksUiAction.StartVoiceRecognition(languageTag = "en"),
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
                     BooksUiAction.OpenMicrophoneSettings,
                 ),
                 actions,
@@ -2708,7 +2767,15 @@ internal class BooksViewModelTest {
 
             // Then
             assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
-            assertEquals(listOf<BooksUiAction>(BooksUiAction.StartVoiceRecognition(languageTag = "en")), actions)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    BooksUiAction.StartVoiceRecognition(
+                        languageTag = "en",
+                        microphoneId = null,
+                    ),
+                ),
+                actions,
+            )
             assertEquals(
                 AnalyticsEventNames.BOOKS_MICROPHONE_DENIED_DISMISSED to emptyMap<String, Any>(),
                 trackedEvents.last(),
@@ -2752,6 +2819,526 @@ internal class BooksViewModelTest {
                 state.filterOptions.filter { it.isSelected }.map { it.type },
             )
             assertEquals(listOf(BookId.MAT), state.filteredBooks.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN a platform that reports no inputs WHEN listening THEN offers no microphone picker`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertNull(successState().microphonePicker)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN an empty input list is reported THEN offers no microphone picker`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            reportMicrophones(
+                available = emptyList(),
+                defaultId = null,
+            )
+
+            // Then
+            assertNull(successState().microphonePicker)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN a single input is reported THEN offers no microphone picker`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            reportMicrophones(available = listOf(builtInMicrophone))
+
+            // Then
+            assertNull(successState().microphonePicker)
+        }
+
+    @Test
+    fun `GIVEN no input picked before WHEN several are reported THEN offers them with the default selected`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            val trackedBefore = trackedEvents.toList()
+
+            // When
+            reportMicrophones()
+
+            // Then
+            assertEquals(
+                BookMicrophonePickerModel(
+                    microphones = microphones,
+                    selectedId = builtInMicrophone.id,
+                ),
+                successState().microphonePicker,
+            )
+            assertEquals(trackedBefore, trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN an input picked before WHEN it is among the reported ones THEN selects it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        repository.voiceSearchMicrophoneId.value = headsetMicrophone.id
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+        // When
+        reportMicrophones()
+
+        // Then
+        assertEquals(headsetMicrophone.id, successState().microphonePicker?.selectedId)
+    }
+
+    @Test
+    fun `GIVEN an input picked before that is gone WHEN inputs are reported THEN selects the default and keeps it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            repository.voiceSearchMicrophoneId.value = UNPLUGGED_MICROPHONE_ID
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            reportMicrophones()
+
+            // Then
+            assertEquals(builtInMicrophone.id, successState().microphonePicker?.selectedId)
+            assertEquals(UNPLUGGED_MICROPHONE_ID, repository.voiceSearchMicrophoneId.value)
+        }
+
+    @Test
+    fun `GIVEN neither the picked nor the default input present WHEN inputs are reported THEN selects the first`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            repository.voiceSearchMicrophoneId.value = UNPLUGGED_MICROPHONE_ID
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            reportMicrophones(defaultId = "unknown")
+
+            // Then
+            assertEquals(usbMicrophone.id, successState().microphonePicker?.selectedId)
+        }
+
+    @Test
+    fun `GIVEN no default input WHEN several are reported THEN selects the first`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+        // When
+        reportMicrophones(defaultId = null)
+
+        // Then
+        assertEquals(usbMicrophone.id, successState().microphonePicker?.selectedId)
+    }
+
+    @Test
+    fun `GIVEN a microphone picker WHEN only one input remains THEN removes the picker`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+        reportMicrophones()
+
+        // When
+        reportMicrophones(available = listOf(builtInMicrophone))
+
+        // Then
+        assertNull(successState().microphonePicker)
+    }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN picking another input THEN remembers it and listens again on it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gen"))
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+
+            // Then
+            val state = successState()
+            assertEquals(BookVoiceSearchState.Listening(transcript = ""), state.voiceSearch)
+            assertEquals(usbMicrophone.id, state.microphonePicker?.selectedId)
+            assertEquals(usbMicrophone.id, repository.voiceSearchMicrophoneId.value)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    startRecognition(microphoneId = null),
+                    startRecognition(microphoneId = usbMicrophone.id),
+                ),
+                actions,
+            )
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.BOOKS_VOICE_SEARCH_STARTED to emptyMap(),
+                    microphoneSelected(isDefault = false),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN another input picked before WHEN picking the default one THEN tracks it as the default`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            repository.voiceSearchMicrophoneId.value = usbMicrophone.id
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(builtInMicrophone.id))
+
+            // Then
+            assertEquals(builtInMicrophone.id, repository.voiceSearchMicrophoneId.value)
+            assertEquals(startRecognition(microphoneId = builtInMicrophone.id), actions.last())
+            assertEquals(microphoneSelected(isDefault = true), trackedEvents.last())
+        }
+
+    @Test
+    fun `GIVEN a voice search not understood WHEN picking another input THEN listens again on it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(headsetMicrophone.id))
+
+            // Then
+            assertEquals(BookVoiceSearchState.Listening(transcript = ""), successState().voiceSearch)
+            assertEquals(headsetMicrophone.id, repository.voiceSearchMicrophoneId.value)
+            assertEquals(startRecognition(microphoneId = headsetMicrophone.id), actions.last())
+            assertEquals(microphoneSelected(isDefault = false), trackedEvents.last())
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN picking the selected input THEN changes nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gen"))
+            val stateBefore = successState()
+            val trackedBefore = trackedEvents.toList()
+            val actionsBefore = actions.toList()
+            val rememberedBefore = repository.voiceSearchMicrophoneId.value
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(builtInMicrophone.id))
+
+            // Then
+            assertEquals(stateBefore, successState())
+            assertEquals(trackedBefore, trackedEvents)
+            assertEquals(actionsBefore, actions)
+            assertEquals(rememberedBefore, repository.voiceSearchMicrophoneId.value)
+        }
+
+    @Test
+    fun `GIVEN a picked input that is gone WHEN picking the default shown as selected THEN keeps remembering it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            repository.voiceSearchMicrophoneId.value = UNPLUGGED_MICROPHONE_ID
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gen"))
+            val stateBefore = successState()
+            val trackedBefore = trackedEvents.toList()
+            val actionsBefore = actions.toList()
+            val rememberedBefore = repository.voiceSearchMicrophoneId.value
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(builtInMicrophone.id))
+
+            // Then
+            assertEquals(stateBefore, successState())
+            assertEquals(trackedBefore, trackedEvents)
+            assertEquals(actionsBefore, actions)
+            assertEquals(rememberedBefore, repository.voiceSearchMicrophoneId.value)
+        }
+
+    @Test
+    fun `GIVEN the voice sheet listening WHEN picking an input that is not offered THEN changes nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchTranscript("Gen"))
+            val stateBefore = successState()
+            val trackedBefore = trackedEvents.toList()
+            val actionsBefore = actions.toList()
+            val rememberedBefore = repository.voiceSearchMicrophoneId.value
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(UNPLUGGED_MICROPHONE_ID))
+
+            // Then
+            assertEquals(stateBefore, successState())
+            assertEquals(trackedBefore, trackedEvents)
+            assertEquals(actionsBefore, actions)
+            assertEquals(rememberedBefore, repository.voiceSearchMicrophoneId.value)
+        }
+
+    @Test
+    fun `GIVEN a closed voice sheet WHEN picking another input THEN changes nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+        reportMicrophones()
+        sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+        val stateBefore = successState()
+        val trackedBefore = trackedEvents.toList()
+        val actionsBefore = actions.toList()
+        val rememberedBefore = repository.voiceSearchMicrophoneId.value
+
+        // When
+        sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertEquals(trackedBefore, trackedEvents)
+        assertEquals(actionsBefore, actions)
+        assertEquals(rememberedBefore, repository.voiceSearchMicrophoneId.value)
+    }
+
+    @Test
+    fun `GIVEN a single input and no picker WHEN picking it THEN changes nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+        reportMicrophones(available = listOf(usbMicrophone))
+        val stateBefore = successState()
+        val trackedBefore = trackedEvents.toList()
+        val actionsBefore = actions.toList()
+        val rememberedBefore = repository.voiceSearchMicrophoneId.value
+
+        // When
+        sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertEquals(trackedBefore, trackedEvents)
+        assertEquals(actionsBefore, actions)
+        assertEquals(rememberedBefore, repository.voiceSearchMicrophoneId.value)
+    }
+
+    @Test
+    fun `GIVEN an input picked before that is not plugged in WHEN tapping the microphone THEN still asks for it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            repository.voiceSearchMicrophoneId.value = UNPLUGGED_MICROPHONE_ID
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertEquals(listOf<BooksUiAction>(startRecognition(microphoneId = UNPLUGGED_MICROPHONE_ID)), actions)
+            assertEquals(UNPLUGGED_MICROPHONE_ID, repository.voiceSearchMicrophoneId.value)
+        }
+
+    @Test
+    fun `GIVEN an input picked before WHEN retrying a voice search THEN asks to listen on it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            repository.voiceSearchMicrophoneId.value = usbMicrophone.id
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchRetry)
+
+            // Then
+            assertEquals(
+                listOf<BooksUiAction>(
+                    startRecognition(microphoneId = usbMicrophone.id),
+                    startRecognition(microphoneId = usbMicrophone.id),
+                ),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a tapped microphone not listening yet WHEN cancelling THEN never starts the microphone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.StopVoiceRecognition), actions)
+        }
+
+    @Test
+    fun `GIVEN a picked input still being saved WHEN cancelling THEN never starts the microphone again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            val saveGate = CompletableDeferred<Unit>().also { microphoneSaveGate = it }
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // When
+            saveGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(BookVoiceSearchState.Hidden, successState().voiceSearch)
+            assertEquals(
+                listOf<BooksUiAction>(
+                    startRecognition(microphoneId = null),
+                    startRecognition(microphoneId = usbMicrophone.id),
+                    BooksUiAction.StopVoiceRecognition,
+                ),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN a picked input that cannot be captured WHEN told THEN shows the default and keeps the pick`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+            val selectedBefore = successState().microphonePicker?.selectedId
+            val trackedBefore = trackedEvents.size
+
+            // When
+            sendEvent(BooksUiEvent.OnPickedMicrophoneUnavailable)
+
+            // Then
+            assertEquals(usbMicrophone.id, selectedBefore)
+            assertNotEquals(usbMicrophone.id, successState().microphonePicker?.selectedId)
+            assertEquals(usbMicrophone.id, repository.voiceSearchMicrophoneId.value)
+            assertEquals(trackedBefore, trackedEvents.size)
+        }
+
+    @Test
+    fun `GIVEN a session fallen back to the default WHEN listening again THEN shows the picked input`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnMicrophoneSelect(usbMicrophone.id))
+            sendEvent(BooksUiEvent.OnPickedMicrophoneUnavailable)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood))
+            sendEvent(BooksUiEvent.OnVoiceSearchRetry)
+
+            // Then
+            assertEquals(usbMicrophone.id, successState().microphonePicker?.selectedId)
+            assertEquals(startRecognition(microphoneId = usbMicrophone.id), actions.last())
+        }
+
+    @Test
+    fun `GIVEN the sheet closed WHEN opening it again THEN offers no input until the platform reports them`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertNull(successState().microphonePicker)
+        }
+
+    @Test
+    fun `GIVEN the microphone menu open WHEN a name is recognized THEN tracks the menu as dismissed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnMicrophoneMenuOpen)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("gen"))
+
+            // Then
+            assertEquals(
+                1,
+                trackedEvents.count { it.first == AnalyticsEventNames.BOOKS_MICROPHONE_MENU_DISMISSED },
+            )
+        }
+
+    @Test
+    fun `GIVEN a microphone picker WHEN opening its menu THEN only tracks the opening`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        sendEvent(BooksUiEvent.OnVoiceSearchClick)
+        reportMicrophones()
+        val stateBefore = successState()
+        val actionsBefore = actions.toList()
+
+        // When
+        sendEvent(BooksUiEvent.OnMicrophoneMenuOpen)
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertEquals(actionsBefore, actions)
+        assertEquals(
+            AnalyticsEventNames.BOOKS_MICROPHONE_MENU_OPENED to emptyMap<String, Any>(),
+            trackedEvents.last(),
+        )
+        assertEquals(2, trackedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN a microphone picker WHEN dismissing its menu THEN only tracks the dismissal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            val stateBefore = successState()
+            val actionsBefore = actions.toList()
+
+            // When
+            sendEvent(BooksUiEvent.OnMicrophoneMenuDismiss)
+
+            // Then
+            assertEquals(stateBefore, successState())
+            assertEquals(actionsBefore, actions)
+            assertEquals(
+                AnalyticsEventNames.BOOKS_MICROPHONE_MENU_DISMISSED to emptyMap<String, Any>(),
+                trackedEvents.last(),
+            )
+            assertEquals(2, trackedEvents.size)
         }
 
     private fun successState(): BooksUiState.Success = assertIs<BooksUiState.Success>(viewModel.uiState.value)
@@ -2802,6 +3389,36 @@ internal class BooksViewModelTest {
         runCurrent()
     }
 
+    private fun TestScope.reportMicrophones(
+        available: List<BookMicrophone> = microphones,
+        defaultId: String? = builtInMicrophone.id,
+    ) {
+        sendEvent(
+            BooksUiEvent.OnMicrophonesAvailable(
+                microphones = available,
+                defaultMicrophoneId = defaultId,
+            ),
+        )
+    }
+
+    private fun startRecognition(microphoneId: String?): BooksUiAction.StartVoiceRecognition =
+        BooksUiAction.StartVoiceRecognition(
+            languageTag = "en",
+            microphoneId = microphoneId,
+        )
+
+    private fun microphoneSelected(isDefault: Boolean): Pair<String, Map<String, Any>> =
+        AnalyticsEventNames.BOOKS_MICROPHONE_SELECTED to mapOf(AnalyticsParams.IS_DEFAULT to isDefault)
+
+    // Why: a save the test can hold open, as the one on disk takes a while.
+    private fun gatedMicrophoneRepository(delegate: FakeBooksRepository): BooksRepository =
+        object : BooksRepository by delegate {
+            override suspend fun setVoiceSearchMicrophoneId(microphoneId: String) {
+                microphoneSaveGate?.await()
+                delegate.setVoiceSearchMicrophoneId(microphoneId)
+            }
+        }
+
     private fun TestScope.createViewModel(
         layoutFormat: String? = null,
         selectedTestament: String? = null,
@@ -2819,8 +3436,9 @@ internal class BooksViewModelTest {
             backgroundScope.launch { navigator.commands.collect { collected += it } }
         }
         val bookGroupMapper = BookGroupMapper()
+        val booksRepository = gatedMicrophoneRepository(repository)
         viewModel = BooksViewModel(
-            booksRepository = repository,
+            booksRepository = booksRepository,
             toggleBookFavorite = ToggleBookFavoriteUseCase(repository),
             bookGroupMapper = bookGroupMapper,
             bookCategorizationMapper = BookCategorizationMapper(bookGroupMapper),
@@ -2836,6 +3454,10 @@ internal class BooksViewModelTest {
                     verseTextGates[chapter.bibleVersionId]?.await()
                     chapterVerseTexts[chapter].orEmpty()
                 },
+            ),
+            voiceSearch = BookVoiceSearch(
+                booksRepository = booksRepository,
+                trackEvent = { name, params -> recordedEvents += name to params },
             ),
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),
@@ -2867,6 +3489,7 @@ internal class BooksViewModelTest {
         const val PORTUGUESE_GENESIS = "Gênesis"
         const val ARA = "ARA"
         const val NVI = "NVI"
+        const val UNPLUGGED_MICROPHONE_ID = "unplugged"
         const val PASSAGE_ROW_SOURCE = "passage_row"
         const val KEYBOARD_SOURCE = "keyboard"
         const val PINCH_SOURCE = "pinch"

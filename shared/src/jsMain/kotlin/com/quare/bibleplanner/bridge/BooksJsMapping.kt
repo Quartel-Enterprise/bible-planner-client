@@ -6,6 +6,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
@@ -36,6 +37,7 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     referenceNotice = referenceNotice?.toJs(),
     voiceSearch = voiceSearch.toJsKey(),
     voiceTranscript = (voiceSearch as? BookVoiceSearchState.Listening)?.transcript.orEmpty(),
+    microphonePicker = microphonePicker?.toJs(),
     showsTestamentToggle = shouldShowTestamentToggle,
     groups = visibleGroups.map { it.toJs() }.toTypedArray(),
     filteredBooks = filteredBooks.toJs(),
@@ -145,3 +147,14 @@ internal fun BookVoiceSearchState.toJsKey(): String = when (this) {
     BookVoiceSearchState.NotUnderstood -> "not_understood"
     BookVoiceSearchState.MicrophoneDenied -> "microphone_denied"
 }
+
+private fun BookMicrophonePickerModel.toJs(): JsMicrophonePicker = JsMicrophonePicker(
+    microphones = microphones
+        .map { microphone ->
+            JsMicrophone(
+                id = microphone.id,
+                name = microphone.name,
+            )
+        }.toTypedArray(),
+    selectedId = selectedId,
+)

@@ -66,6 +66,7 @@ class BooksViewModel internal constructor(
     private val searchBooks: SearchBooks,
     private val bookReferenceSearcher: BookReferenceSearcher,
     private val bookPresentationMapper: BookPresentationMapper,
+    private val voiceSearch: BookVoiceSearch,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
@@ -138,7 +139,6 @@ class BooksViewModel internal constructor(
     private var isTestamentMenuVisible: Boolean = false
     private var sortOrder: BookSortOrder? = null
     private var persistedTestamentValue: BookTestamentFilter? = null
-    private var voiceSearch: BookVoiceSearchState = BookVoiceSearchState.Hidden
 
     // Why: a tapped "Jó" shows Jó, not every name containing "jo", until the search text changes again.
     private var pinnedSuggestionId: BookId? = null
@@ -187,20 +187,38 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnVoiceSearchResult -> onVoiceSearchResult(event.transcript)
 
-            is BooksUiEvent.OnVoiceSearchFailure -> onVoiceSearchFailure(event.failure)
+            is BooksUiEvent.OnVoiceSearchFailure -> if (voiceSearch.applyFailure(event.failure)) updateState()
 
-            BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch != BookVoiceSearchState.Hidden) {
-                trackEvent(
-                    name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
-                    params = emptyMap(),
-                )
-                hideVoiceSearch()
+            BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancel()) {
+                updateState()
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.StopVoiceRecognition)
                 }
             }
 
             BooksUiEvent.OnVoiceSearchInterrupted -> hideVoiceSearch()
+
+            is BooksUiEvent.OnMicrophonesAvailable -> {
+                voiceSearch.updateMicrophones(event)
+                updateState()
+            }
+
+            BooksUiEvent.OnPickedMicrophoneUnavailable -> {
+                voiceSearch.markPreferredMicrophoneUnavailable()
+                updateState()
+            }
+
+            is BooksUiEvent.OnMicrophoneSelect -> if (voiceSearch.selectMicrophone(event.microphoneId)) {
+                // Why: listening again doesn't wait for the write, so a Cancel meanwhile stops what already started.
+                startVoiceSearch()
+                viewModelScope.launch {
+                    booksRepository.setVoiceSearchMicrophoneId(event.microphoneId)
+                }
+            }
+
+            BooksUiEvent.OnMicrophoneMenuOpen -> voiceSearch.setMicrophoneMenuOpen(true)
+
+            BooksUiEvent.OnMicrophoneMenuDismiss -> voiceSearch.setMicrophoneMenuOpen(false)
 
             BooksUiEvent.OnMicrophoneSettingsClick -> {
                 hideVoiceSearch()
@@ -319,39 +337,41 @@ class BooksViewModel internal constructor(
     }
 
     private fun startVoiceSearch() {
-        voiceSearch = BookVoiceSearchState.Listening(transcript = "")
+        voiceSearch.listen()
+        val session = voiceSearch.session
         updateState()
         viewModelScope.launch {
-            uiAction.emit(BooksUiAction.StartVoiceRecognition(languageTag = appLanguage.toLocaleTag()))
+            val microphoneId = voiceSearch.loadPreferredMicrophoneId()
+            // Why: a Cancel, or a newer start, while the preference is read leaves this one nothing to turn on.
+            if (voiceSearch.state !is BookVoiceSearchState.Listening || voiceSearch.session != session) return@launch
+            uiAction.emit(
+                BooksUiAction.StartVoiceRecognition(
+                    languageTag = appLanguage.toLocaleTag(),
+                    microphoneId = microphoneId,
+                ),
+            )
         }
     }
 
     private fun hideVoiceSearch() {
-        voiceSearch = BookVoiceSearchState.Hidden
+        voiceSearch.hide()
         updateState()
     }
 
     // Why: partial transcripts arrive several times a second and change only the sheet, not the books it searches.
     private fun onVoiceSearchTranscript(transcript: String) {
-        if (voiceSearch !is BookVoiceSearchState.Listening) return
-        val listening = BookVoiceSearchState.Listening(transcript)
-        voiceSearch = listening
-        uiState.update { state -> (state as? BooksUiState.Success)?.copy(voiceSearch = listening) ?: state }
+        if (!voiceSearch.updateTranscript(transcript)) return
+        uiState.update { state -> (state as? BooksUiState.Success)?.copy(voiceSearch = voiceSearch.state) ?: state }
     }
 
     // Why: a result that arrives after the sheet was cancelled changes nothing.
     private fun onVoiceSearchResult(transcript: String) {
-        if (voiceSearch !is BookVoiceSearchState.Listening) return
+        if (voiceSearch.state !is BookVoiceSearchState.Listening) return
         if (transcript.isBlank()) {
-            voiceSearch = BookVoiceSearchState.NotUnderstood
-            updateState()
-            trackEvent(
-                name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
-                params = mapOf(AnalyticsParams.REASON to BookVoiceSearchFailure.NotUnderstood.key),
-            )
+            if (voiceSearch.applyFailure(BookVoiceSearchFailure.NotUnderstood)) updateState()
             return
         }
-        voiceSearch = BookVoiceSearchState.Hidden
+        voiceSearch.hide()
         val query = transcript.trim()
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
         searchTrackJob?.cancel()
@@ -366,20 +386,6 @@ class BooksViewModel internal constructor(
         viewModelScope.launch {
             uiAction.emit(BooksUiAction.ScrollToTop)
         }
-    }
-
-    private fun onVoiceSearchFailure(failure: BookVoiceSearchFailure) {
-        if (voiceSearch !is BookVoiceSearchState.Listening) return
-        trackEvent(
-            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
-            params = mapOf(AnalyticsParams.REASON to failure.key),
-        )
-        voiceSearch = when (failure) {
-            BookVoiceSearchFailure.NotUnderstood -> BookVoiceSearchState.NotUnderstood
-            BookVoiceSearchFailure.MicrophoneDenied -> BookVoiceSearchState.MicrophoneDenied
-            BookVoiceSearchFailure.Unavailable -> BookVoiceSearchState.Hidden
-        }
-        updateState()
     }
 
     private fun onToggleFilter(filterType: BookFilterType) {
@@ -560,7 +566,8 @@ class BooksViewModel internal constructor(
                 searchCorrection = searchCorrection,
                 referencePassages = reference?.passages.orEmpty(),
                 referenceNotice = reference?.notice,
-                voiceSearch = voiceSearch,
+                voiceSearch = voiceSearch.state,
+                microphonePicker = voiceSearch.microphonePicker,
                 filterOptions = filterOptions,
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
                 isFilterMenuVisible = isFilterMenuVisible,

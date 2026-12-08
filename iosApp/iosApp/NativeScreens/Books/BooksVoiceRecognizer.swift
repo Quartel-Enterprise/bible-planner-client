@@ -8,7 +8,8 @@ import AppKit
 #endif
 
 /// Runs the Books voice search: asks for speech recognition and the microphone, listens in the app language, and
-/// reports what it hears to the books' ViewModel through `onEvent`.
+/// reports what it hears to the books' ViewModel through `onEvent`. On the Mac it also reports the microphones and
+/// listens on the one picked.
 @MainActor
 final class BooksVoiceRecognizer {
     /// How long a pause in speech ends the session, and how long it waits for the first word.
@@ -22,6 +23,11 @@ final class BooksVoiceRecognizer {
     private var task: SFSpeechRecognitionTask?
     private var endTimer: Timer?
     private var hasTap = false
+    #if os(macOS)
+    private var microphoneCapture: BooksMicrophoneCapture?
+    /// The inputs reported for this session, where the picked one is looked up instead of discovering them again.
+    private var microphones: [AVCaptureDevice] = []
+    #endif
     private var onEvent: ((BooksUiEvent) -> Void)?
     /// Goes up on every start and stop, so callbacks of a session that ended (permission prompts still open, a
     /// cancelled task's error) can tell they are stale and do nothing.
@@ -59,7 +65,7 @@ final class BooksVoiceRecognizer {
             .min { tag($0) < tag($1) }
     }
 
-    func start(languageTag: String, onEvent: @escaping (BooksUiEvent) -> Void) {
+    func start(languageTag: String, microphoneId: String?, onEvent: @escaping (BooksUiEvent) -> Void) {
         stop()
         self.onEvent = onEvent
         lastTranscript = ""
@@ -79,7 +85,8 @@ final class BooksVoiceRecognizer {
                     Task { @MainActor [weak self] in
                         guard let self, self.session == current else { return }
                         if isGranted {
-                            self.listen(locale: locale)
+                            self.reportMicrophones()
+                            self.listen(locale: locale, microphoneId: microphoneId)
                         } else {
                             self.fail(.microphonedenied)
                         }
@@ -93,6 +100,7 @@ final class BooksVoiceRecognizer {
         session += 1
         endTimer?.invalidate()
         endTimer = nil
+        stopMicrophoneCapture()
         task?.cancel()
         task = nil
         request = nil
@@ -130,7 +138,84 @@ final class BooksVoiceRecognizer {
         #endif
     }
 
-    private func listen(locale: Locale) {
+    private func reportMicrophones() {
+        #if os(macOS)
+        microphones = BooksMicrophones.all()
+        onEvent?(BooksUiEventOnMicrophonesAvailable(
+            microphones: microphones.map { BookMicrophone(id: $0.uniqueID, name: $0.localizedName) },
+            defaultMicrophoneId: BooksMicrophones.defaultId
+        ))
+        #endif
+    }
+
+    /// Captures the picked microphone into `request`. False for the default one, or one that is gone, which the audio
+    /// engine listens on.
+    private func startMicrophoneCapture(
+        microphoneId: String?,
+        request: SFSpeechAudioBufferRecognitionRequest
+    ) -> Bool {
+        #if os(macOS)
+        guard let microphoneId, microphoneId != BooksMicrophones.defaultId else { return false }
+        if let device = microphones.first(where: { $0.uniqueID == microphoneId }) {
+            let current = session
+            microphoneCapture = BooksMicrophoneCapture(device: device, request: request) {
+                Task { @MainActor [weak self] in
+                    guard let self, self.session == current else { return }
+                    self.listenOnDefaultInstead(request: request)
+                }
+            }
+        }
+        if microphoneCapture == nil {
+            onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
+        }
+        return microphoneCapture != nil
+        #else
+        return false
+        #endif
+    }
+
+    #if os(macOS)
+    /// Goes on with the default microphone when the picked one fails after it was started.
+    private func listenOnDefaultInstead(request: SFSpeechAudioBufferRecognitionRequest) {
+        // Why: the start and the runtime error can both report the same failure.
+        guard microphoneCapture != nil else { return }
+        stopMicrophoneCapture()
+        onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
+        do {
+            if try !startAudioEngine(request: request) {
+                fail(.unavailable)
+            }
+        } catch {
+            dlog("Voice search could not listen on the default microphone: \(error)", tag: "BOOKS")
+            fail(.notunderstood)
+        }
+    }
+    #endif
+
+    private func stopMicrophoneCapture() {
+        #if os(macOS)
+        microphoneCapture?.stop()
+        microphoneCapture = nil
+        #endif
+    }
+
+    /// Feeds the default microphone into `request`. False when there is none to listen on.
+    private func startAudioEngine(request: SFSpeechAudioBufferRecognitionRequest) throws -> Bool {
+        let inputNode = audioEngine.inputNode
+        let format = inputNode.outputFormat(forBus: 0)
+        // A Mac with no microphone, or an input another app holds (a call), has no format, and a tap on it
+        // raises an exception Swift can't catch.
+        guard format.sampleRate > 0, format.channelCount > 0 else { return false }
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            request.append(buffer)
+        }
+        hasTap = true
+        audioEngine.prepare()
+        try audioEngine.start()
+        return true
+    }
+
+    private func listen(locale: Locale, microphoneId: String?) {
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else {
             fail(.unavailable)
             return
@@ -138,22 +223,14 @@ final class BooksVoiceRecognizer {
         do {
             // The input's format follows the audio session's category, so it is read once the session records.
             try prepareAudioSession()
-            let inputNode = audioEngine.inputNode
-            let format = inputNode.outputFormat(forBus: 0)
-            // A Mac with no microphone, or an input another app holds (a call), has no format, and a tap on it
-            // raises an exception Swift can't catch.
-            guard format.sampleRate > 0, format.channelCount > 0 else {
-                fail(.unavailable)
-                return
-            }
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
-            inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-                request.append(buffer)
+            if !startMicrophoneCapture(microphoneId: microphoneId, request: request) {
+                guard try startAudioEngine(request: request) else {
+                    fail(.unavailable)
+                    return
+                }
             }
-            hasTap = true
-            audioEngine.prepare()
-            try audioEngine.start()
             self.request = request
             self.recognizer = recognizer
             let current = session
@@ -192,6 +269,7 @@ final class BooksVoiceRecognizer {
         endTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { _ in
             Task { @MainActor [weak self] in
                 guard let self, self.session == current else { return }
+                self.stopMicrophoneCapture()
                 self.request?.endAudio()
                 if self.audioEngine.isRunning {
                     self.audioEngine.stop()

@@ -131,6 +131,7 @@ private fun sampleBooksUiState(): BooksUiState.Success {
         referencePassages = emptyList(),
         referenceNotice = null,
         voiceSearch = BookVoiceSearchState.Hidden,
+        microphonePicker = null,
         visibleGroups = listOf(
             BookGroupPresentationModel(
                 group = BookGroup.Pentateuch,

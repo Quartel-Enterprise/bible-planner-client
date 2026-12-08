@@ -44,6 +44,7 @@
 "voice_not_understood_message" = "Inténtalo de nuevo y di el nombre de un libro.";
 "voice_cancel" = "Cancelar";
 "voice_retry" = "Reintentar";
+"microphone" = "Micrófono";
 "microphone_denied_title" = "Micrófono Bloqueado";
 "microphone_denied_message" = "Para buscar por voz, permite el acceso al micrófono y al reconocimiento de voz en Ajustes.";
 "microphone_not_now" = "Ahora No";

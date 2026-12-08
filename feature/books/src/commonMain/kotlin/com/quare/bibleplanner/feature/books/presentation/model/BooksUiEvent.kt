@@ -91,6 +91,41 @@ sealed interface BooksUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
+    // Why: only the platforms that can listen on a chosen input report them, once the microphone is allowed.
+    data class OnMicrophonesAvailable(
+        val microphones: List<BookMicrophone>,
+        val defaultMicrophoneId: String?,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    // Why: the picked input couldn't be captured, so this session listens on the default one and the picker says so.
+    data object OnPickedMicrophoneUnavailable : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    data class OnMicrophoneSelect(
+        val microphoneId: String,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_MICROPHONE_SELECTED,
+        )
+    }
+
+    data object OnMicrophoneMenuOpen : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_MICROPHONE_MENU_OPENED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnMicrophoneMenuDismiss : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BOOKS_MICROPHONE_MENU_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
     data object OnMicrophoneSettingsClick : BooksUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BOOKS_MICROPHONE_SETTINGS_OPENED,

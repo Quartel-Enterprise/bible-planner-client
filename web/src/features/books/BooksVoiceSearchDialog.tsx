@@ -1,4 +1,4 @@
-import { Mic } from 'lucide-react'
+import { ChevronDown, Mic } from 'lucide-react'
 
 import {
   AlertDialog,
@@ -11,8 +11,56 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { BooksEvents, BooksState } from './model'
+import type { BooksEvents, BooksState, MicrophonePicker } from './model'
+
+/** Which microphone voice search listens on: picking another one listens again, on it. */
+function MicrophoneMenu({ picker, events }: { picker: MicrophonePicker; events: BooksEvents }) {
+  const strings = useMessages().books
+  const selected = picker.microphones.find((microphone) => microphone.id === picker.selectedId)
+  return (
+    <DropdownMenu
+      onOpenChange={(isOpen) => {
+        events.handleMicrophoneMenuOpenChange(isOpen)
+      }}
+    >
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="max-w-full"
+          aria-label={`${strings.microphone}: ${selected?.name ?? ''}`}
+        >
+          <Mic aria-hidden />
+          <span className="truncate">{selected?.name}</span>
+          <ChevronDown aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="max-w-[calc(100vw-2rem)]">
+        <DropdownMenuRadioGroup
+          value={picker.selectedId}
+          onValueChange={(microphoneId) => {
+            events.handleMicrophoneSelect(microphoneId)
+          }}
+        >
+          {picker.microphones.map((microphone) => (
+            <DropdownMenuRadioItem key={microphone.id} value={microphone.id}>
+              <Mic aria-hidden />
+              <span className="truncate">{microphone.name}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 /*
  * Why: the voice search's sheet, drawn from the ViewModel's state: listening with what it understood so far, or
@@ -68,6 +116,7 @@ export function BooksVoiceSearchDialog({ state, events }: { state: BooksState; e
           )
         )}
         <DialogDescription>{strings.voiceHint}</DialogDescription>
+        {state.microphonePicker && <MicrophoneMenu picker={state.microphonePicker} events={events} />}
         <div className="flex gap-2">
           <Button
             variant="ghost"

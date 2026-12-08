@@ -63,6 +63,16 @@ export interface BookReferenceNotice {
   readonly count: number
 }
 
+export interface Microphone {
+  readonly id: string
+  readonly name: string
+}
+
+export interface MicrophonePicker {
+  readonly microphones: readonly Microphone[]
+  readonly selectedId: string
+}
+
 export interface BooksState {
   readonly testament: string
   readonly searchQuery: string
@@ -75,6 +85,8 @@ export interface BooksState {
   readonly voiceSearch: string
   /** What the recognizer has understood so far, while listening. */
   readonly voiceTranscript: string
+  /** The inputs voice search can listen on; set only when there is more than one to choose from. */
+  readonly microphonePicker: MicrophonePicker | null | undefined
   readonly showsTestamentToggle: boolean
   readonly groups: readonly BookGroup[]
   readonly filteredBooks: readonly Book[]
@@ -97,6 +109,8 @@ export interface BooksEvents {
   handleVoiceSearchRetry(): void
   handleVoiceSearchCancel(): void
   handleMicrophoneDeniedDismiss(): void
+  handleMicrophoneSelect(microphoneId: string): void
+  handleMicrophoneMenuOpenChange(isOpen: boolean): void
   handleTestamentSelect(testament: string): void
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void

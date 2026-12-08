@@ -13,6 +13,8 @@ sealed interface BooksUiState {
         val referencePassages: List<BookPassageModel>,
         val referenceNotice: BookReferenceNoticeModel?,
         val voiceSearch: BookVoiceSearchState,
+        // Why: null where there is nothing to choose: one input, or a platform that routes the microphone itself.
+        val microphonePicker: BookMicrophonePickerModel?,
         val visibleGroups: List<BookGroupPresentationModel>,
         val filterOptions: List<BookFilterOption>,
         val shouldShowTestamentToggle: Boolean,

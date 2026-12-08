@@ -616,3 +616,29 @@ describe('BooksContent', () => {
     expect(screen.getByRole('button', { name: 'Favorito' })).toBeTruthy()
   })
 })
+
+describe('BooksContent voice search microphones', () => {
+  const picker = {
+    microphones: [
+      { id: 'built-in', name: 'MacBook Microphone' },
+      { id: 'usb', name: 'USB Microphone' },
+    ],
+    selectedId: 'built-in',
+  }
+
+  it('shows no picker when there is nothing to choose', () => {
+    renderContent(aState({ voiceSearch: 'listening' }))
+
+    expect(screen.queryByRole('button', { name: /^Microphone:/ })).toBeNull()
+  })
+
+  it('names the microphone in use and sends the one picked', () => {
+    const { events } = renderContent(aState({ voiceSearch: 'listening', microphonePicker: picker }))
+
+    const menu = openMenu('Microphone: MacBook Microphone')
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'USB Microphone' }))
+
+    expect(events.handleMicrophoneSelect).toHaveBeenCalledWith('usb')
+    expect(events.handleMicrophoneMenuOpenChange.mock.calls).toEqual([[true], [false]])
+  })
+})

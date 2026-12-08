@@ -23,19 +23,19 @@ export function BooksScreen() {
   const voiceRecognition = useVoiceRecognition(presenter)
   useAction(
     presenter,
-    // Why: a language tag asks to listen in that language; null asks to stop.
-    (p, onAction: (languageTag: string | null) => void) =>
+    // Why: a request asks to listen, in its language and on its microphone; null asks to stop.
+    (p, onAction: (request: { languageTag: string; microphoneId: string | null } | null) => void) =>
       p.observeVoiceRecognition(
-        (languageTag) => {
-          onAction(languageTag)
+        (languageTag, microphoneId) => {
+          onAction({ languageTag, microphoneId: microphoneId ?? null })
         },
         () => {
           onAction(null)
         },
       ),
-    (languageTag) => {
-      if (languageTag === null) voiceRecognition.stop()
-      else voiceRecognition.start(languageTag)
+    (request) => {
+      if (request === null) voiceRecognition.stop()
+      else voiceRecognition.start(request.languageTag, request.microphoneId)
     },
   )
   const titles = useBookTitles(loadBookTitles)

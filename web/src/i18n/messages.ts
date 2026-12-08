@@ -113,6 +113,7 @@ export interface BooksMessages {
   voiceNotUnderstoodMessage: string
   voiceCancel: string
   voiceRetry: string
+  microphone: string
   microphoneDeniedTitle: string
   microphoneDeniedMessage: string
   microphoneDeniedDismiss: string
@@ -797,6 +798,7 @@ export const messages: Record<Locale, Messages> = {
       voiceNotUnderstoodMessage: 'Try again and say the name of a book.',
       voiceCancel: 'Cancel',
       voiceRetry: 'Try again',
+      microphone: 'Microphone',
       microphoneDeniedTitle: 'Microphone blocked',
       microphoneDeniedMessage: 'To search by voice, allow this site to use the microphone in your browser’s site settings.',
       microphoneDeniedDismiss: 'OK',
@@ -2033,6 +2035,7 @@ export const messages: Record<Locale, Messages> = {
       voiceNotUnderstoodMessage: 'Tente de novo e diga o nome de um livro.',
       voiceCancel: 'Cancelar',
       voiceRetry: 'Tentar de novo',
+      microphone: 'Microfone',
       microphoneDeniedTitle: 'Microfone bloqueado',
       microphoneDeniedMessage: 'Para pesquisar por voz, permita que este site use o microfone nas configurações do navegador.',
       microphoneDeniedDismiss: 'OK',
@@ -3284,6 +3287,7 @@ export const messages: Record<Locale, Messages> = {
       voiceNotUnderstoodMessage: 'Inténtalo de nuevo y di el nombre de un libro.',
       voiceCancel: 'Cancelar',
       voiceRetry: 'Reintentar',
+      microphone: 'Micrófono',
       microphoneDeniedTitle: 'Micrófono bloqueado',
       microphoneDeniedMessage: 'Para buscar por voz, permite que este sitio use el micrófono en los ajustes del navegador.',
       microphoneDeniedDismiss: 'Aceptar',

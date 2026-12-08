@@ -2,9 +2,10 @@ import Shared
 import SwiftUI
 
 /// The voice search sheet: listening with what it understood so far, "didn't catch that" with a retry, or the
-/// microphone blocked with a way to the settings.
+/// microphone blocked with a way to the settings. With more than one microphone (the Mac), it also picks one.
 struct BooksVoiceSearchSheet: View {
     let voiceSearch: any BookVoiceSearchState
+    let microphonePicker: BookMicrophonePickerModel?
     let strings: BooksText
     let onEvent: (BooksUiEvent) -> Void
 
@@ -34,11 +35,13 @@ struct BooksVoiceSearchSheet: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
             hint
+            microphoneMenu
             buttons(primaryKey: nil, primaryEvent: nil, cancelEvent: BooksUiEventOnVoiceSearchCancel.shared)
         } else if voiceSearch is BookVoiceSearchStateNotUnderstood {
             title("voice_not_understood")
             message("voice_not_understood_message")
             hint
+            microphoneMenu
             buttons(
                 primaryKey: "voice_retry",
                 primaryEvent: BooksUiEventOnVoiceSearchRetry.shared,
@@ -73,6 +76,24 @@ struct BooksVoiceSearchSheet: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
+    }
+
+    @ViewBuilder
+    private var microphoneMenu: some View {
+        if let microphonePicker {
+            let selection = Binding(
+                get: { microphonePicker.selectedId },
+                set: { onEvent(BooksUiEventOnMicrophoneSelect(microphoneId: $0)) }
+            )
+            Picker(strings.text("microphone"), selection: selection) {
+                ForEach(microphonePicker.microphones, id: \.id) { microphone in
+                    Label(microphone.name, systemImage: "mic")
+                        .tag(microphone.id)
+                }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+        }
     }
 
     private func buttons(
