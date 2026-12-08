@@ -8,8 +8,9 @@ struct EpisodesView: View {
     @State private var groupTitles: [String: String] = [:]
     @State private var searchText = ""
 
-    private var searchQuery: String {
-        (model.state as? EpisodesUiStateLoaded)?.searchQuery ?? ""
+    /// Nil until the catalog loads, so a query typed or cleared meanwhile is still sent, and a retry doesn't blank it.
+    private var searchQuery: String? {
+        (model.state as? EpisodesUiStateLoaded)?.searchQuery
     }
 
     var body: some View {
@@ -34,7 +35,7 @@ struct EpisodesView: View {
                 model.send(EpisodesUiEventOnSearchQueryChange(query: query))
             }
             .onChange(of: searchQuery, initial: true) { _, query in
-                if query != searchText { searchText = query }
+                if let query, query != searchText { searchText = query }
             }
             .environment(\.locale, localization.locale)
             .task(id: localization.languageTag) {
@@ -52,6 +53,13 @@ struct EpisodesView: View {
     /// One series beside the list on a wide window: the ViewModel pops the open one before it opens another, and a tap
     /// on the open one's row leaves it.
     private func openSeries(_ bookId: BookId) {
+        #if os(iOS)
+        // The Compose root never lays a series beside the list, nor resets the pane, so it opens over the list there.
+        guard AppRootKind.current == .swiftUI else {
+            model.send(EpisodesUiEventOnBookClick(bookId: bookId, openBookId: nil))
+            return
+        }
+        #endif
         let pane = BooksSidePane.shared
         guard pane.openBookId != bookId.name else { return }
         let openBookId = pane.openBookId.flatMap { name in BookId.entries.first { $0.name == name } }
@@ -104,7 +112,7 @@ private struct EpisodesContent: View {
                     }
                 }
             }
-            ForEach(state.groups, id: \.self) { group in
+            ForEach(state.groups, id: \.groupKey) { group in
                 Section(strings.groupTitle(group.group)) {
                     ForEach(group.books, id: \.bookId) { book in
                         EpisodesBookRow(book: book, strings: strings) {
@@ -113,11 +121,17 @@ private struct EpisodesContent: View {
                     }
                 }
             }
+            // Below the retry row, so neither covers the other on a short screen.
+            if state.isSearchEmpty && state.hasFailedSeries {
+                Section {
+                    ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
+                }
+            }
         }
         .groupedList()
         .readableColumn(maxWidth: episodesMaxWidth)
         .overlay {
-            if state.isSearchEmpty {
+            if state.isSearchEmpty && !state.hasFailedSeries {
                 ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
             }
         }
@@ -246,5 +260,12 @@ struct EpisodesFailureView: View {
                 .buttonStyle(.borderedProminent)
         }
         .background(Color(uiColor: .systemGroupedBackground))
+    }
+}
+
+extension EpisodeBookGroupUiModel {
+    /// A stable identity for the group's section, which a book's progress or a search changing inside it keeps.
+    var groupKey: String {
+        NativeBookNames.shared.getGroupKey(group: group)
     }
 }
