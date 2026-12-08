@@ -55,6 +55,7 @@ internal fun DayDialogContent(
                 ) {
                     when (state) {
                         DayUiState.Loading -> DayLoadingSkeleton(
+                            isDialog = true,
                             modifier = Modifier.padding(bottom = 24.dp),
                         )
 

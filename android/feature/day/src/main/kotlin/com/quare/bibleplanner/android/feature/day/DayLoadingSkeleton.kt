@@ -30,8 +30,12 @@ private const val PULSE_MIN_ALPHA = 0.4f
 private val passagesSkeletonHeight = 140.dp
 private val notesSkeletonHeight = 120.dp
 
+// Why: the dialog puts the passages above its actions, and its blocks hold them there so nothing jumps on load.
 @Composable
-internal fun DayLoadingSkeleton(modifier: Modifier = Modifier) {
+internal fun DayLoadingSkeleton(
+    isDialog: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val pulse = rememberDaySkeletonPulse()
     // Why: the same padding outside the width cap as the loaded list, so the blocks don't change width on load.
     Box(
@@ -52,14 +56,25 @@ internal fun DayLoadingSkeleton(modifier: Modifier = Modifier) {
                 pulse = pulse,
                 height = dayStudyCardSkeletonHeight,
             )
-            BlockSkeleton(
-                pulse = pulse,
-                height = dayActionButtonMinHeight,
-            )
-            BlockSkeleton(
-                pulse = pulse,
-                height = passagesSkeletonHeight,
-            )
+            if (isDialog) {
+                BlockSkeleton(
+                    pulse = pulse,
+                    height = passagesSkeletonHeight,
+                )
+                BlockSkeleton(
+                    pulse = pulse,
+                    height = dayActionButtonMinHeight,
+                )
+            } else {
+                BlockSkeleton(
+                    pulse = pulse,
+                    height = dayActionButtonMinHeight,
+                )
+                BlockSkeleton(
+                    pulse = pulse,
+                    height = passagesSkeletonHeight,
+                )
+            }
             BlockSkeleton(
                 pulse = pulse,
                 height = dayRowMinHeight,

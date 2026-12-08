@@ -125,7 +125,10 @@ private fun DayPageContent(
             .consumeWindowInsets(paddingValues)
             .imePadding()
         when (state) {
-            DayUiState.Loading -> DayLoadingSkeleton(modifier = contentModifier)
+            DayUiState.Loading -> DayLoadingSkeleton(
+                isDialog = false,
+                modifier = contentModifier,
+            )
 
             is DayUiState.Loaded -> if (tabletopFold != null) {
                 // Why: the day fills the window, so the fold's window pixels only lack the insets the content skips.

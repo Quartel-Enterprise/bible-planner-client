@@ -67,7 +67,6 @@ import com.quare.bibleplanner.android.navigation.root.strategy.VerseSelectionSce
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
-import com.quare.bibleplanner.core.model.route.DayDialogPaneKey
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.SheetPaneKey
 import com.quare.bibleplanner.core.model.route.navigationSavedStateConfiguration
@@ -376,7 +375,7 @@ private fun rememberRootMiniPlayerNavEntryDecorator(): NavEntryDecorator<NavKey>
     NavEntryDecorator { entry ->
         val metadata = entry.metadata
         // Why: the day in a dialog sits over the mini player, in the dialog's own window.
-        val isDayDialog = metadata[DayDialogPaneKey] == true && LocalIsInWideDialog.current
+        val isDayDialog = LocalIsInWideDialog.current
         val isAboveMiniPlayer = metadata[MainListPaneKey] != true &&
             metadata[SheetPaneKey] != true &&
             !metadata.keys.containsAll(dialogKeys)
