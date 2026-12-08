@@ -43,10 +43,6 @@ class ChapterListeningPlayerViewModel internal constructor(
     private val playerUiModelMapper: ListeningPlayerUiModelMapper,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ChapterListeningPlayerUiEvent>(trackEvent) {
-    /*
-     * Why: the speeds both apps offer, so the Android and SwiftUI players don't each keep a copy. Declared before
-     * uiState, whose initial value reads it.
-     */
     private val adjacentChapters = MutableStateFlow<Pair<ChapterLocationModel?, ChapterLocationModel?>>(null to null)
 
     val uiState: StateFlow<ChapterListeningPlayerUiState> = combine(

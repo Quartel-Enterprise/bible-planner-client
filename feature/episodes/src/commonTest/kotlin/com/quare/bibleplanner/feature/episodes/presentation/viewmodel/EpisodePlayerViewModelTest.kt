@@ -180,6 +180,35 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN nothing playing WHEN the series loads without the episode of the route THEN offers to play it again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(episode(0)),
+                ),
+            )
+
+            // Then
+            assertEquals(
+                EpisodePlayerUiState.Stopped(
+                    bookName = "Genesis",
+                    episodeNumber = 1,
+                    title = null,
+                ),
+                viewModel.uiState.value,
+            )
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
     fun `GIVEN nothing playing WHEN the series loads THEN starts the episode of the route`() = viewModelStore.runTest {
         // Given
         prepareScenario(

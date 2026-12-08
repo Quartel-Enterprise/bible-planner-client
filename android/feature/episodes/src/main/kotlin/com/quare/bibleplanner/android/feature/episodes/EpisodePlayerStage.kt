@@ -136,7 +136,12 @@ private fun BoxScope.StageSceneImage(scene: ActiveSceneModel) {
             .build()
     }
     val alpha = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { alpha.animateTo(1f, tween(SCENE_FADE_MILLIS)) }
+    LaunchedEffect(Unit) {
+        alpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(SCENE_FADE_MILLIS),
+        )
+    }
     val progress by animateFloatAsState(
         targetValue = scene.progress.toFloat(),
         animationSpec = tween(

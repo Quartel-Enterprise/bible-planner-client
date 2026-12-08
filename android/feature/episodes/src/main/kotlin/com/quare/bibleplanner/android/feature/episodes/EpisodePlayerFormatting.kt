@@ -1,8 +1,9 @@
 package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.intl.Locale
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import java.text.NumberFormat
 import kotlin.time.Duration
@@ -17,8 +18,10 @@ internal fun Duration.toClockText(): String = coerceAtLeast(Duration.ZERO).toCom
 // Why: the decimal separator follows the app's language ("0,75×" in Portuguese).
 @Composable
 internal fun speedText(speed: Float): String {
-    val format = NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag(Locale.current.toLanguageTag()))
-    format.maximumFractionDigits = SPEED_FRACTION_DIGITS
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) {
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = SPEED_FRACTION_DIGITS }
+    }
     return stringResource(
         R.string.episode_player_speed_value,
         format.format(speed.toDouble()),

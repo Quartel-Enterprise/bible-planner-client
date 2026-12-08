@@ -96,7 +96,7 @@ internal class EpisodePlayerUiStateMapper(
                 toNextUiModel(
                     next = next,
                     session = session,
-                    isPro = input.isPro,
+                    input = input,
                 )
             },
             countdownSeconds = local.countdownSeconds,
@@ -157,16 +157,19 @@ internal class EpisodePlayerUiStateMapper(
         return lines
     }
 
-    // Why: the next episode reads in the language this one plays in, when it is recorded in it.
+    /*
+     * Why: the next episode reads in the language this one plays in, when it is recorded in it, and otherwise in the
+     * one it will play in, picked from the app's language as playing it does.
+     */
     private fun toNextUiModel(
         next: EpisodeModel,
         session: EpisodePlaybackSessionModel,
-        isPro: Boolean,
+        input: EpisodePlayerInputModel,
     ): EpisodeNextUiModel {
         val language = languagePicker.findPlaybackLanguageOrNull(
             episode = next,
             preferredLanguage = session.language,
-            appLanguage = session.language,
+            appLanguage = input.locale.language,
         )
         val details = language?.let(next.languages::get)
         return EpisodeNextUiModel(
@@ -179,7 +182,7 @@ internal class EpisodePlayerUiStateMapper(
                 ?.seconds
                 ?.inWholeMinutes
                 ?.toInt() ?: 0,
-            isLocked = next.isLocked(isPro),
+            isLocked = next.isLocked(input.isPro),
         )
     }
 

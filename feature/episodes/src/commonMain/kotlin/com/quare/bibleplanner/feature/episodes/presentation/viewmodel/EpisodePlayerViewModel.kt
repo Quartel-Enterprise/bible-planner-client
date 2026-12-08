@@ -234,11 +234,14 @@ class EpisodePlayerViewModel internal constructor(
     private fun EpisodePlaybackSessionModel.isOf(episodeNumber: Int): Boolean =
         bookId == this@EpisodePlayerViewModel.bookId && episode == episodeNumber
 
-    // Why: a player restored after the app was closed finds nothing playing, so it starts its episode itself.
+    /*
+     * Why: a player restored after the app was closed finds nothing playing, so it starts its episode itself; a loaded
+     * series without that episode is checked too, so the screen offers to play it again instead of loading forever.
+     */
     private suspend fun startIfNotPlaying(latestInput: EpisodePlayerInputModel) {
-        if (localState.value.hasCheckedPlayback) return
-        val episode = latestInput.findEpisodeOrNull(route.episodeNumber) ?: return
+        if (localState.value.hasCheckedPlayback || latestInput.bookSeries !is BookSeriesModel.Loaded) return
         localState.update { it.copy(hasCheckedPlayback = true) }
+        val episode = latestInput.findEpisodeOrNull(route.episodeNumber) ?: return
         if (currentSessionOrNull() != null) return
         play(
             episode = episode,
