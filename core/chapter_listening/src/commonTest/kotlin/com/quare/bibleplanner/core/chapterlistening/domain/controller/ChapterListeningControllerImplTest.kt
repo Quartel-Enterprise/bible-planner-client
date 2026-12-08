@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.controller
 
 import com.quare.bibleplanner.core.books.domain.model.ChapterVerseContentModel
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioFailureModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioModel
@@ -2065,8 +2066,11 @@ internal class ChapterListeningControllerImplTest {
         val order = listOf(genesisOne, genesisTwo, genesisThree)
         controller = createChapterListeningController(
             scope = backgroundScope,
-            audioPlayer = audioPlayer,
-            mediaSession = mediaSession,
+            audioFocus = ListeningAudioFocus(
+                scope = backgroundScope,
+                audioPlayer = audioPlayer,
+                mediaSession = mediaSession,
+            ),
             settingsRepository = settingsRepository,
             chapterAudioRepository = audioRepository,
             observeAuthenticatedUserId = { authenticatedUserId },
