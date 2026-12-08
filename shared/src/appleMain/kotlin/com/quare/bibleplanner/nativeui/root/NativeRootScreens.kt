@@ -22,9 +22,8 @@ import com.quare.bibleplanner.nativeui.NativeSheetEntries
 import com.quare.bibleplanner.nativeui.NativeVerseSelectionHost
 
 /*
- * Why: the SwiftUI root builds each route's screen from the same NativeScreenFactory functions as
- * IosNativeEntryProvider, without the Compose entry around it. A screen with a bar at its bottom (the reader's, the
- * chat's composer) reports its height through onBottomOverlayHeightChange, so the root keeps its snackbar above it.
+ * Why: the SwiftUI root builds each route's screen from the NativeScreenFactory functions. A screen with a bar at
+ * its bottom (the reader's, the chat's composer) reports its height through onBottomOverlayHeightChange, so the root keeps its snackbar above it.
  */
 internal class NativeRootScreens(
     private val screenFactory: NativeScreenFactory,

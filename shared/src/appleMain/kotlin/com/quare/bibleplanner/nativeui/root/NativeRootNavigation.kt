@@ -26,7 +26,7 @@ import org.koin.mp.KoinPlatform
  * root's width so the day shows as a dialog and the chapter study opens beside the reader, and lays the entries out as the scene
  * strategies do. It also opens the pending Bible updates prompt when there are new revisions to offer, as the
  * Compose root's PendingBibleUpdatesPromptOverlay does. Only one host per process follows the commands, so Swift keeps
- * exactly one of these, and only while the Compose root isn't drawing; dispose() stops it.
+ * exactly one of these; dispose() stops it.
  */
 class NativeRootNavigation(
     screenFactory: NativeScreenFactory,

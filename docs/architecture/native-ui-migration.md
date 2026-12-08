@@ -63,10 +63,10 @@ platform after each one.
      The convention plugin fails the build when that file is missing or lists no factory from the module's own package.
    - `:androidApp` binds a `RequiredNativeEntryProvider` (`:core:navigation`) that asks the factories
      `ServiceLoader` finds and fails for a key none of them draws. Every route and main tab has a native screen, so
-     the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS and the web bind
-     a `NativeEntryProvider` instead (or nothing), which `RootAppNavDisplay` asks first before falling back to the
-     shared entry, until step 4. It is a Koin binding rather than a parameter, so the shared end-to-end flows, whose
-     Koin graph binds neither, keep driving the shared screens through `MainActivity`. The shared ViewModel
+     the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS and macOS
+     draw their own SwiftUI root instead, and the Compose web app binds nothing, so `RootAppNavDisplay` draws the
+     shared entries. It is a Koin binding rather than a parameter, so the shared end-to-end flows, whose
+     Koin graph doesn't bind it, keep driving the shared screens through `MainActivity`. The shared ViewModel
      becomes `public` with an `internal` constructor so the Android module can name it.
    - The tabs follow the same rule one level down: `android/feature/main` draws the tab bar or rail and runs the
      inner `NavDisplay`, which asks the `RequiredNativeEntryProvider` for each tab key. Each tab draws only its
@@ -142,8 +142,13 @@ platform after each one.
    `:androidApp` depends directly on a `:ui:*` module, and `assertModuleGraph` keeps them off all of them.
    `:androidApp` still reaches `:ui:theme` and `:ui:utils` through `:shared`'s `api` edges until the shared
    Compose UI leaves Android.
-   On iOS it starts with a SwiftUI root that draws the shared back stack without Compose, the default now, with the
-   Compose root still selectable for one release (see [The SwiftUI root](#the-swiftui-root)).
+   On iOS it starts with a SwiftUI root that draws the shared back stack without Compose (see
+   [The SwiftUI root](#the-swiftui-root)). The Compose root it replaced (`MainViewController`, behind the
+   `-useComposeRoot YES` launch argument) never shipped and is gone, with the interop that hosted SwiftUI screens
+   inside it (`IosNativeEntryProvider`, `IosNativeTabContentProvider`, `IosDayStudyBackgroundOverlay`,
+   `NativeScreenContent`, `NativeSheetContent`) and the `:core:navigation` hooks it bound (`NativeEntryProvider`,
+   `NativeTabContentProvider`, `NativeDayStudyBackgroundOverlay`). The iOS app starts Koin from `IosKoin.kt` and
+   the Live Activity buttons reach `DownloadActions.kt`.
    The website switches to the React app, with placeholders for the few routes it doesn't draw yet: the `web-site`
    workflow builds `web/` with the production keys (`scripts/build_web_site.sh`) and deploys it to Cloudflare Pages, in place of
    `:webApp`'s wasm build (see [CI](../ci.md#react-web-app)). `webApp/` and the `wasmJs` targets stay until the
@@ -190,18 +195,11 @@ screen goes away.
 
 ### Drawing a screen in SwiftUI
 
-The Compose root (which `-useComposeRoot YES` still selects on iOS) hosts each SwiftUI screen in its place, and the
-SwiftUI root draws the same screens:
+The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
 
 - `NativeScreenFactory` (`:shared` `appleMain`) has one function per SwiftUI screen, which Swift implements
-  (`SwiftUINativeScreenFactory`) and passes into `MainViewController`. Each returns a `NativeScreen`: the
+  (`SwiftUINativeScreenFactory`) and passes into `NativeRootView`. Each returns a `NativeScreen`: the
   screen's `UIViewController` and a `dispose()` that clears its `ViewModelHolder`.
-- `NativeScreenContent` hosts that view controller and keeps the `NativeScreen` in the entry's
-  `ViewModelStore`, so it lives exactly as long as the Compose ViewModel it replaces: switching tabs keeps it,
-  and leaving the entry for good calls `dispose()`.
-- A main tab goes through `NativeTabContentProvider` (`:core:navigation`): the shared main screen still draws
-  the tab bar, so `RootMainTabEntries` swaps only the tab's body inside `MainTabScaffold`. A root route goes
-  through `NativeEntryProvider`, like the annotations screen.
 - The SwiftUI screen keeps its `ViewModelHolder`, watches `stateWatcher` and `actionWatcher`, sends every
   `UiEvent` through `onEvent`, and lets the ViewModel navigate through the shared back stack. Its strings live
   in the app's `<lang>.lproj` tables (`ReadingPlan.strings`, plurals in `.stringsdict`), read through
@@ -223,29 +221,27 @@ SwiftUI root draws the same screens:
   (`PlanModeKind`) to map it to text and an SF Symbol with an exhaustive `switch`.
 - The `iosApp` folder is a synchronized group in the Xcode project, so new Swift files and `.lproj` tables
   need no `project.pbxproj` change.
-- The Day screen (`Day`) is the first root route drawn this way. `IosNativeEntryProvider` keeps it with
-  `rememberNativeScreen` as any page. On wide windows the SwiftUI root and `AndroidRootNavDisplay` draw the day as a
+- The Day screen (`Day`) is a root route drawn this way. On wide windows the SwiftUI root and `AndroidRootNavDisplay` draw the day as a
   dialog over the screen below it (see [Wide dialogs](navigation.md#wide-dialogs)); `SwiftUIDayScreen` shows one
   `DayScreenModel` as the page or as the dialog, so a resized window keeps the day as it was. The reader and the
   chapter study get the root's width through `NativeWideLayoutScreen.onWideLayoutChange`, a `NativeScreen` that is also
   `NativeWideLayoutAware`, the one interface a sheet that needs the width (the reader appearance) implements too, and
-  `WideLayoutEffect` sends it. Each of these screens also gets the width as it is built, since `WideLayoutEffect` only
-  reaches it after the first frame: a study beside the reader never shows its bar.
+  the root sends it. Each of these screens also gets the width as it is built, so a study beside the reader never
+  shows its bar.
   The day study card (`Day/DayStudyCardSection`) is drawn in SwiftUI too: `DayStudyCardModel` keeps `DayStudyViewModel`, builds it the first time the card shows and sends it
   `OnStart` whenever the day's passages change, with the label from `NativeBookNames.loadReadingLabel`; the card's
   actions reach `DayViewModel` as the same `DayUiEvent`s the Compose card sends (the study route, the paywall, the
   login warning, and the offline and wait notices, which the day shows as an alert). While the quota loads, the badge
   of a study to generate shows a redacted placeholder, here and in the day study's hero. `DayUiState.Loaded` offers `passageRows` and `dayIndex`, since Swift doesn't see `:core:plan` and a
   `Map` keyed by `Pair` reaches it with boxed keys.
-- The paywall (`Pro/PaywallView`) is a root route drawn the same way, with `NativeScreenContent`; a failed purchase
+- The paywall (`Pro/PaywallView`) is a root route drawn the same way; a failed purchase
   shows an alert in place of the Compose snackbar. The sheets and dialogs around it (paywall teaser, study unlock,
   free notes limit, congrats, subscription details, donation, PIX QR code) are drawn as [SwiftUI sheets](#swiftui-sheets).
-- The reader (`Read`) is a root route too, built with the `getReaderPane()` metadata so the verse selection and
-  study panel scenes still find it: tapping a verse selects it, and the shared selection panel (highlight, note,
+- The reader (`Read`) is a root route too, which `toRootLayout` pairs with the verse selection panel and the study
+  panel as the shared scenes do: tapping a verse selects it, and the shared selection panel (highlight, note,
   share, copy) opens over the SwiftUI text. `createReadScreen` also gets a `NativeReadHost`, through which the
   screen tells the root around it what only SwiftUI knows: its bottom bar's height (zero in vertical reading, and on
-  wide windows once the chapter loaded), which
-  the Compose entry reserves with `ReserveBottomOverlayHeightEffect` and the SwiftUI root keeps its snackbar above.
+  wide windows once the chapter loaded), which the SwiftUI root keeps its snackbar above.
   The day completion banner over the bar is the reader's own SwiftUI view (`Read/DayCompletionBannerView`), over
   `DayReadingCompleteBannerViewModel`, one per day the reader offers it (`ReadUiState.dayCompletionBanner`); its
   dismissal goes to the reader as `OnDayCompletionBannerDismissed`. `ReadHeaderUiModel.loadedVersionAbbreviation` unwraps the `Loadable` the framework doesn't
@@ -257,18 +253,15 @@ SwiftUI root draws the same screens:
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish
   offer. `:core:chapter_listening` is exported, since its status and sleep timer enums reach Swift through the
   state. `ListeningPlayerUiModel` exposes its times as clock text and the word being read as plain offsets
-  (`spokenWordSpan`), because a `Duration` and an `IntRange` don't reach Swift usable. The player route's entry
-  keeps the sheet scene's `getSheetPane()` metadata, but its `NativeListeningPlayerScreen` presents a native page
-  sheet instead of a Compose one: `SheetExitAnimationEffect` asks it to slide the sheet away (`dismissSheet`) or back
-  (`presentSheet`), and a swipe down sends `OnDismiss`. The speed options and the slider's mapping of a fraction to a
+  (`spokenWordSpan`), because a `Duration` and an `IntRange` don't reach Swift usable. The player route is an overlay
+  of the root, and its `NativeListeningPlayerScreen` presents a native page sheet from a point-sized view: the root
+  asks it to slide the sheet away (`dismissSheet`) or back (`presentSheet`), and a swipe down sends `OnDismiss`. The speed options and the slider's mapping of a fraction to a
   verse live in `ChapterListeningPlayerViewModel` (`speedOptions`, `OnSeek(fraction)`), so both apps share them.
-- The verse selection panel (`Verse`) is drawn in SwiftUI over the SwiftUI reader. Its entry keeps the
-  `getVerseSelectionPane()` metadata and the shared entry's instant transitions, so `VerseSelectionSceneStrategy` still
-  puts it beside the reader on wide screens, where it fills the pane, and over the reader's bottom on narrow ones.
-  There Compose can't wrap a hosted view's content, so the panel reports its height (home indicator included) through
-  `NativeVerseSelectionHost` and the entry sizes its view to it, at most 90% of the screen, which leaves the reader
-  above it taking the taps that grow the selection. `NativeVerseSelectionScreen.onWideLayoutChange` hands it the
-  shared root's `LocalIsWideLayout`, and on narrow screens it slides in, follows a drag on its grabber and slides away
+- The verse selection panel (`Verse`) is drawn in SwiftUI over the SwiftUI reader. The root's layout joins it to its
+  reader's page, beside the reader on wide screens, where it fills the pane, and over the reader's bottom on narrow
+  ones. There the panel reports its height (home indicator included) through `NativeVerseSelectionHost` and the root
+  sizes its view to it, at most 90% of the screen, which leaves the reader above it taking the taps that grow the
+  selection. `NativeVerseSelectionScreen.onWideLayoutChange` hands it the root's wide layout, and on narrow screens it slides in, follows a drag on its grabber and slides away
   before sending `OnClearSelectionClick`, as the Compose panel does. `stateWatcher` skips the null state, since an
   emptied selection pops the panel's route. `VerseSelectionUiState.verseNumbersLabel` gives Swift the verses part of
   the reference ("1-3, 5"), and a copy shows the root's snackbar through `NativeSnackbar`.
@@ -285,12 +278,11 @@ SwiftUI root draws the same screens:
   events say so. A row opens its chapter on a tap and its actions (open in chapter, add or edit note, share, remove)
   from its menu, a long press or a swipe; the removal still asks first. The custom period is a sheet with a start and an
   end date picker that sends the same UTC midnights as Material's range picker (`DayPickerDates`). The removal notice
-  goes to the root's snackbar through `NativeSnackbar`, since the Compose root draws it over a root route. A passage's
+  goes to the root's snackbar through `NativeSnackbar`, which the root draws over its pages. A passage's
   verses read like everywhere else ("1-3, 5") through `NativeVerseReferences`.
 - The chapter study (`Study/ChapterStudyView`) and the day study (`Study/DayStudyView`) are root routes too, built
-  as pages; the chapter study has the `getChapterStudyPane()` metadata, so the study panel scene still puts it beside
-  the reader on wide screens, while the day study is a page at any width. The chapter study's entry hands the screen the
-  root's `LocalIsWideLayout` through `NativeWideLayoutScreen.onWideLayoutChange`: beside the reader the screen hides its
+  as pages; the root's layout puts the chapter study beside the reader on wide screens, while the day study is a page
+  at any width. The root hands the chapter study its wide layout through `NativeWideLayoutScreen.onWideLayoutChange`: beside the reader the screen hides its
   navigation bar, and the chapter study sends `ChapterStudyUiEvent.OnWidthClassChanged` so an outline tap
   keeps the study open. Both read their `Loadable`s through `NativeLoadable` and their text from `Study.strings`;
   the chapter study's reference ("Genesis 3") comes resolved in `ChapterStudyUiState.chapterLabel`
@@ -301,18 +293,16 @@ SwiftUI root draws the same screens:
   chapter study's Chat button floats at the bottom like the Compose FAB. The day study's notices (free limit reached,
   wait for other studies) go to the root's snackbar through `NativeSnackbar`. A study generated before opens by itself, as the shared pane does.
 - The card that follows the day studies generating in the background (`Study/DayStudyBackgroundGenerationView`)
-  is drawn in SwiftUI over the shared root. `RootAppNavDisplay` draws whatever `NativeDayStudyBackgroundOverlay`
-  (`:core:navigation`) is bound in place of the shared overlay, handing it the root's wide layout, and iOS binds
-  `IosDayStudyBackgroundOverlay`, which places the card where the shared one goes (`DayStudyBackgroundCardLayout`:
-  bottom right on wide windows, above the tab bar on narrow ones) and hides the main FAB while it shows. A job's phase
-  reaches Swift as `DayStudyBackgroundGenerationUiState.phaseIndexOf`. A view hosted over the whole root would take every tap, so the card reports through
-  `NativeOverlayCardHost` whether it shows and how tall it is, and Compose hosts its view at that height only while
-  either says so: the card slides up once it knows its height, and slides away before it reports zero.
+  is drawn in SwiftUI over the root (`NativeRootOverlays`, below). A job's phase reaches Swift as
+  `DayStudyBackgroundGenerationUiState.phaseIndexOf`. A view hosted over the whole root would take every tap, so the
+  card reports through `NativeOverlayCardHost` whether it shows and how tall it is, and the root hosts its view at
+  that height only while either says so: the card slides up once it knows its height, and slides away before it
+  reports zero.
 - The AI chat (`Chat`) is a root route too. The screen sends the same `ChatUiEvent`s as Compose, so sending, retrying,
   the suggestions, the paywall from the locked composer and the login warning for a signed-out send all go through
   `ChatViewModel`, and its back button pops the route once through `NativeNavigator`, as the Compose entry does.
-  `createChatScreen` gets a `NativeBottomOverlayHost`, to which the screen reports its composer's height, so the entry
-  keeps the root's snackbars above it with `ReserveBottomOverlayHeightEffect`, as the Compose screen does. The thread
+  `createChatScreen` gets a `NativeBottomOverlayHost`, to which the screen reports its composer's height, so the root
+  keeps its snackbars above it, as the Compose screen does with `ReserveBottomOverlayHeightEffect`. The thread
   follows its end while an answer streams until the user drags it (`onScrollPhaseChange`), and scrolls on
   `ChatUiAction.ScrollToBottom` only while it follows, as Android's `ChatScrollEffect` does. The history is a sheet
   with the system search field, or on a wide screen a column beside the thread (`ChatHistoryColumn`, below); rename
@@ -473,12 +463,8 @@ name:
 
 ### The SwiftUI root
 
-`ContentView` picks the root that draws the app on iOS (`AppRootKind`): the SwiftUI root (`NativeRootView`, the
-default) or the Compose root (`MainViewController`), which the `-useComposeRoot YES` launch argument selects for one
-release, until the Compose root goes away. Only one of them runs, since only one host per process follows the
-`Navigator`'s commands.
-
-The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, without the Compose entries around them:
+`ContentView` draws the app on iOS with the SwiftUI root (`NativeRootView`). It draws the shared `AppBackStack`
+with the SwiftUI screens, without Compose:
 
 - `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `RootAppNavDisplay` and the
   web's `NavigationPresenter`: it has `AppBackStack` follow the commands and tracks each destination through the same
@@ -486,11 +472,11 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   Compose, so a reader opened wide gets its study companion and a narrowed window drops it; wide and at least 480
   points tall, a day is a dialog), and publishes a
   `NativeRootState` through `stateWatcher`. Each back stack entry is a `NativeRootEntry` that keeps its identity
-  while its route stays, so Swift never sees a `NavKey`; `createScreen` builds its screen with the same
-  `NativeScreenFactory` functions as `IosNativeEntryProvider` (`NativeRootScreens`).
+  while its route stays, so Swift never sees a `NavKey`; `createScreen` builds its screen with the
+  `NativeScreenFactory` functions (`NativeRootScreens`).
 - The state's layout comes from `toRootLayout` (`:core:model`), which lays the entries out as the Compose scene
-  strategies do: overlays (the sheet and dialog routes, shown only while nothing but overlays is above them, as
-  `NativeSheetContent` decides, so the listening player, which isn't a native sheet, hides the sheets below it) over
+  strategies do: overlays (the sheet and dialog routes, shown only while nothing but overlays is above them, so the
+  listening player, which isn't a native sheet, hides the sheets below it) over
   pages pushed one over another; on wide windows the day counts as an overlay (a dialog), a page holds the reader with
   its study beside it (`StudyPanelScene`), and the verse selection panel joins its reader's page, over
   its bottom on narrow windows and in the study's place on wide ones (`VerseSelectionScene`).
@@ -500,7 +486,7 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   two panes with the divider the user drags (the share is `DayStudyPanelViewModel`'s, as in Compose) and sizes the
   narrow panel to the height it reports (`NativeVerseSelectionHost`). The sheets present themselves through their
   `NativeSheetScreen` (`present(host:popRoute:)` and `dismissSheet()`), and the listening player from its
-  point-sized view, as in the Compose root. Each screen is disposed once its entry leaves the back stack and its
+  point-sized view. Each screen is disposed once its entry leaves the back stack and its
   page has slid away.
 - A back swipe the user finishes (an interactive pop, never a page count that differs) pops a page in UIKit and tells
   `NativeRootNavigation.navigateBack()`, so the shared stack stays the
@@ -510,8 +496,7 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   time its tab shows; a tap goes through `MainScreenViewModel` as in Compose, which tracks it. On the Mac, the tabs
   sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar. Inside the `TabView` a
   `UINavigationController` gets neither the screen's title nor its toolbar, so on iOS `SwiftUITabScreen` hosts each
-  tab in a SwiftUI `NavigationStack` under this root, and in `makePageController`'s navigation controller under the
-  Compose root.
+  tab in a SwiftUI `NavigationStack`.
 - `NativeAppSession` does what `AppRoot` does besides drawing: `AppViewModel` starts the app's content, follows the
   foreground and background, and gives the theme the window follows.
 
@@ -577,7 +562,7 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   (`ReadingRulerKeys`), while the keys go to the reader and not to a control or a field. On an iPhone Duo held open upright the band never rests on the fold, and standing half
   open it stays above it (`ReaderFold`, from `onHingeChange` on iOS 27.1 and later).
 
-What the SwiftUI root doesn't do yet that the Compose root does:
+What the SwiftUI root doesn't do yet that the shared Compose root (`RootAppNavDisplay`) does:
 
 - The profile tab shows the system symbol, not the user's photo or initials (`MainNavigationIcon.Profile`).
 - Going back to the first tab with the forward history `NavTabState` keeps, and the pointer's back and forward
@@ -984,10 +969,10 @@ open sheet. The photo background is left out: `ShareVerseViewModel` decodes the 
 ### SwiftUI sheets
 
 A route the shared UI draws as a sheet (`getSheetPane()`) is drawn on iOS as a UIKit page sheet instead:
-`NativeSheetEntries` keeps the route's sheet metadata, so it stays an overlay over the screens below, and its
-entry draws nothing in Compose. `NativeSheetContent` asks the Swift `NativeSheetScreen` to present itself while no
-Compose route is above it on the shared back stack (a Compose sheet or dialog opened from it would show behind the
-UIKit sheet otherwise), and to dismiss itself when the route is popped. It presents once its host is in a window and
+`NativeSheetEntries` matches the route, so it stays an overlay over the screens below, and the
+root asks the Swift `NativeSheetScreen` to present itself while nothing but other overlays is above it on the shared
+back stack (a page opened from it would show behind the UIKit sheet otherwise), and to dismiss itself when the route
+is popped. It presents once its host is in a window and
 no transition is running (a `transitionCoordinator` completion, or a view reaching or leaving its window, never a
 timer), starting again from the window's root whenever the controller it waited for goes away. A swipe down
 sends the screen's dismiss `UiEvent`, so the ViewModel pops the route (and tracks the dismissal) as it does for the
@@ -1013,7 +998,7 @@ ViewModel past the sheet until the result has reached it, to track it and report
 from compose-auth's states (`rememberNativeSignInLauncher`, `:feature:login` `mobileMain`), which
 `:core:provider:supabase` installs with `installNativeSignIn`. Sign in with Apple is Apple's own
 `ASAuthorizationAppleIDButton`. A message that outlives its sheet (the login success) shows as a system alert from a window
-of its own (`NativeNotice`), since the Compose root's snackbar would sit under any native sheet still on screen;
+of its own (`NativeNotice`), since the root's snackbar would sit under any native sheet still on screen;
 `NativeMessage.show` picks `NativeNotice` whenever another controller is presented and `NativeSnackbar` otherwise.
 The delete notes dialog the day opens (`DeleteNotesRoute`) and the delete Bible version dialog the Bible version sheet
 opens (`DeleteVersionNavRoute`) are system alerts the same way, matched by type, each with a progress card while it
@@ -1076,8 +1061,8 @@ goes through the same iOS `shareContent` as Compose, and saving through the same
 capture once the logo and fonts are loaded, and the share sheet opens it once until its route is gone.
 The reader appearance, day reading complete and update prompt sheets are page sheets this way too; the day reading
 complete and update prompt routes carry values, so `NativeSheetEntries` matches them by type, like
-`RenameDeviceNavRoute`. The focused verse option shows only on wide layouts, so `NativeSheetContent` hands the root's
-`LocalIsWideLayout` to a `NativeReaderAppearanceScreen`. Swift lists the fonts from `NativeReaderFonts.fonts` and reads the size and ruler limits from `NativeReaderAppearanceLimits`
+`RenameDeviceNavRoute`. The focused verse option shows only on wide layouts, so the root hands its width to a
+`NativeReaderAppearanceScreen`. Swift lists the fonts from `NativeReaderFonts.fonts` and reads the size and ruler limits from `NativeReaderAppearanceLimits`
 (constants named `MIN` and `MAX` would meet the Objective-C macros). The day reading complete's "don't show again"
 confirmation goes to `NativeSnackbar`; its offline message is an alert in the sheet.
 
@@ -1121,7 +1106,7 @@ Kotlin side comes first:
 #### The macOS app
 
 The `macosApp` target of `iosApp/iosApp.xcodeproj` is the native Mac app. It compiles the `iosApp/iosApp` folder, the
-same SwiftUI screens and root as the iOS app, without what only iOS has: the app entry and its Compose root, the
+same SwiftUI screens and root as the iOS app, without what only iOS has: the app entry, the
 AdMob and StoreKit services, the Live Activity, and the UIKit root,
 sheet presenter and notice (the target's membership exceptions list them). The `iosApp/macosApp` folder holds the Mac
 versions of those: `MacApp` (the app, which calls `initializeKoinForMacos(reviewRequester:crashReporter:analyticsService:remoteConfigDataSource:)`), `NativeRootController` and
@@ -1133,8 +1118,7 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
 - Kotlin hands Swift the platform's view controller: the screen bridges (`NativeScreen`, `NativeSheetScreen`) and
   everything the SwiftUI root reads (`NativeRootNavigation`, `NativeViewModels`, the `Native*` helpers) are in
   `appleMain` of `:shared`, and name `NativeViewController`, a typealias of `UIViewController` on iOS and of
-  `NSViewController` on macOS. Only the Compose root's interop (`IosNativeEntryProvider`, `NativeScreenContent`,
-  `NativeSheetContent`) stays in `iosMain`.
+  `NSViewController` on macOS.
 - In Swift, `Platform.swift` names what differs: `PlatformViewController`, `PlatformHostingController`,
   `PlatformImage` and `PlatformFont`, the UIKit colors the screens use (AppKit's closest on the Mac), the title, list,
   picker style (`AdaptiveSegmentedPicker`: on the Mac always segmented, label hidden; its options draw their icon

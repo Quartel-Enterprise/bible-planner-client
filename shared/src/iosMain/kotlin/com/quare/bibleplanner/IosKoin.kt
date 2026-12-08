@@ -1,13 +1,8 @@
 package com.quare.bibleplanner
 
-import androidx.compose.ui.uikit.LocalUIViewController
-import androidx.compose.ui.window.ComposeUIViewController
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
-import com.quare.bibleplanner.core.navigation.NativeDayStudyBackgroundOverlay
-import com.quare.bibleplanner.core.navigation.NativeEntryProvider
-import com.quare.bibleplanner.core.navigation.NativeTabContentProvider
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentDataSource
 import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdDataSource
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
@@ -24,10 +19,6 @@ import com.quare.bibleplanner.feature.applanguage.di.appleAppLanguageModule
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.login.di.appleLoginModule
-import com.quare.bibleplanner.nativeui.IosDayStudyBackgroundOverlay
-import com.quare.bibleplanner.nativeui.IosNativeEntryProvider
-import com.quare.bibleplanner.nativeui.IosNativeTabContentProvider
-import com.quare.bibleplanner.nativeui.NativeScreenFactory
 import com.quare.bibleplanner.notification.IosBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.IosDownloadLiveActivity
 import com.quare.bibleplanner.review.AppleReviewRequester
@@ -35,21 +26,15 @@ import com.quare.bibleplanner.review.createAppleReviewModule
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
 import com.quare.bibleplanner.worker.IosBibleVersionDownloaderFacade
 import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
-import platform.UIKit.UIUserInterfaceStyle
-import platform.UIKit.UIViewController
 import kotlin.experimental.ExperimentalNativeApi
 
 private var isInitialized = false
 
-// Why: the App init and the Compose controller both call this; repeated calls are ignored.
+// Why: Koin starts once per process, so a repeated call is ignored.
 @OptIn(ExperimentalNativeApi::class)
 fun initializeKoinForIos(
     remoteConfigService: RemoteConfigDataSource,
@@ -59,7 +44,6 @@ fun initializeKoinForIos(
     reviewRequester: AppleReviewRequester,
     rewardedAdDataSource: RewardedAdDataSource,
     adsConsentDataSource: AdsConsentDataSource,
-    nativeScreenFactory: NativeScreenFactory,
     appCheckTokenProvider: AppCheckTokenProvider,
 ) {
     if (isInitialized) return
@@ -80,9 +64,6 @@ fun initializeKoinForIos(
                     single { adsConsentDataSource }
                     single { downloadLiveActivity }
                     single<AppCheckTokenProvider> { appCheckTokenProvider }
-                    single<NativeEntryProvider> { IosNativeEntryProvider(nativeScreenFactory) }
-                    single<NativeTabContentProvider> { IosNativeTabContentProvider(nativeScreenFactory) }
-                    single<NativeDayStudyBackgroundOverlay> { IosDayStudyBackgroundOverlay(nativeScreenFactory) }
                     singleOf(::IosBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
                     singleOf(::InProcessBibleVersionDownloader)
                     singleOf(::InProcessBibleVersionDownloaderFacade)
@@ -97,63 +78,5 @@ fun initializeKoinForIos(
         isInitialized = true
     } catch (e: Exception) {
         Logger.e(e) { "Error initializing Koin for iOS" }
-    }
-}
-
-fun MainViewController(
-    remoteConfigService: RemoteConfigDataSource,
-    analyticsService: AnalyticsService,
-    crashReporter: CrashReporter,
-    downloadLiveActivity: IosDownloadLiveActivity,
-    reviewRequester: AppleReviewRequester,
-    rewardedAdDataSource: RewardedAdDataSource,
-    adsConsentDataSource: AdsConsentDataSource,
-    nativeScreenFactory: NativeScreenFactory,
-    appCheckTokenProvider: AppCheckTokenProvider,
-): UIViewController = ComposeUIViewController(
-    configure = {
-        initializeKoinForIos(
-            remoteConfigService = remoteConfigService,
-            analyticsService = analyticsService,
-            crashReporter = crashReporter,
-            downloadLiveActivity = downloadLiveActivity,
-            reviewRequester = reviewRequester,
-            rewardedAdDataSource = rewardedAdDataSource,
-            adsConsentDataSource = adsConsentDataSource,
-            nativeScreenFactory = nativeScreenFactory,
-            appCheckTokenProvider = appCheckTokenProvider,
-        )
-    },
-) {
-    val viewController = LocalUIViewController.current
-    AppRoot(
-        onThemeResolved = { isAppInDarkTheme ->
-            val userInterfaceStyle = if (isAppInDarkTheme) {
-                UIUserInterfaceStyle.UIUserInterfaceStyleDark
-            } else {
-                UIUserInterfaceStyle.UIUserInterfaceStyleLight
-            }
-            viewController.overrideUserInterfaceStyle = userInterfaceStyle
-            viewController.view.window?.overrideUserInterfaceStyle = userInterfaceStyle
-        },
-    )
-}
-
-/*
- * Why: called from Swift onOpenURL for the Live Activity Pause/Resume/Cancel buttons; the action
- * strings must match the deep links the widget sends.
- */
-fun handleDownloadAction(
-    action: String,
-    versionId: String,
-) {
-    // Why: the Live Activity of an earlier run can send its buttons before Koin starts at launch.
-    val facade = KoinPlatform.getKoinOrNull()?.get<BibleVersionDownloaderFacade>() ?: return
-    CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
-        when (action) {
-            "pause" -> facade.pauseDownload(versionId)
-            "resume" -> facade.downloadVersion(versionId)
-            "cancel" -> facade.deleteDownload(versionId)
-        }
     }
 }

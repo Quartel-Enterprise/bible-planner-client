@@ -30,13 +30,9 @@ final class SwiftUITabScreen: NativeScreen {
 
     #if os(iOS)
     private static func makeController(rootView: some View, usesLargeTitle: Bool) -> PlatformViewController {
-        if AppRootKind.current == .swiftUI {
-            // The SwiftUI root hosts the tab inside its own TabView, where SwiftUI hands a UIKit navigation bar
-            // neither the screen's title nor its toolbar, leaving an empty bar on top. A NavigationStack draws both,
-            // with the large title the Compose root's navigation controller prefers.
-            return UIHostingController(rootView: NavigationStack { rootView.navigationTitleSize(isLarge: usesLargeTitle) })
-        }
-        return makePageController(rootView: rootView, prefersLargeTitles: usesLargeTitle)
+        // The root hosts the tab inside its own TabView, where SwiftUI hands a UIKit navigation bar neither the
+        // screen's title nor its toolbar, leaving an empty bar on top. A NavigationStack draws both.
+        UIHostingController(rootView: NavigationStack { rootView.navigationTitleSize(isLarge: usesLargeTitle) })
     }
     #endif
 

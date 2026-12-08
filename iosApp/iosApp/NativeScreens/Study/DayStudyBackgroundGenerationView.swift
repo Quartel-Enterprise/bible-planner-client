@@ -3,7 +3,7 @@ import Shared
 import SwiftUI
 
 /// Keeps the ViewModel of the day studies generating in the background for the app's lifetime, follows its state, and
-/// tells the Compose root around the card whether it shows and how tall it is.
+/// tells the root around the card whether it shows and how tall it is.
 @Observable
 final class DayStudyBackgroundGenerationModel {
     private(set) var state: DayStudyBackgroundGenerationUiState? = nil
@@ -46,7 +46,7 @@ final class DayStudyBackgroundGenerationModel {
     }
 }
 
-/// Hosts the SwiftUI card in place of the shared overlay's; it lives as long as the Compose root.
+/// Hosts the SwiftUI card in place of the shared overlay's; it lives as long as the root.
 final class SwiftUIDayStudyBackgroundGenerationScreen: NativeScreen {
     let viewController: PlatformViewController
     private let model: DayStudyBackgroundGenerationModel

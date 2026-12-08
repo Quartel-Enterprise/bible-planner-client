@@ -3,7 +3,7 @@ package com.quare.bibleplanner.nativeui
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
 import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 
-// Why: the focused verse option shows only on wide layouts, so NativeSheetContent hands the sheet the root's width.
+// Why: the focused verse option shows only on wide layouts, so the root hands the sheet its width.
 interface NativeReaderAppearanceScreen :
     NativeSheetScreen,
     NativeWideLayoutAware

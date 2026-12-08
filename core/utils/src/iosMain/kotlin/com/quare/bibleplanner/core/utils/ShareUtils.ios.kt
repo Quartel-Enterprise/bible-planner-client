@@ -47,7 +47,7 @@ private fun presentShareSheet(items: List<Any>) {
 }
 
 /*
- * Why: a controller that already presents another one (a native sheet over the Compose root, a dialog) ignores a
+ * Why: a controller that already presents another one (a native sheet over the root, a dialog) ignores a
  * second present, so the share sheet goes on the topmost presented controller, as topViewController() does in Swift.
  * One that is being dismissed is skipped, because presenting from it would fail too.
  */
