@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
-import { cn } from '@/lib/utils'
+import { cn, itemHoverTint, stretchedButton } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
@@ -70,7 +70,7 @@ function EpisodeRowItem({ row, onClick }: { row: EpisodeRow; onClick: () => void
         'relative flex items-center gap-3.5 overflow-hidden border-x border-b py-2.5 ps-3 pe-2 first:rounded-t-xl first:border-t last:rounded-b-xl',
         isActive
           ? 'bg-secondary text-secondary-foreground'
-          : 'bg-card text-card-foreground hover:bg-[color-mix(in_srgb,var(--accent)_50%,var(--card))]',
+          : cn('bg-card text-card-foreground', itemHoverTint),
       )}
     >
       <EpisodeTile
@@ -83,7 +83,7 @@ function EpisodeRowItem({ row, onClick }: { row: EpisodeRow; onClick: () => void
       <button
         type="button"
         aria-busy={row.playback === 'loading'}
-        className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+        className={cn(stretchedButton, 'min-w-0 flex-1')}
         onClick={onClick}
       >
         <span className="block text-xs text-muted-foreground">{strings.episodeNumber(row.number)}</span>

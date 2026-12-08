@@ -5,6 +5,7 @@ import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
+import { cn, itemHoverTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile } from './EpisodeArt'
 import { continueLabel } from './format'
 import type { BookEpisodesSectionEvents, BookEpisodesSectionState } from './model'
@@ -28,7 +29,10 @@ export function BookEpisodesCard({ state, events }: Props) {
   return (
     <section
       aria-labelledby={titleId}
-      className="relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-card-foreground shadow-sm hover:bg-[color-mix(in_srgb,var(--accent)_50%,var(--card))]"
+      className={cn(
+        'relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-card-foreground shadow-sm',
+        itemHoverTint,
+      )}
     >
       <div className="flex items-center gap-3.5">
         <EpisodeSeriesTile className="w-24" />
@@ -37,7 +41,7 @@ export function BookEpisodesCard({ state, events }: Props) {
             {/* Why: the card opens the series through its title, stretched over it, so the continue button stays apart. */}
             <button
               type="button"
-              className="block w-full text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+              className={stretchedButton}
               onClick={() => {
                 events.handleCardClick()
               }}

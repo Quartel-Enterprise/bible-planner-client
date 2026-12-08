@@ -67,7 +67,6 @@ describe('loginWarningMessage', () => {
     )
   })
 
-
   it('shares the day study message with the chapter study and falls back to the purchase one', () => {
     const strings = messages.en.loginWarning
 

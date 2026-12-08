@@ -6,23 +6,12 @@ import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
-import { cn } from '@/lib/utils'
+import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
 import { continueLabel } from './format'
 import type { EpisodeBook, EpisodesContinue, EpisodesEvents, EpisodesState } from './model'
 import type { OpenSeries } from './openSeries'
-
-/** The hover of a row or a card: the accent mixed into the card's own surface, as the Books tab's. */
-const hoverTint = 'hover:bg-[color-mix(in_srgb,var(--accent)_50%,var(--card))]'
-
-/** The faint primary tint of the series open beside the list, as the Books tab marks its open book. */
-const openTint =
-  'bg-[color-mix(in_srgb,var(--primary)_6%,var(--card))] hover:bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))]'
-
-/** A button stretched over its whole row or card (the positioned ancestor), with the focus ring drawn inside it. */
-const stretchedButton =
-  'block w-full text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 focus-visible:after:ring-inset'
 
 function SectionTitle({ id, children }: { id: string; children: string }) {
   return (
@@ -42,7 +31,7 @@ function ContinueCard({ episode, onClick }: { episode: EpisodesContinue; onClick
       <div
         className={cn(
           'relative flex items-center gap-3.5 overflow-hidden rounded-2xl border bg-card p-3 text-card-foreground',
-          hoverTint,
+          itemHoverTint,
         )}
       >
         <EpisodeTile
@@ -94,7 +83,7 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
     <li
       className={cn(
         'relative flex min-h-[72px] items-center gap-3.5 overflow-hidden border-x border-b bg-card py-2.5 ps-3 pe-2 text-card-foreground first:rounded-t-xl first:border-t last:rounded-b-xl',
-        isOpen ? openTint : hoverTint,
+        isOpen ? itemOpenTint : itemHoverTint,
       )}
     >
       <EpisodeSeriesTile className="w-20 sm:w-22" />

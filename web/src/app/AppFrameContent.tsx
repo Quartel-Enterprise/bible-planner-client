@@ -11,9 +11,9 @@ interface Props {
   shownKind: string | undefined
   /** How many entries the back stack holds. */
   stackSize: number
-  /** The tab the back stack's screens were opened from, undefined when they belong to none. */
   /** The keys of the tabs that show once the shared ViewModel knows, null until then. */
   settledTabKeys: readonly string[] | null
+  /** The tab the back stack's screens were opened from, undefined when they belong to none. */
   ownerTab: TabKey | undefined
   /** Goes back on the shared back stack until the main screen shows. */
   onPopToMain: () => void
@@ -27,7 +27,8 @@ interface Props {
  * over the main one goes back to the main screen first.
  */
 export function AppFrameContent({ tabs, settledTabKeys, shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
-  const [currentKey, setCurrentKey] = useState<TabKey>('plans')
+  // Why: a stack restored before the first render (a page back from a web sign-in) starts in the tab it belongs to.
+  const [currentKey, setCurrentKey] = useState<TabKey>(ownerTab ?? 'plans')
   // Why: until the shared ViewModel knows which tabs show (episodes' flag still loading), every tab counts as listed,
   // so a stack restored after signing in isn't dropped before the list settles.
   const isListed = (key: TabKey) => settledTabKeys === null || settledTabKeys.includes(key)

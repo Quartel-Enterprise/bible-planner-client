@@ -1,6 +1,7 @@
 import { Lock, MonitorPlay } from 'lucide-react'
 
 import { CheckDot } from '@/components/CheckDot'
+import { clamp } from '@/lib/clamp'
 import { cn } from '@/lib/utils'
 
 /*
@@ -32,7 +33,7 @@ interface EpisodeTileProps {
  * bar of how much was heard. Decorative: the row beside it says the number and whether it is Pro, listened or playing.
  */
 export function EpisodeTile({ episodeNumber, progressPercent, isFinished, isLocked, className }: EpisodeTileProps) {
-  const percent = Math.min(Math.max(progressPercent, 0), 100)
+  const percent = clamp(progressPercent, 0, 100)
   return (
     <span aria-hidden className={cn(artClassName, className)}>
       <span className="flex size-8 items-center justify-center rounded-full bg-background text-sm font-bold text-foreground tabular-nums">

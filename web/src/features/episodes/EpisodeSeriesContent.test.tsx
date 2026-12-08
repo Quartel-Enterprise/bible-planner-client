@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { EpisodeSeriesContent } from './EpisodeSeriesContent'
@@ -38,12 +38,14 @@ describe('EpisodeSeriesContent', () => {
   it('words the button to start a series and to hear a finished one again, and leaves it out with nothing to play', () => {
     renderContent(aSeriesState(aSeries({ continueAction: { episodeNumber: 1, kind: 'start' } })))
     expect(screen.getByRole('button', { name: 'Start · Ep. 1' })).toBeTruthy()
+    cleanup()
 
     renderContent(aSeriesState(aSeries({ continueAction: { episodeNumber: 1, kind: 'listen_again' } })))
     expect(screen.getByRole('button', { name: 'Listen again' })).toBeTruthy()
+    cleanup()
 
     renderContent(aSeriesState(aSeries({ bookId: 'EXO', bookName: 'Exodus', continueAction: null })))
-    expect(screen.getAllByRole('button', { name: /Continue|Start|Listen again/ })).toHaveLength(2)
+    expect(screen.queryAllByRole('button', { name: /Continue|Start|Listen again/ })).toHaveLength(0)
   })
 
   it('lists the episodes by part, each with its chapters and length', () => {

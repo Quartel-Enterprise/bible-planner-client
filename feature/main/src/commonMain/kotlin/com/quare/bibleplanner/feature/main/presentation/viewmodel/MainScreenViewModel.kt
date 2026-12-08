@@ -68,16 +68,16 @@ class MainScreenViewModel internal constructor(
         )
 
     // Why: SwiftUI can't collect a Flow; it observes the tabs and actions through these, built only when it asks.
-    // Why: emits only once the tabs are settled; a UI that hasn't heard from it yet treats the list as unknown.
-    val settledTabsWatcher: FlowWatcher<List<MainNavRouteDestination>> by lazy {
-        FlowWatcher(settledTabRoutes.filterNotNull(), viewModelScope)
-    }
-
     val stateWatcher: FlowWatcher<List<MainNavigationItemModel<MainNavRouteDestination>>> by lazy {
         FlowWatcher(mainNavigationItemModels, viewModelScope)
     }
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
+
+    // Why: emits only once the tabs are settled; a UI that hasn't heard from it yet treats the list as unknown.
+    val settledTabsWatcher: FlowWatcher<List<MainNavRouteDestination>> by lazy {
+        FlowWatcher(settledTabRoutes.filterNotNull(), viewModelScope)
+    }
 
     override fun handleEvent(event: MainScreenUiEvent) {
         when (event) {

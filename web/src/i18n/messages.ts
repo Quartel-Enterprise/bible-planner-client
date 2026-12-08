@@ -627,8 +627,9 @@ function plural(locale: Locale, one: (count: number) => string, other: (count: n
  * strings.xml (planOrder from the SwiftUI screen's ReadingPlan.strings), books from android/feature/books'
  * strings.xml (the view options, completed, progress, count and empty state from the SwiftUI screen's Books.strings),
  * episodes from android/feature/episodes' and android/designsystem's strings.xml (see EpisodesMessages), day from the
- * SwiftUI screen's Day.strings and Day.stringsdict, and deleteNotes from android/feature/delete_notes' strings.xml. The unsupported route's title extends feature/release_notes' release_notes_tag_upcoming ("Not available
- * yet"), and its message and back come from the web and Day.strings. profile comes from the SwiftUI screen's
+ * SwiftUI screen's Day.strings and Day.stringsdict, and deleteNotes from android/feature/delete_notes' strings.xml.
+ * The unsupported route's title extends feature/release_notes' release_notes_tag_upcoming ("Not available yet"), and
+ * its message and back come from the web and Day.strings. profile comes from the SwiftUI screen's
  * Profile.strings and Profile.stringsdict, preferences and languageNames from the SwiftUI sheets' Preferences.strings,
  * contactSupport from ContactSupport.strings, and read from feature/read's strings.xml. listening comes from the
  * SwiftUI player's Listening.strings and Listening.stringsdict, with the web's short listen label from the v2 design and

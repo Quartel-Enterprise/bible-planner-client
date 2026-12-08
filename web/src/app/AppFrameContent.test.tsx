@@ -219,6 +219,7 @@ describe('AppFrameContent', () => {
     it('keeps a restored Episodes screen while the list of tabs is not settled yet', () => {
       const { onPopToMain } = renderTabs(tabs, 'episodes', false)
 
+      expect(screen.getByText('Tab episodes')).toBeTruthy()
       expect(onPopToMain).not.toHaveBeenCalled()
     })
 

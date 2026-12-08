@@ -33,7 +33,7 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
           isTabKey(key) ? [{ key, profileName, profilePhotoUrl }] : [],
         ) ?? []
       }
-      settledTabKeys={settledTabKeys ?? null}
+      settledTabKeys={settledTabKeys}
       shownKind={shownKind}
       stackSize={stackSize}
       ownerTab={ownerTab}
