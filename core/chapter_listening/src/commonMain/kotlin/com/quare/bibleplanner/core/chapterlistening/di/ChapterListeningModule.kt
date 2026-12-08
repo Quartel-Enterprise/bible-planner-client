@@ -12,6 +12,8 @@ import com.quare.bibleplanner.core.chapterlistening.data.repository.ReaderSidePa
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.createChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.createEpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningUnlockRepository
@@ -76,6 +78,17 @@ val chapterListeningModule = module {
             scope = get(named(LISTENING_SCOPE)),
             audioPlayer = get(),
             mediaSession = get(),
+        )
+    }
+    single<EpisodePlaybackController> {
+        createEpisodePlaybackController(
+            scope = get(named(LISTENING_SCOPE)),
+            audioFocus = get(),
+            episodesRepository = get(),
+            progressRepository = get(),
+            settingsRepository = get(),
+            currentTimestampProvider = get(),
+            observeAuthenticatedUserId = get(),
         )
     }
     single<ChapterListeningController> {

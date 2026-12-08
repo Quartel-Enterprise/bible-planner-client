@@ -1,0 +1,448 @@
+package com.quare.bibleplanner.core.chapterlistening.domain.episode
+
+import com.quare.bibleplanner.core.chapterlistening.domain.controller.ListeningSleepTimer
+import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toSleepTimerModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
+import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+// Why: the player calls back on its own threads, and this state is only touched on the listening scope's main thread.
+internal class EpisodePlaybackControllerImpl(
+    private val scope: CoroutineScope,
+    private val store: EpisodePlaybackStateStore,
+    private val audioPlayer: ChapterAudioPlayer,
+    private val mediaSession: ListeningMediaSession,
+    private val episodesRepository: EpisodesRepository,
+    private val progressRepository: EpisodeProgressRepository,
+    private val settingsRepository: ChapterListeningSettingsRepository,
+    private val sleepTimer: ListeningSleepTimer,
+    private val progressSaver: EpisodeProgressSaver,
+    private val currentTimestampProvider: CurrentTimestampProvider,
+    private val claimAudioFocus: () -> Unit,
+    observeAuthenticatedUserId: ObserveAuthenticatedUserId,
+) : EpisodePlaybackController {
+    private val followTick: Duration = 200.milliseconds
+    private val skipInterval: Duration = 15.seconds
+
+    // Why: URLs whose grant ends within this margin are asked for again before playing, so a long pause can resume.
+    private val grantRenewalMargin: Duration = 10.minutes
+
+    // Why: an episode stopped this close to its end starts over instead of resuming for a few seconds.
+    private val resumeEndMargin: Duration = 5.seconds
+
+    private val pausableStatuses = setOf(
+        EpisodePlaybackStatusModel.PLAYING,
+        EpisodePlaybackStatusModel.PREPARING,
+        EpisodePlaybackStatusModel.INTERRUPTED,
+    )
+
+    private var playbackId = 0
+    private var loadJob: Job? = null
+    private var followJob: Job? = null
+    private var hasRetriedFailure = false
+    private var authenticatedUserId: String? = null
+
+    override val isSupported: Boolean
+        get() = audioPlayer.supportsStreaming
+
+    override val state: StateFlow<EpisodePlaybackStateModel> = store.state
+    override val events: Flow<ChapterListeningEventModel> = store.events
+
+    override val currentPosition: Duration
+        get() {
+            val current = store.session ?: return Duration.ZERO
+            return if (current.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.position else current.position
+        }
+
+    init {
+        scope.launch {
+            settingsRepository.observe().collect { settings ->
+                store.update { it.copy(speed = settings.speed) }
+            }
+        }
+        scope.launch {
+            audioPlayer.events
+                .filter { event -> event.playbackId == playbackId }
+                .collect(::handlePlayerEvent)
+        }
+        scope.launch { mediaSession.commands.collect(::handleRemoteCommand) }
+        scope.launch { mediaSession.interruptions.collect(::handleInterruption) }
+        scope.launch {
+            observeAuthenticatedUserId()
+                .distinctUntilChanged()
+                .collect(::onAuthenticatedUserChanged)
+        }
+        scope.launch {
+            state
+                .map(::toNowPlayingOrNull)
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect(mediaSession::update)
+        }
+    }
+
+    override fun startEpisode(request: EpisodePlaybackRequestModel) {
+        claimAudioFocus()
+        store.session?.let(::leave)
+        hasRetriedFailure = false
+        store.update {
+            it.copy(
+                session = EpisodePlaybackSessionModel(
+                    bookId = request.bookId,
+                    episode = request.episode,
+                    language = request.language,
+                    title = request.title,
+                    seriesTitle = request.seriesTitle,
+                    media = null,
+                    position = Duration.ZERO,
+                    duration = request.duration,
+                    status = EpisodePlaybackStatusModel.PREPARING,
+                    failure = null,
+                ),
+            )
+        }
+        loadJob = scope.launch {
+            val start = request.startPosition ?: findSavedStart(request)
+            store.updateSession { it.copy(position = start.coerceIn(Duration.ZERO, request.duration)) }
+            loadAndPlay(isFetchForced = false)
+        }
+    }
+
+    override fun togglePlayPause() {
+        val current = store.session ?: return
+        if (current.isPlaying) pause() else resume()
+    }
+
+    override fun seekTo(position: Duration) {
+        val current = store.session ?: return
+        val target = position.coerceIn(Duration.ZERO, current.duration)
+        if (current.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.seekTo(target)
+        val status = if (current.status == EpisodePlaybackStatusModel.FINISHED) {
+            EpisodePlaybackStatusModel.PAUSED
+        } else {
+            current.status
+        }
+        store.updateSession {
+            it.copy(
+                position = target,
+                status = status,
+            )
+        }
+        store.session?.let(progressSaver::saveNow)
+    }
+
+    override fun skipForward() {
+        seekTo(currentPosition + skipInterval)
+    }
+
+    override fun skipBackward() {
+        seekTo(currentPosition - skipInterval)
+    }
+
+    override fun setSpeed(speed: Float) {
+        store.update { it.copy(speed = speed) }
+        if (store.session?.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.setSpeed(speed)
+        scope.launch { settingsRepository.setSpeed(speed) }
+    }
+
+    override fun setSleepTimer(option: ListeningSleepTimerOption) {
+        store.setSleepTimer(option.toSleepTimerModel())
+        sleepTimer.ensureTicking(::onSleepTimerElapsed)
+    }
+
+    override fun stop() {
+        val current = store.session
+        loadJob?.cancel()
+        followJob?.cancel()
+        sleepTimer.cancel()
+        progressSaver.stopPeriodic()
+        current?.let { session -> progressSaver.saveNow(session.copy(position = currentPosition)) }
+        playbackId++
+        audioPlayer.release()
+        mediaSession.deactivate()
+        store.update {
+            it.copy(
+                session = null,
+                sleepTimer = ListeningSleepTimerModel.Off,
+            )
+        }
+    }
+
+    // Why: a chapter that takes the player pauses the episode, which keeps its place and saves it.
+    fun onAudioFocusLost() {
+        pause()
+    }
+
+    private fun pause() {
+        val current = store.session ?: return
+        if (current.status !in pausableStatuses) return
+        loadJob?.cancel()
+        val position = currentPosition
+        audioPlayer.pause()
+        playbackId++
+        followJob?.cancel()
+        store.updateSession {
+            it.copy(
+                status = EpisodePlaybackStatusModel.PAUSED,
+                position = position,
+            )
+        }
+        progressSaver.stopPeriodic()
+        store.session?.let(progressSaver::saveNow)
+    }
+
+    private fun resume() {
+        val current = store.session ?: return
+        if (current.isPlaying) return
+        claimAudioFocus()
+        val start = if (current.status == EpisodePlaybackStatusModel.FINISHED) Duration.ZERO else current.position
+        hasRetriedFailure = false
+        store.updateSession {
+            it.copy(
+                position = start,
+                status = EpisodePlaybackStatusModel.PREPARING,
+                failure = null,
+            )
+        }
+        loadJob = scope.launch { loadAndPlay(isFetchForced = current.status == EpisodePlaybackStatusModel.UNAVAILABLE) }
+    }
+
+    private suspend fun findSavedStart(request: EpisodePlaybackRequestModel): Duration {
+        val saved = progressRepository
+            .observeBookProgress(request.bookId)
+            .first()
+            .find { progress -> progress.episode == request.episode && progress.language == request.language }
+            ?: return Duration.ZERO
+        val position = saved.positionSeconds.seconds
+        val isNearEnd = position >= request.duration - resumeEndMargin
+        return if (saved.isFinished || isNearEnd) Duration.ZERO else position
+    }
+
+    private suspend fun loadAndPlay(isFetchForced: Boolean) {
+        val current = store.session ?: return
+        val media = current.media?.takeIf { !isFetchForced && !it.isExpiring() } ?: fetchMedia(current) ?: return
+        play(media)
+    }
+
+    private suspend fun fetchMedia(current: EpisodePlaybackSessionModel): EpisodeMediaModel? {
+        val result = episodesRepository.fetchEpisodeMedia(
+            bookId = current.bookId,
+            episode = current.episode,
+            language = current.language,
+        )
+        return when (result) {
+            is EpisodeMediaResultModel.Success -> {
+                store.updateSession { it.copy(media = result.media) }
+                result.media
+            }
+
+            is EpisodeMediaResultModel.Failed -> {
+                markUnavailable(result.failure)
+                null
+            }
+        }
+    }
+
+    private fun play(media: EpisodeMediaModel) {
+        // Why: a session the system refuses (during a call) leaves the episode paused where it is.
+        if (!mediaSession.requestActivation()) {
+            store.updateSession { it.copy(status = EpisodePlaybackStatusModel.PAUSED) }
+            return
+        }
+        val id = ++playbackId
+        audioPlayer.play(
+            source = ListeningAudioSource.Stream(media.audioUrl),
+            position = store.session?.position ?: Duration.ZERO,
+            speed = store.speed,
+            playbackId = id,
+        )
+        store.updateSession {
+            it.copy(
+                status = EpisodePlaybackStatusModel.PLAYING,
+                failure = null,
+            )
+        }
+        follow(id)
+        progressSaver.startPeriodic()
+        sleepTimer.ensureTicking(::onSleepTimerElapsed)
+    }
+
+    private fun follow(id: Int) {
+        followJob?.cancel()
+        followJob = scope.launch {
+            while (id == playbackId) {
+                delay(followTick)
+                if (id != playbackId) break
+                val position = audioPlayer.position
+                store.updateSession { it.copy(position = position.coerceAtMost(it.duration)) }
+            }
+        }
+    }
+
+    private fun handlePlayerEvent(event: ChapterAudioPlayerEvent) {
+        when (event) {
+            is ChapterAudioPlayerEvent.Ended -> finish()
+            is ChapterAudioPlayerEvent.Failed -> retryOrFail()
+        }
+    }
+
+    private fun finish() {
+        playbackId++
+        followJob?.cancel()
+        progressSaver.stopPeriodic()
+        store.updateSession {
+            it.copy(
+                status = EpisodePlaybackStatusModel.FINISHED,
+                position = it.duration,
+            )
+        }
+        store.session?.let(progressSaver::saveNow)
+        if (store.sleepTimer == ListeningSleepTimerModel.EndOfChapter) {
+            store.setSleepTimer(ListeningSleepTimerModel.Off)
+            scope.launch { sleepTimer.end(END_OF_EPISODE) }
+        }
+    }
+
+    /*
+     * Why: an expired grant or a dropped connection fails the stream, so the files are asked for again once and the
+     * episode resumes where it was; a second failure is shown as unavailable.
+     */
+    private fun retryOrFail() {
+        val position = currentPosition
+        playbackId++
+        followJob?.cancel()
+        if (hasRetriedFailure) {
+            store.updateSession { it.copy(position = position) }
+            markUnavailable(EpisodeFailureModel.UNAVAILABLE)
+            return
+        }
+        hasRetriedFailure = true
+        store.updateSession { it.copy(position = position) }
+        loadJob = scope.launch { loadAndPlay(isFetchForced = true) }
+    }
+
+    private fun markUnavailable(failure: EpisodeFailureModel) {
+        progressSaver.stopPeriodic()
+        store.updateSession {
+            it.copy(
+                status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                failure = failure,
+            )
+        }
+    }
+
+    // Why: headsets still send next and previous, which skip within the episode; chapter moves mean nothing here.
+    private fun handleRemoteCommand(command: ListeningRemoteCommand) {
+        when (command) {
+            ListeningRemoteCommand.Play -> resume()
+            ListeningRemoteCommand.Pause -> pause()
+            ListeningRemoteCommand.Stop -> stop()
+            is ListeningRemoteCommand.SeekTo -> seekTo(command.position * store.speed.toDouble())
+            ListeningRemoteCommand.NextVerse -> skipForward()
+            ListeningRemoteCommand.PreviousVerse -> skipBackward()
+            ListeningRemoteCommand.NextChapter, ListeningRemoteCommand.PreviousChapter -> Unit
+        }
+    }
+
+    private fun handleInterruption(interruption: AudioInterruptionModel) {
+        val current = store.session ?: return
+        when (interruption) {
+            AudioInterruptionModel.BEGAN -> if (current.status == EpisodePlaybackStatusModel.PLAYING) interrupt()
+            AudioInterruptionModel.ENDED -> if (current.status == EpisodePlaybackStatusModel.INTERRUPTED) resume()
+            AudioInterruptionModel.PAUSE_REQUESTED -> pause()
+        }
+    }
+
+    // Why: the system already paused the audio for a call; the episode resumes on its own once the call ends.
+    private fun interrupt() {
+        val position = currentPosition
+        playbackId++
+        followJob?.cancel()
+        store.updateSession {
+            it.copy(
+                status = EpisodePlaybackStatusModel.INTERRUPTED,
+                position = position,
+            )
+        }
+    }
+
+    private suspend fun onSleepTimerElapsed() {
+        pause()
+        sleepTimer.end(SLEEP_TIMER_COUNTDOWN)
+    }
+
+    // Why: another account's episode isn't played on, as chapter listening does on an account change.
+    private fun onAuthenticatedUserChanged(userId: String?) {
+        val previousUserId = authenticatedUserId
+        authenticatedUserId = userId
+        if (previousUserId != null && previousUserId != userId) stop()
+    }
+
+    private fun leave(previous: EpisodePlaybackSessionModel) {
+        loadJob?.cancel()
+        followJob?.cancel()
+        progressSaver.stopPeriodic()
+        progressSaver.saveNow(previous.copy(position = currentPosition))
+        playbackId++
+    }
+
+    private fun EpisodeMediaModel.isExpiring(): Boolean =
+        expiresAtEpochMillis - currentTimestampProvider.getCurrentTimestamp() < grantRenewalMargin.inWholeMilliseconds
+
+    // Why: the system player runs at its own rate, so its time is the episode's divided by the speed, in whole seconds.
+    private fun toNowPlayingOrNull(state: EpisodePlaybackStateModel): NowPlayingModel? {
+        val current = state.session ?: return null
+        val speed = state.speed.toDouble()
+        return NowPlayingModel(
+            chapterTitle = current.title,
+            subtitle = current.seriesTitle,
+            verseNumber = null,
+            time = ListeningTimeModel(
+                elapsed = (current.position / speed).inWholeSeconds.seconds,
+                total = current.duration / speed,
+            ),
+            isAudioLoaded = current.media != null,
+            isPlaying = current.isPlaying,
+        )
+    }
+
+    private companion object {
+        const val SLEEP_TIMER_COUNTDOWN = "countdown"
+        const val END_OF_EPISODE = "end_of_episode"
+    }
+}
