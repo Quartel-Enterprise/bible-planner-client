@@ -17,13 +17,12 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.NavigationForwardHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
-import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
+import com.quare.bibleplanner.android.navigation.LocalListDetailPane
 import com.quare.bibleplanner.android.navigation.LocalMainEntryAnimatedContentScope
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.android.navigation.getMainListPane
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
-import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.navigation.RequiredNativeEntryProvider
@@ -37,7 +36,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun MainNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    // Why: the main screen is the list that a book, or a preference of the Profile tab, opens in a panel beside.
+    // Why: the main screen is the list that a book, a series or a preference of the Profile tab opens in a panel beside.
     metadata = getMainListPane(),
 ) {
     MainEntryContent(animatedContentScope = LocalNavAnimatedContentScope.current)
@@ -64,17 +63,17 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
         onForwardCompleted = tabState::goForward,
     )
     val navigator = koinInject<Navigator>()
-    val openBookId = LocalSidePanelItemId.current
+    val openListDetail = LocalListDetailPane.current
     /*
-     * Why: a book open in the panel beside the list belongs to the Books tab, and the rail stays in reach beside it,
-     * so leaving the tab closes the book instead of carrying it along to another tab.
+     * Why: a book or a series open in the panel beside the list belongs to its tab, and the rail stays in reach beside
+     * it, so leaving the tab closes it instead of carrying it along to another tab.
      */
     LaunchedEffect(
         selectedTab,
-        openBookId,
+        openListDetail,
     ) {
-        if (openBookId != null && selectedTab != MainNavRouteDestination.Books) {
-            navigator.navigateBackFrom(BookDetailsNavRoute(bookId = openBookId))
+        if (openListDetail != null && selectedTab != openListDetail.ownerTab) {
+            navigator.navigateBackFrom(openListDetail.route)
         }
     }
     val openProfileRoute = LocalProfilePanelRoute.current
@@ -91,6 +90,9 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
         }
     }
     val tabItems by viewModel.mainNavigationItemModels.collectAsState()
+    LaunchedEffect(tabItems) {
+        tabState.keepSelectedIn(tabItems.map { item -> item.route })
+    }
     MainContent(
         tabItems = tabItems,
         selectedTab = selectedTab,
@@ -100,12 +102,12 @@ private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
             tabState = tabState,
             animatedContentScope = animatedContentScope,
         )
-        // Why: declared after the tabs' own back handling, so back closes the book before it walks the tab history.
+        // Why: declared after the tabs' own back handling, so back closes the item before it walks the tab history.
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-            isBackEnabled = openBookId != null,
+            isBackEnabled = openListDetail != null,
             onBackCompleted = {
-                openBookId?.let { bookId -> navigator.navigateBackFrom(BookDetailsNavRoute(bookId = bookId)) }
+                openListDetail?.let { pane -> navigator.navigateBackFrom(pane.route) }
             },
         )
     }

@@ -8,14 +8,15 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
-import com.quare.bibleplanner.android.navigation.BookDetailPaneKey
+import com.quare.bibleplanner.android.navigation.ListDetailPaneKey
+import com.quare.bibleplanner.android.navigation.LocalListDetailPane
 import com.quare.bibleplanner.android.navigation.root.scene.sidePanelSceneOrNull
 
 /*
- * Why: on a wide and tall window a book opens beside the list it was picked from instead of covering it. Going back
- * closes the book and leaves the list, so the list is also what the scene goes back to.
+ * Why: on a wide and tall window a book, or a series, opens beside the list it was picked from instead of covering
+ * it. Going back closes it and leaves the list, so the list is also what the scene goes back to.
  */
-internal class BookPanelSceneStrategy(
+internal class ListDetailPanelSceneStrategy(
     private val isEnabled: Boolean,
     private val listPaneWidth: Dp,
     private val paneGap: Dp,
@@ -27,7 +28,12 @@ internal class BookPanelSceneStrategy(
             listPaneWidth = listPaneWidth,
             paneGap = paneGap,
         ) { detailEntry ->
-            detailEntry.metadata[BookDetailPaneKey]?.let { bookId -> LocalSidePanelItemId provides bookId }
+            detailEntry.metadata[ListDetailPaneKey]?.let { pane ->
+                listOf(
+                    LocalSidePanelItemId provides pane.itemId,
+                    LocalListDetailPane provides pane,
+                )
+            }
         }
     }
 }

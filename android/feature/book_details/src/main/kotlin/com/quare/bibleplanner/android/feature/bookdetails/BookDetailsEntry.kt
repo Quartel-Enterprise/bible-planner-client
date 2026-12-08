@@ -10,15 +10,20 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
-import com.quare.bibleplanner.android.navigation.getBookDetailPane
+import com.quare.bibleplanner.android.navigation.getListDetailPane
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 internal fun BookDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getBookDetailPane(bookId = bookId),
+    metadata = getListDetailPane(
+        itemId = bookId,
+        route = this,
+        ownerTab = MainNavRouteDestination.Books,
+    ),
 ) {
     val viewModel = koinViewModel<BookDetailsViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsState()

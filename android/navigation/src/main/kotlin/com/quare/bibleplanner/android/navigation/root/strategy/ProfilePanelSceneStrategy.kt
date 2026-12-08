@@ -28,7 +28,7 @@ internal class ProfilePanelSceneStrategy(
             listPaneWidth = listPaneWidth,
             paneGap = paneGap,
         ) { detailEntry ->
-            detailEntry.metadata[ProfileDetailPaneKey]?.let { route -> LocalProfilePanelRoute provides route }
+            detailEntry.metadata[ProfileDetailPaneKey]?.let { route -> listOf(LocalProfilePanelRoute provides route) }
         }
     }
 }
