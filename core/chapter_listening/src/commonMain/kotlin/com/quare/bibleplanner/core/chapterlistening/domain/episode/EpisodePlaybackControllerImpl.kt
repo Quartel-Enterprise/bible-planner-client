@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ListeningSleepTimer
+import com.quare.bibleplanner.core.chapterlistening.domain.controller.SLEEP_TIMER_COUNTDOWN_KEY
+import com.quare.bibleplanner.core.chapterlistening.domain.controller.SLEEP_TIMER_END_OF_EPISODE_KEY
 import com.quare.bibleplanner.core.chapterlistening.domain.mapper.toSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPlayerEvent
@@ -80,6 +82,10 @@ internal class EpisodePlaybackControllerImpl(
     private var loadJob: Job? = null
     private var followJob: Job? = null
     private var hasRetriedFailure = false
+    private var retriedAt: Duration = Duration.ZERO
+
+    // Why: a stream that played this long past a retried failure has recovered, so a later failure is retried again.
+    private val recoveryMargin: Duration = 30.seconds
 
     // Why: until it plays or is sought, a session holds no position of its own, so it must not overwrite a saved one.
     private var hasProgressToSave = false
@@ -287,7 +293,8 @@ internal class EpisodePlaybackControllerImpl(
             ?: return Duration.ZERO
         val position = saved.positionSeconds.seconds
         val isNearEnd = position >= request.duration - resumeEndMargin
-        return if (saved.isFinished || isNearEnd) Duration.ZERO else position
+        // Why: an episode heard to the end once still resumes where a replay stopped; finishing saves its full length.
+        return if (isNearEnd) Duration.ZERO else position
     }
 
     private suspend fun loadAndPlay(isFetchForced: Boolean) {
@@ -349,6 +356,7 @@ internal class EpisodePlaybackControllerImpl(
                 if (id != playbackId) break
                 val position = audioPlayer.position
                 store.updateSession { it.copy(position = position.coerceAtMost(it.duration)) }
+                forgetRecoveredFailure(position)
             }
         }
     }
@@ -373,7 +381,7 @@ internal class EpisodePlaybackControllerImpl(
         store.session?.let(progressSaver::saveNow)
         if (store.sleepTimer == ListeningSleepTimerModel.EndOfChapter) {
             store.setSleepTimer(ListeningSleepTimerModel.Off)
-            scope.launch { sleepTimer.end(END_OF_EPISODE) }
+            scope.launch { sleepTimer.end(SLEEP_TIMER_END_OF_EPISODE_KEY) }
         }
     }
 
@@ -391,6 +399,7 @@ internal class EpisodePlaybackControllerImpl(
             return
         }
         hasRetriedFailure = true
+        retriedAt = position
         loadJob?.cancel()
         progressSaver.stopPeriodic()
         store.updateSession {
@@ -400,6 +409,10 @@ internal class EpisodePlaybackControllerImpl(
             )
         }
         loadJob = scope.launch { loadAndPlay(isFetchForced = true) }
+    }
+
+    private fun forgetRecoveredFailure(position: Duration) {
+        if (hasRetriedFailure && position >= retriedAt + recoveryMargin) hasRetriedFailure = false
     }
 
     private fun markUnavailable(failure: EpisodeFailureModel) {
@@ -466,7 +479,7 @@ internal class EpisodePlaybackControllerImpl(
 
     private suspend fun onSleepTimerElapsed() {
         pause()
-        sleepTimer.end(SLEEP_TIMER_COUNTDOWN)
+        sleepTimer.end(SLEEP_TIMER_COUNTDOWN_KEY)
     }
 
     // Why: another account's episode isn't played on, as chapter listening does on an account change.
@@ -508,10 +521,5 @@ internal class EpisodePlaybackControllerImpl(
             isAudioLoaded = current.media != null && current.status != EpisodePlaybackStatusModel.PREPARING,
             isPlaying = current.isPlaying,
         )
-    }
-
-    private companion object {
-        const val SLEEP_TIMER_COUNTDOWN = "countdown"
-        const val END_OF_EPISODE = "end_of_episode"
     }
 }

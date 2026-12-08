@@ -206,23 +206,42 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
-    fun `GIVEN saved progress of a finished episode WHEN starting it THEN starts over`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(
-            savedProgress = listOf(
-                createProgress(
-                    positionSeconds = 120.0,
-                    isFinished = true,
+    fun `GIVEN a finished episode replayed up to a point WHEN starting it THEN resumes from that point`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                savedProgress = listOf(
+                    createProgress(
+                        positionSeconds = 120.0,
+                        isFinished = true,
+                    ),
                 ),
-            ),
-        )
+            )
 
-        // When
-        controller.startEpisode(request)
+            // When
+            controller.startEpisode(request)
 
-        // Then
-        assertEquals(Duration.ZERO, audioPlayer.plays.single().position)
-    }
+            // Then
+            assertEquals(120.seconds, audioPlayer.plays.single().position)
+        }
+
+    @Test
+    fun `GIVEN a stream that recovered from a failure WHEN it fails again later THEN retries again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            emitPlayerFailure()
+            audioPlayer.position = 2.minutes
+            advanceTimeBy(1.seconds)
+
+            // When
+            emitPlayerFailure()
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.PLAYING, session?.status)
+            assertEquals(3, audioPlayer.plays.size)
+        }
 
     @Test
     fun `GIVEN saved progress in another language WHEN starting the episode THEN starts from the beginning`() =

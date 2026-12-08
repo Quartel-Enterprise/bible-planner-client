@@ -258,13 +258,9 @@ internal class ListeningPlayback(
 
     private suspend fun onSleepTimerElapsed() {
         pause()
-        sleepTimer.end(SLEEP_TIMER_COUNTDOWN)
+        sleepTimer.end(SLEEP_TIMER_COUNTDOWN_KEY)
     }
 
     private fun ListeningStatusModel.toPausedIfFinished(): ListeningStatusModel =
         if (this == ListeningStatusModel.FINISHED) ListeningStatusModel.PAUSED else this
-
-    private companion object {
-        const val SLEEP_TIMER_COUNTDOWN = "countdown"
-    }
 }
