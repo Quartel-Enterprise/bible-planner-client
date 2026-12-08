@@ -1,0 +1,25 @@
+# episode_locked
+
+**Tier:** P1 | **Domain:** Episodes
+
+Captures a user without Pro trying to play a Pro episode. Only a book's introduction (episode 0) is free; every other episode needs Pro.
+
+## When it fires
+
+A locked episode is tapped, from its row or from a continue button. The paywall opens (`source = "episodes"`), and when signed out the login warning goes over it (`reason = "episodes"`).
+
+## Trigger source
+
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeAccessGate.kt` — `requestAccess`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick` and the three `OnContinueClick` events
+
+## Parameters
+
+| Name | Type | Example | Description |
+|---|---|---|---|
+| `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
+| `episode_number` | int | `3` | The locked episode |
+| `reason` | string | `not_pro` | Why it was locked: `signed_out` (no account, so the login warning shows too) \| `not_pro` (signed in without Pro) |
+
+## Notes
+
+- Related: [paywall_viewed](paywall_viewed.md) with `source = "episodes"`, [login_warning_shown](login_warning_shown.md) with `reason = "episodes"`.

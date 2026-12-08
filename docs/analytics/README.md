@@ -135,6 +135,7 @@ and one value keeps day views comparable across window sizes.
 | `MainNavRoute` | *(not logged — shell container; tabs log instead)* | — | — |
 | `MainNavRouteDestination.Plans` | `plans` | `screen` | — |
 | `MainNavRouteDestination.Books` | `books` | `screen` | — |
+| `MainNavRouteDestination.Episodes` | `episodes` | `screen` | — |
 | `MainNavRouteDestination.Profile` | `profile` | `screen` | — |
 | `AccountDetailsNavRoute` | `account_details` | `responsive` | — |
 | `AnnotationsNavRoute` | `annotations` | `screen` | — |
@@ -142,6 +143,7 @@ and one value keeps day views comparable across window sizes.
 | `AppLanguageNavRoute` | `app_language` | `responsive` | — |
 | `BibleVersionSelectorRoute` | `bible_version_selector` | `responsive` | — |
 | `BookDetailsNavRoute` | `book_details` | `screen` | `book_id` |
+| `EpisodeSeriesNavRoute` | `episode_series` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`) |
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
@@ -350,6 +352,20 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [chapter_listening_unlock_clicked](events/chapter_listening_unlock_clicked.md) | P1 | Listening |
 | [chapter_listening_finish_offer_dismissed](events/chapter_listening_finish_offer_dismissed.md) | P2 | Listening |
 | [chapter_listening_back_to_verse_clicked](events/chapter_listening_back_to_verse_clicked.md) | P2 | Listening |
+
+### Episodes
+
+| Event | Tier | Domain |
+|---|---|---|
+| [episode_series_clicked](events/episode_series_clicked.md) | P1 | Episodes |
+| [episode_series_continue_clicked](events/episode_series_continue_clicked.md) | P1 | Episodes |
+| [episode_series_back_clicked](events/episode_series_back_clicked.md) | P2 | Episodes |
+| [episode_clicked](events/episode_clicked.md) | P1 | Episodes |
+| [episode_locked](events/episode_locked.md) | P1 | Episodes |
+| [episode_playback_toggled](events/episode_playback_toggled.md) | P2 | Episodes |
+| [episodes_search_used](events/episodes_search_used.md) | P2 | Episodes |
+| [episodes_search_cleared](events/episodes_search_cleared.md) | P2 | Episodes |
+| [episodes_retry_clicked](events/episodes_retry_clicked.md) | P2 | Episodes |
 
 ### Notes
 
