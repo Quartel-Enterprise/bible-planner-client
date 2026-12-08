@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "The Bible Planner logo now appears in the sidebar and in the browser tab.",
+        "pt": "O logo do Planner Bíblico agora aparece na barra lateral e na aba do navegador.",
+        "es": "El logo de Planner Bíblico ahora aparece en la barra lateral y en la pestaña del navegador."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "text": {
+        "en": "The mouse pointer now changes over buttons, menus and other things you can click.",
+        "pt": "O ponteiro do mouse agora muda sobre botões, menus e outros itens em que você pode clicar.",
+        "es": "El puntero del mouse ahora cambia sobre botones, menús y otros elementos en los que puedes hacer clic."
+      }
+    }
+  ]
+}

@@ -29,7 +29,7 @@ function SwitchRow({
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="flex flex-col gap-0.5">
-        <label htmlFor={switchId} className="font-medium">
+        <label htmlFor={switchId} className="cursor-pointer font-medium">
           {title}
         </label>
         <p id={descriptionId} className="text-sm text-muted-foreground">

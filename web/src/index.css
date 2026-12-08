@@ -148,4 +148,34 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Why: Tailwind v4 leaves the arrow on buttons and the other controls, so what can be clicked takes the pointer here
+     instead of on each component; select and summary are listed ahead of the first one. Labels are left to their
+     component: CSS can't tell a switch's label from a text field's. */
+  :is(
+      button,
+      select,
+      summary,
+      input[type='checkbox'],
+      input[type='radio'],
+      [role='button'],
+      [role='menuitem'],
+      [role='option'],
+      [role='tab'],
+      [role='checkbox'],
+      [role='switch'],
+      [role='radio']
+    ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
+}
+
+/* Why: shadcn's menu items set cursor-default themselves, which beats the base layer; only that class is overridden, so
+   another cursor utility on a menu item still wins. */
+@layer utilities {
+  .cursor-default:is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']):not(
+      [aria-disabled='true'],
+      [data-disabled]
+    ) {
+    cursor: pointer;
+  }
 }
