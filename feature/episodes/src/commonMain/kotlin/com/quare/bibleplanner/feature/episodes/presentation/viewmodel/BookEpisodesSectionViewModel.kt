@@ -17,17 +17,21 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionInputModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.ui.utils.observe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -41,6 +45,7 @@ class BookEpisodesSectionViewModel internal constructor(
     private val progressSummarizer: SeriesProgressSummarizer,
     private val continueSelector: ContinueEpisodeSelector,
     private val playbackRequester: EpisodePlaybackRequester,
+    private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val navigator: Navigator,
     route: BookDetailsNavRoute,
     trackEvent: TrackEvent,
@@ -53,8 +58,13 @@ class BookEpisodesSectionViewModel internal constructor(
     val uiState: StateFlow<BookEpisodesSectionUiState>
         field = MutableStateFlow<BookEpisodesSectionUiState>(BookEpisodesSectionUiState.Hidden)
 
-    // Why: SwiftUI can't collect a Flow; it observes the section through this, built only when it asks for it.
+    val uiAction: SharedFlow<BookEpisodesSectionUiAction>
+        field = MutableSharedFlow<BookEpisodesSectionUiAction>()
+
+    // Why: SwiftUI can't collect a Flow; it observes the section through these, built only when it asks for them.
     val stateWatcher: FlowWatcher<BookEpisodesSectionUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
+
+    val actionWatcher: FlowWatcher<BookEpisodesSectionUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private val bookId = BookId.valueOf(route.bookId)
     private var input: BookEpisodesSectionInputModel? = null
@@ -80,6 +90,7 @@ class BookEpisodesSectionViewModel internal constructor(
             input = latestInput
             uiState.value = latestInput?.let(::toUiState) ?: BookEpisodesSectionUiState.Hidden
         }
+        observe(failureWatcher.observeFailures()) { uiAction.emit(BookEpisodesSectionUiAction.ShowPlaybackFailure) }
     }
 
     override fun handleEvent(event: BookEpisodesSectionUiEvent) {
@@ -138,12 +149,18 @@ class BookEpisodesSectionViewModel internal constructor(
         val currentInput = input ?: return
         val seriesProgress = (currentInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress ?: return
         viewModelScope.launch {
-            playbackRequester.requestContinuePlayback(
-                seriesProgress = listOf(seriesProgress),
-                isPro = currentInput.isPro,
-                locale = currentInput.locale,
-                source = EpisodeAnalyticsSources.BOOK_DETAILS,
-            )
+            playbackRequester
+                .requestContinuePlayback(
+                    seriesProgress = listOf(seriesProgress),
+                    isPro = currentInput.isPro,
+                    locale = currentInput.locale,
+                    source = EpisodeAnalyticsSources.BOOK_DETAILS,
+                )?.let { started ->
+                    failureWatcher.watch(
+                        bookId = started.bookId,
+                        episodeNumber = started.episode.number,
+                    )
+                }
         }
     }
 }

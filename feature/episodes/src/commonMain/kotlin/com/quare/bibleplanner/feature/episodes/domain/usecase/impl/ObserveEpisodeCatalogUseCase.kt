@@ -38,19 +38,36 @@ internal class ObserveEpisodeCatalogUseCase(
         bookIds.map { bookId -> async { episodesRepository.fetchSeries(bookId) } }.awaitAll()
     }
 
-    // Why: a book whose series isn't published yet is left out; the tab fails only when no series could be loaded.
+    /*
+     * Why: a book whose series isn't published yet is left out; the tab fails only when no series could be loaded, and
+     * one that failed beside others that loaded is reported, so it can be tried again.
+     */
     private suspend fun FlowCollector<EpisodeCatalogModel>.emitCatalog(results: List<EpisodeSeriesResultModel>) {
         val series = results.filterIsInstance<EpisodeSeriesResultModel.Success>().map { result -> result.series }
+        val hasFailedSeries = results.any { result -> result is EpisodeSeriesResultModel.Failed }
         if (series.isNotEmpty()) {
-            emitAll(observeProgress(series))
-        } else if (results.any { result -> result is EpisodeSeriesResultModel.Failed }) {
+            emitAll(
+                observeProgress(
+                    series = series,
+                    hasFailedSeries = hasFailedSeries,
+                ),
+            )
+        } else if (hasFailedSeries) {
             emit(EpisodeCatalogModel.Failed)
         } else {
-            emit(EpisodeCatalogModel.Loaded(emptyList()))
+            emit(
+                EpisodeCatalogModel.Loaded(
+                    series = emptyList(),
+                    hasFailedSeries = false,
+                ),
+            )
         }
     }
 
-    private fun observeProgress(series: List<EpisodeSeriesModel>): Flow<EpisodeCatalogModel> = combine(
+    private fun observeProgress(
+        series: List<EpisodeSeriesModel>,
+        hasFailedSeries: Boolean,
+    ): Flow<EpisodeCatalogModel> = combine(
         series.map { bookSeries ->
             progressRepository.observeBookProgress(bookSeries.bookId).map { progress ->
                 EpisodeSeriesProgressModel(
@@ -59,5 +76,10 @@ internal class ObserveEpisodeCatalogUseCase(
                 )
             }
         },
-    ) { seriesProgress -> EpisodeCatalogModel.Loaded(seriesProgress.toList()) }
+    ) { seriesProgress ->
+        EpisodeCatalogModel.Loaded(
+            series = seriesProgress.toList(),
+            hasFailedSeries = hasFailedSeries,
+        )
+    }
 }

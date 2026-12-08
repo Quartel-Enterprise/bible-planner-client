@@ -3,6 +3,8 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -18,6 +20,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
@@ -26,10 +29,12 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisod
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
+import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -99,13 +104,17 @@ internal class EpisodesViewModelTest {
         bookId = BookId.REV,
         episodes = listOf(episode(0)),
     )
-    private val fullCatalog = EpisodeCatalogModel.Loaded(listOf(genesis, exodus, matthew, revelation))
+    private val fullCatalog = EpisodeCatalogModel.Loaded(
+        series = listOf(genesis, exodus, matthew, revelation),
+        hasFailedSeries = false,
+    )
     private lateinit var viewModel: EpisodesViewModel
     private lateinit var catalog: MutableStateFlow<EpisodeCatalogModel>
     private lateinit var appLanguage: MutableStateFlow<Language>
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var actions: MutableList<EpisodesUiAction>
     private var catalogSubscriptions = 0
 
     @BeforeTest
@@ -148,7 +157,10 @@ internal class EpisodesViewModelTest {
     fun `GIVEN books in any order WHEN opening the tab THEN groups them by Bible group in canonical order`() =
         viewModelStore.runTest {
             // Given
-            val catalogModel = EpisodeCatalogModel.Loaded(listOf(revelation, matthew, exodus, genesis))
+            val catalogModel = EpisodeCatalogModel.Loaded(
+                series = listOf(revelation, matthew, exodus, genesis),
+                hasFailedSeries = false,
+            )
             prepareScenario(catalogModel = catalogModel)
 
             // When
@@ -206,7 +218,7 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
-    fun `GIVEN an episode heard partway WHEN opening the tab in Portuguese THEN offers to continue it`() =
+    fun `GIVEN an episode heard partway in English WHEN opening the tab in Portuguese THEN continues it in English`() =
         viewModelStore.runTest {
             // Given
             val language = Language.PORTUGUESE_BRAZIL
@@ -221,7 +233,7 @@ internal class EpisodesViewModelTest {
                     bookId = BookId.GEN,
                     bookName = "Gênesis",
                     episodeNumber = 1,
-                    title = "Episodio 1",
+                    title = "Episode 1",
                     progressPercent = 50,
                     kind = ContinueEpisodeKind.CONTINUE,
                     isLocked = true,
@@ -232,10 +244,80 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
+    fun `GIVEN an episode heard partway in Portuguese WHEN the app is in English THEN shows it in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            val heardInPortuguese = genesis.copy(
+                progress = listOf(
+                    progress(
+                        episode = 1,
+                        language = Language.PORTUGUESE_BRAZIL,
+                        positionSeconds = 300.0,
+                        updatedAtEpochMillis = 10,
+                    ),
+                ),
+            )
+            prepareScenario(
+                catalogModel = EpisodeCatalogModel.Loaded(
+                    series = listOf(heardInPortuguese),
+                    hasFailedSeries = false,
+                ),
+            )
+
+            // When
+            val continueListening = getLoadedState().continueListening
+
+            // Then
+            assertEquals("Episodio 1", continueListening?.title)
+            assertEquals(25, continueListening?.progressPercent)
+        }
+
+    @Test
+    fun `GIVEN an episode not heard yet WHEN opening the tab in Portuguese THEN offers to start it in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                catalogModel = EpisodeCatalogModel.Loaded(
+                    series = listOf(exodus),
+                    hasFailedSeries = false,
+                ),
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            val continueListening = getLoadedState().continueListening
+
+            // Then
+            assertEquals("Episodio 0", continueListening?.title)
+            assertEquals(ContinueEpisodeKind.START, continueListening?.kind)
+        }
+
+    @Test
+    fun `GIVEN a series that failed beside others that loaded WHEN opening the tab THEN offers to retry it`() =
+        viewModelStore.runTest {
+            // Given
+            val catalogModel = EpisodeCatalogModel.Loaded(
+                series = listOf(exodus),
+                hasFailedSeries = true,
+            )
+            prepareScenario(catalogModel = catalogModel)
+
+            // When
+            val loadedState = getLoadedState()
+
+            // Then
+            assertTrue(loadedState.hasFailedSeries)
+            assertEquals(listOf(BookId.EXO), loadedState.groups.flatMap { group -> group.books.map { it.bookId } })
+        }
+
+    @Test
     fun `GIVEN no published series WHEN opening the tab THEN shows an empty list without search results`() =
         viewModelStore.runTest {
             // Given
-            val catalogModel = EpisodeCatalogModel.Loaded(emptyList())
+            val catalogModel = EpisodeCatalogModel.Loaded(
+                series = emptyList(),
+                hasFailedSeries = false,
+            )
             prepareScenario(catalogModel = catalogModel)
 
             // When
@@ -248,6 +330,7 @@ internal class EpisodesViewModelTest {
                     continueListening = null,
                     groups = emptyList(),
                     isSearchEmpty = false,
+                    hasFailedSeries = false,
                 ),
                 state,
             )
@@ -431,7 +514,12 @@ internal class EpisodesViewModelTest {
         prepareScenario()
 
         // When
-        viewModel.onEvent(EpisodesUiEvent.OnBookClick(BookId.EXO))
+        viewModel.onEvent(
+            EpisodesUiEvent.OnBookClick(
+                bookId = BookId.EXO,
+                openBookId = null,
+            ),
+        )
 
         // Then
         assertEquals(
@@ -448,6 +536,71 @@ internal class EpisodesViewModelTest {
             trackedEvents,
         )
     }
+
+    @Test
+    fun `GIVEN a series open beside the list WHEN clicking another book THEN closes the open one first`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(
+                EpisodesUiEvent.OnBookClick(
+                    bookId = BookId.EXO,
+                    openBookId = BookId.GEN,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    NavigationCommand.NavigateBackFrom(EpisodeSeriesNavRoute("GEN")),
+                    NavigationCommand.Navigate(EpisodeSeriesNavRoute("EXO")),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a series open beside the list WHEN clicking its own book THEN keeps it open`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(
+            EpisodesUiEvent.OnBookClick(
+                bookId = BookId.GEN,
+                openBookId = BookId.GEN,
+            ),
+        )
+
+        // Then
+        assertEquals(
+            listOf<NavigationCommand>(NavigationCommand.Navigate(EpisodeSeriesNavRoute("GEN"))),
+            commands,
+        )
+    }
+
+    @Test
+    fun `GIVEN an episode continued here WHEN it fails with no connection THEN shows the playback failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(EpisodesUiEvent.OnContinueClick)
+
+            // When
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                    failure = EpisodeFailureModel.NO_CONNECTION,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf<EpisodesUiAction>(EpisodesUiAction.ShowPlaybackFailure), actions)
+        }
 
     @Test
     fun `GIVEN a Pro user WHEN clicking continue THEN tracks the click and plays the episode`() =
@@ -560,7 +713,10 @@ internal class EpisodesViewModelTest {
         )
 
         // When
-        catalog.value = EpisodeCatalogModel.Loaded(listOf(heardGenesis, exodus))
+        catalog.value = EpisodeCatalogModel.Loaded(
+            series = listOf(heardGenesis, exodus),
+            hasFailedSeries = false,
+        )
 
         // Then
         assertEquals(
@@ -592,6 +748,7 @@ internal class EpisodesViewModelTest {
         controller = FakeEpisodePlaybackController()
         commands = mutableListOf()
         trackedEvents = mutableListOf()
+        actions = mutableListOf()
         catalogSubscriptions = 0
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
@@ -620,6 +777,7 @@ internal class EpisodesViewModelTest {
                     continueSelector = continueSelector,
                     trackEvent = trackEvent,
                 ),
+                failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
                 trackEvent = trackEvent,
                 observeEpisodeCatalog = {
@@ -633,5 +791,6 @@ internal class EpisodesViewModelTest {
                 observeIsProUser = { if (isProKnown) MutableStateFlow(isPro) else emptyFlow() },
             )
         }
+        backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }
     }
 }

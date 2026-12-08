@@ -71,13 +71,32 @@ internal class ObserveAreEpisodesAvailableUseCaseTest {
         assertEquals(listOf(false), values)
     }
 
+    @Test
+    fun `GIVEN a platform whose Episodes screens are pending WHEN observing THEN episodes are not available`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isSupported = true,
+                flagValues = listOf(true),
+                areEpisodeScreensPending = true,
+            )
+
+            // When
+            val values = useCase().toList()
+
+            // Then
+            assertEquals(listOf(false), values)
+        }
+
     private fun prepareScenario(
         isSupported: Boolean,
         flagValues: List<Boolean>,
+        areEpisodeScreensPending: Boolean = false,
     ) {
         useCase = ObserveAreEpisodesAvailableUseCase(
             observeIsEpisodesEnabled = { flowOf(*flagValues.toTypedArray()) },
             episodePlaybackController = UnusedEpisodePlaybackController(isSupported),
+            areEpisodeScreensPending = areEpisodeScreensPending,
         )
     }
 }

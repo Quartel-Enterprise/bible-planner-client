@@ -6,12 +6,16 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveIsEpisodesEnab
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-// Why: an episode can't be heard where the player can't stream it, so the tab and the book section stay hidden there.
+/*
+ * Why: an episode can't be heard where the player can't stream it, nor browsed where the platform's own Episodes
+ * screens aren't built yet, so the tab and the book section stay hidden there.
+ */
 internal class ObserveAreEpisodesAvailableUseCase(
     private val observeIsEpisodesEnabled: ObserveIsEpisodesEnabled,
     private val episodePlaybackController: EpisodePlaybackController,
+    private val areEpisodeScreensPending: Boolean,
 ) : ObserveAreEpisodesAvailable {
-    override fun invoke(): Flow<Boolean> = if (episodePlaybackController.isSupported) {
+    override fun invoke(): Flow<Boolean> = if (episodePlaybackController.isSupported && !areEpisodeScreensPending) {
         observeIsEpisodesEnabled()
     } else {
         flowOf(false)

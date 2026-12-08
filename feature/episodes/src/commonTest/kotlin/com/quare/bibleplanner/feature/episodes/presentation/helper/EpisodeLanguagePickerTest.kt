@@ -80,4 +80,52 @@ internal class EpisodeLanguagePickerTest {
         // Then
         assertNull(language)
     }
+
+    @Test
+    fun `GIVEN an episode heard in English WHEN picking the playback language in Portuguese THEN keeps English`() {
+        // Given
+        val episode = episode(1)
+
+        // When
+        val language = picker.findPlaybackLanguageOrNull(
+            episode = episode,
+            preferredLanguage = Language.ENGLISH,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(Language.ENGLISH, language)
+    }
+
+    @Test
+    fun `GIVEN a heard language the episode lost WHEN picking the playback language THEN picks the app language`() {
+        // Given
+        val episode = episode(1)
+
+        // When
+        val language = picker.findPlaybackLanguageOrNull(
+            episode = episode,
+            preferredLanguage = Language.SPANISH,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(Language.PORTUGUESE_BRAZIL, language)
+    }
+
+    @Test
+    fun `GIVEN an episode not heard yet WHEN picking its playback language THEN picks the app language`() {
+        // Given
+        val episode = episode(1)
+
+        // When
+        val language = picker.findPlaybackLanguageOrNull(
+            episode = episode,
+            preferredLanguage = null,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(Language.PORTUGUESE_BRAZIL, language)
+    }
 }

@@ -153,7 +153,7 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // Then
-            assertEquals(episode(2), started)
+            assertEquals(episode(2), started?.episode)
             assertEquals(2, controller.startedRequests.single().episode)
             assertEquals(
                 listOf(
@@ -230,7 +230,7 @@ internal class EpisodePlaybackRequesterTest {
             )
 
             // Then
-            assertEquals(2, started?.number)
+            assertEquals(2, started?.episode?.number)
             assertEquals(1, controller.toggleCount)
         }
 

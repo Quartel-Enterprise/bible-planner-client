@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.main.presentation.navhost
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation3.runtime.NavBackStack
@@ -22,12 +22,12 @@ public fun rememberNavTabState(): NavTabState {
     val backStacks: Map<MainNavRouteDestination, NavBackStack<NavKey>> = tabs.associateWith { tab ->
         rememberNavBackStack(navigationSavedStateConfiguration, tab)
     }
-    val selectedIndexState = rememberSaveable { mutableIntStateOf(0) }
+    val selectedKeyState = rememberSaveable { mutableStateOf(tabs.first().toSavedKey()) }
     return remember {
         NavTabState(
             tabs = tabs,
             backStacks = backStacks,
-            selectedIndexState = selectedIndexState,
+            selectedKeyState = selectedKeyState,
         )
     }
 }

@@ -70,7 +70,7 @@ internal class ObserveEpisodeCatalogUseCaseTest {
                 listOf(
                     EpisodeCatalogModel.Loading,
                     EpisodeCatalogModel.Loaded(
-                        listOf(
+                        series = listOf(
                             EpisodeSeriesProgressModel(
                                 series = genesisSeries,
                                 progress = genesisProgress,
@@ -80,6 +80,7 @@ internal class ObserveEpisodeCatalogUseCaseTest {
                                 progress = emptyList(),
                             ),
                         ),
+                        hasFailedSeries = false,
                     ),
                 ),
                 observed,
@@ -130,6 +131,46 @@ internal class ObserveEpisodeCatalogUseCaseTest {
                 listOf(exodusSeries),
                 loadedSeries,
             )
+        }
+
+    @Test
+    fun `GIVEN one fetch failing and another succeeding WHEN observing THEN reports the failed series`() =
+        runTest(testDispatcher) {
+            // Given
+            val results = mapOf(
+                BookId.GEN to failure,
+                BookId.EXO to EpisodeSeriesResultModel.Success(exodusSeries),
+            )
+            prepareScenario(
+                bookIdList = listOf(BookId.GEN, BookId.EXO),
+                results = results,
+            )
+
+            // When
+            val loaded = emissions.last() as EpisodeCatalogModel.Loaded
+
+            // Then
+            assertEquals(true, loaded.hasFailedSeries)
+        }
+
+    @Test
+    fun `GIVEN one series not published and another loaded WHEN observing THEN reports no failed series`() =
+        runTest(testDispatcher) {
+            // Given
+            val results = mapOf(
+                BookId.GEN to EpisodeSeriesResultModel.Success(genesisSeries),
+                BookId.EXO to EpisodeSeriesResultModel.NotPublished,
+            )
+            prepareScenario(
+                bookIdList = listOf(BookId.GEN, BookId.EXO),
+                results = results,
+            )
+
+            // When
+            val loaded = emissions.last() as EpisodeCatalogModel.Loaded
+
+            // Then
+            assertEquals(false, loaded.hasFailedSeries)
         }
 
     @Test
@@ -187,7 +228,13 @@ internal class ObserveEpisodeCatalogUseCaseTest {
         val observed = emissions.toList()
 
         // Then
-        assertEquals(EpisodeCatalogModel.Loaded(emptyList()), observed.last())
+        assertEquals(
+            EpisodeCatalogModel.Loaded(
+                series = emptyList(),
+                hasFailedSeries = false,
+            ),
+            observed.last(),
+        )
     }
 
     @Test
@@ -206,7 +253,13 @@ internal class ObserveEpisodeCatalogUseCaseTest {
         val observed = emissions.toList()
 
         // Then
-        assertEquals(EpisodeCatalogModel.Loaded(emptyList()), observed.last())
+        assertEquals(
+            EpisodeCatalogModel.Loaded(
+                series = emptyList(),
+                hasFailedSeries = false,
+            ),
+            observed.last(),
+        )
     }
 
     @Test
@@ -252,12 +305,13 @@ internal class ObserveEpisodeCatalogUseCaseTest {
             // Then
             assertEquals(
                 EpisodeCatalogModel.Loaded(
-                    listOf(
+                    series = listOf(
                         EpisodeSeriesProgressModel(
                             series = genesisSeries,
                             progress = newProgress,
                         ),
                     ),
+                    hasFailedSeries = false,
                 ),
                 emissions.last(),
             )

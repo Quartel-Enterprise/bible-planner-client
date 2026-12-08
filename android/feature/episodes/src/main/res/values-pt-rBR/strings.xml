@@ -4,10 +4,6 @@
     <string name="episodes_search_icon">Pesquisar</string>
     <string name="episodes_clear_search">Limpar pesquisa</string>
     <string name="episodes_continue_listening">Continue ouvindo</string>
-    <string name="episodes_progress">%1$d / %2$d ouvidos · %3$d%%</string>
-    <string name="episodes_continue_episode">Continuar · Ep. %d</string>
-    <string name="episodes_start_episode">Começar · Ep. %d</string>
-    <string name="episodes_listen_again">Ouvir de novo</string>
     <string name="episodes_part_introduction">Introdução</string>
     <string name="episodes_part_range">Episódios %1$d–%2$d</string>
     <string name="episodes_duration_minutes">%d min</string>
@@ -20,8 +16,8 @@
     <string name="episodes_state_paused">Pausado</string>
     <string name="episodes_empty_search">Nenhuma série encontrada</string>
     <string name="episodes_failed">Não foi possível carregar os episódios. Verifique sua conexão.</string>
+    <string name="episodes_partial_failed">Algumas séries não puderam ser carregadas.</string>
     <string name="episodes_retry">Tentar novamente</string>
-    <string name="episodes_playback_failed">Não foi possível tocar este episódio.</string>
     <string name="episodes_back">Voltar</string>
     <string name="episodes_close">Fechar</string>
     <string name="episodes_not_published">Esta série ainda não está disponível.</string>

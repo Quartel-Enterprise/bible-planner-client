@@ -13,4 +13,14 @@ internal class EpisodeLanguagePicker {
         Language.ENGLISH in episode.languages -> Language.ENGLISH
         else -> episode.languages.keys.firstOrNull()
     }
+
+    // Why: an episode heard partway resumes in the language it was heard in, while it is still recorded in it.
+    fun findPlaybackLanguageOrNull(
+        episode: EpisodeModel,
+        preferredLanguage: Language?,
+        appLanguage: Language,
+    ): Language? = preferredLanguage?.takeIf { language -> language in episode.languages } ?: findLanguageOrNull(
+        episode = episode,
+        appLanguage = appLanguage,
+    )
 }

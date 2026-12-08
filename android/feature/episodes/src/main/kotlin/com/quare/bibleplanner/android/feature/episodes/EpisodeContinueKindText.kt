@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 @Composable
 internal fun continueLabel(
@@ -10,26 +11,14 @@ internal fun continueLabel(
     episodeNumber: Int,
 ): String = when (kind) {
     ContinueEpisodeKind.CONTINUE -> stringResource(
-        R.string.episodes_continue_episode,
+        DesignSystemR.string.episode_continue,
         episodeNumber,
     )
 
     ContinueEpisodeKind.START -> stringResource(
-        R.string.episodes_start_episode,
+        DesignSystemR.string.episode_start,
         episodeNumber,
     )
 
-    ContinueEpisodeKind.LISTEN_AGAIN -> stringResource(R.string.episodes_listen_again)
+    ContinueEpisodeKind.LISTEN_AGAIN -> stringResource(DesignSystemR.string.episode_listen_again)
 }
-
-@Composable
-internal fun progressLabel(
-    listenedCount: Int,
-    episodeCount: Int,
-    percent: Int,
-): String = stringResource(
-    R.string.episodes_progress,
-    listenedCount,
-    episodeCount,
-    percent,
-)

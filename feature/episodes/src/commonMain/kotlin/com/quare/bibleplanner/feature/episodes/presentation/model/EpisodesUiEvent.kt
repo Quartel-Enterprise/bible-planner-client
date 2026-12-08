@@ -23,8 +23,10 @@ sealed interface EpisodesUiEvent : UiEvent {
         )
     }
 
+    // Why: openBookId is the series open in the panel beside the list, which closes before another one opens.
     data class OnBookClick(
         val bookId: BookId,
+        val openBookId: BookId?,
     ) : EpisodesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_SERIES_CLICKED,

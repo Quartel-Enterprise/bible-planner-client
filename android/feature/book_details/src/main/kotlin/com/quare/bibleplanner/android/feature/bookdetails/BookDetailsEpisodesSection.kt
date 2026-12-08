@@ -26,10 +26,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
+import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private const val FULL_PERCENT = 100f
 private val thumbnailWidth = 96.dp
@@ -70,11 +72,10 @@ internal fun BookDetailsEpisodesSection(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = stringResource(
-                            R.string.book_details_episodes_progress,
-                            state.listenedCount,
-                            state.episodeCount,
-                            state.percent,
+                        text = episodeProgressLabel(
+                            listenedCount = state.listenedCount,
+                            episodeCount = state.episodeCount,
+                            percent = state.percent,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -112,14 +113,14 @@ internal fun BookDetailsEpisodesSection(
 @Composable
 private fun SeriesContinueUiModel.toLabel(): String = when (kind) {
     ContinueEpisodeKind.CONTINUE -> stringResource(
-        R.string.book_details_episodes_continue,
+        DesignSystemR.string.episode_continue,
         episodeNumber,
     )
 
     ContinueEpisodeKind.START -> stringResource(
-        R.string.book_details_episodes_start,
+        DesignSystemR.string.episode_start,
         episodeNumber,
     )
 
-    ContinueEpisodeKind.LISTEN_AGAIN -> stringResource(R.string.book_details_episodes_listen_again)
+    ContinueEpisodeKind.LISTEN_AGAIN -> stringResource(DesignSystemR.string.episode_listen_again)
 }

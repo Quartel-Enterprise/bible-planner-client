@@ -24,8 +24,4 @@
         <item quantity="one">Series · %d episode</item>
         <item quantity="other">Series · %d episodes</item>
     </plurals>
-    <string name="book_details_episodes_progress">%1$d / %2$d listened · %3$d%%</string>
-    <string name="book_details_episodes_continue">Continue · Ep. %d</string>
-    <string name="book_details_episodes_start">Start · Ep. %d</string>
-    <string name="book_details_episodes_listen_again">Listen again</string>
 </resources>

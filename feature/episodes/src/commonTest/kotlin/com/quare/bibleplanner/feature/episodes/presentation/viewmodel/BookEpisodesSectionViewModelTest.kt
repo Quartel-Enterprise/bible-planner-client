@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -16,15 +18,18 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
+import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,6 +67,7 @@ internal class BookEpisodesSectionViewModelTest {
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var observedBookIds: MutableList<BookId>
+    private lateinit var actions: MutableList<BookEpisodesSectionUiAction>
 
     @BeforeTest
     fun setUp() {
@@ -259,6 +265,33 @@ internal class BookEpisodesSectionViewModelTest {
         }
 
     @Test
+    fun `GIVEN an episode continued here WHEN it fails with no connection THEN shows the playback failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+            )
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+            // When
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                    failure = EpisodeFailureModel.NO_CONNECTION,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf<BookEpisodesSectionUiAction>(BookEpisodesSectionUiAction.ShowPlaybackFailure),
+                actions,
+            )
+        }
+
+    @Test
     fun `GIVEN a free user WHEN clicking continue on a Pro episode THEN opens the paywall without playing`() =
         viewModelStore.runTest {
             // Given
@@ -313,6 +346,7 @@ internal class BookEpisodesSectionViewModelTest {
         commands = mutableListOf()
         trackedEvents = mutableListOf()
         observedBookIds = mutableListOf()
+        actions = mutableListOf()
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val languagePicker = EpisodeLanguagePicker()
@@ -337,6 +371,7 @@ internal class BookEpisodesSectionViewModelTest {
                     continueSelector = continueSelector,
                     trackEvent = trackEvent,
                 ),
+                failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
                 trackEvent = trackEvent,
                 observeAreEpisodesAvailable = { areEpisodesAvailable },
@@ -352,5 +387,6 @@ internal class BookEpisodesSectionViewModelTest {
                 observeIsProUser = { MutableStateFlow(isPro) },
             )
         }
+        backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }
     }
 }

@@ -3,7 +3,6 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -19,6 +18,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
@@ -53,6 +53,7 @@ class EpisodeSeriesViewModel internal constructor(
     private val partGrouper: EpisodePartGrouper,
     private val rowMapper: EpisodeRowMapper,
     private val playbackRequester: EpisodePlaybackRequester,
+    private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val navigator: Navigator,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
@@ -72,16 +73,8 @@ class EpisodeSeriesViewModel internal constructor(
     val actionWatcher: FlowWatcher<EpisodeSeriesUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private val bookId = BookId.valueOf(route.bookId)
-    private val failuresShown = setOf(
-        EpisodeFailureModel.NO_CONNECTION,
-        EpisodeFailureModel.UNAVAILABLE,
-        EpisodeFailureModel.NOT_FOUND,
-    )
     private val retryCount = MutableStateFlow(0)
     private var input: EpisodeSeriesInputModel? = null
-
-    // Why: only an episode started here reports its failure here, once.
-    private var startedEpisodeNumber: Int? = null
 
     init {
         observe(
@@ -101,8 +94,8 @@ class EpisodeSeriesViewModel internal constructor(
         ) { latestInput ->
             input = latestInput
             uiState.value = toUiState(latestInput)
-            latestInput.session?.let(::showFailureOfStartedEpisode)
         }
+        observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodeSeriesUiAction.ShowPlaybackFailure) }
     }
 
     override fun handleEvent(event: EpisodeSeriesUiEvent) {
@@ -207,7 +200,12 @@ class EpisodeSeriesViewModel internal constructor(
                     isPro = currentInput.isPro,
                     locale = currentInput.locale,
                     source = EpisodeAnalyticsSources.EPISODE_SERIES,
-                )?.let { episode -> startedEpisodeNumber = episode.number }
+                )?.let { started ->
+                    failureWatcher.watch(
+                        bookId = started.bookId,
+                        episodeNumber = started.episode.number,
+                    )
+                }
         }
     }
 
@@ -223,7 +221,12 @@ class EpisodeSeriesViewModel internal constructor(
                 locale = input.locale,
                 preferredLanguage = null,
             )
-            if (isStarted) startedEpisodeNumber = episode.number
+            if (isStarted) {
+                failureWatcher.watch(
+                    bookId = bookId,
+                    episodeNumber = episode.number,
+                )
+            }
         }
     }
 
@@ -235,13 +238,6 @@ class EpisodeSeriesViewModel internal constructor(
         ?.series
         ?.episodes
         ?.find { episode -> episode.number == episodeNumber }
-
-    private fun showFailureOfStartedEpisode(session: EpisodePlaybackSessionModel) {
-        val isStartedHere = session.bookId == bookId && session.episode == startedEpisodeNumber
-        if (!isStartedHere || session.failure !in failuresShown) return
-        startedEpisodeNumber = null
-        viewModelScope.launch { uiAction.emit(EpisodeSeriesUiAction.ShowPlaybackFailure) }
-    }
 
     private fun trackBackClicked(isBesideList: Boolean) {
         trackEvent(

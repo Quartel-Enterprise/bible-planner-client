@@ -19,6 +19,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCata
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
@@ -29,13 +30,16 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGro
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.ui.utils.observe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -52,6 +56,7 @@ class EpisodesViewModel internal constructor(
     private val languagePicker: EpisodeLanguagePicker,
     private val rowMapper: EpisodeRowMapper,
     private val playbackRequester: EpisodePlaybackRequester,
+    private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val navigator: Navigator,
     trackEvent: TrackEvent,
     observeEpisodeCatalog: ObserveEpisodeCatalog,
@@ -61,8 +66,13 @@ class EpisodesViewModel internal constructor(
     val uiState: StateFlow<EpisodesUiState>
         field = MutableStateFlow<EpisodesUiState>(EpisodesUiState.Loading)
 
-    // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
+    val uiAction: SharedFlow<EpisodesUiAction>
+        field = MutableSharedFlow<EpisodesUiAction>()
+
+    // Why: SwiftUI can't collect a Flow; it observes the screen through these, built only when it asks for them.
     val stateWatcher: FlowWatcher<EpisodesUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
+
+    val actionWatcher: FlowWatcher<EpisodesUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private val searchTrackDebounceDelay: Duration = 1.seconds
     private val searchQuery = MutableStateFlow("")
@@ -92,6 +102,7 @@ class EpisodesViewModel internal constructor(
                 )
             },
         ) { state -> uiState.value = state }
+        observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodesUiAction.ShowPlaybackFailure) }
     }
 
     override fun handleEvent(event: EpisodesUiEvent) {
@@ -106,7 +117,10 @@ class EpisodesViewModel internal constructor(
                 searchQuery.value = ""
             }
 
-            is EpisodesUiEvent.OnBookClick -> navigator.navigate(EpisodeSeriesNavRoute(event.bookId.name))
+            is EpisodesUiEvent.OnBookClick -> openSeries(
+                bookId = event.bookId,
+                openBookId = event.openBookId,
+            )
 
             EpisodesUiEvent.OnContinueClick -> playContinueEpisode()
 
@@ -144,6 +158,7 @@ class EpisodesViewModel internal constructor(
                     },
                 groups = toGroups(books),
                 isSearchEmpty = query.isNotBlank() && books.isEmpty(),
+                hasFailedSeries = catalog.hasFailedSeries,
             )
         }
     }
@@ -195,8 +210,10 @@ class EpisodesViewModel internal constructor(
         locale: EpisodeLocaleModel,
     ): EpisodesContinueUiModel {
         val episode = continueEpisode.episode
-        val language = languagePicker.findLanguageOrNull(
+        // Why: the card reads in the language the episode plays in, the one it was heard in when it was.
+        val language = languagePicker.findPlaybackLanguageOrNull(
             episode = episode,
+            preferredLanguage = continueEpisode.language,
             appLanguage = locale.language,
         )
         val progress = series
@@ -224,13 +241,33 @@ class EpisodesViewModel internal constructor(
         val currentLocale = locale ?: return
         val isProUser = isPro ?: return
         viewModelScope.launch {
-            playbackRequester.requestContinuePlayback(
-                seriesProgress = catalogSeries,
-                isPro = isProUser,
-                locale = currentLocale,
-                source = EpisodeAnalyticsSources.EPISODES_TAB,
-            )
+            playbackRequester
+                .requestContinuePlayback(
+                    seriesProgress = catalogSeries,
+                    isPro = isProUser,
+                    locale = currentLocale,
+                    source = EpisodeAnalyticsSources.EPISODES_TAB,
+                )?.let { started ->
+                    failureWatcher.watch(
+                        bookId = started.bookId,
+                        episodeNumber = started.episode.number,
+                    )
+                }
         }
+    }
+
+    private fun openSeries(
+        bookId: BookId,
+        openBookId: BookId?,
+    ) {
+        /*
+         * Why: the open series leaves the back stack before the next one enters, through the same ordered commands,
+         * so back closes the panel instead of walking through the series opened before.
+         */
+        if (openBookId != null && openBookId != bookId) {
+            navigator.navigateBackFrom(EpisodeSeriesNavRoute(openBookId.name))
+        }
+        navigator.navigate(EpisodeSeriesNavRoute(bookId.name))
     }
 
     private fun trackSearchUsed(query: String) {

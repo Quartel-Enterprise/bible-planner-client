@@ -19,6 +19,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccess
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
@@ -638,6 +639,7 @@ internal class EpisodeSeriesViewModelTest {
                     continueSelector = continueSelector,
                     trackEvent = trackEvent,
                 ),
+                failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
                 trackEvent = trackEvent,
                 observeBookSeries = { bookId ->

@@ -71,7 +71,13 @@ val chapterListeningModule = module {
     factoryOf(::GetChapterListeningAccessUseCase).bind<GetChapterListeningAccess>()
     factoryOf(::RecordChapterListeningUnlockUseCase).bind<RecordChapterListeningUnlock>()
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
-    factoryOf(::ObserveAreEpisodesAvailableUseCase).bind<ObserveAreEpisodesAvailable>()
+    factory<ObserveAreEpisodesAvailable> {
+        ObserveAreEpisodesAvailableUseCase(
+            observeIsEpisodesEnabled = get(),
+            episodePlaybackController = get(),
+            areEpisodeScreensPending = areEpisodeScreensPending,
+        )
+    }
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()
     // Why: the player calls back on its own threads, and the listening state is only touched on main.
@@ -114,6 +120,9 @@ val chapterListeningModule = module {
 }
 
 internal expect val platformChapterListeningModule: Module
+
+// Why: true where the platform's own Episodes screens aren't built yet, so its Episodes tab stays hidden meanwhile.
+internal expect val areEpisodeScreensPending: Boolean
 
 // Why: the platforms with a file system keep the audio on disk, in the directory each one binds.
 internal fun Module.fileChapterAudioCache() {

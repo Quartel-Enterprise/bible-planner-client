@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.main.presentation.navhost
 
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
@@ -21,15 +22,53 @@ internal class NavTabStateTest {
     )
     private lateinit var state: NavTabState
     private lateinit var backStacks: Map<MainNavRouteDestination, NavBackStack<NavKey>>
+    private lateinit var selectedKeyState: MutableState<String>
 
     @BeforeTest
     fun setUp() {
         backStacks = tabs.associateWith { tab -> NavBackStack<NavKey>(tab) }
+        selectedKeyState = mutableStateOf("plans")
         state = NavTabState(
             tabs = tabs,
             backStacks = backStacks,
-            selectedIndexState = mutableIntStateOf(0),
+            selectedKeyState = selectedKeyState,
         )
+    }
+
+    @Test
+    fun `GIVEN the Profile tab saved WHEN restoring the state THEN selects Profile`() {
+        // Given
+        selectedKeyState.value = "profile"
+
+        // When
+        val selectedTab = state.selectedTab
+
+        // Then
+        assertEquals(MainNavRouteDestination.Profile, selectedTab)
+    }
+
+    @Test
+    fun `GIVEN a saved key of no tab WHEN restoring the state THEN selects the start tab`() {
+        // Given
+        selectedKeyState.value = "2"
+
+        // When
+        val selectedTab = state.selectedTab
+
+        // Then
+        assertEquals(MainNavRouteDestination.Plans, selectedTab)
+    }
+
+    @Test
+    fun `GIVEN every tab WHEN switching to each one THEN saves its own key`() {
+        // When
+        val savedKeys = tabs.map { tab ->
+            state.switchTo(tab)
+            selectedKeyState.value
+        }
+
+        // Then
+        assertEquals(listOf("plans", "books", "episodes", "profile"), savedKeys)
     }
 
     @Test

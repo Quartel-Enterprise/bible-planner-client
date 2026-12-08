@@ -1,19 +1,18 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
+import com.quare.bibleplanner.android.designsystem.episode.createEpisodePlaybackFailureMessage
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsInSidePanel
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.getListDetailPane
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
-import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import org.koin.compose.koinInject
@@ -35,7 +34,9 @@ internal fun EpisodeSeriesNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     val context = LocalContext.current
     ActionCollector(viewModel.uiAction) { action ->
         when (action) {
-            EpisodeSeriesUiAction.ShowPlaybackFailure -> appSnackbarController.show(context.createFailureMessage())
+            EpisodeSeriesUiAction.ShowPlaybackFailure -> appSnackbarController.show(
+                context.createEpisodePlaybackFailureMessage(),
+            )
         }
     }
     ExpressiveTheme {
@@ -46,8 +47,3 @@ internal fun EpisodeSeriesNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
         )
     }
 }
-
-private fun Context.createFailureMessage(): AppSnackbarMessage = AppSnackbarMessage.Text(
-    text = getString(R.string.episodes_playback_failed),
-    isDismissible = true,
-)

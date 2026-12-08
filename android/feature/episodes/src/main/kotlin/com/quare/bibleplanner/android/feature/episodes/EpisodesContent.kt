@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.core.books.presentation.model.titleRes
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import org.jetbrains.compose.resources.stringResource as sharedStringResource
@@ -46,7 +47,7 @@ private val sectionTitleSpacing = 8.dp
 internal fun EpisodesContent(
     state: EpisodesUiState,
     listState: LazyListState,
-    openBookId: String?,
+    openBookId: BookId?,
     hostedTabBarHeight: Dp,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
@@ -99,7 +100,7 @@ internal fun EpisodesContent(
 private fun EpisodesList(
     state: EpisodesUiState.Loaded,
     listState: LazyListState,
-    openBookId: String?,
+    openBookId: BookId?,
     bottomPadding: Dp,
     onEvent: (EpisodesUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -131,6 +132,11 @@ private fun EpisodesList(
                     )
                 }
             }
+            if (state.hasFailedSeries) {
+                item(key = "partial_failure") {
+                    EpisodesPartialFailureRow(onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) })
+                }
+            }
             if (state.isSearchEmpty) {
                 item(key = "empty_search") {
                     EpisodesMessageContent(
@@ -150,7 +156,7 @@ private fun EpisodesList(
 
 private fun LazyListScope.bookGroups(
     state: EpisodesUiState.Loaded,
-    openBookId: String?,
+    openBookId: BookId?,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
     state.groups.forEach { group ->
@@ -169,12 +175,19 @@ private fun LazyListScope.bookGroups(
         ) { index, book ->
             EpisodesBookRow(
                 book = book,
-                isOpen = book.bookId.name == openBookId,
+                isOpen = book.bookId == openBookId,
                 shape = createSegmentedListItemShape(
                     index = index,
                     count = group.books.size,
                 ),
-                onClick = { onEvent(EpisodesUiEvent.OnBookClick(book.bookId)) },
+                onClick = {
+                    onEvent(
+                        EpisodesUiEvent.OnBookClick(
+                            bookId = book.bookId,
+                            openBookId = openBookId,
+                        ),
+                    )
+                },
             )
         }
     }

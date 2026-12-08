@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 
 // Why: every screen that plays an episode checks its lock first, so a Pro episode opens the paywall instead.
@@ -44,7 +45,7 @@ internal class EpisodePlaybackRequester(
         isPro: Boolean,
         locale: EpisodeLocaleModel,
         source: String,
-    ): EpisodeModel? {
+    ): ContinueEpisodeModel? {
         val continueEpisode = continueSelector.findContinueEpisodeOrNull(seriesProgress) ?: return null
         trackEvent(
             name = AnalyticsEventNames.EPISODE_SERIES_CONTINUE_CLICKED,
@@ -61,6 +62,6 @@ internal class EpisodePlaybackRequester(
             locale = locale,
             preferredLanguage = continueEpisode.language,
         )
-        return continueEpisode.episode.takeIf { isStarted }
+        return continueEpisode.takeIf { isStarted }
     }
 }

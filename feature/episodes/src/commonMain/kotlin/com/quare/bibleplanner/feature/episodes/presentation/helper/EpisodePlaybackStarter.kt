@@ -47,8 +47,9 @@ internal class EpisodePlaybackStarter(
             // Why: resuming can fail to load (offline, expired grant), so the screen watches it as it does a new start.
             return !session.isPlaying
         }
-        val language = preferredLanguage?.takeIf { it in episode.languages } ?: languagePicker.findLanguageOrNull(
+        val language = languagePicker.findPlaybackLanguageOrNull(
             episode = episode,
+            preferredLanguage = preferredLanguage,
             appLanguage = appLanguage,
         ) ?: return false
         val details = episode.languages.getValue(language)

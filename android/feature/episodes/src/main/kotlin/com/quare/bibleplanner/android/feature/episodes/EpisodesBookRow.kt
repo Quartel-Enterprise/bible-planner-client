@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
+import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 
 private const val FULL_PERCENT = 100f
@@ -71,7 +72,7 @@ internal fun EpisodesBookRow(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = progressLabel(
+                    text = episodeProgressLabel(
                         listenedCount = book.listenedCount,
                         episodeCount = book.episodeCount,
                         percent = book.percent,

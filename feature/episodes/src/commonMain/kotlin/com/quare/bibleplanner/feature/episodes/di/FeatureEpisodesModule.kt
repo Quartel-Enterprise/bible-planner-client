@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccess
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
@@ -36,6 +37,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeAccessGate)
     factoryOf(::EpisodePlaybackStarter)
     factoryOf(::EpisodePlaybackRequester)
+    factoryOf(::EpisodePlaybackFailureWatcher)
     viewModelOf(::EpisodesViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
     viewModelOf(::BookEpisodesSectionViewModel)

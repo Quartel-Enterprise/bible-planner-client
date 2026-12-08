@@ -8,18 +8,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.android.designsystem.action.ActionCollector
+import com.quare.bibleplanner.android.designsystem.episode.createEpisodePlaybackFailureMessage
 import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeight
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
 import com.quare.bibleplanner.android.designsystem.layout.ReserveHostedTabBarHeightEffect
 import com.quare.bibleplanner.android.designsystem.layout.rememberRootMiniPlayerHeight
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.LocalListDetailPane
-import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
+import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import org.koin.compose.koinInject
@@ -48,26 +52,24 @@ private fun EpisodesTabEntryContent() {
         listState.scrollToItem(0)
     }
     ReserveHostedTabBarHeightEffect()
+    val appSnackbarController = koinInject<AppSnackbarController>()
+    val context = LocalContext.current
+    ActionCollector(viewModel.uiAction) { action ->
+        when (action) {
+            EpisodesUiAction.ShowPlaybackFailure -> appSnackbarController.show(
+                context.createEpisodePlaybackFailureMessage(),
+            )
+        }
+    }
     val openSeries = LocalListDetailPane.current?.takeIf { pane -> pane.ownerTab == MainNavRouteDestination.Episodes }
-    val navigator = koinInject<Navigator>()
     ExpressiveTheme {
         EpisodesContent(
             state = state,
             listState = listState,
-            openBookId = openSeries?.itemId,
+            openBookId = openSeries?.itemId?.let(BookId::valueOf),
             // Why: the list's end stays clear of the root's mini player too.
             hostedTabBarHeight = (LocalHostedTabBarHeight.current ?: 0.dp) + rememberRootMiniPlayerHeight(),
-            onEvent = { event ->
-                val clickedBookId = (event as? EpisodesUiEvent.OnBookClick)?.bookId?.name
-                /*
-                 * Why: the open series leaves the back stack before the next one enters, through the same ordered
-                 * commands, so back closes the panel instead of walking through the series opened before.
-                 */
-                if (openSeries != null && clickedBookId != null && clickedBookId != openSeries.itemId) {
-                    navigator.navigateBackFrom(openSeries.route)
-                }
-                viewModel.onEvent(event)
-            },
+            onEvent = viewModel::onEvent,
         )
     }
 }

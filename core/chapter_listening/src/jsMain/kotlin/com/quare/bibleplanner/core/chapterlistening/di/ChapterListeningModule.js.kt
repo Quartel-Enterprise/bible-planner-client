@@ -15,6 +15,8 @@ import org.koin.dsl.module
 // Why: the chapters stay in the page's memory, so the cap is lower than the disk cache's on the other platforms.
 private const val BROWSER_CACHE_MAX_BYTES = 60L * 1024 * 1024
 
+internal actual val areEpisodeScreensPending: Boolean = false
+
 internal actual val platformChapterListeningModule: Module = module {
     single<ChapterAudioCacheDataSource> {
         BrowserChapterAudioCacheDataSource(
