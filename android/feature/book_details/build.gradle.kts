@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(projects.feature.bookDetails)
+    implementation(projects.feature.episodes)
     implementation(projects.core.model)
     implementation(projects.core.books)
     implementation(libs.compose.shimmer)

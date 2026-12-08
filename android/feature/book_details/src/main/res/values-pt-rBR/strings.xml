@@ -20,4 +20,12 @@
     <string name="book_details_unmark_all_cancel">Cancelar</string>
     <string name="book_details_unmark_all_confirm">Desmarcar</string>
     <string name="book_details_close">Fechar</string>
+    <plurals name="book_details_episodes_series">
+        <item quantity="one">Série · %d episódio</item>
+        <item quantity="other">Série · %d episódios</item>
+    </plurals>
+    <string name="book_details_episodes_progress">%1$d / %2$d ouvidos · %3$d%%</string>
+    <string name="book_details_episodes_continue">Continuar · Ep. %d</string>
+    <string name="book_details_episodes_start">Começar · Ep. %d</string>
+    <string name="book_details_episodes_listen_again">Ouvir de novo</string>
 </resources>

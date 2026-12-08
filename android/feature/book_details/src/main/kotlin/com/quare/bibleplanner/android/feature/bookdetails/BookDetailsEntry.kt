@@ -14,6 +14,7 @@ import com.quare.bibleplanner.android.navigation.getListDetailPane
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -27,6 +28,11 @@ internal fun BookDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
 ) {
     val viewModel = koinViewModel<BookDetailsViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsState()
+    // Why: keyed by the book, so two book pages in the back stack never share one series card.
+    val episodesViewModel = koinViewModel<BookEpisodesSectionViewModel>(key = "book_episodes_$bookId") {
+        parametersOf(this)
+    }
+    val episodesState by episodesViewModel.uiState.collectAsState()
     val isInSidePanel = LocalIsInSidePanel.current
     // Why: in a panel beside the list both would draw the shared elements of one transition.
     val transitionScopes = LocalSharedTransitionScope.current?.takeIf { !isInSidePanel }?.let { sharedTransitionScope ->
@@ -44,7 +50,9 @@ internal fun BookDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
             state = uiState,
             isInSidePanel = isInSidePanel,
             transitionScopes = transitionScopes,
+            episodesState = episodesState,
             onEvent = viewModel::onEvent,
+            onEpisodesEvent = episodesViewModel::onEvent,
         )
     }
 }

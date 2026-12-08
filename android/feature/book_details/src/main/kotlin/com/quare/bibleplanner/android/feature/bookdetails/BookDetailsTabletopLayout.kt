@@ -31,14 +31,16 @@ private val paneSpacing = 24.dp
 private val panePadding = 16.dp
 
 /*
- * Why: on a foldable standing like a laptop the upright half is for reading (the progress and the synopsis) and the
- * half lying flat for touching (the chapters), each scrolling on its own, with nothing across the hinge.
+ * Why: on a foldable standing like a laptop the upright half is for reading (the progress, the synopsis and the series
+ * of episodes) and the half lying flat for touching (the chapters), each scrolling on its own, with nothing across the
+ * hinge.
  */
 @Composable
 internal fun BookDetailsTabletopLayout(
     fold: WindowFold,
     progressCard: @Composable () -> Unit,
     synopsisSection: @Composable () -> Unit,
+    episodesSection: (@Composable () -> Unit)?,
     chaptersGrid: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -67,8 +69,12 @@ internal fun BookDetailsTabletopLayout(
             Box(modifier = Modifier.weight(1f)) {
                 progressCard()
             }
-            Box(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(paneSpacing),
+            ) {
                 synopsisSection()
+                episodesSection?.invoke()
             }
         }
         Spacer(modifier = Modifier.height(foldHeight))
