@@ -9,7 +9,10 @@
     <string name="books_sort_alphabetical_ascending">Alphabetical (A-Z)</string>
     <string name="books_sort_alphabetical_descending">Alphabetical (Z-A)</string>
     <string name="books_layout_list">List</string>
-    <string name="books_layout_grid">Grid</string>
+    <string name="books_layout_grid_columns">Grid · %1$d columns</string>
+    <string name="books_layout_grid_spacious">Spacious grid</string>
+    <string name="books_layout_grid_medium">Medium grid</string>
+    <string name="books_layout_grid_dense">Dense grid</string>
     <string name="books_sort">Sort</string>
     <string name="books_filter">Filter</string>
     <string name="books_all_testaments">All</string>

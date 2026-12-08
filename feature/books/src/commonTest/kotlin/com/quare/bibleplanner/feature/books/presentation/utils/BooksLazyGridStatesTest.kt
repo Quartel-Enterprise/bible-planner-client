@@ -174,6 +174,38 @@ internal class BooksLazyGridStatesTest {
         assertSame(newTestamentListState, current)
     }
 
+    @Test
+    fun `GIVEN all testaments in the medium grid WHEN getting the current state THEN uses the grid state`() {
+        // Given
+        val state = successState(
+            testamentFilter = BookTestamentFilter.All,
+            layoutFormat = BookLayoutFormat.GridMedium,
+            shouldShowTestamentToggle = true,
+        )
+
+        // When
+        val current = lazyGridStates.getCurrent(state)
+
+        // Then
+        assertSame(allTestamentsGridState, current)
+    }
+
+    @Test
+    fun `GIVEN all testaments in the dense grid WHEN getting the current state THEN uses the grid state`() {
+        // Given
+        val state = successState(
+            testamentFilter = BookTestamentFilter.All,
+            layoutFormat = BookLayoutFormat.GridDense,
+            shouldShowTestamentToggle = true,
+        )
+
+        // When
+        val current = lazyGridStates.getCurrent(state)
+
+        // Then
+        assertSame(allTestamentsGridState, current)
+    }
+
     private fun successState(
         testamentFilter: BookTestamentFilter,
         layoutFormat: BookLayoutFormat,

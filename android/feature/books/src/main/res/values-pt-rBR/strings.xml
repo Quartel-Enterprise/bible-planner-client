@@ -9,7 +9,10 @@
     <string name="books_sort_alphabetical_ascending">Alfabética (A-Z)</string>
     <string name="books_sort_alphabetical_descending">Alfabética (Z-A)</string>
     <string name="books_layout_list">Lista</string>
-    <string name="books_layout_grid">Grade</string>
+    <string name="books_layout_grid_columns">Grade · %1$d colunas</string>
+    <string name="books_layout_grid_spacious">Grade espaçada</string>
+    <string name="books_layout_grid_medium">Grade média</string>
+    <string name="books_layout_grid_dense">Grade densa</string>
     <string name="books_sort">Ordenar</string>
     <string name="books_filter">Filtrar</string>
     <string name="books_all_testaments">Todos</string>

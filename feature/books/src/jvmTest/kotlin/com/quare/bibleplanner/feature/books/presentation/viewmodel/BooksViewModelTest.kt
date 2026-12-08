@@ -25,6 +25,8 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
+import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoom
+import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoomSource
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
@@ -707,7 +709,310 @@ internal class BooksViewModelTest {
             assertEquals(BookLayoutFormat.Grid, successState().layoutFormat)
             assertEquals(listOf(BookLayoutFormat.Grid.name), repository.layoutFormats)
             assertEquals(listOf<BooksUiAction>(BooksUiAction.ScrollToTop), actions)
+            assertEquals(
+                listOf(
+                    layoutChanged(
+                        layout = "grid",
+                        source = SELECTOR_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
         }
+
+    @Test
+    fun `GIVEN the list layout WHEN selecting the medium grid THEN shows persists and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.GridMedium))
+
+            // Then
+            assertEquals(BookLayoutFormat.GridMedium, successState().layoutFormat)
+            assertEquals(listOf(BookLayoutFormat.GridMedium.name), repository.layoutFormats)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.ScrollToTop), actions)
+            assertEquals(
+                listOf(
+                    layoutChanged(
+                        layout = "grid_medium",
+                        source = SELECTOR_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the list layout WHEN selecting the dense grid THEN shows persists and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            sendEvent(BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.GridDense))
+
+            // Then
+            assertEquals(BookLayoutFormat.GridDense, successState().layoutFormat)
+            assertEquals(listOf(BookLayoutFormat.GridDense.name), repository.layoutFormats)
+            assertEquals(listOf<BooksUiAction>(BooksUiAction.ScrollToTop), actions)
+            assertEquals(
+                listOf(
+                    layoutChanged(
+                        layout = "grid_dense",
+                        source = SELECTOR_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the dense grid WHEN selecting the list THEN shows persists and tracks it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(layoutFormat = BookLayoutFormat.GridDense.name)
+
+        // When
+        sendEvent(BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.List))
+
+        // Then
+        assertEquals(BookLayoutFormat.List, successState().layoutFormat)
+        assertEquals(listOf(BookLayoutFormat.List.name), repository.layoutFormats)
+        assertEquals(listOf<BooksUiAction>(BooksUiAction.ScrollToTop), actions)
+        assertEquals(
+            listOf(
+                layoutChanged(
+                    layout = "list",
+                    source = SELECTOR_SOURCE,
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN a persisted medium grid WHEN opening THEN restores it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(layoutFormat = BookLayoutFormat.GridMedium.name)
+
+        // When
+        val state = successState()
+
+        // Then
+        assertEquals(BookLayoutFormat.GridMedium, state.layoutFormat)
+    }
+
+    @Test
+    fun `GIVEN a persisted dense grid WHEN opening THEN restores it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(layoutFormat = BookLayoutFormat.GridDense.name)
+
+        // When
+        val state = successState()
+
+        // Then
+        assertEquals(BookLayoutFormat.GridDense, state.layoutFormat)
+    }
+
+    @Test
+    fun `GIVEN the roomiest grid WHEN pinching to smaller cards THEN moves to the medium grid without scrolling`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(layoutFormat = BookLayoutFormat.Grid.name)
+
+            // When
+            sendEvent(
+                BooksUiEvent.OnGridZoom(
+                    zoom = BookGridZoom.SmallerCards,
+                    source = BookGridZoomSource.Pinch,
+                ),
+            )
+
+            // Then
+            assertEquals(BookLayoutFormat.GridMedium, successState().layoutFormat)
+            assertEquals(listOf(BookLayoutFormat.GridMedium.name), repository.layoutFormats)
+            assertTrue(actions.isEmpty())
+            assertEquals(
+                listOf(
+                    layoutChanged(
+                        layout = "grid_medium",
+                        source = PINCH_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the medium grid WHEN zooming to smaller cards by keyboard THEN moves to the dense grid`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(layoutFormat = BookLayoutFormat.GridMedium.name)
+
+            // When
+            sendEvent(
+                BooksUiEvent.OnGridZoom(
+                    zoom = BookGridZoom.SmallerCards,
+                    source = BookGridZoomSource.Keyboard,
+                ),
+            )
+
+            // Then
+            assertEquals(BookLayoutFormat.GridDense, successState().layoutFormat)
+            assertEquals(listOf(BookLayoutFormat.GridDense.name), repository.layoutFormats)
+            assertTrue(actions.isEmpty())
+            assertEquals(
+                listOf(
+                    layoutChanged(
+                        layout = "grid_dense",
+                        source = KEYBOARD_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the dense grid WHEN pinching to larger cards THEN moves to the medium grid`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(layoutFormat = BookLayoutFormat.GridDense.name)
+
+        // When
+        sendEvent(
+            BooksUiEvent.OnGridZoom(
+                zoom = BookGridZoom.LargerCards,
+                source = BookGridZoomSource.Pinch,
+            ),
+        )
+
+        // Then
+        assertEquals(BookLayoutFormat.GridMedium, successState().layoutFormat)
+        assertEquals(listOf(BookLayoutFormat.GridMedium.name), repository.layoutFormats)
+        assertTrue(actions.isEmpty())
+        assertEquals(
+            listOf(
+                layoutChanged(
+                    layout = "grid_medium",
+                    source = PINCH_SOURCE,
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN the medium grid WHEN zooming to larger cards by keyboard THEN moves to the roomiest grid`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(layoutFormat = BookLayoutFormat.GridMedium.name)
+
+            // When
+            sendEvent(
+                BooksUiEvent.OnGridZoom(
+                    zoom = BookGridZoom.LargerCards,
+                    source = BookGridZoomSource.Keyboard,
+                ),
+            )
+
+            // Then
+            assertEquals(BookLayoutFormat.Grid, successState().layoutFormat)
+            assertEquals(listOf(BookLayoutFormat.Grid.name), repository.layoutFormats)
+            assertTrue(actions.isEmpty())
+            assertEquals(
+                listOf(
+                    layoutChanged(
+                        layout = "grid",
+                        source = KEYBOARD_SOURCE,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the list layout WHEN zooming to smaller cards THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val stateBefore = successState()
+
+        // When
+        sendEvent(
+            BooksUiEvent.OnGridZoom(
+                zoom = BookGridZoom.SmallerCards,
+                source = BookGridZoomSource.Pinch,
+            ),
+        )
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertTrue(repository.layoutFormats.isEmpty())
+        assertTrue(actions.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the list layout WHEN zooming to larger cards THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        val stateBefore = successState()
+
+        // When
+        sendEvent(
+            BooksUiEvent.OnGridZoom(
+                zoom = BookGridZoom.LargerCards,
+                source = BookGridZoomSource.Keyboard,
+            ),
+        )
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertTrue(repository.layoutFormats.isEmpty())
+        assertTrue(actions.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the roomiest grid WHEN zooming to larger cards THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(layoutFormat = BookLayoutFormat.Grid.name)
+        val stateBefore = successState()
+
+        // When
+        sendEvent(
+            BooksUiEvent.OnGridZoom(
+                zoom = BookGridZoom.LargerCards,
+                source = BookGridZoomSource.Pinch,
+            ),
+        )
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertTrue(repository.layoutFormats.isEmpty())
+        assertTrue(actions.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the dense grid WHEN zooming to smaller cards THEN does nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(layoutFormat = BookLayoutFormat.GridDense.name)
+        val stateBefore = successState()
+
+        // When
+        sendEvent(
+            BooksUiEvent.OnGridZoom(
+                zoom = BookGridZoom.SmallerCards,
+                source = BookGridZoomSource.Keyboard,
+            ),
+        )
+
+        // Then
+        assertEquals(stateBefore, successState())
+        assertTrue(repository.layoutFormats.isEmpty())
+        assertTrue(actions.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
 
     @Test
     fun `GIVEN no persisted testament WHEN opening THEN lists every book grouped old testament first`() =
@@ -2484,6 +2789,14 @@ internal class BooksViewModelTest {
         AnalyticsParams.SOURCE to source,
     )
 
+    private fun layoutChanged(
+        layout: String,
+        source: String,
+    ): Pair<String, Map<String, Any>> = AnalyticsEventNames.BOOKS_LAYOUT_CHANGED to mapOf(
+        AnalyticsParams.LAYOUT to layout,
+        AnalyticsParams.SOURCE to source,
+    )
+
     private fun TestScope.sendEvent(event: BooksUiEvent) {
         viewModel.onEvent(event)
         runCurrent()
@@ -2556,5 +2869,7 @@ internal class BooksViewModelTest {
         const val NVI = "NVI"
         const val PASSAGE_ROW_SOURCE = "passage_row"
         const val KEYBOARD_SOURCE = "keyboard"
+        const val PINCH_SOURCE = "pinch"
+        const val SELECTOR_SOURCE = "selector"
     }
 }

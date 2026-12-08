@@ -17,7 +17,8 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't use the sealed BooksUiState, a Kotlin List or an enum, so the books cross as plain values:
  * testament is "all", "old" or "new", sortOrder is "alphabetical_ascending", "alphabetical_descending" or null for
- * the canonical order, and layout is "list" or "grid". While a search, filter or sort is active,
+ * the canonical order, and layout is "list", "grid", "grid_medium" or "grid_dense" (the largest cards to the smallest).
+ * While a search, filter or sort is active,
  * showsTestamentToggle is false and the screen shows filteredBooks as one flat list instead of the groups.
  */
 class JsBooksState internal constructor(

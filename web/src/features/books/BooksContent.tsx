@@ -5,15 +5,18 @@ import { LoadingState } from '@/components/LoadingState'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import type { BookTitles } from '@/bridge/useBookTitles'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { BookGridLayoutKey } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { BookCard, BookRow } from './BookItem'
 import { BooksReferenceSection } from './BooksReferenceSection'
 import { BooksSearchCorrectionCard } from './BooksSearchCorrection'
 import { BooksToolbar, type SearchFieldReplacement } from './BooksToolbar'
 import { BooksVoiceSearchDialog } from './BooksVoiceSearchDialog'
+import { gridClassNames, isGridLayout } from './gridLayout'
 import type { Book, BooksEvents, BooksState, BookSuggestion } from './model'
 import type { OpenBook } from './openBook'
 import { TestamentSwitch } from './TestamentSwitch'
+import { useIsWideBooks } from './useIsWideBooks'
 
 function EmptyState() {
   const strings = useMessages().books
@@ -68,13 +71,22 @@ function BookList({ books, actions }: { books: readonly Book[]; actions: BookIte
   )
 }
 
-/** The books as a grid of cards: two columns, three and four as the width allows. */
-function BookGrid({ books, actions }: { books: readonly Book[]; actions: BookItemActions }) {
+/** The books as a grid of cards, as dense as the chosen layout. */
+function BookGrid({
+  books,
+  actions,
+  density,
+}: {
+  books: readonly Book[]
+  actions: BookItemActions
+  density: BookGridLayoutKey
+}) {
   return (
-    <ul className="grid grid-cols-2 gap-3 @books:grid-cols-3 @books-wide:grid-cols-4">
+    <ul className={cn('grid', gridClassNames[density])}>
       {books.map((book) => (
         <BookCard
           key={book.id}
+          density={density}
           book={book}
           isOpen={book.id === actions.openBookId}
           searchQuery={actions.searchQuery}
@@ -117,8 +129,8 @@ function BookSection({
       <h2 id={titleId} className="text-sm leading-5 font-semibold text-muted-foreground">
         {title}
       </h2>
-      {state.layout === 'grid' ? (
-        <BookGrid books={books} actions={actions} />
+      {isGridLayout(state.layout) ? (
+        <BookGrid books={books} actions={actions} density={state.layout} />
       ) : (
         <BookList books={books} actions={actions} />
       )}
@@ -208,6 +220,7 @@ interface Props {
 export function BooksContent({ state, titles, events, openBook }: Props) {
   const [searchReplacement, setSearchReplacement] = useState<SearchFieldReplacement | null>(null)
   const [seenVoiceSearch, setSeenVoiceSearch] = useState(state?.voiceSearch)
+  const [containerRef, isWide] = useIsWideBooks()
   /*
    * Why: the field keeps its own text, so when a voice search ends with the spoken text as the search, the field is
    * replaced with one that starts from it, as for a tapped suggestion.
@@ -233,9 +246,9 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
     events.handleBookClick(bookId)
   }
   return (
-    <div className="@container mx-auto flex max-w-4xl flex-col gap-4">
+    <div ref={containerRef} className="@container mx-auto flex max-w-4xl flex-col gap-4">
       <div className="sticky top-(--header-height,0px) z-[5] -mx-4 -mt-3 flex flex-col gap-4 bg-background/90 px-4 py-3 backdrop-blur">
-        <BooksToolbar state={state} events={events} searchReplacement={searchReplacement} />
+        <BooksToolbar state={state} events={events} searchReplacement={searchReplacement} isWide={isWide} />
         {state.showsTestamentToggle && (
           <div className="w-fit max-w-full">
             <TestamentSwitch

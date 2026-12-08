@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { CheckDot } from '@/components/CheckDot'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { BookGridLayoutKey } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { highlightMatch } from './format'
 import type { Book } from './model'
@@ -80,14 +81,20 @@ function BookName({
   )
 }
 
-/** The chapters read, the percentage and a bar; a screen reader hears one sentence instead of "3 slash 50". */
-function BookProgress({ book }: { book: Book }) {
+/**
+ * The chapters read, the percentage and a bar; a screen reader hears one sentence instead of "3 slash 50". A compact
+ * one has no room for the chapters beside the percentage, so it draws the percentage alone.
+ */
+function BookProgress({ book, isCompact = false }: { book: Book; isCompact?: boolean }) {
   const strings = useMessages().books
   return (
     <div className="flex flex-col gap-1">
       <Progress aria-hidden className="h-1" value={book.progress * 100} />
-      <div aria-hidden className="flex justify-between gap-2 text-xs leading-4 text-muted-foreground tabular-nums">
-        <span>{book.chapterProgressText}</span>
+      <div
+        aria-hidden
+        className="flex flex-wrap justify-between gap-x-2 text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums"
+      >
+        {!isCompact && <span>{book.chapterProgressText}</span>}
         <span>{book.percentageText}</span>
       </div>
       <span className="sr-only">
@@ -153,13 +160,24 @@ export function BookRow({ className, ...props }: Props & { className?: string })
   )
 }
 
+const cardPadding: Record<BookGridLayoutKey, string> = { grid: 'p-3.5', grid_medium: 'p-2.5', grid_dense: 'p-2' }
+
+// Why: only the roomiest card has room for a name on two lines; on a narrower one a long word would be cut mid-letter.
+const nameClassNames: Record<BookGridLayoutKey, string> = {
+  grid: 'line-clamp-2 min-h-[2lh]',
+  grid_medium: 'truncate',
+  grid_dense: 'truncate text-xs leading-4',
+}
+
 /** A book in the grid layout: a card with its status, name and chapter progress, and a favorite toggle; it opens the book. */
-export function BookCard(props: Props) {
+export function BookCard({ density, ...props }: Props & { density: BookGridLayoutKey }) {
   const nameId = useId()
+  const isCompact = density === 'grid_dense'
   return (
     <li
       className={cn(
-        'relative flex flex-col gap-1.5 overflow-hidden rounded-xl border bg-card p-3.5 text-card-foreground shadow-sm',
+        'relative flex flex-col gap-1.5 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm',
+        cardPadding[density],
         props.isOpen ? openTint : hoverTint,
       )}
     >
@@ -176,9 +194,9 @@ export function BookCard(props: Props) {
         onBookClick={props.onBookClick}
         isOpen={props.isOpen}
         weight="font-semibold"
-        className="line-clamp-2 min-h-[2lh]"
+        className={nameClassNames[density]}
       />
-      <BookProgress book={props.book} />
+      <BookProgress book={props.book} isCompact={isCompact} />
     </li>
   )
 }

@@ -99,30 +99,50 @@ struct BookColumns: View {
     }
 }
 
-/// A book in the grid layout: a card with its status, name and chapter progress, and a favorite button.
+/// A book in the grid layout: a card with its status, name and chapter progress, and a favorite button. The denser
+/// the grid, the tighter the card; the densest one has no room for the chapter count.
 struct BookCard: View {
     let book: BookPresentationModel
+    let density: BookLayoutKind
     let searchQuery: String
     let strings: BooksText
     let onEvent: (BooksUiEvent) -> Void
+
+    private var isCompact: Bool { density == .gridDense }
+
+    private var contentPadding: CGFloat {
+        switch density {
+        case .list, .grid: 16
+        case .gridMedium: 10
+        case .gridDense: 8
+        }
+    }
+
+    private var nameFont: Font {
+        switch density {
+        case .list, .grid: .headline
+        case .gridMedium: .subheadline.weight(.semibold)
+        case .gridDense: .caption.weight(.semibold)
+        }
+    }
 
     var body: some View {
         Button {
             onEvent(BooksUiEventOnBookClick(book: book))
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: isCompact ? 6 : 10) {
                 BookStatusIcon(book: book, strings: strings)
-                    .font(.title2)
+                    .font(isCompact ? .body : .title2)
                 strings.highlightedName(book.name, query: searchQuery)
-                    .font(.headline)
-                    .lineLimit(2, reservesSpace: true)
+                    .font(nameFont)
+                    .lineLimit(isCompact ? 1 : 2, reservesSpace: true)
                     // Why: a long one-word name ("Tessalonicenses") can't wrap, so it shrinks instead of truncating.
                     .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.leading)
-                BookProgress(book: book)
+                BookProgress(book: book, density: density)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .padding(contentPadding)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(Color(uiColor: .secondarySystemGroupedBackground))
@@ -142,8 +162,8 @@ struct BookCard: View {
         // Outside the card's button, so a tap on the heart doesn't open the book too.
         .overlay(alignment: .topTrailing) {
             BookFavoriteButton(book: book, strings: strings, onEvent: onEvent)
-                .font(.title3)
-                .padding(12)
+                .font(isCompact ? .body : .title3)
+                .padding(min(contentPadding, 12))
         }
         .contextMenu {
             BookFavoriteMenuButton(book: book, strings: strings, onEvent: onEvent)
@@ -183,17 +203,28 @@ private struct BookStatusIcon: View {
 /// The chapters read, the percentage and a bar, as the shared screen shows them.
 private struct BookProgress: View {
     let book: BookPresentationModel
+    /// The grid card's density; a row of the list reads as the roomiest one.
+    var density = BookLayoutKind.grid
+
+    /// The percentage alone, on the densest card.
+    private var isCompact: Bool { density == .gridDense }
+    /// A smaller line, so "150 / 150" and its percentage fit a narrow card.
+    private var isTight: Bool { density == .gridMedium || density == .gridDense }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ProgressView(value: Double(book.progress))
                 .tint(.accentColor)
             HStack {
-                Text(book.chapterProgressText)
-                Spacer(minLength: 8)
+                if !isCompact {
+                    Text(book.chapterProgressText)
+                    Spacer(minLength: isTight ? 4 : 8)
+                }
                 Text(book.percentageText)
             }
-            .font(.footnote.monospacedDigit())
+            .font((isTight ? Font.caption2 : Font.footnote).monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .foregroundStyle(.secondary)
         }
     }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,31 +42,13 @@ import com.quare.bibleplanner.android.designsystem.fold.LocalWindowFold
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
+import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoomSource
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
-/*
- * Why: the same breakpoint and width cap as the shared screen's ResponsiveGrid. Six columns fit both layouts of a
- * wide screen: the grid's cards take two each, three to a row, and the list's rows take three each, two to a row.
- * Across a foldable's hinge both layouts need an even split instead: four cards, or two rows, to a line.
- */
-private val narrowSpans = BooksGridSpans(
-    total = 2,
-    gridCard = 1,
-    listRow = 2,
-)
-private val wideSpans = BooksGridSpans(
-    total = 6,
-    gridCard = 2,
-    listRow = 3,
-)
-private val foldSpans = BooksGridSpans(
-    total = 4,
-    gridCard = 1,
-    listRow = 2,
-)
+// Why: the same breakpoint and width cap as the shared screen's ResponsiveGrid.
 private val wideMinWidth = 600.dp
 private val contentMaxWidth = 800.dp
 private val listSidePadding = 16.dp
@@ -171,21 +154,32 @@ private fun BooksGrid(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val spans = when {
-            foldColumns != null -> foldSpans
-            maxWidth > wideMinWidth -> wideSpans
-            else -> narrowSpans
-        }
-        val isGrid = state.layoutFormat == BookLayoutFormat.Grid
+        val isWide = maxWidth > wideMinWidth
+        val columnCount = getBooksColumnCount(
+            layoutFormat = state.layoutFormat,
+            isWide = isWide,
+            foldColumns = foldColumns,
+            gridSpacing = gridSpacing,
+        )
+        val isGrid = state.layoutFormat.isGrid
+        val currentOnEvent by rememberUpdatedState(onEvent)
         val centeringPadding = ((maxWidth - maxWidth.coerceAtMost(contentMaxWidth)) / 2).coerceAtLeast(0.dp)
         val columnSpacing = if (isGrid) gridSpacing else listColumnSpacing
         LazyVerticalGrid(
-            columns = GridCells.Fixed(spans.total),
+            columns = GridCells.Fixed(columnCount),
             state = lazyGridState,
             // Why: the baseline profile journeys (tools/baseline-profile) find and fling the books list by this tag.
             modifier = Modifier
                 .testTag(BOOKS_CONTENT_TAG)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .onGridPinch(isEnabled = isGrid) { zoom ->
+                    currentOnEvent(
+                        BooksUiEvent.OnGridZoom(
+                            zoom = zoom,
+                            source = BookGridZoomSource.Pinch,
+                        ),
+                    )
+                },
             /*
              * Why: the bottom inset goes into the content padding instead of around the grid, so the books scroll
              * under the gesture bar edge to edge and the last one still clears it.
@@ -202,7 +196,8 @@ private fun BooksGrid(
         ) {
             booksGridItems(
                 state = state,
-                spans = spans,
+                columnCount = columnCount,
+                isWide = isWide || foldColumns != null,
                 transitionScopes = transitionScopes,
                 onEvent = onEvent,
             )
@@ -212,7 +207,8 @@ private fun BooksGrid(
 
 private fun LazyGridScope.booksGridItems(
     state: BooksUiState.Success,
-    spans: BooksGridSpans,
+    columnCount: Int,
+    isWide: Boolean,
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
@@ -222,7 +218,7 @@ private fun LazyGridScope.booksGridItems(
         if (hasReference) {
             item(
                 key = "reference_item",
-                span = { GridItemSpan(spans.total) },
+                span = { GridItemSpan(columnCount) },
             ) {
                 BooksReferenceSection(
                     passages = state.referencePassages,
@@ -235,7 +231,7 @@ private fun LazyGridScope.booksGridItems(
         state.searchCorrection?.let { correction ->
             item(
                 key = "search_correction_item",
-                span = { GridItemSpan(spans.total) },
+                span = { GridItemSpan(columnCount) },
             ) {
                 BooksSearchCorrectionSection(
                     correction = correction,
@@ -248,7 +244,7 @@ private fun LazyGridScope.booksGridItems(
         if (resultsCount > 0 || !hasReference) {
             item(
                 key = "results_header_item",
-                span = { GridItemSpan(spans.total) },
+                span = { GridItemSpan(columnCount) },
             ) {
                 if (resultsCount == 0) {
                     BooksEmptyContent()
@@ -266,7 +262,7 @@ private fun LazyGridScope.booksGridItems(
             books = state.filteredBooks,
             sectionIndex = 0,
             state = state,
-            spans = spans,
+            columnCount = columnCount,
             transitionScopes = transitionScopes,
             onEvent = onEvent,
         )
@@ -274,19 +270,20 @@ private fun LazyGridScope.booksGridItems(
     }
     item(
         key = "testament_toggle_item",
-        span = { GridItemSpan(spans.total) },
+        span = { GridItemSpan(columnCount) },
     ) {
         BooksToggleRow(
             selectedTestamentFilter = state.selectedTestamentFilter,
             isTestamentMenuVisible = state.isTestamentMenuVisible,
             selectedLayoutFormat = state.layoutFormat,
+            isWide = isWide,
             onEvent = onEvent,
         )
     }
     state.visibleGroups.forEachIndexed { sectionIndex, presentationGroup ->
         item(
             key = "header-${presentationGroup.group}",
-            span = { GridItemSpan(spans.total) },
+            span = { GridItemSpan(columnCount) },
         ) {
             BookGroupHeader(
                 modifier = Modifier
@@ -302,7 +299,7 @@ private fun LazyGridScope.booksGridItems(
             books = presentationGroup.books,
             sectionIndex = sectionIndex,
             state = state,
-            spans = spans,
+            columnCount = columnCount,
             transitionScopes = transitionScopes,
             onEvent = onEvent,
         )
@@ -313,20 +310,21 @@ private fun LazyGridScope.bookItems(
     books: List<BookPresentationModel>,
     sectionIndex: Int,
     state: BooksUiState.Success,
-    spans: BooksGridSpans,
+    columnCount: Int,
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     val sectionTraversalIndex = getSectionTraversalIndex(sectionIndex = sectionIndex)
-    if (state.layoutFormat == BookLayoutFormat.Grid) {
+    if (state.layoutFormat.isGrid) {
+        val cardStyle = getBookGridCardStyle(state.layoutFormat)
         items(
             items = books,
             key = { book -> "book-${book.id.name}" },
-            span = { GridItemSpan(spans.gridCard) },
         ) { book ->
             Box(modifier = Modifier.semantics { traversalIndex = sectionTraversalIndex + 1 }) {
                 BookGridItem(
                     book = book,
+                    style = cardStyle,
                     searchQuery = state.highlightQuery,
                     transitionScopes = transitionScopes,
                     onEvent = onEvent,
@@ -338,10 +336,9 @@ private fun LazyGridScope.bookItems(
     items(
         items = createBookColumnPlacements(
             books = books,
-            columnCount = spans.total / spans.listRow,
+            columnCount = columnCount,
         ),
         key = { placement -> "book-${placement.book.id.name}" },
-        span = { GridItemSpan(spans.listRow) },
     ) { placement ->
         /*
          * Why: the rows are laid out interleaved to draw two columns, so a screen reader and the Tab key are told the
@@ -368,7 +365,7 @@ private fun LazyGridScope.bookItems(
 }
 
 // Why: the gaps around a title are the same in the list, whose rows sit a hair apart, and in the grid.
-private fun BookLayoutFormat.toTitleSpacing(): Dp = if (this == BookLayoutFormat.Grid) {
+private fun BookLayoutFormat.toTitleSpacing(): Dp = if (isGrid) {
     0.dp
 } else {
     gridSpacing - segmentedListGap

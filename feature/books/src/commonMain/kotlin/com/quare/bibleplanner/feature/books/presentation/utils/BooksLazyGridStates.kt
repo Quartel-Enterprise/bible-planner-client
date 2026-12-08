@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
@@ -37,7 +36,7 @@ class BooksLazyGridStates(
 
     fun getCurrent(state: BooksUiState): LazyGridState {
         if (state !is BooksUiState.Success) return searchGridState
-        val isGrid = state.layoutFormat == BookLayoutFormat.Grid
+        val isGrid = state.layoutFormat.isGrid
         return if (!state.shouldShowTestamentToggle) {
             if (isGrid) searchGridState else searchListState
         } else {

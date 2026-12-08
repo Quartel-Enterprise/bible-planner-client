@@ -42,8 +42,20 @@ struct MacApp: App {
         }
         #endif
         nativeScreenFactory = SwiftUINativeScreenFactory()
+        MacApp.zoomInWithTheEqualsKey()
         // A download's notification shows while the app is in front too, and a tap opens the Bible versions.
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+    }
+
+    /// The menu's ⌘+ only matches with Shift held, while Mac users zoom in with ⌘ and the key that carries both signs,
+    /// so ⌘= asks for larger cards too.
+    private static func zoomInWithTheEqualsKey() {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            guard modifiers == .command, event.charactersIgnoringModifiers == "=" else { return event }
+            NotificationCenter.default.post(name: .booksGridLargerCards, object: nil)
+            return nil
+        }
     }
 
     /// Firebase is configured from the gitignored GoogleService-Info.plist, which only a machine set up for the Mac's
@@ -81,6 +93,19 @@ struct MacApp: App {
                     Label(localization.text("back", table: "Read"), systemImage: "chevron.backward")
                 }
                 .keyboardShortcut("[", modifiers: .command)
+                // The books grid's density, which the Books tab applies while it is on screen.
+                Button {
+                    NotificationCenter.default.post(name: .booksGridLargerCards, object: nil)
+                } label: {
+                    Label(localization.text("grid_larger_cards", table: "Books"), systemImage: "plus.magnifyingglass")
+                }
+                .keyboardShortcut("+", modifiers: .command)
+                Button {
+                    NotificationCenter.default.post(name: .booksGridSmallerCards, object: nil)
+                } label: {
+                    Label(localization.text("grid_smaller_cards", table: "Books"), systemImage: "minus.magnifyingglass")
+                }
+                .keyboardShortcut("-", modifiers: .command)
             }
         }
     }

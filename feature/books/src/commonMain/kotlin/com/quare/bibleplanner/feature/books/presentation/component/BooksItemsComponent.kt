@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.ui.component.ResponsiveGrid
@@ -26,7 +25,7 @@ fun BooksItemsComponent(
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     BoxWithConstraints {
-        val isGrid = state.layoutFormat == BookLayoutFormat.Grid
+        val isGrid = state.layoutFormat.isGrid
         val totalColumns = if (maxWidth > 600.dp) 3 else 2
 
         ResponsiveGrid(

@@ -37,9 +37,30 @@ enum BookTestamentFilterKind: String {
 enum BookLayoutKind: String {
     case list = "List"
     case grid = "Grid"
+    case gridMedium = "GridMedium"
+    case gridDense = "GridDense"
 
     init(_ format: BookLayoutFormat) {
         self = BookLayoutKind(rawValue: format.name) ?? .list
+    }
+
+    /// The cards in a line while the books are narrow, as on an iPhone. The list has none.
+    var narrowGridColumns: Int {
+        switch self {
+        case .list: 1
+        case .grid: 2
+        case .gridMedium: 3
+        case .gridDense: 4
+        }
+    }
+
+    /// The least width of a card where a wide screen fits as many as it can.
+    var wideCardMinWidth: CGFloat {
+        switch self {
+        case .list, .grid: 150
+        case .gridMedium: 120
+        case .gridDense: 90
+        }
     }
 }
 

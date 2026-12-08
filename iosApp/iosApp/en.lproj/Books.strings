@@ -12,7 +12,12 @@
 "view_options" = "View Options";
 "layout" = "Layout";
 "layout_list" = "List";
-"layout_grid" = "Grid";
+"layout_grid_columns" = "Grid · %ld columns";
+"layout_grid_spacious" = "Spacious grid";
+"layout_grid_medium" = "Medium grid";
+"layout_grid_dense" = "Dense grid";
+"grid_larger_cards" = "Larger Cards";
+"grid_smaller_cards" = "Smaller Cards";
 "sort_by" = "Sort By";
 "sort_alphabetical_ascending" = "Name (A–Z)";
 "sort_alphabetical_descending" = "Name (Z–A)";

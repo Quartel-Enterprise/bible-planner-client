@@ -1,0 +1,31 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "You can now choose how big the cards of the Books grid are, from three sizes in the layout options.",
+        "pt": "Agora você escolhe o tamanho dos cartões da grade em Livros, entre três opções do layout.",
+        "es": "Ahora puedes elegir el tamaño de las tarjetas de la cuadrícula en Libros, entre tres opciones del diseño."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": ["android", "ios"],
+      "text": {
+        "en": "Pinch the Books grid to make its cards bigger or smaller.",
+        "pt": "Faça o gesto de pinça na grade de Livros para aumentar ou diminuir os cartões.",
+        "es": "Pellizca la cuadrícula de Libros para agrandar o achicar las tarjetas."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": ["mac"],
+      "text": {
+        "en": "Press ⌘+ or ⌘− to make the cards of the Books grid bigger or smaller.",
+        "pt": "Use ⌘+ ou ⌘− para aumentar ou diminuir os cartões da grade de Livros.",
+        "es": "Usa ⌘+ o ⌘− para agrandar o achicar las tarjetas de la cuadrícula de Libros."
+      }
+    }
+  ]
+}

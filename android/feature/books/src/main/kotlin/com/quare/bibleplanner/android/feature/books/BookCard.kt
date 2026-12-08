@@ -82,10 +82,12 @@ internal fun BookTypeIcon(
     shape: Shape,
     iconAlpha: Float,
     modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
+    iconModifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Box(
-        contentAlignment = Alignment.Center,
+        contentAlignment = contentAlignment,
         modifier = modifier
             .clip(shape)
             .sharedBoundsOf(
@@ -101,7 +103,7 @@ internal fun BookTypeIcon(
                 book.progress > 0f -> colorScheme.primary
                 else -> colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
             },
-            modifier = Modifier
+            modifier = iconModifier
                 .size(iconSize)
                 .sharedElementOf(
                     transitionScopes = transitionScopes,

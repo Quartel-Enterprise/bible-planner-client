@@ -200,7 +200,20 @@ sealed interface BooksUiEvent : UiEvent {
     ) : BooksUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BOOKS_LAYOUT_CHANGED,
-            params = mapOf(AnalyticsParams.LAYOUT to layoutFormat.toAnalyticsValue()),
+            params = mapOf(
+                AnalyticsParams.LAYOUT to layoutFormat.toAnalyticsValue(),
+                AnalyticsParams.SOURCE to "selector",
+            ),
+        )
+    }
+
+    // Why: a pinch or shortcut past the last density, or on the list, changes nothing, so only the ViewModel can tell.
+    data class OnGridZoom(
+        val zoom: BookGridZoom,
+        val source: BookGridZoomSource,
+    ) : BooksUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOKS_LAYOUT_CHANGED,
         )
     }
 }
