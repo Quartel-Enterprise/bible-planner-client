@@ -154,6 +154,28 @@ internal class ListeningAudioFocusTest {
     }
 
     @Test
+    fun `GIVEN a command while nobody listened WHEN the episode starts listening THEN it is not replayed`() =
+        runTest(testDispatcher) {
+            // Given
+            val session = FakeListeningMediaSession(canActivate = true)
+            val lateFocus = ListeningAudioFocus(
+                audioPlayer = FakeChapterAudioPlayer(),
+                mediaSession = session,
+                scope = backgroundScope,
+            )
+            session.commands.emit(ListeningRemoteCommand.Stop)
+            val received = mutableListOf<ListeningRemoteCommand>()
+
+            // When
+            backgroundScope.launch {
+                lateFocus.sessionFor(ListeningAudioOwner.EPISODE).commands.collect { received += it }
+            }
+
+            // Then
+            assertTrue(received.isEmpty())
+        }
+
+    @Test
     fun `GIVEN an episode owns the focus WHEN a call interrupts THEN only the episode receives it`() =
         runTest(testDispatcher) {
             // Given

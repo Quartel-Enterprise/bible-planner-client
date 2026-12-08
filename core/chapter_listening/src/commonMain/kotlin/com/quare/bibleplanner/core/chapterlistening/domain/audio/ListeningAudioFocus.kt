@@ -8,8 +8,10 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,11 +33,19 @@ internal class ListeningAudioFocus(
     val owner: StateFlow<ListeningAudioOwner?> = ownerState.asStateFlow()
 
     private val clients = mutableMapOf<ListeningAudioOwner, ListeningAudioClient>()
-    private val commandChannels = ListeningAudioOwner.entries.associateWith {
-        Channel<ListeningRemoteCommand>(Channel.UNLIMITED)
+
+    // Why: a command or an interruption for an owner not listening yet is dropped, not replayed once it starts.
+    private val commandFlows = ListeningAudioOwner.entries.associateWith {
+        MutableSharedFlow<ListeningRemoteCommand>(
+            extraBufferCapacity = BUFFER_CAPACITY,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
     }
-    private val interruptionChannels = ListeningAudioOwner.entries.associateWith {
-        Channel<AudioInterruptionModel>(Channel.UNLIMITED)
+    private val interruptionFlows = ListeningAudioOwner.entries.associateWith {
+        MutableSharedFlow<AudioInterruptionModel>(
+            extraBufferCapacity = BUFFER_CAPACITY,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
     }
     private val eventChannels = ListeningAudioOwner.entries.associateWith {
         Channel<ChapterAudioPlayerEvent>(Channel.UNLIMITED)
@@ -47,12 +57,12 @@ internal class ListeningAudioFocus(
     init {
         scope.launch {
             mediaSession.commands.collect { command ->
-                findRecipients().forEach { commandChannels.getValue(it).trySend(command) }
+                findRecipients().forEach { commandFlows.getValue(it).tryEmit(command) }
             }
         }
         scope.launch {
             mediaSession.interruptions.collect { interruption ->
-                findRecipients().forEach { recipient -> interruptionChannels.getValue(recipient).trySend(interruption) }
+                findRecipients().forEach { recipient -> interruptionFlows.getValue(recipient).tryEmit(interruption) }
             }
         }
         scope.launch {
@@ -91,6 +101,13 @@ internal class ListeningAudioFocus(
 
     fun isOwner(owner: ListeningAudioOwner): Boolean = ownerState.value == owner
 
+    /*
+     * Why: before anyone activates the session (a chapter still loading its first segment), its Now Playing still
+     * shows and keeps the device awake, as it did before the session was shared.
+     */
+    private fun isOwnerOrUnclaimed(owner: ListeningAudioOwner): Boolean =
+        ownerState.value == null || ownerState.value == owner
+
     val isSupported: Boolean get() = audioPlayer.isSupported
 
     val supportsStreaming: Boolean get() = audioPlayer.supportsStreaming
@@ -100,11 +117,10 @@ internal class ListeningAudioFocus(
     fun observePlayerEvents(owner: ListeningAudioOwner): Flow<ChapterAudioPlayerEvent> =
         eventChannels.getValue(owner).receiveAsFlow()
 
-    fun observeCommands(owner: ListeningAudioOwner): Flow<ListeningRemoteCommand> =
-        commandChannels.getValue(owner).receiveAsFlow()
+    fun observeCommands(owner: ListeningAudioOwner): Flow<ListeningRemoteCommand> = commandFlows.getValue(owner)
 
     fun observeInterruptions(owner: ListeningAudioOwner): Flow<AudioInterruptionModel> =
-        interruptionChannels.getValue(owner).receiveAsFlow()
+        interruptionFlows.getValue(owner)
 
     fun play(
         owner: ListeningAudioOwner,
@@ -115,6 +131,8 @@ internal class ListeningAudioFocus(
     ) {
         if (!isOwner(owner)) return
         val id = ++globalPlaybackId
+        // Why: only an owner's latest play can still report; its older ones are already ignored by that owner.
+        playOwners.entries.removeAll { (_, routed) -> routed.owner == owner }
         playOwners[id] = RoutedPlaybackId(
             owner = owner,
             localId = playbackId,
@@ -134,9 +152,11 @@ internal class ListeningAudioFocus(
         if (isOwner(owner)) audioPlayer.action()
     }
 
+    // Why: a session the system refuses (during a call) leaves the other owner as it was, interrupted or playing.
     fun requestActivation(owner: ListeningAudioOwner): Boolean {
-        claim(owner)
-        return mediaSession.requestActivation()
+        val isActivated = mediaSession.requestActivation()
+        if (isActivated) claim(owner)
+        return isActivated
     }
 
     fun update(
@@ -144,12 +164,12 @@ internal class ListeningAudioFocus(
         nowPlaying: NowPlayingModel,
     ) {
         lastNowPlaying[owner] = nowPlaying
-        if (isOwner(owner)) mediaSession.update(nowPlaying)
+        if (isOwnerOrUnclaimed(owner)) mediaSession.update(nowPlaying)
     }
 
     fun deactivate(owner: ListeningAudioOwner) {
         lastNowPlaying.remove(owner)
-        if (!isOwner(owner)) return
+        if (!isOwnerOrUnclaimed(owner)) return
         mediaSession.deactivate()
         ownerState.value = null
     }
@@ -164,5 +184,9 @@ internal class ListeningAudioFocus(
     private fun ChapterAudioPlayerEvent.withPlaybackId(localId: Int): ChapterAudioPlayerEvent = when (this) {
         is ChapterAudioPlayerEvent.Ended -> copy(playbackId = localId)
         is ChapterAudioPlayerEvent.Failed -> copy(playbackId = localId)
+    }
+
+    private companion object {
+        const val BUFFER_CAPACITY = 16
     }
 }

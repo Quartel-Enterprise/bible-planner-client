@@ -171,6 +171,22 @@ internal class OwnedChapterAudioPlayerTest {
         }
 
     @Test
+    fun `GIVEN the chapter played again WHEN its previous play ends late THEN nobody receives it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(owner = ListeningAudioOwner.CHAPTER)
+            playChapter(playbackId = 1)
+            val previousGlobalId = audioPlayer.plays.last().playbackId
+            playChapter(playbackId = 2)
+
+            // When
+            audioPlayer.emit(ChapterAudioPlayerEvent.Ended(previousGlobalId))
+
+            // Then
+            assertTrue(chapterEvents().isEmpty())
+        }
+
+    @Test
     fun `GIVEN the episode owns the focus WHEN the chapter controls the player THEN nothing reaches it`() =
         runTest(testDispatcher) {
             // Given

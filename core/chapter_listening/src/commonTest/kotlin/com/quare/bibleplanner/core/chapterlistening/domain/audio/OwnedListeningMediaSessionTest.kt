@@ -138,6 +138,48 @@ internal class OwnedListeningMediaSessionTest {
             assertEquals(listOf(chapterNowPlaying), mediaSession.updates)
         }
 
+    @Test
+    fun `GIVEN nobody owns the focus WHEN the chapter updates its now playing THEN the session shows it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(owner = null)
+
+            // When
+            chapterSession.update(chapterNowPlaying)
+
+            // Then
+            assertEquals(listOf(chapterNowPlaying), mediaSession.updates)
+        }
+
+    @Test
+    fun `GIVEN nobody owns the focus WHEN the chapter deactivates THEN deactivates the session`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(owner = null)
+
+            // When
+            chapterSession.deactivate()
+
+            // Then
+            assertEquals(1, mediaSession.deactivationCount)
+        }
+
+    @Test
+    fun `GIVEN the episode owns the focus WHEN the chapter activation is refused THEN the episode keeps the focus`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                owner = ListeningAudioOwner.EPISODE,
+                canActivate = false,
+            )
+
+            // When
+            chapterSession.requestActivation()
+
+            // Then
+            assertEquals(ListeningAudioOwner.EPISODE, focus.owner.value)
+        }
+
     private fun TestScope.prepareScenario(
         owner: ListeningAudioOwner?,
         canActivate: Boolean = true,

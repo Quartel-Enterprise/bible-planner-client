@@ -105,7 +105,13 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
     ) {
         this.playbackId = playbackId
         if (loadedSource != source) {
-            val item = AVPlayerItem(uRL = source.toUrl())
+            val url = source.toUrl()
+            if (url == null) {
+                hasReportedFailure = false
+                reportFailure(null)
+                return
+            }
+            val item = AVPlayerItem(uRL = url)
             // Why: a faster or slower rate keeps the voice's pitch only with a time-pitch algorithm.
             item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
             player.replaceCurrentItemWithPlayerItem(item)
@@ -221,12 +227,13 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
         eventChannel.trySend(event)
     }
 
-    private companion object {
-        const val TIMESCALE = 1000
+    // Why: a malformed stream URL is reported as a failed play, as an unreadable file is, instead of crashing.
+    private fun ListeningAudioSource.toUrl(): NSURL? = when (this) {
+        is ListeningAudioSource.File -> NSURL.fileURLWithPath(path)
+        is ListeningAudioSource.Stream -> NSURL.URLWithString(url)
     }
 
-    private fun ListeningAudioSource.toUrl(): NSURL = when (this) {
-        is ListeningAudioSource.File -> NSURL.fileURLWithPath(path)
-        is ListeningAudioSource.Stream -> requireNotNull(NSURL.URLWithString(url)) { "Invalid episode audio URL" }
+    private companion object {
+        const val TIMESCALE = 1000
     }
 }
