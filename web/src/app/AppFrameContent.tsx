@@ -4,6 +4,9 @@ import { MainNavigation, type MainTab } from '@/app/MainNavigation'
 import { MainTabsContext, type MainTabs, type TabKey } from '@/app/mainTabs'
 import { frameOf } from '@/navigation/stackLayout'
 
+/** How long the frame waits before asking again to close the screens of a tab that left the list. */
+const OWNER_TAB_POP_RETRY_MS = 1000
+
 interface Props {
   /** The main tabs the web draws, empty until the shared ViewModel lists them. */
   tabs: readonly MainTab[]
@@ -48,9 +51,15 @@ export function AppFrameContent({ tabs, settledTabKeys, shownKind, stackSize, ow
    */
   if (!isListed(currentKey)) setCurrentKey('plans')
   const isOwnerTabGone = ownerTab !== undefined && !isListed(ownerTab)
+  // Why: App drops a pop asked again too soon after a back from the same screen, so it is asked again until it lands.
   useEffect(() => {
-    if (isOwnerTabGone) onPopToMain()
-  }, [isOwnerTabGone, onPopToMain])
+    if (!isOwnerTabGone) return
+    onPopToMain()
+    const retry = setInterval(onPopToMain, OWNER_TAB_POP_RETRY_MS)
+    return () => {
+      clearInterval(retry)
+    }
+  }, [isOwnerTabGone, stackSize, onPopToMain])
   const [beforeTabSelect] = useState(() => new Set<() => void>())
   const onBeforeTabSelect = useCallback(
     (listener: () => void) => {

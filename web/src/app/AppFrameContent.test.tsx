@@ -248,6 +248,24 @@ describe('AppFrameContent', () => {
       expect(onPopToMain).toHaveBeenCalledOnce()
     })
 
+    it('asks again to close the series of a tab that left the list until it closes', () => {
+      vi.useFakeTimers()
+      try {
+        const { rerender, onPopToMain } = renderTabs(withEpisodes, 'episodes')
+        rerender(tabs, 'episodes')
+        expect(onPopToMain).toHaveBeenCalledOnce()
+
+        vi.advanceTimersByTime(1000)
+        expect(onPopToMain).toHaveBeenCalledTimes(2)
+
+        rerender(tabs)
+        vi.advanceTimersByTime(3000)
+        expect(onPopToMain).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('keeps a series the back stack brings back while the tabs are not listed yet', () => {
       const { rerender, onPopToMain } = renderTabs([], undefined, false)
       rerender([], 'episodes', false)
