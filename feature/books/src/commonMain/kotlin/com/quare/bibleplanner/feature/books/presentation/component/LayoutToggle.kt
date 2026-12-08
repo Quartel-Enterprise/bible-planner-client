@@ -53,7 +53,10 @@ internal fun LayoutToggle(
                         } else {
                             Color.Transparent
                         },
-                    ).clickable { onEvent(BooksUiEvent.OnLayoutFormatSelect(format)) },
+                    ).clickable {
+                        // Why: a tap on the shown grid would reset a density picked on a native screen.
+                        if (!isSelected) onEvent(BooksUiEvent.OnLayoutFormatSelect(format))
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

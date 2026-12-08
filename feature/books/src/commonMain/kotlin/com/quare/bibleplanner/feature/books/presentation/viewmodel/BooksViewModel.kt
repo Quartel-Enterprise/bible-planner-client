@@ -36,7 +36,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchSt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
-import com.quare.bibleplanner.feature.books.presentation.model.getZoomed
+import com.quare.bibleplanner.feature.books.presentation.model.getZoomedOrNull
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.feature.books.presentation.model.toFilterOptions
 import com.quare.bibleplanner.feature.books.presentation.model.toReadNavRoute
@@ -307,7 +307,7 @@ class BooksViewModel internal constructor(
 
     // Why: no scroll to the top here, since a pinch resizes the cards where the person is looking.
     private fun onGridZoom(event: BooksUiEvent.OnGridZoom) {
-        val format = layoutSelection.current.getZoomed(event.zoom) ?: return
+        val format = layoutSelection.current.getZoomedOrNull(event.zoom) ?: return
         setLayoutFormat(format)
         trackEvent(
             name = AnalyticsEventNames.BOOKS_LAYOUT_CHANGED,
