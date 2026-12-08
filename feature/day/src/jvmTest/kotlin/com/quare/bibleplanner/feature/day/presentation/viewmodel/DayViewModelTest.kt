@@ -763,7 +763,7 @@ internal class DayViewModelTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands.value)
+        assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBackFrom(dayRoute)), commands.value)
         assertEquals(emptyMap(), trackedParams(AnalyticsEventNames.DAY_BACK_CLICKED))
     }
 
@@ -919,46 +919,6 @@ internal class DayViewModelTest {
 
         // Then
         assertEquals(listOf(NavigationCommand.Navigate(studyRoute())), commands.value)
-    }
-
-    @Test
-    fun `GIVEN a wide window WHEN the day loads and updates THEN opens the study companion only once`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario()
-            viewModel.onEvent(DayUiEvent.OnWidthClassChanged(isWide = true))
-            runCurrent()
-            awaitLoaded()
-
-            // When
-            viewModel.onEvent(DayUiEvent.OnNotesChanged("update"))
-            runCurrent()
-            viewModel.onEvent(DayUiEvent.OnWidthClassChanged(isWide = true))
-            runCurrent()
-
-            // Then
-            assertEquals(listOf(NavigationCommand.Navigate(studyRoute())), commands.value)
-        }
-
-    @Test
-    fun `GIVEN a narrow window WHEN widening it again THEN reopens the study companion`() = viewModelStore.runTest {
-        // Given
-        prepareScenario()
-        awaitLoaded()
-        viewModel.onEvent(DayUiEvent.OnWidthClassChanged(isWide = true))
-        runCurrent()
-        viewModel.onEvent(DayUiEvent.OnWidthClassChanged(isWide = false))
-        runCurrent()
-
-        // When
-        viewModel.onEvent(DayUiEvent.OnWidthClassChanged(isWide = true))
-        runCurrent()
-
-        // Then
-        assertEquals(
-            listOf(NavigationCommand.Navigate(studyRoute()), NavigationCommand.Navigate(studyRoute())),
-            commands.value,
-        )
     }
 
     @Test

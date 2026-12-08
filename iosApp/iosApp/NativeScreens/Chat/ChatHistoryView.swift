@@ -20,12 +20,9 @@ struct ChatHistoryView: View {
                 .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button {
+                        SheetCloseButton(label: strings.text("close")) {
                             model.send(ChatUiEventOnHistoryDismiss.shared)
-                        } label: {
-                            Image(systemName: "xmark")
                         }
-                        .accessibilityLabel(strings.text("close"))
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button {

@@ -62,7 +62,7 @@ export function PendingBibleUpdatesContent({
   return (
     <SheetDialog
       title={title}
-      doneLabel={strings.cancel}
+      cancelLabel={strings.cancel}
       onDismiss={() => {
         close(() => {
           events.handleDismiss()

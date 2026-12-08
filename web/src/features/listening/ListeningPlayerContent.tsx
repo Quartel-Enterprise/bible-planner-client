@@ -388,7 +388,6 @@ export function ListeningPlayerContent({ state, bookNames, events }: Props) {
   return (
     <SheetDialog
       title={player ? chapterTitle(player.chapter, bookNames, read) : strings.listen}
-      doneLabel={strings.closePlayer}
       className="sm:max-w-lg"
       onDismiss={() => {
         once(() => {

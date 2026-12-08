@@ -83,8 +83,10 @@ struct MacApp: App {
         }
         .commands {
             CommandGroup(before: .sidebar) {
-                Button(localization.text("back", table: "Read")) {
+                Button {
                     NotificationCenter.default.post(name: .nativeRootGoBack, object: nil)
+                } label: {
+                    Label(localization.text("back", table: "Read"), systemImage: "chevron.backward")
                 }
                 .keyboardShortcut("[", modifiers: .command)
                 // The books grid's density, which the Books tab applies while it is on screen.

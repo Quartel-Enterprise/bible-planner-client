@@ -67,12 +67,12 @@ describe('LoginContent', () => {
     expect(screen.getByRole('link', { name: /Privacy Policy/ }).getAttribute('href')).toBe('https://example.com/privacy')
   })
 
-  it('leaves once, from Not now or Done', () => {
+  it('leaves once, from Not now or the X', () => {
     const events = fakeEvents()
     render(<LoginContent state={aState()} links={links} events={events} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(events.handleNotNow).toHaveBeenCalledOnce()
     expect(events.handleDismiss).not.toHaveBeenCalled()

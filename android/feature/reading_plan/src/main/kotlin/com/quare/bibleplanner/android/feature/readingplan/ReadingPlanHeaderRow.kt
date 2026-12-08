@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -250,6 +252,12 @@ private fun OrderDropdownChip(
             ReadingPlanType.entries.forEach { type ->
                 DropdownMenuItem(
                     text = { Text(text = stringResource(type.toLabelRes())) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = type.toIcon(),
+                            contentDescription = null,
+                        )
+                    },
                     onClick = { onEvent(ReadingPlanUiEvent.OnPlanClick(type)) },
                     trailingIcon = if (type == selectedReadingPlan) {
                         {
@@ -332,6 +340,11 @@ private enum class OrderSelectorSlot {
 private fun ReadingPlanType.toLabelRes(): Int = when (this) {
     ReadingPlanType.CHRONOLOGICAL -> R.string.reading_plan_chronological_order
     ReadingPlanType.BOOKS -> R.string.reading_plan_book_order
+}
+
+private fun ReadingPlanType.toIcon(): ImageVector = when (this) {
+    ReadingPlanType.CHRONOLOGICAL -> Icons.Default.Schedule
+    ReadingPlanType.BOOKS -> Icons.AutoMirrored.Filled.MenuBook
 }
 
 private fun OverflowOption.toTitleRes(): Int = when (this) {

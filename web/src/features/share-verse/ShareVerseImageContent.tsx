@@ -359,12 +359,11 @@ export function ShareVerseImageContent({
   state: ShareVerseState | null
   events: ShareVerseImageEvents
 }) {
-  const { shareVerse: strings, preferences } = useMessages()
+  const { shareVerse: strings } = useMessages()
   const once = useOnce()
   return (
     <SheetDialog
       title={strings.imageTitle}
-      doneLabel={preferences.done}
       className="sm:max-w-3xl"
       onDismiss={() => {
         once(() => {

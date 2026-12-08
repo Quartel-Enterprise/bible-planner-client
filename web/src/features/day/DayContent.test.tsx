@@ -205,21 +205,28 @@ describe('DayContent', () => {
       expect(events.handlePassageReadToggle).toHaveBeenCalledWith(2)
     })
 
-    it('opens a passage in the reader by its row index, from a button that names it', () => {
+    it('opens a passage in the reader by its row index, from anywhere in the row but its checkbox', () => {
       const { events } = renderContent(aDay())
-      const open = screen.getByRole('button', { name: 'Read Genesis 2' })
 
-      fireEvent.click(open)
+      fireEvent.click(screen.getByText('Verses 1–17'))
 
       expect(events.handlePassageClick).toHaveBeenCalledWith(1)
-      expect(open.textContent).toBe('Read')
+      expect(events.handlePassageReadToggle).not.toHaveBeenCalled()
+    })
+
+    it('does not open the passage when its checkbox toggles it', () => {
+      const { events } = renderContent(aDay())
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Obadiah as read' }))
+
+      expect(events.handlePassageClick).not.toHaveBeenCalled()
     })
 
     it('tells each passage\'s read state to screen readers', () => {
       renderContent(aDay())
 
-      const rows = screen.getAllByRole('listitem').filter((item) => item.textContent.includes('Genesis'))
-      expect(rows.map((row) => row.textContent)).toEqual(['Genesis 1, ReadRead', 'Genesis 2Verses 1–17, UnreadRead'])
+      expect(screen.getByRole('button', { name: /^Genesis 1.*, Read$/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Genesis 2.*, Unread$/ })).toBeTruthy()
     })
 
     it('marks an unread day read, and a read day unread', () => {
@@ -300,7 +307,7 @@ describe('DayContent', () => {
       const { rerender } = renderContent(aDay(), fakeEvents(), null)
 
       expect(within(studyCard()).queryByRole('button')).toBeNull()
-      expect(screen.getByRole('button', { name: 'Read Genesis 2' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /^Genesis 2/ })).toBeTruthy()
       rerender(aDay(), aStudyCard({ hero: null }))
       expect(within(studyCard()).queryByRole('button')).toBeNull()
       rerender(aDay(), aStudyCard({ hero: aHero({ badge: 'loading' }) }))
@@ -456,5 +463,36 @@ describe('DayContent', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Día 12')
     expect(screen.getByText('1 de 3 pasajes leídos')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Marcar como leído' })).toBeTruthy()
+  })
+
+  describe('as a dialog over the plan', () => {
+    function renderDialog(state: DayLoaded | null) {
+      const events = fakeEvents()
+      render(<DayContent state={state} studyCard={aStudyCard()} bookNames={bookNames} events={events} isDialog />)
+      return { events }
+    }
+
+    it('is named by the day, with no breadcrumb', () => {
+      renderDialog(aDay())
+
+      expect(screen.getByRole('dialog', { name: 'Day 12' })).toBeTruthy()
+      expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull()
+    })
+
+    it('sends the day\'s back event from its X', () => {
+      const { events } = renderDialog(aDay())
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+      expect(events.handleBackClick).toHaveBeenCalledOnce()
+    })
+
+    it('can be closed while the day loads', () => {
+      const { events } = renderDialog(null)
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+      expect(events.handleBackClick).toHaveBeenCalledOnce()
+    })
   })
 })

@@ -362,7 +362,7 @@ extension View {
     }
 }
 
-/// The header a study shows beside the day or the reader, where it has no bar: its symbol and title over what it
+/// The header a study shows beside the reader, where it has no bar: its symbol and title over what it
 /// explains, and the pane's own action at the end.
 struct StudyPaneHeader<Action: View>: View {
     let title: String

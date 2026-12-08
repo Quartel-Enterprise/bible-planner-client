@@ -20,6 +20,14 @@ struct BooksText: Equatable, LocalizedStringTable {
         return testamentTitles[testament.name] ?? ""
     }
 
+    func testamentSymbol(_ filter: BookTestamentFilter) -> String {
+        switch BookTestamentFilterKind(filter) {
+        case .all: "books.vertical"
+        case .oldTestament: "scroll"
+        case .newTestament: "book"
+        }
+    }
+
     func booksCount(_ count: Int) -> String {
         format("books_count", count)
     }

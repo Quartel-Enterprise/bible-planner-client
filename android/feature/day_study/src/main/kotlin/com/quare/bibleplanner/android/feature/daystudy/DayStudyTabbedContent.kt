@@ -87,28 +87,12 @@ private val DayStudyTab.titleRes: Int
 internal fun DayStudyTabbedContent(
     study: DayStudyModel,
     pagerState: PagerState,
-    showHeader: Boolean,
     onAskAiClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (showHeader) {
-            DayStudyHeader(
-                passageLabel = study.passageLabel,
-                showIcon = true,
-                modifier = Modifier
-                    .widthIn(max = contentMaxWidth)
-                    .fillMaxWidth()
-                    .padding(
-                        start = 20.dp,
-                        top = 16.dp,
-                        end = 20.dp,
-                        bottom = 12.dp,
-                    ),
-            )
-        }
         DayStudyTabRow(pagerState = pagerState)
         DayStudyPagerContent(
             pagerState = pagerState,

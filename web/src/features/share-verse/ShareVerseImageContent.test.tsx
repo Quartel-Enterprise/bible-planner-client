@@ -245,12 +245,12 @@ describe('ShareVerseImageContent', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save image' }).disabled).toBe(true)
   })
 
-  it('dismisses once from Done', () => {
+  it('dismisses once from the X', () => {
     const events = fakeImageEvents()
     render(<ShareVerseImageContent state={null} events={events} />)
 
     expect(screen.getByRole('status').textContent).toBe('Loading')
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

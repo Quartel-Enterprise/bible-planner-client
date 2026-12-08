@@ -88,11 +88,11 @@ describe('BibleVersionContent', () => {
     expect(within(rowOf('Berean Standard')).queryByRole('button', { name: 'Delete' })).toBeNull()
   })
 
-  it('dismisses once from Done, ignoring Escape while the ViewModel pops it', () => {
+  it('dismisses once from the X, ignoring Escape while the ViewModel pops it', () => {
     const events = fakeEvents()
     render(<BibleVersionContent state={aState()} events={events} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(sheet(), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

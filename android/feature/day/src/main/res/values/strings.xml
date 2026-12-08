@@ -20,6 +20,7 @@
     <string name="day_failed_to_toggle_chapter">Failed to toggle chapter read status</string>
     <string name="day_ask_ai">Ask the AI</string>
     <string name="day_back">Back</string>
+    <string name="day_close">Close</string>
     <string name="day_edit">Edit</string>
     <string name="day_passages">Passages</string>
     <string name="day_study_card_title">Daily study</string>

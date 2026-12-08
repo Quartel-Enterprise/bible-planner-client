@@ -16,4 +16,4 @@
 "mode_blocked_message" = "Enable the suggestion to choose how it appears";
 "sync_description" = "Saves your study suggestion setting to your account and applies it to all your devices";
 "ok" = "OK";
-"done" = "Done";
+"close" = "Close";

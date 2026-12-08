@@ -11,7 +11,6 @@
 "pix_description" = "Clave Aleatoria y Código QR";
 "gh_sponsors" = "GitHub Sponsors";
 "gh_sponsors_description" = "Mensual o pago único";
-"maybe_later" = "Quizás más tarde";
 "onchain" = "On-chain";
 "lightning" = "Lightning Network";
 "trc20" = "TRC20";

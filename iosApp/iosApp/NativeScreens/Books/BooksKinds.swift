@@ -24,6 +24,16 @@ enum BookSortKind: String {
     }
 }
 
+enum BookTestamentFilterKind: String {
+    case all = "All"
+    case oldTestament = "OldTestament"
+    case newTestament = "NewTestament"
+
+    init(_ filter: BookTestamentFilter) {
+        self = BookTestamentFilterKind(rawValue: filter.name) ?? .all
+    }
+}
+
 enum BookLayoutKind: String {
     case list = "List"
     case grid = "Grid"

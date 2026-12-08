@@ -32,13 +32,9 @@ interface NativeScreenFactory {
 
     fun createBooksScreen(): NativeScreen
 
-    // Why: isWide is the root's width as the screen is built, so its first frame already lays out for it.
-    fun createDayScreen(
-        route: DayNavRoute,
-        isWide: Boolean,
-    ): NativeWideLayoutScreen
+    fun createDayScreen(route: DayNavRoute): NativeScreen
 
-    // Why: the reader opens the chapter study beside itself by the root's width, as the day does.
+    // Why: the reader opens the chapter study beside itself by the root's width, which it gets as it is built.
     fun createReadScreen(
         route: ReadNavRoute,
         host: NativeReadHost,
@@ -137,10 +133,7 @@ interface NativeScreenFactory {
         isWide: Boolean,
     ): NativeWideLayoutScreen
 
-    fun createDayStudyScreen(
-        route: DayStudyNavRoute,
-        isWide: Boolean,
-    ): NativeWideLayoutScreen
+    fun createDayStudyScreen(route: DayStudyNavRoute): NativeScreen
 
     fun createDayStudyBackgroundGenerationScreen(host: NativeOverlayCardHost): NativeScreen
 

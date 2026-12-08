@@ -4,6 +4,8 @@ import SwiftUI
 /// A reading plan day: its passages and their read state, the day's read state and date, and its notes.
 struct DayView: View {
     let model: DayScreenModel
+    /// Over the plan on a wide window, where it closes with an X instead of going back.
+    let isDialog: Bool
     /// Read once: the app language screen opens only from the Profile tab, which this screen covers, so the language
     /// can't change while it shows.
     @State private var localization = NativeLocalization.current()
@@ -11,7 +13,7 @@ struct DayView: View {
 
     var body: some View {
         let strings = DayText(localization: localization, bookNames: bookNames)
-        DayContent(model: model, strings: strings)
+        DayContent(model: model, isDialog: isDialog, strings: strings)
             .alert(alertTitle(strings), isPresented: alertBinding) {
                 Button(strings.text("ok"), role: .cancel) {}
             }
@@ -40,6 +42,7 @@ struct DayView: View {
 
 private struct DayContent: View {
     let model: DayScreenModel
+    let isDialog: Bool
     let strings: DayText
 
     /// The study card's text, in the same in-app language as the day's.
@@ -55,19 +58,7 @@ private struct DayContent: View {
     }
 
     var body: some View {
-        Group {
-            if let loaded = model.state as? DayUiStateLoaded {
-                list(loaded: loaded)
-            } else {
-                DaySkeleton(label: strings.text("loading"), isWide: model.isWide)
-            }
-        }
-        .pageBar { bar in
-            bar
-                .navigationTitle(title)
-                .inlineNavigationTitle()
-                .toolbar { toolbarContent }
-        }
+        chrome
         .onChange(of: model.focusClearCount) {
             isNotesFocused = false
         }
@@ -78,13 +69,85 @@ private struct DayContent: View {
         }
     }
 
+    @ViewBuilder
+    private var chrome: some View {
+        if isDialog {
+            dialog
+        } else {
+            page.pageBar { bar in
+                bar
+                    .navigationTitle(title)
+                    .inlineNavigationTitle()
+                    .toolbar { toolbarContent }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if let loaded = model.state as? DayUiStateLoaded {
+            list(loaded: loaded)
+        } else {
+            DaySkeleton(label: strings.text("loading"))
+        }
+    }
+
+    private var dialog: some View {
+        #if os(iOS)
+        NavigationStack {
+            page
+                .navigationTitle(title)
+                .inlineNavigationTitle()
+                .toolbar {
+                    if model.state is DayUiStateLoaded {
+                        ToolbarItem(placement: .leadingBar) {
+                            askAiButton
+                        }
+                    }
+                    ToolbarItem(placement: .trailingBar) {
+                        closeButton
+                    }
+                }
+        }
+        #else
+        // A Mac sheet puts its toolbar items at the bottom, so the dialog draws its own header with the X on top.
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if let loaded = model.state as? DayUiStateLoaded {
+                    askAiButton
+                        .labelStyle(.titleAndIcon)
+                    markReadButton(loaded: loaded)
+                }
+                closeButton
+                    .buttonStyle(.borderless)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            Divider()
+            page
+                .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .formStyle(.grouped)
+        #endif
+    }
+
+    private var closeButton: some View {
+        Button {
+            model.send(DayUiEventOnBackClick.shared)
+        } label: {
+            Image(systemName: "xmark")
+        }
+        .accessibilityLabel(strings.text("close"))
+    }
+
     private func list(loaded: DayUiStateLoaded) -> some View {
         List {
             summarySection(loaded: loaded)
-            if !model.isWide {
-                // On wide screens the study opens in the panel beside this one instead.
-                DayStudyCardSection(model: model.studyCard, strings: studyStrings)
-            }
+            DayStudyCardSection(model: model.studyCard, strings: studyStrings)
             passagesSection(loaded: loaded)
             if loaded.day.isRead {
                 completedDateSection(loaded: loaded)
@@ -150,7 +213,7 @@ private struct DayContent: View {
                 DayPassageRowView(row: row, strings: strings, onEvent: model.send)
             }
             #if os(iOS)
-            // The Mac keeps this action in the window's toolbar.
+            // The Mac keeps this action in the window's toolbar, or the dialog's header.
             markReadButton(loaded: loaded)
             #endif
         }
@@ -276,15 +339,11 @@ private let dayMaxWidth: CGFloat = 640
 /// The day while it loads: the shape of its summary, study card, passages and notes.
 private struct DaySkeleton: View {
     let label: String
-    /// A wide day has no study card: the study sits in the panel beside it.
-    let isWide: Bool
 
     var body: some View {
         SkeletonPage(label: label, maxWidth: dayMaxWidth, spacing: 20) {
             SkeletonBlock(height: 120, cornerRadius: GroupedCard.cornerRadius)
-            if !isWide {
-                SkeletonBlock(height: 72, cornerRadius: GroupedCard.cornerRadius)
-            }
+            SkeletonBlock(height: 72, cornerRadius: GroupedCard.cornerRadius)
             SkeletonBlock(height: 140, cornerRadius: GroupedCard.cornerRadius)
             SkeletonBlock(height: 120, cornerRadius: GroupedCard.cornerRadius)
         }

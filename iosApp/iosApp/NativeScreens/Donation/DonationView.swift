@@ -9,12 +9,22 @@ struct DonationView: View {
 
     var body: some View {
         let strings = DonationText(localization: localization)
-        Group {
-            if let state = model.state {
-                DonationList(state: state, strings: strings, onEvent: model.send)
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        NavigationStack {
+            Group {
+                if let state = model.state {
+                    DonationList(state: state, strings: strings, onEvent: model.send)
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    SheetCloseButton(label: strings.text("close")) {
+                        model.send(DonationUiEventDismiss.shared)
+                    }
+                }
             }
         }
         .environment(\.locale, localization.locale)
@@ -34,22 +44,12 @@ private struct DonationList: View {
                     title: strings.text("donation_title"),
                     message: strings.text("donation_description")
                 )
-                .padding(.top, 16)
                 .listRowBackground(Color.clear)
             }
             ForEach(state.sections, id: \.self) { section in
                 if let kind = DonationSectionKind(section) {
                     sectionView(kind)
                 }
-            }
-            Section {
-                Button {
-                    onEvent(DonationUiEventDismiss.shared)
-                } label: {
-                    WideButtonLabel(title: strings.text("maybe_later"))
-                }
-                .buttonStyle(.borderless)
-                .listRowBackground(Color.clear)
             }
         }
         .groupedList()

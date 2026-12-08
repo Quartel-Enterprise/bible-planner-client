@@ -13,7 +13,7 @@ import { usePhotoPicker } from './usePhotoPicker'
  * (the browser's file chooser, opened from the click) and removing the shown one. The camera is never offered on the
  * web. A picked photo replaces the sheet with the crop screen, and the provider and remove rows' change closes it, so
  * only the first of those is sent; a photo the ViewModel refuses (too large, unreadable) leaves the sheet open with its
- * message, shown inside it, for another pick. Done and Escape have their own guard, so they still pop the route, once,
+ * message, shown inside it, for another pick. The X and Escape have their own guard, so they still pop the route, once,
  * after a row whose change never came.
  */
 export function PhotoSourceContent({ state, events }: { state: ProfilePhotoState | null; events: ProfilePhotoEvents }) {
@@ -27,7 +27,6 @@ export function PhotoSourceContent({ state, events }: { state: ProfilePhotoState
   return (
     <SheetDialog
       title={strings.photo.title}
-      doneLabel={strings.done}
       onDismiss={() => {
         dismissOnce(() => {
           events.handleDismiss()

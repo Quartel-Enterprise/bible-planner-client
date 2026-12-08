@@ -3,9 +3,7 @@ import type { ReactNode } from 'react'
 
 import { CheckDot } from '@/components/CheckDot'
 import { LoadingState } from '@/components/LoadingState'
-import { RouteDialog } from '@/components/RouteDialog'
-import { Button } from '@/components/ui/button'
-import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { SheetDialog } from '@/components/SheetDialog'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { SubscriptionDetailsMessages } from '@/i18n/messages'
 import { formatLocalDateTime } from '@/lib/format'
@@ -121,7 +119,7 @@ function DetailsBody({
 
 /**
  * The Pro subscription's details: its plan, when it was bought and renews or expires, where, and how to manage it
- * (the ViewModel tracks the click and opens the store's page; the dialog stays open). Close, Escape and a
+ * (the ViewModel tracks the click and opens the store's page; the dialog stays open). The X, Escape and a
  * click outside send the ViewModel its dismissal, which it tracks before popping the route; without a subscription to
  * describe they send OnNothingToShow instead, which it doesn't track.
  */
@@ -133,7 +131,7 @@ export function SubscriptionDetailsContent({
   events: SubscriptionDetailsEvents
 }) {
   const { subscriptionDetails: strings } = useMessages()
-  // Why: the ViewModel already leaves once; this keeps Close and the dialog's dismiss from sending two events anyway.
+  // Why: the ViewModel already leaves once; this keeps the X and the dialog's dismiss from sending two events anyway.
   const once = useOnce()
   const close = () => {
     once(() => {
@@ -145,19 +143,13 @@ export function SubscriptionDetailsContent({
     })
   }
   return (
-    <RouteDialog onDismiss={close}>
-      <DialogContent aria-describedby={undefined} className="max-h-[85svh] overflow-y-auto sm:max-w-md">
-        <DialogHeader className="flex-row items-center gap-3 text-left">
-          <Award aria-hidden className="size-[22px] shrink-0 text-primary" />
-          <DialogTitle>{strings.title}</DialogTitle>
-        </DialogHeader>
-        <DetailsBody state={state} events={events} />
-        <DialogFooter>
-          <Button variant="outline" onClick={close}>
-            {strings.close}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </RouteDialog>
+    <SheetDialog
+      title={strings.title}
+      icon={<Award aria-hidden className="size-[22px] shrink-0 text-primary" />}
+      className="sm:max-w-md"
+      onDismiss={close}
+    >
+      <DetailsBody state={state} events={events} />
+    </SheetDialog>
   )
 }

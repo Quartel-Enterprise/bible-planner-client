@@ -39,8 +39,8 @@ struct ThemeSelectionView: View {
         let strings = PreferencesText(localization: localization)
         SheetNavigation(
             title: strings.text("theme_title"),
-            doneTitle: strings.text("done"),
-            onDone: { model.send(ThemeSelectionUiEventOnDismiss.shared) }
+            closeTitle: strings.text("close"),
+            onClose: { model.send(ThemeSelectionUiEventOnDismiss.shared) }
         ) {
             if let state = model.state {
                 ThemeSelectionForm(state: state, strings: strings, onEvent: model.send)

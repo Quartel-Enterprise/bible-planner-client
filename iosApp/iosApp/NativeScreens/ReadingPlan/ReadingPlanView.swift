@@ -177,8 +177,9 @@ private struct ReadingPlanContent: View {
         let layout = ReadingPlanRowVisibility.Layout(isSplit: isSplit)
         if !showsOrderInBar, let state {
             Section {
-                planOrderPicker(state: state)
-                    .adaptiveSegmentedPickerStyle()
+                AdaptiveSegmentedPicker { isMenu in
+                    planOrderPicker(state: state, isMenu: isMenu)
+                }
             }
         }
         if let loaded {
@@ -204,7 +205,7 @@ private struct ReadingPlanContent: View {
         }
     }
 
-    private func planOrderPicker(state: any ReadingPlanUiState) -> some View {
+    private func planOrderPicker(state: any ReadingPlanUiState, isMenu: Bool) -> some View {
         let selectedPlan = state.selectedReadingPlan
         let selection = Binding<ReadingPlanType>(
             get: { selectedPlan },
@@ -216,8 +217,12 @@ private struct ReadingPlanContent: View {
         )
         return Picker(strings.text("plan_order"), selection: selection) {
             ForEach(ReadingPlanType.entries, id: \.self) { plan in
-                Text(strings.planTypeTitle(plan))
-                    .tag(plan)
+                PickerOptionLabel(
+                    title: strings.planTypeTitle(plan),
+                    systemImage: strings.planTypeSymbol(plan),
+                    isMenu: isMenu
+                )
+                .tag(plan)
             }
         }
     }
@@ -291,10 +296,10 @@ private struct ReadingPlanContent: View {
                 // Why: `ViewThatFits` finds no fitting option in a bar, which offers its items no size, and draws
                 // nothing, so the screen's own width picks the style. The bar doesn't grow with Dynamic Type.
                 if isBarTooNarrowForSegments {
-                    planOrderPicker(state: state)
+                    planOrderPicker(state: state, isMenu: true)
                         .pickerStyle(.menu)
                 } else {
-                    planOrderPicker(state: state)
+                    planOrderPicker(state: state, isMenu: false)
                         .pickerStyle(.segmented)
                 }
             }

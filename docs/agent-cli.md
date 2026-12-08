@@ -40,7 +40,7 @@ Options for `start` and `repl`:
 | Option | What it does |
 |---|---|
 | `--fresh` | Deletes the data directory first: a first launch, signed out, with nothing downloaded. It refuses a directory the CLI didn't create. |
-| `--wide` | Behaves like a wide window: the study opens beside the day or the chapter, both panes' ViewModels share the screen, and every screen is told it is wide. |
+| `--wide` | Behaves like a wide window: the study opens beside the chapter, both panes' ViewModels share the screen, and every screen is told it is wide. |
 | `--settle-ms <ms>` | How long nothing may change before a command answers (default 300). |
 | `--compact` | One line of JSON per response. |
 

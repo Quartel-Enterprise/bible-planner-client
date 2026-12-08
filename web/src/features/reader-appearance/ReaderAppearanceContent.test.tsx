@@ -137,11 +137,11 @@ describe('ReaderAppearanceContent', () => {
     expect(screen.getByRole('button', { name: 'Increase the band height' })).toHaveProperty('disabled', true)
   })
 
-  it('dismisses once from Done', () => {
+  it('dismisses once from the X', () => {
     const events = fakeEvents()
     render(<ReaderAppearanceContent appearance={anAppearance()} events={events} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

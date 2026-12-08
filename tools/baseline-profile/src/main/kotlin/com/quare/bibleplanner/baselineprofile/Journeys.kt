@@ -96,8 +96,8 @@ internal fun MacrobenchmarkScope.scrollBooks() {
 
 /*
  * Why: the journeys go through the bottom bar and the one-pane day screen, which only the narrow
- * layout draws. A tablet, an unfolded foldable or a phone on its side gets a navigation rail and a
- * two-pane day, where no day row would ever sit above the bar.
+ * layout draws. A tablet, an unfolded foldable or a phone on its side gets a navigation rail, where
+ * no day row would ever sit above the bar.
  */
 private fun MacrobenchmarkScope.checkNarrowLayout() {
     val plansTab = findTabRevealingBottomBar(PLANS_TAB_TAG)
