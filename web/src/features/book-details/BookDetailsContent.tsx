@@ -215,9 +215,8 @@ function BookDetailsSkeleton() {
 
 /**
  * A book: its reading progress, its synopsis and group, its series of episodes, and its chapters, each opening the
- * reader. The main screen
- * draws it inside its frame: in the tab's place on a phone or a tablet, under a bar with the way back, and beside the
- * books on the desktop, where it is a panel with a close button instead.
+ * reader. The main screen draws it inside its frame: in the tab's place on a phone or a tablet, under a bar with the
+ * way back, and beside the books on the desktop, where it is a panel with a close button instead.
  */
 export function BookDetailsContent({ state, bookName, groupTitle, synopsis, events, episodes }: Props) {
   const { bookDetails: strings } = useMessages()

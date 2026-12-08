@@ -723,8 +723,10 @@ only while its tab is the selected one, and `ScreenControls.isPanel` tells it so
 close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card
 of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
 own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
-episode that fails to play says so in the root snackbar. The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day
-as outlined buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
+episode that fails to play says so in the root snackbar.
+
+The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day as outlined
+buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is
 the screen's only filled one, the planned and completed dates, and the notes. The desktop reads the passages and the
 notes in a wide column with the study and the dates beside them; a tablet and a phone lead with the study in one
 column, and the cards are placed in each layout's order rather than reordered with CSS. The study's card has the
