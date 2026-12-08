@@ -191,7 +191,7 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnVoiceSearchResult -> onVoiceSearchResult(event.transcript)
 
-            is BooksUiEvent.OnVoiceSearchFailure -> onVoiceSearchFailure(event.failure)
+            is BooksUiEvent.OnVoiceSearchFailure -> if (voiceSearch.applyFailure(event.failure)) updateState()
 
             BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancel()) {
                 updateState()
@@ -202,8 +202,13 @@ class BooksViewModel internal constructor(
 
             BooksUiEvent.OnVoiceSearchInterrupted -> hideVoiceSearch()
 
-            is BooksUiEvent.OnMicrophonesAvailable, BooksUiEvent.OnPickedMicrophoneUnavailable -> {
+            is BooksUiEvent.OnMicrophonesAvailable -> {
                 voiceSearch.updateMicrophones(event)
+                updateState()
+            }
+
+            BooksUiEvent.OnPickedMicrophoneUnavailable -> {
+                voiceSearch.markPreferredMicrophoneUnavailable()
                 updateState()
             }
 
@@ -215,8 +220,9 @@ class BooksViewModel internal constructor(
                 }
             }
 
-            // Why: they only exist to be tracked, which TrackedViewModel already did.
-            BooksUiEvent.OnMicrophoneMenuOpen, BooksUiEvent.OnMicrophoneMenuDismiss -> Unit
+            BooksUiEvent.OnMicrophoneMenuOpen -> voiceSearch.setMicrophoneMenuOpen(true)
+
+            BooksUiEvent.OnMicrophoneMenuDismiss -> voiceSearch.setMicrophoneMenuOpen(false)
 
             BooksUiEvent.OnMicrophoneSettingsClick -> {
                 hideVoiceSearch()
@@ -345,7 +351,7 @@ class BooksViewModel internal constructor(
     private fun onVoiceSearchResult(transcript: String) {
         if (voiceSearch.state !is BookVoiceSearchState.Listening) return
         if (transcript.isBlank()) {
-            onVoiceSearchFailure(BookVoiceSearchFailure.NotUnderstood)
+            if (voiceSearch.applyFailure(BookVoiceSearchFailure.NotUnderstood)) updateState()
             return
         }
         voiceSearch.hide()
@@ -363,10 +369,6 @@ class BooksViewModel internal constructor(
         viewModelScope.launch {
             uiAction.emit(BooksUiAction.ScrollToTop)
         }
-    }
-
-    private fun onVoiceSearchFailure(failure: BookVoiceSearchFailure) {
-        if (voiceSearch.applyFailure(failure)) updateState()
     }
 
     private fun onToggleFilter(filterType: BookFilterType) {

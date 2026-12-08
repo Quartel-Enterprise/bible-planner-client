@@ -61,13 +61,15 @@ describe('canPickMicrophone', () => {
   })
 
   it.each([
-    ['a Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome', 0, true],
-    ['a Windows touch laptop', 'Mozilla/5.0 (Windows NT 10.0) Chrome', 10, true],
-    ['an iPad asking for the desktop site', 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari', 5, false],
-    ['an Android tablet asking for the desktop site', 'Mozilla/5.0 (X11; Linux x86_64) Chrome', 5, false],
-    ['an Android phone', 'Mozilla/5.0 (Linux; Android 10; K) Chrome', 5, false],
-  ])('on %s', (_, userAgent, maxTouchPoints, expected) => {
-    vi.stubGlobal('navigator', { userAgent, maxTouchPoints, mediaDevices: {} })
+    ['a Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome', false, true],
+    ['a Linux touch laptop', 'Mozilla/5.0 (X11; Linux x86_64) Chrome', false, true],
+    ['a Windows tablet', 'Mozilla/5.0 (Windows NT 10.0) Chrome', true, true],
+    ['an iPad asking for the desktop site', 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari', true, false],
+    ['an Android tablet asking for the desktop site', 'Mozilla/5.0 (X11; Linux x86_64) Chrome', true, false],
+    ['an Android phone', 'Mozilla/5.0 (Linux; Android 10; K) Chrome', true, false],
+  ])('on %s', (_, userAgent, isTouchOnly, expected) => {
+    vi.stubGlobal('navigator', { userAgent, mediaDevices: {} })
+    vi.stubGlobal('matchMedia', () => ({ matches: isTouchOnly }))
 
     expect(canPickMicrophone()).toBe(expected)
   })

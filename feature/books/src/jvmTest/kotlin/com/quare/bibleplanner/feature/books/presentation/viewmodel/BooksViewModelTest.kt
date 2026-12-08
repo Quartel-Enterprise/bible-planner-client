@@ -2957,6 +2957,41 @@ internal class BooksViewModelTest {
         }
 
     @Test
+    fun `GIVEN the sheet closed WHEN opening it again THEN offers no input until the platform reports them`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnVoiceSearchCancel)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertNull(successState().microphonePicker)
+        }
+
+    @Test
+    fun `GIVEN the microphone menu open WHEN a name is recognized THEN tracks the menu as dismissed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnVoiceSearchClick)
+            reportMicrophones()
+            sendEvent(BooksUiEvent.OnMicrophoneMenuOpen)
+
+            // When
+            sendEvent(BooksUiEvent.OnVoiceSearchResult("gen"))
+
+            // Then
+            assertEquals(
+                1,
+                trackedEvents.count { it.first == AnalyticsEventNames.BOOKS_MICROPHONE_MENU_DISMISSED },
+            )
+        }
+
+    @Test
     fun `GIVEN a microphone picker WHEN opening its menu THEN only tracks the opening`() = runTest(testDispatcher) {
         // Given
         prepareScenario()

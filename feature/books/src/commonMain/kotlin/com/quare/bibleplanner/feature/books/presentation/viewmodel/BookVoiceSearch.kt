@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
@@ -30,6 +31,7 @@ internal class BookVoiceSearch(
     private var defaultMicrophoneId: String? = null
     private var preferredMicrophoneId: String? = null
     private var isPreferredMicrophoneUnavailable = false
+    private var isMicrophoneMenuOpen = false
 
     // Why: with a single input there is nothing to choose, and a picked one that is gone gives way to the default.
     val microphonePicker: BookMicrophonePickerModel?
@@ -53,14 +55,21 @@ internal class BookVoiceSearch(
     // Why: a pick made on this screen, even while the stored one is read, wins over it: it may still be being written.
     suspend fun loadPreferredMicrophoneId(): String? {
         if (preferredMicrophoneId == null) {
-            val storedId = booksRepository.getVoiceSearchMicrophoneIdFlow().first()
+            // Why: a preference that can't be read leaves voice search on the default microphone, not unable to start.
+            val storedId = suspendRunCatching { booksRepository.getVoiceSearchMicrophoneIdFlow().first() }.getOrNull()
             preferredMicrophoneId = preferredMicrophoneId ?: storedId
         }
+        // Why: a report the previous recognizer sent after listen() must not carry over to the one about to start.
+        isPreferredMicrophoneUnavailable = false
         return preferredMicrophoneId
     }
 
+    // Why: the next sheet only offers the inputs the platform reports for it, as one may have been unplugged since.
     fun hide() {
         state = BookVoiceSearchState.Hidden
+        microphones = emptyList()
+        defaultMicrophoneId = null
+        dismissMicrophoneMenu()
     }
 
     // Why: false for a transcript that arrives after the sheet stopped listening, which changes nothing.
@@ -88,22 +97,41 @@ internal class BookVoiceSearch(
             name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
             params = mapOf(AnalyticsParams.REASON to failure.key),
         )
-        state = when (failure) {
-            BookVoiceSearchFailure.NotUnderstood -> BookVoiceSearchState.NotUnderstood
-            BookVoiceSearchFailure.MicrophoneDenied -> BookVoiceSearchState.MicrophoneDenied
-            BookVoiceSearchFailure.Unavailable -> BookVoiceSearchState.Hidden
+        when (failure) {
+            BookVoiceSearchFailure.NotUnderstood -> state = BookVoiceSearchState.NotUnderstood
+
+            BookVoiceSearchFailure.MicrophoneDenied -> {
+                state = BookVoiceSearchState.MicrophoneDenied
+                dismissMicrophoneMenu()
+            }
+
+            BookVoiceSearchFailure.Unavailable -> hide()
         }
         return true
     }
 
+    fun updateMicrophones(event: BooksUiEvent.OnMicrophonesAvailable) {
+        microphones = event.microphones
+        defaultMicrophoneId = event.defaultMicrophoneId
+    }
+
     // Why: an input that couldn't be captured stays remembered: it is only this session that listens on the default.
-    fun updateMicrophones(event: BooksUiEvent) {
-        if (event is BooksUiEvent.OnMicrophonesAvailable) {
-            microphones = event.microphones
-            defaultMicrophoneId = event.defaultMicrophoneId
-        } else if (event == BooksUiEvent.OnPickedMicrophoneUnavailable) {
-            isPreferredMicrophoneUnavailable = true
-        }
+    fun markPreferredMicrophoneUnavailable() {
+        isPreferredMicrophoneUnavailable = true
+    }
+
+    fun setMicrophoneMenuOpen(isOpen: Boolean) {
+        isMicrophoneMenuOpen = isOpen
+    }
+
+    // Why: a menu the sheet takes with it never reports closing, which would leave its opening without a dismissal.
+    private fun dismissMicrophoneMenu() {
+        if (!isMicrophoneMenuOpen) return
+        isMicrophoneMenuOpen = false
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_MICROPHONE_MENU_DISMISSED,
+            params = emptyMap(),
+        )
     }
 
     // Why: false when there is nothing to change, so the caller keeps listening as it was.

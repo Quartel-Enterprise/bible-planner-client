@@ -157,7 +157,13 @@ final class BooksVoiceRecognizer {
         #if os(macOS)
         guard let microphoneId, microphoneId != BooksMicrophones.defaultId else { return false }
         if let device = microphones.first(where: { $0.uniqueID == microphoneId }) {
-            microphoneCapture = BooksMicrophoneCapture(device: device, request: request)
+            let current = session
+            microphoneCapture = BooksMicrophoneCapture(device: device, request: request) {
+                Task { @MainActor [weak self] in
+                    guard let self, self.session == current else { return }
+                    self.listenOnDefaultInstead(request: request)
+                }
+            }
         }
         if microphoneCapture == nil {
             onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
@@ -167,6 +173,24 @@ final class BooksVoiceRecognizer {
         return false
         #endif
     }
+
+    #if os(macOS)
+    /// Goes on with the default microphone when the picked one fails after it was started.
+    private func listenOnDefaultInstead(request: SFSpeechAudioBufferRecognitionRequest) {
+        // Why: the start and the runtime error can both report the same failure.
+        guard microphoneCapture != nil else { return }
+        stopMicrophoneCapture()
+        onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
+        do {
+            if try !startAudioEngine(request: request) {
+                fail(.unavailable)
+            }
+        } catch {
+            dlog("Voice search could not listen on the default microphone: \(error)", tag: "BOOKS")
+            fail(.notunderstood)
+        }
+    }
+    #endif
 
     private func stopMicrophoneCapture() {
         #if os(macOS)

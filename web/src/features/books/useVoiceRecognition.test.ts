@@ -50,11 +50,12 @@ function onlyRecognition(): FakeRecognition {
 beforeEach(() => {
   FakeRecognition.acceptsTrack = true
   FakeRecognition.instances = []
+  stopUsbTrack.mockReset()
   getUserMedia.mockReset().mockResolvedValue({ getAudioTracks: () => [usbTrack] })
   vi.stubGlobal('SpeechRecognition', FakeRecognition)
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
   vi.stubGlobal('navigator', {
     userAgent: 'Mozilla/5.0 (Macintosh) Chrome',
-    maxTouchPoints: 0,
     mediaDevices: {
       getUserMedia,
       enumerateDevices: () =>
@@ -137,6 +138,38 @@ describe('useVoiceRecognition', () => {
       expect(onlyRecognition().startedWith).toEqual([undefined])
     })
     expect(sent.handlePickedMicrophoneUnavailable).toHaveBeenCalled()
+  })
+
+  it('listens on the default microphone when the picked track is refused', async () => {
+    const sent = events()
+    const start = vi.spyOn(FakeRecognition.prototype, 'start')
+    start.mockImplementationOnce(() => {
+      throw new DOMException('ended', 'InvalidStateError')
+    })
+    const { result } = renderHook(() => useVoiceRecognition(sent))
+
+    result.current.start('en', 'usb')
+
+    await waitFor(() => {
+      expect(FakeRecognition.instances).toHaveLength(2)
+    })
+    expect(FakeRecognition.instances[1]?.startedWith).toEqual([undefined])
+    expect(sent.handlePickedMicrophoneUnavailable).toHaveBeenCalled()
+    expect(sent.handleVoiceSearchFailure).not.toHaveBeenCalled()
+    start.mockRestore()
+  })
+
+  it('lets go of the picked microphone where the browser ignores the track', async () => {
+    FakeRecognition.acceptsTrack = false
+    const sent = events()
+    const { result } = renderHook(() => useVoiceRecognition(sent))
+
+    result.current.start('en', 'usb')
+
+    await waitFor(() => {
+      expect(sent.handlePickedMicrophoneUnavailable).toHaveBeenCalled()
+    })
+    expect(stopUsbTrack).toHaveBeenCalled()
   })
 
   it('starts nothing when cancelled while the picked microphone opens', async () => {

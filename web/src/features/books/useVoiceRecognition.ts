@@ -151,15 +151,27 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
       const isDenied = error instanceof DOMException && error.name === 'NotAllowedError'
       events.handleVoiceSearchFailure(isDenied ? 'microphone_denied' : 'not_understood')
     }
+    // Why: this session goes on with the default microphone, and the sheet says so.
+    const letGoOfPickedMicrophone = () => {
+      trackRef.current?.stop()
+      trackRef.current = null
+      events.handlePickedMicrophoneUnavailable()
+    }
     const listen = (track: MediaStreamTrack | null) => {
       try {
         if (track) recognition.start(track)
         else recognition.start()
       } catch (error) {
-        fail(error)
+        // Why: a track that ended (unplugged just now) is refused, which the default microphone isn't.
+        if (track && !(error instanceof DOMException && error.name === 'NotAllowedError')) {
+          letGoOfPickedMicrophone()
+          start(languageTag, null)
+        } else fail(error)
         return
       }
       canListenOnTrack = canPickMicrophone() && acceptsAudioTrack(recognition)
+      // Why: a browser that ignored the track listens on the default input, so the picked one need not stay on.
+      if (track && !canListenOnTrack) letGoOfPickedMicrophone()
     }
     recognitionRef.current = recognition
     if (!microphoneId || !canPickMicrophone()) {
