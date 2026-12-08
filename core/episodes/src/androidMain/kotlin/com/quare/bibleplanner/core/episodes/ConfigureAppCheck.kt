@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes
 
+import co.touchlab.kermit.Logger
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -7,6 +8,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 
 private const val DEBUG_PROVIDER_FACTORY = "com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory"
 private const val GET_INSTANCE = "getInstance"
+private const val LOG_TAG = "AppCheck"
 
 /*
  * Why: before anything asks for a token. A release build proves itself with Play Integrity. A debug build isn't
@@ -19,6 +21,9 @@ fun configureAppCheck(isDebug: Boolean) {
     FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
 }
 
+// Why: a debug build that lacks the debug provider falls back to Play Integrity, which refuses it.
 private fun findDebugProviderFactory(): AppCheckProviderFactory? = suspendRunCatching {
     Class.forName(DEBUG_PROVIDER_FACTORY).getMethod(GET_INSTANCE).invoke(null) as AppCheckProviderFactory
+}.onFailure { failure ->
+    Logger.withTag(LOG_TAG).w(failure) { "No App Check debug provider, falling back to Play Integrity" }
 }.getOrNull()
