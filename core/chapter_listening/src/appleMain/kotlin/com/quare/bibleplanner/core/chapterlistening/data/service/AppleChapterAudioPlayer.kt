@@ -107,6 +107,8 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
         if (loadedSource != source) {
             val url = source.toUrl()
             if (url == null) {
+                // Why: the previous item would otherwise keep playing, or start once its pending load is ready.
+                release()
                 hasReportedFailure = false
                 reportFailure(null)
                 return
@@ -200,12 +202,14 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
         if (hasReportedFailure) return
         hasReportedFailure = true
         Logger.e { "Could not play the chapter audio: ${error?.localizedDescription}" }
+        // Why: only a cached file can be unreadable; a stream that fails has no file to evict.
+        val isFile = loadedSource is ListeningAudioSource.File
         loadedSource = null
         val isAvFoundationError = error != null && error.domain == AVFoundationErrorDomain
         send(
             ChapterAudioPlayerEvent.Failed(
                 playbackId = playbackId,
-                isFileUnreadable = isAvFoundationError && error?.code in unreadableFileErrorCodes,
+                isFileUnreadable = isFile && isAvFoundationError && error?.code in unreadableFileErrorCodes,
             ),
         )
     }

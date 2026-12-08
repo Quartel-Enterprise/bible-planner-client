@@ -100,7 +100,9 @@ internal class AndroidChapterAudioPlayer(
             eventChannel.trySend(
                 ChapterAudioPlayerEvent.Failed(
                     playbackId = playbackId,
-                    isFileUnreadable = error.errorCode in unreadableFileErrorCodes,
+                    // Why: only a cached file can be unreadable; a stream that fails has no file to evict.
+                    isFileUnreadable = loadedSource is ListeningAudioSource.File &&
+                        error.errorCode in unreadableFileErrorCodes,
                 ),
             )
         }

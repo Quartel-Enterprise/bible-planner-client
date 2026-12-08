@@ -69,6 +69,8 @@ internal class DesktopChapterAudioPlayer(
     ) {
         // Why: JLayer decodes local MP3 files only, so a stream (an AAC episode) can't play here.
         if (source !is ListeningAudioSource.File) {
+            // Why: the other players stop what they played when a new source comes, so a refused one does too.
+            pause()
             eventChannel.trySend(
                 ChapterAudioPlayerEvent.Failed(
                     playbackId = playbackId,
