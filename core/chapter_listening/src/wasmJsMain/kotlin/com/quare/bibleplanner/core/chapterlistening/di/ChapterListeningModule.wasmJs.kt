@@ -13,6 +13,7 @@ import org.koin.dsl.module
 
 internal actual val platformChapterListeningModule: Module = module {
     fileChapterAudioCache()
+    // Why: listening is off in the Compose web app, so the cache directory is never touched and needs no real location.
     single { ChapterAudioCacheDirectory(Path(CHAPTER_AUDIO_DIRECTORY)) }
     singleOf(::UnsupportedChapterAudioPlayer).bind<ChapterAudioPlayer>()
     singleOf(::UnsupportedListeningMediaSession).bind<ListeningMediaSession>()
