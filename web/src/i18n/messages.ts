@@ -316,6 +316,7 @@ export interface ProfileMessages {
   supportSection: string
   contactSupportOption: string
   rateAppOption: string
+  rateStore: { message: string; playStore: string; appStore: string; cancel: string }
   appSection: string
   checkForUpdatesOption: string
   checkForUpdatesChecking: string
@@ -970,6 +971,12 @@ export const messages: Record<Locale, Messages> = {
       supportSection: 'Support & comments',
       contactSupportOption: 'Contact support',
       rateAppOption: 'Rate the app',
+      rateStore: {
+        message: 'Which store would you like to rate the app on?',
+        playStore: 'Google Play',
+        appStore: 'App Store',
+        cancel: 'Cancel',
+      },
       appSection: 'App',
       checkForUpdatesOption: 'Check for updates',
       checkForUpdatesChecking: 'Checking…',
@@ -2207,6 +2214,12 @@ export const messages: Record<Locale, Messages> = {
       supportSection: 'Suporte e comentários',
       contactSupportOption: 'Contatar suporte',
       rateAppOption: 'Avaliar o app',
+      rateStore: {
+        message: 'Em qual loja você quer avaliar o app?',
+        playStore: 'Google Play',
+        appStore: 'App Store',
+        cancel: 'Cancelar',
+      },
       appSection: 'App',
       checkForUpdatesOption: 'Buscar atualizações',
       checkForUpdatesChecking: 'Buscando…',
@@ -3459,6 +3472,12 @@ export const messages: Record<Locale, Messages> = {
       supportSection: 'Soporte y comentarios',
       contactSupportOption: 'Contactar soporte',
       rateAppOption: 'Valorar la app',
+      rateStore: {
+        message: '¿En qué tienda quieres valorar la app?',
+        playStore: 'Google Play',
+        appStore: 'App Store',
+        cancel: 'Cancelar',
+      },
       appSection: 'App',
       checkForUpdatesOption: 'Buscar actualizaciones',
       checkForUpdatesChecking: 'Buscando…',

@@ -22,7 +22,7 @@ export function SwitchCard({
     <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
       {icon}
       <div className="flex flex-1 flex-col gap-0.5">
-        <label htmlFor={switchId} className="text-sm font-medium">
+        <label htmlFor={switchId} className="cursor-pointer text-sm font-medium">
           {title}
         </label>
         <p id={descriptionId} className="text-xs text-muted-foreground">

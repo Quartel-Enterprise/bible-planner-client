@@ -1,0 +1,18 @@
+{
+  "book": "genesis",
+  "names": {"pt-BR": "Gênesis", "en": "Genesis", "es": "Génesis"},
+  "chapters": 50,
+  "parts": [
+    {"id": "origins", "title": "As origens", "episodes": [1, 4]},
+    {"id": "patriarchs", "title": "Os patriarcas", "episodes": [5, 9]},
+    {"id": "joseph", "title": "José", "episodes": [10, 15]}
+  ],
+  "episodeCount": 16,
+  "updated": "2026-12-07T10:00:00",
+  "episodes": [
+    {"number": 0, "chapters": null, "version": 1, "path": "00/v1",
+     "languages": {"pt-BR": {"title": "Antes de começar", "seconds": 281}, "en": {"title": "Before we begin", "seconds": 275}, "es": {"title": "Antes de empezar", "seconds": 279}}},
+    {"number": 1, "chapters": [1, 2], "version": 1, "path": "01/v1",
+     "languages": {"pt-BR": {"title": "No princípio", "seconds": 800}}}
+  ]
+}

@@ -90,6 +90,7 @@ private struct ProfileList: View {
 
     private var list: some View {
         List {
+            accountSection
             leadingSections
             trailingSections
             Section {
@@ -101,11 +102,12 @@ private struct ProfileList: View {
         .readableColumn(maxWidth: profileContentMaxWidth)
     }
 
-    /// The account, annotations, Pro and the preferences on the leading side, and the rest on the trailing one, each
-    /// section a card drawn by hand: two lists side by side would scroll apart.
+    /// The account across the top, then annotations, Pro and the preferences on the leading side and the rest on the
+    /// trailing one, each section a card drawn by hand: two lists side by side would scroll apart.
     private var twoColumns: some View {
         ScrollView {
             VStack(spacing: ProfileColumns.sectionSpacing) {
+                accountSection
                 HStack(alignment: .top, spacing: ProfileColumns.spacing) {
                     VStack(spacing: ProfileColumns.sectionSpacing) { leadingSections }
                         .frame(maxWidth: .infinity)
@@ -124,14 +126,17 @@ private struct ProfileList: View {
         .environment(\.profileUsesCards, true)
     }
 
-    @ViewBuilder
-    private var leadingSections: some View {
+    private var accountSection: some View {
         ProfileAccountSection(
             account: state.accountStatusModel,
             isAccountDetailsOpen: sidePane.openKind == .accountDetails,
             strings: strings,
             onEvent: send
         )
+    }
+
+    @ViewBuilder
+    private var leadingSections: some View {
         annotationsSection
         ProfileProSection(state: state, strings: strings, model: model)
         preferencesSection
@@ -145,7 +150,8 @@ private struct ProfileList: View {
             ProfileSection(title: strings.text("social_section")) {
                 ProfileRow(
                     title: strings.text("instagram"),
-                    systemImage: "camera",
+                    systemImage: "InstagramGlyph",
+                    isAssetImage: true,
                     accessory: .externalLink,
                     action: { model.select(.instagram) }
                 )

@@ -3,6 +3,7 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
@@ -38,6 +39,7 @@ class JsProfileState internal constructor(
     val isUpdateRowVisible: Boolean,
     val isCheckingForUpdate: Boolean,
     val isPrivacyOptionsVisible: Boolean,
+    val isRatingStoreChooserVisible: Boolean,
 )
 
 /*
@@ -100,6 +102,16 @@ class ProfilePresenter {
     fun handleItemClick(type: String) {
         val itemType = ProfileOptionItemType.entries.find { it.name == type } ?: return
         send(ProfileUiEvent.OnItemClick(itemType))
+    }
+
+    // Why: store is a RatingStore name ("PLAY_STORE", "APP_STORE"); one the app doesn't have is ignored.
+    fun handleRatingStoreClick(store: String) {
+        val ratingStore = RatingStore.entries.find { it.name == store } ?: return
+        send(ProfileUiEvent.OnRatingStoreClick(ratingStore))
+    }
+
+    fun handleRatingStoreChooserDismiss() {
+        send(ProfileUiEvent.OnRatingStoreChooserDismiss)
     }
 
     fun handleProCardClick() {
