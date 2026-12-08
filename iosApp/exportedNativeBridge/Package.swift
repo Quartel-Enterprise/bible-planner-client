@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
   name: "exportedNativeBridge",
-  platforms: [.iOS("12.0"), .macOS("10.13"), .tvOS("12.0"), .watchOS("4.0")],
+  platforms: [.iOS("15.0"), .macOS("12.0"), .tvOS("12.0"), .watchOS("4.0")],
   products: [
     .library(
       name: "exportedNativeBridge",

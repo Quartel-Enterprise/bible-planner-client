@@ -32,7 +32,7 @@ REPOS = [
 # A pre-release qualifier, as a whole token of the version: 1.5.0-rc01, 3.9.0-beta-1, 2.5.0-Beta1,
 # 1.0.0-M1, 2.0.0-dev-123. A word that only contains one of them (-source, -android) is not one.
 PRE_RELEASE = re.compile(
-    r"(?i)(?:^|[.-])(dev|snapshot|eap|preview|pre|alpha|beta|milestone|m(?=[.-]?\d)|rc)[.-]?(\d*)(?=$|[.-])"
+    r"(?i)(?:^|[.+_-])(dev|snapshot|eap|preview|pre|alpha|beta|milestone|m(?=[.-]?\d)|rc)[.-]?(\d*)(?=$|[.+_-])"
 )
 PRE_RELEASE_RANK = {
     "dev": 0, "snapshot": 0, "eap": 1, "preview": 1, "pre": 1,
@@ -85,12 +85,12 @@ def versions_of(group: str, artifact: str) -> List[str]:
 
 
 def newest(current: str, available: List[str]) -> str:
-    candidates = [
-        v for v in available
-        if (is_stable(v) or not is_stable(current)) and flavor(v) == flavor(current)
-    ]
-    candidates.append(current)
-    return max(candidates, key=sort_key)
+    same_flavor = [v for v in available if flavor(v) == flavor(current)]
+    newer_stable = [v for v in same_flavor if is_stable(v) and sort_key(v) > sort_key(current)]
+    # Why: a pre-release graduates to the newest stable even when a later cycle's pre-release exists.
+    if newer_stable or is_stable(current):
+        return max(newer_stable + [current], key=sort_key)
+    return max(same_flavor + [current], key=sort_key)
 
 
 def parse_catalog(text: str) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str]]]:
@@ -158,10 +158,14 @@ def main() -> None:
     gradle_current = re.search(r"gradle-(.+?)-(?:bin|all)\.zip", wrapper)
     if gradle_current:
         # services.gradle.org/versions/current is the newest stable release.
-        gradle_latest = json.loads(fetch("https://services.gradle.org/versions/current") or "{}")
-        results.append(
-            ("gradle wrapper", gradle_current.group(1), gradle_latest.get("version", "?"), "services.gradle.org")
-        )
+        try:
+            gradle_latest = json.loads(fetch("https://services.gradle.org/versions/current") or "{}").get("version")
+        # Why: a proxy or captive portal can answer 200 with an HTML page; the catalog results still print.
+        except ValueError:
+            gradle_latest = None
+        current = gradle_current.group(1)
+        latest = newest(current, [gradle_latest]) if gradle_latest else "?"
+        results.append(("gradle wrapper", current, latest, "services.gradle.org"))
 
     print()
     for name, current, latest, source in sorted(results):
