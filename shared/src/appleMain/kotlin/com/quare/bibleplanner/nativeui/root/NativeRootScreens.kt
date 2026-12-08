@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
@@ -69,6 +70,8 @@ internal class NativeRootScreens(
         is BookDetailsNavRoute -> screenFactory.createBookDetailsScreen(route)
 
         is EpisodeSeriesNavRoute -> screenFactory.createEpisodeSeriesScreen(route)
+
+        is EpisodePlayerNavRoute -> screenFactory.createEpisodePlayerScreen(route)
 
         is AnnotationsNavRoute -> screenFactory.createAnnotationsScreen()
 

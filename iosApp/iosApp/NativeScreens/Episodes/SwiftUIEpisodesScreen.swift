@@ -52,4 +52,8 @@ enum EpisodesScreens {
     static func series(route: EpisodeSeriesNavRoute) -> any NativeScreen {
         SwiftUIEpisodeSeriesScreen(route: route)
     }
+
+    static func player(route: EpisodePlayerNavRoute) -> any NativeScreen {
+        SwiftUIEpisodePlayerScreen(route: route)
+    }
 }

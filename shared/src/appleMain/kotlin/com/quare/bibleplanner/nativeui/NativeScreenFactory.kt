@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteHighlightColorNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
@@ -36,6 +37,8 @@ interface NativeScreenFactory {
     fun createEpisodesScreen(): NativeScreen
 
     fun createEpisodeSeriesScreen(route: EpisodeSeriesNavRoute): NativeScreen
+
+    fun createEpisodePlayerScreen(route: EpisodePlayerNavRoute): NativeScreen
 
     fun createDayScreen(route: DayNavRoute): NativeScreen
 

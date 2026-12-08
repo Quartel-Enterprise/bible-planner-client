@@ -1,0 +1,320 @@
+import Shared
+import SwiftUI
+
+/// The stage is artwork, dark in the light appearance too, so its colors don't follow the system's.
+enum EpisodeStageColors {
+    static let background = Color(red: 12 / 255, green: 14 / 255, blue: 22 / 255)
+    static let text = Color.white
+    static let mutedText = Color.white.opacity(0.72)
+    static let accent = Color(red: 1, green: 215 / 255, blue: 0)
+    static let scrim = Color.black.opacity(0.62)
+}
+
+/// The 16:9 stage of an episode: its scenes with their slow zoom or pan, the elements the timeline shows over them,
+/// who speaks, the subtitle, and the card that covers it while it loads, after a failure and at the end.
+///
+/// Full screen, the picture runs under the bars and the notch while what sits over it keeps to the safe area.
+struct EpisodeStageView: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let isFullScreen: Bool
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        ZStack {
+            picture
+                .ignoresSafeArea(edges: isFullScreen ? .all : [])
+            overlays
+        }
+        .clipped()
+    }
+
+    private var picture: some View {
+        ZStack {
+            EpisodeStageColors.background
+            ForEach(StageScene.of(state.frame)) { scene in
+                StageSceneImage(scene: scene.model)
+            }
+            EllipticalGradient(
+                stops: [
+                    .init(color: .clear, location: 0.55),
+                    .init(color: .black.opacity(0.55), location: 1),
+                ],
+                center: .center,
+                startRadiusFraction: 0,
+                endRadiusFraction: 0.75
+            )
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var overlays: some View {
+        ZStack {
+            if let elements = state.frame?.elements, !elements.isEmpty {
+                StageFit {
+                    EpisodeStageElements(elements: elements, strings: strings) { reference in
+                        onEvent(EpisodePlayerUiEventOnReferenceClick(reference: reference))
+                    }
+                }
+                .padding(20)
+                .transition(.opacity)
+            }
+            if let speakerName = state.speakerName {
+                StageSpeakerChip(name: speakerName, strings: strings)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            if let subtitle = state.subtitle {
+                StageSubtitle(subtitle: subtitle, strings: strings)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
+            if state.isShowingStatusOverlay {
+                EpisodeStatusOverlay(state: state, strings: strings, onEvent: onEvent)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: state.frame?.elements.isEmpty ?? true)
+        .animation(.easeInOut(duration: 0.3), value: state.isShowingStatusOverlay)
+    }
+}
+
+/// A scene with a stable identity: its picture without the grant and when it starts, so the same scene keeps its view
+/// (and its fade) as its progress moves, and a renewed grant doesn't fade the picture in again.
+private struct StageScene: Identifiable {
+    let id: String
+    let model: ActiveSceneModel
+
+    static func of(_ frame: TimelineFrameModel?) -> [StageScene] {
+        (frame?.scenes ?? []).map { scene in
+            StageScene(
+                id: "\(EpisodeSceneImages.cacheKey(for: scene.scene.imageUrl))@\(scene.scene.fromSeconds)",
+                model: scene
+            )
+        }
+    }
+}
+
+/// A scene's picture, which fades in over the one before it (the timeline keeps that one on for a moment, so the two
+/// cross-fade) once it has loaded, and zooms or pans slowly with the scene's progress.
+private struct StageSceneImage: View {
+    private static let kenBurnsZoom = 0.12
+    private static let panShift = 0.04
+
+    let scene: ActiveSceneModel
+    @State private var image: PlatformImage?
+    @State private var isShown = false
+
+    init(scene: ActiveSceneModel) {
+        self.scene = scene
+        _image = State(initialValue: EpisodeSceneImages.shared.cachedImage(for: scene.scene.imageUrl))
+    }
+
+    var body: some View {
+        let progress = scene.progress
+        let motion = SceneMotionKind(scene.scene.motion)
+        let panShift = motion == .pan ? Self.panShift * (2 * progress - 1) : 0
+        Color.clear
+            .overlay {
+                if let image {
+                    Image(platformImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+            .scaleEffect(Self.zoom(motion: motion, progress: progress))
+            .visualEffect { content, proxy in
+                content.offset(x: proxy.size.width * panShift)
+            }
+            // The ViewModel moves the scene every tenth of a second; the zoom runs smoothly between two moves.
+            .animation(.linear(duration: 0.1), value: progress)
+            .opacity(isShown ? 1 : 0)
+            .clipped()
+            .task(id: scene.scene.imageUrl) {
+                if image == nil {
+                    image = await EpisodeSceneImages.shared.image(for: scene.scene.imageUrl)
+                }
+                guard image != nil, !isShown else { return }
+                withAnimation(.easeInOut(duration: 0.6)) { isShown = true }
+            }
+    }
+
+    private static func zoom(motion: SceneMotionKind, progress: Double) -> Double {
+        switch motion {
+        case .zoomIn: 1 + kenBurnsZoom * progress
+        case .zoomOut: 1 + kenBurnsZoom * (1 - progress)
+        case .pan: 1 + kenBurnsZoom
+        }
+    }
+}
+
+/// Lays `content` out at the stage's width and scales it down to fit when it is taller than the stage, as a grid of
+/// many rows on a phone's small stage is.
+struct StageFit<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var contentHeight: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let scale = contentHeight > proxy.size.height && contentHeight > 0
+                ? proxy.size.height / contentHeight
+                : 1
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: proxy.size.width)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                .scaleEffect(scale)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+}
+
+private struct StageSpeakerChip: View {
+    let name: String
+    let strings: EpisodePlayerText
+
+    var body: some View {
+        Label {
+            Text(strings.format("speaking", name))
+                .font(.caption.weight(.medium))
+                .foregroundStyle(EpisodeStageColors.text)
+        } icon: {
+            Image(systemName: "waveform")
+                .font(.caption)
+                .foregroundStyle(EpisodeStageColors.accent)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(.black.opacity(0.45), in: Capsule())
+    }
+}
+
+private struct StageSubtitle: View {
+    let subtitle: EpisodeSubtitleUiModel
+    let strings: EpisodePlayerText
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(EpisodeStageColors.text)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 6))
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    /// The speaker's name in bold before the line, when the person asked to see who speaks.
+    private var text: AttributedString {
+        var text = AttributedString()
+        if let speakerName = subtitle.speakerName {
+            var label = AttributedString(strings.format("subtitle_speaker", speakerName))
+            label.font = .subheadline.bold()
+            text.append(label)
+            text.append(AttributedString(" "))
+        }
+        text.append(AttributedString(subtitle.text))
+        return text
+    }
+}
+
+/// Loading before the first frame, a failure and the end of the episode cover the stage, in either mode, where the
+/// person looks.
+struct EpisodeStatusOverlay: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        ZStack {
+            EpisodeStageColors.scrim
+            StageFit {
+                VStack(spacing: 10) {
+                    content
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(20)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch state.statusKind {
+        case .loading:
+            ProgressView()
+                .controlSize(.large)
+                .tint(EpisodeStageColors.text)
+            bodyText(strings.text("loading"))
+        case .failed:
+            let isOffline = state.failure == .noConnection
+            titleText(strings.text(isOffline ? "offline_title" : "failed_title"))
+            bodyText(strings.text(isOffline ? "offline_body" : "failed_body"))
+            primaryButton("retry") { onEvent(EpisodePlayerUiEventOnRetryClick.shared) }
+        case .ended:
+            ended
+        case .playing, .paused:
+            EmptyView()
+        }
+    }
+
+    /// A free next episode plays on after a countdown the person can cancel; a locked one offers Pro and listening
+    /// again instead, and the last episode of the series only offers listening again.
+    @ViewBuilder
+    private var ended: some View {
+        let replay = { onEvent(EpisodePlayerUiEventOnReplayClick.shared) }
+        let playNext = { onEvent(EpisodePlayerUiEventOnNextEpisodeClick.shared) }
+        if let next = state.nextEpisode {
+            Text(strings.nextKicker(next, countdownSeconds: state.countdownSeconds).uppercased(with: strings.locale))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(EpisodeStageColors.accent)
+                .multilineTextAlignment(.center)
+                .contentTransition(.numericText())
+            titleText(strings.format("next_title", next.title))
+            HStack(spacing: 10) {
+                if next.isLocked {
+                    primaryButton("see_pro", action: playNext)
+                    secondaryButton("listen_again", action: replay)
+                } else if state.countdownSeconds != nil {
+                    primaryButton("listen_now", action: playNext)
+                    secondaryButton("cancel") { onEvent(EpisodePlayerUiEventOnCountdownCancelClick.shared) }
+                } else {
+                    primaryButton("listen_now", action: playNext)
+                    secondaryButton("listen_again", action: replay)
+                }
+            }
+        } else {
+            titleText(strings.text("finished"))
+            primaryButton("listen_again", action: replay)
+        }
+    }
+
+    private func titleText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.title3, design: .serif).weight(.semibold))
+            .foregroundStyle(EpisodeStageColors.text)
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func bodyText(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(EpisodeStageColors.mutedText)
+            .multilineTextAlignment(.center)
+    }
+
+    private func primaryButton(_ key: String, action: @escaping () -> Void) -> some View {
+        Button(strings.text(key), action: action)
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+    }
+
+    private func secondaryButton(_ key: String, action: @escaping () -> Void) -> some View {
+        Button(strings.text(key), action: action)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(EpisodeStageColors.text)
+    }
+}

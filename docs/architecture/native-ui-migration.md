@@ -547,6 +547,14 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). The episode art is a placeholder tile
   (`EpisodeArt.swift`), and a playback failure goes to the root's snackbar through `NativeSnackbar`. The search
   field's clear and Cancel buttons send `OnSearchClear` when they empty a non-empty search.
+- The episode player (`Episodes/EpisodePlayerView.swift`) is a root page over `EpisodePlayerViewModel`, so a tap on an
+  episode opens it on iOS and macOS as on Android (`isEpisodePlayerScreenDrawn` is true on Apple). A `Duration`
+  reaches Swift as an encoded `Long`, so it reads the position, the length, each line's start and the sleep timer as
+  seconds through `NativeEpisodePlayer` (`:shared` `appleMain`), and keys the scene pictures it keeps in memory
+  (`EpisodeSceneImages`) by their URL without the grant (`getImageCacheKey`). A wide window puts the transcript beside
+  the player; an iPhone on its side fills the screen with the video and hides the page's bar
+  (`EpisodePlayerScreenModel.setBarHidden`). The settings sheets follow `EpisodePlayerUiState.Loaded.openSheet`, so a
+  swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close them.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and
