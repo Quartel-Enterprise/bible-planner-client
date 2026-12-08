@@ -18,6 +18,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.date)
+            implementation(projects.core.provider.appCheck)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.utils)
 
@@ -50,6 +51,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+
+            // The edge function headers checked on a mock engine
+            implementation(libs.ktor.client.mock)
 
             // Shared fakes
             implementation(projects.core.provider.dataStore.testing)
@@ -134,5 +138,6 @@ buildkonfig {
             }
             buildConfigField(FieldSpec.Type.STRING, propertyKey, propertyValue)
         }
+        buildConfigField(FieldSpec.Type.STRING, "APP_VERSION", project.property("versionName").toString())
     }
 }

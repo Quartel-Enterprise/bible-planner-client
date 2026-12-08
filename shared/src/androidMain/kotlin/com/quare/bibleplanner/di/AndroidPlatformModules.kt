@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.di
 
-import com.quare.bibleplanner.core.episodes.di.androidEpisodesModule
+import com.quare.bibleplanner.core.provider.appcheck.di.androidAppCheckModule
 import com.quare.bibleplanner.core.provider.language.di.androidLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
 import com.quare.bibleplanner.core.provider.supabase.di.androidSupabaseModule
@@ -11,8 +11,8 @@ import org.koin.core.module.Module
 // Why: one list for the app and the end-to-end flows on a device, so the flows run the graph the app runs.
 val androidPlatformModules: List<Module> = listOf(
     androidModule,
+    androidAppCheckModule,
     androidAppLanguageModule,
-    androidEpisodesModule,
     androidLanguageProviderModule,
     androidLoginModule,
     androidSupabaseModule,

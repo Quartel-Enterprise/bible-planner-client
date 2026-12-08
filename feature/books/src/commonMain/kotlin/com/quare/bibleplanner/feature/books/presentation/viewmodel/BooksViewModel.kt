@@ -306,9 +306,7 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnLayoutFormatSelect -> {
                 setLayoutFormat(event.layoutFormat)
-                viewModelScope.launch {
-                    uiAction.emit(BooksUiAction.ScrollToTop)
-                }
+                viewModelScope.launch { uiAction.emit(BooksUiAction.ScrollToTop) }
             }
 
             is BooksUiEvent.OnGridZoom -> onGridZoom(event)

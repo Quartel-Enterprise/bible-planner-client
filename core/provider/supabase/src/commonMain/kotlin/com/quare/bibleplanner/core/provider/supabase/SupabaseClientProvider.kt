@@ -1,6 +1,9 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
+import com.quare.bibleplanner.core.provider.supabase.functions.createEdgeFunctionHeadersPlugin
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.createSupabaseClient
@@ -15,11 +18,14 @@ private val realtimeHeartbeatInterval: Duration = 10.seconds
 private val realtimeReconnectDelay: Duration = 3.seconds
 private val supabaseRequestTimeout: Duration = 30.seconds
 
+// Why: httpConfig is the one hook on the Ktor client every function call goes through, the SSE streams included.
+@OptIn(SupabaseInternal::class)
 internal fun getSupabaseClient(
     supabaseUrl: String,
     supabaseKey: String,
     googleWebClientId: String,
     monitoredSessionManager: SessionManager,
+    edgeFunctionHeaders: EdgeFunctionHeaders,
 ): SupabaseClient = createSupabaseClient(
     supabaseUrl = supabaseUrl,
     supabaseKey = supabaseKey,
@@ -27,6 +33,9 @@ internal fun getSupabaseClient(
     httpEngine = createPlatformHttpEngine()
     requestTimeout = supabaseRequestTimeout
     defaultLoggingFactory = ::KermitSupabaseLoggingProcessor
+    httpConfig {
+        install(createEdgeFunctionHeadersPlugin(edgeFunctionHeaders))
+    }
     install(Auth) {
         platformConfig()
         sessionManager = monitoredSessionManager
