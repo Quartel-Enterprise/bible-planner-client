@@ -551,7 +551,7 @@ The SwiftUI root draws the same `AppBackStack` with the same SwiftUI screens, wi
   episode opens it on iOS and macOS as on Android (`isEpisodePlayerScreenDrawn` is true on Apple). A `Duration`
   reaches Swift as an encoded `Long`, so it reads the position, the length, each line's start and the sleep timer as
   seconds through `NativeEpisodePlayer` (`:shared` `appleMain`), and keys the scene pictures it keeps in memory
-  (`EpisodeSceneImages`) by their URL without the grant (`getImageCacheKey`). A wide window puts the transcript beside
+  (`EpisodeSceneImages`) by their URL without the grant (`TimelineSceneModel.imageCacheKey`). A wide window puts the transcript beside
   the player; an iPhone on its side fills the screen with the video and hides the page's bar
   (`EpisodePlayerScreenModel.setBarHidden`). The settings sheets follow `EpisodePlayerUiState.Loaded.openSheet`, so a
   swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close them.

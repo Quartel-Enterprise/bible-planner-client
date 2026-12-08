@@ -2,8 +2,8 @@ import Foundation
 import Shared
 
 /// The pictures of an episode's scenes, kept in memory while the app runs. Each fetch of an episode signs its files'
-/// URLs with a new grant, so a picture is kept by its URL without the grant (`NativeEpisodePlayer.getImageCacheKey`):
-/// keyed by the whole URL, a renewed grant would download and fade in the same picture again.
+/// URLs with a new grant, so a picture is kept by the scene's `imageCacheKey`, its URL without the grant: keyed by the
+/// whole URL, a renewed grant would download and fade in the same picture again.
 @MainActor
 final class EpisodeSceneImages {
     static let shared = EpisodeSceneImages()
@@ -17,16 +17,11 @@ final class EpisodeSceneImages {
         cache.countLimit = 12
     }
 
-    nonisolated static func cacheKey(for url: String) -> String {
-        NativeEpisodePlayer.shared.getImageCacheKey(url: url)
+    func cachedImage(forKey key: String) -> PlatformImage? {
+        cache.object(forKey: key as NSString)
     }
 
-    func cachedImage(for url: String) -> PlatformImage? {
-        cache.object(forKey: Self.cacheKey(for: url) as NSString)
-    }
-
-    func image(for url: String) async -> PlatformImage? {
-        let key = Self.cacheKey(for: url)
+    func image(for url: String, key: String) async -> PlatformImage? {
         if let image = cache.object(forKey: key as NSString) {
             return image
         }

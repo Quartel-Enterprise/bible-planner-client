@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.nativeui
 
-import com.quare.bibleplanner.core.episodes.data.mapper.toEpisodeFileCacheKey
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
@@ -16,7 +15,4 @@ object NativeEpisodePlayer {
 
     fun getRemainingSeconds(sleepTimer: EpisodeSleepTimerUiModel): Double? =
         sleepTimer.remaining?.toDouble(DurationUnit.SECONDS)
-
-    // Why: the extension reaches Swift only by a generated name; the image cache keys a scene without its grant.
-    fun getImageCacheKey(url: String): String = url.toEpisodeFileCacheKey()
 }

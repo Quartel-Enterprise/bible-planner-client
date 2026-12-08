@@ -132,9 +132,7 @@ private struct NarrowEpisodePlayer: View {
                 VStack(spacing: 16) {
                     RoundedEpisodeStage(state: state, strings: strings, onEvent: onEvent)
                     EpisodePlayerControlsSection(state: state, strings: strings, onEvent: onEvent)
-                    if let next = state.nextEpisode {
-                        EpisodeNextCard(next: next, bookName: state.bookName, strings: strings, onEvent: onEvent)
-                    }
+                    UpNextCard(state: state, strings: strings, onEvent: onEvent)
                 }
                 .padding(16)
                 .frame(maxWidth: Self.columnMaxWidth)
@@ -155,6 +153,7 @@ private struct NarrowEpisodePlayer: View {
                 EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
                 EpisodePlaybackButtons(status: state.statusKind, strings: strings, onEvent: onEvent)
                 EpisodeSecondaryActions(state: state, strings: strings, onEvent: onEvent)
+                UpNextCard(state: state, strings: strings, onEvent: onEvent)
             }
             .padding(16)
             .frame(maxWidth: Self.columnMaxWidth)
@@ -181,6 +180,7 @@ private struct WideEpisodePlayer: View {
                         PodcastStatusCard(state: state, strings: strings, onEvent: onEvent)
                     }
                     EpisodePlayerControlsSection(state: state, strings: strings, onEvent: onEvent)
+                    UpNextCard(state: state, strings: strings, onEvent: onEvent)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -208,6 +208,19 @@ private struct EpisodePlayerControlsSection: View {
             EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
             EpisodePlaybackButtons(status: state.statusKind, strings: strings, onEvent: onEvent)
             EpisodeSecondaryActions(state: state, strings: strings, onEvent: onEvent)
+        }
+    }
+}
+
+/// The next episode of the series, under the controls in every layout but the full screen video.
+private struct UpNextCard: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        if let next = state.nextEpisode {
+            EpisodeNextCard(next: next, bookName: state.bookName, strings: strings, onEvent: onEvent)
         }
     }
 }

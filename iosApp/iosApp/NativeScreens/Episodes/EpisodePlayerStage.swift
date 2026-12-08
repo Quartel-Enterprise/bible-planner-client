@@ -89,7 +89,7 @@ private struct StageScene: Identifiable {
     static func of(_ frame: TimelineFrameModel?) -> [StageScene] {
         (frame?.scenes ?? []).map { scene in
             StageScene(
-                id: "\(EpisodeSceneImages.cacheKey(for: scene.scene.imageUrl))@\(scene.scene.fromSeconds)",
+                id: "\(scene.scene.imageCacheKey)@\(scene.scene.fromSeconds)",
                 model: scene
             )
         }
@@ -108,7 +108,7 @@ private struct StageSceneImage: View {
 
     init(scene: ActiveSceneModel) {
         self.scene = scene
-        _image = State(initialValue: EpisodeSceneImages.shared.cachedImage(for: scene.scene.imageUrl))
+        _image = State(initialValue: EpisodeSceneImages.shared.cachedImage(forKey: scene.scene.imageCacheKey))
     }
 
     var body: some View {
@@ -131,9 +131,12 @@ private struct StageSceneImage: View {
             .animation(.linear(duration: 0.1), value: progress)
             .opacity(isShown ? 1 : 0)
             .clipped()
-            .task(id: scene.scene.imageUrl) {
+            .task(id: scene.scene.imageCacheKey) {
                 if image == nil {
-                    image = await EpisodeSceneImages.shared.image(for: scene.scene.imageUrl)
+                    image = await EpisodeSceneImages.shared.image(
+                        for: scene.scene.imageUrl,
+                        key: scene.scene.imageCacheKey
+                    )
                 }
                 guard image != nil, !isShown else { return }
                 withAnimation(.easeInOut(duration: 0.6)) { isShown = true }
