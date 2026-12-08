@@ -65,6 +65,11 @@ internal class EpisodePlaybackControllerImpl(
     // Why: an episode stopped this close to its end starts over instead of resuming for a few seconds.
     private val resumeEndMargin: Duration = 5.seconds
 
+    private val unloadedStatuses = setOf(
+        EpisodePlaybackStatusModel.PREPARING,
+        EpisodePlaybackStatusModel.UNAVAILABLE,
+    )
+
     private val pausableStatuses = setOf(
         EpisodePlaybackStatusModel.PLAYING,
         EpisodePlaybackStatusModel.PREPARING,
@@ -75,6 +80,9 @@ internal class EpisodePlaybackControllerImpl(
     private var loadJob: Job? = null
     private var followJob: Job? = null
     private var hasRetriedFailure = false
+
+    // Why: until it plays or is sought, a session holds no position of its own, so it must not overwrite a saved one.
+    private var hasProgressToSave = false
     private var authenticatedUserId: String? = null
 
     override val isSupported: Boolean
@@ -86,7 +94,8 @@ internal class EpisodePlaybackControllerImpl(
     override val currentPosition: Duration
         get() {
             val current = store.session ?: return Duration.ZERO
-            return if (current.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.position else current.position
+            if (current.status != EpisodePlaybackStatusModel.PLAYING) return current.position
+            return audioPlayer.position.coerceIn(Duration.ZERO, current.duration)
         }
 
     init {
@@ -120,6 +129,7 @@ internal class EpisodePlaybackControllerImpl(
         claimAudioFocus()
         store.session?.let(::leave)
         hasRetriedFailure = false
+        hasProgressToSave = false
         store.update {
             it.copy(
                 session = EpisodePlaybackSessionModel(
@@ -137,6 +147,8 @@ internal class EpisodePlaybackControllerImpl(
             )
         }
         loadJob = scope.launch {
+            // Why: the previous episode's last save lands first, so restarting the same episode reads it.
+            progressSaver.awaitPending()
             val start = request.startPosition ?: findSavedStart(request)
             store.updateSession { it.copy(position = start.coerceIn(Duration.ZERO, request.duration)) }
             loadAndPlay(isFetchForced = false)
@@ -151,7 +163,9 @@ internal class EpisodePlaybackControllerImpl(
     override fun seekTo(position: Duration) {
         val current = store.session ?: return
         val target = position.coerceIn(Duration.ZERO, current.duration)
-        if (current.status == EpisodePlaybackStatusModel.PLAYING) audioPlayer.seekTo(target)
+        // Why: a paused episode's player moves too, or the system player's seek bar snaps back to the old place.
+        if (current.media != null && current.status !in unloadedStatuses) audioPlayer.seekTo(target)
+        hasProgressToSave = true
         val status = if (current.status == EpisodePlaybackStatusModel.FINISHED) {
             EpisodePlaybackStatusModel.PAUSED
         } else {
@@ -199,7 +213,7 @@ internal class EpisodePlaybackControllerImpl(
         followJob?.cancel()
         sleepTimer.cancel()
         progressSaver.stopPeriodic()
-        if (shouldSaveProgress) {
+        if (shouldSaveProgress && hasProgressToSave) {
             current?.let { session ->
                 progressSaver.saveNow(session.copy(position = currentPosition))
             }
@@ -235,7 +249,7 @@ internal class EpisodePlaybackControllerImpl(
             )
         }
         progressSaver.stopPeriodic()
-        store.session?.let(progressSaver::saveNow)
+        if (hasProgressToSave) store.session?.let(progressSaver::saveNow)
     }
 
     private fun resume() {
@@ -268,7 +282,8 @@ internal class EpisodePlaybackControllerImpl(
     private suspend fun loadAndPlay(isFetchForced: Boolean) {
         val current = store.session ?: return
         val media = current.media?.takeIf { !isFetchForced && !it.isExpiring() } ?: fetchMedia(current) ?: return
-        play(media)
+        // Why: a call that began while the files loaded keeps them, and the episode plays once the call ends.
+        if (store.session?.status == EpisodePlaybackStatusModel.PREPARING) play(media)
     }
 
     private suspend fun fetchMedia(current: EpisodePlaybackSessionModel): EpisodeMediaModel? {
@@ -309,6 +324,7 @@ internal class EpisodePlaybackControllerImpl(
                 failure = null,
             )
         }
+        hasProgressToSave = true
         follow(id)
         progressSaver.startPeriodic()
         sleepTimer.ensureTicking(::onSleepTimerElapsed)
@@ -364,7 +380,14 @@ internal class EpisodePlaybackControllerImpl(
             return
         }
         hasRetriedFailure = true
-        store.updateSession { it.copy(position = position) }
+        loadJob?.cancel()
+        progressSaver.stopPeriodic()
+        store.updateSession {
+            it.copy(
+                position = position,
+                status = EpisodePlaybackStatusModel.PREPARING,
+            )
+        }
         loadJob = scope.launch { loadAndPlay(isFetchForced = true) }
     }
 
@@ -401,7 +424,7 @@ internal class EpisodePlaybackControllerImpl(
     private fun handleInterruption(interruption: AudioInterruptionModel) {
         val current = store.session ?: return
         when (interruption) {
-            AudioInterruptionModel.BEGAN -> if (current.status == EpisodePlaybackStatusModel.PLAYING) interrupt()
+            AudioInterruptionModel.BEGAN -> if (current.isPlaying) interrupt()
             AudioInterruptionModel.ENDED -> if (current.status == EpisodePlaybackStatusModel.INTERRUPTED) resume()
             AudioInterruptionModel.PAUSE_REQUESTED -> pause()
         }
@@ -412,6 +435,7 @@ internal class EpisodePlaybackControllerImpl(
         val position = currentPosition
         playbackId++
         followJob?.cancel()
+        progressSaver.stopPeriodic()
         store.updateSession {
             it.copy(
                 status = EpisodePlaybackStatusModel.INTERRUPTED,
@@ -429,7 +453,10 @@ internal class EpisodePlaybackControllerImpl(
     private fun onAuthenticatedUserChanged(userId: String?) {
         val previousUserId = authenticatedUserId
         authenticatedUserId = userId
-        if (previousUserId != null && previousUserId != userId) tearDown(shouldSaveProgress = false)
+        if (previousUserId == userId) return
+        // Why: the last save belonged to the previous account, so the next account's same save isn't skipped.
+        progressSaver.forgetLastSaved()
+        if (previousUserId != null) tearDown(shouldSaveProgress = false)
     }
 
     // Why: the previous episode stops sounding at once, even if the next one then fails to load.
@@ -439,7 +466,7 @@ internal class EpisodePlaybackControllerImpl(
         followJob?.cancel()
         progressSaver.stopPeriodic()
         audioPlayer.pause()
-        progressSaver.saveNow(previous.copy(position = position))
+        if (hasProgressToSave) progressSaver.saveNow(previous.copy(position = position))
         playbackId++
     }
 
@@ -458,7 +485,7 @@ internal class EpisodePlaybackControllerImpl(
                 elapsed = (current.position / speed).inWholeSeconds.seconds,
                 total = current.duration / speed,
             ),
-            isAudioLoaded = current.media != null,
+            isAudioLoaded = current.media != null && current.status != EpisodePlaybackStatusModel.PREPARING,
             isPlaying = current.isPlaying,
         )
     }

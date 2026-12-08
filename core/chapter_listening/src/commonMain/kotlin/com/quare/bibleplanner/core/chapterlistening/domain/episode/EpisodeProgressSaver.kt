@@ -23,6 +23,9 @@ internal class EpisodeProgressSaver(
     private var periodicJob: Job? = null
     private var lastSaved: SavedEpisodeProgress? = null
 
+    // Why: saves run one after the other, so a stale one can't land after a newer one.
+    private var lastSaveJob: Job? = null
+
     fun startPeriodic() {
         periodicJob?.cancel()
         periodicJob = scope.launch {
@@ -38,8 +41,20 @@ internal class EpisodeProgressSaver(
     }
 
     fun saveNow(session: EpisodePlaybackSessionModel) {
-        scope.launch { save(session) }
+        val previous = lastSaveJob
+        lastSaveJob = scope.launch {
+            previous?.join()
+            save(session)
+        }
         if (periodicJob?.isActive == true) startPeriodic()
+    }
+
+    suspend fun awaitPending() {
+        lastSaveJob?.join()
+    }
+
+    fun forgetLastSaved() {
+        lastSaved = null
     }
 
     private suspend fun save(session: EpisodePlaybackSessionModel) {

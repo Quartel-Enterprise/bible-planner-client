@@ -615,7 +615,7 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
-    fun `GIVEN a paused episode WHEN seeking THEN moves the position without touching the player`() =
+    fun `GIVEN a paused episode WHEN seeking THEN moves the position and the paused player`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -626,7 +626,7 @@ internal class EpisodePlaybackControllerImplTest {
             controller.seekTo(3.minutes)
 
             // Then
-            assertTrue(audioPlayer.seeks.isEmpty())
+            assertEquals(listOf(3.minutes), audioPlayer.seeks)
             assertEquals(3.minutes, session?.position)
             assertEquals(EpisodePlaybackStatusModel.PAUSED, session?.status)
             assertEquals(createSave(positionSeconds = 180.0), progressRepository.saves.last())
@@ -735,7 +735,7 @@ internal class EpisodePlaybackControllerImplTest {
 
             // Then
             assertEquals(55.seconds, session?.position)
-            assertTrue(audioPlayer.seeks.isEmpty())
+            assertEquals(listOf(55.seconds), audioPlayer.seeks)
         }
 
     @Test
@@ -872,6 +872,68 @@ internal class EpisodePlaybackControllerImplTest {
             assertEquals(EpisodeFailureModel.UNAVAILABLE, session?.failure)
             assertEquals(40.seconds, session?.position)
             assertEquals(2, audioPlayer.plays.size)
+        }
+
+    @Test
+    fun `GIVEN an episode still loading WHEN pausing THEN saves no progress over the saved one`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            episodesRepository.gate = CompletableDeferred()
+            controller.startEpisode(request)
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertTrue(progressRepository.saves.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the player fails WHEN the files are fetched again THEN the episode shows as preparing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            episodesRepository.gate = CompletableDeferred()
+
+            // When
+            emitPlayerFailure()
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.PREPARING, session?.status)
+        }
+
+    @Test
+    fun `GIVEN an episode loading WHEN a call begins THEN it waits for the call before playing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val gate = CompletableDeferred<Unit>()
+            episodesRepository.gate = gate
+            controller.startEpisode(request)
+
+            // When
+            mediaSession.interruptions.tryEmit(AudioInterruptionModel.BEGAN)
+            gate.complete(Unit)
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.INTERRUPTED, session?.status)
+            assertTrue(audioPlayer.plays.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the player past the episode end WHEN reading the position THEN stops at the end`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            audioPlayer.position = request.duration + 3.seconds
+
+            // Then
+            assertEquals(request.duration, controller.currentPosition)
         }
 
     @Test

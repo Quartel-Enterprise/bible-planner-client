@@ -141,6 +141,37 @@ internal class EpisodeProgressSaverTest {
     }
 
     @Test
+    fun `GIVEN the last save forgotten WHEN saving the same progress THEN saves it again`() = runTest {
+        // Given
+        prepareScenario()
+        saver.saveNow(playingSession)
+        runCurrent()
+
+        // When
+        saver.forgetLastSaved()
+        saver.saveNow(playingSession)
+        runCurrent()
+
+        // Then
+        assertEquals(2, progressRepository.saves.size)
+    }
+
+    @Test
+    fun `GIVEN two saves in a row WHEN awaiting the pending ones THEN both landed in order`() = runTest {
+        // Given
+        prepareScenario()
+        val later = playingSession.copy(position = playingSession.position + 30.seconds)
+        saver.saveNow(playingSession)
+        saver.saveNow(later)
+
+        // When
+        saver.awaitPending()
+
+        // Then
+        assertEquals(listOf(playingSession.toSave(), later.toSave()), progressRepository.saves)
+    }
+
+    @Test
     fun `GIVEN a finished session WHEN saving now THEN saves it as finished`() = runTest {
         // Given
         prepareScenario()
