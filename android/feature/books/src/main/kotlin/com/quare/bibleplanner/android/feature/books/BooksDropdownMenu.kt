@@ -32,6 +32,12 @@ internal fun BooksDropdownMenu(
             DropdownMenuItem(
                 text = { Text(text = option.title) },
                 onClick = option.onClick,
+                leadingIcon = {
+                    Icon(
+                        imageVector = option.icon,
+                        contentDescription = null,
+                    )
+                },
                 trailingIcon = if (option.isSelected) {
                     {
                         Icon(

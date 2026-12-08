@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "The options in the app's menus, such as the reader's, now come with an icon, so they are quicker to find.",
+        "pt": "As opções dos menus do app, como o da leitura, agora têm ícones, para você encontrá-las mais rápido.",
+        "es": "Las opciones de los menús de la app, como el de lectura, ahora tienen íconos para que las encuentres más rápido."
+      }
+    }
+  ]
+}

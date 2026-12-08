@@ -1,4 +1,4 @@
-import { EllipsisVertical } from 'lucide-react'
+import { ArrowUpDown, Bookmark, EllipsisVertical, Library, Ruler } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -36,6 +36,7 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
             events.handleMoreOptionSelect('annotations')
           }}
         >
+          <Bookmark aria-hidden />
           {strings.annotations}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -44,6 +45,7 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
             events.handleMoreOptionSelect('bible_versions')
           }}
         >
+          <Library aria-hidden />
           {strings.manageBibleVersions}
         </DropdownMenuItem>
         <DropdownMenuCheckboxItem
@@ -52,6 +54,7 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
             events.handleMoreOptionSelect('vertical_reading')
           }}
         >
+          <ArrowUpDown aria-hidden />
           {strings.verticalReading}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
@@ -60,6 +63,7 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
             events.handleMoreOptionSelect('reading_ruler')
           }}
         >
+          <Ruler aria-hidden />
           {strings.readingRuler}
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>

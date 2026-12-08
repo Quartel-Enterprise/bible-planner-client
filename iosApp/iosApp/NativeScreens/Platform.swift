@@ -273,23 +273,43 @@ enum PlatformActions {
     }
 }
 
-extension View {
-    /// A picker's segments. On iOS they fall back to a menu when they don't fit on one line. On the Mac they are
-    /// always segments, with the label hidden from view (VoiceOver still reads it) so they fit a narrow pane:
-    /// `ViewThatFits` measuring an AppKit segmented control inside a List row re-enters SwiftUI's accessibility graph
-    /// while it updates, and the main thread loops in an AttributeGraph cycle for good whenever an accessibility client
-    /// (VoiceOver, an automation tool) is running, leaving the screen on its spinner.
-    @ViewBuilder
-    func adaptiveSegmentedPickerStyle() -> some View {
+/// A picker's segments. On iOS they fall back to a menu when they don't fit on one line. On the Mac they are always
+/// segments, with the label hidden from view (VoiceOver still reads it) so they fit a narrow pane: `ViewThatFits`
+/// measuring an AppKit segmented control inside a List row re-enters SwiftUI's accessibility graph while it updates,
+/// and the main thread loops in an AttributeGraph cycle for good whenever an accessibility client (VoiceOver, an
+/// automation tool) is running, leaving the screen on its spinner.
+struct AdaptiveSegmentedPicker<Content: View>: View {
+    /// The picker, told whether it is drawn as a menu, whose options carry icons while a segment shows text alone.
+    @ViewBuilder let picker: (_ isMenu: Bool) -> Content
+
+    var body: some View {
         #if os(macOS)
-        pickerStyle(.segmented)
+        picker(false)
+            .pickerStyle(.segmented)
             .labelsHidden()
         #else
         ViewThatFits(in: .horizontal) {
-            pickerStyle(.segmented)
-            pickerStyle(.menu)
+            picker(false)
+                .pickerStyle(.segmented)
+            picker(true)
+                .pickerStyle(.menu)
         }
         #endif
+    }
+}
+
+/// A picker's option: its title, with the icon where the picker is a menu.
+struct PickerOptionLabel: View {
+    let title: String
+    let systemImage: String
+    let isMenu: Bool
+
+    var body: some View {
+        if isMenu {
+            Label(title, systemImage: systemImage)
+        } else {
+            Text(title)
+        }
     }
 }
 

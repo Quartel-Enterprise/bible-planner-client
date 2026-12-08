@@ -568,9 +568,15 @@ private struct ReadContent: View {
                 moreToggle(
                     .verticalReading,
                     title: strings.text("vertical_reading"),
+                    systemImage: "arrow.up.and.down",
                     isOn: state.settings.isVerticalReadingEnabled
                 )
-                moreToggle(.readingRuler, title: strings.text("reading_ruler"), isOn: state.settings.isRulerEnabled)
+                moreToggle(
+                    .readingRuler,
+                    title: strings.text("reading_ruler"),
+                    systemImage: "ruler",
+                    isOn: state.settings.isRulerEnabled
+                )
             }
         } label: {
             Label(strings.text("more_options"), systemImage: BarSymbol.more)
@@ -585,13 +591,14 @@ private struct ReadContent: View {
         }
     }
 
-    /// A menu draws a toggle as its title with a check while on; the ViewModel flips the setting, whatever the
-    /// binding is handed.
-    private func moreToggle(_ option: ReaderMoreOption, title: String, isOn: Bool) -> some View {
+    /// A menu draws a toggle as its icon and title with a check while on; the ViewModel flips the setting, whatever
+    /// the binding is handed.
+    private func moreToggle(_ option: ReaderMoreOption, title: String, systemImage: String, isOn: Bool) -> some View {
         Toggle(
-            title,
             isOn: Binding(get: { isOn }, set: { _ in model.send(ReadUiEventOnMoreOptionSelect(option: option)) })
-        )
+        ) {
+            Label(title, systemImage: systemImage)
+        }
     }
 
     private func sendChapterStudyClick() {
