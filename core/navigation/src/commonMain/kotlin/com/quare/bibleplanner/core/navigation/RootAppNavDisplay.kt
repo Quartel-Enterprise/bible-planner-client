@@ -176,8 +176,8 @@ fun RootAppNavDisplay(modifier: Modifier = Modifier) {
 }
 
 /*
- * Why: Android, iOS and macOS draw their own roots, so this one only runs in the Compose web app and the shared
- * end-to-end flows, which draw every route with the shared entries.
+ * Why: Android, iOS, macOS and the web draw their own roots, so this one only runs in the shared end-to-end flows,
+ * which draw every route with the shared entries.
  */
 @Composable
 private fun SharedTransitionScope.rootEntryProvider(): (NavKey) -> NavEntry<NavKey> {
