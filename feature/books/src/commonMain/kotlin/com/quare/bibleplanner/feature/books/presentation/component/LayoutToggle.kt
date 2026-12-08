@@ -37,9 +37,10 @@ internal fun LayoutToggle(
             ).padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        // Why: this screen draws one grid, so every density counts as it; only the native screens offer the densities.
         val formats = listOf(BookLayoutFormat.List, BookLayoutFormat.Grid)
         formats.forEach { format ->
-            val isSelected = selectedLayoutFormat == format
+            val isSelected = selectedLayoutFormat.isGrid == format.isGrid
             val shape = CircleShape
 
             Box(
@@ -56,16 +57,8 @@ internal fun LayoutToggle(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    icon = when (format) {
-                        BookLayoutFormat.List -> AppIcon.ListView
-                        BookLayoutFormat.Grid -> AppIcon.GridView
-                    },
-                    contentDescription = stringResource(
-                        when (format) {
-                            BookLayoutFormat.List -> Res.string.list
-                            BookLayoutFormat.Grid -> Res.string.grid
-                        },
-                    ),
+                    icon = if (format.isGrid) AppIcon.GridView else AppIcon.ListView,
+                    contentDescription = stringResource(if (format.isGrid) Res.string.grid else Res.string.list),
                     tint = if (isSelected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {

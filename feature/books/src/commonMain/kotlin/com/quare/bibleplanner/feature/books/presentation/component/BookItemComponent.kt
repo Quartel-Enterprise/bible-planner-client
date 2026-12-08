@@ -28,7 +28,10 @@ fun BookItemComponent(
             onEvent = onEvent,
         )
 
-        BookLayoutFormat.Grid -> BookGridItemComponent(
+        BookLayoutFormat.Grid,
+        BookLayoutFormat.GridMedium,
+        BookLayoutFormat.GridDense,
+        -> BookGridItemComponent(
             modifier = modifier,
             book = book,
             searchQuery = searchQuery,

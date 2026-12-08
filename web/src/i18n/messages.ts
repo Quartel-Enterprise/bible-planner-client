@@ -86,6 +86,8 @@ export interface BooksMessages {
   viewOptions: string
   layout: string
   layoutOptions: Record<BookLayoutKey, string>
+  /** A grid option while the columns are fixed, which names them. */
+  gridColumns: (count: number) => string
   sortBy: string
   sortOptions: Record<BookSortKey, string>
   favorite: string
@@ -118,7 +120,8 @@ export interface BooksMessages {
 
 /** The filters, layouts and sort orders, by the keys BooksPresenter gives. */
 export type BookFilterKey = 'only_read' | 'only_unread' | 'favorites'
-export type BookLayoutKey = 'list' | 'grid'
+export type BookGridLayoutKey = 'grid' | 'grid_medium' | 'grid_dense'
+export type BookLayoutKey = 'list' | BookGridLayoutKey
 export type BookSortKey = 'alphabetical_ascending' | 'alphabetical_descending'
 
 /** The day screen, from the SwiftUI screen's Day.strings and Day.stringsdict. */
@@ -758,7 +761,8 @@ export const messages: Record<Locale, Messages> = {
       filterOptions: { only_read: 'Read', only_unread: 'Unread', favorites: 'Favorites' },
       viewOptions: 'View Options',
       layout: 'Layout',
-      layoutOptions: { list: 'List', grid: 'Grid' },
+      layoutOptions: { list: 'List', grid: 'Spacious grid', grid_medium: 'Medium grid', grid_dense: 'Dense grid' },
+      gridColumns: (count) => `Grid · ${String(count)} columns`,
       sortBy: 'Sort By',
       sortOptions: {
         alphabetical_ascending: 'Alphabetical (A-Z)',
@@ -1994,7 +1998,8 @@ export const messages: Record<Locale, Messages> = {
       filterOptions: { only_read: 'Lidos', only_unread: 'Não lidos', favorites: 'Favoritos' },
       viewOptions: 'Opções de exibição',
       layout: 'Layout',
-      layoutOptions: { list: 'Lista', grid: 'Grade' },
+      layoutOptions: { list: 'Lista', grid: 'Grade espaçada', grid_medium: 'Grade média', grid_dense: 'Grade densa' },
+      gridColumns: (count) => `Grade · ${String(count)} colunas`,
       sortBy: 'Ordenar por',
       sortOptions: {
         alphabetical_ascending: 'Alfabética (A-Z)',
@@ -3240,7 +3245,13 @@ export const messages: Record<Locale, Messages> = {
       filterOptions: { only_read: 'Leídos', only_unread: 'No leídos', favorites: 'Favoritos' },
       viewOptions: 'Opciones de visualización',
       layout: 'Diseño',
-      layoutOptions: { list: 'Lista', grid: 'Cuadrícula' },
+      layoutOptions: {
+        list: 'Lista',
+        grid: 'Cuadrícula amplia',
+        grid_medium: 'Cuadrícula media',
+        grid_dense: 'Cuadrícula densa',
+      },
+      gridColumns: (count) => `Cuadrícula · ${String(count)} columnas`,
       sortBy: 'Ordenar por',
       sortOptions: {
         alphabetical_ascending: 'Alfabética (A-Z)',

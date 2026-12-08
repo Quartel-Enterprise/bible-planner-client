@@ -4,14 +4,13 @@ import {
   Circle,
   CircleCheck,
   Heart,
-  LayoutGrid,
   List,
   ListFilter,
   Mic,
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ComponentType, type SVGProps } from 'react'
 
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
@@ -30,6 +29,8 @@ import { useScreenOverlay } from '@/navigation/screenVisibility'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookFilterKey, BookLayoutKey, BookSortKey } from '@/i18n/messages'
 import { labelOf } from '@/lib/format'
+import { DenseGridIcon, MediumGridIcon, SpaciousGridIcon } from './GridDensityIcons'
+import { gridLayoutKeys, isGridLayout, narrowGridColumns } from './gridLayout'
 import type { BooksEvents, BooksState } from './model'
 import { isSpeechRecognitionSupported } from './speechRecognition'
 
@@ -39,9 +40,11 @@ const filterIcons: Record<BookFilterKey, LucideIcon> = {
   favorites: Heart,
 }
 
-const layoutIcons: Record<BookLayoutKey, LucideIcon> = {
+const layoutIcons: Record<BookLayoutKey, ComponentType<SVGProps<SVGSVGElement>>> = {
   list: List,
-  grid: LayoutGrid,
+  grid: SpaciousGridIcon,
+  grid_medium: MediumGridIcon,
+  grid_dense: DenseGridIcon,
 }
 
 const sortIcons: Record<BookSortKey, LucideIcon> = {
@@ -53,7 +56,7 @@ function iconOf(icons: Record<string, LucideIcon>, key: string): LucideIcon | nu
   return icons[key] ?? null
 }
 
-const layoutKeys: readonly BookLayoutKey[] = ['list', 'grid']
+const layoutKeys: readonly BookLayoutKey[] = ['list', ...gridLayoutKeys]
 const sortKeys: readonly BookSortKey[] = ['alphabetical_ascending', 'alphabetical_descending']
 
 function BooksSearchField({
@@ -161,11 +164,14 @@ function FilterMenu({ state, events }: { state: BooksState; events: BooksEvents 
   )
 }
 
-/** The layout (list or grid) and the sort order; picking the selected order again goes back to the Bible's order. */
-function ViewOptionsMenu({ state, events }: { state: BooksState; events: BooksEvents }) {
+/** The layout (the list or a grid density) and the sort order; picking the selected order again goes back to the Bible's order. */
+function ViewOptionsMenu({ state, events, isWide }: { state: BooksState; events: BooksEvents; isWide: boolean }) {
   const strings = useMessages().books
   const layoutLabelId = useId()
   const sortLabelId = useId()
+  // Why: while narrow the grids have a fixed count of columns, so their options name it.
+  const labelOfLayout = (key: BookLayoutKey) =>
+    !isWide && isGridLayout(key) ? strings.gridColumns(narrowGridColumns[key]) : strings.layoutOptions[key]
   const menu = useScreenOverlay((isOpen) => {
     events.handleSortMenuOpenChange(isOpen)
   })
@@ -186,7 +192,7 @@ function ViewOptionsMenu({ state, events }: { state: BooksState; events: BooksEv
             return (
               <DropdownMenuRadioItem key={key} value={key}>
                 <Icon aria-hidden />
-                {strings.layoutOptions[key]}
+                {labelOfLayout(key)}
               </DropdownMenuRadioItem>
             )
           })}
@@ -226,10 +232,13 @@ export function BooksToolbar({
   state,
   events,
   searchReplacement,
+  isWide,
 }: {
   state: BooksState
   events: BooksEvents
   searchReplacement: SearchFieldReplacement | null
+  /** Whether the books have a wide screen's room, which changes what the grid options are called. */
+  isWide: boolean
 }) {
   return (
     <div className="flex items-center gap-2">
@@ -241,7 +250,7 @@ export function BooksToolbar({
         isVoiceSearchSupported={isSpeechRecognitionSupported()}
       />
       <FilterMenu state={state} events={events} />
-      <ViewOptionsMenu state={state} events={events} />
+      <ViewOptionsMenu state={state} events={events} isWide={isWide} />
     </div>
   )
 }

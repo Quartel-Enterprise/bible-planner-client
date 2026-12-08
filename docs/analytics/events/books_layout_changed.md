@@ -2,22 +2,24 @@
 
 **Tier:** P2 | **Domain:** Books
 
-Captures the user switching the Books tab between list and grid layout. Layout preference distribution decides which presentation deserves design attention and which default to ship.
+Captures the user switching the Books tab between the list and the grid densities. Layout preference distribution decides which presentation deserves design attention and which default to ship.
 
 ## When it fires
 
-User taps the layout switcher on the Books tab.
+User picks an option of the layout selector on the Books tab, or changes the grid's density with a pinch (Android, iPhone and iPad) or with ⌘+ / ⌘− (Mac). A pinch or shortcut that changes nothing (on the list, or past the first or last density) is not tracked.
 
 ## Trigger source
 
-`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BooksViewModel.kt` — `BooksUiEvent.OnLayoutFormatSelect(layoutFormat: BookLayoutFormat)`
+`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BooksViewModel.kt` — `BooksUiEvent.OnLayoutFormatSelect(layoutFormat: BookLayoutFormat)` and `BooksUiEvent.OnGridZoom(zoom: BookGridZoom, source: BookGridZoomSource)`
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `layout` | string | `grid` | Selected `BookLayoutFormat` value: `list` \| `grid` |
+| `layout` | string | `grid_medium` | The `BookLayoutFormat` now shown: `list` \| `grid` \| `grid_medium` \| `grid_dense` (the grids go from the largest cards to the smallest) |
+| `source` | string | `pinch` | What changed it: `selector` \| `pinch` \| `keyboard` |
 
 ## Notes
 
+- The columns behind each grid value depend on the screen's width: `grid`, `grid_medium` and `grid_dense` are 2, 3 and 4 columns on a phone.
 - Related: [books_sort_changed](books_sort_changed.md), [testament_switched](testament_switched.md).

@@ -12,7 +12,12 @@
 "view_options" = "Opções de exibição";
 "layout" = "Layout";
 "layout_list" = "Lista";
-"layout_grid" = "Grade";
+"layout_grid_columns" = "Grade · %ld colunas";
+"layout_grid_spacious" = "Grade espaçada";
+"layout_grid_medium" = "Grade média";
+"layout_grid_dense" = "Grade densa";
+"grid_larger_cards" = "Cartões maiores";
+"grid_smaller_cards" = "Cartões menores";
 "sort_by" = "Ordenar por";
 "sort_alphabetical_ascending" = "Nome (A–Z)";
 "sort_alphabetical_descending" = "Nome (Z–A)";

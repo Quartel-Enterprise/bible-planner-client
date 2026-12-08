@@ -134,6 +134,8 @@ internal fun BookSortOrder.toJsKey(): String = when (this) {
 internal fun BookLayoutFormat.toJsKey(): String = when (this) {
     BookLayoutFormat.List -> "list"
     BookLayoutFormat.Grid -> "grid"
+    BookLayoutFormat.GridMedium -> "grid_medium"
+    BookLayoutFormat.GridDense -> "grid_dense"
 }
 
 // Why: the sheet the web draws: "hidden", "listening", "not_understood" or "microphone_denied".

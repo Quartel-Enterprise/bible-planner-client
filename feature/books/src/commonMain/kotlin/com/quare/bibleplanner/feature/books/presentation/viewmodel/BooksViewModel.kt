@@ -23,13 +23,12 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
+import com.quare.bibleplanner.feature.books.presentation.mapper.createSearchCorrection
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
@@ -37,6 +36,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchSt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.feature.books.presentation.model.getZoomed
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.feature.books.presentation.model.toFilterOptions
 import com.quare.bibleplanner.feature.books.presentation.model.toReadNavRoute
@@ -83,6 +83,7 @@ class BooksViewModel internal constructor(
     val actionWatcher: FlowWatcher<BooksUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private var allBooks: List<BookDataModel> = emptyList()
+    private val layoutSelection = BookLayoutSelection()
     private var bookNames: Map<BookId, String> = emptyMap()
     private var bookNamesJob: Job? = null
     private var appLanguage: Language = Language.ENGLISH
@@ -91,11 +92,7 @@ class BooksViewModel internal constructor(
         observe(observeBooksScreenPreferences()) { result ->
             allBooks = result.books
 
-            result.layoutFormat?.let { persistedFormat ->
-                runCatching { BookLayoutFormat.valueOf(persistedFormat) }.getOrNull()?.let {
-                    layoutFormat = it
-                }
-            }
+            layoutSelection.restore(result.layoutFormat)
 
             result.selectedTestament?.let { persistedTestament ->
                 runCatching { BookTestamentFilter.valueOf(persistedTestament) }.getOrNull()?.let {
@@ -140,7 +137,6 @@ class BooksViewModel internal constructor(
     private var isSortMenuVisible: Boolean = false
     private var isTestamentMenuVisible: Boolean = false
     private var sortOrder: BookSortOrder? = null
-    private var layoutFormat: BookLayoutFormat = BookLayoutFormat.List
     private var persistedTestamentValue: BookTestamentFilter? = null
     private var voiceSearch: BookVoiceSearchState = BookVoiceSearchState.Hidden
 
@@ -291,14 +287,35 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnLayoutFormatSelect -> {
-                layoutFormat = event.layoutFormat
-                updateState()
+                setLayoutFormat(event.layoutFormat)
                 viewModelScope.launch {
-                    booksRepository.setBookLayoutFormat(event.layoutFormat.name)
                     uiAction.emit(BooksUiAction.ScrollToTop)
                 }
             }
+
+            is BooksUiEvent.OnGridZoom -> onGridZoom(event)
         }
+    }
+
+    private fun setLayoutFormat(format: BookLayoutFormat) {
+        layoutSelection.select(format)
+        updateState()
+        viewModelScope.launch {
+            booksRepository.setBookLayoutFormat(format.name)
+        }
+    }
+
+    // Why: no scroll to the top here, since a pinch resizes the cards where the person is looking.
+    private fun onGridZoom(event: BooksUiEvent.OnGridZoom) {
+        val format = layoutSelection.current.getZoomed(event.zoom) ?: return
+        setLayoutFormat(format)
+        trackEvent(
+            name = AnalyticsEventNames.BOOKS_LAYOUT_CHANGED,
+            params = mapOf(
+                AnalyticsParams.LAYOUT to format.toAnalyticsValue(),
+                AnalyticsParams.SOURCE to event.source.toAnalyticsValue(),
+            ),
+        )
     }
 
     private fun startVoiceSearch() {
@@ -503,27 +520,13 @@ class BooksViewModel internal constructor(
             matchesQuery && isAllowedByFilters(book) && matchesTestament
         }
 
-        val booksById = presentationModels.associateBy { book -> book.id }
-        // Why: when the filters leave none of the corrected books, the screen says nothing was found instead.
-        val searchCorrection = correction?.takeIf { filtered.isNotEmpty() }?.let { safeCorrection ->
-            // Why: when the filters hide the closest book, the card names the one the list does show.
-            val shownBook = filtered.find { book -> book.id == safeCorrection.bookId } ?: filtered.first()
-            BookSearchCorrectionModel(
-                shownName = shownBook.name,
-                typedQuery = currentQuery.trim(),
-                // Why: a suggestion the filters would hide would lead straight to "No books found".
-                suggestions = safeCorrection.alternatives
-                    .mapNotNull(booksById::get)
-                    .filter(::isAllowedByFilters)
-                    .take(MAX_SEARCH_SUGGESTIONS)
-                    .map { book ->
-                        BookSearchSuggestionModel(
-                            id = book.id,
-                            name = book.name,
-                        )
-                    },
-            )
-        }
+        val searchCorrection = createSearchCorrection(
+            correction = correction,
+            typedQuery = currentQuery,
+            books = presentationModels,
+            filtered = filtered,
+            isAllowedByFilters = ::isAllowedByFilters,
+        )
 
         val filterOptions = activeFilterTypes.toFilterOptions()
 
@@ -569,7 +572,7 @@ class BooksViewModel internal constructor(
                 } else {
                     categorizedBooks[currentTestament].orEmpty()
                 },
-                layoutFormat = layoutFormat,
+                layoutFormat = layoutSelection.current,
             )
         }
     }
@@ -587,6 +590,5 @@ class BooksViewModel internal constructor(
         const val SOURCE_BOOKS_LIST = "books_list"
         const val SOURCE_PASSAGE_ROW = "passage_row"
         const val SOURCE_KEYBOARD = "keyboard"
-        const val MAX_SEARCH_SUGGESTIONS = 3
     }
 }

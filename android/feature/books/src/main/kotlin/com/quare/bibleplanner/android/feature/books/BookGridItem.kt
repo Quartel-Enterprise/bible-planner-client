@@ -3,7 +3,7 @@ package com.quare.bibleplanner.android.feature.books
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,11 +21,11 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
 private const val LARGE_ICON_ALPHA = 0.6f
 private val gridCardShape = RoundedCornerShape(20.dp)
-private val statusTileHeight = 100.dp
 
 @Composable
 internal fun BookGridItem(
     book: BookPresentationModel,
+    style: BookGridCardStyle,
     searchQuery: String,
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
@@ -40,12 +40,14 @@ internal fun BookGridItem(
             BookTypeIcon(
                 book = book,
                 transitionScopes = transitionScopes,
-                iconSize = 48.dp,
+                iconSize = style.iconSize,
                 shape = RectangleShape,
                 iconAlpha = LARGE_ICON_ALPHA,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(statusTileHeight),
+                    .height(style.tileHeight),
+                contentAlignment = style.iconAlignment,
+                iconModifier = Modifier.padding(start = style.iconStartPadding),
             )
             BookFavoriteButton(
                 book = book,
@@ -56,25 +58,31 @@ internal fun BookGridItem(
         }
         Column(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(style.contentPadding)
                 .fillMaxWidth(),
         ) {
             BookTitleText(
                 book = book,
                 searchQuery = searchQuery,
                 transitionScopes = transitionScopes,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = if (style.isCompact) {
+                    MaterialTheme.typography.labelMedium
+                } else {
+                    MaterialTheme.typography.bodyMedium
+                }.copy(fontWeight = FontWeight.SemiBold),
             )
-            Row(
+            // Why: on a narrow card or at a large font scale the percentage drops under the count instead of squeezing.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (style.isCompact) Arrangement.Start else Arrangement.SpaceBetween,
             ) {
-                BookProgressText(
-                    book = book,
-                    transitionScopes = transitionScopes,
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                if (!style.isCompact) {
+                    BookProgressText(
+                        book = book,
+                        transitionScopes = transitionScopes,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
                 BookPercentageText(
                     book = book,
                     transitionScopes = transitionScopes,

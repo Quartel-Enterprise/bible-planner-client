@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -26,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -39,7 +40,9 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
-private val layoutOptionSize = 48.dp
+// Why: four options sit beside the testament filter, so each is a little narrower than it is tall.
+private val layoutOptionWidth = 42.dp
+private val layoutOptionHeight = 48.dp
 private val layoutIconSize = 18.dp
 
 @Composable
@@ -47,6 +50,7 @@ internal fun BooksToggleRow(
     selectedTestamentFilter: BookTestamentFilter,
     isTestamentMenuVisible: Boolean,
     selectedLayoutFormat: BookLayoutFormat,
+    isWide: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     Row(
@@ -63,6 +67,7 @@ internal fun BooksToggleRow(
         }
         LayoutFormatToggle(
             selectedLayoutFormat = selectedLayoutFormat,
+            isWide = isWide,
             onEvent = onEvent,
         )
     }
@@ -134,6 +139,7 @@ private fun testamentFilterLabel(testamentFilter: BookTestamentFilter): String {
 @Composable
 private fun LayoutFormatToggle(
     selectedLayoutFormat: BookLayoutFormat,
+    isWide: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     Row(
@@ -148,8 +154,11 @@ private fun LayoutFormatToggle(
         BookLayoutFormat.entries.forEach { format ->
             LayoutFormatOption(
                 format = format,
+                label = format.toLabel(isWide),
                 isSelected = selectedLayoutFormat == format,
-                onClick = { onEvent(BooksUiEvent.OnLayoutFormatSelect(format)) },
+                onClick = {
+                    if (format != selectedLayoutFormat) onEvent(BooksUiEvent.OnLayoutFormatSelect(format))
+                },
             )
         }
     }
@@ -158,13 +167,16 @@ private fun LayoutFormatToggle(
 @Composable
 private fun LayoutFormatOption(
     format: BookLayoutFormat,
+    label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .size(layoutOptionSize)
-            .clip(CircleShape)
+            .size(
+                width = layoutOptionWidth,
+                height = layoutOptionHeight,
+            ).clip(CircleShape)
             .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .selectable(
                 selected = isSelected,
@@ -174,8 +186,8 @@ private fun LayoutFormatOption(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = format.toIcon(),
-            contentDescription = stringResource(format.toLabelRes()),
+            painter = format.toPainter(),
+            contentDescription = label,
             tint = if (isSelected) {
                 MaterialTheme.colorScheme.onSecondaryContainer
             } else {
@@ -186,12 +198,40 @@ private fun LayoutFormatOption(
     }
 }
 
-private fun BookLayoutFormat.toIcon(): ImageVector = when (this) {
-    BookLayoutFormat.List -> Icons.AutoMirrored.Filled.List
-    BookLayoutFormat.Grid -> Icons.Default.GridView
+@Composable
+private fun BookLayoutFormat.toPainter(): Painter = when (this) {
+    BookLayoutFormat.List -> rememberVectorPainter(Icons.AutoMirrored.Filled.List)
+    BookLayoutFormat.Grid -> painterResource(R.drawable.ic_books_grid_spacious)
+    BookLayoutFormat.GridMedium -> painterResource(R.drawable.ic_books_grid_medium)
+    BookLayoutFormat.GridDense -> painterResource(R.drawable.ic_books_grid_dense)
 }
 
-private fun BookLayoutFormat.toLabelRes(): Int = when (this) {
+// Why: a phone's columns are fixed, so its options name them; wider screens change the count with the width.
+@Composable
+private fun BookLayoutFormat.toLabel(isWide: Boolean): String = when (this) {
+    BookLayoutFormat.List -> stringResource(R.string.books_layout_list)
+
+    BookLayoutFormat.Grid,
+    BookLayoutFormat.GridMedium,
+    BookLayoutFormat.GridDense,
+    -> if (isWide) {
+        stringResource(toDensityLabelRes())
+    } else {
+        stringResource(
+            R.string.books_layout_grid_columns,
+            getBooksColumnCount(
+                layoutFormat = this,
+                isWide = false,
+                foldColumns = null,
+                gridSpacing = 0.dp,
+            ),
+        )
+    }
+}
+
+private fun BookLayoutFormat.toDensityLabelRes(): Int = when (this) {
     BookLayoutFormat.List -> R.string.books_layout_list
-    BookLayoutFormat.Grid -> R.string.books_layout_grid
+    BookLayoutFormat.Grid -> R.string.books_layout_grid_spacious
+    BookLayoutFormat.GridMedium -> R.string.books_layout_grid_medium
+    BookLayoutFormat.GridDense -> R.string.books_layout_grid_dense
 }

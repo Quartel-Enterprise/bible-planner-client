@@ -403,7 +403,7 @@ describe('BooksContent', () => {
       const menu = openMenu('View Options')
 
       expect(events.handleSortMenuOpenChange).toHaveBeenCalledWith(true)
-      expect(within(menu).getByRole('menuitemradio', { name: 'Grid' }).getAttribute('aria-checked')).toBe('true')
+      expect(within(menu).getByRole('menuitemradio', { name: 'Grid · 2 columns' }).getAttribute('aria-checked')).toBe('true')
       expect(within(menu).getByRole('menuitemradio', { name: 'List' }).getAttribute('aria-checked')).toBe('false')
       expect(
         within(menu).getByRole('menuitemcheckbox', { name: 'Alphabetical (Z-A)' }).getAttribute('aria-checked'),
@@ -414,9 +414,20 @@ describe('BooksContent', () => {
       const { events } = renderContent(aState())
       const menu = openMenu('View Options')
 
-      fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Grid' }))
+      fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Grid · 2 columns' }))
 
       expect(events.handleLayoutSelect).toHaveBeenCalledWith('grid')
+    })
+
+    it('offers each grid density, naming its columns while the screen is narrow', () => {
+      const { events } = renderContent(aState({ layout: 'grid_medium' }))
+      const menu = openMenu('View Options')
+
+      expect(within(menu).getByRole('menuitemradio', { name: 'Grid · 3 columns' }).getAttribute('aria-checked')).toBe(
+        'true',
+      )
+      fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Grid · 4 columns' }))
+      expect(events.handleLayoutSelect).toHaveBeenCalledWith('grid_dense')
     })
 
     it('does not send an event for the layout already selected', () => {
@@ -438,7 +449,41 @@ describe('BooksContent', () => {
     })
   })
 
+  describe('grid options on a wide screen', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('names the densities once the books themselves are wide', () => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly onResize: (entries: { contentRect: { width: number } }[]) => void) {}
+          observe() {
+            this.onResize([{ contentRect: { width: 800 } }])
+          }
+          disconnect() {}
+        },
+      )
+      renderContent(aState({ layout: 'grid' }))
+
+      const menu = openMenu('View Options')
+
+      expect(within(menu).getByRole('menuitemradio', { name: 'Spacious grid' }).getAttribute('aria-checked')).toBe(
+        'true',
+      )
+      expect(within(menu).queryByRole('menuitemradio', { name: 'Grid · 2 columns' })).toBeNull()
+    })
+  })
+
   describe('books', () => {
+    it('leaves the chapter count out of a dense card', () => {
+      renderContent(aState({ layout: 'grid_dense' }))
+
+      expect(within(bookItem('Genesis')).queryByText('3 / 50')).toBeNull()
+      expect(within(bookItem('Genesis')).getByText('6%')).toBeTruthy()
+    })
+
     it('reads each book progress as one sentence, and says when it is completed', () => {
       renderContent(aState())
 

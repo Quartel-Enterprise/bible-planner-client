@@ -126,8 +126,17 @@ private struct BooksContent: View {
     let strings: BooksText
     let onEvent: (BooksUiEvent) -> Void
 
-    @State private var usesTwoColumnList = false
+    /// Whether the books have a wide screen's room: two columns in the list, and a grid that fits what it can.
+    @State private var isWide = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(iOS)
+    /// The magnification at the pinch's last step, so each further spread or close steps once more.
+    @State private var pinchStepMagnification: CGFloat = 1
+    @GestureState private var isPinching = false
+    #else
+    @Environment(\.isPageCovered) private var isPageCovered
+    @State private var isOnScreen = false
+    #endif
 
     var body: some View {
         // Success with no books at all means the books aren't loaded yet (the database is still being seeded).
@@ -167,27 +176,81 @@ private struct BooksContent: View {
     }
 
     /// From this width a list row would stretch, so the list lays its books out in two columns.
-    private let twoColumnListMinWidth: CGFloat = 600
+    private let wideMinWidth: CGFloat = 600
 
     private func layout(state: BooksUiStateSuccess) -> some View {
         Group {
-            switch BookLayoutKind(state.layoutFormat) {
+            let kind = BookLayoutKind(state.layoutFormat)
+            switch kind {
             case .list:
                 // An accessibility text size needs the whole width for a row.
-                if usesTwoColumnList, !dynamicTypeSize.isAccessibilitySize {
+                if isWide, !dynamicTypeSize.isAccessibilitySize {
                     twoColumnList(state: state)
                 } else {
                     list(state: state)
                 }
-            case .grid:
-                grid(state: state)
+            case .grid, .gridMedium, .gridDense:
+                zoomableGrid(state: state, density: kind)
             }
         }
         .onGeometryChange(for: Bool.self) { geometry in
-            geometry.size.width >= twoColumnListMinWidth
+            geometry.size.width >= wideMinWidth
         } action: { isWide in
-            usesTwoColumnList = isWide
+            self.isWide = isWide
         }
+        #if os(macOS)
+        // The View menu's ⌘+ and ⌘− (MacApp), which only the books on screen answer.
+        .onAppear { isOnScreen = true }
+        .onDisappear { isOnScreen = false }
+        .onReceive(NotificationCenter.default.publisher(for: .booksGridLargerCards)) { _ in
+            zoomFromKeyboard(.largercards)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .booksGridSmallerCards)) { _ in
+            zoomFromKeyboard(.smallercards)
+        }
+        #endif
+    }
+
+    // MARK: Grid size
+
+    /// The grid, whose cards a pinch grows or shrinks one density at a time. The Mac uses the View menu instead.
+    private func zoomableGrid(state: BooksUiStateSuccess, density: BookLayoutKind) -> some View {
+        #if os(iOS)
+        grid(state: state, density: density)
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .updating($isPinching) { _, isPinching, _ in isPinching = true }
+                    .onChanged { value in
+                        let ratio = value.magnification / pinchStepMagnification
+                        guard ratio >= 1.25 || ratio <= 0.8 else { return }
+                        pinchStepMagnification = value.magnification
+                        onEvent(BooksUiEventOnGridZoom(zoom: ratio > 1 ? .largercards : .smallercards, source: .pinch))
+                    }
+            )
+            // Also after a cancelled pinch, which never ends.
+            .onChange(of: isPinching) {
+                if !isPinching { pinchStepMagnification = 1 }
+            }
+        #else
+        grid(state: state, density: density)
+        #endif
+    }
+
+    #if os(macOS)
+    private func zoomFromKeyboard(_ zoom: BookGridZoom) {
+        guard isOnScreen, !isPageCovered else { return }
+        onEvent(BooksUiEventOnGridZoom(zoom: zoom, source: .keyboard))
+    }
+    #endif
+
+    private func gridColumns(density: BookLayoutKind) -> [GridItem] {
+        let spacing: CGFloat = density == .grid ? 12 : 8
+        if isWide {
+            return [GridItem(.adaptive(minimum: density.wideCardMinWidth), spacing: spacing)]
+        }
+        // An accessibility text size keeps the two columns, the fewest the grid has.
+        let count = dynamicTypeSize.isAccessibilitySize ? 2 : density.narrowGridColumns
+        return Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: count)
     }
 
     // MARK: Two-column list
@@ -280,7 +343,7 @@ private struct BooksContent: View {
 
     // MARK: Grid
 
-    private func grid(state: BooksUiStateSuccess) -> some View {
+    private func grid(state: BooksUiStateSuccess, density: BookLayoutKind) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if state.shouldShowTestamentToggle {
@@ -295,20 +358,20 @@ private struct BooksContent: View {
                     }
                 }
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 160), spacing: 12)],
+                    columns: gridColumns(density: density),
                     alignment: .leading,
-                    spacing: 12
+                    spacing: density == .grid ? 12 : 8
                 ) {
                     if state.shouldShowTestamentToggle {
                         ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
                             Section {
-                                bookCards(presentationGroup.books, state: state)
+                                bookCards(presentationGroup.books, state: state, density: density)
                             } header: {
                                 gridHeader(strings.groupTitle(presentationGroup.group))
                             }
                         }
                     } else {
-                        bookCards(state.filteredBooks, state: state)
+                        bookCards(state.filteredBooks, state: state, density: density)
                     }
                 }
             }
@@ -319,9 +382,9 @@ private struct BooksContent: View {
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private func bookCards(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
+    private func bookCards(_ books: [BookPresentationModel], state: BooksUiStateSuccess, density: BookLayoutKind) -> some View {
         ForEach(books, id: \.id) { book in
-            BookCard(book: book, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
+            BookCard(book: book, density: density, searchQuery: state.highlightQuery, strings: strings, onEvent: onEvent)
         }
     }
 
@@ -445,7 +508,11 @@ private struct BooksContent: View {
             Picker(strings.text("layout"), selection: layoutSelection) {
                 ForEach(BookLayoutFormat.entries, id: \.self) { format in
                     let kind = BookLayoutKind(format)
-                    Label(strings.layoutTitle(kind), systemImage: strings.layoutSymbol(kind))
+                    // An accessibility size keeps two columns whatever the density, so the options don't count them.
+                    Label(
+                        strings.layoutTitle(kind, namesColumns: !isWide && !dynamicTypeSize.isAccessibilitySize),
+                        systemImage: strings.layoutSymbol(kind)
+                    )
                         .tag(format)
                 }
             }
@@ -473,3 +540,10 @@ private struct BooksContent: View {
         }
     }
 }
+
+#if os(macOS)
+extension Notification.Name {
+    static let booksGridLargerCards = Notification.Name("BooksGridLargerCards")
+    static let booksGridSmallerCards = Notification.Name("BooksGridSmallerCards")
+}
+#endif

@@ -58,10 +58,14 @@ struct BooksText: Equatable, LocalizedStringTable {
         }
     }
 
-    func layoutTitle(_ layout: BookLayoutKind) -> String {
-        switch layout {
-        case .list: text("layout_list")
-        case .grid: text("layout_grid")
+    /// A narrow screen's grids have fixed columns, which their titles name; elsewhere the titles name the density.
+    func layoutTitle(_ layout: BookLayoutKind, namesColumns: Bool) -> String {
+        if layout == .list { return text("layout_list") }
+        if namesColumns { return format("layout_grid_columns", layout.narrowGridColumns) }
+        return switch layout {
+        case .list, .grid: text("layout_grid_spacious")
+        case .gridMedium: text("layout_grid_medium")
+        case .gridDense: text("layout_grid_dense")
         }
     }
 
@@ -69,6 +73,8 @@ struct BooksText: Equatable, LocalizedStringTable {
         switch layout {
         case .list: "list.bullet"
         case .grid: "square.grid.2x2"
+        case .gridMedium: "square.grid.3x3"
+        case .gridDense: "square.grid.4x3.fill"
         }
     }
 
