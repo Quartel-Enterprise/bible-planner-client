@@ -90,12 +90,16 @@ struct MacApp: App {
                 }
                 .keyboardShortcut("[", modifiers: .command)
                 // The books grid's density, which the Books tab applies while it is on screen.
-                Button(localization.text("grid_larger_cards", table: "Books")) {
+                Button {
                     NotificationCenter.default.post(name: .booksGridLargerCards, object: nil)
+                } label: {
+                    Label(localization.text("grid_larger_cards", table: "Books"), systemImage: "plus.magnifyingglass")
                 }
                 .keyboardShortcut("+", modifiers: .command)
-                Button(localization.text("grid_smaller_cards", table: "Books")) {
+                Button {
                     NotificationCenter.default.post(name: .booksGridSmallerCards, object: nil)
+                } label: {
+                    Label(localization.text("grid_smaller_cards", table: "Books"), systemImage: "minus.magnifyingglass")
                 }
                 .keyboardShortcut("-", modifiers: .command)
             }
