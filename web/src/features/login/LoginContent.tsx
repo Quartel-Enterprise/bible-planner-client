@@ -52,7 +52,7 @@ function ProviderButtons({ state, events }: { state: LoginState; events: LoginEv
 
 /**
  * The login sheet: a button per sign-in provider, the error of the last try, the terms it accepts and a way out. It
- * stays open until the ViewModel pops it (Not now, Done, Escape), and a sign-in leaves the page for the provider's.
+ * stays open until the ViewModel pops it (Not now, the X, Escape), and a sign-in leaves the page for the provider's.
  */
 export function LoginContent({
   state,
@@ -63,13 +63,12 @@ export function LoginContent({
   links: LoginLinks
   events: LoginEvents
 }) {
-  const { login: strings, preferences } = useMessages()
+  const { login: strings } = useMessages()
   // Why: each way out pops the back stack once it lands, so a second one would pop the screen below too.
   const once = useOnce()
   return (
     <SheetDialog
       title={strings.title}
-      doneLabel={preferences.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

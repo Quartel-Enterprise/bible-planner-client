@@ -8,7 +8,7 @@ it shows how often opening the sheet ends without a change.
 
 ## When it fires
 
-User closes the edit profile sheet (its close or Done button, a tap outside it, system back, a swipe down on the iOS
+User closes the edit profile sheet (its close button, a tap outside it, system back, a swipe down on the iOS
 sheet, or Escape on the web). Once per sheet: a second close the same sheet reports is ignored. Not when the sheet gives
 way to the name dialog or the photo sheet.
 

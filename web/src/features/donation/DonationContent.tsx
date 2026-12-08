@@ -20,7 +20,6 @@ import { useState, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { PromptDialog, PromptIconTile } from '@/components/PromptDialog'
-import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { DonationSectionKey, DonationTypeKey } from '@/i18n/messages'
 import { labelOf } from '@/lib/format'
@@ -219,7 +218,7 @@ function Section({ section, ...props }: CopyProps & { section: string }) {
 }
 
 /*
- * Why: the ways to support the project, a dialog route. It stays open until its ViewModel pops it, so "Maybe later",
+ * Why: the ways to support the project, a dialog route. It stays open until its ViewModel pops it, so the X,
  * Escape and a click outside only send the dismiss event, once, since a second would pop the screen below.
  */
 export function DonationContent({
@@ -258,6 +257,7 @@ export function DonationContent({
       icon={<PromptIconTile icon={HandHeart} />}
       title={strings.title}
       description={strings.description}
+      isClosable
       onDismiss={dismiss}
     >
       {state ? (
@@ -274,12 +274,6 @@ export function DonationContent({
       ) : (
         <LoadingState />
       )}
-      {/* Why: the way out stays in view while the ways to give, opened, scroll under it on a short window. */}
-      <div className="sticky -bottom-6 -mb-6 bg-background pb-6">
-        <Button variant="ghost" className="w-full" onClick={dismiss}>
-          {strings.maybeLater}
-        </Button>
-      </div>
     </PromptDialog>
   )
 }

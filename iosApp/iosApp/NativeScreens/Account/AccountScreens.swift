@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Builds the SwiftUI account sheets and dialogs, each with its own screen model.
 ///
-/// Account details and edit profile close through their ViewModel's `OnClose`, on Done and on a swipe down; without a
+/// Account details and edit profile close through their ViewModel's `OnClose`, on the close button and on a swipe down; without a
 /// ViewModel the sheet pops its own route. The photo sheet, which the shared UI closes from its own close button without
 /// an event, closes the same way on a swipe down. A dialog has no swipe down, so it passes no `onUserDismiss`.
 enum AccountScreens {

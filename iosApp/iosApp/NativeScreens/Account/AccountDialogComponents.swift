@@ -108,7 +108,7 @@ private struct DialogAlertModifier<Actions: View, Message: View>: ViewModifier {
     }
 }
 
-/// Leaves a route at most once: a second tap on Done, or a swipe, while the sheet already slides away would pop the
+/// Leaves a route at most once: a second tap on the close button, or a swipe, while the sheet already slides away would pop the
 /// screen below it.
 final class RouteExit {
     private var hasLeft = false

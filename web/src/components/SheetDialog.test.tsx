@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { SheetDialog } from './SheetDialog'
 
-function renderSheet(onDismiss = vi.fn<() => void>()) {
+function renderSheet({ cancelLabel }: { cancelLabel?: string } = {}) {
+  const onDismiss = vi.fn<() => void>()
   render(
     <ScreenVisibilityContext value>
-      <SheetDialog title="Theme" doneLabel="Done" onDismiss={onDismiss}>
+      <SheetDialog title="Theme" cancelLabel={cancelLabel} onDismiss={onDismiss}>
         <p>Its content</p>
       </SheetDialog>
     </ScreenVisibilityContext>,
@@ -16,27 +17,42 @@ function renderSheet(onDismiss = vi.fn<() => void>()) {
 }
 
 describe('SheetDialog', () => {
-  it('reads its title, then its content, then Done', () => {
+  it('reads its title, then its content, with no button under it', () => {
     renderSheet()
 
     const dialog = screen.getByRole('dialog', { name: 'Theme' })
-    expect(dialog.textContent).toBe('ThemeIts contentDone')
+    expect(dialog.textContent).toBe('ThemeIts content')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
-  it('draws Done outlined, so the dialog keeps no filled button of its own', () => {
-    renderSheet()
+  it('opens with the focus on the content, so Enter on the keyboard does not close it', () => {
+    render(
+      <ScreenVisibilityContext value>
+        <SheetDialog title="Theme" onDismiss={vi.fn<() => void>()}>
+          <button type="button">Dark</button>
+        </SheetDialog>
+      </ScreenVisibilityContext>,
+    )
 
-    const classes = screen.getByRole('button', { name: 'Done' }).className.split(' ')
-    expect(classes).toContain('border')
-    expect(classes).not.toContain('bg-primary')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dark' }))
   })
 
-  it('only asks to be dismissed, from Done and from Escape', () => {
+  it('only asks to be dismissed, from the X and from Escape', () => {
     const onDismiss = renderSheet()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(onDismiss).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps an outlined Cancel under a dialog that asks for a choice, in place of the X', () => {
+    const onDismiss = renderSheet({ cancelLabel: 'Cancel' })
+
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    expect(cancel.className.split(' ')).toContain('border')
+    fireEvent.click(cancel)
+    expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 })

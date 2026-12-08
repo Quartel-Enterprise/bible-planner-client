@@ -70,7 +70,7 @@ function useOpenGuard(anchor: RefObject<HTMLElement | null>): (open: () => void)
  * copy's notice, or the failure when neither worked, shows on the app's snackbar, inside the sheet while it is open.
  */
 export function ShareVerseContent({ state, events }: { state: ShareVerseState | null; events: ShareVerseEvents }) {
-  const { shareVerse: strings, preferences } = useMessages()
+  const { shareVerse: strings } = useMessages()
   const once = useOnce()
   const showMessage = useRootSnackbar()
   const optionsRef = useRef<HTMLDivElement>(null)
@@ -79,7 +79,6 @@ export function ShareVerseContent({ state, events }: { state: ShareVerseState | 
   return (
     <SheetDialog
       title={strings.title}
-      doneLabel={preferences.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

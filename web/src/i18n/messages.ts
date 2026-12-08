@@ -283,7 +283,6 @@ export interface ListeningMessages {
   wordHighlight: string
   wordHighlightOn: string
   wordHighlightOff: string
-  closePlayer: string
 }
 
 /** The theme, contrast and color scheme keys the presenters give ("dark", "medium", "high_contrast"). */
@@ -373,7 +372,6 @@ export interface PreferencesMessages {
   languageTitle: string
   languageSyncDescription: string
   syncTitle: string
-  done: string
 }
 
 /** The platforms the support email names, by the key ContactSupportPresenter gives. */
@@ -396,7 +394,6 @@ export interface ContactSupportMessages {
   openEmail: string
   copyEmail: string
   emailCopied: string
-  done: string
 }
 
 /** The annotation types, periods and highlight color presets, by the keys AnnotationsPresenter gives. */
@@ -553,6 +550,8 @@ export interface ShareVerseMessages {
 export interface Messages {
   appName: string
   loading: string
+  /** The accessible name of a dialog's X. */
+  close: string
   /** The web's: the accessible name of the main tabs' navigation rail and bottom bar. */
   mainNavigation: string
   /** The web's: the accessible name of the breadcrumb of a screen inside the app's frame. */
@@ -641,6 +640,7 @@ export const messages: Record<Locale, Messages> = {
   en: {
     appName: 'Bible Planner',
     loading: 'Loading',
+    close: 'Close',
     mainNavigation: 'Main navigation',
     breadcrumb: 'You are here',
     back: 'Back',
@@ -952,7 +952,6 @@ export const messages: Record<Locale, Messages> = {
       wordHighlight: 'Highlight the Word Being Read',
       wordHighlightOn: 'Follow the text while you listen',
       wordHighlightOff: 'Only the verse being read is marked',
-      closePlayer: 'Close',
     },
     profile: {
       title: 'Profile',
@@ -1056,7 +1055,6 @@ export const messages: Record<Locale, Messages> = {
       languageTitle: 'App Language',
       languageSyncDescription: 'Keep your language the same on all your devices',
       syncTitle: 'Sync across devices',
-      done: 'Done',
     },
     contactSupport: {
       title: 'Contact support',
@@ -1074,7 +1072,6 @@ export const messages: Record<Locale, Messages> = {
       openEmail: 'Open email',
       copyEmail: 'Copy email address',
       emailCopied: 'Email copied to clipboard',
-      done: 'Done',
     },
     languageNames: { en: 'English', 'pt-BR': 'Portuguese (Brazil)', es: 'Spanish' },
     releaseNotes: {
@@ -1330,7 +1327,6 @@ export const messages: Record<Locale, Messages> = {
       stores: { play_store: 'Google Play', app_store: 'App Store', web: 'Website' },
       manage: 'Manage subscription',
       manageAppStore: 'To change or cancel, use the App Store, where the subscription was made.',
-      close: 'Close',
     },
     annotations: {
       title: 'Annotations',
@@ -1471,7 +1467,6 @@ export const messages: Record<Locale, Messages> = {
       chapterUnread: 'Unread',
     },
     dayReadingComplete: {
-      close: 'Close',
       ok: 'OK',
       kickerToday: 'TODAY’S READING COMPLETE',
       kickerOtherDay: (day) => `READING FOR ${day} COMPLETE`,
@@ -1566,12 +1561,10 @@ export const messages: Record<Locale, Messages> = {
       addressCopied: 'Address copied',
       copyHint: 'Copies the address',
       pixQrCode: 'QR Code',
-      maybeLater: 'Maybe later',
       pixQrTitle: 'PIX QR Code',
       pixQrDescription: 'PIX QR Code',
       pixQrInstruction: 'Scan this QR code with your banking app',
       share: 'Share',
-      close: 'Close',
     },
     study: {
       chapterTitle: 'AI study',
@@ -1882,6 +1875,7 @@ export const messages: Record<Locale, Messages> = {
   'pt-BR': {
     appName: 'Planner Bíblico',
     loading: 'Carregando',
+    close: 'Fechar',
     mainNavigation: 'Navegação principal',
     breadcrumb: 'Você está em',
     back: 'Voltar',
@@ -2193,7 +2187,6 @@ export const messages: Record<Locale, Messages> = {
       wordHighlight: 'Destacar a Palavra Lida',
       wordHighlightOn: 'Acompanhe no texto enquanto ouve',
       wordHighlightOff: 'Só o versículo lido fica marcado',
-      closePlayer: 'Fechar',
     },
     profile: {
       title: 'Perfil',
@@ -2297,7 +2290,6 @@ export const messages: Record<Locale, Messages> = {
       languageTitle: 'Idioma do Aplicativo',
       languageSyncDescription: 'Mantenha seu idioma igual em todos os seus dispositivos',
       syncTitle: 'Sincronizar entre dispositivos',
-      done: 'OK',
     },
     contactSupport: {
       title: 'Contatar suporte',
@@ -2315,7 +2307,6 @@ export const messages: Record<Locale, Messages> = {
       openEmail: 'Abrir e-mail',
       copyEmail: 'Copiar endereço de e-mail',
       emailCopied: 'E-mail copiado para a área de transferência',
-      done: 'OK',
     },
     languageNames: { en: 'Inglês', 'pt-BR': 'Português (Brasil)', es: 'Espanhol' },
     releaseNotes: {
@@ -2576,7 +2567,6 @@ export const messages: Record<Locale, Messages> = {
       stores: { play_store: 'Google Play', app_store: 'App Store', web: 'Site' },
       manage: 'Gerenciar assinatura',
       manageAppStore: 'Para alterar ou cancelar, use a App Store, onde a assinatura foi feita.',
-      close: 'Fechar',
     },
     annotations: {
       title: 'Marcações',
@@ -2725,7 +2715,6 @@ export const messages: Record<Locale, Messages> = {
       chapterUnread: 'Não lido',
     },
     dayReadingComplete: {
-      close: 'Fechar',
       ok: 'OK',
       kickerToday: 'LEITURA DE HOJE CONCLUÍDA',
       kickerOtherDay: (day) => `LEITURA DE ${day} CONCLUÍDA`,
@@ -2820,12 +2809,10 @@ export const messages: Record<Locale, Messages> = {
       addressCopied: 'Endereço copiado',
       copyHint: 'Copia o endereço',
       pixQrCode: 'QR Code',
-      maybeLater: 'Talvez mais tarde',
       pixQrTitle: 'QR Code PIX',
       pixQrDescription: 'QR Code PIX',
       pixQrInstruction: 'Escaneie este QR Code com seu aplicativo bancário',
       share: 'Compartilhar',
-      close: 'Fechar',
     },
     study: {
       chapterTitle: 'Estudo com IA',
@@ -3133,6 +3120,7 @@ export const messages: Record<Locale, Messages> = {
   es: {
     appName: 'Planner Bíblico',
     loading: 'Cargando',
+    close: 'Cerrar',
     mainNavigation: 'Navegación principal',
     breadcrumb: 'Estás en',
     back: 'Volver',
@@ -3444,7 +3432,6 @@ export const messages: Record<Locale, Messages> = {
       wordHighlight: 'Resaltar la Palabra Leída',
       wordHighlightOn: 'Sigue el texto mientras escuchas',
       wordHighlightOff: 'Solo se marca el versículo que se lee',
-      closePlayer: 'Cerrar',
     },
     profile: {
       title: 'Perfil',
@@ -3548,7 +3535,6 @@ export const messages: Record<Locale, Messages> = {
       languageTitle: 'Idioma de la Aplicación',
       languageSyncDescription: 'Mantén tu idioma igual en todos tus dispositivos',
       syncTitle: 'Sincronizar entre dispositivos',
-      done: 'OK',
     },
     contactSupport: {
       title: 'Contactar soporte',
@@ -3566,7 +3552,6 @@ export const messages: Record<Locale, Messages> = {
       openEmail: 'Abrir correo',
       copyEmail: 'Copiar dirección de correo',
       emailCopied: 'Correo copiado al portapapeles',
-      done: 'OK',
     },
     languageNames: { en: 'Inglés', 'pt-BR': 'Portugués (Brasil)', es: 'Español' },
     releaseNotes: {
@@ -3831,7 +3816,6 @@ export const messages: Record<Locale, Messages> = {
       stores: { play_store: 'Google Play', app_store: 'App Store', web: 'Sitio web' },
       manage: 'Gestionar suscripción',
       manageAppStore: 'Para cambiar o cancelar, usa el App Store, donde se hizo la suscripción.',
-      close: 'Cerrar',
     },
     annotations: {
       title: 'Anotaciones',
@@ -3978,7 +3962,6 @@ export const messages: Record<Locale, Messages> = {
       chapterUnread: 'No leído',
     },
     dayReadingComplete: {
-      close: 'Cerrar',
       ok: 'OK',
       kickerToday: 'LECTURA DE HOY COMPLETADA',
       kickerOtherDay: (day) => `LECTURA DE ${day} COMPLETADA`,
@@ -4073,12 +4056,10 @@ export const messages: Record<Locale, Messages> = {
       addressCopied: 'Dirección copiada',
       copyHint: 'Copia la dirección',
       pixQrCode: 'Código QR',
-      maybeLater: 'Quizás más tarde',
       pixQrTitle: 'Código QR PIX',
       pixQrDescription: 'Código QR PIX',
       pixQrInstruction: 'Escanee este código QR con su aplicación bancaria',
       share: 'Compartir',
-      close: 'Cerrar',
     },
     study: {
       chapterTitle: 'Estudio con IA',
@@ -4521,7 +4502,6 @@ export interface BookDetailsMessages {
  * .stringsdict. day is the planned day ("March 3"), reading the day's passages ("Genesis 1-3, Mark 1").
  */
 export interface DayReadingCompleteMessages {
-  close: string
   ok: string
   kickerToday: string
   kickerOtherDay: (day: string) => string
@@ -4579,12 +4559,10 @@ export interface DonationMessages {
   addressCopied: string
   copyHint: string
   pixQrCode: string
-  maybeLater: string
   pixQrTitle: string
   pixQrDescription: string
   pixQrInstruction: string
   share: string
-  close: string
 }
 
 /** The hero subtitles of one study screen, by the subtitle key the presenters give (the locked one is shared). */
@@ -4840,7 +4818,6 @@ export interface SubscriptionDetailsMessages {
   manage: string
   /** Where to change or cancel a subscription bought on the App Store, which the web can't open. */
   manageAppStore: string
-  close: string
 }
 
 export type AccountMessageKey = 'device_signed_out' | 'action_error'

@@ -32,7 +32,7 @@ describe('AppLanguageContent', () => {
 
     fireEvent.click(screen.getByRole('option', { name: 'Spanish' }))
     fireEvent.click(screen.getByRole('option', { name: 'Portuguese (Brazil)' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(events.handleLanguageSelect).toHaveBeenCalledOnce()
     expect(events.handleLanguageSelect).toHaveBeenCalledWith('es')
@@ -72,11 +72,11 @@ describe('AppLanguageContent', () => {
     expect(events.handleSyncToggle).toHaveBeenCalledWith(false)
   })
 
-  it('dismisses once, from Escape or Done', () => {
+  it('dismisses once, from Escape or the X', () => {
     const events = renderContent(aLanguageSelection())
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()
   })

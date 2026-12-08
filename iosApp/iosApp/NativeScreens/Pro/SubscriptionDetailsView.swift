@@ -27,8 +27,8 @@ struct SubscriptionDetailsView: View {
             .navigationTitle(strings.text("subscription_title"))
             .inlineNavigationTitle()
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(strings.text("close"), action: onClose)
+                ToolbarItem(placement: .cancellationAction) {
+                    SheetCloseButton(label: strings.text("close"), action: onClose)
                 }
             }
         }

@@ -160,12 +160,11 @@ export function StudySuggestionContent({
   events: StudySuggestionEvents
   children?: ReactNode
 }) {
-  const { studySuggestion: strings, preferences } = useMessages()
+  const { studySuggestion: strings } = useMessages()
   const once = useOnce()
   return (
     <SheetDialog
       title={strings.title}
-      doneLabel={preferences.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

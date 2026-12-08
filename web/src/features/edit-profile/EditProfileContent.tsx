@@ -32,7 +32,7 @@ export function SheetActionRow({ icon: Icon, label, onClick, isDestructive = fal
 
 /*
  * Why: the edit profile sheet: change the name or the photo. Each row swaps the sheet for its dialog through the
- * presenter, and Done closes it; only the first of them is sent, since each pops or replaces the route.
+ * presenter, and the X closes it; only the first of them is sent, since each pops or replaces the route.
  */
 export function EditProfileContent({ events }: { events: EditProfileEvents }) {
   const { account: strings } = useMessages()
@@ -40,7 +40,6 @@ export function EditProfileContent({ events }: { events: EditProfileEvents }) {
   return (
     <SheetDialog
       title={strings.editProfile.title}
-      doneLabel={strings.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()

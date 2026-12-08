@@ -66,7 +66,7 @@ describe('ShareVerseContent', () => {
     expect(events.handleShareAsImageClick).toHaveBeenCalledOnce()
 
     // Why: the composer hands focus back to the sheet as it closes.
-    fireEvent.focusIn(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.focusIn(screen.getByRole('button', { name: 'Close' }))
     fireEvent.click(asImage)
     expect(events.handleShareAsImageClick).toHaveBeenCalledTimes(2)
   })
@@ -83,11 +83,11 @@ describe('ShareVerseContent', () => {
     expect(events.handleShareAsTextClick).not.toHaveBeenCalled()
   })
 
-  it('dismisses once from Done', () => {
+  it('dismisses once from the X', () => {
     const events = fakeShareEvents()
     render(<ShareVerseContent state={aState()} events={events} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

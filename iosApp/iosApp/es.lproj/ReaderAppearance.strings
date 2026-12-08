@@ -1,7 +1,7 @@
 /* Strings of the SwiftUI reader appearance sheet. */
 
 "title" = "Apariencia de la Lectura";
-"done" = "OK";
+"close" = "Cerrar";
 "text_size" = "Tamaño del Texto";
 "text_size_value" = "%@ pt";
 "text_size_sample" = "A";

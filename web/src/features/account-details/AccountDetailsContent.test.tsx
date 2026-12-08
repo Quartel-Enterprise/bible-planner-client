@@ -133,10 +133,10 @@ describe('AccountDetailsContent', () => {
     expect(events.handleLogoutClick).toHaveBeenCalledOnce()
   })
 
-  it('closes once from Done or Escape', () => {
+  it('closes once from the X or Escape', () => {
     const events = renderContent(aState())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()

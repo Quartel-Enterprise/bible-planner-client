@@ -183,12 +183,11 @@ export function BibleVersionContent({
   state: BibleVersionsState | null
   events: BibleVersionEvents
 }) {
-  const { bibleVersion: strings, preferences } = useMessages()
+  const { bibleVersion: strings } = useMessages()
   const once = useOnce()
   return (
     <SheetDialog
       title={strings.title}
-      doneLabel={preferences.done}
       onDismiss={() => {
         once(() => {
           events.handleDismiss()
