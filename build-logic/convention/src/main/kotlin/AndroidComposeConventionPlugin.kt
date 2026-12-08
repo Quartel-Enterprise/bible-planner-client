@@ -29,7 +29,9 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
             val sdkVersions = getAndroidSdkVersions()
             extensions.configure<LibraryExtension> {
                 namespace = createNamespace()
-                compileSdk = sdkVersions.compileSdk
+                compileSdk {
+                    version = release(sdkVersions.compileSdk) { minorApiLevel = sdkVersions.compileSdkMinor }
+                }
                 defaultConfig {
                     minSdk = sdkVersions.minSdk
                 }

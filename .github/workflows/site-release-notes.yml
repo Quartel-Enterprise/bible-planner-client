@@ -52,7 +52,7 @@ jobs:
       # main, not the version's commit: the script that sends is today's, also for a version of before it. The
       # whole history, for the version's tag and the commit its notes are read from.
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -84,7 +84,7 @@ jobs:
       # another repository.
       - name: Checkout the site
         if: ${{ steps.token.outputs.send == 'true' }}
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.SITE_REPOSITORY }}
           token: ${{ secrets.SITE_RELEASE_NOTES_TOKEN }}

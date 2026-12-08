@@ -1,16 +1,16 @@
 [versions]
 # Build tooling
-agp = "9.5.0"
+agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.12"
-buildkonfig = "0.23.0"
+buildkonfig = "0.24.1"
 # Read by scripts/ktlint.sh: the ruleset, its runner and the ktlint CLI all come from this release
 # (github.com/Quartel-Enterprise/ktlint-rules)
 quare-ktlint-rules = "1.2.0"
-google-services = "4.5.0"
+google-services = "4.6.0"
 firebase-crashlytics-plugin = "3.0.8"
-roborazzi = "1.77.0"
-robolectric = "4.17"
+roborazzi = "1.81.0"
+robolectric = "4.18.1"
 jraska-modules-graph-assert = "2.9.1"
 kover = "0.9.11"
 
@@ -20,6 +20,9 @@ jvmTarget = "21"
 # Android SDK levels
 android-minSdk = "26"
 android-compileSdk = "37"
+# The compileSdk's minor release, 0 for none: 37 with 1 is API level 37.1, which the Compose 1.13 artifacts ask for.
+# Kept apart from the level so every module reads two whole numbers and nothing parses "37.1".
+android-compileSdkMinor = "1"
 android-targetSdk = "37"
 # The device tests' minSdk: D8 accepts a space in a method name (the backticked test names) only from DEX 30 on.
 # build-logic's ComposeUiTests.kt and :androidApp both read it.
@@ -27,10 +30,10 @@ android-deviceTestMinSdk = "30"
 
 # AndroidX
 androidx-activity = "1.13.0"
-androidx-window = "1.5.0"
+androidx-window = "1.5.1"
 androidx-annotation = "1.11.0"
 androidx-benchmark = "1.5.0"
-androidx-compose-ui = "1.12.1"
+androidx-compose-ui = "1.13.1"
 androidx-core = "1.19.1"
 androidx-credentials = "1.6.0"
 androidx-lifecycle = "2.11.0"
@@ -39,9 +42,9 @@ androidx-profileinstaller = "1.4.1"
 androidx-test = "1.7.0"
 androidx-test-espresso = "3.7.0"
 androidx-test-ext-junit = "1.3.0"
-androidx-test-uiautomator = "2.4.0"
+androidx-test-uiautomator = "2.4.1"
 datastore = "1.3.0"
-navigation3-runtime = "1.2.0"
+navigation3-runtime = "1.2.2"
 navigation3-ui = "1.2.0"
 room = "3.0.3"
 sqlite = "2.7.1"
@@ -49,33 +52,31 @@ work = "2.12.0"
 
 # KotlinX
 kotlinx-coroutines = "1.11.0"
-kotlinx-browser = "0.5.0"
+kotlinx-browser = "0.6.1"
 kotlinx-datetime = "0.8.0"
-kotlinx-io = "0.9.1"
-kotlinx-serialization = "1.12.0"
+kotlinx-io = "0.9.3"
+kotlinx-serialization = "1.13.0"
 
 # Compose Multiplatform
-compose-multiplatform = "1.12.2"
-# Kept on the alpha the app already runs on: the stable line would downgrade every Material component
-compose-material3 = "1.12.0-alpha03"
+compose-multiplatform = "1.13.0"
+compose-material3 = "1.13.0"
 compose-materialIconsExtended = "1.7.3"
 # Only the native Android screens (android/ modules); the shared Compose UI draws its own shimmer
 compose-shimmer = "1.5.0"
 
 # Native Android UI (android/ modules): Material 3 Expressive APIs are only public in the androidx artifact
-# Deliberately the whole app: JetBrains material3 1.12.0-alpha03 already runs on androidx 1.5.0-alpha22,
-# so this only moves it from that alpha to the stable release of the same line
+# The same release JetBrains material3 1.13.0 runs on, so the whole app shares one Material 3
 androidx-compose-material3 = "1.5.0"
 
 # Third party
 coil = "3.6.3"
 crashkios = "0.10.1"
-filekit = "0.17.0"
-firebase-bom = "35.1.0"
+filekit = "0.17.1"
+firebase-bom = "35.2.0"
 javazoom-jlayer = "1.0.1"
 kermit = "2.2.0"
 koin = "4.2.2"
-ktor = "3.6.0"
+ktor = "3.6.2"
 install-referrer = "2.2"
 play-app-update = "2.1.0"
 # AdMob 25.5.0 brings hsdp 2.0.1, whose HsdpShimActivity crashes when launched without its extras (Crashlytics 80e49a5e);
@@ -85,10 +86,10 @@ play-review = "2.0.2"
 play-services-ads = "25.5.0"
 play-services-ads-identifier = "18.3.0"
 play-services-time = "16.0.1"
-quare-connectivity = "1.2.0"
-quare-loadable = "1.1.0"
-revenuecat = "4.0.0"
-supabase = "3.9.0-beta-1"
+quare-connectivity = "1.3.0"
+quare-loadable = "1.2.0"
+revenuecat = "4.3.0"
+supabase = "3.9.0"
 user-messaging-platform = "4.0.0"
 
 [libraries]

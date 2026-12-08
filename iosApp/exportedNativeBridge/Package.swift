@@ -11,7 +11,7 @@ let package = Package(
       targets: ["exportedNativeBridge"])
   ],
   dependencies: [
-    .package(url: "https://github.com/google/GoogleSignIn-iOS.git", exact: "9.0.0")
+    .package(url: "https://github.com/google/GoogleSignIn-iOS.git", exact: "10.1.0")
   ],
   targets: [
     .target(
