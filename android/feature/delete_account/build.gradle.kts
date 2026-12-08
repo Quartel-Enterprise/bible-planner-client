@@ -6,5 +6,5 @@ dependencies {
     implementation(projects.feature.deleteAccount)
     implementation(projects.core.model)
     implementation(projects.core.provider.billing)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
 }

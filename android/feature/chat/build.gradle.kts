@@ -8,7 +8,7 @@ dependencies {
     implementation(projects.feature.chat)
     implementation(projects.core.model)
     implementation(projects.core.date)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.compose.shimmer)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kermit)

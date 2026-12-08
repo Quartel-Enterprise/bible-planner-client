@@ -7,7 +7,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.profile)
     implementation(projects.core.image)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.filekit.dialogs.compose)
     implementation(libs.coil.compose)
 }

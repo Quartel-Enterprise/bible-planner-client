@@ -12,7 +12,7 @@ dependencies {
     implementation(projects.core.chapterListening)
     implementation(projects.core.chapterStudy)
     implementation(projects.core.verseAnnotations)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.quare.loadable)
 }
 

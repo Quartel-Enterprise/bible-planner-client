@@ -11,7 +11,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.books)
     implementation(projects.core.utils)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.kotlinx.datetime)
 
     // Why: the study card's quota is a Loadable.

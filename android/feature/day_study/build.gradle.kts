@@ -8,7 +8,7 @@ dependencies {
     implementation(projects.feature.dayStudy)
     implementation(projects.core.model)
     implementation(projects.core.dayStudy)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.quare.loadable)
 
     // Why: the sample study says which platform it is drawn on.

@@ -42,15 +42,17 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
             configureKotlinJvmTarget()
 
             dependencies {
+                // Why: native Android code takes Compose from androidx directly, not through Compose Multiplatform.
+                add("implementation", platform(libs.findLibrary("androidx-compose-bom").get()))
                 listOf(
-                    "compose-runtime",
-                    "compose-foundation",
+                    "androidx-compose-runtime",
+                    "androidx-compose-foundation",
                     "androidx-compose-material3",
-                    "compose-ui",
-                    "compose-ui-toolingPreview",
-                    "compose-materialIconsCore",
+                    "androidx-compose-ui-core",
+                    "androidx-compose-ui-toolingPreview",
+                    "androidx-compose-materialIconsCore",
                 ).forEach { alias -> add("implementation", libs.findLibrary(alias).get()) }
-                add("debugImplementation", libs.findLibrary("compose-ui-tooling").get())
+                add("debugImplementation", libs.findLibrary("androidx-compose-ui-tooling").get())
                 // Why: a feature screen builds its Navigation 3 entry with the shared ViewModel from Koin.
                 if (path.startsWith(FEATURE_PATH_PREFIX)) {
                     checkNativeEntryFactoryIsListed()

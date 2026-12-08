@@ -53,9 +53,12 @@ platform after each one.
      `<Route>.toNavEntry()` that builds the Navigation 3 entry with the shared ViewModel from Koin.
      Book content is the exception: book names, book group titles and synopses (66 books in every language) stay in
      the shared Compose resources, and native screens read them from there until step 4 gives them one native home.
-   - Every module applies the `bibleplanner.android.compose` convention plugin, which adds Compose and the Material
-     icons, and to every feature module Koin, Navigation 3, the design system and `android/navigation`. Material 3 comes from the androidx artifact, the only one whose Expressive APIs are
-     public; Compose Multiplatform's Android build already depends on it, so both resolve to one library.
+   - Every module applies the `bibleplanner.android.compose` convention plugin, which adds Compose, Material 3 and the
+     Material icons, and to every feature module Koin, Navigation 3, the design system and `android/navigation`.
+     Compose comes from the androidx artifacts through the Compose BOM (`androidx-compose-bom`), never from the
+     JetBrains `org.jetbrains.compose.*` coordinates; only androidx Material 3 has public Expressive APIs. The BOM's
+     constraints reach the whole app, the shared Compose Multiplatform modules included, so it must stay at or above
+     the androidx versions Compose Multiplatform's Android artifacts resolve to (`./gradlew :androidApp:dependencies`).
    - Each feature module registers itself, so screens can land in parallel pull requests without touching a shared
      file: `settings.gradle.kts` includes every directory under `android/feature`, `:androidApp` depends on all of
      them, and the module lists its `NativeEntryFactory` (`android/navigation`, the class that turns its route into
