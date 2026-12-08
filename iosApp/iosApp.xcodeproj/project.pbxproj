@@ -1030,7 +1030,7 @@
 			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
 			requirement = {
 				kind = exactVersion;
-				version = 9.0.0;
+				version = 10.1.0;
 			};
 		};
 		CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
@@ -1038,7 +1038,7 @@
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 12.7.0;
+				minimumVersion = 13.2.0;
 			};
 		};
 		BBB2C0D00000000000000002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
@@ -1046,7 +1046,7 @@
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 13.11.0;
+				minimumVersion = 13.13.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

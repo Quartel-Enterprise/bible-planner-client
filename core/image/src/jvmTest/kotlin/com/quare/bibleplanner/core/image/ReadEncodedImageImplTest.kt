@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.image
 
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,7 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, InternalComposeUiApi::class)
 internal class ReadEncodedImageImplTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var imageFile: File
@@ -23,6 +25,8 @@ internal class ReadEncodedImageImplTest {
 
     @BeforeTest
     fun setUp() {
+        // Why: since Compose 1.13 a Compose window registers Skia's ImageBitmap; a unit test has none.
+        registerSkikoComposeImplementation()
         imageFile = File.createTempFile("decode", ".png").apply { deleteOnExit() }
         readEncodedImage = ReadEncodedImageImpl(dispatcher = testDispatcher)
     }

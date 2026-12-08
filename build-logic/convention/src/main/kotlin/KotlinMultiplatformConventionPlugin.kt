@@ -23,7 +23,9 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
                 (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryExtension>(
                     "androidLibrary",
                 ) {
-                    compileSdk = sdkVersions.compileSdk
+                    compileSdk {
+                        version = release(sdkVersions.compileSdk) { minorApiLevel = sdkVersions.compileSdkMinor }
+                    }
                     minSdk = sdkVersions.minSdk
                     experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
                 }
