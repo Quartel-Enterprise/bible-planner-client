@@ -97,10 +97,10 @@ struct AnnotationsFilterSection: View {
     private func periodSymbol(_ period: AnnotationPeriodKind) -> String {
         switch period {
         case .any: "calendar"
-        case .today: "calendar.circle"
+        case .today: "calendar.badge.checkmark"
         case .last7Days: "calendar.day.timeline.left"
-        case .last30Days: "calendar.badge.clock"
-        case .custom: "calendar.badge.plus"
+        case .last30Days: "square.grid.3x3"
+        case .custom: "slider.horizontal.3"
         }
     }
 

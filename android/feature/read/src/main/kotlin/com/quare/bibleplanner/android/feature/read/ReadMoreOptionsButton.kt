@@ -2,12 +2,12 @@ package com.quare.bibleplanner.android.feature.read
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Straighten
-import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -113,10 +113,10 @@ private fun ReaderMoreOption.getIsOn(settings: ReaderSettingsModel): Boolean? = 
 }
 
 private fun ReaderMoreOption.getIcon(): ImageVector = when (this) {
-    ReaderMoreOption.ANNOTATIONS -> Icons.Outlined.BookmarkBorder
-    ReaderMoreOption.BIBLE_VERSIONS -> Icons.AutoMirrored.Outlined.LibraryBooks
-    ReaderMoreOption.VERTICAL_READING -> Icons.Outlined.SwapVert
-    ReaderMoreOption.READING_RULER -> Icons.Outlined.Straighten
+    ReaderMoreOption.ANNOTATIONS -> Icons.Default.BookmarkBorder
+    ReaderMoreOption.BIBLE_VERSIONS -> Icons.AutoMirrored.Filled.LibraryBooks
+    ReaderMoreOption.VERTICAL_READING -> Icons.Default.SwapVert
+    ReaderMoreOption.READING_RULER -> Icons.Default.Straighten
 }
 
 private fun ReaderMoreOption.getTitleRes(): Int = when (this) {

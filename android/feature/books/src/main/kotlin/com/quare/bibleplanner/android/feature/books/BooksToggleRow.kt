@@ -13,13 +13,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.material.icons.outlined.HistoryEdu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -130,9 +130,9 @@ private fun TestamentFilterChip(
 }
 
 private fun BookTestamentFilter.toIcon(): ImageVector = when (this) {
-    BookTestamentFilter.All -> Icons.AutoMirrored.Outlined.LibraryBooks
-    BookTestamentFilter.OldTestament -> Icons.Outlined.HistoryEdu
-    BookTestamentFilter.NewTestament -> Icons.Outlined.AutoStories
+    BookTestamentFilter.All -> Icons.AutoMirrored.Filled.LibraryBooks
+    BookTestamentFilter.OldTestament -> Icons.Default.HistoryEdu
+    BookTestamentFilter.NewTestament -> Icons.Default.AutoStories
 }
 
 @Composable

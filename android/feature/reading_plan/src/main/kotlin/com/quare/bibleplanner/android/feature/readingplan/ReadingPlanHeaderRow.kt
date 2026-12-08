@@ -11,14 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -343,8 +343,8 @@ private fun ReadingPlanType.toLabelRes(): Int = when (this) {
 }
 
 private fun ReadingPlanType.toIcon(): ImageVector = when (this) {
-    ReadingPlanType.CHRONOLOGICAL -> Icons.Outlined.Schedule
-    ReadingPlanType.BOOKS -> Icons.AutoMirrored.Outlined.MenuBook
+    ReadingPlanType.CHRONOLOGICAL -> Icons.Default.Schedule
+    ReadingPlanType.BOOKS -> Icons.AutoMirrored.Filled.MenuBook
 }
 
 private fun OverflowOption.toTitleRes(): Int = when (this) {

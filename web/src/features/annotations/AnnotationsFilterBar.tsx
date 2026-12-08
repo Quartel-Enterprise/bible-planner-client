@@ -3,15 +3,16 @@ import {
   Bookmark,
   Calendar,
   CalendarCheck,
-  CalendarCog,
   CalendarDays,
   CalendarRange,
   Check,
   ChevronDown,
+  Grid3x3,
   Highlighter,
   LayoutGrid,
   Library,
   NotebookPen,
+  SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -43,8 +44,8 @@ const periodIcons: Record<AnnotationPeriodKey, LucideIcon> = {
   any: Calendar,
   today: CalendarCheck,
   last_7_days: CalendarRange,
-  last_30_days: CalendarDays,
-  custom: CalendarCog,
+  last_30_days: Grid3x3,
+  custom: SlidersHorizontal,
 }
 
 function periodIcon(period: string): LucideIcon {

@@ -19,16 +19,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -272,12 +272,12 @@ private fun BookFilterType.toLabelRes(): Int = when (this) {
 }
 
 private fun BookSortOrder.toIcon(): ImageVector = when (this) {
-    BookSortOrder.AlphabeticalAscending -> Icons.Outlined.ArrowUpward
-    BookSortOrder.AlphabeticalDescending -> Icons.Outlined.ArrowDownward
+    BookSortOrder.AlphabeticalAscending -> Icons.Default.ArrowUpward
+    BookSortOrder.AlphabeticalDescending -> Icons.Default.ArrowDownward
 }
 
 private fun BookFilterType.toIcon(): ImageVector = when (this) {
-    BookFilterType.OnlyRead -> Icons.Outlined.CheckCircle
-    BookFilterType.OnlyUnread -> Icons.Outlined.RadioButtonUnchecked
-    BookFilterType.Favorites -> Icons.Outlined.FavoriteBorder
+    BookFilterType.OnlyRead -> Icons.Default.CheckCircle
+    BookFilterType.OnlyUnread -> Icons.Default.RadioButtonUnchecked
+    BookFilterType.Favorites -> Icons.Default.FavoriteBorder
 }

@@ -54,7 +54,7 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
             events.handleMoreOptionSelect('vertical_reading')
           }}
         >
-          <ArrowUpDown aria-hidden className="text-muted-foreground" />
+          <ArrowUpDown aria-hidden />
           {strings.verticalReading}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
@@ -63,7 +63,7 @@ export function ReadMoreOptionsMenu({ settings, events }: { settings: ReaderSett
             events.handleMoreOptionSelect('reading_ruler')
           }}
         >
-          <Ruler aria-hidden className="text-muted-foreground" />
+          <Ruler aria-hidden />
           {strings.readingRuler}
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>

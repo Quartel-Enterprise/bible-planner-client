@@ -13,17 +13,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CalendarViewMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CalendarViewMonth
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -93,9 +91,9 @@ internal fun AnnotationsFilterBar(
                     AnnotationsFilterMenuItem(
                         title = "${bookFilterLabel(filter.bookId)} (${filter.count})",
                         icon = if (filter.bookId == null) {
-                            Icons.AutoMirrored.Outlined.LibraryBooks
+                            Icons.AutoMirrored.Filled.LibraryBooks
                         } else {
-                            Icons.AutoMirrored.Outlined.MenuBook
+                            Icons.AutoMirrored.Filled.MenuBook
                         },
                         isSelected = filter.isSelected,
                         onClick = { onEvent(AnnotationsUiEvent.OnBookSelected(filter.bookId)) },
@@ -227,9 +225,9 @@ private fun AnnotationsFilterMenuItem(
 }
 
 private fun AnnotationPeriod.toIcon(): ImageVector = when (this) {
-    AnnotationPeriod.ANY -> Icons.Outlined.CalendarMonth
-    AnnotationPeriod.TODAY -> Icons.Outlined.Today
-    AnnotationPeriod.LAST_7_DAYS -> Icons.Outlined.DateRange
-    AnnotationPeriod.LAST_30_DAYS -> Icons.Outlined.CalendarViewMonth
-    AnnotationPeriod.CUSTOM -> Icons.Outlined.EditCalendar
+    AnnotationPeriod.ANY -> Icons.Default.CalendarMonth
+    AnnotationPeriod.TODAY -> Icons.Default.EventAvailable
+    AnnotationPeriod.LAST_7_DAYS -> Icons.Default.DateRange
+    AnnotationPeriod.LAST_30_DAYS -> Icons.Default.CalendarViewMonth
+    AnnotationPeriod.CUSTOM -> Icons.Default.Tune
 }
