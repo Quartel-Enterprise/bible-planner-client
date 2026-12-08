@@ -4,6 +4,10 @@ import com.quare.bibleplanner.core.model.book.BookId
 
 // Why: the media pipeline names each book's folder (and the function's "book") with these slugs.
 internal class BookSlugMapper {
+    private val bookIdsBySlug: Map<String, BookId> by lazy { BookId.entries.associateBy(::toSlug) }
+
+    fun fromSlug(slug: String): BookId? = bookIdsBySlug[slug.trim().lowercase()]
+
     fun toSlug(bookId: BookId): String = when (bookId) {
         BookId.GEN -> "genesis"
         BookId.EXO -> "exodus"

@@ -12,6 +12,7 @@ internal class NavigationSavedStateConfigurationTest {
         MainNavRoute,
         MainNavRouteDestination.Plans,
         MainNavRouteDestination.Books,
+        MainNavRouteDestination.Episodes,
         MainNavRouteDestination.Profile,
         AccountDetailsNavRoute,
         AnnotationsNavRoute,
@@ -73,6 +74,7 @@ internal class NavigationSavedStateConfigurationTest {
         EditPhotoSourceNavRoute,
         EditPlanStartDateNavRoute,
         EditProfileNavRoute,
+        EpisodeSeriesNavRoute(bookId = "GEN"),
         ExpandedPhotoNavRoute,
         InAppUpdateNavRoute(
             versionName = "2.8.0",
@@ -85,6 +87,7 @@ internal class NavigationSavedStateConfigurationTest {
         MaterialYouBottomSheetNavRoute,
         NotificationPermissionNavRoute,
         PaywallNavRoute(source = PaywallEntrySource.CHAT),
+        PaywallNavRoute(source = PaywallEntrySource.EPISODES),
         PaywallTeaserNavRoute(reason = PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR),
         PaywallTeaserNavRoute(reason = PaywallTeaserReason.CHAPTER_STUDY_LIMIT),
         PendingBibleUpdatesNavRoute,

@@ -340,4 +340,14 @@ object AnalyticsEventNames {
     const val CHAPTER_LISTENING_UNLOCK_CLICKED = "chapter_listening_unlock_clicked"
     const val CHAPTER_LISTENING_FINISH_OFFER_DISMISSED = "chapter_listening_finish_offer_dismissed"
     const val CHAPTER_LISTENING_BACK_TO_VERSE_CLICKED = "chapter_listening_back_to_verse_clicked"
+
+    const val EPISODES_SEARCH_USED = "episodes_search_used"
+    const val EPISODES_SEARCH_CLEARED = "episodes_search_cleared"
+    const val EPISODES_RETRY_CLICKED = "episodes_retry_clicked"
+    const val EPISODE_SERIES_CLICKED = "episode_series_clicked"
+    const val EPISODE_SERIES_CONTINUE_CLICKED = "episode_series_continue_clicked"
+    const val EPISODE_SERIES_BACK_CLICKED = "episode_series_back_clicked"
+    const val EPISODE_CLICKED = "episode_clicked"
+    const val EPISODE_LOCKED = "episode_locked"
+    const val EPISODE_PLAYBACK_TOGGLED = "episode_playback_toggled"
 }

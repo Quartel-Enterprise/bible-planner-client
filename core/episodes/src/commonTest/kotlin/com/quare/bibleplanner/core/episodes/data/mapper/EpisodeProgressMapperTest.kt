@@ -64,6 +64,7 @@ internal class EpisodeProgressMapperTest {
                 language = Language.SPANISH,
                 positionSeconds = 42.5,
                 isFinished = true,
+                updatedAtEpochMillis = UPDATED_AT_MILLIS,
             ),
             model,
         )

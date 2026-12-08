@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
@@ -65,6 +66,8 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
 
         is MainNavRouteDestination.Books -> createScreenDestination("books")
 
+        is MainNavRouteDestination.Episodes -> createScreenDestination("episodes")
+
         is MainNavRouteDestination.Profile -> createScreenDestination("profile")
 
         is AccountDetailsNavRoute -> createResponsiveDestination("account_details")
@@ -95,6 +98,11 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
 
         is BookDetailsNavRoute -> createScreenDestination(
             name = "book_details",
+            params = mapOf(AnalyticsParams.BOOK_ID to route.bookId),
+        )
+
+        is EpisodeSeriesNavRoute -> createScreenDestination(
+            name = "episode_series",
             params = mapOf(AnalyticsParams.BOOK_ID to route.bookId),
         )
 

@@ -7,4 +7,5 @@ data class EpisodeProgressModel(
     val language: Language,
     val positionSeconds: Double,
     val isFinished: Boolean,
+    val updatedAtEpochMillis: Long,
 )

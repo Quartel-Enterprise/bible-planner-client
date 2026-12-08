@@ -102,4 +102,9 @@ object AnalyticsParams {
     const val TIMING = "timing"
     const val CHAPTER_COUNT = "chapter_count"
     const val PERIOD = "period"
+    const val EPISODE_NUMBER = "episode_number"
+    const val IS_LOCKED = "is_locked"
+    const val IS_PLAYING = "is_playing"
+    const val IS_BESIDE_LIST = "is_beside_list"
+    const val SCREEN = "screen"
 }

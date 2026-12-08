@@ -18,7 +18,9 @@ import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressRemoteStore
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeBookIds
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveIsEpisodesEnabled
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeBookIdsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveIsEpisodesEnabledUseCase
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
@@ -64,6 +66,7 @@ val episodesModule = module {
     }
     factoryOf(::EpisodeProgressRepositoryImpl).bind<EpisodeProgressRepository>()
     factoryOf(::ObserveIsEpisodesEnabledUseCase).bind<ObserveIsEpisodesEnabled>()
+    factoryOf(::ObserveEpisodeBookIdsUseCase).bind<ObserveEpisodeBookIds>()
     factoryOf(::EpisodeProgressLocalStore)
     factoryOf(::EpisodeProgressRemoteStore)
     single<Synchronizer>(named("episodeProgressSync")) {
