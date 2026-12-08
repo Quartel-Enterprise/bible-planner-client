@@ -549,10 +549,10 @@
 			shellPath = /bin/sh;
 			shellScript = "# Why: the one App Check debug token (docs/getting-started.md) comes from local.properties, which no xcconfig can read, so it is written into the built Info.plist here. Only a Debug build gets it; APP_CHECK_DEBUG_TOKEN in the environment overrides it.
 [ \"$CONFIGURATION\" = \"Debug\" ] || exit 0
-token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^APP_CHECK_DEBUG_TOKEN=//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
-[ -n \"$token\" ] || exit 0
 plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
 /usr/libexec/PlistBuddy -c \"Delete :AppCheckDebugToken\" \"$plist\" > /dev/null 2>&1 || true
+token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
+[ -n \"$token\" ] || exit 0
 /usr/libexec/PlistBuddy -c \"Add :AppCheckDebugToken string $token\" \"$plist\"
 ";
 		};
@@ -576,10 +576,10 @@ plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
 			shellPath = /bin/sh;
 			shellScript = "# Why: the one App Check debug token (docs/getting-started.md) comes from local.properties, which no xcconfig can read, so it is written into the built Info.plist here. Only a Debug build gets it; APP_CHECK_DEBUG_TOKEN in the environment overrides it.
 [ \"$CONFIGURATION\" = \"Debug\" ] || exit 0
-token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^APP_CHECK_DEBUG_TOKEN=//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
-[ -n \"$token\" ] || exit 0
 plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"
 /usr/libexec/PlistBuddy -c \"Delete :AppCheckDebugToken\" \"$plist\" > /dev/null 2>&1 || true
+token=\"${APP_CHECK_DEBUG_TOKEN:-$(sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]//p' \"$SRCROOT/../local.properties\" 2>/dev/null | tail -n 1 | tr -d '[:space:]')}\"
+[ -n \"$token\" ] || exit 0
 /usr/libexec/PlistBuddy -c \"Add :AppCheckDebugToken string $token\" \"$plist\"
 ";
 		};

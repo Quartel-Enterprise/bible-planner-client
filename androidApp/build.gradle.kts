@@ -33,6 +33,8 @@ val admobAppId = "ca-app-pub-9748272108340789~1160645135"
 val appCheckDebugTokenKey = "APP_CHECK_DEBUG_TOKEN"
 val appCheckDebugToken: String = providers
     .environmentVariable(appCheckDebugTokenKey)
+    // Why: an empty variable (a CI secret a fork doesn't get) falls back to local.properties, as on the Apple apps.
+    .filter { token -> token.isNotBlank() }
     .orElse(
         providers
             .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
