@@ -30,8 +30,16 @@ internal class NativeRootScreens(
 ) {
     private val sheetEntries = NativeSheetEntries(screenFactory)
 
-    // Why: the listening player presents its own sheet, so it is an overlay too, though not a NativeSheetScreen.
-    fun isOverlay(route: NavKey): Boolean = route is ChapterListeningPlayerNavRoute || sheetEntries.hasSheet(route)
+    /*
+     * Why: the listening player presents its own sheet, so it is an overlay too, though not a NativeSheetScreen. So is
+     * the day on a large window, which shows as a dialog over the screen below it.
+     */
+    fun isOverlay(
+        route: NavKey,
+        fitsWideDialog: Boolean,
+    ): Boolean = route is ChapterListeningPlayerNavRoute ||
+        (fitsWideDialog && route is DayNavRoute) ||
+        sheetEntries.hasSheet(route)
 
     // Why: the player presents from its own view, which UIKit refuses while a sheet below it is still presented.
     fun isHidingOverlaysBelow(route: NavKey): Boolean = route is ChapterListeningPlayerNavRoute
@@ -42,10 +50,7 @@ internal class NativeRootScreens(
         onPanelHeightChange: (Double) -> Unit,
         onBottomOverlayHeightChange: (Double) -> Unit,
     ): NativeScreen? = when (route) {
-        is DayNavRoute -> screenFactory.createDayScreen(
-            route = route,
-            isWide = isWide,
-        )
+        is DayNavRoute -> screenFactory.createDayScreen(route)
 
         is PaywallNavRoute -> screenFactory.createPaywallScreen(route)
 
@@ -69,10 +74,7 @@ internal class NativeRootScreens(
             isWide = isWide,
         )
 
-        is DayStudyNavRoute -> screenFactory.createDayStudyScreen(
-            route = route,
-            isWide = isWide,
-        )
+        is DayStudyNavRoute -> screenFactory.createDayStudyScreen(route)
 
         is ChatNavRoute -> screenFactory.createChatScreen(
             route = route,

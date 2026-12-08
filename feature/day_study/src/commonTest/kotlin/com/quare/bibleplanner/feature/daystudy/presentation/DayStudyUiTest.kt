@@ -320,7 +320,6 @@ internal class DayStudyUiTest {
         setUiTestContent {
             DayStudyScreen(
                 uiState = uiState,
-                isWide = false,
                 snackbarHostState = remember { SnackbarHostState() },
                 onCardClick = { events += DayStudyRouteUiEvent.OnCardClick },
                 onRetryClick = { events += DayStudyRouteUiEvent.OnRetryClick },

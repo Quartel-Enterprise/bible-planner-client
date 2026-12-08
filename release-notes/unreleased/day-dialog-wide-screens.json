@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "On wide screens, a day of your plan now opens in a window over the plan, with its Daily study inside.",
+        "pt": "Em telas largas, o dia do plano agora abre em uma janela sobre o plano, com o Estudo do dia dentro.",
+        "es": "En pantallas anchas, el día del plan ahora se abre en una ventana sobre el plan, con el Estudio del día dentro."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "Click anywhere on a passage of your day to start reading it.",
+        "pt": "Clique em qualquer ponto de uma passagem do dia para começar a lê-la.",
+        "es": "Haz clic en cualquier parte de un pasaje del día para empezar a leerlo."
+      }
+    }
+  ]
+}

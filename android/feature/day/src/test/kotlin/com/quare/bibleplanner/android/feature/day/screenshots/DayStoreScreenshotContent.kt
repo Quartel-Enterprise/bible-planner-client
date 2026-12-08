@@ -43,7 +43,7 @@ internal fun DayStoreScreenshotContent(locale: String) {
             ) {
                 DayContent(
                     state = sampleDayUiState(locale),
-                    isWide = false,
+                    isDialog = false,
                     snackbarHostState = remember { SnackbarHostState() },
                     transitionScopes = null,
                     onEvent = {},

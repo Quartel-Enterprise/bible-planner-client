@@ -133,10 +133,10 @@ export interface DayMessages {
   versesRange: (start: number, end: number) => string
   statusRead: string
   statusUnread: string
+  /** The X of the day shown as a dialog. */
+  closeDay: string
   markPassageRead: (passage: string) => string
   markPassageUnread: (passage: string) => string
-  readPassage: string
-  readPassageLabel: (passage: string) => string
   studyTitle: string
   plannedReadDate: string
   completedDate: string
@@ -809,10 +809,9 @@ export const messages: Record<Locale, Messages> = {
       versesRange: (start, end) => `Verses ${String(start)}–${String(end)}`,
       statusRead: 'Read',
       statusUnread: 'Unread',
+      closeDay: 'Close',
       markPassageRead: (passage) => `Mark ${passage} as read`,
       markPassageUnread: (passage) => `Mark ${passage} as unread`,
-      readPassage: 'Read',
-      readPassageLabel: (passage) => `Read ${passage}`,
       studyTitle: 'Daily study',
       plannedReadDate: 'Planned Read Date',
       completedDate: 'Completed Date',
@@ -2051,10 +2050,9 @@ export const messages: Record<Locale, Messages> = {
       versesRange: (start, end) => `Versículos ${String(start)}–${String(end)}`,
       statusRead: 'Lido',
       statusUnread: 'Não lido',
+      closeDay: 'Fechar',
       markPassageRead: (passage) => `Marcar ${passage} como lido`,
       markPassageUnread: (passage) => `Marcar ${passage} como não lido`,
-      readPassage: 'Ler',
-      readPassageLabel: (passage) => `Ler ${passage}`,
       studyTitle: 'Estudo do dia',
       plannedReadDate: 'Data de leitura programada',
       completedDate: 'Data de conclusão',
@@ -3303,10 +3301,9 @@ export const messages: Record<Locale, Messages> = {
       versesRange: (start, end) => `Versículos ${String(start)}–${String(end)}`,
       statusRead: 'Leído',
       statusUnread: 'No leído',
+      closeDay: 'Cerrar',
       markPassageRead: (passage) => `Marcar ${passage} como leído`,
       markPassageUnread: (passage) => `Marcar ${passage} como no leído`,
-      readPassage: 'Leer',
-      readPassageLabel: (passage) => `Leer ${passage}`,
       studyTitle: 'Estudio del día',
       plannedReadDate: 'Fecha de lectura programada',
       completedDate: 'Fecha de finalización',

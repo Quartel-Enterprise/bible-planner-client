@@ -5,12 +5,10 @@ import Shared
 @Observable
 final class DayStudyScreenModel {
     private(set) var state: DayStudyRouteUiState? = nil
-    /// Beside the day on a wide window, where the screen drops its navigation bar and shows its own header.
-    private(set) var isWide = false
 
     @ObservationIgnored private let connection: ViewModelConnection<DayStudyRouteViewModel>
 
-    init(route: DayStudyNavRoute, isWide: Bool) {
+    init(route: DayStudyNavRoute) {
         connection = ViewModelConnection { try NativeViewModels.shared.createDayStudy(route: route) }
         connection.watch { viewModel in
             [
@@ -18,7 +16,6 @@ final class DayStudyScreenModel {
                 viewModel.actionWatcher.observe { action in DayStudyScreenModel.handle(action) },
             ]
         }
-        self.isWide = isWide
     }
 
     /// The day study card, which the shared state keeps in a `Loadable` the framework doesn't export.
@@ -28,10 +25,6 @@ final class DayStudyScreenModel {
 
     func send(_ event: any DayStudyRouteUiEvent) {
         connection.viewModel?.onEvent(event: event)
-    }
-
-    func setWideLayout(_ isWide: Bool) {
-        self.isWide = isWide
     }
 
     func clear() {

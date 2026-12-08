@@ -61,13 +61,14 @@ import {
   ScreenPathContext,
   type ScreenPath,
 } from '@/navigation/screenPath'
-import { shownScreenIndex } from '@/navigation/stackLayout'
+import { shownScreenIndex, WIDE_LAYOUT_QUERY } from '@/navigation/stackLayout'
 import { UnsupportedRouteScreen } from '@/navigation/UnsupportedRouteScreen'
 import { useHistorySync } from '@/navigation/useHistorySync'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 
 function renderScreen(route: JsRoute, controls: ScreenControls<JsRoute>) {
   if (route.kind === 'main') return <MainScreen panel={controls.panel ?? null} onPanelClose={controls.onBack} />
-  if (route.kind === 'day' && route.day) return <DayScreen route={route.day} />
+  if (route.kind === 'day' && route.day) return <DayScreen route={route.day} isDialog={controls.isDialog ?? false} />
   if (route.kind === 'read' && route.read) return <ReadScreen route={route.read} />
   if (route.kind === 'release_notes') return <ReleaseNotesScreen />
   if (route.kind === 'annotations') return <AnnotationsScreen />
@@ -212,7 +213,8 @@ export function App() {
     }
   }, [ids, navigation, labels])
   const path = useMemo<ScreenPath>(() => ({ ids, labels, popTo }), [ids, labels, popTo])
-  const shownKind = stack?.[shownScreenIndex(stack)]?.kind
+  const isWide = useMediaQuery(WIDE_LAYOUT_QUERY)
+  const shownKind = stack?.[shownScreenIndex(stack, isWide)]?.kind
   const ownerTab = useMemo(() => tabOwning(stack?.map((route) => route.kind) ?? []), [stack])
   return (
     <AppPreferencesProvider>
@@ -232,6 +234,7 @@ export function App() {
                     renderScreen={renderScreen}
                     renderDialog={renderDialog}
                     onBack={onBack}
+                    isWide={isWide}
                   />
                 </AppFrame>
                 <RootListeningMiniPlayer />

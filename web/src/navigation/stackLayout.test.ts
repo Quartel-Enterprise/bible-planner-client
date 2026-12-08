@@ -14,6 +14,17 @@ describe('topScreenIndex', () => {
   })
 })
 
+describe('a day on a wide window', () => {
+  it('is a dialog over the screen below it', () => {
+    expect(topScreenIndex(aStack('main', 'day'), true)).toBe(0)
+    expect(shownScreenIndex(aStack('main', 'day'), true)).toBe(0)
+  })
+
+  it('stays under a screen it opened', () => {
+    expect(shownScreenIndex(aStack('main', 'day', 'read'), true)).toBe(2)
+  })
+})
+
 describe('shownScreenIndex', () => {
   it('is the top screen', () => {
     expect(shownScreenIndex(aStack('main', 'day'))).toBe(1)

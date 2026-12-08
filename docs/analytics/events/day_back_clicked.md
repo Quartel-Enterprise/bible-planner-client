@@ -10,6 +10,10 @@ User taps the back control in the top bar of the Day screen. On the web, where t
 without a back button, it is going back to the tab from the day: the tab's name in the breadcrumb, or a tab of the
 navigation.
 
+On a wide window, where the day is a dialog over the plan, it is the dialog's X. On the web, Escape and a click outside
+the dialog send it too, as do a tap outside the dialog and the system back on Android, a swipe down of the iPad's sheet
+and Escape on the Mac's. The system back on the Android day's screen (a phone) leaves without this event.
+
 ## Trigger source
 
 `feature/day/src/commonMain/kotlin/com/quare/bibleplanner/feature/day/presentation/model/DayUiEvent.kt` — `DayUiEvent.OnBackClick`

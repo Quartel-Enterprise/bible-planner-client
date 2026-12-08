@@ -49,6 +49,7 @@ import com.quare.bibleplanner.android.designsystem.fold.WindowFoldOrientation
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberWindowFoldReading
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
+import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.aboveRootMiniPlayer
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.mainContentBottomInsetPx
@@ -58,6 +59,7 @@ import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransit
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.strategy.BookPanelSceneStrategy
+import com.quare.bibleplanner.android.navigation.root.strategy.DayDialogSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.SheetSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.StudyPanelSceneStrategy
@@ -73,8 +75,9 @@ import com.quare.bibleplanner.core.presentation.snackbar.resolveText
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import org.koin.compose.koinInject
 
-// Why: the width the day or the reader needs before its study opens beside it instead of over it.
+// Why: from this width the day is a dialog over the plan and the reader gets its study beside it.
 private val studyPanelMinWidth = 700.dp
+private val dayDialogMinHeight = 480.dp
 private val bookPanelMinWidth = 840.dp
 private val bookPanelMinHeight = 480.dp
 private val bookListPaneDefaultWidth = 480.dp
@@ -155,6 +158,8 @@ fun AndroidRootNavDisplay(
             }
         }
         val isWide = !isTabletop && (maxWidth > studyPanelMinWidth || isBookHalfOpened)
+        // Why: wide alone would make a dialog of the day on a phone on its side, which has no height for one.
+        val fitsWideDialog = isWide && maxHeight >= dayDialogMinHeight
         // Why: standing like a laptop, a book takes the whole window and splits it at the hinge instead.
         val isSidePanelEnabled = !isTabletop &&
             ((maxWidth >= bookPanelMinWidth && maxHeight >= bookPanelMinHeight) || bookFold?.isHalfOpened == true)
@@ -173,7 +178,7 @@ fun AndroidRootNavDisplay(
             with(density) { listPaneWidthPx.coerceAtLeast(0).toDp() }
         } ?: bookListPaneDefaultWidth
         val bookPaneGap = bookFold?.let { with(density) { it.bounds.width.toDp() } } ?: 0.dp
-        // Why: a study beside the day or the reader meets it at the same hinge as a book meets the list.
+        // Why: a study beside the reader meets it at the same hinge as a book meets the list.
         val studyPanelFoldSplit = bookFold?.let {
             StudyPanelFoldSplit(
                 mainPaneWidth = bookListPaneWidth,
@@ -225,6 +230,7 @@ fun AndroidRootNavDisplay(
                             },
                             SheetSceneStrategy(),
                             DialogSceneStrategy(),
+                            remember(fitsWideDialog) { DayDialogSceneStrategy(isEnabled = fitsWideDialog) },
                             remember(isWide, readingFraction, readingFractionRange, studyPanelFoldSplit) {
                                 StudyPanelSceneStrategy(
                                     isWide = isWide,
@@ -368,11 +374,14 @@ private fun rememberRootMiniPlayerNavEntryDecorator(): NavEntryDecorator<NavKey>
     val dialogKeys = DialogSceneStrategy.dialog().keys
     NavEntryDecorator { entry ->
         val metadata = entry.metadata
+        // Why: the day in a dialog sits over the mini player, in the dialog's own window.
+        val isDayDialog = LocalWideDialog.current != null
         val isAboveMiniPlayer = metadata[MainListPaneKey] != true &&
             metadata[SheetPaneKey] != true &&
             !metadata.keys.containsAll(dialogKeys)
         if (isAboveMiniPlayer) {
-            Box(modifier = Modifier.aboveRootMiniPlayer()) {
+            // Why: the box stays either way, so resizing across the width keeps the screen's composition.
+            Box(modifier = if (isDayDialog) Modifier else Modifier.aboveRootMiniPlayer()) {
                 entry.Content()
             }
         } else {

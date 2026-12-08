@@ -193,24 +193,12 @@ internal class RootLayoutTest {
     }
 
     @Test
-    fun `GIVEN a wide window and a day study over its day WHEN laying out THEN puts it beside the day`() {
+    fun `GIVEN a wide window and a day study over its day WHEN laying out THEN keeps it a page`() {
         // Given
         val entries = listOf(main, day, dayStudy)
 
         // When
         val layout = entries.layout(isWide = true)
-
-        // Then
-        assertEquals(listOf(page(main), page(day, detail = dayStudy)), layout.pages)
-    }
-
-    @Test
-    fun `GIVEN a narrow window and a day study over its day WHEN laying out THEN keeps it a page`() {
-        // Given
-        val entries = listOf(main, day, dayStudy)
-
-        // When
-        val layout = entries.layout(isWide = false)
 
         // Then
         assertEquals(listOf(page(main), page(day), page(dayStudy)), layout.pages)
@@ -265,17 +253,17 @@ internal class RootLayoutTest {
     }
 
     @Test
-    fun `GIVEN a wide window and a second study over a day with a detail WHEN laying out THEN keeps it a page`() {
+    fun `GIVEN a wide window and a second study over a reader with its study WHEN laying out THEN keeps it a page`() {
         // Given
-        val secondDayStudy = Entry(route = dayStudy.route)
-        val entries = listOf(main, day, dayStudy, secondDayStudy)
+        val secondStudy = Entry(route = chapterStudy.route)
+        val entries = listOf(main, read, chapterStudy, secondStudy)
 
         // When
         val layout = entries.layout(isWide = true)
 
         // Then
         assertEquals(
-            listOf(page(main), page(day, detail = dayStudy), page(secondDayStudy)),
+            listOf(page(main), page(read, detail = chapterStudy), page(secondStudy)),
             layout.pages,
         )
     }

@@ -38,10 +38,7 @@ internal class DayStudyPlayArtCaptures(
 
         @Composable
         private fun content(case: PlayArtCase) {
-            DayStudyStoreScreenshotContent(
-                locale = case.tag,
-                isWide = case.device.isWide,
-            )
+            DayStudyStoreScreenshotContent(locale = case.tag)
         }
 
         // Why: read in the shot's own locale, so the click finds the tab whatever locale the test process runs in.

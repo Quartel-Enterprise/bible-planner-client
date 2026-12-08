@@ -2,15 +2,13 @@ package com.quare.bibleplanner.core.model.navigation
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
-import com.quare.bibleplanner.core.model.route.DayNavRoute
-import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 
 /*
  * Why: a host that draws the back stack without Navigation 3's scenes (the SwiftUI root) lays the entries out as
  * RootAppNavDisplay's scene strategies do: pages pushed one over another, overlays (sheets and dialogs) over them,
- * a study beside its day or reader on wide windows, and the verse selection panel over (or beside) its reader. T is
+ * the chapter study beside its reader on wide windows, and the verse selection panel over (or beside) its reader. T is
  * whatever the host keeps per entry, so an entry pushed twice stays two entries.
  */
 data class RootLayout<T : Any>(
@@ -71,8 +69,7 @@ private fun <T : Any> MutableList<RootPage<T>>.addPageEntry(
     val last = lastOrNull()?.takeIf { canJoinLastPage }
     val lastMain = last?.main?.let(routeOf)
     val besideLast = last?.takeIf { page -> isWide && page.detail == null && page.panel == null }
-    val isStudyOfLast = (route is DayStudyNavRoute && lastMain is DayNavRoute) ||
-        (route is ChapterStudyNavRoute && lastMain is ReadNavRoute)
+    val isStudyOfLast = route is ChapterStudyNavRoute && lastMain is ReadNavRoute
     when {
         besideLast != null && isStudyOfLast -> this[lastIndex] = besideLast.copy(detail = entry)
 

@@ -133,7 +133,7 @@ internal class AgentCliTest {
     }
 
     @Test
-    fun `GIVEN a wide window WHEN opening a day THEN the study opens beside it and both share the screen`() = runTest {
+    fun `GIVEN a wide window WHEN opening a day THEN tells the screen it is wide`() = runTest {
         // Given
         prepareScenario(isWide = true)
 
@@ -143,8 +143,8 @@ internal class AgentCliTest {
         // Then
         assertEquals(
             expected = Json.parseToJsonElement(
-                """{"screen": "DayStudyNavRoute", "viewModels": ["DayScreenViewModel"],
-                "stack": "MainNavRoute > DayNavRoute > DayStudyNavRoute"}""",
+                """{"screen": "DayNavRoute", "viewModels": ["DayScreenViewModel"],
+                "stack": "MainNavRoute > DayNavRoute"}""",
             ),
             actual = response.result,
         )

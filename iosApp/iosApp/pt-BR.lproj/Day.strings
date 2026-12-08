@@ -3,6 +3,7 @@
 "day_title" = "Dia %ld";
 "week_title" = "Semana %ld";
 "back" = "Voltar";
+"close" = "Fechar";
 "ask_ai" = "Pergunte à IA";
 "mark_day_read" = "Marcar como lido";
 "mark_day_unread" = "Marcar como não lido";
@@ -32,5 +33,4 @@
 "delete" = "Excluir";
 "delete_notes_progress" = "Excluindo…";
 "edit" = "Editar";
-"open_passage" = "Ler";
 "loading" = "Carregando…";

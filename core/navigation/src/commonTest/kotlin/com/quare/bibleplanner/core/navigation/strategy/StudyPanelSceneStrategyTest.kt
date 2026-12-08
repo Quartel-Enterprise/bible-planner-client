@@ -10,10 +10,7 @@ import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.getChapterStudyPane
-import com.quare.bibleplanner.core.model.route.getDayStudyDetailPane
-import com.quare.bibleplanner.core.model.route.getDayStudyMainPane
 import com.quare.bibleplanner.core.model.route.getReaderPane
-import com.quare.bibleplanner.core.model.route.toDayStudyNavRoute
 import com.quare.bibleplanner.core.navigation.scene.StudyPanelScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,14 +25,6 @@ internal class StudyPanelSceneStrategyTest {
         readingPlanType = "CHRONOLOGICAL",
     )
     private val homeEntry = entry(key = MainNavRoute)
-    private val dayEntry = entry(
-        key = dayRoute,
-        metadata = getDayStudyMainPane(),
-    )
-    private val studyEntry = entry(
-        key = dayRoute.toDayStudyNavRoute(),
-        metadata = getDayStudyDetailPane(),
-    )
     private val readerEntry = entry(
         key = ReadNavRoute(
             bookId = "GEN",
@@ -56,21 +45,6 @@ internal class StudyPanelSceneStrategyTest {
     )
 
     private lateinit var strategy: StudyPanelSceneStrategy
-
-    @Test
-    fun `GIVEN a wide window with a day and its study on top WHEN calculating THEN shows them side by side`() {
-        // Given
-        prepareScenario(isWide = true)
-
-        // When
-        val scene = calculate(listOf(homeEntry, dayEntry, studyEntry))
-
-        // Then
-        assertIs<StudyPanelScene>(scene)
-        assertEquals(dayEntry.contentKey, scene.key)
-        assertEquals(listOf(dayEntry, studyEntry), scene.entries)
-        assertEquals(listOf(homeEntry), scene.previousEntries)
-    }
 
     @Test
     fun `GIVEN a wide window with a chapter study over the reader WHEN calculating THEN shows them side by side`() {
@@ -100,17 +74,15 @@ internal class StudyPanelSceneStrategyTest {
     }
 
     @Test
-    fun `GIVEN a study over the main pane of the other study WHEN calculating THEN has no panel`() {
+    fun `GIVEN a chapter study over a day WHEN calculating THEN has no panel`() {
         // Given
         prepareScenario(isWide = true)
 
         // When
-        val chapterStudyOverDay = calculate(listOf(homeEntry, dayEntry, chapterStudyEntry))
-        val dayStudyOverReader = calculate(listOf(homeEntry, readerEntry, studyEntry))
+        val scene = calculate(listOf(homeEntry, entry(key = dayRoute), chapterStudyEntry))
 
         // Then
-        assertNull(chapterStudyOverDay)
-        assertNull(dayStudyOverReader)
+        assertNull(scene)
     }
 
     @Test
@@ -119,7 +91,7 @@ internal class StudyPanelSceneStrategyTest {
         prepareScenario(isWide = false)
 
         // When
-        val scene = calculate(listOf(homeEntry, dayEntry, studyEntry))
+        val scene = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
 
         // Then
         assertNull(scene)
@@ -132,7 +104,7 @@ internal class StudyPanelSceneStrategyTest {
 
         // When
         val fromEmpty = calculate(emptyList())
-        val fromSingle = calculate(listOf(studyEntry))
+        val fromSingle = calculate(listOf(chapterStudyEntry))
 
         // Then
         assertNull(fromEmpty)
@@ -145,19 +117,19 @@ internal class StudyPanelSceneStrategyTest {
         prepareScenario(isWide = true)
 
         // When
-        val scene = calculate(listOf(dayEntry, entry(key = ThemeNavRoute)))
+        val scene = calculate(listOf(readerEntry, entry(key = ThemeNavRoute)))
 
         // Then
         assertNull(scene)
     }
 
     @Test
-    fun `GIVEN a study pane over an entry that is not the day WHEN calculating THEN has no panel`() {
+    fun `GIVEN a study pane over an entry that is not the reader WHEN calculating THEN has no panel`() {
         // Given
         prepareScenario(isWide = true)
 
         // When
-        val scene = calculate(listOf(homeEntry, studyEntry))
+        val scene = calculate(listOf(homeEntry, chapterStudyEntry))
 
         // Then
         assertNull(scene)
@@ -167,14 +139,14 @@ internal class StudyPanelSceneStrategyTest {
     fun `GIVEN the same entries WHEN calculating twice with other ratios THEN keeps the same scene`() {
         // Given
         prepareScenario(isWide = true)
-        val first = calculate(listOf(homeEntry, dayEntry, studyEntry))
+        val first = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
         prepareScenario(
             isWide = true,
             readingFraction = 0.7f,
         )
 
         // When
-        val second = calculate(listOf(homeEntry, dayEntry, studyEntry))
+        val second = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
 
         // Then
         assertEquals(first, second)
@@ -186,14 +158,14 @@ internal class StudyPanelSceneStrategyTest {
     fun `GIVEN different previous entries WHEN calculating THEN builds a different scene`() {
         // Given
         prepareScenario(isWide = true)
-        val withHome = calculate(listOf(homeEntry, dayEntry, studyEntry))
+        val withHome = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
 
         // When
-        val withoutHome = calculate(listOf(dayEntry, studyEntry))
+        val withoutHome = calculate(listOf(readerEntry, chapterStudyEntry))
 
         // Then
         assertNotEquals(withHome, withoutHome)
-        assertNotEquals<Any?>(withHome, dayEntry)
+        assertNotEquals<Any?>(withHome, readerEntry)
     }
 
     private fun calculate(entries: List<NavEntry<NavKey>>): Scene<NavKey>? =

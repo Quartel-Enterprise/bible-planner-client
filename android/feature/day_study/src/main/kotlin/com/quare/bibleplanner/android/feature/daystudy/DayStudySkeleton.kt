@@ -19,18 +19,11 @@ private val overviewLineFractions = listOf(1f, 0.94f, 0.72f)
 
 // Why: the blocks stand where the tabs, the overview, the chapter cards and the takeaways of an open study will be.
 @Composable
-internal fun DayStudySkeleton(
-    showHeader: Boolean,
-    modifier: Modifier = Modifier,
-) {
+internal fun DayStudySkeleton(modifier: Modifier = Modifier) {
     AiStudySkeletonColumn(
         spacing = 16.dp,
         modifier = modifier,
     ) {
-        // Why: beside the day the open study draws its own header, so its place is held too.
-        if (showHeader) {
-            AiStudySkeletonLabel(width = 180.dp)
-        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()

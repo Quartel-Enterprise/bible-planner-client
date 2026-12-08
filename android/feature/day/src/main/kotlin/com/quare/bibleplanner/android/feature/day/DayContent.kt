@@ -1,10 +1,8 @@
 package com.quare.bibleplanner.android.feature.day
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -12,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,18 +41,51 @@ import com.quare.bibleplanner.feature.day.presentation.model.DayUiState
 
 // Why: rows stretched past this width are hard to scan, so the column stays centered on tablets held upright.
 internal val narrowContentMaxWidth = 560.dp
-internal val wideReadingMaxWidth = 560.dp
 private val askAiFabClearance = 88.dp
 internal val daySectionGap = 16.dp
-private val dayWideSectionGap = 20.dp
-private val dayNotesGap = 4.dp // Why: the delete button beside the notes title already adds space above it.
-private const val DAY_CONTENT_TAG = "day_content" // Why: the baseline profile journeys find the day by this tag.
+internal val dayNotesGap = 4.dp // Why: the delete button beside the notes title already adds space above it.
+internal const val DAY_CONTENT_TAG = "day_content" // Why: the baseline profile journeys find the day by this tag.
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayContent(
     state: DayUiState,
-    isWide: Boolean,
+    isDialog: Boolean,
+    snackbarHostState: SnackbarHostState,
+    transitionScopes: TransitionScopes?,
+    onEvent: (DayUiEvent) -> Unit,
+    studySection: @Composable (DayUiState.Loaded) -> Unit,
+) {
+    if (isDialog) {
+        DayDialogContent(
+            state = state,
+            snackbarHostState = snackbarHostState,
+            onEvent = onEvent,
+            studySection = studySection,
+        )
+    } else {
+        DayPageContent(
+            state = state,
+            snackbarHostState = snackbarHostState,
+            transitionScopes = transitionScopes,
+            onEvent = onEvent,
+            studySection = studySection,
+        )
+    }
+    (state as? DayUiState.Loaded)?.datePickerUiState?.let { datePickerUiState ->
+        datePickerUiState.visiblePicker?.let { picker ->
+            DayReadDatePicker(
+                picker = picker,
+                datePickerUiState = datePickerUiState,
+                onEvent = onEvent,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayPageContent(
+    state: DayUiState,
     snackbarHostState: SnackbarHostState,
     transitionScopes: TransitionScopes?,
     onEvent: (DayUiEvent) -> Unit,
@@ -64,9 +93,9 @@ internal fun DayContent(
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
-    val isNarrow = !isWide && tabletopFold == null
+    val isNarrow = tabletopFold == null
     // Why: the tabletop layout draws its own header only once loaded, so its skeleton keeps the bar's back button.
-    val hasTopBar = isNarrow || (tabletopFold != null && state is DayUiState.Loading)
+    val hasTopBar = isNarrow || state is DayUiState.Loading
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -96,21 +125,12 @@ internal fun DayContent(
             .consumeWindowInsets(paddingValues)
             .imePadding()
         when (state) {
-            // Why: tabletop has no study panel beside the day, so its skeleton holds no place for one.
             DayUiState.Loading -> DayLoadingSkeleton(
-                isWide = isWide,
-                onBackClick = { onEvent(DayUiEvent.OnBackClick) },
+                isDialog = false,
                 modifier = contentModifier,
             )
 
-            is DayUiState.Loaded -> if (isWide) {
-                DayWideContent(
-                    state = state,
-                    transitionScopes = transitionScopes,
-                    onEvent = onEvent,
-                    modifier = contentModifier,
-                )
-            } else if (tabletopFold != null) {
+            is DayUiState.Loaded -> if (tabletopFold != null) {
                 // Why: the day fills the window, so the fold's window pixels only lack the insets the content skips.
                 val density = LocalDensity.current
                 val topPadding = paddingValues.calculateTopPadding()
@@ -132,15 +152,6 @@ internal fun DayContent(
                     modifier = contentModifier,
                 )
             }
-        }
-    }
-    (state as? DayUiState.Loaded)?.datePickerUiState?.let { datePickerUiState ->
-        datePickerUiState.visiblePicker?.let { picker ->
-            DayReadDatePicker(
-                picker = picker,
-                datePickerUiState = datePickerUiState,
-                onEvent = onEvent,
-            )
         }
     }
 }
@@ -260,78 +271,6 @@ private fun LazyListScope.centeredItem(
                     .fillMaxWidth(),
             ) {
                 content()
-            }
-        }
-    }
-}
-
-// Why: on wide screens the day study opens in the panel beside this one, so this column leaves it out.
-@Composable
-private fun DayWideContent(
-    state: DayUiState.Loaded,
-    transitionScopes: TransitionScopes?,
-    onEvent: (DayUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val day = state.day
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = wideReadingMaxWidth)
-                .fillMaxWidth()
-                .fillMaxHeight(),
-        ) {
-            DayWideHeader(
-                onBackClick = { onEvent(DayUiEvent.OnBackClick) },
-            ) {
-                DayHeaderTitle(
-                    state = state,
-                    transitionScopes = transitionScopes,
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp,
-                        bottom = 16.dp,
-                    ),
-            ) {
-                DayPassagesSection(
-                    rows = rememberPassageRows(state),
-                    onEvent = onEvent,
-                )
-                DayReadStatusButton(
-                    isDayRead = day.isRead,
-                    onClick = { onEvent(DayUiEvent.OnDayReadToggle) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = dayWideSectionGap),
-                )
-                DayAskAiButton(
-                    onClick = { onEvent(DayUiEvent.OnAskAiClick) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = daySectionSpacing),
-                )
-                DayDatesSection(
-                    state = state,
-                    transitionScopes = transitionScopes,
-                    topSpacing = dayWideSectionGap,
-                    onEditClick = { onEvent(DayUiEvent.OnEditDateClick) },
-                )
-                DayNotesSection(
-                    notes = day.notes.orEmpty(),
-                    onEvent = onEvent,
-                    modifier = Modifier.padding(top = dayNotesGap),
-                )
             }
         }
     }

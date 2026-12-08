@@ -39,6 +39,7 @@ internal fun LoadedDayContent(
             platform = platform,
             sharedTransitionScope = sharedTransitionScope,
             animatedContentScope = animatedContentScope,
+            dayStudySection = dayStudySection,
         )
     } else {
         ResponsiveColumn(

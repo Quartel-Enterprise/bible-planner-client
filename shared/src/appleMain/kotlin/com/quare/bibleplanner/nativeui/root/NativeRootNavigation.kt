@@ -23,7 +23,7 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: the SwiftUI root's host of the shared back stack, the iOS analogue of RootAppNavDisplay and of the web's
  * NavigationPresenter: it has AppBackStack follow the Navigator's commands, tracks each destination, reports the
- * root's width so the study companion opens beside the day or the reader, and lays the entries out as the scene
+ * root's width so the day shows as a dialog and the chapter study opens beside the reader, and lays the entries out as the scene
  * strategies do. It also opens the pending Bible updates prompt when there are new revisions to offer, as the
  * Compose root's PendingBibleUpdatesPromptOverlay does. Only one host per process follows the commands, so Swift keeps
  * exactly one of these, and only while the Compose root isn't drawing; dispose() stops it.
@@ -38,19 +38,24 @@ class NativeRootNavigation(
     private val screens = NativeRootScreens(screenFactory)
     private val scope = MainScope()
     private val panelHolder = ViewModelHolder(DayStudyPanelViewModel::class) { koin.get() }
-    private val isWide = MutableStateFlow(false)
+    private val size = MutableStateFlow(
+        NativeRootSize(
+            isWide = false,
+            fitsWideDialog = false,
+        ),
+    )
     private var entries: List<NativeRootEntry> = emptyList()
 
     val stateWatcher: FlowWatcher<NativeRootState> = FlowWatcher(
         flow = combine(
             flow = backStack.entries,
-            flow2 = isWide,
+            flow2 = size,
             transform = ::toState,
         ),
         scope = scope,
     )
 
-    // Why: the share of the width the day or the reader keeps beside its study, which the user drags and the app keeps.
+    // Why: the share of the width the reader keeps beside its study, which the user drags and the app keeps.
     val readingFractionWatcher: FlowWatcher<Float> = FlowWatcher(
         flow = panelHolder.viewModel.readingFraction,
         scope = scope,
@@ -65,10 +70,10 @@ class NativeRootNavigation(
             backStack = backStack,
             navigator = navigator,
             trackDestination = trackDestination,
-            // Why: as RootAppNavDisplay does on each new top, so a day or reader opened wide gets its study.
+            // Why: as RootAppNavDisplay does on each new top, so a reader opened wide gets its study.
             onNewTop = {
                 backStack.updateLayout(
-                    isWide = isWide.value,
+                    isWide = size.value.isWide,
                     isCollapsingCompanion = false,
                 )
             },
@@ -79,18 +84,28 @@ class NativeRootNavigation(
         )
     }
 
-    // Why: the width rule is RootAppNavDisplay's (wider than 700 points); a narrowed window drops the companion study.
-    fun onWideLayoutChange(isWide: Boolean) {
-        val wasWide = this.isWide.value
-        if (isWide == wasWide) return
-        backStack.updateLayout(
+    /*
+     * Why: the width rule is RootAppNavDisplay's (wider than 700 points); a narrowed window drops the companion study.
+     * A window that is wide and tall enough also draws the day as a dialog.
+     */
+    fun onLayoutChange(
+        isWide: Boolean,
+        fitsWideDialog: Boolean,
+    ) {
+        val wasWide = size.value.isWide
+        if (isWide != wasWide) {
+            backStack.updateLayout(
+                isWide = isWide,
+                isCollapsingCompanion = wasWide && backStack.hasStudyCompanionOnTop,
+            )
+        }
+        size.value = NativeRootSize(
             isWide = isWide,
-            isCollapsingCompanion = wasWide && backStack.hasStudyCompanionOnTop,
+            fitsWideDialog = fitsWideDialog,
         )
-        this.isWide.value = isWide
     }
 
-    // Why: the back swipe moves the stack directly, as NavDisplay's onBack does; the study beside a day leaves with it.
+    // Why: the back swipe moves the stack directly, as NavDisplay's onBack does; the study beside a reader leaves with it.
     fun navigateBack() {
         backStack.navigateBack()
     }
@@ -111,19 +126,25 @@ class NativeRootNavigation(
 
     private fun toState(
         routes: List<NavKey>,
-        isWide: Boolean,
+        size: NativeRootSize,
     ): NativeRootState {
         entries = routes.toEntries(entries)
         val layout = entries.toRootLayout(
-            isWide = isWide,
+            isWide = size.isWide,
             routeOf = NativeRootEntry::route,
-            isOverlay = screens::isOverlay,
+            isOverlay = { route ->
+                screens.isOverlay(
+                    route = route,
+                    fitsWideDialog = size.fitsWideDialog,
+                )
+            },
             hidesOverlaysBelow = screens::isHidingOverlaysBelow,
         )
         return NativeRootState(
+            entries = entries,
             pages = layout.pages,
             overlays = layout.overlays,
-            isWide = isWide,
+            isWide = size.isWide,
         )
     }
 

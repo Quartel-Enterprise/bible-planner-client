@@ -330,45 +330,35 @@ internal class BackStackControllerTest {
     }
 
     @Test
-    fun `GIVEN a day study companion on top in a wide layout WHEN navigating back THEN pops both panes at once`() {
+    fun `GIVEN a chapter study companion on top in a wide layout WHEN navigating back THEN pops both panes at once`() {
         // Given
-        prepareScenario(backStack = listOf(mainRoute, dayRoute, dayStudyRoute))
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
 
         // When
         backStackController.navigateBack(isWide = true)
 
         // Then
         assertEquals(listOf(mainRoute), backStack)
-        assertEquals(listOf(listOf(dayStudyRoute, dayRoute)), forwardStack)
+        assertEquals(listOf(listOf(genesisCompanionRoute, genesisReadRoute)), forwardStack)
     }
 
     @Test
-    fun `GIVEN a day study companion on top in a compact layout WHEN navigating back THEN pops only the companion`() {
+    fun `GIVEN a chapter study companion in a compact layout WHEN navigating back THEN pops only the companion`() {
         // Given
-        prepareScenario(backStack = listOf(mainRoute, dayRoute, dayStudyRoute))
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
 
         // When
         backStackController.navigateBack(isWide = false)
 
         // Then
-        assertEquals(listOf(mainRoute, dayRoute), backStack)
-        assertEquals(listOf(listOf(dayStudyRoute)), forwardStack)
+        assertEquals(listOf(mainRoute, genesisReadRoute), backStack)
+        assertEquals(listOf(listOf(genesisCompanionRoute)), forwardStack)
     }
 
     @Test
-    fun `GIVEN a study pane of another day on top in a wide layout WHEN navigating back THEN pops only the top`() {
+    fun `GIVEN a day study over its day in a wide layout WHEN navigating back THEN returns to the day`() {
         // Given
-        prepareScenario(
-            backStack = listOf(
-                mainRoute,
-                dayRoute,
-                DayNavRoute(
-                    dayNumber = 2,
-                    weekNumber = 1,
-                    readingPlanType = READING_PLAN_TYPE,
-                ).toDayStudyNavRoute(),
-            ),
-        )
+        prepareScenario(backStack = listOf(mainRoute, dayRoute, dayStudyRoute))
 
         // When
         backStackController.navigateBack(isWide = true)
@@ -414,14 +404,14 @@ internal class BackStackControllerTest {
     @Test
     fun `GIVEN a popped pair of panes WHEN navigating forward THEN restores them in their original order`() {
         // Given
-        prepareScenario(backStack = listOf(mainRoute, dayRoute, dayStudyRoute))
+        prepareScenario(backStack = listOf(mainRoute, genesisReadRoute, genesisCompanionRoute))
         backStackController.navigateBack(isWide = true)
 
         // When
         backStackController.navigateForward()
 
         // Then
-        assertEquals(listOf(mainRoute, dayRoute, dayStudyRoute), backStack)
+        assertEquals(listOf(mainRoute, genesisReadRoute, genesisCompanionRoute), backStack)
         assertEquals(emptyList(), forwardStack)
     }
 

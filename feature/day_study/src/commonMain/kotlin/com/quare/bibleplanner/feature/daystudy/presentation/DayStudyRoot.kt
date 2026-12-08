@@ -11,19 +11,17 @@ import bibleplanner.feature.day_study.generated.resources.Res
 import bibleplanner.feature.day_study.generated.resources.ai_study_limit_reached_message
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
-import com.quare.bibleplanner.core.model.route.getDayStudyDetailPane
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiAction
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyRouteViewModel
 import com.quare.bibleplanner.ui.utils.ActionCollector
-import com.quare.bibleplanner.ui.utils.LocalIsWideLayout
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.dayStudy() {
-    entry<DayStudyNavRoute>(metadata = getDayStudyDetailPane()) { route ->
+    entry<DayStudyNavRoute> { route ->
         DayStudyRootContent(route = route)
     }
 }
@@ -34,7 +32,6 @@ private fun DayStudyRootContent(route: DayStudyNavRoute) {
     val navigator = koinInject<Navigator>()
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val isWide = LocalIsWideLayout.current
 
     ActionCollector(viewModel.uiAction) { action ->
         when (action) {
@@ -49,7 +46,6 @@ private fun DayStudyRootContent(route: DayStudyNavRoute) {
 
     DayStudyScreen(
         uiState = uiState,
-        isWide = isWide,
         snackbarHostState = snackbarHostState,
         onCardClick = { viewModel.onEvent(DayStudyRouteUiEvent.OnCardClick) },
         onRetryClick = { viewModel.onEvent(DayStudyRouteUiEvent.OnRetryClick) },
