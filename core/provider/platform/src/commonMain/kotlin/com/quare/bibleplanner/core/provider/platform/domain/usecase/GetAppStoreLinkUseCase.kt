@@ -2,19 +2,26 @@ package com.quare.bibleplanner.core.provider.platform.domain.usecase
 
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.utils.locale.Language
 
 class GetAppStoreLinkUseCase(
     private val platform: Platform,
     private val languageProvider: LanguageProvider,
 ) {
+    // Why: a platform with no store of its own gets the website, which links to the apps.
     operator fun invoke(): String = when (platform) {
-        Platform.Ios -> "https://apps.apple.com/${getIosLocale()}/app/bible-planner-reading-plans/$APP_STORE_ID"
+        Platform.Ios -> invoke(RatingStore.APP_STORE)
+        Platform.Android -> invoke(RatingStore.PLAY_STORE)
+        is Platform.Desktop, Platform.Web -> WEBSITE_URL
+    }
 
-        Platform.Android ->
+    operator fun invoke(store: RatingStore): String = when (store) {
+        RatingStore.PLAY_STORE ->
             "https://play.google.com/store/apps/details?id=$ANDROID_PACKAGE_NAME&hl=${getAndroidLocale()}"
 
-        is Platform.Desktop, Platform.Web -> WEBSITE_URL
+        RatingStore.APP_STORE ->
+            "https://apps.apple.com/${getIosLocale()}/app/bible-planner-reading-plans/$APP_STORE_ID"
     }
 
     private fun getIosLocale(): String = when (languageProvider.getAppLanguage()) {

@@ -54,6 +54,7 @@ export interface ProfileState {
   readonly isUpdateRowVisible: boolean
   readonly isCheckingForUpdate: boolean
   readonly isPrivacyOptionsVisible: boolean
+  readonly isRatingStoreChooserVisible: boolean
 }
 
 /** The rows the ViewModel opens, by their ProfileOptionItemType name. */
@@ -77,9 +78,14 @@ export type ProfileItemType =
   | 'CHECK_FOR_UPDATE'
   | 'ANNOTATIONS'
 
+/** The stores "Rate the app" asks between, by their RatingStore name. */
+export type RatingStore = 'PLAY_STORE' | 'APP_STORE'
+
 /** The events the tab sends: ProfilePresenter's handle methods, or a test's fake. */
 export interface ProfileEvents {
   handleItemClick(type: ProfileItemType): void
+  handleRatingStoreClick(store: RatingStore): void
+  handleRatingStoreChooserDismiss(): void
   handleProCardClick(): void
   handleAccountCardClick(): void
   handleEditProfileClick(): void

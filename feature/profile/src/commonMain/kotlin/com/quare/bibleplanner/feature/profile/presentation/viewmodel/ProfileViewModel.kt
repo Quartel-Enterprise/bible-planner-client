@@ -31,7 +31,11 @@ import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentService
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
 import com.quare.bibleplanner.feature.profile.domain.usecase.GetInstagramUrlUseCase
 import com.quare.bibleplanner.feature.profile.presentation.factory.ProfileUiStateFactory
@@ -52,6 +56,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,6 +67,7 @@ class ProfileViewModel internal constructor(
     private val calculateBibleProgress: CalculateBibleProgressUseCase,
     private val getInstagramUrl: GetInstagramUrlUseCase,
     private val getAppStoreLink: GetAppStoreLinkUseCase,
+    private val platform: Platform,
     private val isConnected: IsConnected,
     private val checkForUpdate: CheckForUpdate,
     private val showUpdatePrompt: ShowUpdatePrompt,
@@ -73,6 +79,7 @@ class ProfileViewModel internal constructor(
     val uiAction: SharedFlow<ProfileUiAction>
         field = MutableSharedFlow<ProfileUiAction>()
     private val isCheckingForUpdate = MutableStateFlow(false)
+    private val isRatingStoreChooserVisible = MutableStateFlow(false)
     private val externalActionJobs = mutableMapOf<ProfileOptionItemType, Job>()
     private val linkRepeatGuard = 1.seconds
     private val privacyOptionsRepeatGuard = 5.seconds
@@ -80,8 +87,12 @@ class ProfileViewModel internal constructor(
         val reducedState = combine(
             uiStateFactory.create(initialState = uiState.value),
             isCheckingForUpdate,
-        ) { state, checking ->
-            state.copy(isCheckingForUpdate = checking)
+            isRatingStoreChooserVisible,
+        ) { state, checking, isChooserVisible ->
+            state.copy(
+                isCheckingForUpdate = checking,
+                isRatingStoreChooserVisible = isChooserVisible,
+            )
         }
         emitAll(reducedState)
     }.stateIn(
@@ -135,13 +146,17 @@ class ProfileViewModel internal constructor(
 
                     ProfileOptionItemType.CONTACT_SUPPORT -> goToRoute(ContactSupportNavRoute)
 
-                    ProfileOptionItemType.RATE_APP -> openLink(event.type, getAppStoreLink())
+                    ProfileOptionItemType.RATE_APP -> rateAppClick()
 
                     ProfileOptionItemType.CHECK_FOR_UPDATE -> checkForUpdateClick()
 
                     ProfileOptionItemType.ANNOTATIONS -> goToRoute(AnnotationsNavRoute)
                 }
             }
+
+            is ProfileUiEvent.OnRatingStoreClick -> ratingStoreClick(event.store)
+
+            ProfileUiEvent.OnRatingStoreChooserDismiss -> ratingStoreChooserDismiss()
 
             ProfileUiEvent.OnProCardClick -> goToRoute(SubscriptionDetailsNavRoute)
 
@@ -165,6 +180,33 @@ class ProfileViewModel internal constructor(
                 )
             }
         }
+    }
+
+    // Why: the web has no store of its own, so it asks which of the apps' stores to open.
+    private fun rateAppClick() {
+        if (platform == Platform.Web) {
+            isRatingStoreChooserVisible.value = true
+        } else {
+            openLink(ProfileOptionItemType.RATE_APP, getAppStoreLink())
+        }
+    }
+
+    private fun ratingStoreClick(store: RatingStore) {
+        // Why: a second click while the chooser closes would open the store, and be tracked, twice.
+        if (!isRatingStoreChooserVisible.getAndUpdate { false }) return
+        trackEvent(
+            name = AnalyticsEventNames.RATE_APP_STORE_CLICKED,
+            params = mapOf(AnalyticsParams.STORE to store.name.lowercase()),
+        )
+        viewModelScope.launch { uiAction.emit(OpenLink(getAppStoreLink(store))) }
+    }
+
+    private fun ratingStoreChooserDismiss() {
+        if (!isRatingStoreChooserVisible.getAndUpdate { false }) return
+        trackEvent(
+            name = AnalyticsEventNames.RATE_APP_STORE_DISMISSED,
+            params = emptyMap(),
+        )
     }
 
     private fun checkForUpdateClick() {

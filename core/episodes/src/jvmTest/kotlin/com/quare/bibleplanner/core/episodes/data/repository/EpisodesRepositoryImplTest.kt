@@ -1,0 +1,762 @@
+package com.quare.bibleplanner.core.episodes.data.repository
+
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
+import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.supabase.testing.respondJson
+import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
+import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
+import com.quare.bibleplanner.core.utils.locale.Language
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.MemoryCodeVerifierCache
+import io.github.jan.supabase.auth.MemorySessionManager
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.functions.Functions
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+internal class EpisodesRepositoryImplTest {
+    private val json = createEpisodesJson(Json { ignoreUnknownKeys = true })
+    private val start = Instant.parse("2026-12-07T10:00:00Z").toEpochMilliseconds()
+    private var now = start
+    private var userId: String? = null
+    private lateinit var repository: EpisodesRepositoryImpl
+    private lateinit var requests: MutableList<RecordedRequest>
+
+    @Test
+    fun `GIVEN a published series WHEN getting it THEN asks the function for the book slug and maps the series`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            val result = repository.fetchSeries(BookId.GEN)
+
+            // Then
+            val series = assertIs<EpisodeSeriesResultModel.Success>(result).series
+            assertEquals(BookId.GEN, series.bookId)
+            assertEquals(16, series.episodeCount)
+            assertEquals(
+                listOf(
+                    0,
+                    1,
+                ),
+                series.episodes.map(EpisodeModel::number),
+            )
+            assertEquals(
+                EpisodeSeriesPartModel(
+                    id = "origins",
+                    title = "As origens",
+                    firstEpisode = 1,
+                    lastEpisode = 4,
+                ),
+                series.parts.first(),
+            )
+            val request = functionRequests().single()
+            assertEquals("/functions/v1/get-episode-access", request.path)
+            assertEquals("""{"action":"series","book":"genesis"}""", request.body)
+        }
+
+    @Test
+    fun `GIVEN a series fetched less than 5 minutes ago WHEN getting it again THEN answers from memory`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchSeries(BookId.GEN)
+        advanceClock(5.minutes - 1.seconds)
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertIs<EpisodeSeriesResultModel.Success>(result)
+        assertEquals(1, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN a series fetched 5 minutes ago WHEN getting it again THEN asks the function again`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchSeries(BookId.GEN)
+        advanceClock(5.minutes)
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertIs<EpisodeSeriesResultModel.Success>(result)
+        assertEquals(2, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN the series of one book in memory WHEN getting another book THEN asks the function for that book`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            repository.fetchSeries(BookId.GEN)
+
+            // When
+            repository.fetchSeries(BookId.SNG)
+
+            // Then
+            assertEquals(
+                listOf(
+                    """{"action":"series","book":"genesis"}""",
+                    """{"action":"series","book":"song-of-songs"}""",
+                ),
+                functionRequests().map(RecordedRequest::body),
+            )
+        }
+
+    @Test
+    fun `GIVEN a book without a published series WHEN getting it THEN it is not published`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                series = {
+                    respondJson(
+                        content = """{"error":"not_found"}""",
+                        status = HttpStatusCode.NotFound,
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.fetchSeries(BookId.LEV)
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.NotPublished, result)
+    }
+
+    @Test
+    fun `GIVEN a book found not published less than 5 minutes ago WHEN getting it again THEN answers from memory`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    series = {
+                        respondJson(
+                            content = """{"error":"not_found"}""",
+                            status = HttpStatusCode.NotFound,
+                        )
+                    },
+                ),
+            )
+            repository.fetchSeries(BookId.LEV)
+            advanceClock(5.minutes - 1.seconds)
+
+            // When
+            val result = repository.fetchSeries(BookId.LEV)
+
+            // Then
+            assertEquals(EpisodeSeriesResultModel.NotPublished, result)
+            assertEquals(1, functionRequests().size)
+        }
+
+    @Test
+    fun `GIVEN no connection WHEN getting a series THEN fails asking for a connection`() = runTest {
+        // Given
+        prepareScenario(respond = { throw IOException("offline") })
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
+    }
+
+    @Test
+    fun `GIVEN the function rejects the App Check token WHEN getting a series THEN it is unavailable`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                series = {
+                    respondJson(
+                        content = """{"error":"app_check_failed"}""",
+                        status = HttpStatusCode.Unauthorized,
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
+    }
+
+    @Test
+    fun `GIVEN a series that failed offline WHEN getting it again online THEN asks the function again`() = runTest {
+        // Given
+        var isOffline = true
+        val online = respondEpisodes()
+        prepareScenario(
+            respond = { request ->
+                if (isOffline) throw IOException("offline")
+                online(request)
+            },
+        )
+        repository.fetchSeries(BookId.GEN)
+        isOffline = false
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertIs<EpisodeSeriesResultModel.Success>(result)
+        assertEquals(2, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN an App Check token WHEN calling the function THEN sends it in its header`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(),
+            appCheckToken = "app-check-token",
+        )
+
+        // When
+        repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertEquals("app-check-token", functionRequests().single().appCheck)
+    }
+
+    @Test
+    fun `GIVEN no App Check token WHEN calling the function THEN sends no App Check header`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(),
+            appCheckToken = null,
+        )
+
+        // When
+        repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertNull(functionRequests().single().appCheck)
+    }
+
+    @Test
+    fun `GIVEN an episode WHEN getting its media THEN asks for a grant and downloads the timeline with it`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        val result = repository.fetchEpisodeMedia(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertIs<EpisodeMediaResultModel.Success>(result)
+        assertEquals(
+            """{"action":"episode","book":"genesis","episode":1,"language":"pt-BR"}""",
+            functionRequests().single().body,
+        )
+        assertEquals(
+            listOf("$BASE_URL/pt-BR/timeline.json?grant=tok"),
+            workerRequests().map(RecordedRequest::url),
+        )
+    }
+
+    @Test
+    fun `GIVEN a timeline without a media block WHEN getting the media THEN uses the default audio and images`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+
+            // When
+            val result = repository.fetchEpisodeMedia(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // Then
+            val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+            assertEquals("$BASE_URL/pt-BR/audio.m4a?grant=tok", media.audioUrl)
+            assertNull(media.subtitlesUrl)
+            assertNull(media.thumbnailUrl)
+            assertEquals(
+                "$BASE_URL/images/lamp.webp?grant=tok",
+                media.timeline.scenes
+                    .first()
+                    .imageUrl,
+            )
+            assertEquals(29, media.timeline.lines.size)
+            assertEquals(8, media.timeline.elements.size)
+        }
+
+    @Test
+    fun `GIVEN a timeline with a media block WHEN getting the media THEN resolves its files from it`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                timeline = genesisTimeline().replaceFirst(
+                    "{",
+                    """{"media": {"audio": "episode.mp3", "subtitles": "captions.vtt", """ +
+                        """"thumbnail": "thumb.jpg", "images": "../../shared/", "imageFormat": "jpg"},""",
+                ),
+            ),
+        )
+
+        // When
+        val result = repository.fetchEpisodeMedia(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+        assertEquals("$BASE_URL/pt-BR/episode.mp3?grant=tok", media.audioUrl)
+        assertEquals("$BASE_URL/pt-BR/captions.vtt?grant=tok", media.subtitlesUrl)
+        assertEquals("$BASE_URL/pt-BR/thumb.jpg?grant=tok", media.thumbnailUrl)
+        assertEquals(
+            "https://media.test/podcasts/genesis/01/shared/lamp.jpg?grant=tok",
+            media.timeline.scenes
+                .first()
+                .imageUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN a media block naming only some files WHEN getting the media THEN uses the defaults for the rest`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    timeline = genesisTimeline().replaceFirst(
+                        "{",
+                        """{"media": {"subtitles": "captions.vtt"},""",
+                    ),
+                ),
+            )
+
+            // When
+            val result = repository.fetchEpisodeMedia(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // Then
+            val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+            assertEquals("$BASE_URL/pt-BR/audio.m4a?grant=tok", media.audioUrl)
+            assertEquals("$BASE_URL/pt-BR/captions.vtt?grant=tok", media.subtitlesUrl)
+            assertEquals(
+                "$BASE_URL/images/lamp.webp?grant=tok",
+                media.timeline.scenes
+                    .first()
+                    .imageUrl,
+            )
+        }
+
+    @Test
+    fun `GIVEN a grant with reserved characters WHEN getting the media THEN every URL carries it encoded`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes(grant = "a+b/c="))
+
+        // When
+        val result = repository.fetchEpisodeMedia(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+        val urls = listOf(media.audioUrl) + media.timeline.scenes.map { scene -> scene.imageUrl }
+        assertTrue(urls.all { url -> url.endsWith("?grant=a%2Bb%2Fc%3D") }, urls.toString())
+        assertEquals(
+            "$BASE_URL/pt-BR/timeline.json?grant=a%2Bb%2Fc%3D",
+            workerRequests().single().url,
+        )
+    }
+
+    @Test
+    fun `GIVEN a grant with more than 10 minutes left WHEN getting the same media again THEN reuses the grant`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+            advanceClock(49.minutes)
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertIs<EpisodeMediaResultModel.Success>(result)
+            assertEquals(1, functionRequests().size)
+            assertEquals(2, workerRequests().size)
+        }
+
+    @Test
+    fun `GIVEN a grant another account got WHEN a different user gets the same media THEN asks for a new grant`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            userId = "pro-user"
+            getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+            userId = null
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertIs<EpisodeMediaResultModel.Success>(result)
+            assertEquals(2, functionRequests().size)
+        }
+
+    @Test
+    fun `GIVEN a grant with less than 10 minutes left WHEN getting the same media again THEN asks for a new grant`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+            advanceClock(51.minutes)
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertIs<EpisodeMediaResultModel.Success>(result)
+            assertEquals(2, functionRequests().size)
+        }
+
+    @Test
+    fun `GIVEN a grant for one language WHEN getting the media in another language THEN asks for a grant for it`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // When
+            getGenesisMedia(Language.ENGLISH)
+
+            // Then
+            assertEquals(
+                """{"action":"episode","book":"genesis","episode":1,"language":"en"}""",
+                functionRequests().last().body,
+            )
+            assertEquals("$BASE_URL/en/timeline.json?grant=tok", workerRequests().last().url)
+        }
+
+    @Test
+    fun `GIVEN the Worker refuses the grant once WHEN getting the media THEN asks for a new grant and succeeds`() =
+        runTest {
+            // Given
+            var refusals = 1
+            prepareScenario(
+                respond = respondEpisodes(
+                    worker = {
+                        if (refusals-- > 0) {
+                            respond(
+                                content = "",
+                                status = HttpStatusCode.Unauthorized,
+                            )
+                        } else {
+                            respondJson(genesisTimeline())
+                        }
+                    },
+                ),
+            )
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertIs<EpisodeMediaResultModel.Success>(result)
+            assertEquals(2, functionRequests().size)
+            assertEquals(2, workerRequests().size)
+        }
+
+    @Test
+    fun `GIVEN the Worker always refuses the grant WHEN getting the media THEN renews it only once and fails`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    worker = {
+                        respond(
+                            content = "",
+                            status = HttpStatusCode.Forbidden,
+                        )
+                    },
+                ),
+            )
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
+            assertEquals(2, functionRequests().size)
+            assertEquals(2, workerRequests().size)
+        }
+
+    @Test
+    fun `GIVEN the Worker lacks the timeline WHEN getting the media THEN fails as not found without a new grant`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    worker = {
+                        respond(
+                            content = "",
+                            status = HttpStatusCode.NotFound,
+                        )
+                    },
+                ),
+            )
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.NOT_FOUND), result)
+            assertEquals(1, functionRequests().size)
+        }
+
+    @Test
+    fun `GIVEN a signed out user WHEN getting a Pro episode THEN fails asking for a login`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                access = {
+                    respondJson(
+                        content = """{"error":"login_required"}""",
+                        status = HttpStatusCode.Unauthorized,
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+        // Then
+        assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.LOGIN_REQUIRED), result)
+        assertTrue(workerRequests().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a free user WHEN getting a Pro episode THEN fails asking for Pro`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                access = {
+                    respondJson(
+                        content = """{"error":"pro_required"}""",
+                        status = HttpStatusCode.Forbidden,
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+        // Then
+        assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.PRO_REQUIRED), result)
+    }
+
+    @Test
+    fun `GIVEN no connection WHEN getting the media THEN fails asking for a connection`() = runTest {
+        // Given
+        prepareScenario(respond = { throw IOException("offline") })
+
+        // When
+        val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+        // Then
+        assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
+    }
+
+    @Test
+    fun `GIVEN a grant and no connection to the Worker WHEN getting the media THEN fails asking for a connection`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes(worker = { throw IOException("offline") }))
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
+        }
+
+    @Test
+    fun `GIVEN a grant WHEN getting the media THEN tells when its URLs expire`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+        // Then
+        val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+        assertEquals(Instant.parse("2026-12-07T11:00:00Z").toEpochMilliseconds(), media.expiresAtEpochMillis)
+    }
+
+    private suspend fun getGenesisMedia(language: Language): EpisodeMediaResultModel = repository.fetchEpisodeMedia(
+        bookId = BookId.GEN,
+        episode = 1,
+        language = language,
+    )
+
+    private fun advanceClock(duration: Duration) {
+        now += duration.inWholeMilliseconds
+    }
+
+    private fun functionRequests(): List<RecordedRequest> = requests.filter { request -> request.host == SUPABASE_HOST }
+
+    private fun workerRequests(): List<RecordedRequest> = requests.filter { request -> request.host == MEDIA_HOST }
+
+    private fun respondEpisodes(
+        series: MockRequestHandleScope.() -> HttpResponseData = {
+            respondJson("""{"series": ${readFixture("genesis-series.json")}}""")
+        },
+        access: MockRequestHandleScope.() -> HttpResponseData = { respondJson(accessResponse(grant = "tok")) },
+        grant: String? = null,
+        timeline: String = genesisTimeline(),
+        worker: MockRequestHandleScope.() -> HttpResponseData = { respondJson(timeline) },
+    ): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { request ->
+        if (request.url.host == MEDIA_HOST) {
+            worker()
+        } else {
+            val body = request.body.toByteArray().decodeToString()
+            val action = json
+                .parseToJsonElement(body)
+                .jsonObject["action"]
+                ?.jsonPrimitive
+                ?.content
+            when {
+                action == "series" -> series()
+                grant != null -> respondJson(accessResponse(grant = grant))
+                else -> access()
+            }
+        }
+    }
+
+    private fun accessResponse(grant: String): String =
+        """{"base_url":"$BASE_URL/","grant":"$grant","expires_at":"2026-12-07T11:00:00Z"}"""
+
+    private fun genesisTimeline(): String = readFixture("genesis-00-pt-BR-timeline.json")
+
+    private fun readFixture(name: String): String = requireNotNull(javaClass.getResource("/fixtures/$name")).readText()
+
+    private class RecordedRequest(
+        val host: String,
+        val path: String,
+        val url: String,
+        val appCheck: String?,
+        val body: String,
+    )
+
+    private fun prepareScenario(
+        respond: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+        appCheckToken: String? = null,
+    ) {
+        requests = mutableListOf()
+        val recorded = requests
+        val engine = MockEngine(
+            MockEngineConfig().apply {
+                dispatcher = Dispatchers.Unconfined
+                reuseHandlers = true
+                addHandler { request ->
+                    recorded += RecordedRequest(
+                        host = request.url.host,
+                        path = request.url.encodedPath,
+                        url = request.url.toString(),
+                        appCheck = request.headers["X-Firebase-AppCheck"],
+                        body = request.body.toByteArray().decodeToString(),
+                    )
+                    respond(request)
+                }
+            },
+        )
+        val client = createSupabaseClient(
+            supabaseUrl = "https://$SUPABASE_HOST",
+            supabaseKey = "anon-key",
+        ) {
+            httpEngine = engine
+            install(Auth) {
+                alwaysAutoRefresh = false
+                autoLoadFromStorage = false
+                autoSaveToStorage = false
+                enableLifecycleCallbacks = false
+                sessionManager = MemorySessionManager()
+                codeVerifierCache = MemoryCodeVerifierCache()
+            }
+            install(Functions)
+        }
+        val languageMapper = EpisodeLanguageMapper()
+        repository = EpisodesRepositoryImpl(
+            remoteDataSource = EpisodesRemoteDataSourceImpl(
+                functions = client.functions,
+                httpClient = HttpClient(engine),
+                appCheckTokenProvider = { appCheckToken },
+                freshSessionRunner = FreshSessionRunner(
+                    auth = client.auth,
+                    checkRemoteSessionState = { RemoteSessionState.ACTIVE },
+                    currentTimestampProvider = { now },
+                ),
+                json = json,
+            ),
+            currentTimestampProvider = { now },
+            getAuthenticatedUserId = { userId },
+            bookSlugMapper = BookSlugMapper(),
+            languageMapper = languageMapper,
+            seriesMapper = SeriesMapper(languageMapper),
+            timelineMapper = TimelineMapper(json),
+            urlBuilder = EpisodeUrlBuilder(),
+            failureMapper = EpisodeFailureMapper(),
+            json = json,
+        )
+    }
+
+    private companion object {
+        const val SUPABASE_HOST = "project.supabase.co"
+        const val MEDIA_HOST = "media.test"
+        const val BASE_URL = "https://media.test/podcasts/genesis/01/v1"
+    }
+}

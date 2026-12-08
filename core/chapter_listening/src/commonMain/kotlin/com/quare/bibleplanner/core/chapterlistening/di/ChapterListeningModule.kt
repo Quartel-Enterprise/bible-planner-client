@@ -53,8 +53,7 @@ val chapterListeningModule = module {
             httpClient = get(),
             auth = get(),
             json = get(),
-            checkRemoteSessionState = get(),
-            currentTimestampProvider = get(),
+            freshSessionRunner = get(),
         )
     }
     factoryOf(::ChapterAudioMapper)

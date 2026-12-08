@@ -96,6 +96,7 @@ internal class ProfileUiStateFactory(
         isUpdateRowVisible = platform.isMobile(),
         isCheckingForUpdate = false,
         isPrivacyOptionsVisible = adsConsentService.isPrivacyOptionsRequired.value,
+        isRatingStoreChooserVisible = false,
     )
 
     fun create(initialState: ProfileUiState): Flow<ProfileUiState> = merge(

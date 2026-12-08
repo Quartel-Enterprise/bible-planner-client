@@ -164,6 +164,8 @@ object AnalyticsEventNames {
     const val DEVICE_RENAME_CANCELLED = "device_rename_cancelled"
     const val RENAME_DEVICE_CLICKED = "rename_device_clicked"
 
+    const val RATE_APP_STORE_CLICKED = "rate_app_store_clicked"
+    const val RATE_APP_STORE_DISMISSED = "rate_app_store_dismissed"
     const val PROFILE_OPTION_CLICKED = "profile_option_clicked"
     const val PRO_CARD_CLICKED = "pro_card_clicked"
     const val ACCOUNT_CARD_CLICKED = "account_card_clicked"
