@@ -72,6 +72,7 @@ kotlin {
             implementation(projects.core.chapterStudy)
             implementation(projects.core.studyUnlock)
             implementation(projects.core.chapterListening)
+            implementation(projects.core.episodes)
             implementation(projects.feature.dayReadingComplete)
             implementation(projects.feature.chat)
             implementation(projects.feature.preferences.editPlanStartDate)

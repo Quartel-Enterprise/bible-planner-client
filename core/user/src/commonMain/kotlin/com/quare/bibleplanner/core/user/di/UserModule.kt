@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.user.di
 
 import com.quare.bibleplanner.core.user.data.mapper.SessionUserMapper
 import com.quare.bibleplanner.core.user.data.service.IntentionalLogoutMarkerImpl
+import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.service.IntentionalLogoutMarker
 import com.quare.bibleplanner.core.user.domain.usecase.CheckRemoteSessionState
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
@@ -23,4 +24,5 @@ val userModule = module {
     factoryOf(::ObserveCurrentUserUseCase).bind<ObserveCurrentUser>()
     factoryOf(::GetAuthenticatedUserIdUseCase).bind<GetAuthenticatedUserId>()
     factoryOf(::CheckRemoteSessionStateUseCase).bind<CheckRemoteSessionState>()
+    singleOf(::FreshSessionRunner)
 }
