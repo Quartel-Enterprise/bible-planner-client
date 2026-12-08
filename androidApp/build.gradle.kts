@@ -180,6 +180,7 @@ dependencies {
     implementation(projects.core.provider.room)
     implementation(projects.core.utils)
     implementation(projects.core.date)
+    implementation(projects.core.episodes)
     implementation(projects.core.plan)
     implementation(projects.core.provider.dataStore)
     implementation(projects.core.provider.platform)

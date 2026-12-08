@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.di
 
+import com.quare.bibleplanner.core.episodes.di.androidEpisodesModule
 import com.quare.bibleplanner.core.provider.language.di.androidLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
 import com.quare.bibleplanner.core.provider.supabase.di.androidSupabaseModule
@@ -11,6 +12,7 @@ import org.koin.core.module.Module
 val androidPlatformModules: List<Module> = listOf(
     androidModule,
     androidAppLanguageModule,
+    androidEpisodesModule,
     androidLanguageProviderModule,
     androidLoginModule,
     androidSupabaseModule,

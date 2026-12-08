@@ -32,7 +32,8 @@ struct MacApp: App {
             reviewRequester: StoreKitReviewRequester(),
             crashReporter: firebase?.crashReporter,
             analyticsService: firebase?.analyticsService,
-            remoteConfigDataSource: firebase?.remoteConfigService
+            remoteConfigDataSource: firebase?.remoteConfigService,
+            appCheckTokenProvider: firebase?.appCheckTokenProvider
         )
         #if DEBUG
         if storeScreenshotsRun != nil {
@@ -50,13 +51,15 @@ struct MacApp: App {
     /// remote config read from the Supabase proxy, instead of failing in `FirebaseApp.configure()`.
     private static func configureFirebase() -> FirebaseServices? {
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return nil }
+        AppCheckConfiguration.configure()
         FirebaseApp.configure()
         // So reports can tell Mac users apart from iOS ones, under the property the desktop app sends as "desktop".
         Analytics.setUserProperty("macos", forName: "platform")
         return FirebaseServices(
             crashReporter: IosCrashReporter(),
             analyticsService: IosAnalyticsService(),
-            remoteConfigService: IosRemoteConfigService(remoteConfig: RemoteConfig.remoteConfig())
+            remoteConfigService: IosRemoteConfigService(remoteConfig: RemoteConfig.remoteConfig()),
+            appCheckTokenProvider: FirebaseAppCheckTokenProvider()
         )
     }
 
@@ -85,6 +88,7 @@ private struct FirebaseServices {
     let crashReporter: IosCrashReporter
     let analyticsService: IosAnalyticsService
     let remoteConfigService: IosRemoteConfigService
+    let appCheckTokenProvider: FirebaseAppCheckTokenProvider
 }
 
 private extension View {
