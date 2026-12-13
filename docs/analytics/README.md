@@ -144,6 +144,7 @@ and one value keeps day views comparable across window sizes.
 | `BibleVersionSelectorRoute` | `bible_version_selector` | `responsive` | — |
 | `BookDetailsNavRoute` | `book_details` | `screen` | `book_id` |
 | `EpisodeSeriesNavRoute` | `episode_series` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`) |
+| `EpisodePlayerNavRoute` | `episode_player` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`), `episode_number` |
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
@@ -363,6 +364,19 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_clicked](events/episode_clicked.md) | P1 | Episodes |
 | [episode_locked](events/episode_locked.md) | P1 | Episodes |
 | [episode_playback_toggled](events/episode_playback_toggled.md) | P2 | Episodes |
+| [episode_player_control_clicked](events/episode_player_control_clicked.md) | P2 | Episodes |
+| [episode_player_mode_changed](events/episode_player_mode_changed.md) | P2 | Episodes |
+| [episode_player_sheet_opened](events/episode_player_sheet_opened.md) | P2 | Episodes |
+| [episode_player_sheet_dismissed](events/episode_player_sheet_dismissed.md) | P2 | Episodes |
+| [episode_player_subtitles_toggled](events/episode_player_subtitles_toggled.md) | P2 | Episodes |
+| [episode_player_speaker_name_toggled](events/episode_player_speaker_name_toggled.md) | P2 | Episodes |
+| [episode_player_language_changed](events/episode_player_language_changed.md) | P1 | Episodes |
+| [episode_player_speed_changed](events/episode_player_speed_changed.md) | P2 | Episodes |
+| [episode_player_sleep_timer_set](events/episode_player_sleep_timer_set.md) | P2 | Episodes |
+| [episode_player_next_clicked](events/episode_player_next_clicked.md) | P1 | Episodes |
+| [episode_player_countdown_cancelled](events/episode_player_countdown_cancelled.md) | P2 | Episodes |
+| [episode_player_reference_clicked](events/episode_player_reference_clicked.md) | P1 | Episodes |
+| [episode_player_closed](events/episode_player_closed.md) | P2 | Episodes |
 | [episodes_search_used](events/episodes_search_used.md) | P2 | Episodes |
 | [episodes_search_cleared](events/episodes_search_cleared.md) | P2 | Episodes |
 | [episodes_retry_clicked](events/episodes_retry_clicked.md) | P2 | Episodes |

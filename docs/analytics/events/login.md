@@ -14,7 +14,7 @@ The social sign-in flow completes successfully — the provider round-trip retur
 
 `feature/login/.../LoginViewModel.kt` — `LoginUiEvent.SocialAuthResult` with `SocialSignInResult.Success`, when `IsNewAccount` returns `false`
 
-On the web (React) the sign-in redirects the page to the provider and back, so no `SocialAuthResult` ever arrives: `WebSignInStarter` records the provider in `sessionStorage` (`WebPendingRedirectSignIn`) before the page leaves, the page that comes back restores the login sheet, and its `LoginViewModel` takes that provider once at creation and logs the event when `ObserveAuthenticatedUserId` emits a user id. The Compose web build doesn't restore the sheet, so it never logs it.
+On the web (React) the sign-in redirects the page to the provider and back, so no `SocialAuthResult` ever arrives: `WebSignInStarter` records the provider in `sessionStorage` (`WebPendingRedirectSignIn`) before the page leaves, the page that comes back restores the login sheet, and its `LoginViewModel` takes that provider once at creation and logs the event when `ObserveAuthenticatedUserId` emits a user id.
 
 ## Parameters
 

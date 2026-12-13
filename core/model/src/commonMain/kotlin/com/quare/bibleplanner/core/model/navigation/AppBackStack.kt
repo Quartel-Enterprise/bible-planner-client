@@ -48,6 +48,8 @@ class AppBackStack(
             when (command) {
                 is NavigationCommand.Navigate -> controller.navigate(command.route)
 
+                is NavigationCommand.NavigateOrPopTo -> controller.navigateOrPopTo(command.route)
+
                 is NavigationCommand.NavigateReplacingTop -> controller.navigateReplacingTop(
                     route = command.route,
                     isWide = isWide,

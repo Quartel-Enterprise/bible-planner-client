@@ -1,0 +1,21 @@
+# episode_player_next_clicked
+
+**Tier:** P1 | **Domain:** Episodes
+
+The person asked for the next episode of the series from the player.
+
+## When it fires
+
+Tap on the Up next card, on Listen now at the end of an episode, or on See Pro when the next one is locked. A locked one opens the paywall and logs [episode_locked](episode_locked.md) too. The next episode starting by itself after the countdown is not logged here.
+
+## Trigger source
+
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodePlayerViewModel.kt` — `EpisodePlayerUiEvent` `OnNextEpisodeClick` (manual: the next episode comes from the series)
+
+## Parameters
+
+| Name | Type | Example | Description |
+|---|---|---|---|
+| `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
+| `episode_number` | int | `2` | The next episode |
+| `is_locked` | string | `"true"` | Whether it is locked (Pro, for a user without Pro) |

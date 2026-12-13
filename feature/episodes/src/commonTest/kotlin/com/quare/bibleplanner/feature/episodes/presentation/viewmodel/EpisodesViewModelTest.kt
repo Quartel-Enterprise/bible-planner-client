@@ -772,9 +772,12 @@ internal class EpisodesViewModelTest {
                     playbackStarter = EpisodePlaybackStarter(
                         playbackController = controller,
                         languagePicker = languagePicker,
+                        isPlayerScreenAvailable = { false },
                         trackEvent = trackEvent,
                     ),
                     continueSelector = continueSelector,
+                    navigator = navigator,
+                    isPlayerScreenAvailable = { false },
                     trackEvent = trackEvent,
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),

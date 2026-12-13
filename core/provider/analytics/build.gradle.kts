@@ -1,4 +1,4 @@
-import com.bibleplanner.buildlogic.dependWebTargetsOnWebMain
+import com.bibleplanner.buildlogic.dependJsMainOnWebMain
 import org.gradle.api.tasks.PathSensitivity
 
 plugins {
@@ -71,7 +71,7 @@ kotlin {
     }
 
     // Why: the dependsOn edges above turn off the default hierarchy.
-    dependWebTargetsOnWebMain()
+    dependJsMainOnWebMain()
 }
 
 tasks.withType<Test>().configureEach {

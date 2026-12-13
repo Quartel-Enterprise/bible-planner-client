@@ -32,7 +32,7 @@ export function imageShareMessage(outcome: ShareOutcome, strings: ShareVerseMess
  */
 export function runShareVerseAction(action: ShareVerseAction, strings: ShareVerseMessages): string | null {
   if (action.kind === 'save_image' && action.imageBytes != null && action.fileName != null) {
-    // Why: as the Compose web app's FileKit download, which says saved once the browser takes the file.
+    // Why: the browser gives no word once the file is written, so taking it counts as saved.
     return downloadImage(action.imageBytes, action.fileName) ? strings.imageSaved : strings.imageSaveFailed
   }
   if (action.kind === 'photo_load_failed') return strings.photoLoadFailed

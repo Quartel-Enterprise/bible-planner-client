@@ -10,8 +10,8 @@ import { PaywallContent } from './PaywallContent'
 
 /*
  * The paywall over the shared PaywallViewModel, through its presenter, with a snackbar for a failed purchase or
- * restore. On the web a purchase opens the billing provider's checkout in a new tab, as in the Compose web app, and
- * the legal texts open in one too, once the ViewModel has tracked the click and handed their address back.
+ * restore. On the web a purchase opens the billing provider's checkout in a new tab, and the legal texts open in
+ * one too, once the ViewModel has tracked the click and handed their address back.
  */
 export function PaywallScreen({ route }: { route: JsPaywallRoute }) {
   const { paywall: strings } = useMessages()

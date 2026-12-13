@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.model.route.EditNameNavRoute
 import com.quare.bibleplanner.core.model.route.EditPhotoSourceNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
@@ -94,6 +95,10 @@ class NavRouteToDestinationMapperImplTest {
             BibleVersionSelectorRoute to ("bible_version_selector" to DestinationType.RESPONSIVE),
             BookDetailsNavRoute(bookId = "genesis") to ("book_details" to DestinationType.SCREEN),
             EpisodeSeriesNavRoute(bookId = "GEN") to ("episode_series" to DestinationType.SCREEN),
+            EpisodePlayerNavRoute(
+                bookId = "GEN",
+                episodeNumber = 1,
+            ) to ("episode_player" to DestinationType.SCREEN),
             ChatNavRoute(
                 source = ChatEntrySource.DAY_FAB,
                 dayNumber = 1,
@@ -203,6 +208,27 @@ class NavRouteToDestinationMapperImplTest {
 
         // Then
         assertEquals(mapOf(AnalyticsParams.BOOK_ID to "GEN"), destination?.params)
+    }
+
+    @Test
+    fun `GIVEN EpisodePlayerNavRoute WHEN mapping THEN carries book_id and episode_number params`() {
+        // Given
+        val route = EpisodePlayerNavRoute(
+            bookId = "GEN",
+            episodeNumber = 2,
+        )
+
+        // When
+        val destination = mapper.map(route)
+
+        // Then
+        assertEquals(
+            mapOf(
+                AnalyticsParams.BOOK_ID to "GEN",
+                AnalyticsParams.EPISODE_NUMBER to 2,
+            ),
+            destination?.params,
+        )
     }
 
     @Test

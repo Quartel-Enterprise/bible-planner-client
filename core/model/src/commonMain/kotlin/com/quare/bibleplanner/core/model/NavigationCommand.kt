@@ -7,6 +7,10 @@ sealed interface NavigationCommand {
         val route: NavKey,
     ) : NavigationCommand
 
+    data class NavigateOrPopTo(
+        val route: NavKey,
+    ) : NavigationCommand
+
     data class NavigateReplacingTop(
         val route: NavKey,
     ) : NavigationCommand

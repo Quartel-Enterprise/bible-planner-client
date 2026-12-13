@@ -1,8 +1,7 @@
 #!/bin/bash
 
 # Builds the public website: the React app in web/ over the shared JS library, ready to upload to
-# any static host. It replaces the Compose web app's build (`:webApp:wasmJsBrowserDistribution`)
-# as what the site serves. The output is web/dist: index.html, the hashed bundles in assets/ and
+# any static host. The output is web/dist: index.html, the hashed bundles in assets/ and
 # the shared Compose resources in composeResources/.
 #
 # The keys the app reaches (Supabase, RevenueCat, analytics...) come from local.properties, which

@@ -23,7 +23,6 @@ on:
       - '**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
-      - 'kotlin-js-store/**'
       - '!**/*.md'
   push:
     branches:
@@ -41,7 +40,6 @@ on:
       - '**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
-      - 'kotlin-js-store/**'
       - '!**/*.md'
 
 permissions:

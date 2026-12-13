@@ -74,6 +74,10 @@ internal class NavigationSavedStateConfigurationTest {
         EditPhotoSourceNavRoute,
         EditPlanStartDateNavRoute,
         EditProfileNavRoute,
+        EpisodePlayerNavRoute(
+            bookId = "GEN",
+            episodeNumber = 1,
+        ),
         EpisodeSeriesNavRoute(bookId = "GEN"),
         ExpandedPhotoNavRoute,
         InAppUpdateNavRoute(

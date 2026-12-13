@@ -57,7 +57,7 @@ Ask the user only when there is nothing to read or it is too ambiguous to tell w
   review and updates, Credential Manager, dynamic colors, themed icons).
 - **`ios`**: code only in `iosApp/iosApp/`, `iosMain`, or iOS-only UI (Dynamic Island, Live Activities, widgets).
 - **`mac`**: code only in `iosApp/macosApp/` or `macosMain` (windows, menus, mouse and keyboard behavior).
-- **`web`**: code only in `web/`, `webApp/` or `wasmJsMain`.
+- **`web`**: code only in `web/`, `webMain` or `jsMain`.
 
 The changed paths are the strongest hint. A SwiftUI change both Apple apps draw is `["ios", "mac"]`. When two
 platforms need different words, write two notes, one per platform. If you can't tell which platforms a

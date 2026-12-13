@@ -6,12 +6,17 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
 
 internal class FakeEpisodesRepository(
     private val results: Map<BookId, EpisodeSeriesResultModel>,
 ) : EpisodesRepository {
     val fetchedBookIds = mutableListOf<BookId>()
     var fetchGate: CompletableDeferred<Unit>? = null
+    val mediaResults = mutableMapOf<Language, EpisodeMediaResultModel>()
+    val mediaRequests = mutableListOf<Triple<BookId, Int, Language>>()
+    val mediaDelays = mutableMapOf<Language, Duration>()
 
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel {
         fetchedBookIds += bookId
@@ -23,5 +28,9 @@ internal class FakeEpisodesRepository(
         bookId: BookId,
         episode: Int,
         language: Language,
-    ): EpisodeMediaResultModel = error("unused")
+    ): EpisodeMediaResultModel {
+        mediaRequests += Triple(bookId, episode, language)
+        mediaDelays[language]?.let { duration -> delay(duration) }
+        return mediaResults.getValue(language)
+    }
 }

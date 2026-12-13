@@ -19,7 +19,7 @@ private external class CurrencyFormatter : JsAny {
     fun format(amount: Double): String
 }
 
-// Why: js() as a whole body is the interop both web targets compile; @JsFun is Wasm only.
+// Why: the js() body reads `currency` by name, which the compiler can't see, so it would call the parameter unused.
 @OptIn(ExperimentalWasmJsInterop::class)
 @Suppress("UNUSED_PARAMETER")
 private fun createCurrencyFormatter(currency: String): CurrencyFormatter =

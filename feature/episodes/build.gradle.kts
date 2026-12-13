@@ -50,6 +50,7 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
         }
         commonTest.dependencies {
+            implementation(projects.core.books.testing)
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
