@@ -54,11 +54,14 @@ platform after each one.
      Book content is the exception: book names, book group titles and synopses (66 books in every language) stay in
      the shared Compose resources, and native screens read them from there until step 4 gives them one native home.
    - Every module applies the `bibleplanner.android.compose` convention plugin, which adds Compose, Material 3 and the
-     Material icons, and to every feature module Koin, Navigation 3, the design system and `android/navigation`.
+     core Material icons (a module that needs the extended set adds `androidx-compose-materialIconsExtended`), and to
+     every feature module Koin, Navigation 3, the design system and `android/navigation`.
      Compose comes from the androidx artifacts through the Compose BOM (`androidx-compose-bom`), never from the
-     JetBrains `org.jetbrains.compose.*` coordinates; only androidx Material 3 has public Expressive APIs. The BOM's
-     constraints reach the whole app, the shared Compose Multiplatform modules included, so it must stay at or above
-     the androidx versions Compose Multiplatform's Android artifacts resolve to (`./gradlew :androidApp:dependencies`).
+     JetBrains `org.jetbrains.compose.*` coordinates, except `compose-components-resources` for the book content
+     above; only androidx Material 3 has public Expressive APIs. The BOM's constraints reach the whole app, the shared
+     Compose Multiplatform modules included: Gradle takes the higher of the BOM's and Compose Multiplatform's androidx
+     versions, so a BOM ahead of Compose Multiplatform also moves the shared modules' Compose forward. Compare
+     `./gradlew :androidApp:dependencies` before and after a BOM bump.
    - Each feature module registers itself, so screens can land in parallel pull requests without touching a shared
      file: `settings.gradle.kts` includes every directory under `android/feature`, `:androidApp` depends on all of
      them, and the module lists its `NativeEntryFactory` (`android/navigation`, the class that turns its route into

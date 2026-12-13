@@ -66,8 +66,9 @@ compose-materialIconsExtended = "1.7.3"
 compose-shimmer = "1.5.0"
 
 # Native Android UI (android/ modules and :androidApp): every androidx Compose artifact they use directly comes from
-# this BOM. Its constraints reach the whole app, so it must stay at or above the androidx versions Compose
-# Multiplatform's Android artifacts resolve to while the shared Compose modules still exist
+# this BOM. Its constraints reach the whole app and Gradle takes the higher version, so a BOM ahead of Compose
+# Multiplatform's androidx versions also moves the shared Compose modules forward: compare
+# :androidApp:dependencies before and after a bump
 androidx-compose-bom = "2026.09.00"
 # Why: this BOM's Material 3 is 1.4.0, below the 1.5.0 the app already runs; the BOMs with 1.5.0 bring Compose 1.13,
 # which needs compileSdk 37.1. Drop this pin once compileSdk allows a newer BOM
