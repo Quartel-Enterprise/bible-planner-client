@@ -22,6 +22,16 @@ class BackStackController(
         }
     }
 
+    fun navigateOrPopTo(route: NavKey) {
+        val index = backStack.lastIndexOf(route)
+        if (index < 0) {
+            navigate(route)
+            return
+        }
+        while (backStack.lastIndex > index) backStack.removeAt(backStack.lastIndex)
+        forwardStack.clear()
+    }
+
     fun navigateReplacingTop(
         route: NavKey,
         isWide: Boolean,

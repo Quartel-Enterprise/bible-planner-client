@@ -33,7 +33,7 @@ struct ListeningText: Equatable, LocalizedStringTable {
     }
 
     func speed(_ speed: Float) -> String {
-        format("speed_option", Double(speed).formatted(.number.precision(.fractionLength(0...2)).locale(locale)))
+        format("speed_option", listeningSpeedNumber(speed, locale: locale))
     }
 
     func sleepTimerOption(_ option: ListeningSleepTimerOption) -> String {

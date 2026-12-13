@@ -1,0 +1,56 @@
+package com.quare.bibleplanner.feature.episodes.presentation.model
+
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
+import kotlin.time.Duration
+
+sealed interface EpisodePlayerUiState {
+    data object Loading : EpisodePlayerUiState
+
+    /*
+     * Why: the episode no longer plays (stopped from the notification, an account change, a paywall the person left)
+     * or its series couldn't load, so the screen offers to play it again instead of waiting forever. title is null
+     * until the series loads.
+     */
+    data class Stopped(
+        val bookName: String,
+        val episodeNumber: Int,
+        val title: String?,
+    ) : EpisodePlayerUiState
+
+    /*
+     * Why: frame is null until the episode's files load, episodeCount until the series does; countdownSeconds counts
+     * down to the next episode once this one ends, and is null when none plays on by itself (none, locked, cancelled).
+     */
+    data class Loaded(
+        val bookId: BookId,
+        val bookName: String,
+        val episodeNumber: Int,
+        val episodeCount: Int?,
+        val title: String,
+        val firstChapter: Int?,
+        val lastChapter: Int?,
+        val status: EpisodePlayerStatus,
+        val failure: EpisodeFailureModel?,
+        val position: Duration,
+        val duration: Duration,
+        val mode: EpisodePlayerMode,
+        val frame: TimelineFrameModel?,
+        val subtitle: EpisodeSubtitleUiModel?,
+        val speakerName: String?,
+        val transcript: List<EpisodeTranscriptLineUiModel>,
+        val currentLineNumber: Int?,
+        val isSubtitlesEnabled: Boolean,
+        val isSpeakerNameShown: Boolean,
+        val language: Language,
+        val languages: List<Language>,
+        val speed: Float,
+        val speedOptions: List<Float>,
+        val sleepTimer: EpisodeSleepTimerUiModel,
+        val openSheet: EpisodePlayerSheet?,
+        val nextEpisode: EpisodeNextUiModel?,
+        val countdownSeconds: Int?,
+    ) : EpisodePlayerUiState
+}

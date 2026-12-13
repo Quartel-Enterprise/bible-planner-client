@@ -22,9 +22,18 @@ internal class FakeEpisodePlaybackController : EpisodePlaybackController {
         ),
     )
     override val events: Flow<ChapterListeningEventModel> = emptyFlow()
-    override val currentPosition: Duration = Duration.ZERO
+    override var currentPosition: Duration = Duration.ZERO
     val startedRequests = mutableListOf<EpisodePlaybackRequestModel>()
+    val seekPositions = mutableListOf<Duration>()
+    val speeds = mutableListOf<Float>()
+    val sleepTimerOptions = mutableListOf<ListeningSleepTimerOption>()
     var toggleCount = 0
+        private set
+    var skipForwardCount = 0
+        private set
+    var skipBackwardCount = 0
+        private set
+    var stopCount = 0
         private set
 
     fun setSession(session: EpisodePlaybackSessionModel?) {
@@ -39,15 +48,27 @@ internal class FakeEpisodePlaybackController : EpisodePlaybackController {
         toggleCount++
     }
 
-    override fun seekTo(position: Duration): Unit = error("unused")
+    override fun seekTo(position: Duration) {
+        seekPositions += position
+    }
 
-    override fun skipForward(): Unit = error("unused")
+    override fun skipForward() {
+        skipForwardCount++
+    }
 
-    override fun skipBackward(): Unit = error("unused")
+    override fun skipBackward() {
+        skipBackwardCount++
+    }
 
-    override fun setSpeed(speed: Float): Unit = error("unused")
+    override fun setSpeed(speed: Float) {
+        speeds += speed
+    }
 
-    override fun setSleepTimer(option: ListeningSleepTimerOption): Unit = error("unused")
+    override fun setSleepTimer(option: ListeningSleepTimerOption) {
+        sleepTimerOptions += option
+    }
 
-    override fun stop(): Unit = error("unused")
+    override fun stop() {
+        stopCount++
+    }
 }

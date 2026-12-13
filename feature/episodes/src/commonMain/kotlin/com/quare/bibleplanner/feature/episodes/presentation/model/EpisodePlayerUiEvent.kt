@@ -1,0 +1,155 @@
+package com.quare.bibleplanner.feature.episodes.presentation.model
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.presentation.UiEvent
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+
+sealed interface EpisodePlayerUiEvent : UiEvent {
+    // Why: whether the tap plays or pauses is only known from the player's state.
+    data object OnPlayPauseClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED,
+        )
+    }
+
+    data object OnSkipForwardClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.SKIP_FORWARD)
+    }
+
+    data object OnSkipBackwardClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.SKIP_BACKWARD)
+    }
+
+    // Why: seconds rather than a Duration, which reaches Swift and JavaScript as an encoded Long.
+    data class OnSeek(
+        val positionSeconds: Double,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.SEEK)
+    }
+
+    data class OnTranscriptLineClick(
+        val lineNumber: Int,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.TRANSCRIPT_LINE)
+    }
+
+    data object OnRetryClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.RETRY)
+    }
+
+    data object OnReplayClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.REPLAY)
+    }
+
+    data class OnModeClick(
+        val mode: EpisodePlayerMode,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_MODE_CHANGED,
+            params = mapOf(AnalyticsParams.MODE to mode.key),
+        )
+    }
+
+    data class OnSheetOpen(
+        val sheet: EpisodePlayerSheet,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SHEET_OPENED,
+            params = mapOf(AnalyticsParams.TYPE to sheet.key),
+        )
+    }
+
+    // Why: the sheet being closed is only known from the state.
+    data object OnSheetDismiss : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PLAYER_SHEET_DISMISSED,
+        )
+    }
+
+    data class OnSubtitlesToggle(
+        val isEnabled: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SUBTITLES_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
+        )
+    }
+
+    data class OnSpeakerNameToggle(
+        val isEnabled: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SPEAKER_NAME_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
+        )
+    }
+
+    data class OnLanguageClick(
+        val language: Language,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_LANGUAGE_CHANGED,
+            params = mapOf(AnalyticsParams.LANGUAGE to language.toLocaleTag()),
+        )
+    }
+
+    data class OnSpeedClick(
+        val speed: Float,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED,
+            params = mapOf(AnalyticsParams.SPEED to speed.toDouble()),
+        )
+    }
+
+    data class OnSleepTimerClick(
+        val option: ListeningSleepTimerOption,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_SLEEP_TIMER_SET,
+            params = mapOf(AnalyticsParams.OPTION to option.key),
+        )
+    }
+
+    // Why: the next episode, and whether it is locked, are only known to the ViewModel; a locked one opens the paywall.
+    data object OnNextEpisodeClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED,
+                AnalyticsEventNames.EPISODE_LOCKED,
+            ),
+        )
+    }
+
+    data object OnCountdownCancelClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_COUNTDOWN_CANCELLED,
+            params = emptyMap(),
+        )
+    }
+
+    // Why: the book and chapter are known only once the reference is read.
+    data class OnReferenceClick(
+        val reference: String,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PLAYER_REFERENCE_CLICKED,
+        )
+    }
+
+    data object OnCloseClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_CLOSED,
+            params = emptyMap(),
+        )
+    }
+}
+
+private fun createControlAnalytics(control: String): EventAnalytics = EventAnalytics.Track.Automatic(
+    name = AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED,
+    params = mapOf(AnalyticsParams.CONTROL to control),
+)

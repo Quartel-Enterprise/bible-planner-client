@@ -12,9 +12,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.quare.bibleplanner.core.books.util.verseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import kotlin.time.Duration
-
-private const val CLOCK_SECONDS_DIGITS = 2
 
 internal class ListeningUnavailableCopy(
     val icon: ImageVector,
@@ -38,10 +35,6 @@ internal fun verseReference(
     chapterNumber = chapter.chapterNumber,
     verseNumbers = listOfNotNull(verseNumber),
 )
-
-internal fun Duration.toClockText(): String = coerceAtLeast(Duration.ZERO).toComponents { minutes, seconds, _ ->
-    "$minutes:${seconds.toString().padStart(CLOCK_SECONDS_DIGITS, '0')}"
-}
 
 /*
  * Why: the version title takes the version abbreviation as its argument; another version is the

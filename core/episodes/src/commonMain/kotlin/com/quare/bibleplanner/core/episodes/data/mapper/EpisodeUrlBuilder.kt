@@ -3,6 +3,9 @@ package com.quare.bibleplanner.core.episodes.data.mapper
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPathPart
 
+// Why: the query parameter the Worker reads the grant from; image caches drop it from their keys.
+internal const val EPISODE_GRANT_PARAMETER = "grant"
+
 /*
  * Why: the Worker serves a file only with the grant in its URL (not a header), so ExoPlayer, AVPlayer
  * and the browser's audio element can stream and seek it with no custom loader.
@@ -41,7 +44,7 @@ internal class EpisodeUrlBuilder {
         grant: String,
     ): String {
         val separator = if (url.contains('?')) '&' else '?'
-        return "$url$separator$GRANT_PARAMETER=${grant.encodeURLParameter()}"
+        return "$url$separator$EPISODE_GRANT_PARAMETER=${grant.encodeURLParameter()}"
     }
 
     private fun String.withTrailingSlash(): String = if (endsWith('/')) this else "$this/"
@@ -49,6 +52,5 @@ internal class EpisodeUrlBuilder {
     private companion object {
         const val SCHEME_SEPARATOR = "://"
         const val PARENT_DIRECTORY = "../"
-        const val GRANT_PARAMETER = "grant"
     }
 }

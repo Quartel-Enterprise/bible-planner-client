@@ -60,7 +60,7 @@ jobs:
       # commit the comments are anchored to. No persisted credentials: checkout keeps GITHUB_TOKEN's
       # header in a file of its own, which claude-code-action doesn't find when it swaps in the App's
       # token, so git kept sending the read-only token and the fix push was refused (#600).
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1

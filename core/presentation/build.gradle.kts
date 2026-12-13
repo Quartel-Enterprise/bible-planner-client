@@ -15,6 +15,10 @@ kotlin {
             // Why: UiEvent carries its EventAnalytics, and TrackedViewModel tracks it through TrackEvent.
             api(projects.core.provider.analytics)
             implementation(libs.kermit)
+            // Why: getSavedStateHandleOrEmpty, the Koin helper of the ViewModels that keep a saved state.
+            api(libs.androidx.lifecycle.viewmodelSavedstate)
+            implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(libs.koin.core)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

@@ -618,6 +618,7 @@ internal class TimelineResolverTest {
         toSeconds: Double,
     ): TimelineSceneModel = TimelineSceneModel(
         imageUrl = imageUrl,
+        imageCacheKey = imageUrl,
         motion = SceneMotionModel.ZOOM_IN,
         fromSeconds = fromSeconds,
         toSeconds = toSeconds,

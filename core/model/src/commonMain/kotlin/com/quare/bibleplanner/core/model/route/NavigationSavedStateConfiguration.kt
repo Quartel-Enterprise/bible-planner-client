@@ -37,6 +37,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(EditPhotoSourceNavRoute::class, EditPhotoSourceNavRoute.serializer())
             subclass(EditPlanStartDateNavRoute::class, EditPlanStartDateNavRoute.serializer())
             subclass(EditProfileNavRoute::class, EditProfileNavRoute.serializer())
+            subclass(EpisodePlayerNavRoute::class, EpisodePlayerNavRoute.serializer())
             subclass(EpisodeSeriesNavRoute::class, EpisodeSeriesNavRoute.serializer())
             subclass(ExpandedPhotoNavRoute::class, ExpandedPhotoNavRoute.serializer())
             subclass(InAppUpdateNavRoute::class, InAppUpdateNavRoute.serializer())
