@@ -142,7 +142,7 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
 
     /// "1.25×", with the decimal separator of the app's language.
     func speed(_ speed: Float) -> String {
-        format("speed_value", Double(speed).formatted(.number.precision(.fractionLength(0...2)).locale(locale)))
+        format("speed_value", listeningSpeedNumber(speed, locale: locale))
     }
 
     func sleepTimerOption(_ option: ListeningSleepTimerOption) -> String {

@@ -228,7 +228,8 @@ private struct EpisodeRow: View {
             ProgressView()
                 .controlSize(.small)
         } else if playback == .playing {
-            Image(systemName: "pause.fill")
+            // A tap on the playing row opens the player rather than pausing it, so the row shows that it plays.
+            Image(systemName: "waveform")
                 .foregroundStyle(Color.accentColor)
         } else if row.isLocked {
             Image(systemName: "lock.fill")
