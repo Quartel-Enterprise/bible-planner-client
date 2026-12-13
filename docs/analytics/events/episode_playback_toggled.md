@@ -6,7 +6,7 @@ Captures the user resuming, or pausing, the episode already in the player by tap
 
 ## When it fires
 
-User taps the row, or the continue button, of the episode loaded in the player while it is paused or interrupted: it resumes (and, on Android, its player opens). On Android an episode playing or loading only opens its player and isn't logged; on the platforms that don't draw the episode player yet (iOS, macOS, the web) that tap pauses it, logged with `is_playing` `"false"`. One heard to the end or that failed to load starts over and is not logged here.
+User taps the row, or the continue button, of the episode loaded in the player while it is paused or interrupted: it resumes (and, on Android, iOS and macOS, its player opens). On Android, iOS and macOS an episode playing or loading only opens its player and isn't logged; on the web, which doesn't draw the episode player yet, that tap pauses it, logged with `is_playing` `"false"`. One heard to the end or that failed to load starts over and is not logged here.
 
 ## Trigger source
 
