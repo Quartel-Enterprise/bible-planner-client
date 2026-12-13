@@ -31,9 +31,9 @@ internal class AndroidNotificationPermissionRequester(
             ?: return@withContext NotificationPermissionPromptResult.DENIED
         val permissionResult = CompletableDeferred<Boolean>()
         val launcher = activity.activityResultRegistry.register(
-            LAUNCHER_KEY,
-            ActivityResultContracts.RequestPermission(),
-            permissionResult::complete,
+            key = LAUNCHER_KEY,
+            contract = ActivityResultContracts.RequestPermission(),
+            callback = permissionResult::complete,
         )
         val isGranted = try {
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)

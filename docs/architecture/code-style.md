@@ -593,6 +593,12 @@ val callback = ConnectivityCallback(
 val callback = ConnectivityCallback(::markOnline, ::markOffline)
 ```
 
+Enforced by the custom ktlint rules `quare:named-arguments-required`, for calls with three or more arguments, and
+`quare:named-arguments-on-separate-lines`. Java methods, Kotlin/Native C or Objective-C functions and JS externals
+can't take named arguments: add the callee's simple name to `ktlint_quare_named_arguments_ignored_callees` in
+`.editorconfig` instead of suppressing the call. Vararg calls (`LaunchedEffect` keys, a test's
+`passage(book, vararg chapters)` declared in the same file) and Gradle scripts are skipped already.
+
 ## DTOs
 
 A `@Serializable` `*Dto` mirrors the wire format and nothing else:
