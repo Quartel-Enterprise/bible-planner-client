@@ -23,7 +23,9 @@ fun getStoreScreenshotsSourceDir(platform: String): String = if (includesStoreSc
 kotlin {
     val androidSdkVersions = getAndroidSdkVersions()
     android {
-        compileSdk = androidSdkVersions.compileSdk
+        compileSdk {
+            version = release(androidSdkVersions.compileSdk) { minorApiLevel = androidSdkVersions.compileSdkMinor }
+        }
         minSdk = androidSdkVersions.minSdk
         namespace = "com.quare.bibleplanner.shared"
         experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true

@@ -65,9 +65,17 @@ android {
         // Why: the App Check debug token reaches the debug build as a string resource.
         resValues = true
     }
-    compileSdk = libs.versions.android.compileSdk
-        .get()
-        .toInt()
+    compileSdk {
+        version = release(
+            libs.versions.android.compileSdk
+                .get()
+                .toInt(),
+        ) {
+            minorApiLevel = libs.versions.android.compileSdkMinor
+                .get()
+                .toInt()
+        }
+    }
     defaultConfig {
         applicationId = "com.quare.bibleplanner"
         minSdk = if (isBuildingDeviceTests) {
