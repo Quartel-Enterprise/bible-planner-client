@@ -27,7 +27,7 @@ internal fun BookCard(
             modifier = modifier
                 .fillMaxWidth()
                 .sharedBounds(
-                    rememberSharedContentState(key = "book-${book.id.name}"),
+                    sharedContentState = rememberSharedContentState(key = "book-${book.id.name}"),
                     animatedVisibilityScope = animatedVisibilityScope,
                     clipInOverlayDuringTransition = getShadowClip(RoundedCornerShape(16.dp)),
                 ),

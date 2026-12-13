@@ -94,7 +94,13 @@ class ShareVersePresenter(
     fun observeState(onChange: (JsShareVerseState) -> Unit): JsWatch {
         val imageFileName = holder.viewModel.imageFileName
         return holder.viewModel.stateWatcher.observeJs { state ->
-            onChange(state.toJs(backgrounds, fonts, imageFileName))
+            onChange(
+                state.toJs(
+                    backgrounds = backgrounds,
+                    fonts = fonts,
+                    imageFileName = imageFileName,
+                ),
+            )
         }
     }
 

@@ -23,7 +23,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class GetTodayListeningDayUseCaseTest {
-    private val today = LocalDate(2026, 10, 10)
+    private val today = LocalDate(
+        year = 2026,
+        month = 10,
+        day = 10,
+    )
     private val genesisOne = ChapterLocationModel(
         bookId = BookId.GEN,
         chapterNumber = 1,
@@ -43,13 +47,17 @@ internal class GetTodayListeningDayUseCaseTest {
     fun `GIVEN the plan day of today has the chapter WHEN getting it THEN lists every chapter of the day`() = runTest {
         // Given
         prepareScenario(
-            startDate = LocalDate(2026, 10, 1),
+            startDate = LocalDate(
+                year = 2026,
+                month = 10,
+                day = 1,
+            ),
             passages = listOf(
                 passage(
                     BookId.GEN,
                     chapter(1),
                     chapter(
-                        2,
+                        number = 2,
                         startVerse = 1,
                         endVerse = 9,
                     ),
@@ -89,14 +97,25 @@ internal class GetTodayListeningDayUseCaseTest {
             ),
             day,
         )
-        assertEquals(Triple(2, 3, ReadingPlanType.CHRONOLOGICAL), scheduledDays.single())
+        assertEquals(
+            Triple(
+                first = 2,
+                second = 3,
+                third = ReadingPlanType.CHRONOLOGICAL,
+            ),
+            scheduledDays.single(),
+        )
     }
 
     @Test
     fun `GIVEN a chapter outside the reading of today WHEN getting it THEN has no day`() = runTest {
         // Given
         prepareScenario(
-            startDate = LocalDate(2026, 10, 1),
+            startDate = LocalDate(
+                year = 2026,
+                month = 10,
+                day = 1,
+            ),
             passages = listOf(passage(BookId.GEN, chapter(1), chapter(2))),
         )
 
@@ -111,7 +130,11 @@ internal class GetTodayListeningDayUseCaseTest {
     fun `GIVEN a day of a single chapter WHEN getting it THEN has no day to play in sequence`() = runTest {
         // Given
         prepareScenario(
-            startDate = LocalDate(2026, 10, 1),
+            startDate = LocalDate(
+                year = 2026,
+                month = 10,
+                day = 1,
+            ),
             passages = listOf(passage(BookId.GEN, chapter(1))),
         )
 
@@ -126,7 +149,11 @@ internal class GetTodayListeningDayUseCaseTest {
     fun `GIVEN a plan that starts in the future WHEN getting the day THEN has none`() = runTest {
         // Given
         prepareScenario(
-            startDate = LocalDate(2026, 10, 20),
+            startDate = LocalDate(
+                year = 2026,
+                month = 10,
+                day = 20,
+            ),
             passages = listOf(passage(BookId.GEN, chapter(1), chapter(2))),
         )
 
@@ -156,7 +183,11 @@ internal class GetTodayListeningDayUseCaseTest {
     fun `GIVEN no scheduled day for today WHEN getting it THEN has none`() = runTest {
         // Given
         prepareScenario(
-            startDate = LocalDate(2026, 10, 1),
+            startDate = LocalDate(
+                year = 2026,
+                month = 10,
+                day = 1,
+            ),
             passages = null,
         )
 
@@ -216,7 +247,11 @@ internal class GetTodayListeningDayUseCaseTest {
                 ),
             ),
             getScheduledDay = { weekNumber, dayNumber, readingPlanType ->
-                scheduledDays += Triple(weekNumber, dayNumber, readingPlanType)
+                scheduledDays += Triple(
+                    first = weekNumber,
+                    second = dayNumber,
+                    third = readingPlanType,
+                )
                 passages?.let {
                     ScheduledDayModel(
                         number = dayNumber,

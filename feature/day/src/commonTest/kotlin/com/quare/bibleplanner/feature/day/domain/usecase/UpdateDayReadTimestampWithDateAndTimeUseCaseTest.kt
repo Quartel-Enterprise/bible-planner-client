@@ -32,7 +32,11 @@ internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
     @Test
     fun `GIVEN a date and a time of day WHEN updating THEN marks the day read at that local moment`() = runTest {
         // Given
-        val date = LocalDate(2026, 3, 14)
+        val date = LocalDate(
+            year = 2026,
+            month = 3,
+            day = 14,
+        )
         val expectedTimestamp = date.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds() +
             (9 * 60 + 30).minutes.inWholeMilliseconds
 

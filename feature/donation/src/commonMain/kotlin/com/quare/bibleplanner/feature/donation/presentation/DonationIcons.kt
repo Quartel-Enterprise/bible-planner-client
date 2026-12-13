@@ -23,19 +23,75 @@ object DonationIcons {
                 pathFillType = PathFillType.NonZero,
             ) {
                 moveTo(21f, 16.5f)
-                curveTo(21f, 16.88f, 20.79f, 17.21f, 20.47f, 17.38f)
+                curveTo(
+                    x1 = 21f,
+                    y1 = 16.88f,
+                    x2 = 20.79f,
+                    y2 = 17.21f,
+                    x3 = 20.47f,
+                    y3 = 17.38f,
+                )
                 lineTo(12.57f, 21.82f)
-                curveTo(12.41f, 21.94f, 12.21f, 22f, 12f, 22f)
-                curveTo(11.79f, 22f, 11.59f, 21.94f, 11.43f, 21.82f)
+                curveTo(
+                    x1 = 12.41f,
+                    y1 = 21.94f,
+                    x2 = 12.21f,
+                    y2 = 22f,
+                    x3 = 12f,
+                    y3 = 22f,
+                )
+                curveTo(
+                    x1 = 11.79f,
+                    y1 = 22f,
+                    x2 = 11.59f,
+                    y2 = 21.94f,
+                    x3 = 11.43f,
+                    y3 = 21.82f,
+                )
                 lineTo(3.53f, 17.38f)
-                curveTo(3.21f, 17.21f, 3f, 16.88f, 3f, 16.5f)
+                curveTo(
+                    x1 = 3.21f,
+                    y1 = 17.21f,
+                    x2 = 3f,
+                    y2 = 16.88f,
+                    x3 = 3f,
+                    y3 = 16.5f,
+                )
                 verticalLineTo(7.5f)
-                curveTo(3f, 7.12f, 3.21f, 6.79f, 3.53f, 6.62f)
+                curveTo(
+                    x1 = 3f,
+                    y1 = 7.12f,
+                    x2 = 3.21f,
+                    y2 = 6.79f,
+                    x3 = 3.53f,
+                    y3 = 6.62f,
+                )
                 lineTo(11.43f, 2.18f)
-                curveTo(11.59f, 2.06f, 11.79f, 2f, 12f, 2f)
-                curveTo(12.21f, 2f, 12.41f, 2.06f, 12.57f, 2.18f)
+                curveTo(
+                    x1 = 11.59f,
+                    y1 = 2.06f,
+                    x2 = 11.79f,
+                    y2 = 2f,
+                    x3 = 12f,
+                    y3 = 2f,
+                )
+                curveTo(
+                    x1 = 12.21f,
+                    y1 = 2f,
+                    x2 = 12.41f,
+                    y2 = 2.06f,
+                    x3 = 12.57f,
+                    y3 = 2.18f,
+                )
                 lineTo(20.47f, 6.62f)
-                curveTo(20.79f, 6.79f, 21f, 7.12f, 21f, 7.5f)
+                curveTo(
+                    x1 = 20.79f,
+                    y1 = 6.79f,
+                    x2 = 21f,
+                    y2 = 7.12f,
+                    x3 = 21f,
+                    y3 = 7.5f,
+                )
                 verticalLineTo(16.5f)
                 close()
                 moveTo(12f, 4.15f)

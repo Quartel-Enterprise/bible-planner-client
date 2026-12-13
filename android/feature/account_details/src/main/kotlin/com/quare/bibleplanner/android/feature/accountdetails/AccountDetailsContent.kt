@@ -90,7 +90,13 @@ internal fun AccountDetailsContent(
                 onRenameClick = { device ->
                     renameGuard.close { onEvent(AccountDetailsUiEvent.OnRenameDeviceClick(device)) }
                 },
-                onSignOutClick = { device -> handleSignOutClick(device, sheetCloseGuard::close, onEvent) },
+                onSignOutClick = { device ->
+                    handleSignOutClick(
+                        device = device,
+                        close = sheetCloseGuard::close,
+                        onEvent = onEvent,
+                    )
+                },
             )
             if (uiState.accountInfo.valueOrNull() != null) {
                 LogoutRow(onClick = { sheetCloseGuard.close { onEvent(AccountDetailsUiEvent.OnLogoutClick) } })

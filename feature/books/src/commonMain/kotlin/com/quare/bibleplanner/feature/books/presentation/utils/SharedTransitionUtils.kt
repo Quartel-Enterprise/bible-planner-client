@@ -44,7 +44,13 @@ private fun OverlayClip(
         )
 
         return Path().apply {
-            addOutline(shape.createOutline(sizeWithPadding, layoutDirection, density))
+            addOutline(
+                shape.createOutline(
+                    size = sizeWithPadding,
+                    layoutDirection = layoutDirection,
+                    density = density,
+                ),
+            )
             translate(Offset(-paddingPx, -paddingPx))
         }
     }

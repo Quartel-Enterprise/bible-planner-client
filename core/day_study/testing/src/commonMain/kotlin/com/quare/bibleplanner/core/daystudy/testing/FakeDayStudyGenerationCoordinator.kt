@@ -42,7 +42,11 @@ class FakeDayStudyGenerationCoordinator(
         label: String,
         isRewarded: Boolean,
     ): String {
-        startedJobs += Triple(passages, dayRoute, label)
+        startedJobs += Triple(
+            first = passages,
+            second = dayRoute,
+            third = label,
+        )
         startedRewardFlags += isRewarded
         return keyOf(dayRoute)
     }

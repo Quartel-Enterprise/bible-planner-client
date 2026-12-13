@@ -77,7 +77,11 @@ internal class BibleVersionDownloadWorker(
                     observeDownloadProgress(versionId)
                         .onEach { progress ->
                             lastProgress = progress
-                            notifier.showProgress(versionId, versionName, progress)
+                            notifier.showProgress(
+                                versionId = versionId,
+                                versionName = versionName,
+                                progress = progress,
+                            )
                         }.catch { error ->
                             Log.w(LOG_TAG, "Progress observation failed; download continues", error)
                         }.collect()

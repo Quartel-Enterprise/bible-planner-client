@@ -209,7 +209,11 @@ private fun LoadedContent(
         )
         VerticalSpacer(6)
         Text(
-            text = titleText(state, readingLabel, dayLabel),
+            text = titleText(
+                state = state,
+                readingLabel = readingLabel,
+                dayLabel = dayLabel,
+            ),
             style = MaterialTheme.typography.titleLarge,
             fontSize = titleFontSize,
             fontWeight = FontWeight.SemiBold,

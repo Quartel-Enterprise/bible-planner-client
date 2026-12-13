@@ -20,7 +20,11 @@ class CropGeometryTest {
         )
 
         // Then
-        assertEquals(0.9f, scale, TOLERANCE)
+        assertEquals(
+            expected = 0.9f,
+            actual = scale,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     @Test
@@ -32,9 +36,21 @@ class CropGeometryTest {
         val crop = computeCropRect(cropParams)
 
         // Then
-        assertEquals(1f, crop.size, TOLERANCE)
-        assertEquals(0f, crop.left, TOLERANCE)
-        assertEquals(0.25f, crop.top, TOLERANCE)
+        assertEquals(
+            expected = 1f,
+            actual = crop.size,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0f,
+            actual = crop.left,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0.25f,
+            actual = crop.top,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     @Test
@@ -46,9 +62,21 @@ class CropGeometryTest {
         val crop = computeCropRect(cropParams)
 
         // Then
-        assertEquals(0.5f, crop.size, TOLERANCE)
-        assertEquals(0.25f, crop.left, TOLERANCE)
-        assertEquals(0.375f, crop.top, TOLERANCE)
+        assertEquals(
+            expected = 0.5f,
+            actual = crop.size,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0.25f,
+            actual = crop.left,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0.375f,
+            actual = crop.top,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     @Test
@@ -64,7 +92,11 @@ class CropGeometryTest {
         val crop = computeCropRect(cropParams)
 
         // Then
-        assertEquals(0f, crop.left, TOLERANCE)
+        assertEquals(
+            expected = 0f,
+            actual = crop.left,
+            absoluteTolerance = TOLERANCE,
+        )
         assertTrue(crop.top >= 0f)
         assertTrue(crop.top + (crop.size * MIN_SIDE_RATIO) <= 1f + TOLERANCE)
     }
@@ -81,9 +113,21 @@ class CropGeometryTest {
         val crop = computeCropRect(cropParams)
 
         // Then
-        assertEquals(1f, crop.size, TOLERANCE)
-        assertEquals(0.25f, crop.left, TOLERANCE)
-        assertEquals(0f, crop.top, TOLERANCE)
+        assertEquals(
+            expected = 1f,
+            actual = crop.size,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0.25f,
+            actual = crop.left,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0f,
+            actual = crop.top,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     @Test
@@ -102,8 +146,16 @@ class CropGeometryTest {
         )
 
         // Then
-        assertEquals(0f, maxX, TOLERANCE)
-        assertEquals(450f, maxY, TOLERANCE)
+        assertEquals(
+            expected = 0f,
+            actual = maxX,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 450f,
+            actual = maxY,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     @Test
@@ -122,8 +174,16 @@ class CropGeometryTest {
         )
 
         // Then
-        assertEquals(225f, maxX, TOLERANCE)
-        assertEquals(900f, maxY, TOLERANCE)
+        assertEquals(
+            expected = 225f,
+            actual = maxX,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 900f,
+            actual = maxY,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     @Test
@@ -142,8 +202,16 @@ class CropGeometryTest {
         )
 
         // Then
-        assertEquals(450f, maxX, TOLERANCE)
-        assertEquals(0f, maxY, TOLERANCE)
+        assertEquals(
+            expected = 450f,
+            actual = maxX,
+            absoluteTolerance = TOLERANCE,
+        )
+        assertEquals(
+            expected = 0f,
+            actual = maxY,
+            absoluteTolerance = TOLERANCE,
+        )
     }
 
     private fun params(

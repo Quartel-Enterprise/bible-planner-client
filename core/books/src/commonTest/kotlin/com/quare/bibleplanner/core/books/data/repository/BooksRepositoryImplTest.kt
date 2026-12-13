@@ -94,11 +94,15 @@ internal class BooksRepositoryImplTest {
 
         // Then
         assertEquals(
-            expected = Triple(storedBooks, storedChapters, storedVerses),
+            expected = Triple(
+                first = storedBooks,
+                second = storedChapters,
+                third = storedVerses,
+            ),
             actual = Triple(
-                database.books.take(storedBooks.size),
-                database.chapters.take(storedChapters.size),
-                database.verses.take(storedVerses.size),
+                first = database.books.take(storedBooks.size),
+                second = database.chapters.take(storedChapters.size),
+                third = database.verses.take(storedVerses.size),
             ),
         )
     }

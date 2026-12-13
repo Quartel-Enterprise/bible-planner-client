@@ -42,7 +42,16 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val oriented = if (params.orientation.isOriginal) {
             decoded
         } else {
-            orient(createImage(decoded, decodedWidth, decodedHeight), decodedWidth, decodedHeight, params)
+            orient(
+                image = createImage(
+                    bitmap = decoded,
+                    width = decodedWidth,
+                    height = decodedHeight,
+                ),
+                width = decodedWidth,
+                height = decodedHeight,
+                params = params,
+            )
         }
         val width = oriented.pixelsWide.toDouble()
         val height = oriented.pixelsHigh.toDouble()
@@ -51,7 +60,11 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val output = AVATAR_OUTPUT_SIZE_PX.toDouble()
 
         val cropped = createBitmap(output, output) {
-            createImage(oriented, width, height).drawInRect(
+            createImage(
+                bitmap = oriented,
+                width = width,
+                height = height,
+            ).drawInRect(
                 NSMakeRect(-crop.left * width * scale, -crop.top * height * scale, width * scale, height * scale),
                 fromRect = NSMakeRect(0.0, 0.0, 0.0, 0.0),
                 operation = NSCompositingOperation.NSCompositingOperationCopy,

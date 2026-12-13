@@ -64,10 +64,30 @@ buildkonfig {
             properties.load(localPropertiesFile.inputStream())
         }
 
-        buildConfigField(FieldSpec.Type.STRING, "BTC_ONCHAIN", properties.getProperty("BTC_ONCHAIN").orEmpty())
-        buildConfigField(FieldSpec.Type.STRING, "BTC_LIGHTNING", properties.getProperty("BTC_LIGHTNING").orEmpty())
-        buildConfigField(FieldSpec.Type.STRING, "USDT_ERC20", properties.getProperty("USDT_ERC20").orEmpty())
-        buildConfigField(FieldSpec.Type.STRING, "USDT_TRC20", properties.getProperty("USDT_TRC20").orEmpty())
-        buildConfigField(FieldSpec.Type.STRING, "PIX_KEY", properties.getProperty("PIX_KEY").orEmpty())
+        buildConfigField(
+            type = FieldSpec.Type.STRING,
+            name = "BTC_ONCHAIN",
+            value = properties.getProperty("BTC_ONCHAIN").orEmpty(),
+        )
+        buildConfigField(
+            type = FieldSpec.Type.STRING,
+            name = "BTC_LIGHTNING",
+            value = properties.getProperty("BTC_LIGHTNING").orEmpty(),
+        )
+        buildConfigField(
+            type = FieldSpec.Type.STRING,
+            name = "USDT_ERC20",
+            value = properties.getProperty("USDT_ERC20").orEmpty(),
+        )
+        buildConfigField(
+            type = FieldSpec.Type.STRING,
+            name = "USDT_TRC20",
+            value = properties.getProperty("USDT_TRC20").orEmpty(),
+        )
+        buildConfigField(
+            type = FieldSpec.Type.STRING,
+            name = "PIX_KEY",
+            value = properties.getProperty("PIX_KEY").orEmpty(),
+        )
     }
 }

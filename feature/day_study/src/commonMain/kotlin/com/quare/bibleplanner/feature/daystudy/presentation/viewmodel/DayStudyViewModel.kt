@@ -93,7 +93,12 @@ class DayStudyViewModel internal constructor(
 
     override fun handleEvent(event: DayStudyUiEvent) {
         when (event) {
-            is DayStudyUiEvent.OnStart -> onStart(event.passages, event.dayRoute, event.label)
+            is DayStudyUiEvent.OnStart -> onStart(
+                startPassages = event.passages,
+                route = event.dayRoute,
+                studyLabel = event.label,
+            )
+
             DayStudyUiEvent.OnCardClick -> onCardClick()
         }
     }

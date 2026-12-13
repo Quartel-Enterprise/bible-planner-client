@@ -212,14 +212,22 @@ private fun JobRow(
         JobIcon(isDone = isDone)
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = jobTitle(job, isMulti, isDone),
+                text = jobTitle(
+                    job = job,
+                    isMulti = isMulti,
+                    isDone = isDone,
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = jobSubtitle(job, isMulti, isDone),
+                text = jobSubtitle(
+                    job = job,
+                    isMulti = isMulti,
+                    isDone = isDone,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

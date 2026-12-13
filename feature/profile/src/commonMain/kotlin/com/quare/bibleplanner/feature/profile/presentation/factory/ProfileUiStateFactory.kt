@@ -204,8 +204,13 @@ internal class ProfileUiStateFactory(
         getThemeOptionFlow(),
         getContrastTypeFlow(),
         getIsDynamicColorsEnabledFlow(),
-    ) { theme, contrast, isDynamic -> ThemeConfiguration(theme, contrast, isDynamic) }
-        .distinctUntilChanged()
+    ) { theme, contrast, isDynamic ->
+        ThemeConfiguration(
+            theme = theme,
+            contrast = contrast,
+            isDynamicColorsEnabled = isDynamic,
+        )
+    }.distinctUntilChanged()
 
     private fun getProfileScreenRemoteConfigsFlow(): Flow<RemoteConfigs> = combine(
         isInstagramLinkVisible(),

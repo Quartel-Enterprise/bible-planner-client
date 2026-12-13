@@ -167,7 +167,13 @@ internal class DayUiStateFlowFactoryTest {
         assertNull(state.datePickerUiState.selectedDateMillis)
         assertNull(state.datePickerUiState.selectedLocalDate)
         assertEquals(
-            EditDaySelectableDates(latestSelectableDate = LocalDate(1970, 1, 1)),
+            EditDaySelectableDates(
+                latestSelectableDate = LocalDate(
+                    year = 1970,
+                    month = 1,
+                    day = 1,
+                ),
+            ),
             state.datePickerUiState.selectableDates,
         )
     }
@@ -312,7 +318,11 @@ internal class DayUiStateFlowFactoryTest {
                 datePickerUiState = initialState.datePickerUiState.copy(
                     visiblePicker = PickerType.TIME,
                     selectedDateMillis = 123L,
-                    selectedLocalDate = LocalDate(2026, 2, 3),
+                    selectedLocalDate = LocalDate(
+                        year = 2026,
+                        month = 2,
+                        day = 3,
+                    ),
                     initialHour = 0,
                     initialMinute = 0,
                 ),
@@ -331,7 +341,14 @@ internal class DayUiStateFlowFactoryTest {
             assertIs<DayUiState.Loaded>(state)
             assertEquals(PickerType.TIME, state.datePickerUiState.visiblePicker)
             assertEquals(123L, state.datePickerUiState.selectedDateMillis)
-            assertEquals(LocalDate(2026, 2, 3), state.datePickerUiState.selectedLocalDate)
+            assertEquals(
+                LocalDate(
+                    year = 2026,
+                    month = 2,
+                    day = 3,
+                ),
+                state.datePickerUiState.selectedLocalDate,
+            )
             assertEquals(5, state.datePickerUiState.initialHour)
             assertEquals(7, state.datePickerUiState.initialMinute)
         }

@@ -37,7 +37,11 @@ class AppPreferencesPresenter {
         koin.get<GetContrastTypeFlow>()(),
         koin.get<GetAppLanguageFlow>()(),
     ) { theme, contrast, language ->
-        Triple(theme.toKey(), contrast.toKey(), language.toLocaleTag())
+        Triple(
+            first = theme.toKey(),
+            second = contrast.toKey(),
+            third = language.toLocaleTag(),
+        )
     }.distinctUntilChanged()
         .map { (theme, contrast, locale) ->
             JsAppPreferences(

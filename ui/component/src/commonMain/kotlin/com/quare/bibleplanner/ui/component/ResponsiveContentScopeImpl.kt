@@ -62,7 +62,12 @@ internal class ResponsiveContentScopeImpl(
         contentType: Any?,
         content: @Composable () -> Unit,
     ) {
-        lazyListScope.centeredItem(contentMaxWidth, key, contentType, content)
+        lazyListScope.centeredItem(
+            contentMaxWidth = contentMaxWidth,
+            key = key,
+            contentType = contentType,
+            content = content,
+        )
     }
 
     override fun <T> responsiveItems(

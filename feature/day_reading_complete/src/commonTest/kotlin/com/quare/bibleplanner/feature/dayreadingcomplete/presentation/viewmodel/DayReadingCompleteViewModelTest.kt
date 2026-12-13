@@ -69,7 +69,11 @@ internal class DayReadingCompleteViewModelTest {
         readingPlanType = ReadingPlanType.CHRONOLOGICAL.name,
     )
 
-    private val testPlannedReadDate = LocalDate(2026, 8, 21)
+    private val testPlannedReadDate = LocalDate(
+        year = 2026,
+        month = 8,
+        day = 21,
+    )
 
     private val testPassages = listOf(
         PassageModel(

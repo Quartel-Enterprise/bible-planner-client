@@ -57,11 +57,19 @@ internal class PremiumFeatureTextTest {
         val feature = UnlimitedNotesPremiumFeature(maxFreeNotes = 3)
 
         // When
-        val texts = Triple(feature.toTitleResource(), feature.toSubtextResource(), feature.toSubtextArgs())
+        val texts = Triple(
+            first = feature.toTitleResource(),
+            second = feature.toSubtextResource(),
+            third = feature.toSubtextArgs(),
+        )
 
         // Then
         assertEquals(
-            Triple(Res.string.feature_unlimited_notes, Res.string.feature_unlimited_notes_subtext, listOf<Any>(3)),
+            Triple(
+                first = Res.string.feature_unlimited_notes,
+                second = Res.string.feature_unlimited_notes_subtext,
+                third = listOf<Any>(3),
+            ),
             texts,
         )
     }

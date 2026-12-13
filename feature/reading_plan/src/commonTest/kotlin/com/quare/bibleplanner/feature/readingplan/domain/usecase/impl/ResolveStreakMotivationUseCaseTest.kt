@@ -19,7 +19,11 @@ internal class ResolveStreakMotivationUseCaseTest {
         Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(systemTimeZone)
     }
     private val useCase = ResolveStreakMotivationUseCase(provider)
-    private val today = LocalDate(2026, 5, 24)
+    private val today = LocalDate(
+        year = 2026,
+        month = 5,
+        day = 24,
+    )
 
     @Test
     fun `GIVEN a single read today WHEN resolving THEN returns Day1`() {
