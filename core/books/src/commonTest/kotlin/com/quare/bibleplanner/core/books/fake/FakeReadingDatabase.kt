@@ -155,7 +155,7 @@ internal class FakeReadingDatabase {
         predicate: (ChapterEntity) -> Boolean,
         transform: (ChapterEntity) -> ChapterEntity,
     ) {
-        chapters.replaceAll { if (predicate(it)) transform(it) else it }
+        chapters.mapInPlace { if (predicate(it)) transform(it) else it }
         touch()
     }
 
@@ -163,8 +163,15 @@ internal class FakeReadingDatabase {
         predicate: (VerseEntity) -> Boolean,
         transform: (VerseEntity) -> VerseEntity,
     ) {
-        verses.replaceAll { if (predicate(it)) transform(it) else it }
+        verses.mapInPlace { if (predicate(it)) transform(it) else it }
         touch()
+    }
+
+    // Why: on Kotlin/Native MutableList.replaceAll resolves to an experimental stdlib function.
+    private fun <T> MutableList<T>.mapInPlace(transform: (T) -> T) {
+        for (index in indices) {
+            this[index] = transform(this[index])
+        }
     }
 
     private fun chapterIdsOf(bookId: String): Set<Long> = chapters.filter { it.bookId == bookId }.map { it.id }.toSet()
@@ -200,7 +207,7 @@ internal class FakeReadingDatabase {
             bookId: String,
             isRead: Boolean,
         ) {
-            books.replaceAll { if (it.id == bookId) it.copy(isRead = isRead) else it }
+            books.mapInPlace { if (it.id == bookId) it.copy(isRead = isRead) else it }
             touch()
         }
 
@@ -217,7 +224,7 @@ internal class FakeReadingDatabase {
         }
 
         override suspend fun resetAllBooksProgress() {
-            books.replaceAll { it.copy(isRead = false) }
+            books.mapInPlace { it.copy(isRead = false) }
             touch()
         }
     }
