@@ -86,8 +86,10 @@ internal class TimelineMapper(
         val to = dto.to.toSeconds(lines)?.let { seconds ->
             if (seconds.isInfinite() && episodeEnd != null) episodeEnd else seconds
         } ?: return null
+        val url = imageUrl(dto.image)
         return TimelineSceneModel(
-            imageUrl = imageUrl(dto.image),
+            imageUrl = url,
+            imageCacheKey = url.toEpisodeFileCacheKey(),
             motion = toMotion(dto.motion),
             fromSeconds = from,
             toSeconds = to,

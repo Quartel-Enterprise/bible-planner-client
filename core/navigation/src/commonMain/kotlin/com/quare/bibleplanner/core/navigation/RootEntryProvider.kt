@@ -34,6 +34,7 @@ import com.quare.bibleplanner.feature.editprofile.presentation.editName
 import com.quare.bibleplanner.feature.editprofile.presentation.editPhotoSource
 import com.quare.bibleplanner.feature.editprofile.presentation.editProfile
 import com.quare.bibleplanner.feature.editprofile.presentation.expandedPhoto
+import com.quare.bibleplanner.feature.episodes.presentation.episodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.episodeSeries
 import com.quare.bibleplanner.feature.inappupdate.presentation.inAppUpdate
 import com.quare.bibleplanner.feature.login.presentation.loginRoot
@@ -94,6 +95,7 @@ internal fun SharedTransitionScope.toEntryProvider(mainTabEntries: MainTabEntrie
             episodesSection = RootBookEpisodesSection,
         )
         episodeSeries()
+        episodePlayer()
         appLanguage()
         bibleVersionSelectionRoot()
         deleteVersion()

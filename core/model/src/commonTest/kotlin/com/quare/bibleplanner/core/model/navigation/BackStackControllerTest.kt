@@ -67,6 +67,30 @@ internal class BackStackControllerTest {
     }
 
     @Test
+    fun `GIVEN a route absent from the back stack WHEN navigating or popping to it THEN pushes it on top`() {
+        // Given
+        prepareScenario()
+
+        // When
+        backStackController.navigateOrPopTo(themeRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, themeRoute), backStack)
+    }
+
+    @Test
+    fun `GIVEN a route covered by others WHEN navigating or popping to it THEN pops what covers it`() {
+        // Given
+        prepareScenario(backStack = listOf(mainRoute, themeRoute, logoutRoute))
+
+        // When
+        backStackController.navigateOrPopTo(themeRoute)
+
+        // Then
+        assertEquals(listOf(mainRoute, themeRoute), backStack)
+    }
+
+    @Test
     fun `GIVEN the reader on top WHEN navigating to its study companion THEN shows it beside the reader`() {
         // Given
         prepareScenario(backStack = listOf(mainRoute, genesisReadRoute))

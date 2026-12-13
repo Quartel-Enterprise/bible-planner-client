@@ -2,11 +2,13 @@ package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioFocus
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
+import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningAnalyticsTracker
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ListeningSleepTimer
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import kotlinx.coroutines.CoroutineScope
 
@@ -19,6 +21,7 @@ internal fun createEpisodePlaybackController(
     settingsRepository: ChapterListeningSettingsRepository,
     currentTimestampProvider: CurrentTimestampProvider,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
+    trackEvent: TrackEvent,
 ): EpisodePlaybackControllerImpl {
     val store = EpisodePlaybackStateStore()
     val controller = EpisodePlaybackControllerImpl(
@@ -32,8 +35,8 @@ internal fun createEpisodePlaybackController(
         sleepTimer = ListeningSleepTimer(
             scope = scope,
             host = store,
-            // Why: the episodes' analytics come with their screens; the timer ending is tracked then.
-            trackSleepTimerEnded = {},
+            // Why: the timer ends with no screen open, so it is tracked here, as chapter listening's is.
+            trackSleepTimerEnded = ChapterListeningAnalyticsTracker(trackEvent)::trackSleepTimerEnded,
         ),
         progressSaver = EpisodeProgressSaver(
             scope = scope,
