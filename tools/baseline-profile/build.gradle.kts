@@ -7,9 +7,17 @@ plugins {
 // runs on CI: both need a physical device nothing else is using. See docs/performance.md.
 android {
     namespace = "com.quare.bibleplanner.baselineprofile"
-    compileSdk = libs.versions.android.compileSdk
-        .get()
-        .toInt()
+    compileSdk {
+        version = release(
+            libs.versions.android.compileSdk
+                .get()
+                .toInt(),
+        ) {
+            minorApiLevel = libs.versions.android.compileSdkMinor
+                .get()
+                .toInt()
+        }
+    }
 
     defaultConfig {
         // Macrobenchmark needs API 28 to measure frames and to compile the app ahead of time

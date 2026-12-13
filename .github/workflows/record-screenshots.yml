@@ -37,7 +37,7 @@ jobs:
       GRADLE_BUILD_ACTION_CACHE_KEY_JOB: verify
     steps:
       - name: Checkout the pull request's branch
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 1
