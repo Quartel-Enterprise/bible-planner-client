@@ -85,7 +85,7 @@ platform after each one.
      tab's key.
    - The Episodes tab (book podcasts) sits between Books and Profile only while `ObserveAreEpisodesAvailable` holds:
      the `episodes_enabled` Remote Config flag is on and the player can stream (`EpisodePlaybackController.isSupported`,
-     false on the JVM and the web); the books it lists come from the `episodes_books` Remote Config list of slugs
+     false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
      (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
      `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
@@ -677,7 +677,7 @@ exactly one), tracks the destination on top, and reports the entries as `JsRoute
 while it is on the stack, since a plain `object` route has no readable `toString()` on JS), a `kind` (`"main"`, `"day"`,
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,
 `"edit_plan_start_date"`, `"study_suggestion"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
-`"day_study"`, `"book_details"`, `"episode_series"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
+`"day_study"`, `"book_details"`, `"episode_series"`, `"episode_player"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
 `"pix_qr"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
@@ -745,6 +745,20 @@ close button, in the tab's place below. Its ViewModel closes the open series bef
 of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
 own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
 episode that fails to play says so in the root snackbar.
+
+An episode opens its player (`src/features/episodes/EpisodePlayerScreen.tsx`, over `EpisodePlayerPresenter`): the
+`episode_player` route, a screen that fills the page with a bar to close it, owned by the Episodes tab (`tabOfKind`) or
+by Books when it was opened over a book. The presenter maps the state to plain values (times in seconds, enums as lower
+case keys, languages as locale tags) and takes keys back for the mode, the sheets, the language and the sleep timer,
+ignoring one it doesn't know. The 16:9 stage letterboxes in the window's height and goes full screen through the
+browser's Fullscreen API where it allows it; its text scales with the stage, a size container. Each scene's picture is
+keyed by its `imageCacheKey` (the URL without its short-lived grant), so a renewed grant keeps the picture it shows, and
+one that failed, or a remembered URL that no longer loads, tries the scene's current URL. The position slider is the
+shared `SeekSlider` (`src/components`), which the chapter listening player uses too: a drag keeps its value and seeks
+once it is let go. Space plays or pauses and the arrows skip 15 seconds, except where a control uses those keys or a
+settings sheet is open; the sheets belong to the player's state, so Escape, the X and a click outside send the dismiss
+event. From 1024 pixels wide the transcript stands beside the player in both modes; below it, only the podcast mode
+shows it, between the heading and the controls.
 
 The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day as outlined
 buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is

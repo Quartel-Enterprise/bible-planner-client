@@ -1,3 +1,3 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
-internal actual val isEpisodePlayerScreenDrawn: Boolean = false
+internal actual val isEpisodePlayerScreenDrawn: Boolean = true
