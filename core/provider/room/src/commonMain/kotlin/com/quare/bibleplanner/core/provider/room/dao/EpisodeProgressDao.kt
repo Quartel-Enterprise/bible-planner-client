@@ -89,6 +89,12 @@ interface EpisodeProgressDao {
         upsertProgress(
             progress
                 .copy(
+                    // Why: a mark may stamp the row ahead of this clock; a save behind it would lose to sync.
+                    updatedAtEpochMillis = findStampAfter(
+                        now = progress.updatedAtEpochMillis,
+                        saved = null,
+                        updatedAt = saved?.updatedAtEpochMillis,
+                    ),
                     finishedAtEpochMillis = saved?.finishedAtEpochMillis,
                     unfinishedAtEpochMillis = saved?.unfinishedAtEpochMillis,
                 ).withMergedStamps(

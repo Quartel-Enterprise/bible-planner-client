@@ -506,6 +506,46 @@ internal class EpisodeProgressDaoTest {
         }
 
     @Test
+    fun `GIVEN a row stamped ahead of the clock WHEN saving a position THEN stamps it after the row`() = runTest {
+        // Given
+        dao.upsertProgress(
+            row(
+                positionSeconds = 0.0,
+                isFinished = false,
+                updatedAt = NEWER,
+                finishedAt = OLDER,
+                unfinishedAt = NEWER,
+                isPendingSync = false,
+            ),
+        )
+
+        // When
+        dao.saveLocalProgress(
+            row(
+                positionSeconds = 45.0,
+                isFinished = false,
+                updatedAt = OLDER,
+                finishedAt = null,
+                unfinishedAt = null,
+                isPendingSync = true,
+            ),
+        )
+
+        // Then
+        assertEquals(
+            row(
+                positionSeconds = 45.0,
+                isFinished = false,
+                updatedAt = NEWER + 1,
+                finishedAt = OLDER,
+                unfinishedAt = NEWER,
+                isPendingSync = true,
+            ),
+            getRow(),
+        )
+    }
+
+    @Test
     fun `GIVEN finished rows of other episodes WHEN marking one as not listened THEN leaves them untouched`() =
         runTest {
             // Given
