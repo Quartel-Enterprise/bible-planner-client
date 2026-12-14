@@ -733,6 +733,25 @@ internal class EpisodeDownloadCoordinatorImplTest {
     }
 
     @Test
+    fun `GIVEN a stopped download without a connection WHEN resuming it THEN reports nothing`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ -> EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION) },
+            interrupted = listOf(key),
+        )
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(key), repository.downloadRequests)
+        assertEquals(emptyList(), tracked)
+        assertTrue(events.isEmpty())
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+    }
+
+    @Test
     fun `GIVEN a stopped download cancelled before it resumed WHEN resuming it THEN downloads nothing`() = runTest {
         // Given
         prepareScenario(fetchInterrupted = { listOf(key) })

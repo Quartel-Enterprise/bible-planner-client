@@ -31,7 +31,6 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.ktor.http.Url
 import io.ktor.http.decodeURLPart
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,14 +102,20 @@ internal class EpisodeDownloadRepositoryImpl(
         }.fold(
             onSuccess = EpisodeDownloadResultModel::Success,
             onFailure = { throwable ->
-                // Why: a download that failed is over, with whatever it kept; only one the app stopped resumes.
-                withContext(NonCancellable) { discardInterrupted(key) }
-                if (throwable is EpisodeStorageException) {
+                val result = if (throwable is EpisodeStorageException) {
                     logger.w(throwable) { "No room to download the episode" }
                     EpisodeDownloadResultModel.NoStorage
                 } else {
                     EpisodeDownloadResultModel.Failed(failureMapper.toFailure(throwable))
                 }
+                /*
+                 * Why: a download that failed must not leave files no row lets the person delete, so it gives up what
+                 * it kept; one that lost the connection keeps them and resumes once it's back, as a stopped one does.
+                 */
+                if (result != EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION)) {
+                    withContext(NonCancellable) { discardInterrupted(key) }
+                }
+                result
             },
         )
     }
@@ -361,9 +366,6 @@ internal class EpisodeDownloadRepositoryImpl(
             dto = json.decodeFromString(TimelineDto.serializer(), timelineText),
             languageDirectory = languageDirectory,
         )
-        folderMutex.withLock {
-            activeBasePaths.update { current -> current + (basePath to (current[basePath] ?: 0) + 1) }
-        }
         val pendingBasePath = pending?.basePath
         // Why: the episode was corrected since the download stopped, so the bytes kept for the older one are useless.
         if (pendingBasePath != null && pendingBasePath != basePath) {
@@ -384,6 +386,9 @@ internal class EpisodeDownloadRepositoryImpl(
                 startedAtEpochMillis = startedAtEpochMillis,
             ),
         )
+        folderMutex.withLock {
+            activeBasePaths.update { current -> current + (basePath to (current[basePath] ?: 0) + 1) }
+        }
         try {
             val sizeBytes = filesDownloader.downloadAll(
                 files = files.others,
@@ -419,23 +424,6 @@ internal class EpisodeDownloadRepositoryImpl(
                 sizeBytes = entity.sizeBytes,
                 downloadedAtEpochMillis = entity.downloadedAtEpochMillis,
             )
-        } catch (throwable: Throwable) {
-            /*
-             * Why: a download that fails must not leave files that no row lets the person delete. One that is stopped
-             * keeps them to resume from, and a cancel removes them through discardInterrupted.
-             */
-            if (throwable !is CancellationException) {
-                withContext(NonCancellable) {
-                    deleteUnkeptFiles(
-                        book = book,
-                        episode = key.episode,
-                        languageTag = languageTag,
-                        basePath = basePath,
-                        ownDownloads = 1,
-                    )
-                }
-            }
-            throw throwable
         } finally {
             activeBasePaths.update { current ->
                 val count = (current[basePath] ?: 0) - 1

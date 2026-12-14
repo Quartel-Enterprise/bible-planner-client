@@ -1,11 +1,11 @@
 package com.quare.bibleplanner.core.episodes.data.datasource
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
 import com.quare.bibleplanner.core.episodes.data.exception.storeEpisodeFile
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeDownloadDirectory
 import io.ktor.http.decodeURLPart
 import io.ktor.http.encodeURLPath
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
@@ -103,13 +103,14 @@ internal class EpisodeDownloadFileStoreImpl(
                         destination = path,
                     )
                 }
-            } catch (exception: CancellationException) {
-                // Why: closing writes out the bytes already received, which the next try goes on from.
-                sink?.let(::closeQuietly)
-                throw exception
-            } catch (throwable: Throwable) {
+            } catch (exception: EpisodeStorageException) {
+                // Why: bytes the disk failed to take can't be trusted to resume from.
                 sink?.let(::closeQuietly)
                 deleteQuietly(partialPath)
+                throw exception
+            } catch (throwable: Throwable) {
+                // Why: closing writes out the bytes already received; the caller removes them if it gives up.
+                sink?.let(::closeQuietly)
                 throw throwable
             }
         }

@@ -500,25 +500,44 @@ internal class EpisodeDownloadFileStoreImplTest {
         }
 
     @Test
-    fun `GIVEN a download that fails halfway WHEN writing a resumable file THEN rethrows and keeps no bytes`() =
-        runTest {
-            // Given
-            prepareScenario()
-            keepResumableBytes("abc")
+    fun `GIVEN a connection lost halfway WHEN writing a resumable file THEN rethrows and keeps the bytes`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
 
-            // When
-            val result = runCatching {
-                store.writeResumableFile(AUDIO_PATH) { _, openSink ->
-                    openSink(true).writeString("half")
-                    throw IOException("connection lost")
-                }
+        // When
+        val result = runCatching {
+            store.writeResumableFile(AUDIO_PATH) { _, openSink ->
+                openSink(true).writeString("half")
+                throw IOException("connection lost")
             }
-
-            // Then
-            assertIs<IOException>(result.exceptionOrNull())
-            assertFalse(File(root, "$AUDIO_PATH.resume").exists())
-            assertFalse(File(root, AUDIO_PATH).exists())
         }
+
+        // Then
+        assertIs<IOException>(result.exceptionOrNull())
+        assertEquals("abchalf", File(root, "$AUDIO_PATH.resume").readText())
+        assertFalse(File(root, AUDIO_PATH).exists())
+    }
+
+    @Test
+    fun `GIVEN a disk that fails halfway WHEN writing a resumable file THEN rethrows and keeps no bytes`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+
+        // When
+        val result = runCatching {
+            store.writeResumableFile(AUDIO_PATH) { _, openSink ->
+                openSink(true).writeString("half")
+                throw EpisodeStorageException(IOException("No space left on device"))
+            }
+        }
+
+        // Then
+        assertIs<EpisodeStorageException>(result.exceptionOrNull())
+        assertFalse(File(root, "$AUDIO_PATH.resume").exists())
+        assertFalse(File(root, AUDIO_PATH).exists())
+    }
 
     @Test
     fun `GIVEN a writer that never opens the file WHEN writing a resumable file THEN fails without a whole file`() =

@@ -180,7 +180,10 @@ internal class EpisodeDownloadCoordinatorImpl(
                 val rounded = (fraction * PERCENT).roundToInt() / PERCENT
                 if (jobs.value[key] === ownJob) progressByKey.update { current -> current + (key to rounded) }
             }
-            if (jobs.value[key] === ownJob) {
+            // Why: a download the app resumed on its own waits for the connection quietly, keeping its bytes.
+            val isWaitingForConnection =
+                isResumed && result == EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION)
+            if (jobs.value[key] === ownJob && !isWaitingForConnection) {
                 report(
                     key = key,
                     result = result,

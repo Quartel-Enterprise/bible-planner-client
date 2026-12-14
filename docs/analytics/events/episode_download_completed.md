@@ -6,7 +6,7 @@ Captures an episode finishing its download, so it plays offline. With [episode_d
 
 ## When it fires
 
-Every file of the episode in that language (audio, timeline, subtitles, thumbnail and scene pictures) is on the device and the download is saved. It runs on the application's scope, so it fires even when the series screen was left.
+Every file of the episode in that language (audio, timeline, subtitles, thumbnail and scene pictures) is on the device and the download is saved. It runs on the application's scope, so it fires even when the series screen was left. A download the app stopped in the middle (closed, killed, suspended by iOS, or offline) and resumed on its own fires it once when it ends, with no second [episode_download_started](episode_download_started.md).
 
 ## Trigger source
 

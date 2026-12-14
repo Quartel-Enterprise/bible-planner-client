@@ -404,7 +404,7 @@ internal class EpisodeDownloadRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN an audio cut short WHEN downloading THEN fails asking for a connection and removes the files`() =
+    fun `GIVEN an audio cut short WHEN downloading THEN fails asking for a connection and keeps the bytes to resume`() =
         runTest {
             // Given
             prepareScenario(respond = respondEpisodes(audioLength = 300L * 1024))
@@ -414,7 +414,9 @@ internal class EpisodeDownloadRepositoryImplTest {
 
             // Then
             assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
-            assertFalse(File(root, BASE_PATH_ON_DISK).exists())
+            assertTrue(repository.isInterrupted(key))
+            assertTrue(File(root, BASE_PATH_ON_DISK).walk().any { file -> file.name.endsWith(".resume") })
+            assertEquals(emptyList(), dao.rows.value)
         }
 
     @Test

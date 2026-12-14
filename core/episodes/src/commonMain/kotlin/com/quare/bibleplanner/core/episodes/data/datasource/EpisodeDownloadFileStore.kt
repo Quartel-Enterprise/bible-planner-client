@@ -27,8 +27,9 @@ internal interface EpisodeDownloadFileStore {
     )
 
     /*
-     * Why: the bytes already written are kept when the download is stopped (cancelled, or the app suspended or
-     * closed), so it goes on from them; write gets how many there are and opens the sink, appending or not.
+     * Why: the bytes already written are kept when the download stops (cancelled, the app suspended or closed, the
+     * connection lost), so it goes on from them; only a storage failure drops them. write gets how many there are
+     * and opens the sink, appending or not.
      */
     suspend fun writeResumableFile(
         relativePath: String,
