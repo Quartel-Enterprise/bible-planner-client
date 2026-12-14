@@ -107,4 +107,6 @@ object AnalyticsParams {
     const val IS_PLAYING = "is_playing"
     const val IS_BESIDE_LIST = "is_beside_list"
     const val SCREEN = "screen"
+    const val SIZE_MB = "size_mb"
+    const val EPISODE_COUNT = "episode_count"
 }

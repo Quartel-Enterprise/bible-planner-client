@@ -96,6 +96,9 @@ class EpisodeSeriesPresenter(
         val watch = holder.viewModel.actionWatcher.observe { action ->
             when (action) {
                 EpisodeSeriesUiAction.ShowPlaybackFailure -> onFailure()
+
+                // Why: the web keeps no downloads, so no download of it can fail.
+                is EpisodeSeriesUiAction.ShowDownloadFailure -> Unit
             }
         }
         return JsWatch(watch::cancel)

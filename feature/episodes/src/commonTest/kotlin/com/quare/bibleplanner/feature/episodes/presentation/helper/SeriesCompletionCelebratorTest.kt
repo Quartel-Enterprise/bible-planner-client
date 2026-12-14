@@ -1,0 +1,117 @@
+package com.quare.bibleplanner.feature.episodes.presentation.helper
+
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+internal class SeriesCompletionCelebratorTest {
+    private lateinit var celebrator: SeriesCompletionCelebrator
+    private lateinit var celebratedCount: MutableStateFlow<Int?>
+    private lateinit var observedBookIds: MutableList<BookId>
+    private lateinit var markedCelebrations: MutableList<Pair<BookId, Int>>
+    private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+
+    @BeforeTest
+    fun setUp() {
+        celebratedCount = MutableStateFlow(4)
+        observedBookIds = mutableListOf()
+        markedCelebrations = mutableListOf()
+        trackedEvents = mutableListOf()
+        celebrator = SeriesCompletionCelebrator(
+            observeCelebratedEpisodeCount = { bookId ->
+                observedBookIds += bookId
+                celebratedCount
+            },
+            markSeriesCelebrated = { bookId, episodeCount ->
+                markedCelebrations += bookId to episodeCount
+                celebratedCount.value = episodeCount
+            },
+            trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
+        )
+    }
+
+    @Test
+    fun `GIVEN a series never celebrated WHEN it is completed THEN its count is pending`() {
+        // When
+        val pending = celebrator.findPendingCelebrationOrNull(
+            completedEpisodeCount = 5,
+            celebratedEpisodeCount = null,
+        )
+
+        // Then
+        assertEquals(5, pending)
+    }
+
+    @Test
+    fun `GIVEN a series celebrated with fewer episodes WHEN it is completed THEN the new count is pending`() {
+        // When
+        val pending = celebrator.findPendingCelebrationOrNull(
+            completedEpisodeCount = 7,
+            celebratedEpisodeCount = 5,
+        )
+
+        // Then
+        assertEquals(7, pending)
+    }
+
+    @Test
+    fun `GIVEN a series celebrated with its episodes WHEN it is completed THEN nothing is pending`() {
+        // When
+        val pending = celebrator.findPendingCelebrationOrNull(
+            completedEpisodeCount = 5,
+            celebratedEpisodeCount = 5,
+        )
+
+        // Then
+        assertNull(pending)
+    }
+
+    @Test
+    fun `GIVEN a series not completed WHEN checking THEN nothing is pending`() {
+        // When
+        val pending = celebrator.findPendingCelebrationOrNull(
+            completedEpisodeCount = null,
+            celebratedEpisodeCount = null,
+        )
+
+        // Then
+        assertNull(pending)
+    }
+
+    @Test
+    fun `GIVEN a book WHEN observing its celebrated count THEN reads the one saved for it`() = runTest {
+        // When
+        val count = celebrator.observeCelebratedCount(BookId.EXO).first()
+
+        // Then
+        assertEquals(4, count)
+        assertEquals(listOf(BookId.EXO), observedBookIds)
+    }
+
+    @Test
+    fun `GIVEN a celebration on screen WHEN the screen shows it THEN saves the count and tracks it`() = runTest {
+        // When
+        celebrator.markShown(
+            bookId = BookId.EXO,
+            episodeCount = 5,
+        )
+
+        // Then
+        assertEquals(listOf(BookId.EXO to 5), markedCelebrations)
+        assertEquals(
+            listOf(
+                "episode_series_completed" to mapOf<String, Any>(
+                    "book_id" to "exo",
+                    "episode_count" to 5,
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+}

@@ -20,6 +20,7 @@ internal class SeriesProgressSummarizer {
             listenedCount = listenedCount,
             episodeCount = episodeCount,
             percent = if (episodeCount == 0) 0 else listenedCount * FULL_PERCENT / episodeCount,
+            isCompleted = episodeCount > 0 && listenedCount == episodeCount,
         )
     }
 

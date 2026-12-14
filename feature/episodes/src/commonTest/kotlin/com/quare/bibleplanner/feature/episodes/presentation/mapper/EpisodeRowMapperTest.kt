@@ -2,6 +2,9 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -9,6 +12,7 @@ import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.progress
@@ -53,6 +57,7 @@ internal class EpisodeRowMapperTest {
                 isFinished = false,
                 isLocked = true,
                 playback = EpisodeRowPlayback.NONE,
+                download = EpisodeRowDownload.Hidden,
             ),
             row,
         )
@@ -436,16 +441,226 @@ internal class EpisodeRowMapperTest {
         assertEquals(EpisodeRowPlayback.NONE, row.playback)
     }
 
+    @Test
+    fun `GIVEN a platform without downloads WHEN mapping a downloaded episode THEN hides the download`() {
+        // Given
+        val downloads = EpisodeDownloadsModel(
+            isSupported = false,
+            downloads = listOf(createDownload(englishKey(1))),
+            progress = emptyMap(),
+        )
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(downloads = downloads),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Hidden, row.download)
+    }
+
+    @Test
+    fun `GIVEN an episode with no language WHEN mapping with downloads supported THEN hides the download`() {
+        // Given
+        val episode = episode(
+            number = 1,
+            languages = emptyMap(),
+        )
+
+        // When
+        val row = mapper.toRow(
+            episode = episode,
+            context = createContext(downloads = createSupportedDownloads()),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Hidden, row.download)
+    }
+
+    @Test
+    fun `GIVEN a locked episode not downloaded WHEN mapping THEN offers the download`() {
+        // Given
+        val context = createContext(
+            isPro = false,
+            downloads = createSupportedDownloads(),
+        )
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(4),
+            context = context,
+        )
+
+        // Then
+        assertTrue(row.isLocked)
+        assertEquals(EpisodeRowDownload.NotDownloaded, row.download)
+    }
+
+    @Test
+    fun `GIVEN a download of the episode under way WHEN mapping THEN shows its progress as a percent`() {
+        // Given
+        val downloads = createSupportedDownloads(progress = mapOf(englishKey(1) to 0.426f))
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(downloads = downloads),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Downloading(42), row.download)
+    }
+
+    @Test
+    fun `GIVEN a download progress past the end WHEN mapping THEN caps the percent at full`() {
+        // Given
+        val downloads = createSupportedDownloads(progress = mapOf(englishKey(1) to 1.5f))
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(downloads = downloads),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Downloading(100), row.download)
+    }
+
+    @Test
+    fun `GIVEN a negative download progress WHEN mapping THEN floors the percent at zero`() {
+        // Given
+        val downloads = createSupportedDownloads(progress = mapOf(englishKey(1) to -0.2f))
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(downloads = downloads),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Downloading(0), row.download)
+    }
+
+    @Test
+    fun `GIVEN the episode downloaded in the language of the row WHEN mapping THEN shows it downloaded`() {
+        // Given
+        val portugueseKey = EpisodeDownloadKeyModel(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+                downloads = createSupportedDownloads(downloads = listOf(createDownload(portugueseKey))),
+            ),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Downloaded, row.download)
+    }
+
+    @Test
+    fun `GIVEN the episode downloaded only in another language WHEN mapping THEN shows it not downloaded`() {
+        // Given
+        val downloads = createSupportedDownloads(downloads = listOf(createDownload(englishKey(1))))
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+                downloads = downloads,
+            ),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.NotDownloaded, row.download)
+    }
+
+    @Test
+    fun `GIVEN an episode not in the app language downloaded in English WHEN mapping THEN shows it downloaded`() {
+        // Given
+        val downloads = createSupportedDownloads(downloads = listOf(createDownload(englishKey(1))))
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(
+                appLanguage = Language.SPANISH,
+                downloads = downloads,
+            ),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Downloaded, row.download)
+    }
+
+    @Test
+    fun `GIVEN the same episode number downloaded for another book WHEN mapping THEN shows it not downloaded`() {
+        // Given
+        val exodusKey = EpisodeDownloadKeyModel(
+            bookId = BookId.EXO,
+            episode = 1,
+            language = Language.ENGLISH,
+        )
+        val downloads = createSupportedDownloads(
+            downloads = listOf(createDownload(exodusKey)),
+            progress = mapOf(exodusKey to 0.5f),
+        )
+
+        // When
+        val row = mapper.toRow(
+            episode = episode(1),
+            context = createContext(downloads = downloads),
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.NotDownloaded, row.download)
+    }
+
+    private fun englishKey(episode: Int): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
+        bookId = BookId.GEN,
+        episode = episode,
+        language = Language.ENGLISH,
+    )
+
+    private fun createDownload(key: EpisodeDownloadKeyModel): EpisodeDownloadModel = EpisodeDownloadModel(
+        key = key,
+        version = 1,
+        sizeBytes = 1_000,
+        downloadedAtEpochMillis = 0,
+    )
+
+    private fun createSupportedDownloads(
+        downloads: List<EpisodeDownloadModel> = emptyList(),
+        progress: Map<EpisodeDownloadKeyModel, Float> = emptyMap(),
+    ): EpisodeDownloadsModel = EpisodeDownloadsModel(
+        isSupported = true,
+        downloads = downloads,
+        progress = progress,
+    )
+
     private fun createContext(
         progress: List<EpisodeProgressModel> = emptyList(),
         appLanguage: Language = Language.ENGLISH,
         isPro: Boolean = false,
         session: EpisodePlaybackSessionModel? = null,
+        downloads: EpisodeDownloadsModel = EpisodeDownloadsModel(
+            isSupported = false,
+            downloads = emptyList(),
+            progress = emptyMap(),
+        ),
     ): EpisodeRowContextModel = EpisodeRowContextModel(
         bookId = BookId.GEN,
         progress = progress,
         appLanguage = appLanguage,
         isPro = isPro,
         session = session,
+        downloads = downloads,
     )
 }

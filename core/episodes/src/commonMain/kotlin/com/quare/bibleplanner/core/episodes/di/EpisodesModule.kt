@@ -1,35 +1,68 @@
 package com.quare.bibleplanner.core.episodes.di
 
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EPISODES_JSON
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeProgressMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
+import com.quare.bibleplanner.core.episodes.data.repository.EpisodeAccessRequester
+import com.quare.bibleplanner.core.episodes.data.repository.EpisodeDownloadRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodeProgressRepositoryImpl
+import com.quare.bibleplanner.core.episodes.data.repository.EpisodeSeriesAchievementRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodesRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressLocalStore
 import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressRemoteStore
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCoordinator
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCoordinatorImpl
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeSeriesAchievementRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
+import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeBookIds
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveIsEpisodesEnabled
+import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.CancelEpisodeDownloadUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteAllEpisodeDownloadsUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteEpisodeDownloadUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebratedUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveCelebratedEpisodeCountUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeBookIdsUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadEventsUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveIsEpisodesEnabledUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.StartEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import com.quare.bibleplanner.core.utils.ioDispatcher
+import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
+internal const val EPISODE_DOWNLOADS_DIRECTORY = "episodes"
+
 val episodesModule = module {
+    includes(platformEpisodesModule)
     factoryOf(::BookSlugMapper)
     factoryOf(::EpisodeLanguageMapper)
     factoryOf(::SeriesMapper)
@@ -37,6 +70,8 @@ val episodesModule = module {
     single(named(EPISODES_JSON)) { createEpisodesJson(get()) }
     factory { TimelineMapper(json = get(named(EPISODES_JSON))) }
     factoryOf(::EpisodeUrlBuilder)
+    factoryOf(::EpisodeMediaBuilder)
+    factoryOf(::EpisodeAccessRequester)
     factoryOf(::EpisodeFailureMapper)
     factoryOf(::EpisodeProgressMapper)
     factoryOf(::TimelineResolver)
@@ -53,17 +88,53 @@ val episodesModule = module {
     single<EpisodesRepository> {
         EpisodesRepositoryImpl(
             remoteDataSource = get(),
+            accessRequester = get(),
+            offlineSource = get(),
             currentTimestampProvider = get(),
             getAuthenticatedUserId = get(),
             bookSlugMapper = get(),
             languageMapper = get(),
             seriesMapper = get(),
-            timelineMapper = get(),
+            mediaBuilder = get(),
             urlBuilder = get(),
             failureMapper = get(),
             json = get(named(EPISODES_JSON)),
         )
     }
+    factory<EpisodeDownloadFileStore> {
+        EpisodeDownloadFileStoreImpl(
+            directory = get(),
+            dispatcher = ioDispatcher,
+        )
+    }
+    single {
+        EpisodeDownloadRepositoryImpl(
+            dao = get(),
+            fileStore = get(),
+            remoteDataSource = get(),
+            accessRequester = get(),
+            mediaBuilder = get(),
+            urlBuilder = get(),
+            bookSlugMapper = get(),
+            languageMapper = get(),
+            failureMapper = get(),
+            currentTimestampProvider = get(),
+            json = get(named(EPISODES_JSON)),
+        )
+    }
+    single<EpisodeDownloadRepository> { get<EpisodeDownloadRepositoryImpl>() }
+    single<EpisodeOfflineSource> { get<EpisodeDownloadRepositoryImpl>() }
+    // Why: one instance holds the downloads under way, whichever screen started them.
+    singleOf(::EpisodeDownloadCoordinatorImpl).bind<EpisodeDownloadCoordinator>()
+    factoryOf(::ObserveEpisodeDownloadsUseCase).bind<ObserveEpisodeDownloads>()
+    factoryOf(::StartEpisodeDownloadUseCase).bind<StartEpisodeDownload>()
+    factoryOf(::CancelEpisodeDownloadUseCase).bind<CancelEpisodeDownload>()
+    factoryOf(::DeleteEpisodeDownloadUseCase).bind<DeleteEpisodeDownload>()
+    factoryOf(::DeleteAllEpisodeDownloadsUseCase).bind<DeleteAllEpisodeDownloads>()
+    factoryOf(::ObserveEpisodeDownloadEventsUseCase).bind<ObserveEpisodeDownloadEvents>()
+    factoryOf(::EpisodeSeriesAchievementRepositoryImpl).bind<EpisodeSeriesAchievementRepository>()
+    factoryOf(::ObserveCelebratedEpisodeCountUseCase).bind<ObserveCelebratedEpisodeCount>()
+    factoryOf(::MarkSeriesCelebratedUseCase).bind<MarkSeriesCelebrated>()
     factoryOf(::EpisodeProgressRepositoryImpl).bind<EpisodeProgressRepository>()
     factoryOf(::ObserveIsEpisodesEnabledUseCase).bind<ObserveIsEpisodesEnabled>()
     factoryOf(::ObserveEpisodeBookIdsUseCase).bind<ObserveEpisodeBookIds>()
@@ -80,3 +151,5 @@ val episodesModule = module {
         )
     }
 }
+
+internal expect val platformEpisodesModule: Module

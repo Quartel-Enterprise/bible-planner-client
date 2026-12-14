@@ -1,0 +1,492 @@
+package com.quare.bibleplanner.core.episodes.domain.coordinator
+
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadRepository
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
+import com.quare.bibleplanner.core.utils.locale.Language
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class EpisodeDownloadCoordinatorImplTest {
+    private val key = EpisodeDownloadKeyModel(
+        bookId = BookId.GEN,
+        episode = 3,
+        language = Language.PORTUGUESE_BRAZIL,
+    )
+    private lateinit var coordinator: EpisodeDownloadCoordinatorImpl
+    private lateinit var repository: FakeEpisodeDownloadRepository
+    private lateinit var tracked: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var events: MutableList<EpisodeDownloadEventModel>
+    private lateinit var calls: MutableList<String>
+
+    @Test
+    fun `GIVEN an episode WHEN starting its download THEN adds it to the progress at 0`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        coordinator.start(key)
+
+        // Then
+        assertEquals(mapOf(key to 0f), coordinator.progress.value)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN it reports progress THEN the progress follows it`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, onProgress ->
+                onProgress(0.4f)
+                awaitCancellation()
+            },
+        )
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(mapOf(key to 0.4f), coordinator.progress.value)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN it reports progress within one percent THEN publishes it once`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, onProgress ->
+                onProgress(0.401f)
+                onProgress(0.402f)
+                onProgress(0.404f)
+                awaitCancellation()
+            },
+        )
+        val published = mutableListOf<Map<EpisodeDownloadKeyModel, Float>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.progress.collect { value -> published += value }
+        }
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf<Map<EpisodeDownloadKeyModel, Float>>(
+                emptyMap(),
+                mapOf(key to 0f),
+                mapOf(key to 0.4f),
+            ),
+            published,
+        )
+    }
+
+    @Test
+    fun `GIVEN files left by an earlier launch WHEN the first download starts THEN removes them first`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("removeOrphans"), calls)
+        assertEquals(listOf(key), repository.downloadRequests)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN starting the same episode again THEN downloads it only once`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(key), repository.downloadRequests)
+    }
+
+    @Test
+    fun `GIVEN a download that succeeds WHEN it finishes THEN tracks it completed with its whole megabytes`() =
+        runTest {
+            // Given
+            prepareScenario(download = { downloadKey, _ -> success(downloadKey) })
+
+            // When
+            coordinator.start(key)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<Pair<String, Map<String, Any>>>(
+                    "episode_download_completed" to mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 3,
+                        "language" to "pt-BR",
+                        "size_mb" to 5,
+                    ),
+                ),
+                tracked,
+            )
+        }
+
+    @Test
+    fun `GIVEN a download that succeeds WHEN it finishes THEN emits Completed and leaves the progress`() = runTest {
+        // Given
+        prepareScenario(download = { downloadKey, _ -> success(downloadKey) })
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<EpisodeDownloadEventModel>(EpisodeDownloadEventModel.Completed(key)), events)
+        assertEquals(emptyMap(), coordinator.progress.value)
+    }
+
+    @Test
+    fun `GIVEN a download that fails WHEN it finishes THEN tracks the failure reason and emits Failed`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ -> EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION) },
+        )
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf<Pair<String, Map<String, Any>>>(
+                "episode_download_failed" to mapOf(
+                    "book_id" to "gen",
+                    "episode_number" to 3,
+                    "language" to "pt-BR",
+                    "reason" to "no_connection",
+                ),
+            ),
+            tracked,
+        )
+        assertEquals(
+            listOf<EpisodeDownloadEventModel>(
+                EpisodeDownloadEventModel.Failed(
+                    key = key,
+                    isNoStorage = false,
+                ),
+            ),
+            events,
+        )
+        assertEquals(emptyMap(), coordinator.progress.value)
+    }
+
+    @Test
+    fun `GIVEN no room on the device WHEN the download finishes THEN tracks no_storage and emits Failed`() = runTest {
+        // Given
+        prepareScenario(download = { _, _ -> EpisodeDownloadResultModel.NoStorage })
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf<Pair<String, Map<String, Any>>>(
+                "episode_download_failed" to mapOf(
+                    "book_id" to "gen",
+                    "episode_number" to 3,
+                    "language" to "pt-BR",
+                    "reason" to "no_storage",
+                ),
+            ),
+            tracked,
+        )
+        assertEquals(
+            listOf<EpisodeDownloadEventModel>(
+                EpisodeDownloadEventModel.Failed(
+                    key = key,
+                    isNoStorage = true,
+                ),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN cancelling it THEN clears its progress at once`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.cancel(key)
+
+        // Then
+        assertEquals(emptyMap(), coordinator.progress.value)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN cancelling it THEN stops it without tracking or emitting anything`() = runTest {
+        // Given
+        var isStopped = false
+        prepareScenario(
+            download = { _, _ ->
+                try {
+                    awaitCancellation()
+                } finally {
+                    isStopped = true
+                }
+            },
+        )
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.cancel(key)
+        runCurrent()
+
+        // Then
+        assertTrue(isStopped)
+        assertEquals(emptyList(), tracked)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN a cancelled download that still reports progress WHEN it reports THEN stays out of the progress`() =
+        runTest {
+            // Given
+            val gate = CompletableDeferred<Unit>()
+            prepareScenario(
+                download = { _, onProgress ->
+                    withContext(NonCancellable) {
+                        gate.await()
+                        onProgress(0.7f)
+                    }
+                    awaitCancellation()
+                },
+            )
+            coordinator.start(key)
+            runCurrent()
+            coordinator.cancel(key)
+
+            // When
+            gate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(emptyMap(), coordinator.progress.value)
+        }
+
+    @Test
+    fun `GIVEN a download started again after a cancel WHEN the cancelled one ends THEN keeps the new one`() = runTest {
+        // Given
+        val firstGate = CompletableDeferred<Unit>()
+        var calls = 0
+        prepareScenario(
+            download = { _, onProgress ->
+                calls++
+                if (calls == 1) {
+                    withContext(NonCancellable) { firstGate.await() }
+                } else {
+                    onProgress(0.5f)
+                }
+                awaitCancellation()
+            },
+        )
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        firstGate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(mapOf(key to 0.5f), coordinator.progress.value)
+        assertEquals(
+            listOf(
+                key,
+                key,
+            ),
+            repository.downloadRequests,
+        )
+    }
+
+    @Test
+    fun `GIVEN a download started again after a cancel WHEN the new one finishes THEN emits its result`() = runTest {
+        // Given
+        val secondGate = CompletableDeferred<Unit>()
+        var calls = 0
+        prepareScenario(
+            download = { downloadKey, _ ->
+                calls++
+                if (calls == 1) awaitCancellation()
+                secondGate.await()
+                success(downloadKey)
+            },
+        )
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        secondGate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<EpisodeDownloadEventModel>(EpisodeDownloadEventModel.Completed(key)), events)
+        assertEquals(emptyMap(), coordinator.progress.value)
+    }
+
+    @Test
+    fun `GIVEN a cancelled download still cleaning up WHEN starting it again THEN waits before downloading`() =
+        runTest {
+            // Given
+            val cleanupGate = CompletableDeferred<Unit>()
+            prepareScenario(
+                download = { _, _ ->
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        withContext(NonCancellable) { cleanupGate.await() }
+                    }
+                },
+            )
+            coordinator.start(key)
+            runCurrent()
+            coordinator.cancel(key)
+
+            // When
+            coordinator.start(key)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(key), repository.downloadRequests)
+            cleanupGate.complete(Unit)
+            runCurrent()
+            assertEquals(
+                listOf(
+                    key,
+                    key,
+                ),
+                repository.downloadRequests,
+            )
+        }
+
+    @Test
+    fun `GIVEN a download cleaning up after a cancel WHEN cancelling and waiting THEN returns once it is done`() =
+        runTest {
+            // Given
+            val cleanupGate = CompletableDeferred<Unit>()
+            prepareScenario(
+                download = { _, _ ->
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        withContext(NonCancellable) { cleanupGate.await() }
+                    }
+                },
+            )
+            coordinator.start(key)
+            runCurrent()
+
+            // When
+            val waiting = backgroundScope.launch { coordinator.cancelAndWait(key) }
+            runCurrent()
+
+            // Then
+            assertTrue(waiting.isActive)
+            cleanupGate.complete(Unit)
+            runCurrent()
+            assertTrue(waiting.isCompleted)
+        }
+
+    @Test
+    fun `GIVEN no download of an episode WHEN cancelling it THEN changes nothing`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        coordinator.cancel(key)
+
+        // Then
+        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyList(), tracked)
+    }
+
+    @Test
+    fun `GIVEN a platform without downloads WHEN starting one THEN does nothing`() = runTest {
+        // Given
+        prepareScenario(isSupported = false)
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyList(), repository.downloadRequests)
+    }
+
+    private fun success(downloadKey: EpisodeDownloadKeyModel): EpisodeDownloadResultModel =
+        EpisodeDownloadResultModel.Success(
+            EpisodeDownloadModel(
+                key = downloadKey,
+                version = 1,
+                sizeBytes = FIVE_AND_A_HALF_MEGABYTES,
+                downloadedAtEpochMillis = 1_000L,
+            ),
+        )
+
+    private fun TestScope.prepareScenario(
+        isSupported: Boolean = true,
+        download: suspend (EpisodeDownloadKeyModel, (Float) -> Unit) -> EpisodeDownloadResultModel = { _, _ ->
+            awaitCancellation()
+        },
+    ) {
+        calls = mutableListOf()
+        repository = FakeEpisodeDownloadRepository(
+            isSupported = isSupported,
+            calls = calls,
+        )
+        repository.downloadBehavior = download
+        tracked = mutableListOf()
+        val trackedEvents = tracked
+        coordinator = EpisodeDownloadCoordinatorImpl(
+            applicationScope = ApplicationScope(backgroundScope),
+            repository = repository,
+            trackEvent = { name, params -> trackedEvents += name to params },
+        )
+        events = mutableListOf()
+        val collected = events
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { coordinator.events.collect(collected::add) }
+    }
+
+    private companion object {
+        const val FIVE_AND_A_HALF_MEGABYTES = 5L * 1024 * 1024 + 512 * 1024
+    }
+}

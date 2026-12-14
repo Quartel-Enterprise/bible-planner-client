@@ -3,7 +3,11 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
@@ -16,15 +20,20 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProU
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadsUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesInputModel
@@ -40,6 +49,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -54,12 +65,17 @@ class EpisodeSeriesViewModel internal constructor(
     private val rowMapper: EpisodeRowMapper,
     private val playbackRequester: EpisodePlaybackRequester,
     private val failureWatcher: EpisodePlaybackFailureWatcher,
+    private val downloadActions: EpisodeDownloadActions,
+    private val languagePicker: EpisodeLanguagePicker,
+    private val celebrator: SeriesCompletionCelebrator,
     private val navigator: Navigator,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
     playbackController: EpisodePlaybackController,
+    observeEpisodeDownloads: ObserveEpisodeDownloads,
+    observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
 ) : TrackedViewModel<EpisodeSeriesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodeSeriesUiState>
         field = MutableStateFlow<EpisodeSeriesUiState>(EpisodeSeriesUiState.Loading)
@@ -79,16 +95,22 @@ class EpisodeSeriesViewModel internal constructor(
     init {
         observe(
             combine(
-                retryCount.flatMapLatest { observeBookSeries(bookId) },
+                combine(
+                    retryCount.flatMapLatest { observeBookSeries(bookId) },
+                    celebrator.observeCelebratedCount(bookId),
+                ) { bookSeries, celebratedCount -> bookSeries to celebratedCount },
                 localeObserver.observeLocale(),
                 observeIsProUser(),
                 observeSessionWithoutPosition(playbackController),
-            ) { bookSeries, locale, isPro, session ->
+                observeEpisodeDownloads(),
+            ) { (bookSeries, celebratedCount), locale, isPro, session, downloads ->
                 EpisodeSeriesInputModel(
                     bookSeries = bookSeries,
                     locale = locale,
                     isPro = isPro,
                     session = session,
+                    downloads = downloads,
+                    celebratedEpisodeCount = celebratedCount,
                 )
             },
         ) { latestInput ->
@@ -96,6 +118,11 @@ class EpisodeSeriesViewModel internal constructor(
             uiState.value = toUiState(latestInput)
         }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodeSeriesUiAction.ShowPlaybackFailure) }
+        observe(
+            observeEpisodeDownloadEvents()
+                .filterIsInstance<EpisodeDownloadEventModel.Failed>()
+                .filter { event -> event.key.bookId == bookId },
+        ) { event -> uiAction.emit(EpisodeSeriesUiAction.ShowDownloadFailure(event.isNoStorage)) }
     }
 
     override fun handleEvent(event: EpisodeSeriesUiEvent) {
@@ -115,7 +142,86 @@ class EpisodeSeriesViewModel internal constructor(
             }
 
             EpisodeSeriesUiEvent.OnRetryClick -> retryCount.value++
+
+            is EpisodeSeriesUiEvent.OnDownloadClick -> onDownloadClick(event.episodeNumber)
+
+            is EpisodeSeriesUiEvent.OnCancelDownloadClick ->
+                findDownloadKeyOrNull(event.episodeNumber)?.let(downloadActions::cancel)
+
+            is EpisodeSeriesUiEvent.OnDeleteDownloadClick -> findDownloadKeyOrNull(event.episodeNumber)?.let { key ->
+                viewModelScope.launch { downloadActions.deleteFromSeries(key) }
+            }
+
+            EpisodeSeriesUiEvent.OnManageDownloadsClick -> Unit
+
+            is EpisodeSeriesUiEvent.OnDeleteListedDownloadClick -> viewModelScope.launch {
+                downloadActions.deleteFromList(
+                    EpisodeDownloadKeyModel(
+                        bookId = event.bookId,
+                        episode = event.episodeNumber,
+                        language = event.language,
+                    ),
+                )
+            }
+
+            is EpisodeSeriesUiEvent.OnSeriesCompletedShown -> viewModelScope.launch {
+                celebrator.markShown(
+                    bookId = bookId,
+                    episodeCount = event.episodeCount,
+                )
+            }
+
+            EpisodeSeriesUiEvent.OnDeleteAllDownloadsClick -> {
+                val count = input?.downloads?.downloads?.size ?: 0
+                viewModelScope.launch { downloadActions.deleteAll(count) }
+            }
         }
+    }
+
+    private fun onDownloadClick(episodeNumber: Int) {
+        val currentInput = input ?: return
+        val key = findDownloadKeyOrNull(episodeNumber) ?: return
+        viewModelScope.launch {
+            downloadActions.download(
+                key = key,
+                isPro = currentInput.isPro,
+            )
+        }
+    }
+
+    // Why: the same language the row's title and download state are shown in.
+    private fun findDownloadKeyOrNull(episodeNumber: Int): EpisodeDownloadKeyModel? {
+        val currentInput = input ?: return null
+        val episode = findEpisodeOrNull(
+            input = currentInput,
+            episodeNumber = episodeNumber,
+        ) ?: return null
+        val language = languagePicker.findLanguageOrNull(
+            episode = episode,
+            appLanguage = currentInput.locale.language,
+        ) ?: return null
+        return EpisodeDownloadKeyModel(
+            bookId = bookId,
+            episode = episodeNumber,
+            language = language,
+        )
+    }
+
+    private fun toDownloadsUiModel(input: EpisodeSeriesInputModel): EpisodeDownloadsUiModel? {
+        if (!input.downloads.isSupported) return null
+        val items = input.downloads.downloads.map { download ->
+            EpisodeDownloadItemUiModel(
+                bookId = download.key.bookId,
+                bookName = input.locale.bookNames[download.key.bookId] ?: download.key.bookId.name,
+                episodeNumber = download.key.episode,
+                language = download.key.language,
+                sizeBytes = download.sizeBytes,
+            )
+        }
+        return EpisodeDownloadsUiModel(
+            items = items,
+            totalBytes = items.sumOf(EpisodeDownloadItemUiModel::sizeBytes),
+        )
     }
 
     // Why: the player moves the position several times a second, which no row shows, so only other changes rebuild it.
@@ -142,6 +248,7 @@ class EpisodeSeriesViewModel internal constructor(
                 appLanguage = input.locale.language,
                 isPro = input.isPro,
                 session = input.session,
+                downloads = input.downloads,
             )
             EpisodeSeriesUiState.Loaded(
                 bookId = bookId,
@@ -149,6 +256,11 @@ class EpisodeSeriesViewModel internal constructor(
                 listenedCount = summary.listenedCount,
                 episodeCount = summary.episodeCount,
                 percent = summary.percent,
+                isCompleted = summary.isCompleted,
+                pendingCelebrationEpisodeCount = celebrator.findPendingCelebrationOrNull(
+                    completedEpisodeCount = summary.episodeCount.takeIf { summary.isCompleted },
+                    celebratedEpisodeCount = input.celebratedEpisodeCount,
+                ),
                 continueAction = continueEpisode?.toSeriesContinueUiModel(),
                 parts = partGrouper
                     .buildGroups(
@@ -165,6 +277,7 @@ class EpisodeSeriesViewModel internal constructor(
                             },
                         )
                     },
+                downloads = toDownloadsUiModel(input),
             )
         }
     }

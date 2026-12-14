@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.provider.room.dao.ChatDao
 import com.quare.bibleplanner.core.provider.room.dao.ChatDraftDao
 import com.quare.bibleplanner.core.provider.room.dao.DayDao
 import com.quare.bibleplanner.core.provider.room.dao.DayStudyDao
+import com.quare.bibleplanner.core.provider.room.dao.EpisodeDownloadDao
 import com.quare.bibleplanner.core.provider.room.dao.EpisodeProgressDao
 import com.quare.bibleplanner.core.provider.room.dao.HighlightPaletteColorDao
 import com.quare.bibleplanner.core.provider.room.dao.ProfileDao
@@ -43,6 +44,7 @@ import com.quare.bibleplanner.core.provider.room.entity.DayStudyEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyFactEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyQuestionEntity
 import com.quare.bibleplanner.core.provider.room.entity.DayStudyTakeawayEntity
+import com.quare.bibleplanner.core.provider.room.entity.EpisodeDownloadEntity
 import com.quare.bibleplanner.core.provider.room.entity.EpisodeProgressEntity
 import com.quare.bibleplanner.core.provider.room.entity.HighlightPaletteColorEntity
 import com.quare.bibleplanner.core.provider.room.entity.ProfileEntity
@@ -90,8 +92,9 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         ReleaseNotesReleaseEntity::class,
         ReleaseNotesNoteEntity::class,
         EpisodeProgressEntity::class,
+        EpisodeDownloadEntity::class,
     ],
-    version = 22,
+    version = 23,
     autoMigrations = [
         AutoMigration(
             from = 5,
@@ -164,6 +167,10 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
             from = 21,
             to = 22,
         ),
+        AutoMigration(
+            from = 22,
+            to = 23,
+        ),
     ],
     exportSchema = true,
 )
@@ -207,4 +214,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun releaseNotesDao(): ReleaseNotesDao
 
     abstract fun episodeProgressDao(): EpisodeProgressDao
+
+    abstract fun episodeDownloadDao(): EpisodeDownloadDao
 }

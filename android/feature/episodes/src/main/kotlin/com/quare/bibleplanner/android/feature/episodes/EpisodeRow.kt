@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeTile
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
@@ -42,6 +43,9 @@ internal fun EpisodeRow(
     row: EpisodeRowUiModel,
     shape: Shape,
     onClick: () -> Unit,
+    onDownloadClick: () -> Unit,
+    onCancelDownloadClick: () -> Unit,
+    onDeleteDownloadClick: () -> Unit,
 ) {
     val stateText = row.toStateText()
     Surface(
@@ -66,7 +70,7 @@ internal fun EpisodeRow(
                     bottom = 10.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             EpisodeTile(
                 episodeNumber = row.number,
@@ -100,6 +104,13 @@ internal fun EpisodeRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            EpisodeRowDownloadButton(
+                episodeNumber = row.number,
+                download = row.download,
+                onDownloadClick = onDownloadClick,
+                onCancelClick = onCancelDownloadClick,
+                onDeleteClick = onDeleteDownloadClick,
+            )
             EpisodeRowTrailingIcon(row)
         }
     }
@@ -174,4 +185,5 @@ private fun EpisodeRowUiModel.toStateText(): String = listOfNotNull(
     stringResource(R.string.episodes_state_listened).takeIf { isFinished },
     stringResource(R.string.episodes_state_playing).takeIf { playback == EpisodeRowPlayback.PLAYING },
     stringResource(R.string.episodes_state_paused).takeIf { playback == EpisodeRowPlayback.PAUSED },
+    stringResource(R.string.episodes_download_downloaded).takeIf { download == EpisodeRowDownload.Downloaded },
 ).joinToString(STATE_SEPARATOR)

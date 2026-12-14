@@ -11,8 +11,13 @@ sealed interface EpisodeSeriesUiState {
         val listenedCount: Int,
         val episodeCount: Int,
         val percent: Int,
+        val isCompleted: Boolean,
+        // Why: the episode count to celebrate, kept until a screen reports it showed it (OnSeriesCompletedShown).
+        val pendingCelebrationEpisodeCount: Int?,
         val continueAction: SeriesContinueUiModel?,
         val parts: List<EpisodePartUiModel>,
+        // Why: null where the platform keeps no downloads, so the screen offers none.
+        val downloads: EpisodeDownloadsUiModel?,
     ) : EpisodeSeriesUiState
 
     data object NotPublished : EpisodeSeriesUiState

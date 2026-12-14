@@ -127,6 +127,92 @@ internal class EpisodeAccessGateTest {
             )
         }
 
+    @Test
+    fun `GIVEN a Pro user WHEN requesting to download the free introduction THEN allows it silently`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = "user-1")
+
+            // When
+            val isAllowed = gate.requestDownloadAccess(
+                bookId = BookId.GEN,
+                episodeNumber = 0,
+                isPro = true,
+            )
+
+            // Then
+            assertTrue(isAllowed)
+            assertTrue(commands.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a free user WHEN requesting to download the introduction THEN tracks the lock and opens the paywall`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = "user-1")
+
+            // When
+            val isAllowed = gate.requestDownloadAccess(
+                bookId = BookId.GEN,
+                episodeNumber = 0,
+                isPro = false,
+            )
+
+            // Then
+            assertFalse(isAllowed)
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    "episode_locked" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 0,
+                        "reason" to "not_pro",
+                        "source" to "download",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a signed-out user WHEN requesting to download THEN opens the paywall and the login warning over it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = null)
+
+            // When
+            val isAllowed = gate.requestDownloadAccess(
+                bookId = BookId.FIRST_SA,
+                episodeNumber = 5,
+                isPro = false,
+            )
+
+            // Then
+            assertFalse(isAllowed)
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    "episode_locked" to mapOf<String, Any>(
+                        "book_id" to "first_sa",
+                        "episode_number" to 5,
+                        "reason" to "signed_out",
+                        "source" to "download",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
     private fun TestScope.prepareScenario(userId: String?) {
         val navigator = Navigator()
         commands = mutableListOf()

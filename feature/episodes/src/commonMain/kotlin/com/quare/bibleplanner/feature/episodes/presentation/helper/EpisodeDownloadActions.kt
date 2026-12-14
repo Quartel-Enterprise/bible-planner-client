@@ -1,0 +1,74 @@
+package com.quare.bibleplanner.feature.episodes.presentation.helper
+
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
+import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
+
+// Why: the series' rows and its downloads list start, stop and remove downloads alike, and track them alike.
+internal class EpisodeDownloadActions(
+    private val accessGate: EpisodeAccessGate,
+    private val startEpisodeDownload: StartEpisodeDownload,
+    private val cancelEpisodeDownload: CancelEpisodeDownload,
+    private val deleteEpisodeDownload: DeleteEpisodeDownload,
+    private val deleteAllEpisodeDownloads: DeleteAllEpisodeDownloads,
+    private val trackEvent: TrackEvent,
+) {
+    suspend fun download(
+        key: EpisodeDownloadKeyModel,
+        isPro: Boolean,
+    ) {
+        val isAllowed = accessGate.requestDownloadAccess(
+            bookId = key.bookId,
+            episodeNumber = key.episode,
+            isPro = isPro,
+        )
+        if (!isAllowed) return
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED,
+            params = key.toParams(),
+        )
+        startEpisodeDownload(key)
+    }
+
+    fun cancel(key: EpisodeDownloadKeyModel) {
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
+            params = key.toParams(),
+        )
+        cancelEpisodeDownload(key)
+    }
+
+    suspend fun deleteFromSeries(key: EpisodeDownloadKeyModel) {
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_DOWNLOAD_DELETED,
+            params = key.toParams() + (AnalyticsParams.SOURCE to EpisodeAnalyticsSources.EPISODE_SERIES),
+        )
+        deleteEpisodeDownload(key)
+    }
+
+    // Why: the list's own delete is tracked from its event, which carries the whole download.
+    suspend fun deleteFromList(key: EpisodeDownloadKeyModel) {
+        deleteEpisodeDownload(key)
+    }
+
+    suspend fun deleteAll(count: Int) {
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_DOWNLOADS_DELETED_ALL,
+            params = mapOf(AnalyticsParams.COUNT to count),
+        )
+        deleteAllEpisodeDownloads()
+    }
+
+    private fun EpisodeDownloadKeyModel.toParams(): Map<String, Any> = mapOf(
+        AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+        AnalyticsParams.EPISODE_NUMBER to episode,
+        AnalyticsParams.LANGUAGE to language.toLocaleTag(),
+    )
+}

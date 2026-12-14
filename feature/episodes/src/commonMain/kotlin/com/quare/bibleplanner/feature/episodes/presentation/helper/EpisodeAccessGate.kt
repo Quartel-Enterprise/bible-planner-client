@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLockReason
 
 /*
@@ -28,19 +29,47 @@ internal class EpisodeAccessGate(
         isPro: Boolean,
     ): Boolean {
         if (!episode.isLocked(isPro)) return true
+        openLock(
+            bookId = bookId,
+            episodeNumber = episode.number,
+            source = null,
+        )
+        return false
+    }
+
+    // Why: downloading is Pro for every episode, the free introduction too.
+    suspend fun requestDownloadAccess(
+        bookId: BookId,
+        episodeNumber: Int,
+        isPro: Boolean,
+    ): Boolean {
+        if (isPro) return true
+        openLock(
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+            source = EpisodeAnalyticsSources.DOWNLOAD,
+        )
+        return false
+    }
+
+    private suspend fun openLock(
+        bookId: BookId,
+        episodeNumber: Int,
+        source: String?,
+    ) {
         val reason = if (getAuthenticatedUserId() == null) EpisodeLockReason.SIGNED_OUT else EpisodeLockReason.NOT_PRO
+        val params = mapOf(
+            AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+            AnalyticsParams.EPISODE_NUMBER to episodeNumber,
+            AnalyticsParams.REASON to reason.analyticsValue,
+        )
         trackEvent(
             name = AnalyticsEventNames.EPISODE_LOCKED,
-            params = mapOf(
-                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
-                AnalyticsParams.EPISODE_NUMBER to episode.number,
-                AnalyticsParams.REASON to reason.analyticsValue,
-            ),
+            params = source?.let { value -> params + (AnalyticsParams.SOURCE to value) } ?: params,
         )
         navigator.navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))
         if (reason == EpisodeLockReason.SIGNED_OUT) {
             navigator.navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key))
         }
-        return false
     }
 }

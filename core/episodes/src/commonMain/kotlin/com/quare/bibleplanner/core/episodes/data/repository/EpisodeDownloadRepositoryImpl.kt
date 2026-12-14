@@ -1,0 +1,436 @@
+package com.quare.bibleplanner.core.episodes.data.repository
+
+import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
+import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
+import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
+import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
+import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
+import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.room.dao.EpisodeDownloadDao
+import com.quare.bibleplanner.core.provider.room.entity.EpisodeDownloadEntity
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.suspendRunCatching
+import io.ktor.http.Url
+import io.ktor.http.decodeURLPart
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+/*
+ * Why: the files keep the versioned folder the server publishes them under (podcasts/<book>/<NN>/v<k>), so the
+ * scene pictures every language shares are downloaded once, and a corrected episode never overwrites an older one.
+ */
+internal class EpisodeDownloadRepositoryImpl(
+    private val dao: EpisodeDownloadDao,
+    private val fileStore: EpisodeDownloadFileStore,
+    private val remoteDataSource: EpisodesRemoteDataSource,
+    private val accessRequester: EpisodeAccessRequester,
+    private val mediaBuilder: EpisodeMediaBuilder,
+    private val urlBuilder: EpisodeUrlBuilder,
+    private val bookSlugMapper: BookSlugMapper,
+    private val languageMapper: EpisodeLanguageMapper,
+    private val failureMapper: EpisodeFailureMapper,
+    private val currentTimestampProvider: CurrentTimestampProvider,
+    private val json: Json,
+) : EpisodeDownloadRepository,
+    EpisodeOfflineSource {
+    private val logger = Logger.withTag(LOG_TAG)
+
+    // Why: how many downloads are writing into each version folder, which a failed or deleted one must leave alone.
+    private val activeBasePaths = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    override val isSupported: Boolean get() = fileStore.isSupported
+
+    override fun observeDownloads(): Flow<List<EpisodeDownloadModel>> =
+        dao.observeAll().map { rows -> rows.mapNotNull(::toModelOrNull) }
+
+    override suspend fun download(
+        key: EpisodeDownloadKeyModel,
+        onProgress: (Float) -> Unit,
+    ): EpisodeDownloadResultModel {
+        if (!isSupported) return EpisodeDownloadResultModel.Failed(EpisodeFailureModel.UNAVAILABLE)
+        return suspendRunCatching {
+            downloadFiles(
+                key = key,
+                onProgress = onProgress,
+            )
+        }.fold(
+            onSuccess = EpisodeDownloadResultModel::Success,
+            onFailure = { throwable ->
+                if (throwable is EpisodeStorageException) {
+                    logger.w(throwable) { "No room to download the episode" }
+                    EpisodeDownloadResultModel.NoStorage
+                } else {
+                    EpisodeDownloadResultModel.Failed(failureMapper.toFailure(throwable))
+                }
+            },
+        )
+    }
+
+    override suspend fun delete(key: EpisodeDownloadKeyModel) {
+        val book = bookSlugMapper.toSlug(key.bookId)
+        val language = languageMapper.toTag(key.language)
+        val row = dao.find(
+            book = book,
+            episode = key.episode,
+            language = language,
+        ) ?: return
+        dao.delete(
+            book = book,
+            episode = key.episode,
+            language = language,
+        )
+        deleteFiles(
+            basePath = row.basePath,
+            languageTag = language,
+            ownDownloads = 0,
+        )
+        if (dao.getAll().none { download -> download.book == book }) fileStore.delete(buildSeriesPath(book))
+    }
+
+    override suspend fun removeOrphans() {
+        if (!isSupported) return
+        suspendRunCatching {
+            fileStore.deletePartialFiles()
+            val rows = dao.getAll()
+            val basePaths = rows.map(EpisodeDownloadEntity::basePath).toSet()
+            val languageFolders = rows.map { row -> "${row.basePath}/${row.language}" }.toSet()
+            findVersionFolders().forEach { versionFolder ->
+                if (versionFolder !in basePaths) {
+                    fileStore.delete(versionFolder)
+                } else {
+                    // Why: only language folders are owned by a row; the pictures' folder is named by the timeline.
+                    fileStore
+                        .fetchChildren(versionFolder)
+                        .filter { child -> languageMapper.fromTag(child) != null }
+                        .map { child -> "$versionFolder/$child" }
+                        .filter { folder -> folder !in languageFolders }
+                        .forEach { folder -> fileStore.delete(folder) }
+                }
+            }
+            val books = rows.map(EpisodeDownloadEntity::book).toSet()
+            fileStore
+                .fetchChildren(SERIES_DIRECTORY)
+                .filter { fileName -> fileName.removeSuffix(SERIES_EXTENSION) !in books }
+                .forEach { fileName -> fileStore.delete("$SERIES_DIRECTORY/$fileName") }
+        }.onFailure { throwable -> logger.w(throwable) { "Could not remove the files no download owns" } }
+    }
+
+    // Why: the server publishes every episode under podcasts/<book>/<NN>/v<k>, three folders down.
+    private suspend fun findVersionFolders(): List<String> = fileStore
+        .fetchChildren(PODCASTS_FOLDER)
+        .map { book -> "$PODCASTS_FOLDER/$book" }
+        .flatMap { book -> fileStore.fetchChildren(book).map { episode -> "$book/$episode" } }
+        .flatMap { episode -> fileStore.fetchChildren(episode).map { version -> "$episode/$version" } }
+
+    override suspend fun deleteAll() {
+        dao.deleteAll()
+        if (isSupported) fileStore.deleteAll()
+    }
+
+    override suspend fun findMediaOrNull(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ): EpisodeMediaModel? {
+        if (!isSupported) return null
+        val languageTag = languageMapper.toTag(language)
+        val row = dao.find(
+            book = bookSlugMapper.toSlug(bookId),
+            episode = episode,
+            language = languageTag,
+        ) ?: return null
+        val languageDirectory = "${row.basePath}/$languageTag/"
+        val timeline = fileStore
+            .readTextOrNull(languageDirectory + TIMELINE_FILE)
+            ?.let(::decodeTimelineOrNull)
+        val media = timeline?.let { dto ->
+            mediaBuilder.build(
+                dto = dto,
+                languageDirectory = fileStore.toFileUrl(languageDirectory),
+                // Why: a file on the device needs no grant, so it never has to be asked for again.
+                expiresAtEpochMillis = Long.MAX_VALUE,
+                signUrl = { url -> url },
+            )
+        }
+        val audioPath = media?.audioUrl?.let(fileStore::toRelativePathOrNull)
+        if (media == null || audioPath == null || !fileStore.hasFile(audioPath)) {
+            // Why: the system or the person may have removed the files; the episode then streams again.
+            logger.w { "The download of $bookId $episode $languageTag lost its files" }
+            delete(
+                EpisodeDownloadKeyModel(
+                    bookId = bookId,
+                    episode = episode,
+                    language = language,
+                ),
+            )
+            return null
+        }
+        return media
+    }
+
+    override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? {
+        if (!isSupported) return null
+        val text = fileStore.readTextOrNull(buildSeriesPath(bookSlug)) ?: return null
+        return try {
+            json.decodeFromString(SeriesDto.serializer(), text)
+        } catch (exception: SerializationException) {
+            logger.w(exception) { "Unreadable downloaded series of $bookSlug" }
+            null
+        }
+    }
+
+    private suspend fun downloadFiles(
+        key: EpisodeDownloadKeyModel,
+        onProgress: (Float) -> Unit,
+    ): EpisodeDownloadModel {
+        val book = bookSlugMapper.toSlug(key.bookId)
+        val languageTag = languageMapper.toTag(key.language)
+        val grant = accessRequester.requestGrant(
+            bookId = key.bookId,
+            episode = key.episode,
+            language = key.language,
+        )
+        val series = remoteDataSource.fetchSeries(book)
+        val version = series.episodes.find { episode -> episode.number == key.episode }?.version
+            ?: throw EpisodeDownloadException(NOT_FOUND_STATUS)
+        val baseUrl = grant.baseUrl.trimEnd('/') + "/"
+        val basePath = Url(baseUrl).encodedPath.trim('/').decodeURLPart()
+        // Why: an empty folder would put the episode's files at the root, where deleting it deletes every download.
+        check(basePath.isNotEmpty()) { "The episode grant has no folder" }
+        val languageDirectory = urlBuilder.buildLanguageDirectory(
+            baseUrl = baseUrl,
+            languageTag = languageTag,
+        )
+        val timelineUrl = urlBuilder.resolve(
+            directory = languageDirectory,
+            relativePath = TIMELINE_FILE,
+        )
+        val timelineText = remoteDataSource.downloadText(
+            sign(
+                url = timelineUrl,
+                grant = grant,
+            ),
+        )
+        val files = mediaBuilder.buildFileUrls(
+            dto = json.decodeFromString(TimelineDto.serializer(), timelineText),
+            languageDirectory = languageDirectory,
+        )
+        activeBasePaths.update { current -> current + (basePath to (current[basePath] ?: 0) + 1) }
+        try {
+            val sizeBytes = downloadAll(
+                files = files.others,
+                audio = files.audio,
+                baseUrl = baseUrl,
+                basePath = basePath,
+                grant = grant,
+                onProgress = onProgress,
+            )
+            val timelinePath = "$basePath/$languageTag/$TIMELINE_FILE"
+            fileStore.writeText(
+                relativePath = timelinePath,
+                text = timelineText,
+            )
+            fileStore.writeText(
+                relativePath = buildSeriesPath(book),
+                text = json.encodeToString(SeriesDto.serializer(), series),
+            )
+            val entity = EpisodeDownloadEntity(
+                book = book,
+                episode = key.episode,
+                language = languageTag,
+                version = version,
+                basePath = basePath,
+                sizeBytes = sizeBytes + fileStore.sizeOf(timelinePath),
+                downloadedAtEpochMillis = currentTimestampProvider.getCurrentTimestamp(),
+            )
+            dao.upsert(entity)
+            return EpisodeDownloadModel(
+                key = key,
+                version = version,
+                sizeBytes = entity.sizeBytes,
+                downloadedAtEpochMillis = entity.downloadedAtEpochMillis,
+            )
+        } catch (throwable: Throwable) {
+            // Why: a download that fails or is cancelled must not leave files that no row lets the person delete.
+            withContext(NonCancellable) {
+                val isKept = dao.find(
+                    book = book,
+                    episode = key.episode,
+                    language = languageTag,
+                ) != null
+                if (!isKept) {
+                    deleteFiles(
+                        basePath = basePath,
+                        languageTag = languageTag,
+                        ownDownloads = 1,
+                    )
+                }
+            }
+            throw throwable
+        } finally {
+            activeBasePaths.update { current ->
+                val count = (current[basePath] ?: 0) - 1
+                if (count > 0) current + (basePath to count) else current - basePath
+            }
+        }
+    }
+
+    /*
+     * Why: the audio is nearly all of an episode's bytes and the only file whose size is worth following, so the
+     * pictures fill the first tenth of the progress and the audio the rest.
+     */
+    private suspend fun downloadAll(
+        files: List<String>,
+        audio: String,
+        baseUrl: String,
+        basePath: String,
+        grant: EpisodeGrant,
+        onProgress: (Float) -> Unit,
+    ): Long {
+        var sizeBytes = 0L
+        onProgress(0f)
+        files.forEachIndexed { index, url ->
+            sizeBytes += downloadFile(
+                url = url,
+                baseUrl = baseUrl,
+                basePath = basePath,
+                grant = grant,
+                isRequired = false,
+                onBytes = { _, _ -> },
+            )
+            onProgress(SMALL_FILES_SHARE * (index + 1) / files.size)
+        }
+        sizeBytes += downloadFile(
+            url = audio,
+            baseUrl = baseUrl,
+            basePath = basePath,
+            grant = grant,
+            isRequired = true,
+            onBytes = { written, expected ->
+                if (expected != null && expected > 0) {
+                    onProgress(SMALL_FILES_SHARE + (1 - SMALL_FILES_SHARE) * written.toFloat() / expected)
+                }
+            },
+        )
+        onProgress(1f)
+        return sizeBytes
+    }
+
+    private suspend fun downloadFile(
+        url: String,
+        baseUrl: String,
+        basePath: String,
+        grant: EpisodeGrant,
+        isRequired: Boolean,
+        onBytes: (Long, Long?) -> Unit,
+    ): Long {
+        // Why: a file the timeline places outside the episode's folder isn't covered by its grant, so it's left out.
+        val relativePath = url
+            .takeIf { fileUrl -> fileUrl.startsWith(baseUrl) }
+            ?.removePrefix(baseUrl)
+            ?.decodeURLPart()
+            ?: run {
+                // Why: an episode without its audio can't play offline, so it isn't kept as downloaded.
+                check(!isRequired) { "The episode audio $url is outside its folder" }
+                logger.w { "Skipping the episode file $url outside its folder" }
+                return 0L
+            }
+        val path = "$basePath/$relativePath"
+        /*
+         * Why: a versioned file never changes, so one already on disk (a picture another language shares) is kept,
+         * and counted only in the size of the download that brought it, so the list's total counts it once.
+         */
+        if (fileStore.hasFile(path)) return 0L
+        fileStore.writeFile(path) { sink ->
+            remoteDataSource.downloadFile(
+                url = sign(
+                    url = url,
+                    grant = grant,
+                ),
+                destination = sink,
+                onBytes = onBytes,
+            )
+        }
+        return fileStore.sizeOf(path)
+    }
+
+    /*
+     * Why: the pictures are shared by every language of the episode, so they go only with its last language, and
+     * never while another language of it is still downloading into the folder (ownDownloads is the caller's own).
+     */
+    private suspend fun deleteFiles(
+        basePath: String,
+        languageTag: String,
+        ownDownloads: Int,
+    ) {
+        val isFolderInUse = (activeBasePaths.value[basePath] ?: 0) > ownDownloads
+        if (dao.countWithBasePath(basePath) == 0 && !isFolderInUse) {
+            fileStore.delete(basePath)
+        } else {
+            fileStore.delete("$basePath/$languageTag")
+        }
+    }
+
+    private fun sign(
+        url: String,
+        grant: EpisodeGrant,
+    ): String = urlBuilder.withGrant(
+        url = url,
+        grant = grant.grant,
+    )
+
+    private fun decodeTimelineOrNull(text: String): TimelineDto? = try {
+        json.decodeFromString(TimelineDto.serializer(), text)
+    } catch (exception: SerializationException) {
+        logger.w(exception) { "Unreadable downloaded timeline" }
+        null
+    }
+
+    private fun toModelOrNull(entity: EpisodeDownloadEntity): EpisodeDownloadModel? {
+        val bookId = bookSlugMapper.fromSlug(entity.book) ?: return null
+        val language = languageMapper.fromTag(entity.language) ?: return null
+        return EpisodeDownloadModel(
+            key = EpisodeDownloadKeyModel(
+                bookId = bookId,
+                episode = entity.episode,
+                language = language,
+            ),
+            version = entity.version,
+            sizeBytes = entity.sizeBytes,
+            downloadedAtEpochMillis = entity.downloadedAtEpochMillis,
+        )
+    }
+
+    private fun buildSeriesPath(bookSlug: String): String = "$SERIES_DIRECTORY/$bookSlug$SERIES_EXTENSION"
+
+    private companion object {
+        const val LOG_TAG = "EpisodeDownloads"
+        const val TIMELINE_FILE = "timeline.json"
+        const val SERIES_DIRECTORY = "series"
+        const val SERIES_EXTENSION = ".json"
+        const val PODCASTS_FOLDER = "podcasts"
+        const val NOT_FOUND_STATUS = 404
+        const val SMALL_FILES_SHARE = 0.1f
+    }
+}

@@ -1,6 +1,10 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -13,21 +17,27 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
+import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.part
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadsUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiAction
@@ -40,6 +50,7 @@ import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -50,6 +61,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -95,6 +108,14 @@ internal class EpisodeSeriesViewModelTest {
         ),
     )
     private val loadedGenesis = BookSeriesModel.Loaded(genesis)
+    private val completedGenesis = genesis.copy(
+        progress = (0..2).map { number ->
+            progress(
+                episode = number,
+                isFinished = true,
+            )
+        },
+    )
     private lateinit var viewModel: EpisodeSeriesViewModel
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
     private lateinit var isProUser: MutableStateFlow<Boolean>
@@ -103,6 +124,13 @@ internal class EpisodeSeriesViewModelTest {
     private lateinit var actions: MutableList<EpisodeSeriesUiAction>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var observedBookIds: MutableList<BookId>
+    private lateinit var downloads: MutableStateFlow<EpisodeDownloadsModel>
+    private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
+    private lateinit var celebratedCount: MutableStateFlow<Int?>
+    private lateinit var startedDownloads: MutableList<EpisodeDownloadKeyModel>
+    private lateinit var cancelledDownloads: MutableList<EpisodeDownloadKeyModel>
+    private lateinit var deletedDownloads: MutableList<EpisodeDownloadKeyModel>
+    private var deletedAllCount = 0
 
     @BeforeTest
     fun setUp() {
@@ -172,6 +200,8 @@ internal class EpisodeSeriesViewModelTest {
                     listenedCount = 1,
                     episodeCount = 3,
                     percent = 33,
+                    isCompleted = false,
+                    pendingCelebrationEpisodeCount = null,
                     continueAction = SeriesContinueUiModel(
                         episodeNumber = 1,
                         kind = ContinueEpisodeKind.CONTINUE,
@@ -190,6 +220,7 @@ internal class EpisodeSeriesViewModelTest {
                                     isFinished = true,
                                     isLocked = false,
                                     playback = EpisodeRowPlayback.NONE,
+                                    download = EpisodeRowDownload.NotDownloaded,
                                 ),
                             ),
                         ),
@@ -209,6 +240,7 @@ internal class EpisodeSeriesViewModelTest {
                                     isFinished = false,
                                     isLocked = true,
                                     playback = EpisodeRowPlayback.NONE,
+                                    download = EpisodeRowDownload.NotDownloaded,
                                 ),
                                 EpisodeRowUiModel(
                                     number = 2,
@@ -220,9 +252,14 @@ internal class EpisodeSeriesViewModelTest {
                                     isFinished = false,
                                     isLocked = true,
                                     playback = EpisodeRowPlayback.NONE,
+                                    download = EpisodeRowDownload.NotDownloaded,
                                 ),
                             ),
                         ),
+                    ),
+                    downloads = EpisodeDownloadsUiModel(
+                        items = emptyList(),
+                        totalBytes = 0,
                     ),
                 ),
                 state,
@@ -580,6 +617,600 @@ internal class EpisodeSeriesViewModelTest {
             assertTrue(actions.isEmpty())
         }
 
+    @Test
+    fun `GIVEN a Pro user WHEN clicking download THEN tracks it and downloads in the app language`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDownloadClick(1))
+
+            // Then
+            assertEquals(listOf(genesisKey(1)), startedDownloads)
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                listOf(
+                    "episode_download_started" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "language" to "en",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a Pro user in Portuguese WHEN clicking download THEN downloads the episode in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDownloadClick(2))
+
+            // Then
+            assertEquals(
+                listOf(
+                    EpisodeDownloadKeyModel(
+                        bookId = BookId.GEN,
+                        episode = 2,
+                        language = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+                startedDownloads,
+            )
+            assertEquals("pt-BR", trackedEvents.single().second["language"])
+        }
+
+    @Test
+    fun `GIVEN a Pro user in a language the episode lacks WHEN clicking download THEN downloads it in English`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+                appLanguage = Language.SPANISH,
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDownloadClick(1))
+
+            // Then
+            assertEquals(listOf(genesisKey(1)), startedDownloads)
+        }
+
+    @Test
+    fun `GIVEN a free user WHEN downloading the free introduction THEN tracks the lock and opens the paywall`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDownloadClick(0))
+
+            // Then
+            assertTrue(startedDownloads.isEmpty())
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    "episode_locked" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 0,
+                        "reason" to "not_pro",
+                        "source" to "download",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a Pro user WHEN clicking download on an episode the series does not have THEN does nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isPro = true,
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDownloadClick(42))
+
+            // Then
+            assertTrue(startedDownloads.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the series loading WHEN clicking download THEN does nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = BookSeriesModel.Loading,
+            isPro = true,
+        )
+
+        // When
+        viewModel.onEvent(EpisodeSeriesUiEvent.OnDownloadClick(1))
+
+        // Then
+        assertTrue(startedDownloads.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a download under way WHEN clicking cancel THEN tracks the cancel and cancels it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                downloadsModel = createDownloads(progress = mapOf(genesisKey(1) to 0.5f)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnCancelDownloadClick(1))
+
+            // Then
+            assertEquals(listOf(genesisKey(1)), cancelledDownloads)
+            assertEquals(
+                listOf(
+                    "episode_download_cancelled" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "language" to "en",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN clicking cancel on an episode it does not have THEN does nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnCancelDownloadClick(42))
+
+            // Then
+            assertTrue(cancelledDownloads.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a downloaded episode WHEN confirming its delete THEN tracks the series and deletes it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                downloadsModel = createDownloads(downloads = listOf(createDownload(genesisKey(2)))),
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDeleteDownloadClick(2))
+
+            // Then
+            assertEquals(listOf(genesisKey(2)), deletedDownloads)
+            assertEquals(
+                listOf(
+                    "episode_download_deleted" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "language" to "en",
+                        "source" to "episode_series",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a download of another book WHEN deleting it from the list THEN deletes and tracks it once`() =
+        viewModelStore.runTest {
+            // Given
+            val exodusKey = EpisodeDownloadKeyModel(
+                bookId = BookId.EXO,
+                episode = 3,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+            prepareScenario(
+                series = loadedGenesis,
+                downloadsModel = createDownloads(downloads = listOf(createDownload(exodusKey))),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnDeleteListedDownloadClick(
+                    bookId = BookId.EXO,
+                    episodeNumber = 3,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(exodusKey), deletedDownloads)
+            assertEquals(
+                listOf(
+                    "episode_download_deleted" to mapOf<String, Any>(
+                        "book_id" to "exo",
+                        "episode_number" to 3,
+                        "language" to "pt-BR",
+                        "source" to "downloads",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN two downloads WHEN confirming delete all THEN tracks the count and deletes them all`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                downloadsModel = createDownloads(
+                    downloads = listOf(
+                        createDownload(genesisKey(1)),
+                        createDownload(
+                            EpisodeDownloadKeyModel(
+                                bookId = BookId.EXO,
+                                episode = 0,
+                                language = Language.SPANISH,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnDeleteAllDownloadsClick)
+
+            // Then
+            assertEquals(1, deletedAllCount)
+            assertEquals(
+                listOf("episode_downloads_deleted_all" to mapOf<String, Any>("count" to 2)),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN clicking manage downloads THEN only tracks that the downloads opened`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnManageDownloadsClick)
+
+            // Then
+            assertEquals(
+                listOf("episode_downloads_opened" to mapOf<String, Any>("source" to "episode_series")),
+                trackedEvents,
+            )
+            assertTrue(commands.isEmpty())
+            assertTrue(deletedDownloads.isEmpty())
+            assertEquals(0, deletedAllCount)
+        }
+
+    @Test
+    fun `GIVEN a platform without downloads WHEN opening the series THEN offers no downloads list nor row downloads`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                downloadsModel = EpisodeDownloadsModel(
+                    isSupported = false,
+                    downloads = emptyList(),
+                    progress = emptyMap(),
+                ),
+            )
+
+            // When
+            val state = getLoadedState()
+
+            // Then
+            assertNull(state.downloads)
+            assertTrue(
+                state.parts
+                    .flatMap(EpisodePartUiModel::rows)
+                    .all { row -> row.download == EpisodeRowDownload.Hidden },
+            )
+        }
+
+    @Test
+    fun `GIVEN downloads of several books WHEN opening the series THEN lists them with names and total`() =
+        viewModelStore.runTest {
+            // Given
+            val exodusKey = EpisodeDownloadKeyModel(
+                bookId = BookId.EXO,
+                episode = 3,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+            prepareScenario(
+                series = loadedGenesis,
+                downloadsModel = createDownloads(
+                    downloads = listOf(
+                        createDownload(
+                            key = exodusKey,
+                            sizeBytes = 300,
+                        ),
+                        createDownload(
+                            key = genesisKey(1),
+                            sizeBytes = 200,
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            val downloadsList = getLoadedState().downloads
+
+            // Then
+            assertEquals(
+                EpisodeDownloadsUiModel(
+                    items = listOf(
+                        EpisodeDownloadItemUiModel(
+                            bookId = BookId.EXO,
+                            bookName = "EXO",
+                            episodeNumber = 3,
+                            language = Language.PORTUGUESE_BRAZIL,
+                            sizeBytes = 300,
+                        ),
+                        EpisodeDownloadItemUiModel(
+                            bookId = BookId.GEN,
+                            bookName = "Genesis",
+                            episodeNumber = 1,
+                            language = Language.ENGLISH,
+                            sizeBytes = 200,
+                        ),
+                    ),
+                    totalBytes = 500,
+                ),
+                downloadsList,
+            )
+            assertEquals(EpisodeRowDownload.Downloaded, findRow(1).download)
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN a download of one of its episodes progresses THEN shows the row downloading`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            downloads.value = createDownloads(progress = mapOf(genesisKey(2) to 0.5f))
+
+            // Then
+            assertEquals(EpisodeRowDownload.Downloading(50), findRow(2).download)
+            assertEquals(EpisodeRowDownload.NotDownloaded, findRow(1).download)
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN its download fails for lack of storage THEN shows the no storage failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            downloadEvents.emit(
+                EpisodeDownloadEventModel.Failed(
+                    key = genesisKey(1),
+                    isNoStorage = true,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf<EpisodeSeriesUiAction>(EpisodeSeriesUiAction.ShowDownloadFailure(true)), actions)
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN its download fails for another reason THEN shows the download failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            downloadEvents.emit(
+                EpisodeDownloadEventModel.Failed(
+                    key = genesisKey(1),
+                    isNoStorage = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf<EpisodeSeriesUiAction>(EpisodeSeriesUiAction.ShowDownloadFailure(false)), actions)
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN a download of another book fails THEN shows no download failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            downloadEvents.emit(
+                EpisodeDownloadEventModel.Failed(
+                    key = EpisodeDownloadKeyModel(
+                        bookId = BookId.EXO,
+                        episode = 1,
+                        language = Language.ENGLISH,
+                    ),
+                    isNoStorage = true,
+                ),
+            )
+
+            // Then
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN a download of one of its episodes completes THEN shows nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            downloadEvents.emit(EpisodeDownloadEventModel.Completed(genesisKey(1)))
+
+            // Then
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a series never celebrated WHEN its last episode is heard THEN keeps it pending unsaved`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(completedGenesis)
+
+            // Then
+            assertTrue(getLoadedState().isCompleted)
+            assertEquals(3, getLoadedState().pendingCelebrationEpisodeCount)
+            assertNull(celebratedCount.value)
+            assertTrue(trackedEvents.none { (name, _) -> name == "episode_series_completed" })
+        }
+
+    @Test
+    fun `GIVEN a pending celebration WHEN the screen reports it shown THEN saves it tracks it and clears it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnSeriesCompletedShown(3))
+
+            // Then
+            assertEquals(3, celebratedCount.value)
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+            assertEquals(
+                listOf(
+                    "episode_series_completed" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_count" to 3,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a series completed with no screen listening WHEN its state changes THEN keeps the celebration`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+            bookSeries.value = BookSeriesModel.Loaded(completedGenesis)
+
+            // When
+            isProUser.value = true
+
+            // Then
+            assertEquals(3, getLoadedState().pendingCelebrationEpisodeCount)
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a series celebrated with its episodes WHEN the last one is heard THEN nothing is pending`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                celebrated = 3,
+            )
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(completedGenesis)
+
+            // Then
+            assertTrue(getLoadedState().isCompleted)
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a celebrated series with a new episode WHEN the new one is heard THEN celebrates the new count`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    createGrownGenesis(isNewEpisodeFinished = false),
+                ),
+                celebrated = 3,
+            )
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(createGrownGenesis(isNewEpisodeFinished = true))
+
+            // Then
+            assertEquals(4, getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a series not yet completed WHEN opening it THEN nothing is pending`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = loadedGenesis)
+
+        // When
+        val state = getLoadedState()
+
+        // Then
+        assertFalse(state.isCompleted)
+        assertNull(state.pendingCelebrationEpisodeCount)
+        assertNull(celebratedCount.value)
+    }
+
+    private fun genesisKey(episode: Int): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
+        bookId = BookId.GEN,
+        episode = episode,
+        language = Language.ENGLISH,
+    )
+
+    private fun createDownload(
+        key: EpisodeDownloadKeyModel,
+        sizeBytes: Long = 100,
+    ): EpisodeDownloadModel = EpisodeDownloadModel(
+        key = key,
+        version = 1,
+        sizeBytes = sizeBytes,
+        downloadedAtEpochMillis = 0,
+    )
+
+    private fun createDownloads(
+        downloads: List<EpisodeDownloadModel> = emptyList(),
+        progress: Map<EpisodeDownloadKeyModel, Float> = emptyMap(),
+    ): EpisodeDownloadsModel = EpisodeDownloadsModel(
+        isSupported = true,
+        downloads = downloads,
+        progress = progress,
+    )
+
+    private fun createGrownGenesis(isNewEpisodeFinished: Boolean): EpisodeSeriesProgressModel = seriesProgress(
+        bookId = BookId.GEN,
+        episodes = (0..3).map(::episode),
+        progress = (0..3)
+            .filter { number -> number < 3 || isNewEpisodeFinished }
+            .map { number ->
+                progress(
+                    episode = number,
+                    isFinished = true,
+                )
+            },
+    )
+
     private fun getLoadedState(): EpisodeSeriesUiState.Loaded = viewModel.uiState.value as EpisodeSeriesUiState.Loaded
 
     private fun findRow(number: Int): EpisodeRowUiModel = getLoadedState()
@@ -591,6 +1222,9 @@ internal class EpisodeSeriesViewModelTest {
         series: BookSeriesModel,
         isPro: Boolean = false,
         isPlayerScreenAvailable: Boolean = false,
+        appLanguage: Language = Language.ENGLISH,
+        celebrated: Int? = null,
+        downloadsModel: EpisodeDownloadsModel = createDownloads(),
     ) {
         bookSeries = MutableStateFlow(series)
         isProUser = MutableStateFlow(isPro)
@@ -603,6 +1237,18 @@ internal class EpisodeSeriesViewModelTest {
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val languagePicker = EpisodeLanguagePicker()
         val continueSelector = ContinueEpisodeSelector()
+        val accessGate = EpisodeAccessGate(
+            getAuthenticatedUserId = { "user-1" },
+            navigator = navigator,
+            trackEvent = trackEvent,
+        )
+        downloads = MutableStateFlow(downloadsModel)
+        downloadEvents = MutableSharedFlow()
+        celebratedCount = MutableStateFlow(celebrated)
+        startedDownloads = mutableListOf()
+        cancelledDownloads = mutableListOf()
+        deletedDownloads = mutableListOf()
+        deletedAllCount = 0
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         viewModel = viewModelStore.create(EpisodeSeriesViewModel::class) {
             EpisodeSeriesViewModel(
@@ -612,11 +1258,7 @@ internal class EpisodeSeriesViewModelTest {
                 partGrouper = EpisodePartGrouper(),
                 rowMapper = EpisodeRowMapper(languagePicker),
                 playbackRequester = EpisodePlaybackRequester(
-                    accessGate = EpisodeAccessGate(
-                        getAuthenticatedUserId = { "user-1" },
-                        navigator = navigator,
-                        trackEvent = trackEvent,
-                    ),
+                    accessGate = accessGate,
                     playbackStarter = EpisodePlaybackStarter(
                         playbackController = controller,
                         languagePicker = languagePicker,
@@ -629,6 +1271,15 @@ internal class EpisodeSeriesViewModelTest {
                     trackEvent = trackEvent,
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
+                downloadActions = EpisodeDownloadActions(
+                    accessGate = accessGate,
+                    startEpisodeDownload = { key -> startedDownloads += key },
+                    cancelEpisodeDownload = { key -> cancelledDownloads += key },
+                    deleteEpisodeDownload = { key -> deletedDownloads += key },
+                    deleteAllEpisodeDownloads = { deletedAllCount++ },
+                    trackEvent = trackEvent,
+                ),
+                languagePicker = languagePicker,
                 navigator = navigator,
                 trackEvent = trackEvent,
                 observeBookSeries = { bookId ->
@@ -636,11 +1287,18 @@ internal class EpisodeSeriesViewModelTest {
                     bookSeries
                 },
                 localeObserver = EpisodeLocaleObserver(
-                    getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
+                    getAppLanguageFlow = { MutableStateFlow(appLanguage) },
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
                 observeIsProUser = { isProUser },
                 playbackController = controller,
+                observeEpisodeDownloads = { downloads },
+                observeEpisodeDownloadEvents = { downloadEvents },
+                celebrator = SeriesCompletionCelebrator(
+                    observeCelebratedEpisodeCount = { celebratedCount },
+                    markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
+                    trackEvent = trackEvent,
+                ),
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

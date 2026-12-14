@@ -69,8 +69,32 @@
     <string name="episode_player_see_pro">Conocer Pro</string>
     <string name="episode_player_up_next">A continuación</string>
     <string name="episode_player_transcript_hint">Toca una frase para ir a ella</string>
+    <string name="episodes_download">Descargar episodio</string>
+    <string name="episodes_download_cancel">Cancelar descarga, %d%%</string>
+    <string name="episodes_download_downloaded">Descargado</string>
+    <string name="episodes_download_remove_title">¿Quitar la descarga?</string>
+    <string name="episodes_download_remove_message">El episodio %d necesitará conexión para volver a reproducirse.</string>
+    <string name="episodes_download_remove">Quitar</string>
+    <string name="episodes_download_keep">Conservar</string>
+    <string name="episodes_download_failed">No se pudo descargar el episodio. Inténtalo de nuevo.</string>
+    <string name="episodes_download_no_storage">No hay espacio suficiente para descargar el episodio.</string>
+    <string name="episodes_downloads">Descargas</string>
+    <string name="episodes_downloads_empty">Aún no hay episodios descargados. Descarga uno para escucharlo sin conexión.</string>
+    <string name="episodes_downloads_total">%s en total</string>
+    <string name="episodes_downloads_item">%1$s · Ep. %2$d</string>
+    <string name="episodes_downloads_item_details">%1$s · %2$s</string>
+    <string name="episodes_downloads_remove_item">Quitar %1$s, episodio %2$d</string>
+    <string name="episodes_downloads_remove_all">Quitar todas</string>
+    <string name="episodes_downloads_remove_all_title">¿Quitar todas las descargas?</string>
+    <string name="episodes_downloads_remove_all_message">Los episodios descargados necesitarán conexión para volver a reproducirse.</string>
+    <string name="episodes_series_completed_title">¡Terminaste %s!</string>
+    <string name="episodes_series_completed_ok">Amén</string>
     <plurals name="episodes_count">
         <item quantity="one">%d episodio</item>
         <item quantity="other">%d episodios</item>
+    </plurals>
+    <plurals name="episodes_series_completed_message">
+        <item quantity="one">Escuchaste el episodio de la serie hasta el final.</item>
+        <item quantity="other">Escuchaste los %d episodios de la serie hasta el final.</item>
     </plurals>
 </resources>

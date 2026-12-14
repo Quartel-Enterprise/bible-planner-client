@@ -1,16 +1,17 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
-import com.quare.bibleplanner.core.episodes.data.dto.EpisodeAccessRequestDto
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
-import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
@@ -25,16 +26,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 internal class EpisodesRepositoryImpl(
     private val remoteDataSource: EpisodesRemoteDataSource,
+    private val accessRequester: EpisodeAccessRequester,
+    private val offlineSource: EpisodeOfflineSource,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val bookSlugMapper: BookSlugMapper,
     private val languageMapper: EpisodeLanguageMapper,
     private val seriesMapper: SeriesMapper,
-    private val timelineMapper: TimelineMapper,
+    private val mediaBuilder: EpisodeMediaBuilder,
     private val urlBuilder: EpisodeUrlBuilder,
     private val failureMapper: EpisodeFailureMapper,
     private val json: Json,
@@ -74,6 +76,12 @@ internal class EpisodesRepositoryImpl(
                 }
             },
         )
+        // Why: a book with downloads keeps the series it was downloaded with, so it opens offline too.
+        if (result is EpisodeSeriesResultModel.Failed) {
+            findOfflineSeriesOrNull(bookId)?.let { offline ->
+                return offline
+            }
+        }
         // Why: most books have no series, so "not published" is kept as long as a series, not asked for each visit.
         if (result !is EpisodeSeriesResultModel.Failed) {
             mutex.withLock {
@@ -91,6 +99,16 @@ internal class EpisodesRepositoryImpl(
         episode: Int,
         language: Language,
     ): EpisodeMediaResultModel {
+        // Why: a download that can't be read (a disk error) streams instead of failing the episode.
+        suspendRunCatching {
+            offlineSource.findMediaOrNull(
+                bookId = bookId,
+                episode = episode,
+                language = language,
+            )
+        }.onFailure { throwable -> Logger.w(throwable) { "Could not read the downloaded episode, streaming it" } }
+            .getOrNull()
+            ?.let { media -> return EpisodeMediaResultModel.Success(media) }
         val key = EpisodeGrantKey(
             userId = getAuthenticatedUserId(),
             bookId = bookId,
@@ -117,55 +135,41 @@ internal class EpisodesRepositoryImpl(
             baseUrl = grant.baseUrl,
             languageTag = languageMapper.toTag(key.language),
         )
+        val signUrl: (String) -> String = { url ->
+            urlBuilder.withGrant(
+                url = url,
+                grant = grant.grant,
+            )
+        }
         val timelineDto = json.decodeFromString(
             TimelineDto.serializer(),
             remoteDataSource.downloadText(
-                buildFileUrl(
-                    directory = languageDirectory,
-                    relativePath = TIMELINE_FILE,
-                    grant = grant,
+                signUrl(
+                    urlBuilder.resolve(
+                        directory = languageDirectory,
+                        relativePath = TIMELINE_FILE,
+                    ),
                 ),
             ),
         )
-        val media = timelineDto.media
-        val imagesDirectory = urlBuilder.resolve(
-            directory = languageDirectory,
-            relativePath = media?.images ?: DEFAULT_IMAGES_DIRECTORY,
-        )
-        val imageFormat = media?.imageFormat ?: DEFAULT_IMAGE_FORMAT
-        return EpisodeMediaModel(
-            timeline = timelineMapper.toModel(
-                dto = timelineDto,
-                imageUrl = { image ->
-                    buildFileUrl(
-                        directory = imagesDirectory,
-                        relativePath = "${urlBuilder.encodeFileName(image)}.$imageFormat",
-                        grant = grant,
-                    )
-                },
-            ),
-            audioUrl = buildFileUrl(
-                directory = languageDirectory,
-                relativePath = media?.audio ?: DEFAULT_AUDIO_FILE,
-                grant = grant,
-            ),
-            subtitlesUrl = media?.subtitles?.let { subtitles ->
-                buildFileUrl(
-                    directory = languageDirectory,
-                    relativePath = subtitles,
-                    grant = grant,
-                )
-            },
-            thumbnailUrl = media?.thumbnail?.let { thumbnail ->
-                buildFileUrl(
-                    directory = languageDirectory,
-                    relativePath = thumbnail,
-                    grant = grant,
-                )
-            },
+        return mediaBuilder.build(
+            dto = timelineDto,
+            languageDirectory = languageDirectory,
             expiresAtEpochMillis = grant.expiresAtEpochMillis,
+            signUrl = signUrl,
         )
     }
+
+    private suspend fun findOfflineSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel? = suspendRunCatching {
+        offlineSource.findSeriesOrNull(bookSlugMapper.toSlug(bookId))?.let { dto ->
+            EpisodeSeriesResultModel.Success(
+                seriesMapper.toModel(
+                    bookId = bookId,
+                    dto = dto,
+                ),
+            )
+        }
+    }.getOrNull()
 
     private suspend fun fetchGrant(key: EpisodeGrantKey): EpisodeGrant = grantFetchMutex.withLock {
         val now = currentTimestampProvider.getCurrentTimestamp()
@@ -173,44 +177,20 @@ internal class EpisodesRepositoryImpl(
             .withLock { grants[key] }
             ?.takeIf { grant -> grant.expiresAtEpochMillis - now > grantRenewalMargin.inWholeMilliseconds }
             ?.let { grant -> return@withLock grant }
-        val response = remoteDataSource.fetchAccess(
-            EpisodeAccessRequestDto(
-                action = EPISODE_ACTION,
-                book = bookSlugMapper.toSlug(key.bookId),
-                episode = key.episode,
-                language = languageMapper.toTag(key.language),
-            ),
-        )
-        val grant = EpisodeGrant(
-            baseUrl = response.baseUrl,
-            grant = response.grant,
-            expiresAtEpochMillis = Instant.parse(response.expiresAt).toEpochMilliseconds(),
+        val grant = accessRequester.requestGrant(
+            bookId = key.bookId,
+            episode = key.episode,
+            language = key.language,
         )
         mutex.withLock { grants[key] = grant }
         grant
     }
 
-    private fun buildFileUrl(
-        directory: String,
-        relativePath: String,
-        grant: EpisodeGrant,
-    ): String = urlBuilder.withGrant(
-        url = urlBuilder.resolve(
-            directory = directory,
-            relativePath = relativePath,
-        ),
-        grant = grant.grant,
-    )
-
     private fun Throwable.isRefusedGrant(): Boolean =
         this is EpisodeDownloadException && (statusCode == UNAUTHORIZED_STATUS || statusCode == FORBIDDEN_STATUS)
 
     private companion object {
-        const val EPISODE_ACTION = "episode"
         const val TIMELINE_FILE = "timeline.json"
-        const val DEFAULT_AUDIO_FILE = "audio.m4a"
-        const val DEFAULT_IMAGES_DIRECTORY = "../images/"
-        const val DEFAULT_IMAGE_FORMAT = "webp"
         const val UNAUTHORIZED_STATUS = 401
         const val FORBIDDEN_STATUS = 403
     }

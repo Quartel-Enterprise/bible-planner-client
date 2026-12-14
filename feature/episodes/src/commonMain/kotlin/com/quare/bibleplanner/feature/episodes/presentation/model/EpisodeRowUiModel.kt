@@ -11,4 +11,5 @@ data class EpisodeRowUiModel(
     val isFinished: Boolean,
     val isLocked: Boolean,
     val playback: EpisodeRowPlayback,
+    val download: EpisodeRowDownload,
 )

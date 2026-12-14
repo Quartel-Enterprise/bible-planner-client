@@ -139,6 +139,7 @@ internal class BookEpisodesSectionViewModelTest {
                     episodeCount = 4,
                     listenedCount = 1,
                     percent = 25,
+                    isCompleted = false,
                     continueAction = SeriesContinueUiModel(
                         episodeNumber = 1,
                         kind = ContinueEpisodeKind.START,
@@ -212,6 +213,31 @@ internal class BookEpisodesSectionViewModelTest {
         assertEquals(2, state.listenedCount)
         assertEquals(50, state.percent)
     }
+
+    @Test
+    fun `GIVEN a shown section WHEN the last episode is finished in any language THEN shows the series completed`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(
+                genesis.copy(
+                    progress = listOf(0, 1, 2, 3).map { number ->
+                        progress(
+                            episode = number,
+                            language = if (number == 3) Language.PORTUGUESE_BRAZIL else Language.ENGLISH,
+                            isFinished = true,
+                        )
+                    },
+                ),
+            )
+
+            // Then
+            val state = viewModel.uiState.value as BookEpisodesSectionUiState.Loaded
+            assertTrue(state.isCompleted)
+            assertEquals(100, state.percent)
+        }
 
     @Test
     fun `GIVEN a shown section WHEN clicking the card THEN tracks the click and opens the series`() =

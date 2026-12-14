@@ -1,0 +1,20 @@
+package com.quare.bibleplanner.core.episodes.domain.coordinator
+
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+// Why: a download outlives the screen that started it, so it runs on the application's scope.
+interface EpisodeDownloadCoordinator {
+    val isSupported: Boolean
+    val progress: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
+    val events: Flow<EpisodeDownloadEventModel>
+
+    fun start(key: EpisodeDownloadKeyModel)
+
+    fun cancel(key: EpisodeDownloadKeyModel)
+
+    // Why: returns once the cancelled download removed its files, so a delete after it can't race them.
+    suspend fun cancelAndWait(key: EpisodeDownloadKeyModel)
+}

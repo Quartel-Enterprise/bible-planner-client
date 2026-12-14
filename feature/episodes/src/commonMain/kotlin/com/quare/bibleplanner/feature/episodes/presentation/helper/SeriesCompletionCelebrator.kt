@@ -1,0 +1,44 @@
+package com.quare.bibleplanner.feature.episodes.presentation.helper
+
+import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import kotlinx.coroutines.flow.Flow
+
+/*
+ * Why: a series is celebrated once for the episodes it had when every one was heard, so the celebration doesn't
+ * come back on each visit, and episodes published later earn a new one once they are heard too. It stays pending
+ * until a screen showed it, so one that doesn't draw it yet (or wasn't open) never uses up the celebration.
+ */
+internal class SeriesCompletionCelebrator(
+    private val observeCelebratedEpisodeCount: ObserveCelebratedEpisodeCount,
+    private val markSeriesCelebrated: MarkSeriesCelebrated,
+    private val trackEvent: TrackEvent,
+) {
+    fun observeCelebratedCount(bookId: BookId): Flow<Int?> = observeCelebratedEpisodeCount(bookId)
+
+    fun findPendingCelebrationOrNull(
+        completedEpisodeCount: Int?,
+        celebratedEpisodeCount: Int?,
+    ): Int? = completedEpisodeCount?.takeIf { count -> count > (celebratedEpisodeCount ?: 0) }
+
+    suspend fun markShown(
+        bookId: BookId,
+        episodeCount: Int,
+    ) {
+        markSeriesCelebrated(
+            bookId = bookId,
+            episodeCount = episodeCount,
+        )
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_SERIES_COMPLETED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.EPISODE_COUNT to episodeCount,
+            ),
+        )
+    }
+}

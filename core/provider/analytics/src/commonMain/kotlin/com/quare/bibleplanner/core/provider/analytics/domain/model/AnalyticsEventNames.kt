@@ -363,4 +363,12 @@ object AnalyticsEventNames {
     const val EPISODE_PLAYER_COUNTDOWN_CANCELLED = "episode_player_countdown_cancelled"
     const val EPISODE_PLAYER_REFERENCE_CLICKED = "episode_player_reference_clicked"
     const val EPISODE_PLAYER_CLOSED = "episode_player_closed"
+    const val EPISODE_DOWNLOAD_STARTED = "episode_download_started"
+    const val EPISODE_DOWNLOAD_COMPLETED = "episode_download_completed"
+    const val EPISODE_DOWNLOAD_FAILED = "episode_download_failed"
+    const val EPISODE_DOWNLOAD_CANCELLED = "episode_download_cancelled"
+    const val EPISODE_DOWNLOAD_DELETED = "episode_download_deleted"
+    const val EPISODE_DOWNLOADS_OPENED = "episode_downloads_opened"
+    const val EPISODE_DOWNLOADS_DELETED_ALL = "episode_downloads_deleted_all"
+    const val EPISODE_SERIES_COMPLETED = "episode_series_completed"
 }

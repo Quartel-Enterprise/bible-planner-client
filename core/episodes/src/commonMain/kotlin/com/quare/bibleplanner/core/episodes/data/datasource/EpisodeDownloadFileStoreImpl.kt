@@ -1,0 +1,166 @@
+package com.quare.bibleplanner.core.episodes.data.datasource
+
+import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.episodes.data.exception.storeEpisodeFile
+import com.quare.bibleplanner.core.episodes.data.model.EpisodeDownloadDirectory
+import io.ktor.http.decodeURLPart
+import io.ktor.http.encodeURLPath
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.io.IOException
+import kotlinx.io.Sink
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
+import kotlinx.io.writeString
+import kotlin.random.Random
+
+internal class EpisodeDownloadFileStoreImpl(
+    private val directory: EpisodeDownloadDirectory,
+    private val dispatcher: CoroutineDispatcher,
+) : EpisodeDownloadFileStore {
+    override val isSupported: Boolean = directory.path != null
+
+    // Why: a folder's name may hold spaces (macOS's "Application Support"), which a file URL must encode.
+    private val rootUrl: String by lazy { FILE_SCHEME + requireRoot().toString().encodeURLPath() + "/" }
+
+    override fun toFileUrl(relativePath: String): String = rootUrl + relativePath.encodeURLPath()
+
+    override fun toRelativePathOrNull(fileUrl: String): String? =
+        fileUrl.takeIf { url -> url.startsWith(rootUrl) }?.removePrefix(rootUrl)?.decodeURLPart()
+
+    override suspend fun hasFile(relativePath: String): Boolean = onDisk {
+        SystemFileSystem.exists(toPath(relativePath))
+    }
+
+    override suspend fun readTextOrNull(relativePath: String): String? = onDisk {
+        val path = toPath(relativePath)
+        if (SystemFileSystem.exists(path)) SystemFileSystem.source(path).buffered().use { it.readString() } else null
+    }
+
+    override suspend fun writeText(
+        relativePath: String,
+        text: String,
+    ) {
+        writeFile(relativePath) { sink -> storeEpisodeFile { sink.writeString(text) } }
+    }
+
+    // Why: a file is written beside its place and moved there whole, so a download cut short never looks complete.
+    override suspend fun writeFile(
+        relativePath: String,
+        write: suspend (Sink) -> Unit,
+    ) {
+        withContext(dispatcher) {
+            val path = toPath(relativePath)
+            // Why: two languages of an episode may write the same shared picture at once, each to its own .part.
+            val partialPath =
+                Path("$path.${Random.nextLong().toULong().toString(PARTIAL_NAME_RADIX)}$PARTIAL_EXTENSION")
+            storeEpisodeFile { path.parent?.let(SystemFileSystem::createDirectories) }
+            val sink = storeEpisodeFile { SystemFileSystem.sink(partialPath).buffered() }
+            try {
+                write(sink)
+                // Why: the last buffered bytes are flushed on close, so a full disk can surface only there.
+                storeEpisodeFile { sink.close() }
+                storeEpisodeFile {
+                    SystemFileSystem.atomicMove(
+                        source = partialPath,
+                        destination = path,
+                    )
+                }
+            } catch (throwable: Throwable) {
+                runCatching { sink.close() }
+                deleteQuietly(partialPath)
+                throw throwable
+            }
+        }
+    }
+
+    override suspend fun sizeOf(relativePath: String): Long = onDisk { calculateSize(toPath(relativePath)) }
+
+    override suspend fun fetchChildren(relativePath: String): List<String> = onDisk {
+        val path = toPath(relativePath)
+        if (SystemFileSystem.metadataOrNull(path)?.isDirectory == true) {
+            SystemFileSystem.list(path).map(Path::name)
+        } else {
+            emptyList()
+        }
+    }
+
+    // Why: a download cut short by the app being killed leaves its .part file, which no cleanup would reach.
+    override suspend fun deletePartialFiles() {
+        onDisk { requireRoot().let(::deletePartialFilesIn) }
+    }
+
+    override suspend fun delete(relativePath: String) {
+        onDisk { deleteRecursively(toPath(relativePath)) }
+    }
+
+    // Why: the folder itself stays, with the flags the platform set on it (kept out of backups on Apple).
+    override suspend fun deleteAll() {
+        onDisk {
+            val root = requireRoot()
+            if (SystemFileSystem.exists(root)) SystemFileSystem.list(root).forEach(::deleteRecursively)
+        }
+    }
+
+    private suspend fun <T> onDisk(block: () -> T): T = withContext(dispatcher) { storeEpisodeFile(block) }
+
+    private fun calculateSize(path: Path): Long {
+        val metadata = SystemFileSystem.metadataOrNull(path) ?: return 0L
+        if (!metadata.isDirectory) return metadata.size
+        return SystemFileSystem.list(path).sumOf(::calculateSize)
+    }
+
+    private fun deletePartialFilesIn(path: Path) {
+        val metadata = SystemFileSystem.metadataOrNull(path) ?: return
+        if (metadata.isDirectory) {
+            SystemFileSystem.list(path).forEach(::deletePartialFilesIn)
+        } else if (path.name.endsWith(PARTIAL_EXTENSION)) {
+            SystemFileSystem.delete(
+                path = path,
+                mustExist = false,
+            )
+        }
+    }
+
+    private fun deleteRecursively(path: Path) {
+        val metadata = SystemFileSystem.metadataOrNull(path) ?: return
+        if (metadata.isDirectory) SystemFileSystem.list(path).forEach(::deleteRecursively)
+        SystemFileSystem.delete(
+            path = path,
+            mustExist = false,
+        )
+    }
+
+    // Why: a cleanup failure must not hide the download error or the cancellation it cleans up after.
+    private fun deleteQuietly(path: Path) {
+        try {
+            SystemFileSystem.delete(
+                path = path,
+                mustExist = false,
+            )
+        } catch (exception: IOException) {
+            Logger.w(exception) { "Could not delete the partial episode file $path" }
+        }
+    }
+
+    // Why: a relative path from a timeline must never climb out of the downloads folder.
+    private fun toPath(relativePath: String): Path {
+        val segments = relativePath
+            .split('/')
+            .filter { segment -> segment.isNotEmpty() && segment != CURRENT_DIRECTORY }
+        require(PARENT_DIRECTORY !in segments) { "The episode path $relativePath leaves its folder" }
+        return Path(requireRoot(), *segments.toTypedArray())
+    }
+
+    private fun requireRoot(): Path = checkNotNull(directory.path) { "Episode downloads aren't supported here" }
+
+    private companion object {
+        const val FILE_SCHEME = "file://"
+        const val PARTIAL_EXTENSION = ".part"
+        const val PARTIAL_NAME_RADIX = 36
+        const val CURRENT_DIRECTORY = "."
+        const val PARENT_DIRECTORY = ".."
+    }
+}
