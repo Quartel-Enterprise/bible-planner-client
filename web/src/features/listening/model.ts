@@ -47,6 +47,8 @@ export interface ReadListeningState {
   readonly isAvailable: boolean
   /** The session, whichever chapter it plays, null while nothing plays. */
   readonly player: ListeningPlayer | null | undefined
+  /** The player while the chapter holds the audio; null while an episode plays over it, which shows its own. */
+  readonly miniPlayer: ListeningPlayer | null | undefined
   readonly finishOffer: ListeningFinishOffer | null | undefined
 }
 

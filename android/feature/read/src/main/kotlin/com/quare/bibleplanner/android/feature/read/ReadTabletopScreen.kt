@@ -166,7 +166,7 @@ private fun ReadTabletopControlsColumn(
                 onEvent = onEvent,
             )
         }
-        listening.player?.let { player ->
+        listening.miniPlayer?.let { player ->
             ListeningMiniPlayerCard(
                 player = player,
                 onEvent = onListeningEvent,

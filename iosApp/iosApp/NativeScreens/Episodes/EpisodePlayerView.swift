@@ -53,6 +53,9 @@ struct EpisodePlayerView: View {
             .onChange(of: isFullScreen, initial: true) { _, isFullScreen in
                 model.setBarHidden(isFullScreen)
             }
+            .reportsShown { isShown in
+                model.send(EpisodePlayerUiEventOnShownChange(isShown: isShown))
+            }
             .sheet(item: sheetBinding) { sheet in
                 if let loaded {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)

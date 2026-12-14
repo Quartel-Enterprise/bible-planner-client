@@ -20,14 +20,18 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlay
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
@@ -52,7 +56,11 @@ val featureEpisodesModule = module {
     factoryOf(::SeriesCompletionCelebrator)
     factoryOf(::EpisodeReferenceRouteFinder)
     factoryOf(::EpisodePlayerUiStateMapper)
+    factoryOf(::EpisodeMiniPlayerUiModelMapper)
+    // Why: one count for every player screen and the root's mini player, which reads it.
+    singleOf(::ShownEpisodePlayers)
     viewModelOf(::EpisodesViewModel)
+    viewModelOf(::EpisodeMiniPlayerViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
     viewModelOf(::BookEpisodesSectionViewModel)
     viewModel {
@@ -66,6 +74,7 @@ val featureEpisodesModule = module {
             referenceRouteFinder = get(),
             navigator = get(),
             savedStateHandle = getSavedStateHandleOrEmpty(),
+            shownEpisodePlayers = get(),
             uiStateMapper = get(),
             trackEvent = get(),
             observeBookSeries = get(),

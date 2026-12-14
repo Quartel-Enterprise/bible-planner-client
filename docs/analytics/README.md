@@ -377,6 +377,9 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_player_countdown_cancelled](events/episode_player_countdown_cancelled.md) | P2 | Episodes |
 | [episode_player_reference_clicked](events/episode_player_reference_clicked.md) | P1 | Episodes |
 | [episode_player_closed](events/episode_player_closed.md) | P2 | Episodes |
+| [episode_mini_player_clicked](events/episode_mini_player_clicked.md) | P1 | Episodes |
+| [episode_mini_player_control_clicked](events/episode_mini_player_control_clicked.md) | P2 | Episodes |
+| [episode_mini_player_closed](events/episode_mini_player_closed.md) | P2 | Episodes |
 | [episodes_search_used](events/episodes_search_used.md) | P2 | Episodes |
 | [episodes_search_cleared](events/episodes_search_cleared.md) | P2 | Episodes |
 | [episodes_retry_clicked](events/episodes_retry_clicked.md) | P2 | Episodes |

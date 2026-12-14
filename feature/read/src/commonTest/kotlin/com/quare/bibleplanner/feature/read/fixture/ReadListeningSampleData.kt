@@ -18,6 +18,7 @@ internal fun hiddenListeningUiState(): ReadListeningUiState = ReadListeningUiSta
     speed = 1f,
     todayChapters = emptyList(),
     player = null,
+    miniPlayer = null,
     finishOffer = null,
     sidePanel = ReaderSidePanel.STUDY,
 )
@@ -31,6 +32,7 @@ internal fun availableListeningUiState(
     speed = 1f,
     todayChapters = todayChapters,
     player = player,
+    miniPlayer = player,
     finishOffer = finishOffer,
     sidePanel = ReaderSidePanel.STUDY,
 )

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterChangeCause
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
@@ -42,6 +43,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadList
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -97,6 +99,7 @@ internal class ReadListeningViewModelTest {
     private lateinit var booksRepository: FakeBooksRepository
     private lateinit var sidePanelRepository: FakeReaderSidePanelRepository
     private lateinit var shownReaders: ShownReaders
+    private lateinit var activeOwner: MutableStateFlow<ListeningAudioOwner?>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var actions: MutableList<ReadListeningUiAction>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
@@ -123,6 +126,39 @@ internal class ReadListeningViewModelTest {
         assertTrue(state.isAvailable)
         assertEquals(listOf(genesisOne, genesisTwo), state.todayChapters)
     }
+
+    @Test
+    fun `GIVEN a chapter holding the audio WHEN observing THEN shows its mini player`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(session = listeningSession(chapter = genesisOne))
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals(state.player, state.miniPlayer)
+        assertEquals(genesisOne, state.miniPlayer?.chapter)
+    }
+
+    @Test
+    fun `GIVEN a paused chapter WHEN an episode takes the audio THEN hides the mini player and keeps the player`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = listeningSession(
+                    chapter = genesisOne,
+                    status = ListeningStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            activeOwner.value = ListeningAudioOwner.EPISODE
+
+            // Then
+            val state = viewModel.uiState.value
+            assertNull(state.miniPlayer)
+            assertEquals(genesisOne, state.player?.chapter)
+        }
 
     @Test
     fun `GIVEN another chapter paused WHEN a reader opens THEN leaves the player on it`() = runTest(testDispatcher) {
@@ -1065,6 +1101,7 @@ internal class ReadListeningViewModelTest {
         sidePanelRepository = FakeReaderSidePanelRepository(initialPanel = sidePanel)
         controller = FakeChapterListeningController(session = session)
         shownReaders = ShownReaders()
+        activeOwner = MutableStateFlow(ListeningAudioOwner.CHAPTER)
         followRequests = ListeningFollowRequests()
         if (isFollowRequested) followRequests.request(genesisOne)
         booksRepository = FakeBooksRepository(
@@ -1134,6 +1171,7 @@ internal class ReadListeningViewModelTest {
                         observeIsChapterListeningEnabled = { flowOf(isEnabled) },
                         observeReaderSettings = { flowOf(settings) },
                         getTodayListeningDay = { today },
+                        observeActiveListeningOwner = { activeOwner },
                         trackEvent = trackEvent,
                     )
                 }

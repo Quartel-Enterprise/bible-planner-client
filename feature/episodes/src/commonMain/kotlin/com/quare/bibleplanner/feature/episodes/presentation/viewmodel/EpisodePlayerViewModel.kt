@@ -26,6 +26,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccess
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
@@ -73,6 +74,7 @@ class EpisodePlayerViewModel internal constructor(
     private val referenceRouteFinder: EpisodeReferenceRouteFinder,
     private val navigator: Navigator,
     private val savedStateHandle: SavedStateHandle,
+    private val shownEpisodePlayers: ShownEpisodePlayers,
     uiStateMapper: EpisodePlayerUiStateMapper,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
@@ -104,6 +106,7 @@ class EpisodePlayerViewModel internal constructor(
     private val seriesRetryCount = MutableStateFlow(0)
     private var countdownJob: Job? = null
     private var switchLanguageJob: Job? = null
+    private var isShown = false
 
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
         playbackController.state,
@@ -199,8 +202,22 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnReferenceClick -> openReference(event.reference)
 
+            is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
+
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
         }
+    }
+
+    private fun setShown(isShown: Boolean) {
+        if (this.isShown == isShown) return
+        this.isShown = isShown
+        if (isShown) shownEpisodePlayers.show() else shownEpisodePlayers.hide()
+    }
+
+    // Why: a screen torn down without its last report must not keep the root's mini player away.
+    override fun onCleared() {
+        setShown(false)
+        super.onCleared()
     }
 
     // Why: only a playing episode moves, so a paused one doesn't rebuild the state ten times a second.

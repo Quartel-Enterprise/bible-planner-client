@@ -1,10 +1,10 @@
-import { LoaderCircle, Lock, Pause, Play, SkipForward, X } from 'lucide-react'
+import { LoaderCircle, Lock, Pause, Play, SkipForward } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { MiniPlayerBar, MiniPlayerSideButton } from '@/components/MiniPlayerBar'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookNames } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { chapterTitle } from '@/features/read/format'
 import { playbackSubtitle, unavailableActionText, unavailableKey, verseReference } from './format'
 import type { ListeningPlayer, MiniPlayerEventKey } from './model'
@@ -14,14 +14,6 @@ interface Props {
   bookNames: BookNames
   onEvent: (key: MiniPlayerEventKey) => void
   className?: string
-}
-
-function SideButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={label} className="size-9 shrink-0 rounded-full" onClick={onClick}>
-      {children}
-    </Button>
-  )
 }
 
 /*
@@ -89,50 +81,25 @@ export function ListeningMiniPlayer({ player, bookNames, onEvent, className }: P
             <Play aria-hidden className="fill-current" />
           )}
         </Button>
-        <SideButton label={strings.nextVerse} onClick={send('next_verse')}>
+        <MiniPlayerSideButton label={strings.nextVerse} onClick={send('next_verse')}>
           <SkipForward aria-hidden />
-        </SideButton>
+        </MiniPlayerSideButton>
       </>
     )
   }
   return (
-    <div
-      role="region"
-      aria-label={strings.nowPlaying}
-      className={cn(
-        'relative flex h-16 items-center gap-3 overflow-hidden border-t bg-background pr-3 pl-4 font-sans',
-        className,
-      )}
-    >
-      <span
-        role="progressbar"
-        aria-label={strings.position}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(player.progress * 100)}
-        className="absolute inset-x-0 top-0 h-0.5 bg-muted"
-      >
-        <span className="block h-full bg-primary" style={{ width: `${String(player.progress * 100)}%` }} />
-      </span>
-      <button
-        type="button"
-        aria-label={`${strings.openPlayer}, ${title}`}
-        className="flex min-w-0 flex-1 flex-col rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        onClick={send('open')}
-      >
-        <span className="truncate text-sm leading-[18px] font-semibold">{title}</span>
-        <span className="truncate text-xs leading-4 text-muted-foreground">{subtitle}</span>
-      </button>
-      <span className="flex shrink-0 items-center gap-1">{actions}</span>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={strings.close}
-        className="size-8 shrink-0 rounded-full text-muted-foreground"
-        onClick={send('close')}
-      >
-        <X aria-hidden />
-      </Button>
-    </div>
+    <MiniPlayerBar
+      label={strings.nowPlaying}
+      progressLabel={strings.position}
+      progress={player.progress}
+      title={title}
+      subtitle={subtitle}
+      openLabel={strings.openPlayer}
+      onOpen={send('open')}
+      closeLabel={strings.close}
+      onClose={send('close')}
+      actions={actions}
+      className={className}
+    />
   )
 }

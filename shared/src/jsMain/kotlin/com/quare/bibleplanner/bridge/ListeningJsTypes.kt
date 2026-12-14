@@ -53,6 +53,7 @@ class JsListeningFinishOffer internal constructor(
 class JsReadListeningState internal constructor(
     val isAvailable: Boolean,
     val player: JsListeningPlayer?,
+    val miniPlayer: JsListeningPlayer?,
     val finishOffer: JsListeningFinishOffer?,
 )
 

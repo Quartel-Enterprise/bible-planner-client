@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.android.feature.read
+package com.quare.bibleplanner.android.designsystem.miniplayer
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -31,7 +31,7 @@ private val barDurationsMillis = listOf(900, 800, 1_000)
  * player runs no animation and a playing one redraws without recomposing.
  */
 @Composable
-internal fun ListeningEqualizerIndicator(
+fun ListeningEqualizerIndicator(
     isAnimating: Boolean,
     modifier: Modifier = Modifier,
 ) {

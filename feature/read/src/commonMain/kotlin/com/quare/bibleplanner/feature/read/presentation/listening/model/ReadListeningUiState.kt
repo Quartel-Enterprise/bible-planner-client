@@ -9,6 +9,8 @@ data class ReadListeningUiState(
     val speed: Float,
     val todayChapters: List<ChapterLocationModel>,
     val player: ListeningPlayerUiModel?,
+    // Why: the player while the chapter holds the audio; an episode playing over it shows its own mini player instead.
+    val miniPlayer: ListeningPlayerUiModel?,
     val finishOffer: ListeningFinishOfferUiModel?,
     // Why: null while the remembered choice is still being read.
     val sidePanel: ReaderSidePanel?,

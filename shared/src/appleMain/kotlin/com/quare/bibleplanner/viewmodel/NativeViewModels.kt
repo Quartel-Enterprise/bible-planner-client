@@ -55,6 +55,7 @@ import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditNam
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditProfileViewModel
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.ProfilePhotoViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
@@ -361,6 +362,13 @@ object NativeViewModels {
     fun createEpisodeSeries(route: EpisodeSeriesNavRoute): ViewModelHolder<EpisodeSeriesViewModel> =
         ViewModelHolder(EpisodeSeriesViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    // Why: the mini player the root keeps over every screen while an episode plays.
+    @Throws(Exception::class)
+    fun createEpisodeMiniPlayer(): ViewModelHolder<EpisodeMiniPlayerViewModel> =
+        ViewModelHolder(EpisodeMiniPlayerViewModel::class) {
+            KoinPlatform.getKoin().get()
         }
 
     @Throws(Exception::class)

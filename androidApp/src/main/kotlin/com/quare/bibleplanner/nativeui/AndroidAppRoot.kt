@@ -30,6 +30,7 @@ import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.feature.bibleversion.PendingBibleUpdatesPromptEffect
 import com.quare.bibleplanner.android.feature.daystudy.background.DayStudyBackgroundCardOverlay
+import com.quare.bibleplanner.android.feature.episodes.EpisodeMiniPlayerOverlay
 import com.quare.bibleplanner.android.feature.inappupdate.InAppUpdateDownloadOverlay
 import com.quare.bibleplanner.android.feature.read.ListeningMiniPlayerOverlay
 import com.quare.bibleplanner.android.navigation.root.AndroidRootNavDisplay
@@ -103,6 +104,7 @@ internal class AndroidAppRoot(
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             overlaysBelowSnackbar = { isWide, bottomInsetPx ->
                 ListeningMiniPlayerOverlay()
+                EpisodeMiniPlayerOverlay()
                 DayStudyBackgroundCardOverlay(
                     isWide = isWide,
                     bottomInsetPx = bottomInsetPx,

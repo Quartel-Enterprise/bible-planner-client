@@ -91,6 +91,17 @@ platform after each one.
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
+   - An episode playing keeps a mini player over every screen, as a chapter does: `EpisodeMiniPlayerViewModel`
+     (`feature/episodes`) with the episode's first scene, its title and series, the time left, play or pause, 15 seconds
+     forward and a stop; a tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
+     and plays or pauses elsewhere. It steps aside while an episode player shows (`ShownEpisodePlayers`, as
+     `ShownReaders` for a reader) and stops the episode when `episodes_enabled` turns off. A chapter and an episode
+     can both keep a paused session, so `ObserveActiveListeningOwner` (`core/chapter_listening`) picks the one mini
+     player that shows: the one that last took the audio, or a paused episode once neither owns it. A reader draws its
+     own (`ReadListeningUiState.miniPlayer`) by the same rule, while its verse tint keeps following `player`. Android draws it
+     beside the chapter's (`EpisodeMiniPlayerOverlay`, both through `RootMiniPlayerOverlay`), the SwiftUI root in the
+     chapter's slot (`ListeningMiniPlayerOverlayModel` follows both ViewModels) and React as `useRootEpisodeMiniPlayer`,
+     in the one `RootMiniPlayerSlot` both share.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -798,7 +809,7 @@ reader shows the narrated version, whose offsets it follows. The text follows th
 of view, which shows a chip back to it (`useListeningFollow`), and a chapter heard to its end offers "Mark as Read". The
 reader's sticky bottom holds the mini player (`ListeningMiniPlayer`, a bar with the progress as a line on its top,
 as the episodes' design draws it) over the phone's bar, and measures itself as `--reader-bar-height`, which the snackbar
-and, wider, the reading ruler stay above. Outside the reader, `RootListeningMiniPlayer` (over
+and, wider, the reading ruler stay above. Outside the reader, `useRootListeningMiniPlayer` (over
 `ListeningMiniPlayerViewModel`) floats the same bar over every screen, on the phone's bottom navigation and beside the
 rail, sets `--mini-player-height` for the snackbar and a spacer at the page's end, and steps aside while a reader on
 top draws its own: each reader tells its ViewModel whether it is on top. A tap on either opens the player sheet, the

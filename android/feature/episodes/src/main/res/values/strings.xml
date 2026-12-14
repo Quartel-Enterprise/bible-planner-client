@@ -89,6 +89,9 @@
     <string name="episodes_downloads_remove_all_message">Downloaded episodes will need a connection to play again.</string>
     <string name="episodes_series_completed_title">You finished %s!</string>
     <string name="episodes_series_completed_ok">Amen</string>
+    <string name="episode_mini_player_subtitle">%1$s · %2$s left</string>
+    <string name="episode_mini_player_stop">Stop episode</string>
+    <string name="episode_mini_player_replay">Listen again</string>
     <plurals name="episodes_count">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>

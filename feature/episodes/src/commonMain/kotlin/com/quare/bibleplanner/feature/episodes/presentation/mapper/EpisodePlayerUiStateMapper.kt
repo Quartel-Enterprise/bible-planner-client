@@ -2,7 +2,6 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
 import com.quare.bibleplanner.core.chapterlistening.domain.model.remainingOrNull
@@ -22,7 +21,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.loadedSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
@@ -216,14 +214,6 @@ internal class EpisodePlayerUiStateMapper(
                 ?.toInt() ?: 0,
             isLocked = next.isLocked(input.isPro),
         )
-    }
-
-    private fun EpisodePlaybackStatusModel.toPlayerStatus(): EpisodePlayerStatus = when (this) {
-        EpisodePlaybackStatusModel.PREPARING -> EpisodePlayerStatus.LOADING
-        EpisodePlaybackStatusModel.PLAYING -> EpisodePlayerStatus.PLAYING
-        EpisodePlaybackStatusModel.PAUSED, EpisodePlaybackStatusModel.INTERRUPTED -> EpisodePlayerStatus.PAUSED
-        EpisodePlaybackStatusModel.FINISHED -> EpisodePlayerStatus.ENDED
-        EpisodePlaybackStatusModel.UNAVAILABLE -> EpisodePlayerStatus.FAILED
     }
 }
 

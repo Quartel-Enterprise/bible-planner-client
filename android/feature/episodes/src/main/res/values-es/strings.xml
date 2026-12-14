@@ -89,6 +89,9 @@
     <string name="episodes_downloads_remove_all_message">Los episodios descargados necesitarán conexión para volver a reproducirse.</string>
     <string name="episodes_series_completed_title">¡Terminaste %s!</string>
     <string name="episodes_series_completed_ok">Amén</string>
+    <string name="episode_mini_player_subtitle">%1$s · quedan %2$s</string>
+    <string name="episode_mini_player_stop">Detener episodio</string>
+    <string name="episode_mini_player_replay">Escuchar de nuevo</string>
     <plurals name="episodes_count">
         <item quantity="one">%d episodio</item>
         <item quantity="other">%d episodios</item>

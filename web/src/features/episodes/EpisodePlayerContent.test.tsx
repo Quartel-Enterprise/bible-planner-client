@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { EpisodePlayerContent } from './EpisodePlayerContent'
 import type { EpisodePlayer, EpisodePlayerState } from './model'
 import { aNext, anElement, aPlayer, aPlayerState, aScene, fakePlayerEvents } from './testData'
@@ -19,6 +20,30 @@ describe('EpisodePlayerContent', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'fullscreenElement')
     Reflect.deleteProperty(document, 'exitFullscreen')
+  })
+
+  it('tells the mini player it is the screen on top, from its loading state on', () => {
+    const { events } = renderPlayer(null)
+
+    expect(events.handleShownChange.mock.calls).toEqual([[true]])
+  })
+
+  it('tells the mini player once another screen covers it', () => {
+    const events = fakePlayerEvents()
+    const state = aPlayerState(aPlayer())
+    const view = render(
+      <ScreenVisibilityContext value={true}>
+        <EpisodePlayerContent state={state} events={events} />
+      </ScreenVisibilityContext>,
+    )
+
+    view.rerender(
+      <ScreenVisibilityContext value={false}>
+        <EpisodePlayerContent state={state} events={events} />
+      </ScreenVisibilityContext>,
+    )
+
+    expect(events.handleShownChange.mock.calls).toEqual([[true], [false]])
   })
 
   it('shows that the episode loads before the first state', () => {
