@@ -1,11 +1,24 @@
 import { startBiblePlanner, startStoreScreenshots } from 'bibleplanner-shared'
 
+import { startAppCheck } from './appCheck'
+
 /**
- * Starts the shared Kotlin app (Koin) before any presenter is created. The Kotlin side ignores a second call, so a
- * hot reload of this module needs no flag of its own.
+ * Starts the shared Kotlin app (Koin) before any presenter is created, with App Check's tokens for its edge function
+ * calls. The Kotlin side ignores a second call, so a hot reload of this module needs no flag of its own.
  */
 export function startShared() {
-  startBiblePlanner()
+  // Why: the seeded README capture runs on a fake backend, so it starts no reCAPTCHA nor token refreshes.
+  if (window.__storeScreenshots !== undefined) {
+    startBiblePlanner(() => Promise.resolve(null))
+    return
+  }
+  // Why: only these two fields, so a production build drops the debug token literal instead of inlining all the env.
+  startBiblePlanner(
+    startAppCheck({
+      DEV: import.meta.env.DEV,
+      VITE_APPCHECK_DEBUG_TOKEN: import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined,
+    }),
+  )
 }
 
 /** What scripts/readme-hero/capture-web.mjs sets on the page before it loads, to photograph a seeded screen. */
