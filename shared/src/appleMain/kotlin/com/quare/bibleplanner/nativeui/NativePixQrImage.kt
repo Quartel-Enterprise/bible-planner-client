@@ -5,7 +5,7 @@ import com.quare.bibleplanner.feature.donation.pixqr.presentation.PixQrCode
 import platform.Foundation.NSData
 
 /*
- * Why: the PIX QR code lives in the shared Compose resources, so the SwiftUI donation screens draw and share the same
+ * Why: the PIX QR code ships as :feature:donation:pix_qr's bundled file, so the SwiftUI donation screens draw and share the same
  * image the shared share sends, as Data, instead of keeping a copy in the app's assets.
  */
 object NativePixQrImage {

@@ -14,7 +14,8 @@ class BundledFilesConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             val sourceDirectory = layout.projectDirectory.dir(SOURCE_DIRECTORY)
-            val generatedPackage = "bibleplanner.${path.removePrefix(":").replace(':', '.')}.generated.files"
+            val generatedPackage =
+                "bibleplanner.${path.removePrefix(":").replace(':', '.').replace('-', '_')}.generated.files"
             val generate = tasks.register<GenerateBundledFilesTask>("generateBundledFiles") {
                 if (sourceDirectory.asFile.isDirectory) this.sourceDirectory.set(sourceDirectory)
                 packageName.set(generatedPackage)
@@ -24,7 +25,7 @@ class BundledFilesConventionPlugin : Plugin<Project> {
             tasks.matching { task -> task.name == "prepareKotlinIdeaImport" }.configureEach { dependsOn(generate) }
             pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
                 extensions.configure<KotlinMultiplatformExtension> {
-                    sourceSets.getByName("commonMain").kotlin.srcDir(generate.map { task -> task.outputDirectory })
+                    sourceSets.getByName("commonMain").kotlin.srcDir(generate.flatMap { task -> task.outputDirectory })
                 }
             }
         }

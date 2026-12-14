@@ -71,8 +71,7 @@ class PlanLocalDataSource(
         val resourcePath = "$directory/$fileName"
 
         return try {
-            val jsonBytes: ByteArray = BundledFiles.readBytes(resourcePath)
-            val jsonContent = jsonBytes.decodeToString()
+            val jsonContent = BundledFiles.readText(resourcePath)
             json.decodeFromString<WeekPlanDto>(jsonContent)
         } catch (e: Exception) {
             Logger.e(e) { "Failed to parse reading-plan week $weekNumber from $resourcePath" }

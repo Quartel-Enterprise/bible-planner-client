@@ -32,8 +32,7 @@ class BooksLocalDataSource(
         val bookIdString = fileName.removeSuffix(".json")
         val bookId = fileNameToBookIdMapper.map(bookIdString) ?: return null
 
-        val jsonBytes: ByteArray = BundledFiles.readBytes("$BOOKS_DIRECTORY/$fileName")
-        val jsonContent = jsonBytes.decodeToString()
+        val jsonContent = BundledFiles.readText("$BOOKS_DIRECTORY/$fileName")
         val chapters = json.decodeFromString<List<ChapterDataDto>>(jsonContent)
 
         return BookDataModel(
