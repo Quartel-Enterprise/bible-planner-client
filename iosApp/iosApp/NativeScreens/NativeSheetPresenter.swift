@@ -3,7 +3,7 @@ import Shared
 import SwiftUI
 import UIKit
 
-/// How a shared sheet or dialog route shows over the Compose root.
+/// How a shared sheet or dialog route shows over the root.
 enum NativePresentationStyle {
     /// A page sheet resting at these heights, with a grabber.
     case sheet(detents: [UISheetPresentationController.Detent])
@@ -22,9 +22,9 @@ final class NativePresentation {
     fileprivate(set) var isOnScreen = false
 }
 
-/// Presents a SwiftUI screen as a system sheet over the Compose root, for a route the shared UI draws as a sheet.
+/// Presents a SwiftUI screen as a system sheet over the root, for a route the shared UI draws as a sheet.
 ///
-/// Compose decides when it shows (see `NativeSheetContent`); this only waits for UIKit to be ready, by following the
+/// The root decides when it shows (see `NativeRootController`); this only waits for UIKit to be ready, by following the
 /// transition in flight or the host's view reaching a window rather than a timer. A swipe down is the user closing the
 /// sheet: it goes to the screen's ViewModel, which pops the route, or, for a screen without a ViewModel to tell, the
 /// sheet pops its own route.

@@ -29,7 +29,7 @@ struct NativeAlertContent {
 }
 
 /// A message that outlives the screen sending it, such as the login result once its sheet closes: a system alert over
-/// everything, native sheets included, which would cover the Compose root's snackbar.
+/// everything, native sheets included, which would cover the root's snackbar.
 ///
 /// It shows from a window of its own, so a sheet still closing (the login dismisses from its presenting controller,
 /// which takes whatever is stacked on it) can't take the alert with it.
@@ -65,7 +65,7 @@ enum NativeNotice {
     }
 }
 
-/// A message a closing screen leaves behind: the Compose root's snackbar, or a `NativeNotice` while a native sheet or
+/// A message a closing screen leaves behind: the root's snackbar, or a `NativeNotice` while a native sheet or
 /// dialog other than the screen's own stays over the root, since the snackbar would sit under it.
 enum NativeMessage {
     /// `screen` is the controller of the screen sending it, which is on its way out and doesn't count.

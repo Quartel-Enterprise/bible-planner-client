@@ -1,74 +1,13 @@
 import UIKit
 import SwiftUI
-import Shared
-
-struct ComposeView: UIViewControllerRepresentable {
-    let remoteConfigService: RemoteConfigDataSource
-    let analyticsService: AnalyticsService
-    let crashReporter: CrashReporter
-    let downloadLiveActivity: BibleDownloadLiveActivity
-    let reviewRequester: StoreKitReviewRequester
-    let rewardedAdDataSource: IosRewardedAdDataSource
-    let adsConsentDataSource: IosAdsConsentDataSource
-    let nativeScreenFactory: SwiftUINativeScreenFactory
-    let appCheckTokenProvider: AppCheckTokenProvider
-
-    func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController(
-            remoteConfigService: remoteConfigService,
-            analyticsService: analyticsService,
-            crashReporter: crashReporter,
-            downloadLiveActivity: downloadLiveActivity,
-            reviewRequester: reviewRequester,
-            rewardedAdDataSource: rewardedAdDataSource,
-            adsConsentDataSource: adsConsentDataSource,
-            nativeScreenFactory: nativeScreenFactory,
-            appCheckTokenProvider: appCheckTokenProvider
-        )
-    }
-
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
-}
 
 struct ContentView: View {
-    let remoteConfigService: RemoteConfigDataSource
-    let analyticsService: AnalyticsService
-    let crashReporter: CrashReporter
-    let downloadLiveActivity: BibleDownloadLiveActivity
-    let reviewRequester: StoreKitReviewRequester
-    let rewardedAdDataSource: IosRewardedAdDataSource
-    let adsConsentDataSource: IosAdsConsentDataSource
     let nativeScreenFactory: SwiftUINativeScreenFactory
-    let appCheckTokenProvider: AppCheckTokenProvider
 
     var body: some View {
-        root.background(WindowAccentTint())
-    }
-
-    @ViewBuilder
-    private var root: some View {
-        switch AppRootKind.current {
-        case .compose:
-            composeRoot
-        case .swiftUI:
-            NativeRootView(nativeScreenFactory: nativeScreenFactory)
-                .ignoresSafeArea()
-        }
-    }
-
-    private var composeRoot: some View {
-        ComposeView(
-            remoteConfigService: remoteConfigService,
-            analyticsService: analyticsService,
-            crashReporter: crashReporter,
-            downloadLiveActivity: downloadLiveActivity,
-            reviewRequester: reviewRequester,
-            rewardedAdDataSource: rewardedAdDataSource,
-            adsConsentDataSource: adsConsentDataSource,
-            nativeScreenFactory: nativeScreenFactory,
-            appCheckTokenProvider: appCheckTokenProvider
-        )
-        .ignoresSafeArea()
+        NativeRootView(nativeScreenFactory: nativeScreenFactory)
+            .ignoresSafeArea()
+            .background(WindowAccentTint())
     }
 }
 
@@ -88,14 +27,4 @@ private struct WindowAccentTint: UIViewRepresentable {
             window?.tintColor = UIColor(resource: .accent)
         }
     }
-}
-
-/// Which root draws the app: the SwiftUI root (`NativeRootView`) by default. Launching with the `-useComposeRoot YES`
-/// argument opens the Compose root (`MainViewController`) instead, kept for one release to compare the two.
-enum AppRootKind {
-    case compose
-    case swiftUI
-
-    /// Read once per launch, so every screen built later agrees with the root the app opened with.
-    static let current: AppRootKind = UserDefaults.standard.bool(forKey: "useComposeRoot") ? .compose : .swiftUI
 }

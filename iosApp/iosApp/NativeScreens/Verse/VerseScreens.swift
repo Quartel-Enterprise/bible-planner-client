@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Builds the sheets and alerts around the verse selection panel, each with the model that keeps its ViewModel.
 enum VerseScreens {
-    static func selection(host: NativeVerseSelectionHost) -> any NativeVerseSelectionScreen {
+    static func selection(host: NativeHeightHost) -> any NativeVerseSelectionScreen {
         SwiftUIVerseSelectionScreen(host: host)
     }
 

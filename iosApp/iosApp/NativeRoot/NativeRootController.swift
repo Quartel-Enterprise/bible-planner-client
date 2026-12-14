@@ -534,8 +534,8 @@ final class NativeRootController: PlatformViewController {
         }
     }
 
-    /// Presents each sheet while only overlays are above it, and has it step aside while a page is, as
-    /// `NativeSheetContent` does; the listening player presents its own sheet from a point-sized view.
+    /// Presents each sheet while only overlays are above it, and has it step aside while a page is; the listening
+    /// player presents its own sheet from a point-sized view.
     private func renderOverlays(_ overlays: [RootOverlay<NativeRootEntry>]) {
         for (index, overlay) in overlays.enumerated() {
             guard let record = records[ObjectIdentifier(overlay.entry)], let screen = record.screen else { continue }
@@ -801,7 +801,7 @@ final class NativeRootController: PlatformViewController {
     // MARK: App
 
     #if os(iOS)
-    /// The window follows the in-app theme, as `MainViewController` has it follow Compose's.
+    /// The window follows the in-app theme.
     private func applyTheme() {
         guard let theme else { return }
         let style: UIUserInterfaceStyle

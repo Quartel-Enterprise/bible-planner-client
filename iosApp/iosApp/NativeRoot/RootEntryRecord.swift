@@ -7,7 +7,7 @@ final class RootEntryRecord {
     private(set) var screen: (any NativeScreen)?
     /// The verse selection panel's height in points, home indicator included, as the panel reports it.
     private(set) var panelHeight: CGFloat = 0
-    /// Whether the root asked its sheet to show, so it asks once per change, as `NativeSheetContent` does.
+    /// Whether the root asked its sheet to show, so it asks once per change.
     var isSheetPresented = false
     /// The height of a bar at the screen's bottom (the reader's, the chat's composer) in points, measured from the
     /// window's bottom edge, which the root's snackbar stays above.
@@ -31,7 +31,7 @@ final class RootEntryRecord {
                 self?.onBottomOverlayHeightChange?()
             }
         )
-        // Compose hands every screen that follows the width its first value too (`WideLayoutEffect`).
+        // Every screen that follows the width gets its first value too.
         wideLayoutAware?.onWideLayoutChange(isWide: isWide)
     }
 
