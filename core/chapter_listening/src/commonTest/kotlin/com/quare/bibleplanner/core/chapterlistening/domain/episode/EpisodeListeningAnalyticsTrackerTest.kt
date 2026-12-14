@@ -447,6 +447,24 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     }
 
     @Test
+    fun `GIVEN a seek back shorter than one read WHEN it plays across a later quarter THEN tracks it`() {
+        // Given
+        val target = 140.seconds - 100.milliseconds
+        tracker.onPlaying(createSession(position = 140.seconds))
+        tracker.onSought(target)
+
+        // When
+        playFrom(
+            start = target,
+            end = 160.seconds,
+            step = tinyStep,
+        )
+
+        // Then
+        assertEquals(listOf<Any?>(25), milestonePercents)
+    }
+
+    @Test
     fun `GIVEN an episode of zero length WHEN a negative position is read THEN tracks no milestone`() {
         // Given
         tracker.onPlaying(

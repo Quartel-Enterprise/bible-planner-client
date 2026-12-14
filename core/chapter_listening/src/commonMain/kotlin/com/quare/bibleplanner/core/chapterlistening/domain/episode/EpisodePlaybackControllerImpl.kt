@@ -181,6 +181,7 @@ internal class EpisodePlaybackControllerImpl(
     override fun seekTo(position: Duration) {
         val current = store.session ?: return
         val target = position.coerceIn(Duration.ZERO, current.duration)
+        analyticsTracker.onPlayed(current.copy(position = currentPosition))
         // Why: a paused episode's player moves too, or the system player's seek bar snaps back to the old place.
         if (current.media != null && current.status !in unloadedStatuses) audioPlayer.seekTo(target)
         hasProgressToSave = true
@@ -433,8 +434,8 @@ internal class EpisodePlaybackControllerImpl(
      */
     private fun retryOrFail() {
         val position = currentPosition
-        store.session?.let { session -> analyticsTracker.onPlayed(session.copy(position = position)) }
         if (hasRetriedFailure) {
+            store.session?.let { session -> analyticsTracker.onPlayed(session.copy(position = position)) }
             playbackId++
             followJob?.cancel()
             store.updateSession { it.copy(position = position) }
@@ -450,6 +451,7 @@ internal class EpisodePlaybackControllerImpl(
         position: Duration,
         beforeFetch: suspend () -> Unit,
     ) {
+        store.session?.let { session -> analyticsTracker.onPlayed(session.copy(position = position)) }
         playbackId++
         followJob?.cancel()
         loadJob?.cancel()

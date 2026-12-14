@@ -2303,6 +2303,22 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN skipping forward THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149.seconds)
+            audioPlayer.position = 151.seconds
+
+            // When
+            controller.skipForward()
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
     fun `GIVEN a finished episode WHEN sought back and played again THEN tracks a new start from there`() =
         runTest(testDispatcher) {
             // Given

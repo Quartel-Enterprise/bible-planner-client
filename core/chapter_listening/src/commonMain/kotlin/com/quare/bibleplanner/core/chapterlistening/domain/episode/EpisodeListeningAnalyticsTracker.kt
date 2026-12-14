@@ -52,17 +52,15 @@ internal class EpisodeListeningAnalyticsTracker(
         val previous = settledStartOrNull(position) ?: return
         lastPosition = position
         if (position <= previous || position - previous > maxPlayedStep) return
-        milestonePercents
-            .filter { percent -> percent !in reachedPercents }
-            .filter { percent ->
-                val threshold = session.duration * percent / FULL_PERCENT
-                threshold > previous && threshold <= position
-            }.forEach { percent ->
-                trackMilestone(
-                    session = session,
-                    percent = percent,
-                )
-            }
+        for (percent in milestonePercents) {
+            val threshold = session.duration * percent / FULL_PERCENT
+            if (percent in reachedPercents || threshold <= previous || threshold > position) continue
+            reachedPercents += percent
+            trackEvent(
+                name = AnalyticsEventNames.EPISODE_MILESTONE_REACHED,
+                params = toEpisodeParams(session) + (AnalyticsParams.PERCENT to percent),
+            )
+        }
     }
 
     fun onSought(position: Duration) {
@@ -73,24 +71,24 @@ internal class EpisodeListeningAnalyticsTracker(
         lastPosition = position
     }
 
-    // Why: a read still on the near side of a seek is the player catching up, so it is skipped rather than counted.
+    /*
+     * Why: a read still short of a forward seek is the player catching up, so it is skipped rather than counted. A
+     * read past where a backward seek left played on from there, applied or not, so it counts from that place: a seek
+     * back shorter than one read would otherwise never settle and stop every later milestone.
+     */
     private fun settledStartOrNull(position: Duration): Duration? {
         val seek = pendingSeek ?: return lastPosition
-        val hasSettled = if (seek.target >= seek.origin) position >= seek.target else position < seek.origin
-        if (!hasSettled) return null
+        if (seek.target >= seek.origin) {
+            if (position < seek.target) return null
+            pendingSeek = null
+            return seek.target
+        }
+        if (position >= seek.origin) {
+            pendingSeek = seek.copy(origin = position)
+            return seek.origin
+        }
         pendingSeek = null
         return seek.target
-    }
-
-    private fun trackMilestone(
-        session: EpisodePlaybackSessionModel,
-        percent: Int,
-    ) {
-        reachedPercents += percent
-        trackEvent(
-            name = AnalyticsEventNames.EPISODE_MILESTONE_REACHED,
-            params = toEpisodeParams(session) + (AnalyticsParams.PERCENT to percent),
-        )
     }
 
     private fun startPercentOf(session: EpisodePlaybackSessionModel): Int {
