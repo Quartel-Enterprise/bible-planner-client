@@ -177,22 +177,6 @@ internal class EpisodeMiniPlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN episodes unavailable on the platform WHEN an episode plays THEN hides the player`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(
-                session = null,
-                areEpisodesAvailable = false,
-            )
-
-            // When
-            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
-
-            // Then
-            assertNull(viewModel.uiState.value.player)
-        }
-
-    @Test
     fun `GIVEN a paused episode WHEN a chapter takes the audio THEN hides the player`() = viewModelStore.runTest {
         // Given
         prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED))
@@ -382,7 +366,6 @@ internal class EpisodeMiniPlayerViewModelTest {
 
     private fun TestScope.prepareScenario(
         session: EpisodePlaybackSessionModel?,
-        areEpisodesAvailable: Boolean = true,
         isPlayerScreenAvailable: Boolean = true,
         openRoutes: List<EpisodePlayerNavRoute> = emptyList(),
     ) {
@@ -404,7 +387,6 @@ internal class EpisodeMiniPlayerViewModelTest {
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 shownEpisodePlayers = shownEpisodePlayers,
                 uiModelMapper = EpisodeMiniPlayerUiModelMapper(),
-                areEpisodesAvailable = { areEpisodesAvailable },
                 observeActiveListeningOwner = { activeOwner },
                 trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
             )

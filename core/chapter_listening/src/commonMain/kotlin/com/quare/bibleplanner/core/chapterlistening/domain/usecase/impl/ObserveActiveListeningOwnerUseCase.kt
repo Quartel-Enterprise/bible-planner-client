@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /*
  * Why: starting one pauses the other, which keeps its session to resume from, so the one that last took the audio
@@ -17,7 +18,7 @@ internal class ObserveActiveListeningOwnerUseCase(
     private val hasChapterSession: Flow<Boolean>,
     private val hasEpisodeSession: Flow<Boolean>,
     private val isChapterEnabled: Flow<Boolean>,
-    private val isEpisodeEnabled: Flow<Boolean>,
+    private val isEpisodeAvailable: Boolean,
 ) : ObserveActiveListeningOwner {
     override fun invoke(): Flow<ListeningAudioOwner?> = combine(
         focusOwner,
@@ -26,11 +27,7 @@ internal class ObserveActiveListeningOwnerUseCase(
             isChapterEnabled,
             Boolean::and,
         ),
-        combine(
-            hasEpisodeSession,
-            isEpisodeEnabled,
-            Boolean::and,
-        ),
+        hasEpisodeSession.map { hasSession -> hasSession && isEpisodeAvailable },
     ) { owner, hasChapter, hasEpisode ->
         val owners = buildList {
             if (hasEpisode) add(ListeningAudioOwner.EPISODE)

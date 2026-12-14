@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
@@ -37,12 +36,9 @@ class EpisodeMiniPlayerViewModel internal constructor(
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     shownEpisodePlayers: ShownEpisodePlayers,
     uiModelMapper: EpisodeMiniPlayerUiModelMapper,
-    areEpisodesAvailable: AreEpisodesAvailable,
     observeActiveListeningOwner: ObserveActiveListeningOwner,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<EpisodeMiniPlayerUiEvent>(trackEvent) {
-    private val isAvailable: Boolean = areEpisodesAvailable()
-
     val uiState: StateFlow<EpisodeMiniPlayerUiState> = combine(
         playbackController.state,
         shownEpisodePlayers.observeIsAnyShown(),
@@ -50,7 +46,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
     ) { state, isPlayerShown, activeOwner ->
         EpisodeMiniPlayerUiState(
             player = state.session
-                ?.takeIf { isAvailable && !isPlayerShown && activeOwner == ListeningAudioOwner.EPISODE }
+                ?.takeIf { !isPlayerShown && activeOwner == ListeningAudioOwner.EPISODE }
                 ?.let(uiModelMapper::map),
         )
     }.stateIn(

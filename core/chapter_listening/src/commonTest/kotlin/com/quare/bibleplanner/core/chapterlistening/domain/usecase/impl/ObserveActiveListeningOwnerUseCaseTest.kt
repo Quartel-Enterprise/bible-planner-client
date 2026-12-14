@@ -99,7 +99,7 @@ internal class ObserveActiveListeningOwnerUseCaseTest {
                 focusOwner = ListeningAudioOwner.EPISODE,
                 hasChapterSession = true,
                 hasEpisodeSession = true,
-                isEpisodeEnabled = false,
+                isEpisodeAvailable = false,
             )
 
             // When
@@ -132,14 +132,14 @@ internal class ObserveActiveListeningOwnerUseCaseTest {
         hasChapterSession: Boolean,
         hasEpisodeSession: Boolean,
         isChapterEnabled: Boolean = true,
-        isEpisodeEnabled: Boolean = true,
+        isEpisodeAvailable: Boolean = true,
     ) {
         useCase = ObserveActiveListeningOwnerUseCase(
             focusOwner = flowOf(focusOwner),
             hasChapterSession = flowOf(hasChapterSession),
             hasEpisodeSession = flowOf(hasEpisodeSession),
             isChapterEnabled = flowOf(isChapterEnabled),
-            isEpisodeEnabled = flowOf(isEpisodeEnabled),
+            isEpisodeAvailable = isEpisodeAvailable,
         )
     }
 }

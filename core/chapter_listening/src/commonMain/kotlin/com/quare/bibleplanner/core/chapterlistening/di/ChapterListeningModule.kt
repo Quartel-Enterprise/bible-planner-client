@@ -40,7 +40,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -132,7 +131,7 @@ val chapterListeningModule = module {
                 .map { state -> state.session != null }
                 .distinctUntilChanged(),
             isChapterEnabled = get<ObserveIsChapterListeningEnabled>()(),
-            isEpisodeEnabled = flowOf(get<AreEpisodesAvailable>()()),
+            isEpisodeAvailable = get<AreEpisodesAvailable>()(),
         )
     }
 }
