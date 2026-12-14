@@ -16,8 +16,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
- * :shared's PlanReadingFlowUiTest on the native root: the same flow, through the screens the Android app draws.
- * The native day lists a chapter as one "Genesis 1" headline, where the shared one splits the book and the number.
+ * Plan → day → reading on the native root: read the first day's chapters, then see the day complete and the plan
+ * progress move. The day lists a chapter as one "Genesis 1" headline.
  */
 @OptIn(ExperimentalTestApi::class)
 internal class NativePlanReadingFlowUiTest {

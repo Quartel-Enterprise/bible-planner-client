@@ -23,8 +23,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
- * :shared's PreferencesFlowUiTest on the native root. The native book screen's progress card shows numbers too, so
- * the first chapter is the clickable "1".
+ * Preferences on the native root: the theme darkens the screen, the language translates it, a Bible version is
+ * downloaded and shown. The book screen's progress card shows numbers too, so the first chapter is the clickable "1".
  */
 @OptIn(ExperimentalTestApi::class)
 internal class NativePreferencesFlowUiTest {

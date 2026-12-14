@@ -11,9 +11,7 @@
 # screen module, so no layout can make the job finish sooner than they alone take. The screen
 # modules are dealt round-robin over the other shards; together they take longer than the flows, so
 # the layout pays off from three shards on. With a single shard, everything runs in it. On the JVM
-# and on iOS every module is dealt round-robin. :shared joins the JVM ones: it has no
-# src/androidDeviceTest, since its end-to-end flows drive the shared AppRoot, which Android no longer
-# draws, but they still run on the JVM. iOS does not run them.
+# and on iOS every module is dealt round-robin.
 #
 #   desktop    runs the shard's tests on the JVM; pass -PuiTests=only to keep only the UI ones
 #   assemble   builds the test APKs of the shard, so it can run before the emulator exists
@@ -46,7 +44,6 @@ MODE="$1"
 SHARD_INDEX="$2"
 SHARD_COUNT="$3"
 shift 3
-END_TO_END_DIR="shared"
 
 # The search runs in a subshell at the project root, so the paths are relative and the folders
 # above the checkout stay out of the filters. A fixed locale, so a shard holds the same modules on
@@ -56,11 +53,6 @@ ALL_MODULE_DIRS=$(cd "$PROJECT_ROOT" && find . -type d -path '*/src/androidDevic
     -not -path './.claude/*' \
     | sed -E 's#^\./##; s#/src/androidDeviceTest$##' \
     | LC_ALL=C sort)
-
-# :shared runs its end-to-end flows on the JVM only, so only the desktop mode adds it.
-if [ "$MODE" = desktop ]; then
-    ALL_MODULE_DIRS=$(printf '%s\n%s\n' "$ALL_MODULE_DIRS" "$END_TO_END_DIR" | LC_ALL=C sort -u)
-fi
 
 # On Android shard 0 is left to :androidApp's end-to-end flows, added below, and the modules are
 # dealt over the other shards.

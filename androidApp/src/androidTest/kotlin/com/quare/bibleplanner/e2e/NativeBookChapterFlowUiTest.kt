@@ -11,7 +11,7 @@ import com.quare.bibleplanner.e2e.harness.clickText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/** :shared's BookChapterFlowUiTest on the native root: the same flow, through the screens the Android app draws. */
+/** Books → chapter on the native root: open a book, read a chapter, see it counted in the book's progress. */
 @OptIn(ExperimentalTestApi::class)
 internal class NativeBookChapterFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)

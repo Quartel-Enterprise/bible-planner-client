@@ -1,6 +1,5 @@
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
-import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -29,7 +28,6 @@ kotlin {
         minSdk = androidSdkVersions.minSdk
         namespace = "com.quare.bibleplanner.shared"
         experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
-        withHostTest {}
     }
 
     // Why: NativeViewController is an expect class, the platform view controller the SwiftUI screen bridges name.
@@ -240,10 +238,6 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.androidx.sqlite.bundled)
         }
-        jvmTest.dependencies {
-            // Why: the end-to-end flows' ViewModels need a Dispatchers.Main, which Calf used to bring in on the JVM.
-            implementation(libs.kotlinx.coroutines.swing)
-        }
         commonMain.dependencies {
             // Feature
             api(projects.feature.materialYou)
@@ -337,23 +331,10 @@ kotlin {
             // Date
             implementation(libs.kotlinx.datetime)
         }
-
-        // The end-to-end flows: the whole app, with only the outside world faked through Koin (:shared:testing).
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(projects.shared.testing)
-        }
     }
 }
 
 configureKotlinJvmTarget()
-
-// The end-to-end flows run on the JVM only (Android draws its native root, whose copies of the flows are
-// :androidApp's): they were written while the iOS tabs were a native UITabBar a Compose test couldn't reach, and
-// turning them on for the simulator and the Mac is its own change.
-tasks.withType<KotlinNativeTest>().configureEach {
-    filter.excludeTestsMatching("com.quare.bibleplanner.e2e.*")
-}
 
 /*
  * Why: the seed runs signed out, on a Supabase session kept in memory, against a fake Supabase that serves the reader's

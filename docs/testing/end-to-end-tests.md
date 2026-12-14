@@ -3,31 +3,32 @@
 The end-to-end flows drive the whole app from launch, the way a user would: the real navigation,
 ViewModels, use cases, Room and DataStore, with only the outside world replaced. They are Compose UI
 tests too, written with `runComposeUiTest` (JetBrains has no separate end-to-end tool for Compose
-Multiplatform). The flows on the shared root live in
-`shared/src/commonTest/kotlin/com/quare/bibleplanner/e2e` and run on the JVM; Android draws its
-native root, so its copies of them live in `:androidApp` (see
-[On the native Android root](#on-the-native-android-root)).
+Multiplatform). They drive the native Android root and live in
+`androidApp/src/androidTest/kotlin/com/quare/bibleplanner/e2e`. The shared Compose root they used to
+drive on the JVM is drawn by no platform anymore, so those flows were removed (see
+[the native UI migration](../architecture/native-ui-migration.md)). iOS, macOS and the web have no
+end-to-end flows yet.
 
 The harness they run on (`E2eApp`, `e2eKoinModule`, `FakeSupabaseServer`, the helpers in
-`E2eInteractions.kt`) is in the test-only module `:shared:testing`, so the Android app's device tests
-drive the native root with it too (see [On the native Android root](#on-the-native-android-root)).
-Each target hands `E2eApp` its `E2ePlatform`: the JVM, iOS and macOS ones sit in `:shared`'s test
-source sets, and the Android one, `AndroidE2ePlatform`, is in `:shared:testing`'s `androidMain`. It
-starts the graph `MainApplication` starts, from `:shared`'s `androidPlatformModules`, plus the
-modules it is handed: `:androidApp`'s flows hand it `androidAppModule`, so `MainActivity` draws the
-native root.
+`E2eInteractions.kt`) is in the test-only module `:shared:testing`. `E2eApp` takes an `E2ePlatform`:
+`AndroidE2ePlatform`, in `:shared:testing`'s `androidMain`, starts the graph `MainApplication` starts,
+from `:shared`'s `androidPlatformModules`, plus the modules it is handed: `:androidApp`'s flows hand it
+`androidAppModule`, so `MainActivity` draws the native root.
 
 | Flow | Test |
 | --- | --- |
-| Plan → day → reading: read the first day's chapters, then see the day complete and the plan progress move | `PlanReadingFlowUiTest` |
-| Books → chapter: open a book, read a chapter, see it counted in the book's progress | `BookChapterFlowUiTest` |
-| Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro | `VerseNoteFlowUiTest` |
-| Preferences: the theme darkens the screen, the language translates it, a Bible version is downloaded and shown | `PreferencesFlowUiTest` |
-| Annotations: marked verses show up under Profile → Annotations, opening one lands the reader on that verse, the search narrows the list and removing an item updates the Profile summary | `AnnotationsFlowUiTest` |
+| Plan → day → reading: read the first day's chapters, then see the day complete and the plan progress move | `NativePlanReadingFlowUiTest` |
+| Books → chapter: open a book, read a chapter, see it counted in the book's progress | `NativeBookChapterFlowUiTest` |
+| Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro | `NativeVerseNoteFlowUiTest` |
+| Preferences: the theme darkens the screen, the language translates it, a Bible version is downloaded and shown | `NativePreferencesFlowUiTest` |
+| Annotations: marked verses show up under Profile → Annotations, opening one lands the reader on that verse, the search narrows the list and removing an item updates the Profile summary | `NativeAnnotationsFlowUiTest` |
+| The reader's "More options" menu: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its floating bar, whose close button turns it off), and Annotations opens its screen | `NativeReaderMoreOptionsFlowUiTest` |
+| Unmarking a finished book: cancelling the question keeps every chapter read, confirming unmarks them all | `NativeBookUnmarkAllFlowUiTest` |
+| The day's "Mark as read" button marks every passage and takes them back | `NativeDayReadFlowUiTest` |
+| The reader's controls: the read pill takes a read chapter back to unread, and the phone layout's chapter toolbar walks to the next chapter and back | `NativeReaderControlsFlowUiTest` |
 
-Each flow runs in portrait and in a wide window: 400×720 and 1000×720 dp on the JVM, the phone in
-portrait and in landscape on Android. The wide window is past the 700 dp at which the app switches to
-its two-pane layouts.
+Each flow runs with the phone in portrait and in landscape. Landscape is past the 700 dp at which the
+app switches to its two-pane layouts.
 
 ## What is real and what is fake
 
@@ -58,21 +59,17 @@ clears the ViewModels, cancels the app's own scopes and stops Koin. The database
 purpose: a ViewModel that is still being cancelled may be halfway through a query, and closing the
 database under it fails the next test with an uncaught exception.
 
-What outlives a test is put back by the platform:
-
-- **JVM**: the app applies its language with `Locale.setDefault`, so every test starts in
-  English and restores the machine's locale at the end.
-- **Android**: the flows launch the app's own `MainActivity`, because only that activity reads the language back
-  after a change recreates it. It reads it from `app_prefs`, which the test sets to English and
-  clears at the end.
+What outlives a test is put back by the platform: the flows launch the app's own `MainActivity`,
+because only that activity reads the language back after a change recreates it. It reads it from
+`app_prefs`, which the test sets to English and clears at the end.
 
 That is why no test orchestrator with `clearPackageData` is needed: nothing a flow writes is left on
 disk for the next one.
 
 ## Writing a flow
 
-- Name the class `*FlowUiTest`. The `UiTest` suffix is what keeps it off the Android host and what
-  `-PuiTests` selects, like any other [Compose UI test](compose-ui-tests.md).
+- Name the class `Native*FlowUiTest`, like any other [Compose UI test](compose-ui-tests.md) ending in
+  `UiTest`.
 - Given / When / Then as usual. The **Given** calls `prepareScenario`, which launches the app.
 - The app reads Room and DataStore off the main thread, which `waitForIdle` doesn't wait for. Find
   every node through the helpers in `E2eInteractions.kt` (`:shared:testing`): `awaitText`, `awaitNode`, `clickText`,
@@ -97,24 +94,10 @@ disk for the next one.
 
 ## On the native Android root
 
-The Android app draws its native screens (see
-[the native UI migration](../architecture/native-ui-migration.md)), so its flows run in `:androidApp`'s
-`src/androidTest`, on the same harness, with the `androidAppModule` `MainApplication` binds: `MainActivity`
-then draws the native root. `E2eTestRunner` starts the app with `E2eTestApplication`, which starts no
-Koin, since `E2eApp` starts a graph per flow. The native screens' layout differs from the shared ones
-(the day lists a chapter as one "Genesis 1" headline, for instance), so each flow there is a copy
-of `:shared`'s, `Native*FlowUiTest`, with its own matchers: `NativePlanReadingFlowUiTest`,
-`NativeBookChapterFlowUiTest`, `NativeVerseNoteFlowUiTest`, `NativePreferencesFlowUiTest` and
-`NativeAnnotationsFlowUiTest`. `:shared`'s own flows no longer run on Android, only on the JVM.
-
-`NativeReaderMoreOptionsFlowUiTest` exists only there, for the reader's "More options" menu, which only the
-native reader has: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its
-floating bar, whose close button turns it off), and Annotations opens its screen.
-`NativeBookUnmarkAllFlowUiTest` covers the question the native book screen asks before unmarking a finished
-book: cancelling keeps every chapter read, confirming unmarks them all.
-`NativeDayReadFlowUiTest` covers the day's "Mark as read" button, which marks every passage and takes them back,
-and `NativeReaderControlsFlowUiTest` the reader's own controls: the read pill takes a read chapter back to unread,
-and the phone layout's chapter toolbar walks to the next chapter and back.
+The flows run in `:androidApp`'s `src/androidTest` with the `androidAppModule` `MainApplication` binds:
+`MainActivity` then draws the native root. `E2eTestRunner` starts the app with `E2eTestApplication`,
+which starts no Koin, since `E2eApp` starts a graph per flow. The matchers the native screens need
+(the day lists a chapter as one "Genesis 1" headline, for instance) are in `NativeMatchers.kt`.
 
 The test names are backticked sentences, which D8 dexes only from API 30 on, so a build that asks
 for one of `:androidApp`'s `*AndroidTest` tasks raises its minSdk to the catalog's `android-deviceTestMinSdk` (30), as build-logic does for the
@@ -130,20 +113,11 @@ D8 rejects them, as for the shared modules' device tests.
 
 ## Running them
 
-```bash
-./gradlew :shared:jvmTest -PuiTests=only
-```
-
-The Android flows run with `connectedDebugAndroidTest`, as above. On a task emulator, build them with
+The flows run with `connectedDebugAndroidTest`, as above. On a task emulator, build them with
 `:androidApp:assembleDebugAndroidTest`, install both `androidApp/build/outputs/apk/debug/androidApp-debug.apk`
 and `androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk`, and run
 `com.quare.bibleplanner.test/com.quare.bibleplanner.e2e.E2eTestRunner`, as
 [task-emulator.md](../../.claude/skills/task-emulator.md) describes.
 
-`scripts/ui_test_shard.sh` adds `:shared` to the `desktop` job of `ui-tests`, and gives
-`:androidApp`'s flows shard 0 of the `android` job to themselves: they are by far the longest module
-on the device (see [CI](../ci.md#ui-tests)). `:shared` has no `src/androidDeviceTest`, so no device
-job runs its flows, and the build filters them out of `iosSimulatorArm64Test`: they were written
-while the iOS tabs were a native `UITabBar`, outside the Compose semantics tree, and turning them on
-for the simulator is its own change. They still compile for iOS and the Android host, so those test
-source sets have their own `E2ePlatform`.
+`scripts/ui_test_shard.sh` gives `:androidApp`'s flows shard 0 of the `android` job of `ui-tests` to
+themselves: they are by far the longest module on the device (see [CI](../ci.md#ui-tests)).

@@ -23,7 +23,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
- * :shared's VerseNoteFlowUiTest on the native root. The native note is a bottom sheet, not a dialog, so its Save is
+ * A verse note on the native root: save a note on a verse, reopen the chapter, see it again; the free-notes limit
+ * offers Pro. The note is a bottom sheet, not a dialog, so its Save is
  * the one in the same window as the note's text field (the verse selection panel has a Save of its own), and the
  * day lists a chapter as one "Genesis 1" headline.
  */

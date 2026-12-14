@@ -32,7 +32,10 @@ import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/** :shared's AnnotationsFlowUiTest on the native root: the same flow, through the screens the Android app draws. */
+/**
+ * Annotations on the native root: marked verses show up under Profile → Annotations, opening one lands the reader on
+ * that verse, the search narrows the list and removing an item updates the Profile summary.
+ */
 @OptIn(ExperimentalTestApi::class)
 internal class NativeAnnotationsFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)

@@ -4,7 +4,7 @@ The project uses a multi-module Gradle setup. Every new feature gets its own mod
 
 ```
 shared/              # Kotlin Multiplatform library with the shared code (UI + logic)
-└── testing/         # The end-to-end harness (E2eApp and its fakes) :shared's flows run on (test-only dependency)
+└── testing/         # The end-to-end harness (E2eApp and its fakes) :androidApp's flows run on (test-only dependency)
 androidApp/          # Android application module
 iosApp/              # iOS and native macOS apps (Xcode project); macosApp/ holds the Mac-only Swift files
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
