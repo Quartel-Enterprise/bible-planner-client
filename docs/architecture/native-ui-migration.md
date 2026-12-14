@@ -71,8 +71,7 @@ platform after each one.
      `ServiceLoader` finds and fails for a key none of them draws. Every route and main tab has a native screen, so
      the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS and macOS
      draw their own SwiftUI root instead, so no platform draws the shared entries through `RootAppNavDisplay`
-     anymore. The shared ViewModel
-     becomes `public` with an `internal` constructor so the Android module can name it.
+     anymore. The shared ViewModel becomes `public` with an `internal` constructor so the Android module can name it.
    - The tabs follow the same rule one level down: `android/feature/main` draws the tab bar or rail and runs the
      inner `NavDisplay`, which asks the `RequiredNativeEntryProvider` for each tab key. Each tab draws only its
      body. On narrow screens the bar hides on scroll like the shared one: the tabs draw under it and pad their
@@ -112,7 +111,7 @@ platform after each one.
    books). Until a screen is migrated, iOS shows its Compose version. The React app lives in `web/` (see [The React web app](#the-react-web-app)).
 4. **Removing the old UI.** Compose Multiplatform leaves iOS and the web. The JVM desktop app is already gone: the
    macOS app replaced it on the Mac, and the web app on Windows and Linux. The `jvm` target stays, since the unit
-   tests and `agent-cli` run on it. The end-to-end flows that drove the shared root on the JVM were removed first:
+   tests and `agent-cli` run on it. The end-to-end flows that drove the shared root on the JVM are gone:
    no platform draws that root, and `:androidApp`'s native copies cover the same flows.
    First `android/*` stops depending on the shared Compose UI modules (`:ui:*`). `android/designsystem` now owns
    the Compose helpers the native screens use: `TransitionScopes` and its shared element modifiers moved there, since

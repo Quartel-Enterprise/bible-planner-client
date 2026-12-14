@@ -27,8 +27,8 @@ from `:shared`'s `androidPlatformModules`, plus the modules it is handed: `:andr
 | The day's "Mark as read" button marks every passage and takes them back | `NativeDayReadFlowUiTest` |
 | The reader's controls: the read pill takes a read chapter back to unread, and the phone layout's chapter toolbar walks to the next chapter and back | `NativeReaderControlsFlowUiTest` |
 
-Each flow runs with the phone in portrait and in landscape. Landscape is past the 700 dp at which the
-app switches to its two-pane layouts.
+Each flow runs with the phone in portrait, and most of them in landscape too (`E2eWindow.WIDE`).
+Landscape is past the 700 dp at which the app switches to its two-pane layouts.
 
 ## What is real and what is fake
 

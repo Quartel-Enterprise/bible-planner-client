@@ -176,8 +176,8 @@ fun RootAppNavDisplay(modifier: Modifier = Modifier) {
 }
 
 /*
- * Why: Android, iOS, macOS and the web draw their own roots, so nothing runs this one anymore; it draws every route with
- * the shared entries until the shared Compose UI is removed (docs/architecture/native-ui-migration.md).
+ * Why: Android, iOS, macOS and the web draw their own roots, so nothing runs this one anymore; it draws every route
+ * with the shared entries until the shared Compose UI is removed (docs/architecture/native-ui-migration.md).
  */
 @Composable
 private fun SharedTransitionScope.rootEntryProvider(): (NavKey) -> NavEntry<NavKey> {

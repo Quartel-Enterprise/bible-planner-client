@@ -6,7 +6,7 @@ import androidx.navigation3.runtime.NavKey
 /*
  * Why: an app whose native toolkit draws every route binds this, so the root never builds the shared Compose
  * entries and a route without a native screen fails instead of falling back (docs/architecture/native-ui-migration.md).
- * Android's root (AndroidAppRoot) and main screen (MainEntry) read it; a graph without a native root binds none.
+ * Android's root (AndroidAppRoot) and main screen (MainEntry) read it; no other platform's graph binds it.
  */
 fun interface RequiredNativeEntryProvider {
     fun entryFor(key: NavKey): NavEntry<NavKey>

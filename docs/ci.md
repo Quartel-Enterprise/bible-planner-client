@@ -591,8 +591,8 @@ The same workflow's `macos-app` job builds the native macOS app (the `macosApp` 
 screens for the Mac and links the debug `Shared` framework for `macosArm64`. Before it, `./gradlew
 compileKotlinMacosArm64` compiles every module's main sources for the Mac, so a macOS actual that is missing or no
 longer compiles fails with Gradle's own error rather than inside the Xcode build. The modules' tests stay JVM-only
-there: some use
-JVM-only APIs (`synchronized`, `MutableList.replaceAll`) and never compiled for an Apple target. The job keeps a
+there: some use JVM-only APIs (`synchronized`, `MutableList.replaceAll`) and never compiled for an Apple target. The
+job keeps a
 `~/.konan` entry of its own (`konan-macos-target-…`), saved on `main` only, since the iOS jobs' entries hold
 library caches built for the simulator. It restores `xcode-build`'s Swift packages. As `xcode-build` does for
 iOS, it writes a placeholder `iosApp/macosApp/GoogleService-Info.plist` with made-up values before the Xcode
