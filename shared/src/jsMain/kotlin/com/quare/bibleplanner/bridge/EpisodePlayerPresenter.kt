@@ -106,6 +106,11 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnReferenceClick(reference))
     }
 
+    // Why: sent once the person closes the series' celebration; the next episode's countdown waits for it.
+    fun handleSeriesCompletedShown(episodeCount: Int) {
+        send(EpisodePlayerUiEvent.OnSeriesCompletedShown(episodeCount))
+    }
+
     fun handleCloseClick() {
         send(EpisodePlayerUiEvent.OnCloseClick)
     }

@@ -11,6 +11,7 @@ struct EpisodePlayerView: View {
     let model: EpisodePlayerScreenModel
     @State private var localization = NativeLocalization.current()
     @State private var isWide = WideLayout.isLikely(atLeast: EpisodePlayerView.wideMinWidth)
+    @State private var isShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -54,6 +55,7 @@ struct EpisodePlayerView: View {
                 model.setBarHidden(isFullScreen)
             }
             .reportsShown { isShown in
+                self.isShown = isShown
                 model.send(EpisodePlayerUiEventOnShownChange(isShown: isShown))
             }
             .reportsAppVisible { isVisible in
@@ -63,6 +65,9 @@ struct EpisodePlayerView: View {
                 if let loaded {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
                 }
+            }
+            .seriesCompletedAlert(toShow: celebrationToShow, strings: EpisodesText(localization: localization)) {
+                model.send(EpisodePlayerUiEventOnSeriesCompletedShown(episodeCount: Int32($0)))
             }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
@@ -88,6 +93,15 @@ struct EpisodePlayerView: View {
                 .controlSize(.large)
                 .accessibilityLabel(strings.text("loading"))
         }
+    }
+
+    /// The series this episode completed, once the player is on screen with no settings sheet over it, since the alert
+    /// can't show under one or over the page covering it. The countdown to the next episode waits until it's dismissed.
+    private var celebrationToShow: SeriesCelebration? {
+        guard isShown, let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else {
+            return nil
+        }
+        return SeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
     }
 
     /// The sheet the ViewModel has open; a swipe down or a tap outside it dismisses it there.

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { EpisodeSeriesContent } from './EpisodeSeriesContent'
 import { SERIES_TITLE_ID, type EpisodeSeriesState } from './model'
 import { aRow, aSeries, aSeriesState, fakeSeriesEvents } from './testData'
@@ -131,5 +132,37 @@ describe('EpisodeSeriesContent', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Genesis' }).id).not.toBe(SERIES_TITLE_ID)
     expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).toContain('Episodes')
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  })
+
+  it('marks a series heard to the end', () => {
+    renderContent(aSeriesState(aSeries({ listenedCount: 12, percent: 100, isCompleted: true })))
+
+    expect(screen.getByText('Series complete')).toBeTruthy()
+  })
+
+  it('celebrates a finished series and reports it once the person closes it', () => {
+    const events = renderContent(aSeriesState(aSeries({ isCompleted: true, pendingCelebrationEpisodeCount: 12 })))
+
+    expect(screen.getByRole('alertdialog', { name: 'You finished Genesis!' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Amen' }))
+
+    expect(events.handleSeriesCompletedShown.mock.calls).toEqual([[12]])
+  })
+
+  it('keeps the celebration while another screen covers the series', () => {
+    const events = fakeSeriesEvents()
+    render(
+      <ScreenVisibilityContext value={false}>
+        <EpisodeSeriesContent
+          state={aSeriesState(aSeries({ isCompleted: true, pendingCelebrationEpisodeCount: 12 }))}
+          bookName="Genesis"
+          isPanel
+          events={events}
+        />
+      </ScreenVisibilityContext>,
+    )
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(events.handleSeriesCompletedShown).not.toHaveBeenCalled()
   })
 })

@@ -189,7 +189,7 @@ private struct EpisodesContinueCard: View {
     }
 }
 
-/// A book's series: its name, how much of it was heard, and a chevron to open it.
+/// A book's series: its name, how much of it was heard, whether it was all heard, and a chevron to open it.
 private struct EpisodesBookRow: View {
     let book: EpisodeBookUiModel
     let strings: EpisodesText
@@ -198,12 +198,17 @@ private struct EpisodesBookRow: View {
     @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 88
 
     var body: some View {
+        let completed = book.isCompleted ? strings.text("series_completed") : nil
         EpisodeSeriesLinkRow(
             title: book.name,
             progress: strings.progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent),
             tileWidth: tileWidth,
+            accessibilityStatus: completed,
             action: action
         ) {
+            if let completed {
+                EpisodeSeriesCompletedBadge(title: completed)
+            }
             ProgressView(value: Double(book.percent), total: 100)
                 .tint(.accentColor)
         }

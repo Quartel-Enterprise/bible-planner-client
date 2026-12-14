@@ -11,4 +11,5 @@ internal data class EpisodeSeriesInputModel(
     val session: EpisodePlaybackSessionModel?,
     val downloads: EpisodeDownloadsModel,
     val celebratedEpisodeCount: Int?,
+    val isPlayerShown: Boolean,
 )

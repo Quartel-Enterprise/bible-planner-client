@@ -48,6 +48,7 @@ internal class EpisodePlayerUiStateMapper(
         position: Duration,
         input: EpisodePlayerInputModel?,
         local: EpisodePlayerLocalStateModel,
+        pendingCelebrationEpisodeCount: Int?,
     ): EpisodePlayerUiState {
         val session = playback.session
             ?.takeIf { session -> session.bookId == bookId && session.episode == local.episodeNumber }
@@ -107,6 +108,7 @@ internal class EpisodePlayerUiStateMapper(
             openSheet = local.openSheet,
             nextEpisode = details.nextEpisode,
             countdownSeconds = local.countdownSeconds,
+            pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
         )
     }
 

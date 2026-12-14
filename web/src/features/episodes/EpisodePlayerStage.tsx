@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { EpisodeStageElements } from './EpisodeStageElements'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodeScene, EpisodeSubtitle } from './model'
 import { isShowingStatusOverlay, nextKicker, sceneTransform } from './playerFormat'
+import { exitFullScreen } from './fullScreen'
 
 /*
  * Why: the URL each scene's picture last loaded from, by its cache key. A scene drawn again (back to the video from the
@@ -225,10 +226,6 @@ export function EpisodeStatusCard({
       <StatusContent player={player} events={events} onBeforeLeave={onBeforeLeave} />
     </div>
   )
-}
-
-function exitFullScreen() {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined)
 }
 
 /** The browser's full screen for the stage, where the browser allows it. */

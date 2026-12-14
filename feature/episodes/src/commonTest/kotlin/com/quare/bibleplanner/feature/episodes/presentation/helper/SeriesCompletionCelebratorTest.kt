@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesProgressSummaryModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -24,6 +25,7 @@ internal class SeriesCompletionCelebratorTest {
         markedCelebrations = mutableListOf()
         trackedEvents = mutableListOf()
         celebrator = SeriesCompletionCelebrator(
+            shownCelebrations = ShownSeriesCelebrations(),
             observeCelebratedEpisodeCount = { bookId ->
                 observedBookIds += bookId
                 celebratedCount
@@ -40,7 +42,7 @@ internal class SeriesCompletionCelebratorTest {
     fun `GIVEN a series never celebrated WHEN it is completed THEN its count is pending`() {
         // When
         val pending = celebrator.findPendingCelebrationOrNull(
-            completedEpisodeCount = 5,
+            summary = completedSummary(episodeCount = 5),
             celebratedEpisodeCount = null,
         )
 
@@ -52,7 +54,7 @@ internal class SeriesCompletionCelebratorTest {
     fun `GIVEN a series celebrated with fewer episodes WHEN it is completed THEN the new count is pending`() {
         // When
         val pending = celebrator.findPendingCelebrationOrNull(
-            completedEpisodeCount = 7,
+            summary = completedSummary(episodeCount = 7),
             celebratedEpisodeCount = 5,
         )
 
@@ -64,7 +66,19 @@ internal class SeriesCompletionCelebratorTest {
     fun `GIVEN a series celebrated with its episodes WHEN it is completed THEN nothing is pending`() {
         // When
         val pending = celebrator.findPendingCelebrationOrNull(
-            completedEpisodeCount = 5,
+            summary = completedSummary(episodeCount = 5),
+            celebratedEpisodeCount = 5,
+        )
+
+        // Then
+        assertNull(pending)
+    }
+
+    @Test
+    fun `GIVEN a series celebrated with more episodes WHEN it is completed with fewer THEN nothing is pending`() {
+        // When
+        val pending = celebrator.findPendingCelebrationOrNull(
+            summary = completedSummary(episodeCount = 4),
             celebratedEpisodeCount = 5,
         )
 
@@ -76,7 +90,12 @@ internal class SeriesCompletionCelebratorTest {
     fun `GIVEN a series not completed WHEN checking THEN nothing is pending`() {
         // When
         val pending = celebrator.findPendingCelebrationOrNull(
-            completedEpisodeCount = null,
+            summary = SeriesProgressSummaryModel(
+                listenedCount = 4,
+                episodeCount = 5,
+                percent = 80,
+                isCompleted = false,
+            ),
             celebratedEpisodeCount = null,
         )
 
@@ -100,6 +119,7 @@ internal class SeriesCompletionCelebratorTest {
         celebrator.markShown(
             bookId = BookId.EXO,
             episodeCount = 5,
+            source = "episode_player",
         )
 
         // Then
@@ -109,9 +129,52 @@ internal class SeriesCompletionCelebratorTest {
                 "episode_series_completed" to mapOf<String, Any>(
                     "book_id" to "exo",
                     "episode_count" to 5,
+                    "source" to "episode_player",
                 ),
             ),
             trackedEvents,
         )
     }
+
+    @Test
+    fun `GIVEN a celebration shown on one screen WHEN its save is pending THEN another screen counts it`() = runTest {
+        // Given
+        val saved = MutableStateFlow<Int?>(null)
+        val shown = ShownSeriesCelebrations()
+        val onScreen = createUnsavedCelebrator(
+            saved = saved,
+            shown = shown,
+        )
+        val otherScreen = createUnsavedCelebrator(
+            saved = saved,
+            shown = shown,
+        )
+
+        // When
+        onScreen.markShown(
+            bookId = BookId.EXO,
+            episodeCount = 5,
+            source = "episode_player",
+        )
+
+        // Then
+        assertEquals(5, otherScreen.observeCelebratedCount(BookId.EXO).first())
+    }
+
+    private fun createUnsavedCelebrator(
+        saved: MutableStateFlow<Int?>,
+        shown: ShownSeriesCelebrations,
+    ): SeriesCompletionCelebrator = SeriesCompletionCelebrator(
+        observeCelebratedEpisodeCount = { saved },
+        markSeriesCelebrated = { _, _ -> },
+        trackEvent = TrackEvent { _, _ -> },
+        shownCelebrations = shown,
+    )
 }
+
+private fun completedSummary(episodeCount: Int): SeriesProgressSummaryModel = SeriesProgressSummaryModel(
+    listenedCount = episodeCount,
+    episodeCount = episodeCount,
+    percent = 100,
+    isCompleted = true,
+)

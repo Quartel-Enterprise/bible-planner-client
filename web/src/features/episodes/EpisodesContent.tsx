@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
+import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
 import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
 import { continueLabel } from './format'
 import type { EpisodeBook, EpisodesContinue, EpisodesEvents, EpisodesState } from './model'
@@ -76,7 +77,7 @@ function PartialFailureRow({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-/** A book's series: its tile, name, how much was heard and a bar; the row opens the series. */
+/** A book's series: its tile, name, how much was heard, whether it was all heard, and a bar; the row opens it. */
 function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean; onClick: () => void }) {
   const { episodes: strings } = useMessages()
   return (
@@ -101,6 +102,7 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
         <p className="text-xs text-muted-foreground tabular-nums">
           {strings.progress(book.listenedCount, book.episodeCount, book.percent)}
         </p>
+        {book.isCompleted && <EpisodeSeriesCompletedBadge />}
         <Progress aria-hidden className="mt-0.5 h-1" value={book.percent} />
       </div>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
