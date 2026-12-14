@@ -92,7 +92,7 @@ internal class ObserveActiveListeningOwnerUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the episode owns the audio but episodes are switched off WHEN observing THEN the chapter is active`() =
+    fun `GIVEN the episode owns the audio but episodes are unavailable WHEN observing THEN the chapter is active`() =
         runTest {
             // Given
             prepareScenario(

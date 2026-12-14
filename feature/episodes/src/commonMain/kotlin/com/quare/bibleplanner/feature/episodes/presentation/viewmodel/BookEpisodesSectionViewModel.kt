@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeBookIds
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 // Why: the card of the book's series between its synopsis and its chapters, shown only for a published series.
@@ -49,7 +50,7 @@ class BookEpisodesSectionViewModel internal constructor(
     private val navigator: Navigator,
     route: BookDetailsNavRoute,
     trackEvent: TrackEvent,
-    observeAreEpisodesAvailable: ObserveAreEpisodesAvailable,
+    areEpisodesAvailable: AreEpisodesAvailable,
     observeEpisodeBookIds: ObserveEpisodeBookIds,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
@@ -70,10 +71,10 @@ class BookEpisodesSectionViewModel internal constructor(
     private var input: BookEpisodesSectionInputModel? = null
 
     init {
-        val hasSeries = combine(
-            observeAreEpisodesAvailable(),
-            observeEpisodeBookIds(),
-        ) { isAvailable, bookIds -> isAvailable && bookId in bookIds }.distinctUntilChanged()
+        val isAvailable = areEpisodesAvailable()
+        val hasSeries = observeEpisodeBookIds()
+            .map { bookIds -> isAvailable && bookId in bookIds }
+            .distinctUntilChanged()
         observe(
             hasSeries.flatMapLatest { isShown ->
                 if (isShown) {

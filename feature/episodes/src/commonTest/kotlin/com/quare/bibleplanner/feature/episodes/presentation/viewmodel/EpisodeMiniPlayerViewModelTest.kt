@@ -62,7 +62,6 @@ internal class EpisodeMiniPlayerViewModelTest {
     private lateinit var viewModel: EpisodeMiniPlayerViewModel
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var shownEpisodePlayers: ShownEpisodePlayers
-    private lateinit var isEnabled: MutableStateFlow<Boolean>
     private lateinit var activeOwner: MutableStateFlow<ListeningAudioOwner?>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var appBackStack: AppBackStack
@@ -178,19 +177,20 @@ internal class EpisodeMiniPlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN episodes switched off WHEN an episode plays THEN hides the player`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(
-            session = null,
-            isEpisodesEnabled = false,
-        )
+    fun `GIVEN episodes unavailable on the platform WHEN an episode plays THEN hides the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = null,
+                areEpisodesAvailable = false,
+            )
 
-        // When
-        controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
 
-        // Then
-        assertNull(viewModel.uiState.value.player)
-    }
+            // Then
+            assertNull(viewModel.uiState.value.player)
+        }
 
     @Test
     fun `GIVEN a paused episode WHEN a chapter takes the audio THEN hides the player`() = viewModelStore.runTest {
@@ -203,36 +203,6 @@ internal class EpisodeMiniPlayerViewModelTest {
         // Then
         assertNull(viewModel.uiState.value.player)
     }
-
-    @Test
-    fun `GIVEN an episode playing WHEN episodes are switched off THEN stops it`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
-
-        // When
-        isEnabled.value = false
-
-        // Then
-        assertEquals(1, controller.stopCount)
-        assertNull(viewModel.uiState.value.player)
-    }
-
-    @Test
-    fun `GIVEN an episode playing and episodes off from the start WHEN observing THEN keeps it playing hidden`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(
-                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
-                isEpisodesEnabled = false,
-            )
-
-            // When
-            val player = viewModel.uiState.value.player
-
-            // Then
-            assertNull(player)
-            assertEquals(0, controller.stopCount)
-        }
 
     @Test
     fun `GIVEN an episode playing WHEN tapping the card THEN opens its player and tracks it`() =
@@ -412,7 +382,7 @@ internal class EpisodeMiniPlayerViewModelTest {
 
     private fun TestScope.prepareScenario(
         session: EpisodePlaybackSessionModel?,
-        isEpisodesEnabled: Boolean = true,
+        areEpisodesAvailable: Boolean = true,
         isPlayerScreenAvailable: Boolean = true,
         openRoutes: List<EpisodePlayerNavRoute> = emptyList(),
     ) {
@@ -421,7 +391,6 @@ internal class EpisodeMiniPlayerViewModelTest {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         shownEpisodePlayers = ShownEpisodePlayers()
-        isEnabled = MutableStateFlow(isEpisodesEnabled)
         activeOwner = MutableStateFlow(ListeningAudioOwner.EPISODE)
         commands = mutableListOf()
         trackedEvents = mutableListOf()
@@ -435,7 +404,7 @@ internal class EpisodeMiniPlayerViewModelTest {
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 shownEpisodePlayers = shownEpisodePlayers,
                 uiModelMapper = EpisodeMiniPlayerUiModelMapper(),
-                observeAreEpisodesAvailable = { isEnabled },
+                areEpisodesAvailable = { areEpisodesAvailable },
                 observeActiveListeningOwner = { activeOwner },
                 trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
             )

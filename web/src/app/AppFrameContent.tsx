@@ -32,8 +32,8 @@ interface Props {
 export function AppFrameContent({ tabs, settledTabKeys, shownKind, stackSize, ownerTab, onPopToMain, children }: Props) {
   // Why: a stack restored before the first render (a page back from a web sign-in) starts in the tab it belongs to.
   const [currentKey, setCurrentKey] = useState<TabKey>(ownerTab ?? 'plans')
-  // Why: until the shared ViewModel knows which tabs show (episodes' flag still loading), every tab counts as listed,
-  // so a stack restored after signing in isn't dropped before the list settles.
+  // Why: until the shared ViewModel's tab list arrives, every tab counts as listed, so a stack restored after signing
+  // in isn't dropped before the list settles.
   const isListed = (key: TabKey) => settledTabKeys === null || settledTabKeys.includes(key)
   /*
    * Why: a screen the stack brings back on its own (the browser's Forward after a tab switch left it) belongs to the
@@ -45,9 +45,9 @@ export function AppFrameContent({ tabs, settledTabKeys, shownKind, stackSize, ow
     if (ownerTab !== undefined && ownerTab !== currentKey && isListed(ownerTab)) setCurrentKey(ownerTab)
   }
   /*
-   * Why: a tab the shared ViewModel stops listing (Episodes, once its Remote Config flag turns off) leaves the frame, so
-   * the selection falls back to Plans, as NavTabState.keepSelectedIn does on the other UIs, and the screens it opened
-   * leave the back stack with it.
+   * Why: a tab the shared ViewModel doesn't list (Episodes where the player can't stream) leaves the frame, so the
+   * selection falls back to Plans, as NavTabState.keepSelectedIn does on the other UIs, and the screens it opened leave
+   * the back stack with it.
    */
   if (!isListed(currentKey)) setCurrentKey('plans')
   const isOwnerTabGone = ownerTab !== undefined && !isListed(ownerTab)

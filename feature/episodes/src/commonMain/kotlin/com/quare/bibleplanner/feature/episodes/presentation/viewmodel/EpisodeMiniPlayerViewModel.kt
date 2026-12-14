@@ -4,9 +4,8 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
-import com.quare.bibleplanner.core.chapterlistening.domain.switchoff.observeStoppingWhenSwitchedOff
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
@@ -21,7 +20,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiState
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,25 +37,20 @@ class EpisodeMiniPlayerViewModel internal constructor(
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     shownEpisodePlayers: ShownEpisodePlayers,
     uiModelMapper: EpisodeMiniPlayerUiModelMapper,
-    observeAreEpisodesAvailable: ObserveAreEpisodesAvailable,
+    areEpisodesAvailable: AreEpisodesAvailable,
     observeActiveListeningOwner: ObserveActiveListeningOwner,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<EpisodeMiniPlayerUiEvent>(trackEvent) {
-    private val isEnabled: SharedFlow<Boolean> = observeAreEpisodesAvailable().observeStoppingWhenSwitchedOff(
-        scope = viewModelScope,
-        hasSession = { playbackController.state.value.session != null },
-        stop = playbackController::stop,
-    )
+    private val isAvailable: Boolean = areEpisodesAvailable()
 
     val uiState: StateFlow<EpisodeMiniPlayerUiState> = combine(
-        isEnabled,
         playbackController.state,
         shownEpisodePlayers.observeIsAnyShown(),
         observeActiveListeningOwner(),
-    ) { isEnabled, state, isPlayerShown, activeOwner ->
+    ) { state, isPlayerShown, activeOwner ->
         EpisodeMiniPlayerUiState(
             player = state.session
-                ?.takeIf { isEnabled && !isPlayerShown && activeOwner == ListeningAudioOwner.EPISODE }
+                ?.takeIf { isAvailable && !isPlayerShown && activeOwner == ListeningAudioOwner.EPISODE }
                 ?.let(uiModelMapper::map),
         )
     }.stateIn(

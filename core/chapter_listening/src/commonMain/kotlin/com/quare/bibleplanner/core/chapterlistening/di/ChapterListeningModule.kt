@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAud
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningUnlockRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ReaderSidePanelRepository
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningChapterTitle
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
@@ -25,14 +26,13 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningW
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.AreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveAreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveIsChapterListeningEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RecordChapterListeningUnlockUseCase
 import com.quare.bibleplanner.core.utils.ioDispatcher
@@ -40,6 +40,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -76,7 +77,7 @@ val chapterListeningModule = module {
     factoryOf(::GetChapterListeningAccessUseCase).bind<GetChapterListeningAccess>()
     factoryOf(::RecordChapterListeningUnlockUseCase).bind<RecordChapterListeningUnlock>()
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
-    factoryOf(::ObserveAreEpisodesAvailableUseCase).bind<ObserveAreEpisodesAvailable>()
+    factoryOf(::AreEpisodesAvailableUseCase).bind<AreEpisodesAvailable>()
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()
     // Why: the player calls back on its own threads, and the listening state is only touched on main.
@@ -131,7 +132,7 @@ val chapterListeningModule = module {
                 .map { state -> state.session != null }
                 .distinctUntilChanged(),
             isChapterEnabled = get<ObserveIsChapterListeningEnabled>()(),
-            isEpisodeEnabled = get<ObserveAreEpisodesAvailable>()(),
+            isEpisodeEnabled = flowOf(get<AreEpisodesAvailable>()()),
         )
     }
 }

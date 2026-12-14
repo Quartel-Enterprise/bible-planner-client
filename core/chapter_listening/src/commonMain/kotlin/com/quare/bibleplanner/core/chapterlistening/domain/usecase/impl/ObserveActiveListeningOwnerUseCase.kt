@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /*
  * Why: starting one pauses the other, which keeps its session to resume from, so the one that last took the audio
  * wins, paused or not. With no owner (the one that had it stopped, or none played yet) a paused episode wins over a
- * paused chapter, since the chapter can also be resumed from the reader. A session whose feature is switched off shows
+ * paused chapter, since the chapter can also be resumed from the reader. A session whose feature is unavailable shows
  * no mini player, so it never hides the other's.
  */
 internal class ObserveActiveListeningOwnerUseCase(

@@ -6,8 +6,8 @@ import type { Messages } from '@/i18n/messages'
 export type TabKey = keyof Messages['tabs']
 
 /*
- * Why: the shared MainScreenViewModel decides which tabs show (Episodes only while its Remote Config flag is on and the
- * player can stream), and the frame draws the ones it lists that are here, in its order.
+ * Why: the shared MainScreenViewModel decides which tabs show (Episodes only where the player can stream), and the
+ * frame draws the ones it lists that are here, in its order.
  */
 const tabKeys: ReadonlySet<string> = new Set<TabKey>(['plans', 'books', 'episodes', 'profile'])
 

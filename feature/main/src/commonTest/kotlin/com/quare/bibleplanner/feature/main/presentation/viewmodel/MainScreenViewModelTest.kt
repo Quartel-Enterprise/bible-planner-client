@@ -52,7 +52,6 @@ internal class MainScreenViewModelTest {
     )
     private lateinit var viewModel: MainScreenViewModel
     private lateinit var profileFlow: MutableStateFlow<UserProfile?>
-    private lateinit var areEpisodesAvailable: MutableStateFlow<Boolean>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var actions: List<MainScreenUiAction>
     private lateinit var navigationItems: List<List<MainNavigationItemModel<MainNavRouteDestination>>>
@@ -284,29 +283,18 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
-    fun `GIVEN no subscriber WHEN reading the settled tabs THEN they are unknown until availability is known`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(profile = null)
-
-            // When
-            val settled = viewModel.settledTabRoutes.value
-
-            // Then
-            assertEquals(null, settled)
-        }
-
-    @Test
-    fun `GIVEN episodes available WHEN collecting the settled tabs THEN they include episodes`() =
+    fun `GIVEN episodes available and no subscriber WHEN reading the tabs THEN already lists episodes`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
-                profile = null,
                 isEpisodesAvailable = true,
+                collectInBackground = false,
             )
 
             // When
-            backgroundScope.launch { viewModel.settledTabRoutes.collect {} }
+            val routes = viewModel.mainNavigationItemModels.value.map(
+                MainNavigationItemModel<MainNavRouteDestination>::route,
+            )
 
             // Then
             assertEquals(
@@ -316,7 +304,31 @@ internal class MainScreenViewModelTest {
                     MainNavRouteDestination.Episodes,
                     MainNavRouteDestination.Profile,
                 ),
-                viewModel.settledTabRoutes.value,
+                routes,
+            )
+        }
+
+    @Test
+    fun `GIVEN episodes available WHEN reading the settled tabs THEN they include episodes`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                profile = null,
+                isEpisodesAvailable = true,
+            )
+
+            // When
+            val settled = viewModel.settledTabRoutes.value
+
+            // Then
+            assertEquals(
+                listOf(
+                    MainNavRouteDestination.Plans,
+                    MainNavRouteDestination.Books,
+                    MainNavRouteDestination.Episodes,
+                    MainNavRouteDestination.Profile,
+                ),
+                settled,
             )
         }
 
@@ -352,22 +364,6 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
-    fun `GIVEN episodes available WHEN they stop being available THEN the episodes tab leaves`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(isEpisodesAvailable = true)
-
-            // When
-            areEpisodesAvailable.value = false
-
-            // Then
-            assertEquals(
-                listOf(MainNavRouteDestination.Plans, MainNavRouteDestination.Books, MainNavRouteDestination.Profile),
-                navigationItems.last().map(MainNavigationItemModel<MainNavRouteDestination>::route),
-            )
-        }
-
-    @Test
     fun `GIVEN the episodes tab WHEN the Compose UI labels and draws it THEN gets its own title and icon`() =
         runTest(testDispatcher) {
             // Given
@@ -400,12 +396,11 @@ internal class MainScreenViewModelTest {
         collectInBackground: Boolean = true,
     ) {
         profileFlow = MutableStateFlow(profile)
-        areEpisodesAvailable = MutableStateFlow(isEpisodesAvailable)
         trackedEvents = mutableListOf()
         viewModel = MainScreenViewModel(
             getAppLanguageFlow = { MutableStateFlow(language) },
             observeUserProfile = { profileFlow },
-            observeAreEpisodesAvailable = { areEpisodesAvailable },
+            areEpisodesAvailable = { isEpisodesAvailable },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         actions = mutableListOf()

@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.main.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -17,11 +17,10 @@ import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationItem
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiAction
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,7 +28,7 @@ import kotlinx.coroutines.launch
 class MainScreenViewModel internal constructor(
     getAppLanguageFlow: GetAppLanguageFlow,
     observeUserProfile: ObserveUserProfile,
-    observeAreEpisodesAvailable: ObserveAreEpisodesAvailable,
+    areEpisodesAvailable: AreEpisodesAvailable,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<MainScreenUiEvent>(trackEvent) {
     val languageState: StateFlow<Language> = getAppLanguageFlow().stateIn(
@@ -41,31 +40,18 @@ class MainScreenViewModel internal constructor(
     val uiAction: SharedFlow<MainScreenUiAction>
         field = MutableSharedFlow<MainScreenUiAction>()
 
+    private val tabRoutes: List<MainNavRouteDestination> = toTabRoutes(areEpisodesAvailable())
+
+    // Why: the tabs are known from the start, so only the profile's photo on the Profile tab waits for the profile.
     val mainNavigationItemModels: StateFlow<List<MainNavigationItemModel<MainNavRouteDestination>>> =
-        combine(
-            observeUserProfile(),
-            observeAreEpisodesAvailable(),
-            ::toMainNavigationItemModels,
-        ).stateIn(
+        observeUserProfile().map(::toMainNavigationItemModels).stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = toMainNavigationItemModels(
-                userProfile = null,
-                areEpisodesAvailable = false,
-            ),
+            initialValue = toMainNavigationItemModels(userProfile = null),
         )
 
-    /*
-     * Why: null until episodes' availability is known, so a restored Episodes tab isn't moved to Plans while the
-     * flag is still loading; a tab only falls back once the list is settled. The tabs don't depend on the profile, so
-     * the list settles without waiting for it.
-     */
-    val settledTabRoutes: StateFlow<List<MainNavRouteDestination>?> =
-        observeAreEpisodesAvailable().map(::toTabRoutes).stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
-        )
+    // Why: a restored tab this platform doesn't show (Episodes where the player can't stream) falls back to Plans.
+    val settledTabRoutes: StateFlow<List<MainNavRouteDestination>> = MutableStateFlow(tabRoutes)
 
     // Why: SwiftUI can't collect a Flow; it observes the tabs and actions through these, built only when it asks.
     val stateWatcher: FlowWatcher<List<MainNavigationItemModel<MainNavRouteDestination>>> by lazy {
@@ -74,9 +60,9 @@ class MainScreenViewModel internal constructor(
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
-    // Why: emits only once the tabs are settled; a UI that hasn't heard from it yet treats the list as unknown.
+    // Why: a UI that hasn't heard from it yet treats the list as unknown.
     val settledTabsWatcher: FlowWatcher<List<MainNavRouteDestination>> by lazy {
-        FlowWatcher(settledTabRoutes.filterNotNull(), viewModelScope)
+        FlowWatcher(settledTabRoutes, viewModelScope)
     }
 
     override fun handleEvent(event: MainScreenUiEvent) {
@@ -99,11 +85,10 @@ class MainScreenViewModel internal constructor(
 
     private fun toMainNavigationItemModels(
         userProfile: UserProfile?,
-        areEpisodesAvailable: Boolean,
     ): List<MainNavigationItemModel<MainNavRouteDestination>> =
-        toTabRoutes(areEpisodesAvailable).map { route -> route.toMainNavigationItemModel(userProfile) }
+        tabRoutes.map { route -> route.toMainNavigationItemModel(userProfile) }
 
-    // Why: the Episodes tab sits between Books and Profile only while episodes are on and can play on this device.
+    // Why: the Episodes tab sits between Books and Profile only where episodes can play on this device.
     private fun toTabRoutes(areEpisodesAvailable: Boolean): List<MainNavRouteDestination> = listOfNotNull(
         MainNavRouteDestination.Plans,
         MainNavRouteDestination.Books,

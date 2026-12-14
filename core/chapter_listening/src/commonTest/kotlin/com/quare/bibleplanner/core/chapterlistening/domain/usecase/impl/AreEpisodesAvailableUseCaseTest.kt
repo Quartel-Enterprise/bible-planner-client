@@ -7,76 +7,40 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 
-internal class ObserveAreEpisodesAvailableUseCaseTest {
-    private lateinit var useCase: ObserveAreEpisodesAvailableUseCase
+internal class AreEpisodesAvailableUseCaseTest {
+    private lateinit var useCase: AreEpisodesAvailableUseCase
 
     @Test
-    fun `GIVEN a player that streams and the flag on WHEN observing THEN episodes are available`() = runTest {
+    fun `GIVEN a player that streams WHEN checking THEN episodes are available`() {
         // Given
-        prepareScenario(
-            isSupported = true,
-            flagValues = listOf(true),
-        )
+        prepareScenario(isSupported = true)
 
         // When
-        val values = useCase().toList()
+        val isAvailable = useCase()
 
         // Then
-        assertEquals(listOf(true), values)
+        assertTrue(isAvailable)
     }
 
     @Test
-    fun `GIVEN a player that streams WHEN the flag changes THEN follows the flag`() = runTest {
+    fun `GIVEN a player that cannot stream WHEN checking THEN episodes are not available`() {
         // Given
-        prepareScenario(
-            isSupported = true,
-            flagValues = listOf(
-                false,
-                true,
-            ),
-        )
+        prepareScenario(isSupported = false)
 
         // When
-        val values = useCase().toList()
+        val isAvailable = useCase()
 
         // Then
-        assertEquals(
-            listOf(
-                false,
-                true,
-            ),
-            values,
-        )
+        assertFalse(isAvailable)
     }
 
-    @Test
-    fun `GIVEN a player that cannot stream and the flag on WHEN observing THEN episodes are not available`() = runTest {
-        // Given
-        prepareScenario(
-            isSupported = false,
-            flagValues = listOf(true),
-        )
-
-        // When
-        val values = useCase().toList()
-
-        // Then
-        assertEquals(listOf(false), values)
-    }
-
-    private fun prepareScenario(
-        isSupported: Boolean,
-        flagValues: List<Boolean>,
-    ) {
-        useCase = ObserveAreEpisodesAvailableUseCase(
-            observeIsEpisodesEnabled = { flowOf(*flagValues.toTypedArray()) },
+    private fun prepareScenario(isSupported: Boolean) {
+        useCase = AreEpisodesAvailableUseCase(
             episodePlaybackController = UnusedEpisodePlaybackController(isSupported),
         )
     }
