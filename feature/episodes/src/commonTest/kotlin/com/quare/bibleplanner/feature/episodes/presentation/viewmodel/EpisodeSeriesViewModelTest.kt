@@ -32,6 +32,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
@@ -1334,6 +1335,7 @@ internal class EpisodeSeriesViewModelTest {
                 observeEpisodeDownloadEvents = { downloadEvents },
                 shownEpisodePlayers = shownEpisodePlayers,
                 celebrator = SeriesCompletionCelebrator(
+                    shownCelebrations = ShownSeriesCelebrations(),
                     observeCelebratedEpisodeCount = { celebratedCount },
                     markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
                     trackEvent = trackEvent,

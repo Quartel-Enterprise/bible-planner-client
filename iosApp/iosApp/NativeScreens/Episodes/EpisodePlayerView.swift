@@ -11,8 +11,6 @@ struct EpisodePlayerView: View {
     let model: EpisodePlayerScreenModel
     @State private var localization = NativeLocalization.current()
     @State private var isWide = WideLayout.isLikely(atLeast: EpisodePlayerView.wideMinWidth)
-    /// The celebration on screen, kept apart from the state so the alert keeps it while it closes.
-    @State private var celebration: PlayerSeriesCelebration?
     @State private var isShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -65,18 +63,8 @@ struct EpisodePlayerView: View {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
                 }
             }
-            .onChange(of: celebrationToShow, initial: true) { _, toShow in
-                guard let toShow, celebration == nil else { return }
-                celebration = toShow
-            }
-            .alert(
-                celebration.map { seriesStrings.format("series_completed_title", $0.bookName) } ?? "",
-                isPresented: Binding(get: { celebration != nil }, set: { if !$0 { dismissCelebration() } }),
-                presenting: celebration
-            ) { _ in
-                Button(seriesStrings.text("series_completed_ok")) { dismissCelebration() }
-            } message: { shown in
-                Text(seriesStrings.seriesCompletedMessage(episodeCount: shown.episodeCount))
+            .seriesCompletedAlert(toShow: celebrationToShow, strings: EpisodesText(localization: localization)) {
+                model.send(EpisodePlayerUiEventOnSeriesCompletedShown(episodeCount: Int32($0)))
             }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
@@ -104,23 +92,13 @@ struct EpisodePlayerView: View {
         }
     }
 
-    private var seriesStrings: EpisodesText {
-        EpisodesText(localization: localization)
-    }
-
     /// The series this episode completed, once the player is on screen with no settings sheet over it, since the alert
     /// can't show under one or over the page covering it. The countdown to the next episode waits until it's dismissed.
-    private var celebrationToShow: PlayerSeriesCelebration? {
-        guard isShown, let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else { return nil }
-        return PlayerSeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
-    }
-
-    /// Reports the celebration only once the person dismissed its alert, which is then saved and won't show again. The
-    /// button and the alert's own closing both call it, so the copy is cleared first and it reports once.
-    private func dismissCelebration() {
-        guard let shown = celebration else { return }
-        celebration = nil
-        model.send(EpisodePlayerUiEventOnSeriesCompletedShown(episodeCount: Int32(shown.episodeCount)))
+    private var celebrationToShow: SeriesCelebration? {
+        guard isShown, let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else {
+            return nil
+        }
+        return SeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
     }
 
     /// The sheet the ViewModel has open; a swipe down or a tap outside it dismisses it there.
@@ -134,12 +112,6 @@ struct EpisodePlayerView: View {
             }
         )
     }
-}
-
-/// The series' achievement as the player's alert shows it.
-private struct PlayerSeriesCelebration: Equatable {
-    let bookName: String
-    let episodeCount: Int
 }
 
 /// The episode no longer plays (stopped from the notification, an account change, a paywall left), so the screen offers

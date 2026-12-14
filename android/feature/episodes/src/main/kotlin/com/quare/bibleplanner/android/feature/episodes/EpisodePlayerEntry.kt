@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
@@ -16,10 +16,14 @@ import org.koin.core.parameter.parametersOf
 internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key = this) {
     val viewModel = koinViewModel<EpisodePlayerViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsState()
-    // Why: an entry is composed while its scene shows, so the root's mini player steps aside until it leaves.
-    DisposableEffect(viewModel) {
+    /*
+     * Why: an entry is composed while its scene shows, so the root's mini player steps aside until it leaves. It is
+     * shown only while the app is in the foreground too, as on iOS, so an episode ending on the lock screen is left to
+     * the series screen's celebration.
+     */
+    LifecycleStartEffect(viewModel) {
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
-        onDispose { viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false)) }
+        onStopOrDispose { viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false)) }
     }
     ExpressiveTheme {
         EpisodePlayerContent(

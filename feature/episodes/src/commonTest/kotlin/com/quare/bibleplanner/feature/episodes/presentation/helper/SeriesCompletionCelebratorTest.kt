@@ -25,6 +25,7 @@ internal class SeriesCompletionCelebratorTest {
         markedCelebrations = mutableListOf()
         trackedEvents = mutableListOf()
         celebrator = SeriesCompletionCelebrator(
+            shownCelebrations = ShownSeriesCelebrations(),
             observeCelebratedEpisodeCount = { bookId ->
                 observedBookIds += bookId
                 celebratedCount
@@ -134,6 +135,41 @@ internal class SeriesCompletionCelebratorTest {
             trackedEvents,
         )
     }
+
+    @Test
+    fun `GIVEN a celebration shown on one screen WHEN its save is pending THEN another screen counts it`() = runTest {
+        // Given
+        val saved = MutableStateFlow<Int?>(null)
+        val shown = ShownSeriesCelebrations()
+        val onScreen = createUnsavedCelebrator(
+            saved = saved,
+            shown = shown,
+        )
+        val otherScreen = createUnsavedCelebrator(
+            saved = saved,
+            shown = shown,
+        )
+
+        // When
+        onScreen.markShown(
+            bookId = BookId.EXO,
+            episodeCount = 5,
+            source = "episode_player",
+        )
+
+        // Then
+        assertEquals(5, otherScreen.observeCelebratedCount(BookId.EXO).first())
+    }
+
+    private fun createUnsavedCelebrator(
+        saved: MutableStateFlow<Int?>,
+        shown: ShownSeriesCelebrations,
+    ): SeriesCompletionCelebrator = SeriesCompletionCelebrator(
+        observeCelebratedEpisodeCount = { saved },
+        markSeriesCelebrated = { _, _ -> },
+        trackEvent = TrackEvent { _, _ -> },
+        shownCelebrations = shown,
+    )
 }
 
 private fun completedSummary(episodeCount: Int): SeriesProgressSummaryModel = SeriesProgressSummaryModel(

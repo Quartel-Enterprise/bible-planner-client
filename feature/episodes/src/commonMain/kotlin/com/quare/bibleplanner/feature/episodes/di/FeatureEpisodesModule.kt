@@ -22,6 +22,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBo
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
@@ -61,6 +62,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     // Why: one count for every player screen and the root's mini player, which reads it.
     singleOf(::ShownEpisodePlayers)
+    // Why: the celebrations closed on one screen, read by every other until their synced save lands.
+    singleOf(::ShownSeriesCelebrations)
     viewModelOf(::EpisodesViewModel)
     viewModelOf(::EpisodeMiniPlayerViewModel)
     viewModelOf(::EpisodeSeriesViewModel)

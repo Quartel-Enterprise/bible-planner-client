@@ -1,12 +1,13 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
+import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -23,25 +24,48 @@ internal class EpisodePlayerCelebration(
     fun observeCelebratedCount(bookId: BookId): Flow<Int?> = celebrator.observeCelebratedCount(bookId)
 
     fun findPendingCelebrationOrNull(
-        session: EpisodePlaybackSessionModel?,
+        ending: EpisodeEndingModel,
         input: EpisodePlayerInputModel?,
         bookId: BookId,
-        local: EpisodePlayerLocalStateModel,
+        episodeNumber: Int,
+        celebratedHereEpisodeCount: Int?,
     ): Int? {
-        val hasEndedHere = local.endedHereEpisodeNumber == local.episodeNumber &&
-            session.hasEnded(
-                bookId = bookId,
-                episodeNumber = local.episodeNumber,
-            )
-        val seriesProgress = (input?.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress
-        if (!hasEndedHere || seriesProgress == null) return null
+        val seriesProgress = findEndedHereSeriesOrNull(
+            ending = ending,
+            input = input,
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+        ) ?: return null
         return celebrator.findPendingCelebrationOrNull(
             summary = progressSummarizer.calculateSummary(seriesProgress),
-            celebratedEpisodeCount = maxOf(
-                input.celebratedEpisodeCount ?: 0,
-                local.celebratedHereEpisodeCount ?: 0,
-            ),
+            celebratedEpisodeCount = input?.findCelebratedCount(celebratedHereEpisodeCount),
         )
+    }
+
+    /*
+     * Why: the next episode's countdown waits for the celebration, and also while the episode that ended here, the
+     * last one the series lacked, isn't counted as heard yet: its progress is saved a moment after it ends.
+     */
+    fun isCountdownHeld(
+        ending: EpisodeEndingModel,
+        input: EpisodePlayerInputModel?,
+        bookId: BookId,
+        episodeNumber: Int,
+        celebratedHereEpisodeCount: Int?,
+    ): Boolean {
+        val seriesProgress = findEndedHereSeriesOrNull(
+            ending = ending,
+            input = input,
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+        ) ?: return false
+        return celebrator.findPendingCelebrationOrNull(
+            summary = progressSummarizer.calculateSummaryWithHeard(
+                seriesProgress = seriesProgress,
+                episodeNumber = episodeNumber,
+            ),
+            celebratedEpisodeCount = input?.findCelebratedCount(celebratedHereEpisodeCount),
+        ) != null
     }
 
     // Why: the person often closes the player right after the celebration, which must still be saved and counted.
@@ -49,7 +73,8 @@ internal class EpisodePlayerCelebration(
         bookId: BookId,
         episodeCount: Int,
     ) {
-        applicationScope.launch {
+        // Why: undispatched, so the other screens count it as celebrated before this returns.
+        applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
             celebrator.markShown(
                 bookId = bookId,
                 episodeCount = episodeCount,
@@ -57,4 +82,23 @@ internal class EpisodePlayerCelebration(
             )
         }
     }
+
+    private fun findEndedHereSeriesOrNull(
+        ending: EpisodeEndingModel,
+        input: EpisodePlayerInputModel?,
+        bookId: BookId,
+        episodeNumber: Int,
+    ): EpisodeSeriesProgressModel? {
+        val hasEndedHere = ending.endedHereEpisodeNumber == episodeNumber &&
+            ending.playback.session.hasEnded(
+                bookId = bookId,
+                episodeNumber = episodeNumber,
+            )
+        return (input?.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress?.takeIf { hasEndedHere }
+    }
+
+    private fun EpisodePlayerInputModel.findCelebratedCount(celebratedHereEpisodeCount: Int?): Int = maxOf(
+        celebratedEpisodeCount ?: 0,
+        celebratedHereEpisodeCount ?: 0,
+    )
 }

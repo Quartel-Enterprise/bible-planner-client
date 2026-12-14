@@ -42,6 +42,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeRefere
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
@@ -156,6 +157,16 @@ internal class EpisodePlayerViewModelTest {
     private val completedGenesis = BookSeriesModel.Loaded(
         genesis.seriesProgress.copy(
             progress = (0..2).map { number ->
+                progress(
+                    episode = number,
+                    isFinished = true,
+                )
+            },
+        ),
+    )
+    private val genesisLackingEpisode1 = BookSeriesModel.Loaded(
+        genesis.seriesProgress.copy(
+            progress = listOf(0, 2).map { number ->
                 progress(
                     episode = number,
                     isFinished = true,
@@ -1707,6 +1718,37 @@ internal class EpisodePlayerViewModelTest {
             assertEquals(1, paramsOf(AnalyticsEventNames.EPISODE_SERIES_COMPLETED).size)
         }
 
+    @Test
+    fun `GIVEN the last episode the series lacked WHEN it ends before its progress saves THEN holds the countdown`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = genesisLackingEpisode1)
+
+            // When
+            endOnScreen()
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+            assertNull(loadedState().pendingCelebrationEpisodeCount)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the countdown held for the last episode WHEN its progress is saved THEN celebrates the series`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = genesisLackingEpisode1)
+            endOnScreen()
+
+            // When
+            bookSeries.value = completedGenesis
+
+            // Then
+            assertEquals(3, loadedState().pendingCelebrationEpisodeCount)
+            assertNull(loadedState().countdownSeconds)
+        }
+
     private fun endOnScreen() {
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
         controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
@@ -1814,6 +1856,7 @@ internal class EpisodePlayerViewModelTest {
                 shownEpisodePlayers = shownEpisodePlayers,
                 celebration = EpisodePlayerCelebration(
                     celebrator = SeriesCompletionCelebrator(
+                        shownCelebrations = ShownSeriesCelebrations(),
                         observeCelebratedEpisodeCount = { celebratedCount },
                         markSeriesCelebrated = { _, episodeCount ->
                             if (isCelebrationSaved) celebratedCount.value = episodeCount

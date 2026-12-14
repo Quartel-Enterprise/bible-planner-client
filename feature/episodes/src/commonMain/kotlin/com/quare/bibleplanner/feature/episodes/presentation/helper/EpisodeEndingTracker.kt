@@ -8,6 +8,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingM
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.scan
 
 /*
  * Why: the episode the player saw end while it was shown. One found already ended (from the mini player or the lock
@@ -16,37 +18,38 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 internal class EpisodeEndingTracker(
     private val bookId: BookId,
 ) {
-    private var lastEnding: EpisodeEndingModel? = null
+    fun createEnding(
+        playback: EpisodePlaybackStateModel,
+        episodeNumber: Int,
+    ): EpisodeEndingModel = EpisodeEndingModel(
+        playback = playback,
+        episodeNumber = episodeNumber,
+        hasEnded = playback.session.hasEnded(
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+        ),
+        endedHereEpisodeNumber = null,
+    )
 
     fun observeEndings(
+        initial: EpisodeEndingModel,
         playback: Flow<EpisodePlaybackStateModel>,
         episodeNumbers: Flow<Int>,
+        isShown: () -> Boolean,
     ): Flow<EpisodeEndingModel> = combine(
         playback,
         episodeNumbers,
-    ) { state, episodeNumber ->
-        EpisodeEndingModel(
-            episodeNumber = episodeNumber,
-            hasEnded = state.session.hasEnded(
-                bookId = bookId,
-                episodeNumber = episodeNumber,
-            ),
+        ::createEnding,
+    ).scan(initial) { previous, current ->
+        current.copy(
+            endedHereEpisodeNumber = when {
+                !current.hasEnded || previous.episodeNumber != current.episodeNumber -> null
+                !previous.hasEnded && isShown() -> current.episodeNumber
+                else -> previous.endedHereEpisodeNumber
+            },
         )
-    }.distinctUntilChanged()
-
-    fun findEndedHereEpisodeOrNull(
-        ending: EpisodeEndingModel,
-        isShown: Boolean,
-        endedHereEpisodeNumber: Int?,
-    ): Int? {
-        val previous = lastEnding
-        lastEnding = ending
-        return when {
-            !ending.hasEnded -> null
-            isShown && previous == ending.copy(hasEnded = false) -> ending.episodeNumber
-            else -> endedHereEpisodeNumber
-        }
-    }
+    }.drop(1)
+        .distinctUntilChanged()
 }
 
 // Why: the one rule for "the player's episode ended", which its countdown and its celebration both follow.

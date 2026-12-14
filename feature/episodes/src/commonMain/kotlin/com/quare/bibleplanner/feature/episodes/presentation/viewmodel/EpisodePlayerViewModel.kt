@@ -34,6 +34,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.hasEnded
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
@@ -104,7 +105,6 @@ class EpisodePlayerViewModel internal constructor(
             openSheet = null,
             countdownSeconds = null,
             hasCheckedPlayback = false,
-            endedHereEpisodeNumber = null,
             celebratedHereEpisodeCount = null,
         ),
     )
@@ -115,23 +115,43 @@ class EpisodePlayerViewModel internal constructor(
     private var isShown = false
     private val endingTracker = EpisodeEndingTracker(bookId)
 
+    // Why: the playback with the episode seen ending here, which the screen and the countdown both follow.
+    private val ending: StateFlow<EpisodeEndingModel> = endingTracker
+        .createEnding(
+            playback = playbackController.state.value,
+            episodeNumber = localState.value.episodeNumber,
+        ).let { initial ->
+            endingTracker
+                .observeEndings(
+                    initial = initial,
+                    playback = playbackController.state,
+                    episodeNumbers = localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
+                    isShown = { isShown },
+                ).stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = initial,
+                )
+        }
+
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
-        playbackController.state,
+        ending,
         observeFrameTicks(),
         input,
         localState,
-    ) { playback, _, latestInput, local ->
+    ) { latestEnding, _, latestInput, local ->
         uiStateMapper.toUiState(
             bookId = bookId,
-            playback = playback,
+            playback = latestEnding.playback,
             position = playbackController.currentPosition,
             input = latestInput,
             local = local,
             pendingCelebrationEpisodeCount = celebration.findPendingCelebrationOrNull(
-                session = playback.session,
+                ending = latestEnding,
                 input = latestInput,
                 bookId = bookId,
-                local = local,
+                episodeNumber = local.episodeNumber,
+                celebratedHereEpisodeCount = local.celebratedHereEpisodeCount,
             ),
         )
     }.stateIn(
@@ -166,19 +186,6 @@ class EpisodePlayerViewModel internal constructor(
         observe(observeHasSession()) { hasSession -> if (!hasSession) closeSheet() }
         observe(observeCountdownTarget()) { nextEpisode ->
             if (nextEpisode == null) cancelCountdown() else startCountdown(nextEpisode)
-        }
-        observe(
-            endingTracker.observeEndings(
-                playback = playbackController.state,
-                episodeNumbers = localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
-            ),
-        ) { ending ->
-            val endedHere = endingTracker.findEndedHereEpisodeOrNull(
-                ending = ending,
-                isShown = isShown,
-                endedHereEpisodeNumber = localState.value.endedHereEpisodeNumber,
-            )
-            localState.update { it.copy(endedHereEpisodeNumber = endedHere) }
         }
     }
 
@@ -280,29 +287,29 @@ class EpisodePlayerViewModel internal constructor(
      * for the person to close the series' celebration when this episode completed it.
      */
     private fun observeCountdownTarget(): Flow<EpisodeModel?> = combine(
-        playbackController.state,
+        ending,
         localState.distinctUntilChanged { old, new ->
             old.episodeNumber == new.episodeNumber &&
-                old.celebratedHereEpisodeCount == new.celebratedHereEpisodeCount &&
-                old.endedHereEpisodeNumber == new.endedHereEpisodeNumber
+                old.celebratedHereEpisodeCount == new.celebratedHereEpisodeCount
         },
         input,
-    ) { playback, local, latestInput ->
-        val session = playback.session
+    ) { latestEnding, local, latestInput ->
+        val session = latestEnding.playback.session
         val episodeNumber = local.episodeNumber
         val hasEnded = session.hasEnded(
             bookId = bookId,
             episodeNumber = episodeNumber,
         ) &&
             session?.hasEndedBySleepTimer == false
-        val pendingCelebration = celebration.findPendingCelebrationOrNull(
-            session = session,
+        val isHeld = celebration.isCountdownHeld(
+            ending = latestEnding,
             input = latestInput,
             bookId = bookId,
-            local = local,
+            episodeNumber = episodeNumber,
+            celebratedHereEpisodeCount = local.celebratedHereEpisodeCount,
         )
         latestInput
-            ?.takeIf { hasEnded && pendingCelebration == null }
+            ?.takeIf { hasEnded && !isHeld }
             ?.findNextEpisodeOrNull(episodeNumber)
             ?.takeUnless { next -> next.isLocked(latestInput.isPro) }
     }.distinctUntilChanged()

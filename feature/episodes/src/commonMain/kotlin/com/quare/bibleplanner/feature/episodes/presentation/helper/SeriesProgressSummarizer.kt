@@ -5,16 +5,34 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesProgress
 
 // Why: counts the published episodes heard to the end in any language, so a later episode doesn't lower the percent.
 internal class SeriesProgressSummarizer {
-    fun calculateSummary(seriesProgress: EpisodeSeriesProgressModel): SeriesProgressSummaryModel {
+    fun calculateSummary(seriesProgress: EpisodeSeriesProgressModel): SeriesProgressSummaryModel = buildSummary(
+        seriesProgress = seriesProgress,
+        heardEpisodes = emptySet(),
+    )
+
+    // Why: the summary once an episode that just ended counts as heard, before its saved progress says so.
+    fun calculateSummaryWithHeard(
+        seriesProgress: EpisodeSeriesProgressModel,
+        episodeNumber: Int,
+    ): SeriesProgressSummaryModel = buildSummary(
+        seriesProgress = seriesProgress,
+        heardEpisodes = setOf(episodeNumber),
+    )
+
+    private fun buildSummary(
+        seriesProgress: EpisodeSeriesProgressModel,
+        heardEpisodes: Set<Int>,
+    ): SeriesProgressSummaryModel {
         val publishedNumbers = seriesProgress.series.episodes
             .map { episode -> episode.number }
             .toSet()
-        val listenedCount = seriesProgress
-            .progress
-            .filter { progress -> progress.isFinished && progress.episode in publishedNumbers }
-            .map { progress -> progress.episode }
-            .toSet()
-            .size
+        val listenedCount = (
+            seriesProgress
+                .progress
+                .filter { progress -> progress.isFinished }
+                .map { progress -> progress.episode }
+                .toSet() + heardEpisodes
+        ).intersect(publishedNumbers).size
         val episodeCount = publishedNumbers.size
         return SeriesProgressSummaryModel(
             listenedCount = listenedCount,
