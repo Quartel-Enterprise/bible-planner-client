@@ -110,6 +110,7 @@ internal class BrowserListeningMediaSession(
             }
         }
         runCatching { mediaSession.setPositionState(null) }
+        navigation = NowPlayingNavigationModel.Tracks
         shownMetadata = null
         mediaSession.metadata = null
         mediaSession.playbackState = NONE_STATE
