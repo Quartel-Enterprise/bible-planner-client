@@ -34,7 +34,13 @@ class UpdateDayReadStatusUseCase(
         } else {
             null
         }
-        dayRepository.updateDayReadStatus(weekNumber, dayNumber, readingPlanType, isRead, readTimestamp)
+        dayRepository.updateDayReadStatus(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType,
+            isRead = isRead,
+            readTimestamp = readTimestamp,
+        )
 
         if (isRead) {
             trackReadingCompletionEvents(

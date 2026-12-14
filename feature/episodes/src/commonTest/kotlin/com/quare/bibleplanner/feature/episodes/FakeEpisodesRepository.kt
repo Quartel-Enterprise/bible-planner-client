@@ -29,7 +29,11 @@ internal class FakeEpisodesRepository(
         episode: Int,
         language: Language,
     ): EpisodeMediaResultModel {
-        mediaRequests += Triple(bookId, episode, language)
+        mediaRequests += Triple(
+            first = bookId,
+            second = episode,
+            third = language,
+        )
         mediaDelays[language]?.let { duration -> delay(duration) }
         return mediaResults.getValue(language)
     }

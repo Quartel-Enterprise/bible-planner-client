@@ -218,9 +218,9 @@ internal class EpisodeReferenceRouteFinderTest {
             assertEquals(
                 listOf(
                     Triple(
-                        "Gênesis 1",
-                        books,
-                        portugueseBookNames,
+                        first = "Gênesis 1",
+                        second = books,
+                        third = portugueseBookNames,
                     ),
                 ),
                 searchedQueries,
@@ -315,7 +315,11 @@ internal class EpisodeReferenceRouteFinderTest {
         searchedQueries = mutableListOf()
         prepareScenario(
             findScripturePassages = { query, searchedBooks, bookNames ->
-                searchedQueries += Triple(query, searchedBooks, bookNames)
+                searchedQueries += Triple(
+                    first = query,
+                    second = searchedBooks,
+                    third = bookNames,
+                )
                 result
             },
         )

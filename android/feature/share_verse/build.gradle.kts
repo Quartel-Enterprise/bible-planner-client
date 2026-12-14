@@ -8,6 +8,6 @@ dependencies {
     implementation(projects.core.books)
     implementation(projects.core.image)
     implementation(projects.core.utils)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.filekit.dialogs.compose)
 }

@@ -5,7 +5,7 @@ plugins {
 dependencies {
     implementation(projects.feature.paywall)
     implementation(projects.core.model)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.compose.shimmer)
     implementation(libs.androidx.lifecycle.runtimeCompose)
 }

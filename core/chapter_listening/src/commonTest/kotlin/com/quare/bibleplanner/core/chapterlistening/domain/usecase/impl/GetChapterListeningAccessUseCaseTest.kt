@@ -17,7 +17,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class GetChapterListeningAccessUseCaseTest {
-    private val today = LocalDate(2026, 10, 4)
+    private val today = LocalDate(
+        year = 2026,
+        month = 10,
+        day = 4,
+    )
     private val genesisOne = ChapterLocationModel(
         bookId = BookId.GEN,
         chapterNumber = 1,

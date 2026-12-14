@@ -341,15 +341,15 @@ private fun DayStateChip(
 ) {
     val (text, borderColor, contentColor) = when {
         isToday -> Triple(
-            stringResource(R.string.reading_plan_today_badge),
-            MaterialTheme.colorScheme.onSecondaryContainer,
-            MaterialTheme.colorScheme.onSecondaryContainer,
+            first = stringResource(R.string.reading_plan_today_badge),
+            second = MaterialTheme.colorScheme.onSecondaryContainer,
+            third = MaterialTheme.colorScheme.onSecondaryContainer,
         )
 
         isOverdue -> Triple(
-            stringResource(R.string.reading_plan_chip_overdue),
-            MaterialTheme.colorScheme.outlineVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant,
+            first = stringResource(R.string.reading_plan_chip_overdue),
+            second = MaterialTheme.colorScheme.outlineVariant,
+            third = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         else -> return

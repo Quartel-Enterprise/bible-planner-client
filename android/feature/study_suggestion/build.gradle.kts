@@ -7,6 +7,6 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.preferences.studySuggestion)
     implementation(libs.quare.loadable)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.compose.shimmer)
 }

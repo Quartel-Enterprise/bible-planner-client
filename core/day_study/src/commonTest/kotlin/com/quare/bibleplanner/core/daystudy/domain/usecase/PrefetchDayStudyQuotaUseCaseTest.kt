@@ -133,7 +133,16 @@ internal class PrefetchDayStudyQuotaUseCaseTest {
                     booksRepository = FakeBooksRepository(emptyList()),
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                     currentTimestampProvider = { 0L },
-                    localDateTimeProvider = { LocalDateTime(LocalDate(2026, 1, 1), LocalTime(8, 0)) },
+                    localDateTimeProvider = {
+                        LocalDateTime(
+                            LocalDate(
+                                year = 2026,
+                                month = 1,
+                                day = 1,
+                            ),
+                            LocalTime(8, 0),
+                        )
+                    },
                 ),
             ),
             getDayStudyQuota = GetDayStudyQuotaUseCase(

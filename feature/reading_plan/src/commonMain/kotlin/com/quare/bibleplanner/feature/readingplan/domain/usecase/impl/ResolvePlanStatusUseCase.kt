@@ -46,9 +46,16 @@ internal class ResolvePlanStatusUseCase : ResolvePlanStatus {
             streakDays = days.readingStreak,
             shownStreakDays = days.shownReadingStreak,
             daysAhead = getDiffOrZero(todayGlobalIndex, lastReadGlobalIndex),
-            daysBehind = getDiffOrZero(todayGlobalIndex, nextDay?.globalIndex, reversed = true),
-            daysSinceLastRead = getDiffOrZero(todayGlobalIndex, lastReadGlobalIndex, reversed = true)
-                .takeIf { it > 0 },
+            daysBehind = getDiffOrZero(
+                todayGlobalIndex = todayGlobalIndex,
+                otherGlobalIndex = nextDay?.globalIndex,
+                reversed = true,
+            ),
+            daysSinceLastRead = getDiffOrZero(
+                todayGlobalIndex = todayGlobalIndex,
+                otherGlobalIndex = lastReadGlobalIndex,
+                reversed = true,
+            ).takeIf { it > 0 },
         )
     }
 

@@ -40,7 +40,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         val coordinator = coordinator(repository)
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
 
         // Then
         val generating = coordinator.jobs.value.single()
@@ -59,7 +64,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
             ),
         )
         val coordinator = coordinator(repository)
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
 
         // When
         advanceUntilIdle()
@@ -76,8 +86,18 @@ internal class DayStudyGenerationCoordinatorImplTest {
         val coordinator = coordinator(dayStudyRepository(events = listOf()))
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
 
         // Then
         assertEquals(1, coordinator.jobs.value.size)
@@ -89,8 +109,18 @@ internal class DayStudyGenerationCoordinatorImplTest {
         val coordinator = coordinator(dayStudyRepository(events = listOf()))
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
-        coordinator.start(passages, otherDayRoute, "Gênesis 2", isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
+        coordinator.start(
+            passages = passages,
+            dayRoute = otherDayRoute,
+            label = "Gênesis 2",
+            isRewarded = false,
+        )
 
         // Then
         assertEquals(2, coordinator.jobs.value.size)
@@ -149,7 +179,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         runTest {
             // Given
             val coordinator = coordinator(dayStudyRepository(events = listOf()))
-            val key = coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+            val key = coordinator.start(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = LABEL,
+                isRewarded = false,
+            )
 
             // When
             coordinator.dismissFromCard(key)
@@ -170,7 +205,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         )
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
         advanceUntilIdle()
 
         // Then
@@ -193,7 +233,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
             val coordinator = coordinator(repository)
 
             // When
-            val key = coordinator.start(passages, dayRoute, LABEL, isRewarded = true)
+            val key = coordinator.start(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = LABEL,
+                isRewarded = true,
+            )
             advanceUntilIdle()
 
             // Then
@@ -215,7 +260,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
             )
 
             // When
-            val key = coordinator.start(passages, dayRoute, LABEL, isRewarded = true)
+            val key = coordinator.start(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = LABEL,
+                isRewarded = true,
+            )
             advanceUntilIdle()
 
             // Then
@@ -233,7 +283,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         )
 
         // When
-        val key = coordinator.start(passages, dayRoute, LABEL, isRewarded = true)
+        val key = coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = true,
+        )
         advanceUntilIdle()
 
         // Then
@@ -244,7 +299,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
     fun `GIVEN a running job WHEN acknowledging it THEN it is removed`() = runTest {
         // Given
         val coordinator = coordinator(dayStudyRepository(events = listOf()))
-        val key = coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        val key = coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
 
         // When
         coordinator.acknowledge(key)
@@ -257,8 +317,18 @@ internal class DayStudyGenerationCoordinatorImplTest {
     fun `GIVEN two generating jobs WHEN counting THEN excluded key is not counted`() = runTest {
         // Given
         val coordinator = coordinator(dayStudyRepository(events = listOf()))
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
-        coordinator.start(passages, otherDayRoute, "Gênesis 2", isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
+        coordinator.start(
+            passages = passages,
+            dayRoute = otherDayRoute,
+            label = "Gênesis 2",
+            isRewarded = false,
+        )
 
         // When
         val generatingCount = coordinator.getGeneratingCount(excludingKey = null)
@@ -275,7 +345,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         val coordinator = coordinator(
             dayStudyRepository(events = listOf(DayStudyGenerationEventModel.Completed(study))),
         )
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
 
         // When
         advanceUntilIdle()
@@ -293,7 +368,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
             )
 
             // When
-            coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+            coordinator.start(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = LABEL,
+                isRewarded = false,
+            )
             advanceUntilIdle()
 
             // Then
@@ -312,7 +392,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         )
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
         advanceUntilIdle()
 
         // Then
@@ -338,7 +423,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         )
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
         advanceUntilIdle()
 
         // Then
@@ -358,7 +448,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
                 neverCompletes = true,
             ),
         )
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
 
         // When
         isConnectedFlow.value = false
@@ -391,7 +486,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
             )
 
             // When
-            coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+            coordinator.start(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = LABEL,
+                isRewarded = false,
+            )
             advanceUntilIdle()
 
             // Then
@@ -412,7 +512,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
             )
 
             // When
-            coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+            coordinator.start(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = LABEL,
+                isRewarded = false,
+            )
             advanceUntilIdle()
 
             // Then
@@ -431,7 +536,12 @@ internal class DayStudyGenerationCoordinatorImplTest {
         )
 
         // When
-        coordinator.start(passages, dayRoute, LABEL, isRewarded = false)
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
         advanceUntilIdle()
 
         // Then

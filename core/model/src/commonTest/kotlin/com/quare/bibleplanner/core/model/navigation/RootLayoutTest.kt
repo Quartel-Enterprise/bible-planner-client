@@ -320,7 +320,7 @@ internal class RootLayoutTest {
             listOf(
                 page(main),
                 page(
-                    read,
+                    main = read,
                     detail = chapterStudy,
                     panel = verseSelection,
                 ),
@@ -342,7 +342,7 @@ internal class RootLayoutTest {
             listOf(
                 page(main),
                 page(
-                    read,
+                    main = read,
                     detail = chapterStudy,
                     panel = verseSelection,
                 ),

@@ -110,11 +110,15 @@ internal class BooksRepositoryInitializationTest {
                 chapterNumber = 1,
             )
             assertEquals(
-                expected = Triple(66, 1189, 31),
+                expected = Triple(
+                    first = 66,
+                    second = 1189,
+                    third = 31,
+                ),
                 actual = Triple(
-                    database.books.size,
-                    database.chapters.size,
-                    database.verses.count { it.chapterId == genesisFirstChapter.id },
+                    first = database.books.size,
+                    second = database.chapters.size,
+                    third = database.verses.count { it.chapterId == genesisFirstChapter.id },
                 ),
             )
             assertTrue(genesisFirstChapter.isRead)

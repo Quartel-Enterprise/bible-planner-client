@@ -28,7 +28,12 @@ class MaterialNavigationTransitions(
 ) : NavigationTransitions {
     private val slideDistancePx = with(density) { 30.dp.roundToPx() }
     private val predictiveBackMarginPx = with(density) { 8.dp.roundToPx() }
-    private val standardDecelerateEasing = CubicBezierEasing(0f, 0f, 0f, 1f)
+    private val standardDecelerateEasing = CubicBezierEasing(
+        a = 0f,
+        b = 0f,
+        c = 0f,
+        d = 1f,
+    )
 
     override fun createForwardTransition(scope: AnimatedContentTransitionScope<Scene<NavKey>>): ContentTransform =
         createSharedAxisXTransition(enterSide = RIGHT)

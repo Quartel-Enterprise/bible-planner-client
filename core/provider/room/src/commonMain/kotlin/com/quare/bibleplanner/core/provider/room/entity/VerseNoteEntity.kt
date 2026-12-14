@@ -11,7 +11,7 @@ import androidx.room3.PrimaryKey
  */
 @Entity(
     tableName = "verse_notes",
-    indices = [Index("bibleVersionId", "bookId", "chapterNumber")],
+    indices = [Index(value = ["bibleVersionId", "bookId", "chapterNumber"])],
 )
 data class VerseNoteEntity(
     @PrimaryKey val id: String,

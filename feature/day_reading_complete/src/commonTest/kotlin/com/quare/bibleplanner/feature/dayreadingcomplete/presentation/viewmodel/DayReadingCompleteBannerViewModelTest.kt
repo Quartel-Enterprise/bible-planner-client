@@ -68,7 +68,11 @@ internal class DayReadingCompleteBannerViewModelTest {
         dayNumber = 3,
         readingPlanType = ReadingPlanType.BOOKS,
     )
-    private val testPlannedReadDate = LocalDate(2026, 8, 21)
+    private val testPlannedReadDate = LocalDate(
+        year = 2026,
+        month = 8,
+        day = 21,
+    )
     private val testPassages = listOf(
         PassageModel(
             bookId = BookId.GEN,
@@ -307,7 +311,16 @@ internal class DayReadingCompleteBannerViewModelTest {
             studyUnlockResultStore.publishEarned(BANNER_REQUEST_KEY)
 
             // Then
-            assertEquals(listOf(Triple(testPassages, testDayRoute, "Gênesis 1-2")), coordinator.startedJobs)
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = testPassages,
+                        second = testDayRoute,
+                        third = "Gênesis 1-2",
+                    ),
+                ),
+                coordinator.startedJobs,
+            )
             assertEquals(listOf(true), coordinator.startedRewardFlags)
             assertEquals(DayReadingCompleteBannerUiAction.Dismiss, actions.last())
         }
@@ -336,7 +349,16 @@ internal class DayReadingCompleteBannerViewModelTest {
             viewModel.onEvent(DayReadingCompleteBannerUiEvent.OnCtaClick("Gênesis 1-2"))
 
             // Then
-            assertEquals(listOf(Triple(testPassages, testDayRoute, "Gênesis 1-2")), coordinator.startedJobs)
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = testPassages,
+                        second = testDayRoute,
+                        third = "Gênesis 1-2",
+                    ),
+                ),
+                coordinator.startedJobs,
+            )
             assertEquals(
                 listOf(
                     NavigationCommand.Navigate(
@@ -364,7 +386,16 @@ internal class DayReadingCompleteBannerViewModelTest {
         viewModel.onEvent(DayReadingCompleteBannerUiEvent.OnCtaClick("Gênesis 1-2"))
 
         // Then
-        assertEquals(listOf(Triple(testPassages, testDayRoute, "Gênesis 1-2")), coordinator.startedJobs)
+        assertEquals(
+            listOf(
+                Triple(
+                    first = testPassages,
+                    second = testDayRoute,
+                    third = "Gênesis 1-2",
+                ),
+            ),
+            coordinator.startedJobs,
+        )
         assertEquals("pro", trackedEvents.last().second.getValue("account_state"))
     }
 

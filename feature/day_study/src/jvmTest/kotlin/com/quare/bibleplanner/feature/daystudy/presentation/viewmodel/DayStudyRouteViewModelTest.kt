@@ -352,7 +352,16 @@ internal class DayStudyRouteViewModelTest {
             runCurrent()
 
             // Then
-            assertEquals(listOf(Triple(passages, dayRoute, state.passageLabel.orEmpty())), coordinator.startedJobs)
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = passages,
+                        second = dayRoute,
+                        third = state.passageLabel.orEmpty(),
+                    ),
+                ),
+                coordinator.startedJobs,
+            )
             assertEquals(DayStudyGenerationUiModel(currentPhaseIndex = 0), viewModel.uiState.value.generation)
             assertEquals(
                 mapOf<String, Any>(
@@ -901,7 +910,16 @@ internal class DayStudyRouteViewModelTest {
                         booksRepository = FakeBooksRepository(emptyList()),
                         getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                         currentTimestampProvider = { 0L },
-                        localDateTimeProvider = { LocalDateTime(LocalDate(2026, 1, 1), LocalTime(8, 0)) },
+                        localDateTimeProvider = {
+                            LocalDateTime(
+                                LocalDate(
+                                    year = 2026,
+                                    month = 1,
+                                    day = 1,
+                                ),
+                                LocalTime(8, 0),
+                            )
+                        },
                         scoringDispatcher = testDispatcher,
                     ),
                 ),

@@ -6,5 +6,5 @@ dependencies {
     implementation(projects.feature.verse.addNote)
     implementation(projects.core.model)
     implementation(projects.core.books)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
 }

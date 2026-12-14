@@ -24,7 +24,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class GetDayDetailsUseCaseTest {
-    private val startDate = LocalDate(2026, 1, 1)
+    private val startDate = LocalDate(
+        year = 2026,
+        month = 1,
+        day = 1,
+    )
     private val planDay = DayModel(
         number = 2,
         passages = listOf(
@@ -94,7 +98,11 @@ internal class GetDayDetailsUseCaseTest {
                 totalVerses = 2,
                 readVerses = 2,
                 readTimestamp = null,
-                plannedReadDate = LocalDate(2026, 1, 2),
+                plannedReadDate = LocalDate(
+                    year = 2026,
+                    month = 1,
+                    day = 2,
+                ),
                 notes = null,
             ),
             day,
@@ -122,7 +130,14 @@ internal class GetDayDetailsUseCaseTest {
         assertEquals(99L, day?.readTimestamp)
         assertEquals("my notes", day?.notes)
         assertEquals(true, day?.isRead)
-        assertEquals(LocalDate(2026, 1, 2), day?.plannedReadDate)
+        assertEquals(
+            LocalDate(
+                year = 2026,
+                month = 1,
+                day = 2,
+            ),
+            day?.plannedReadDate,
+        )
         assertEquals(planDay.passages.single().copy(isRead = true), day?.passages?.single())
     }
 

@@ -39,7 +39,11 @@ internal fun AppLanguageContent(
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(16.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(16.dp),
+                ),
         ) {
             sortedLanguages.forEachIndexed { index, language ->
                 AppLanguageItem(

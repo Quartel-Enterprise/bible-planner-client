@@ -36,11 +36,17 @@ internal class ResolveMilestoneMotivationUseCase : ResolveMilestoneMotivation {
             ?.readTimestamp
             ?.let { (nowMillis - it).milliseconds <= milestoneWindow } == true
 
-        resolveEnteredNewTestament(days, mostRecentReadDay, isWithinWindow)
-            ?.let { return it }
+        resolveEnteredNewTestament(
+            days = days,
+            mostRecentReadDay = mostRecentReadDay,
+            isWithinWindow = isWithinWindow,
+        )?.let { return it }
 
-        resolveOnlyOneBookLeft(booksInPlan, booksWithUnreadPassages, booksFullyRead)
-            ?.let { return it }
+        resolveOnlyOneBookLeft(
+            booksInPlan = booksInPlan,
+            booksWithUnreadPassages = booksWithUnreadPassages,
+            booksFullyRead = booksFullyRead,
+        )?.let { return it }
 
         if (!isWithinWindow || mostRecentReadDay == null) return null
 

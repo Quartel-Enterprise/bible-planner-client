@@ -8,5 +8,5 @@ dependencies {
     implementation(projects.core.navigation)
     implementation(projects.core.profile)
     implementation(projects.core.provider.analytics)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
 }

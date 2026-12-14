@@ -369,7 +369,11 @@ internal class DayViewModelTest {
             // Given
             prepareScenario()
             awaitLoaded()
-            val utcMillis = LocalDate(2026, 2, 3).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+            val utcMillis = LocalDate(
+                year = 2026,
+                month = 2,
+                day = 3,
+            ).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
             // When
             viewModel.onEvent(DayUiEvent.OnDateSelected(utcMillis))
@@ -378,7 +382,14 @@ internal class DayViewModelTest {
             // Then
             val datePicker = loadedState().datePickerUiState
             assertEquals(utcMillis, datePicker.selectedDateMillis)
-            assertEquals(LocalDate(2026, 2, 3), datePicker.selectedLocalDate)
+            assertEquals(
+                LocalDate(
+                    year = 2026,
+                    month = 2,
+                    day = 3,
+                ),
+                datePicker.selectedLocalDate,
+            )
             assertEquals(PickerType.TIME, datePicker.visiblePicker)
         }
 
@@ -389,7 +400,13 @@ internal class DayViewModelTest {
             prepareScenario()
             awaitLoaded()
             viewModel.onEvent(
-                DayUiEvent.OnDateSelected(LocalDate(2026, 2, 3).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()),
+                DayUiEvent.OnDateSelected(
+                    LocalDate(
+                        year = 2026,
+                        month = 2,
+                        day = 3,
+                    ).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+                ),
             )
             runCurrent()
 
@@ -403,8 +420,11 @@ internal class DayViewModelTest {
             runCurrent()
 
             // Then
-            val expectedTimestamp = LocalDate(2026, 2, 3)
-                .atStartOfDayIn(TimeZone.currentSystemDefault())
+            val expectedTimestamp = LocalDate(
+                year = 2026,
+                month = 2,
+                day = 3,
+            ).atStartOfDayIn(TimeZone.currentSystemDefault())
                 .toEpochMilliseconds() + (14 * 60 + 30).minutes.inWholeMilliseconds
             assertEquals(
                 ReadStatusUpdate(

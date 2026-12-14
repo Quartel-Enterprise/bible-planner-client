@@ -98,6 +98,12 @@ ones out of the 10 GB budget, so the next pull request rebuilt the Kotlin/Native
 
 ### macOS runners
 
+`macos-app` runs on the `xcode-27` label, the other macOS jobs on `macos-latest`. Kotlin/Native's
+Apple platform libraries are generated from one Xcode's SDKs (Xcode 27 since Kotlin 2.5), and the macOS
+framework linked with the macOS 26 SDK of `macos-latest` fails on the symbols that SDK lacks
+(`Undefined symbols … AVFoundation`); the iOS SDK of Xcode 26 still links. When a Kotlin release moves
+the SDK again, move the label of the jobs whose links fail.
+
 A hosted macOS runner has 3 cores and 7 GB of memory, less than `gradle.properties`' 8 GB Gradle heap
 plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build`, `macos-app`
 and the `ios` job of `ui-tests`), `./.github/actions/gradle` appends

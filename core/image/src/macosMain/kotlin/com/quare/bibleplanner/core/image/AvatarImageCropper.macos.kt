@@ -42,7 +42,16 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val oriented = if (params.orientation.isOriginal) {
             decoded
         } else {
-            orient(createImage(decoded, decodedWidth, decodedHeight), decodedWidth, decodedHeight, params)
+            orient(
+                image = createImage(
+                    bitmap = decoded,
+                    width = decodedWidth,
+                    height = decodedHeight,
+                ),
+                width = decodedWidth,
+                height = decodedHeight,
+                params = params,
+            )
         }
         val width = oriented.pixelsWide.toDouble()
         val height = oriented.pixelsHigh.toDouble()
@@ -50,8 +59,15 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val scale = AVATAR_OUTPUT_SIZE_PX / side
         val output = AVATAR_OUTPUT_SIZE_PX.toDouble()
 
-        val cropped = createBitmap(output, output) {
-            createImage(oriented, width, height).drawInRect(
+        val cropped = createBitmap(
+            width = output,
+            height = output,
+        ) {
+            createImage(
+                bitmap = oriented,
+                width = width,
+                height = height,
+            ).drawInRect(
                 NSMakeRect(-crop.left * width * scale, -crop.top * height * scale, width * scale, height * scale),
                 fromRect = NSMakeRect(0.0, 0.0, 0.0, 0.0),
                 operation = NSCompositingOperation.NSCompositingOperationCopy,
@@ -76,7 +92,10 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val orientation = params.orientation
         val targetWidth = if (orientation.isQuarterTurned) height else width
         val targetHeight = if (orientation.isQuarterTurned) width else height
-        return createBitmap(targetWidth, targetHeight) { context ->
+        return createBitmap(
+            width = targetWidth,
+            height = targetHeight,
+        ) { context ->
             CGContextTranslateCTM(context, targetWidth / HALF, targetHeight / HALF)
             CGContextRotateCTM(context, orientation.rotationDegrees * PI / STRAIGHT_ANGLE_DEGREES)
             CGContextScaleCTM(

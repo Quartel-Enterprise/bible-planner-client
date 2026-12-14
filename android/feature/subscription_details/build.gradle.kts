@@ -6,6 +6,6 @@ dependencies {
     implementation(projects.feature.subscriptionDetails)
     implementation(projects.core.model)
     implementation(projects.core.provider.billing)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.kotlinx.datetime)
 }

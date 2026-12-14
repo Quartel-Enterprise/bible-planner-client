@@ -48,7 +48,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "A21_cast_GENESIS_1",
             audioBytes = 100,
         )
@@ -80,7 +80,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -99,7 +99,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -120,18 +120,18 @@ internal class ChapterAudioCacheDataSourceImplTest {
             val dataSource = createDataSource(maxBytes = 3 * (100L + manifest.length))
             now = 1
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1",
                 audioBytes = 100,
             )
             now = 2
             dataSource.save(
-                genesisTwo,
+                chapterKey = genesisTwo,
                 fileName = "GEN_2_v1",
                 audioBytes = 100,
             )
             dataSource.save(
-                genesisTwo,
+                chapterKey = genesisTwo,
                 fileName = "GEN_2_v2",
                 audioBytes = 100,
             )
@@ -140,7 +140,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
             // When
             now = 3
             dataSource.save(
-                genesisThree,
+                chapterKey = genesisThree,
                 fileName = "GEN_3",
                 audioBytes = 100,
             )
@@ -154,14 +154,14 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1_v1",
             audioBytes = 100,
         )
 
         // When
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1_v2",
             audioBytes = 100,
         )
@@ -177,18 +177,18 @@ internal class ChapterAudioCacheDataSourceImplTest {
         val dataSource = createDataSource(maxBytes = 3 * (100L + manifest.length))
         now = 1
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
         now = 2
         dataSource.save(
-            genesisTwo,
+            chapterKey = genesisTwo,
             fileName = "GEN_2_v1",
             audioBytes = 100,
         )
         dataSource.save(
-            genesisTwo,
+            chapterKey = genesisTwo,
             fileName = "GEN_2_v2",
             audioBytes = 100,
         )
@@ -196,7 +196,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // When
         now = 3
         dataSource.save(
-            genesisThree,
+            chapterKey = genesisThree,
             fileName = "GEN_3",
             audioBytes = 100,
         )
@@ -212,12 +212,12 @@ internal class ChapterAudioCacheDataSourceImplTest {
             // Given
             val dataSource = createDataSource(maxBytes = MAX_BYTES)
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1_v1",
                 audioBytes = 100,
             )
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1_v2",
                 audioBytes = 100,
             )
@@ -240,13 +240,13 @@ internal class ChapterAudioCacheDataSourceImplTest {
         val dataSource = createDataSource(maxBytes = 2 * (100L + manifest.length))
         now = 1
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
         now = 2
         dataSource.save(
-            genesisTwo,
+            chapterKey = genesisTwo,
             fileName = "GEN_2",
             audioBytes = 100,
         )
@@ -256,7 +256,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // When
         now = 4
         dataSource.save(
-            genesisThree,
+            chapterKey = genesisThree,
             fileName = "GEN_3",
             audioBytes = 100,
         )
@@ -273,7 +273,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -292,7 +292,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -310,7 +310,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -330,7 +330,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
             // Given
             val dataSource = createDataSource(maxBytes = MAX_BYTES)
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1",
                 audioBytes = 100,
             )
@@ -369,7 +369,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // When
         assertFailsWith<ChapterAudioStorageException> {
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1",
                 audioBytes = 100,
             )
@@ -384,7 +384,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -402,12 +402,12 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // Given
         val dataSource = createDataSource(maxBytes = MAX_BYTES)
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1_v1",
             audioBytes = 100,
         )
         dataSource.save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1_v2",
             audioBytes = 100,
         )
@@ -427,13 +427,13 @@ internal class ChapterAudioCacheDataSourceImplTest {
             val dataSource = createDataSource(maxBytes = 450L + 2 * manifest.length)
             now = 1
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1",
                 audioBytes = 100,
             )
             now = 2
             dataSource.save(
-                genesisTwo,
+                chapterKey = genesisTwo,
                 fileName = "GEN_2",
                 audioBytes = 300,
             )
@@ -441,7 +441,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
             // When
             now = 3
             dataSource.save(
-                genesisThree,
+                chapterKey = genesisThree,
                 fileName = "GEN_3",
                 audioBytes = 250,
             )
@@ -457,7 +457,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
             // Given
             val dataSource = createDataSource(maxBytes = MAX_BYTES)
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1",
                 audioBytes = 100,
             )
@@ -476,7 +476,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
     fun `GIVEN an unreadable index WHEN finding a chapter THEN clears the cache`() = runTest {
         // Given
         createDataSource(maxBytes = MAX_BYTES).save(
-            genesisOne,
+            chapterKey = genesisOne,
             fileName = "GEN_1",
             audioBytes = 100,
         )
@@ -523,7 +523,7 @@ internal class ChapterAudioCacheDataSourceImplTest {
         // When
         assertFailsWith<ChapterAudioStorageException> {
             dataSource.save(
-                genesisOne,
+                chapterKey = genesisOne,
                 fileName = "GEN_1",
                 audioBytes = 100,
             )

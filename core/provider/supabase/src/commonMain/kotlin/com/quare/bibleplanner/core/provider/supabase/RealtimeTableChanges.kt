@@ -34,7 +34,11 @@ fun <T : Any> Realtime.observeUserRows(
     val writes = channel
         .postgresChangeFlow<PostgresAction>(schema = SCHEMA) {
             this.table = table
-            filter(userIdColumn, FilterOperator.EQ, userId)
+            filter(
+                column = userIdColumn,
+                operator = FilterOperator.EQ,
+                value = userId,
+            )
         }.filter { action -> action !is PostgresAction.Delete }
         .mapNotNull { action -> upserted(action) }
     val deletions = deleted?.let { toChange ->

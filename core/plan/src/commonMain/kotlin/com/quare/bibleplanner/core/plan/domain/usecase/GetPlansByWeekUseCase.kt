@@ -32,15 +32,30 @@ class GetPlansByWeekUseCase(
 ) {
     operator fun invoke(): Flow<PlansModel> = observeReadingProgress { books, startDate, today ->
         PlansModel(
-            chronologicalOrder = weeksOf(ReadingPlanType.CHRONOLOGICAL, books, startDate, today),
-            booksOrder = weeksOf(ReadingPlanType.BOOKS, books, startDate, today),
+            chronologicalOrder = weeksOf(
+                readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+                books = books,
+                startDate = startDate,
+                today = today,
+            ),
+            booksOrder = weeksOf(
+                readingPlanType = ReadingPlanType.BOOKS,
+                books = books,
+                startDate = startDate,
+                today = today,
+            ),
         )
     }
 
     // Why: callers that know their plan skip scoring the other plan's 52 weeks against the Bible.
     operator fun invoke(readingPlanType: ReadingPlanType): Flow<List<WeekPlanModel>> =
         observeReadingProgress { books, startDate, today ->
-            weeksOf(readingPlanType, books, startDate, today)
+            weeksOf(
+                readingPlanType = readingPlanType,
+                books = books,
+                startDate = startDate,
+                today = today,
+            )
         }
 
     private fun <T> observeReadingProgress(
@@ -64,7 +79,11 @@ class GetPlansByWeekUseCase(
         today: LocalDate,
     ): List<WeekPlanModel> = planRepository
         .getPlans(readingPlanType)
-        .toUpdatedDayStatus(books, startDate, today)
+        .toUpdatedDayStatus(
+            books = books,
+            startDate = startDate,
+            today = today,
+        )
 
     private fun getTodayLocalDate(): LocalDate = localDateTimeProvider
         .getLocalDateTime(currentTimestampProvider.getCurrentTimestamp())
