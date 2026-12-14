@@ -29,7 +29,7 @@ internal class EpisodeDownloadCoordinatorImpl(
 ) : EpisodeDownloadCoordinator {
     override val isSupported: Boolean get() = repository.isSupported
 
-    override val progress: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
+    override val progressByKey: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
         field = MutableStateFlow<Map<EpisodeDownloadKeyModel, Float>>(emptyMap())
 
     // Why: a result nobody is watching (the screen was left) is dropped, not kept for the next screen.
@@ -64,7 +64,7 @@ internal class EpisodeDownloadCoordinatorImpl(
             return false
         }
         lastJobs.update { current -> current + (key to job) }
-        progress.update { current -> current + (key to 0f) }
+        progressByKey.update { current -> current + (key to 0f) }
         job.start()
         return true
     }
@@ -96,7 +96,7 @@ internal class EpisodeDownloadCoordinatorImpl(
             // Why: the audio reports every 64 KB; a whole percent keeps the screens from redrawing for each chunk.
             val result = repository.download(key) { fraction ->
                 val rounded = (fraction * PERCENT).roundToInt() / PERCENT
-                if (jobs.value[key] === ownJob) progress.update { current -> current + (key to rounded) }
+                if (jobs.value[key] === ownJob) progressByKey.update { current -> current + (key to rounded) }
             }
             if (jobs.value[key] === ownJob) {
                 report(
@@ -123,7 +123,7 @@ internal class EpisodeDownloadCoordinatorImpl(
             isOwner = current[key] === job
             if (isOwner) current - key else current
         }
-        if (isOwner) progress.update { current -> current - key }
+        if (isOwner) progressByKey.update { current -> current - key }
     }
 
     private fun report(

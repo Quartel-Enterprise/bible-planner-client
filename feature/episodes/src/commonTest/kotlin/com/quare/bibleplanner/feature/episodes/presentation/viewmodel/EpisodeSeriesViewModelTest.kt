@@ -914,7 +914,7 @@ internal class EpisodeSeriesViewModelTest {
                 downloadsModel = EpisodeDownloadsModel(
                     isSupported = false,
                     downloads = emptyList(),
-                    progress = emptyMap(),
+                    progressByKey = emptyMap(),
                 ),
             )
 
@@ -1182,7 +1182,7 @@ internal class EpisodeSeriesViewModelTest {
     ): EpisodeDownloadsModel = EpisodeDownloadsModel(
         isSupported = true,
         downloads = downloads,
-        progress = progress,
+        progressByKey = progress,
     )
 
     private fun createGrownGenesis(isNewEpisodeFinished: Boolean): EpisodeSeriesProgressModel = seriesProgress(

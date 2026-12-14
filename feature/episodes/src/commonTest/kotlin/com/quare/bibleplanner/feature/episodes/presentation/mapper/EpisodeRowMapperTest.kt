@@ -447,7 +447,7 @@ internal class EpisodeRowMapperTest {
         val downloads = EpisodeDownloadsModel(
             isSupported = false,
             downloads = listOf(createDownload(englishKey(1))),
-            progress = emptyMap(),
+            progressByKey = emptyMap(),
         )
 
         // When
@@ -642,7 +642,7 @@ internal class EpisodeRowMapperTest {
     ): EpisodeDownloadsModel = EpisodeDownloadsModel(
         isSupported = true,
         downloads = downloads,
-        progress = progress,
+        progressByKey = progress,
     )
 
     private fun createContext(
@@ -653,7 +653,7 @@ internal class EpisodeRowMapperTest {
         downloads: EpisodeDownloadsModel = EpisodeDownloadsModel(
             isSupported = false,
             downloads = emptyList(),
-            progress = emptyMap(),
+            progressByKey = emptyMap(),
         ),
     ): EpisodeRowContextModel = EpisodeRowContextModel(
         bookId = BookId.GEN,

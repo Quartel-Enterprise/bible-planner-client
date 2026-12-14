@@ -41,7 +41,7 @@ internal class ObserveEpisodeDownloadsUseCaseTest {
         runTest {
             // Given
             prepareScenario(isSupported = true)
-            coordinator.progress.value = mapOf(running to 0.3f)
+            coordinator.progressByKey.value = mapOf(running to 0.3f)
 
             // When
             val model = useCase().first()
@@ -51,7 +51,7 @@ internal class ObserveEpisodeDownloadsUseCaseTest {
                 EpisodeDownloadsModel(
                     isSupported = true,
                     downloads = listOf(download),
-                    progress = mapOf(running to 0.3f),
+                    progressByKey = mapOf(running to 0.3f),
                 ),
                 model,
             )
@@ -77,7 +77,7 @@ internal class ObserveEpisodeDownloadsUseCaseTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { useCase().collect(models::add) }
 
         // When
-        coordinator.progress.value = mapOf(running to 0.6f)
+        coordinator.progressByKey.value = mapOf(running to 0.6f)
 
         // Then
         assertEquals(
@@ -85,7 +85,7 @@ internal class ObserveEpisodeDownloadsUseCaseTest {
                 emptyMap(),
                 mapOf(running to 0.6f),
             ),
-            models.map(EpisodeDownloadsModel::progress),
+            models.map(EpisodeDownloadsModel::progressByKey),
         )
     }
 

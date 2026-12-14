@@ -64,7 +64,7 @@ internal class EpisodeRowMapper(
         downloads: EpisodeDownloadsModel,
     ): EpisodeRowDownload {
         if (!downloads.isSupported || key == null) return EpisodeRowDownload.Hidden
-        downloads.progress[key]?.let { fraction ->
+        downloads.progressByKey[key]?.let { fraction ->
             return EpisodeRowDownload.Downloading((fraction * FULL_PERCENT).toInt().coerceIn(0, FULL_PERCENT))
         }
         return if (downloads.downloads.any { download -> download.key == key }) {

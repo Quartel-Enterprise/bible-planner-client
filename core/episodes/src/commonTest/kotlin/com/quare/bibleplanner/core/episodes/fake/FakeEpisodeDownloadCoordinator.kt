@@ -11,7 +11,7 @@ internal class FakeEpisodeDownloadCoordinator(
     override val isSupported: Boolean,
     private val calls: MutableList<String>,
 ) : EpisodeDownloadCoordinator {
-    override val progress = MutableStateFlow<Map<EpisodeDownloadKeyModel, Float>>(emptyMap())
+    override val progressByKey = MutableStateFlow<Map<EpisodeDownloadKeyModel, Float>>(emptyMap())
     override val events = MutableSharedFlow<EpisodeDownloadEventModel>()
 
     var isStartAccepted = true

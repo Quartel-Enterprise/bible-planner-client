@@ -46,7 +46,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         coordinator.start(key)
 
         // Then
-        assertEquals(mapOf(key to 0f), coordinator.progress.value)
+        assertEquals(mapOf(key to 0f), coordinator.progressByKey.value)
     }
 
     @Test
@@ -64,7 +64,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         runCurrent()
 
         // Then
-        assertEquals(mapOf(key to 0.4f), coordinator.progress.value)
+        assertEquals(mapOf(key to 0.4f), coordinator.progressByKey.value)
     }
 
     @Test
@@ -80,7 +80,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         )
         val published = mutableListOf<Map<EpisodeDownloadKeyModel, Float>>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            coordinator.progress.collect { value -> published += value }
+            coordinator.progressByKey.collect { value -> published += value }
         }
 
         // When
@@ -177,7 +177,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
 
         // Then
         assertTrue(events.isEmpty())
-        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
     }
 
     @Test
@@ -212,7 +212,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
             ),
             events,
         )
-        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
     }
 
     @Test
@@ -258,7 +258,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         coordinator.cancel(key)
 
         // Then
-        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
     }
 
     @Test
@@ -310,7 +310,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
             runCurrent()
 
             // Then
-            assertEquals(emptyMap(), coordinator.progress.value)
+            assertEquals(emptyMap(), coordinator.progressByKey.value)
         }
 
     @Test
@@ -340,7 +340,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         runCurrent()
 
         // Then
-        assertEquals(mapOf(key to 0.5f), coordinator.progress.value)
+        assertEquals(mapOf(key to 0.5f), coordinator.progressByKey.value)
         assertEquals(
             listOf(
                 key,
@@ -375,7 +375,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
 
         // Then
         assertEquals(listOf("episode_download_completed"), tracked.map { (name, _) -> name })
-        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
     }
 
     @Test
@@ -450,7 +450,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         coordinator.cancel(key)
 
         // Then
-        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
         assertEquals(emptyList(), tracked)
     }
 
@@ -464,7 +464,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         runCurrent()
 
         // Then
-        assertEquals(emptyMap(), coordinator.progress.value)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
         assertEquals(emptyList(), repository.downloadRequests)
     }
 

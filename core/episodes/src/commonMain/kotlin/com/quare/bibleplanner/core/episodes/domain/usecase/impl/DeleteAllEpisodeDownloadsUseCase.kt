@@ -11,7 +11,7 @@ internal class DeleteAllEpisodeDownloadsUseCase(
     private val coordinator: EpisodeDownloadCoordinator,
 ) : DeleteAllEpisodeDownloads {
     override suspend fun invoke(): List<EpisodeDownloadKeyModel> {
-        val cancelled = coordinator.progress.value.keys
+        val cancelled = coordinator.progressByKey.value.keys
             .toList()
         cancelled.forEach { key -> coordinator.cancelAndWait(key) }
         repository.deleteAll()

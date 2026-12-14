@@ -13,12 +13,12 @@ internal class ObserveEpisodeDownloadsUseCase(
 ) : ObserveEpisodeDownloads {
     override fun invoke(): Flow<EpisodeDownloadsModel> = combine(
         repository.observeDownloads(),
-        coordinator.progress,
+        coordinator.progressByKey,
     ) { downloads, progress ->
         EpisodeDownloadsModel(
             isSupported = coordinator.isSupported,
             downloads = downloads,
-            progress = progress,
+            progressByKey = progress,
         )
     }
 }

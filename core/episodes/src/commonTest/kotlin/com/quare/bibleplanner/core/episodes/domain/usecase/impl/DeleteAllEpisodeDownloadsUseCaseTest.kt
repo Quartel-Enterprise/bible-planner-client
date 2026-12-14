@@ -73,7 +73,7 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
             isSupported = true,
             calls = calls,
         )
-        coordinator.progress.value = progress
+        coordinator.progressByKey.value = progress
         useCase = DeleteAllEpisodeDownloadsUseCase(
             repository = FakeEpisodeDownloadRepository(
                 isSupported = true,

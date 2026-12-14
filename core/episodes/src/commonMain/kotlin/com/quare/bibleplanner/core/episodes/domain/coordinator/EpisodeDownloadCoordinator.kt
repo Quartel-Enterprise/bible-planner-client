@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 // Why: a download outlives the screen that started it, so it runs on the application's scope.
 interface EpisodeDownloadCoordinator {
     val isSupported: Boolean
-    val progress: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
+    val progressByKey: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
     val events: Flow<EpisodeDownloadEventModel>
 
     // Why: false when nothing started (the platform keeps no downloads, or this one is already under way).
