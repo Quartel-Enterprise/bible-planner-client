@@ -2,9 +2,11 @@ package com.quare.bibleplanner.core.episodes.data.repository
 
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeFilesDownloader
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
+import com.quare.bibleplanner.core.episodes.data.dto.EpisodePendingDownloadDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
@@ -62,6 +64,7 @@ import java.nio.file.Files
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -84,6 +87,7 @@ internal class EpisodeDownloadRepositoryImplTest {
     private lateinit var repository: EpisodeDownloadRepositoryImpl
     private lateinit var fileStore: EpisodeDownloadFileStore
     private lateinit var dao: FakeEpisodeDownloadDao
+    private lateinit var pendingStore: EpisodePendingDownloadStore
     private lateinit var requests: MutableList<RecordedRequest>
 
     @AfterTest
@@ -1131,6 +1135,491 @@ internal class EpisodeDownloadRepositoryImplTest {
         assertNull(series)
     }
 
+    @Test
+    fun `GIVEN a download under way WHEN checking the stopped downloads THEN it is recorded as pending`() = runTest {
+        // Given
+        val reachedAudio = CompletableDeferred<Unit>()
+        prepareScenario(
+            respond = respondEpisodes(
+                audioResponse = {
+                    reachedAudio.complete(Unit)
+                    awaitCancellation()
+                },
+            ),
+        )
+        backgroundScope.launch { repository.download(key) {} }
+        reachedAudio.await()
+
+        // When
+        val interrupted = repository.fetchInterrupted()
+
+        // Then
+        assertEquals(listOf(key), interrupted)
+        assertTrue(repository.isInterrupted(key))
+    }
+
+    @Test
+    fun `GIVEN a download that succeeds WHEN checking the stopped downloads THEN it is no longer pending`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        repository.download(key) {}
+
+        // Then
+        assertFalse(repository.isInterrupted(key))
+        assertEquals(emptyList(), repository.fetchInterrupted())
+        assertFalse(File(root, "pending").listFiles().orEmpty().any(File::isFile))
+    }
+
+    @Test
+    fun `GIVEN a download stopped by the app WHEN it ends THEN stays pending and keeps its files without a row`() =
+        runTest {
+            // Given
+            val reachedAudio = CompletableDeferred<Unit>()
+            prepareScenario(
+                respond = respondEpisodes(
+                    audioResponse = {
+                        reachedAudio.complete(Unit)
+                        awaitCancellation()
+                    },
+                ),
+            )
+            val download = async { repository.download(key) {} }
+            reachedAudio.await()
+
+            // When
+            download.cancel()
+            download.join()
+
+            // Then
+            assertTrue(repository.isInterrupted(key))
+            assertEquals(emptyList(), dao.rows.value)
+            assertTrue(File(root, "$BASE_PATH_ON_DISK/images/lamp.webp").exists())
+            assertFalse(File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").exists())
+        }
+
+    @Test
+    fun `GIVEN kept audio bytes WHEN resuming the download THEN asks only for the rest`() = runTest {
+        // Given
+        val audioRanges = mutableListOf<String?>()
+        prepareScenario(respond = respondAudioRanges(audioRanges = audioRanges))
+        keepStoppedDownload()
+
+        // When
+        repository.download(key) {}
+
+        // Then
+        assertEquals(listOf<String?>("bytes=$KEPT_AUDIO_BYTES-"), audioRanges)
+    }
+
+    @Test
+    fun `GIVEN kept audio bytes WHEN the server continues them THEN saves the whole audio and its row`() = runTest {
+        // Given
+        prepareScenario(respond = respondAudioRanges(audioRanges = mutableListOf()))
+        keepStoppedDownload()
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        assertIs<EpisodeDownloadResultModel.Success>(result)
+        assertContentEquals(audio, File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").readBytes())
+        assertFalse(File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a.resume").exists())
+        assertEquals(listOf("pt-BR"), dao.rows.value.map(EpisodeDownloadEntity::language))
+        assertFalse(repository.isInterrupted(key))
+    }
+
+    @Test
+    fun `GIVEN kept audio bytes WHEN the server ignores the range THEN saves the audio from its start`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondAudioRanges(
+                audioRanges = mutableListOf(),
+                rangeStatus = HttpStatusCode.OK,
+            ),
+        )
+        keepStoppedDownload()
+
+        // When
+        repository.download(key) {}
+
+        // Then
+        assertContentEquals(audio, File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").readBytes())
+    }
+
+    @Test
+    fun `GIVEN kept audio bytes the server refuses to continue WHEN resuming THEN downloads the whole audio again`() =
+        runTest {
+            // Given
+            val audioRanges = mutableListOf<String?>()
+            prepareScenario(
+                respond = respondAudioRanges(
+                    audioRanges = audioRanges,
+                    rangeStatus = HttpStatusCode.RequestedRangeNotSatisfiable,
+                ),
+            )
+            keepStoppedDownload()
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertEquals(
+                listOf(
+                    "bytes=$KEPT_AUDIO_BYTES-",
+                    null,
+                ),
+                audioRanges,
+            )
+            assertContentEquals(audio, File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").readBytes())
+        }
+
+    @Test
+    fun `GIVEN kept audio bytes WHEN resuming the download THEN the progress counts them`() = runTest {
+        // Given
+        prepareScenario(respond = respondAudioRanges(audioRanges = mutableListOf()))
+        keepStoppedDownload()
+        val progress = mutableListOf<Float>()
+        val keptShare = SMALL_FILES_SHARE + (1 - SMALL_FILES_SHARE) * KEPT_AUDIO_BYTES.toFloat() / audio.size
+
+        // When
+        repository.download(key) { fraction -> progress += fraction }
+
+        // Then
+        assertEquals(1f, progress.last())
+        assertTrue(
+            progress.none { fraction -> fraction > SMALL_FILES_SHARE + TOLERANCE && fraction < keptShare - TOLERANCE },
+            progress.toString(),
+        )
+        assertTrue(
+            progress.any { fraction -> fraction >= keptShare - TOLERANCE && fraction < 1f - TOLERANCE },
+            progress.toString(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a download that fails WHEN it ends THEN it is no longer pending`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                audioResponse = {
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.NotFound,
+                    )
+                },
+            ),
+        )
+
+        // When
+        repository.download(key) {}
+
+        // Then
+        assertFalse(repository.isInterrupted(key))
+        assertEquals(emptyList(), repository.fetchInterrupted())
+    }
+
+    @Test
+    fun `GIVEN a stopped download of a user who lost Pro WHEN resuming it THEN fails and gives up its kept bytes`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    access = {
+                        respondJson(
+                            content = """{"error":"pro_required"}""",
+                            status = HttpStatusCode.Forbidden,
+                        )
+                    },
+                ),
+            )
+            keepStoppedDownload()
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.PRO_REQUIRED), result)
+            assertFalse(repository.isInterrupted(key))
+            assertFalse(File(root, BASE_PATH_ON_DISK).exists())
+        }
+
+    @Test
+    fun `GIVEN a stopped download of an older version WHEN resuming it THEN removes the bytes kept for that version`() =
+        runTest {
+            // Given
+            prepareScenario()
+            keepStoppedDownload(basePath = OLD_BASE_PATH_ON_DISK)
+
+            // When
+            repository.download(key) {}
+
+            // Then
+            assertFalse(File(root, OLD_BASE_PATH_ON_DISK).exists())
+            assertContentEquals(audio, File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").readBytes())
+        }
+
+    @Test
+    fun `GIVEN a downloaded row owning the older version WHEN resuming a newer one THEN keeps the older files`() =
+        runTest {
+            // Given
+            prepareScenario(rows = listOf(portugueseRow().copy(basePath = OLD_BASE_PATH_ON_DISK)))
+            keepStoppedDownload(basePath = OLD_BASE_PATH_ON_DISK)
+            fileStore.writeText(
+                relativePath = "$OLD_BASE_PATH_ON_DISK/pt-BR/timeline.json",
+                text = "{}",
+            )
+
+            // When
+            repository.download(key) {}
+
+            // Then
+            assertTrue(File(root, "$OLD_BASE_PATH_ON_DISK/pt-BR/timeline.json").exists())
+        }
+
+    @Test
+    fun `GIVEN stopped downloads WHEN fetching them THEN lists their keys from the oldest`() = runTest {
+        // Given
+        prepareScenario()
+        savePending(
+            language = "en",
+            startedAtEpochMillis = NOW + 1,
+        )
+        savePending(startedAtEpochMillis = NOW)
+
+        // When
+        val interrupted = repository.fetchInterrupted()
+
+        // Then
+        assertEquals(
+            listOf(
+                key,
+                key.copy(language = Language.ENGLISH),
+            ),
+            interrupted,
+        )
+    }
+
+    @Test
+    fun `GIVEN stopped downloads of an unknown book or language WHEN fetching them THEN drops and deletes them`() =
+        runTest {
+            // Given
+            prepareScenario()
+            savePending(book = "unknown-book")
+            savePending(language = "xx")
+
+            // When
+            val interrupted = repository.fetchInterrupted()
+
+            // Then
+            assertEquals(emptyList(), interrupted)
+            assertFalse(File(root, "pending").listFiles().orEmpty().any(File::isFile))
+        }
+
+    @Test
+    fun `GIVEN a stopped download whose row was already saved WHEN fetching them THEN drops and deletes it`() =
+        runTest {
+            // Given
+            prepareScenario(rows = listOf(portugueseRow()))
+            savePending(basePath = BASE_PATH_ON_DISK)
+
+            // When
+            val interrupted = repository.fetchInterrupted()
+
+            // Then
+            assertEquals(emptyList(), interrupted)
+            assertFalse(repository.isInterrupted(key))
+        }
+
+    @Test
+    fun `GIVEN a stopped download with a row of another version WHEN fetching them THEN lists it`() = runTest {
+        // Given
+        prepareScenario(rows = listOf(portugueseRow().copy(basePath = OLD_BASE_PATH_ON_DISK)))
+        savePending(basePath = BASE_PATH_ON_DISK)
+
+        // When
+        val interrupted = repository.fetchInterrupted()
+
+        // Then
+        assertEquals(listOf(key), interrupted)
+    }
+
+    @Test
+    fun `GIVEN a platform without a file system WHEN checking the stopped downloads THEN there are none`() = runTest {
+        // Given
+        prepareScenario(hasDirectory = false)
+
+        // When
+        val interrupted = repository.fetchInterrupted()
+
+        // Then
+        assertEquals(emptyList(), interrupted)
+        assertFalse(repository.isInterrupted(key))
+    }
+
+    @Test
+    fun `GIVEN a platform without a file system WHEN discarding a stopped download THEN does nothing`() = runTest {
+        // Given
+        prepareScenario(hasDirectory = false)
+
+        // When
+        val result = runCatching { repository.discardInterrupted(key) }
+
+        // Then
+        assertTrue(result.isSuccess)
+        assertFalse(root.exists())
+    }
+
+    @Test
+    fun `GIVEN a stopped download before its grant WHEN discarding it THEN forgets it`() = runTest {
+        // Given
+        prepareScenario()
+        savePending(basePath = null)
+
+        // When
+        repository.discardInterrupted(key)
+
+        // Then
+        assertFalse(repository.isInterrupted(key))
+    }
+
+    @Test
+    fun `GIVEN a stopped download kept bytes WHEN discarding it THEN removes them`() = runTest {
+        // Given
+        prepareScenario()
+        keepStoppedDownload()
+
+        // When
+        repository.discardInterrupted(key)
+
+        // Then
+        assertFalse(repository.isInterrupted(key))
+        assertFalse(File(root, BASE_PATH_ON_DISK).exists())
+    }
+
+    @Test
+    fun `GIVEN a stopped download whose folder a row owns WHEN discarding it THEN keeps the files`() = runTest {
+        // Given
+        prepareScenario(rows = listOf(portugueseRow()))
+        keepStoppedDownload()
+
+        // When
+        repository.discardInterrupted(key)
+
+        // Then
+        assertFalse(repository.isInterrupted(key))
+        assertTrue(File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a.resume").exists())
+    }
+
+    @Test
+    fun `GIVEN a stopped download WHEN removing orphans THEN keeps its folder and kept bytes`() = runTest {
+        // Given
+        prepareScenario()
+        keepStoppedDownload()
+        writeImagesOnDisk()
+        listOf(
+            "$BASE_PATH_ON_DISK/pt-BR/captions.vtt.part",
+            "$BASE_PATH_ON_DISK/en/audio.m4a.resume",
+            "podcasts/genesis/02/v1/pt-BR/audio.m4a.resume",
+        ).forEach { path ->
+            File(root, path).apply {
+                parentFile.mkdirs()
+                writeText("x")
+            }
+        }
+
+        // When
+        repository.removeOrphans()
+
+        // Then
+        assertEquals(
+            listOf(
+                "pending/genesis_1_pt-BR.json",
+                "$BASE_PATH_ON_DISK/images/burning bush.webp",
+                "$BASE_PATH_ON_DISK/images/egypt.webp",
+                "$BASE_PATH_ON_DISK/images/lamp.webp",
+                "$BASE_PATH_ON_DISK/images/origins.webp",
+                "$BASE_PATH_ON_DISK/images/path.webp",
+                "$BASE_PATH_ON_DISK/images/tents.webp",
+                "$BASE_PATH_ON_DISK/pt-BR/audio.m4a.resume",
+            ),
+            storedFiles(),
+        )
+    }
+
+    @Test
+    fun `GIVEN stopped downloads WHEN deleting all THEN forgets them`() = runTest {
+        // Given
+        prepareScenario()
+        keepStoppedDownload()
+
+        // When
+        repository.deleteAll()
+
+        // Then
+        assertEquals(emptyList(), repository.fetchInterrupted())
+        assertFalse(repository.isInterrupted(key))
+    }
+
+    private suspend fun savePending(
+        book: String = "genesis",
+        language: String = "pt-BR",
+        basePath: String? = BASE_PATH_ON_DISK,
+        startedAtEpochMillis: Long = NOW,
+    ) {
+        pendingStore.upsert(
+            EpisodePendingDownloadDto(
+                book = book,
+                episode = 1,
+                language = language,
+                basePath = basePath,
+                startedAtEpochMillis = startedAtEpochMillis,
+            ),
+        )
+    }
+
+    // Why: what a download the app stopped halfway through its audio leaves behind.
+    private suspend fun keepStoppedDownload(basePath: String = BASE_PATH_ON_DISK) {
+        savePending(basePath = basePath)
+        File(root, "$basePath/pt-BR/audio.m4a.resume").apply {
+            parentFile.mkdirs()
+            writeBytes(audio.copyOfRange(0, KEPT_AUDIO_BYTES.toInt()))
+        }
+    }
+
+    private fun respondAudioRanges(
+        audioRanges: MutableList<String?>,
+        rangeStatus: HttpStatusCode = HttpStatusCode.PartialContent,
+    ): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData {
+        val episodes = respondEpisodes()
+        return { request ->
+            val range = request.headers[HttpHeaders.Range]
+            if (request.url.encodedPath.endsWith("/audio.m4a")) audioRanges += range
+            val offset = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt()
+            when {
+                !request.url.encodedPath.endsWith("/audio.m4a") || offset == null -> episodes(request)
+
+                rangeStatus == HttpStatusCode.PartialContent -> {
+                    val rest = audio.copyOfRange(offset, audio.size)
+                    respond(
+                        content = rest,
+                        status = HttpStatusCode.PartialContent,
+                        headers = headersOf(HttpHeaders.ContentLength, rest.size.toString()),
+                    )
+                }
+
+                rangeStatus == HttpStatusCode.OK -> episodes(request)
+
+                else -> respond(
+                    content = "",
+                    status = rangeStatus,
+                )
+            }
+        }
+    }
+
     private suspend fun writeImagesOnDisk() {
         listOf("burning bush", "egypt", "lamp", "origins", "path", "tents").forEach { image ->
             fileStore.writeText(
@@ -1304,14 +1793,20 @@ internal class EpisodeDownloadRepositoryImplTest {
         )
         fileStore = if (isDiskFullForAudio) DiskFullForAudioStore(realStore) else realStore
         dao = FakeEpisodeDownloadDao(rows)
+        pendingStore = EpisodePendingDownloadStore(
+            fileStore = fileStore,
+            json = json,
+        )
         repository = EpisodeDownloadRepositoryImpl(
             dao = dao,
-            pendingStore = EpisodePendingDownloadStore(
-                fileStore = fileStore,
-                json = json,
-            ),
+            pendingStore = pendingStore,
             fileStore = fileStore,
             remoteDataSource = remoteDataSource,
+            filesDownloader = EpisodeFilesDownloader(
+                fileStore = fileStore,
+                remoteDataSource = remoteDataSource,
+                urlBuilder = urlBuilder,
+            ),
             seriesFetcher = EpisodeSeriesFetcher(
                 remoteDataSource = remoteDataSource,
                 currentTimestampProvider = { NOW },
@@ -1343,6 +1838,8 @@ internal class EpisodeDownloadRepositoryImplTest {
         const val BASE_URL = "https://$MEDIA_HOST$BASE_PATH"
         const val SMALL_FILES_SHARE = 0.1f
         const val TOLERANCE = 0.0001f
+        const val OLD_BASE_PATH_ON_DISK = "podcasts/genesis/01/v0"
+        const val KEPT_AUDIO_BYTES = 120L * 1024
     }
 }
 

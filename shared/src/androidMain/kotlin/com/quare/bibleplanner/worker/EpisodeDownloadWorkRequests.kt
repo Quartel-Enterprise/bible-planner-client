@@ -6,7 +6,6 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
-import androidx.work.workDataOf
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -24,11 +23,12 @@ internal object EpisodeDownloadWorkRequests {
     // Why: expedited so it may run as a foreground service, which Android 12+ refuses to start in the background.
     fun create(key: EpisodeDownloadKeyModel): OneTimeWorkRequest = OneTimeWorkRequestBuilder<EpisodeDownloadWorker>()
         .setInputData(
-            workDataOf(
-                KEY_BOOK to key.bookId.name,
-                KEY_EPISODE to key.episode,
-                KEY_LANGUAGE to key.language.name,
-            ),
+            Data
+                .Builder()
+                .putString(KEY_BOOK, key.bookId.name)
+                .putInt(KEY_EPISODE, key.episode)
+                .putString(KEY_LANGUAGE, key.language.name)
+                .build(),
         ).setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         .setConstraints(
             Constraints

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.episodes.di
 import com.quare.bibleplanner.core.clear.domain.ClearEpisodeDownloadsLocalData
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeFilesDownloader
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
@@ -118,13 +119,18 @@ val episodesModule = module {
             dispatcher = ioDispatcher,
         )
     }
+    factory {
+        EpisodePendingDownloadStore(
+            fileStore = get(),
+            json = get(named(EPISODES_JSON)),
+        )
+    }
+    factoryOf(::EpisodeFilesDownloader)
     single {
         EpisodeDownloadRepositoryImpl(
             dao = get(),
-            pendingStore = EpisodePendingDownloadStore(
-                fileStore = get(),
-                json = get(named(EPISODES_JSON)),
-            ),
+            pendingStore = get(),
+            filesDownloader = get(),
             fileStore = get(),
             remoteDataSource = get(),
             seriesFetcher = get(),

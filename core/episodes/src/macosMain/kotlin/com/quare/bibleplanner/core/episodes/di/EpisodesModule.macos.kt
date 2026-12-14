@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.core.episodes.di
 
-import com.quare.bibleplanner.core.utils.resolveAppDataDirectory
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
 import com.quare.bibleplanner.core.episodes.domain.coordinator.InProcessEpisodeDownloadKeeper
+import com.quare.bibleplanner.core.utils.resolveAppDataDirectory
 import org.koin.core.module.Module
 import org.koin.dsl.module
 

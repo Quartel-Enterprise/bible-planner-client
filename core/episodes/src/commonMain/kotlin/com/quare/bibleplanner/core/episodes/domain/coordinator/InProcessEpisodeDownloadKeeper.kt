@@ -9,7 +9,11 @@ internal class InProcessEpisodeDownloadKeeper : EpisodeDownloadKeeper {
         key: EpisodeDownloadKeyModel,
         download: Job,
         onExpired: () -> Unit,
-    ) = Unit
+    ) {
+        // Why: nothing suspends the app, so the download needs no extra time.
+    }
 
-    override fun forget(key: EpisodeDownloadKeyModel) = Unit
+    override fun forget(key: EpisodeDownloadKeyModel) {
+        // Why: nothing was kept for the download.
+    }
 }

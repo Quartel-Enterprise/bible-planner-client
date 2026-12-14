@@ -26,7 +26,9 @@ internal class IosEpisodeDownloadKeeper(
         )
     }
 
-    override fun forget(key: EpisodeDownloadKeyModel) = Unit
+    override fun forget(key: EpisodeDownloadKeyModel) {
+        // Why: the background time ends with the cancelled download on its own.
+    }
 
     companion object {
         fun startResumingInterruptedDownloads(resumeInterrupted: ResumeInterruptedEpisodeDownloads) {

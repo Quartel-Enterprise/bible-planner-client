@@ -37,6 +37,7 @@ internal class EpisodesRemoteDataSourceImplTest {
     private val audio = ByteArray(200 * 1024) { index -> (index % 251).toByte() }
     private lateinit var dataSource: EpisodesRemoteDataSourceImpl
     private lateinit var requestedUrls: MutableList<String>
+    private lateinit var requestedRanges: MutableList<String?>
 
     @Test
     fun `GIVEN a file WHEN downloading it THEN writes its whole body to the destination`() = runTest {
@@ -169,6 +170,215 @@ internal class EpisodesRemoteDataSourceImplTest {
         assertIs<IOException>(result.exceptionOrNull())
     }
 
+    @Test
+    fun `GIVEN no kept bytes WHEN downloading a resumable file THEN asks for the whole file and starts it over`() =
+        runTest {
+            // Given
+            prepareScenario(respond = { respondAudio(contentLength = audio.size.toLong()) })
+            val destination = Buffer()
+            val opened = mutableListOf<Boolean>()
+
+            // When
+            dataSource.downloadResumableFile(
+                url = AUDIO_URL,
+                offset = 0,
+                openSink = { isAppended -> destination.also { opened += isAppended } },
+                onBytes = { _, _ -> },
+            )
+
+            // Then
+            assertEquals(listOf<String?>(null), requestedRanges)
+            assertEquals(listOf(false), opened)
+            assertContentEquals(audio, destination.readByteArray())
+        }
+
+    @Test
+    fun `GIVEN kept bytes WHEN downloading a resumable file THEN asks only for the rest`() = runTest {
+        // Given
+        prepareScenario(respond = { respondPartialAudio() })
+
+        // When
+        dataSource.downloadResumableFile(
+            url = AUDIO_URL,
+            offset = KEPT_BYTES,
+            openSink = { Buffer() },
+            onBytes = { _, _ -> },
+        )
+
+        // Then
+        assertEquals(listOf<String?>("bytes=$KEPT_BYTES-"), requestedRanges)
+    }
+
+    @Test
+    fun `GIVEN a server that continues the kept bytes WHEN downloading THEN appends the rest`() = runTest {
+        // Given
+        prepareScenario(respond = { respondPartialAudio() })
+        val destination = Buffer()
+        val opened = mutableListOf<Boolean>()
+
+        // When
+        dataSource.downloadResumableFile(
+            url = AUDIO_URL,
+            offset = KEPT_BYTES,
+            openSink = { isAppended -> destination.also { opened += isAppended } },
+            onBytes = { _, _ -> },
+        )
+
+        // Then
+        assertEquals(listOf(true), opened)
+        assertContentEquals(audio.copyOfRange(KEPT_BYTES.toInt(), audio.size), destination.readByteArray())
+    }
+
+    @Test
+    fun `GIVEN a server that continues the kept bytes WHEN downloading THEN counts the whole file`() = runTest {
+        // Given
+        prepareScenario(respond = { respondPartialAudio() })
+        val reports = mutableListOf<Pair<Long, Long?>>()
+
+        // When
+        dataSource.downloadResumableFile(
+            url = AUDIO_URL,
+            offset = KEPT_BYTES,
+            openSink = { Buffer() },
+            onBytes = { written, expected -> reports += written to expected },
+        )
+
+        // Then
+        assertEquals(audio.size.toLong() to audio.size.toLong(), reports.last())
+        assertTrue(reports.all { (written, _) -> written >= KEPT_BYTES }, reports.toString())
+    }
+
+    @Test
+    fun `GIVEN a server that ignores the range WHEN downloading THEN starts the file over and counts from 0`() =
+        runTest {
+            // Given
+            prepareScenario(respond = { respondAudio(contentLength = audio.size.toLong()) })
+            val destination = Buffer()
+            val opened = mutableListOf<Boolean>()
+            val reports = mutableListOf<Pair<Long, Long?>>()
+
+            // When
+            dataSource.downloadResumableFile(
+                url = AUDIO_URL,
+                offset = KEPT_BYTES,
+                openSink = { isAppended -> destination.also { opened += isAppended } },
+                onBytes = { written, expected -> reports += written to expected },
+            )
+
+            // Then
+            assertEquals(listOf(false), opened)
+            assertContentEquals(audio, destination.readByteArray())
+            assertEquals(audio.size.toLong() to audio.size.toLong(), reports.last())
+            assertTrue(reports.all { (_, expected) -> expected == audio.size.toLong() }, reports.toString())
+        }
+
+    @Test
+    fun `GIVEN kept bytes the server refuses to continue WHEN downloading THEN downloads the whole file again`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = { request ->
+                    if (request.headers[HttpHeaders.Range] != null) {
+                        respond(
+                            content = "",
+                            status = HttpStatusCode.RequestedRangeNotSatisfiable,
+                        )
+                    } else {
+                        respondAudio(contentLength = audio.size.toLong())
+                    }
+                },
+            )
+            val destination = Buffer()
+            val opened = mutableListOf<Boolean>()
+
+            // When
+            dataSource.downloadResumableFile(
+                url = AUDIO_URL,
+                offset = KEPT_BYTES,
+                openSink = { isAppended -> destination.also { opened += isAppended } },
+                onBytes = { _, _ -> },
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    "bytes=$KEPT_BYTES-",
+                    null,
+                ),
+                requestedRanges,
+            )
+            assertEquals(listOf(false), opened)
+            assertContentEquals(audio, destination.readByteArray())
+        }
+
+    @Test
+    fun `GIVEN no kept bytes and a range refusal WHEN downloading a resumable file THEN fails with its status`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = {
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.RequestedRangeNotSatisfiable,
+                    )
+                },
+            )
+
+            // When
+            val result = runCatching {
+                dataSource.downloadResumableFile(
+                    url = AUDIO_URL,
+                    offset = 0,
+                    openSink = { Buffer() },
+                    onBytes = { _, _ -> },
+                )
+            }
+
+            // Then
+            val error = assertIs<EpisodeDownloadException>(result.exceptionOrNull())
+            assertEquals(416, error.statusCode)
+            assertEquals(1, requestedRanges.size)
+        }
+
+    @Test
+    fun `GIVEN the Worker answers an error WHEN downloading a resumable file THEN fails without opening the file`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = {
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.InternalServerError,
+                    )
+                },
+            )
+            val opened = mutableListOf<Boolean>()
+
+            // When
+            val result = runCatching {
+                dataSource.downloadResumableFile(
+                    url = AUDIO_URL,
+                    offset = KEPT_BYTES,
+                    openSink = { isAppended -> Buffer().also { opened += isAppended } },
+                    onBytes = { _, _ -> },
+                )
+            }
+
+            // Then
+            val error = assertIs<EpisodeDownloadException>(result.exceptionOrNull())
+            assertEquals(500, error.statusCode)
+            assertEquals(emptyList(), opened)
+        }
+
+    private fun MockRequestHandleScope.respondPartialAudio(): HttpResponseData {
+        val rest = audio.copyOfRange(KEPT_BYTES.toInt(), audio.size)
+        return respond(
+            content = rest,
+            status = HttpStatusCode.PartialContent,
+            headers = headersOf(HttpHeaders.ContentLength, rest.size.toString()),
+        )
+    }
+
     private fun MockRequestHandleScope.respondAudio(contentLength: Long?): HttpResponseData = respond(
         content = audio,
         status = HttpStatusCode.OK,
@@ -180,12 +390,15 @@ internal class EpisodesRemoteDataSourceImplTest {
     private fun prepareScenario(respond: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
         requestedUrls = mutableListOf()
         val recorded = requestedUrls
+        requestedRanges = mutableListOf()
+        val recordedRanges = requestedRanges
         val engine = MockEngine(
             MockEngineConfig().apply {
                 dispatcher = Dispatchers.Unconfined
                 reuseHandlers = true
                 addHandler { request ->
                     recorded += request.url.toString()
+                    recordedRanges += request.headers[HttpHeaders.Range]
                     respond(request)
                 }
             },
@@ -219,6 +432,7 @@ internal class EpisodesRemoteDataSourceImplTest {
     }
 
     private companion object {
+        const val KEPT_BYTES = 50L * 1024
         const val AUDIO_URL = "https://media.test/podcasts/genesis/01/v1/en/audio.m4a?grant=tok"
     }
 }

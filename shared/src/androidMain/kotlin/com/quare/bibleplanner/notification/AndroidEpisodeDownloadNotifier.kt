@@ -34,7 +34,13 @@ internal class AndroidEpisodeDownloadNotifier(
             .Builder(context, CHANNEL_ID)
             .setContentTitle(stringProvider.getEpisodeDownloadTitle())
             .setContentText(
-                if (percent > 0) stringProvider.getPreparingProgress(percent) else stringProvider.getPreparingStarting(),
+                if (percent >
+                    0
+                ) {
+                    stringProvider.getPreparingProgress(percent)
+                } else {
+                    stringProvider.getPreparingStarting()
+                },
             ).setProgress(PERCENT, percent, percent == 0)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentIntent(createOpenAppIntent())
