@@ -35,8 +35,8 @@ import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
@@ -149,6 +149,16 @@ internal class EpisodePlayerViewModelTest {
                 episode(0),
                 episode(1),
             ),
+        ),
+    )
+    private val completedGenesis = BookSeriesModel.Loaded(
+        genesis.seriesProgress.copy(
+            progress = (0..2).map { number ->
+                progress(
+                    episode = number,
+                    isFinished = true,
+                )
+            },
         ),
     )
     private lateinit var viewModel: EpisodePlayerViewModel
@@ -1450,6 +1460,201 @@ internal class EpisodePlayerViewModelTest {
         assertFalse(shownEpisodePlayers.isAnyShown)
     }
 
+    @Test
+    fun `GIVEN a completed uncelebrated series WHEN the episode on screen finishes THEN celebrates its count`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = completedGenesis)
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // Then
+            assertEquals(3, loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a series completed elsewhere WHEN opening the player of a paused episode THEN celebrates nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+            )
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertNull(state.pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a completed series WHEN the episode on screen plays THEN celebrates nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = completedGenesis)
+
+        // When
+        controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+        // Then
+        assertNull(loadedState().pendingCelebrationEpisodeCount)
+    }
+
+    @Test
+    fun `GIVEN a series celebrated with its episodes WHEN the episode on screen finishes THEN celebrates nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                celebrated = 3,
+            )
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // Then
+            assertNull(loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a series celebrated before new episodes WHEN the episode on screen finishes THEN celebrates again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                celebrated = 2,
+            )
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // Then
+            assertEquals(3, loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a pending celebration WHEN the person closes it THEN saves it and tracks it from the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
+
+            // Then
+            assertEquals(3, celebratedCount.value)
+            assertEquals(
+                listOf(
+                    mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_count" to 3,
+                        "source" to "episode_player",
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_SERIES_COMPLETED),
+            )
+        }
+
+    @Test
+    fun `GIVEN a pending celebration not synced yet WHEN the person closes it THEN hides it right away`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+                isCelebrationSaved = false,
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
+
+            // Then
+            assertNull(celebratedCount.value)
+            assertNull(loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a pending celebration WHEN the countdown time passes THEN neither counts down nor plays the next`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+            )
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a pending celebration WHEN the person closes it THEN counts down from 5`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = completedGenesis,
+            session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+            isCelebrationSaved = false,
+        )
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
+
+        // Then
+        assertEquals(5, loadedState().countdownSeconds)
+    }
+
+    @Test
+    fun `GIVEN the celebration closed WHEN the countdown ends THEN starts the next episode`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = completedGenesis,
+            session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+        )
+        viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
+
+        // When
+        advanceTimeBy(countdownLength)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(2), controller.startedRequests.map { request -> request.episode })
+    }
+
+    @Test
+    fun `GIVEN the countdown running WHEN the progress completing the series arrives THEN stops the countdown`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // When
+            bookSeries.value = completedGenesis
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+            assertEquals(3, loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN the countdown stopped by the celebration WHEN the countdown time passes THEN does not play the next`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            bookSeries.value = completedGenesis
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
     private fun loadedState(): EpisodePlayerUiState.Loaded = assertIs(viewModel.uiState.value)
 
     private fun paramsOf(eventName: String): List<Map<String, Any>> = trackedEvents
@@ -1498,6 +1703,8 @@ internal class EpisodePlayerViewModelTest {
         portugueseMedia: EpisodeMediaResultModel = EpisodeMediaResultModel.Failed(EpisodeFailureModel.NOT_FOUND),
         isProUser: Flow<Boolean> = MutableStateFlow(isPro),
         savedState: SavedStateHandle = SavedStateHandle(),
+        celebrated: Int? = null,
+        isCelebrationSaved: Boolean = true,
     ) {
         bookSeries = MutableStateFlow(series)
         savedStateHandle = savedState
@@ -1505,7 +1712,7 @@ internal class EpisodePlayerViewModelTest {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         shownEpisodePlayers = ShownEpisodePlayers()
-        celebratedCount = MutableStateFlow(null)
+        celebratedCount = MutableStateFlow(celebrated)
         controller.currentPosition = position
         episodesRepository = FakeEpisodesRepository(emptyMap())
         episodesRepository.mediaResults[Language.PORTUGUESE_BRAZIL] = portugueseMedia
@@ -1551,7 +1758,9 @@ internal class EpisodePlayerViewModelTest {
                 celebration = EpisodePlayerCelebration(
                     celebrator = SeriesCompletionCelebrator(
                         observeCelebratedEpisodeCount = { celebratedCount },
-                        markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
+                        markSeriesCelebrated = { _, episodeCount ->
+                            if (isCelebrationSaved) celebratedCount.value = episodeCount
+                        },
                         trackEvent = trackEvent,
                     ),
                     progressSummarizer = SeriesProgressSummarizer(),

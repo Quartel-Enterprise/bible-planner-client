@@ -51,6 +51,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -739,6 +740,32 @@ internal class EpisodesViewModelTest {
                 .first(),
         )
     }
+
+    @Test
+    fun `GIVEN a series without episodes WHEN opening the tab THEN does not show it completed`() =
+        viewModelStore.runTest {
+            // Given
+            val emptyGenesis = seriesProgress(
+                bookId = BookId.GEN,
+                episodes = emptyList(),
+            )
+            prepareScenario(
+                catalogModel = EpisodeCatalogModel.Loaded(
+                    series = listOf(emptyGenesis),
+                    hasFailedSeries = false,
+                ),
+            )
+
+            // When
+            val book = getLoadedState()
+                .groups
+                .single()
+                .books
+                .single()
+
+            // Then
+            assertFalse(book.isCompleted)
+        }
 
     private fun getLoadedState(): EpisodesUiState.Loaded = viewModel.uiState.value as EpisodesUiState.Loaded
 

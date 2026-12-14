@@ -1163,6 +1163,50 @@ internal class EpisodeSeriesViewModelTest {
         assertNull(celebratedCount.value)
     }
 
+    @Test
+    fun `GIVEN an episode player on screen WHEN the series is completed THEN holds the celebration back`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+            shownEpisodePlayers.show()
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(completedGenesis)
+
+            // Then
+            assertTrue(getLoadedState().isCompleted)
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN the player held the celebration back WHEN it hides without showing it THEN the series shows it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            shownEpisodePlayers.show()
+
+            // When
+            shownEpisodePlayers.hide()
+
+            // Then
+            assertEquals(3, getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN the player showed the celebration WHEN it hides THEN the series shows nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            shownEpisodePlayers.show()
+            celebratedCount.value = 3
+
+            // When
+            shownEpisodePlayers.hide()
+
+            // Then
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
     private fun genesisKey(episode: Int): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
         bookId = BookId.GEN,
         episode = episode,

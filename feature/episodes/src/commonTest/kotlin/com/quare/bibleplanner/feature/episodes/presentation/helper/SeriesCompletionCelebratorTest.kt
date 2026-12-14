@@ -74,6 +74,18 @@ internal class SeriesCompletionCelebratorTest {
     }
 
     @Test
+    fun `GIVEN a series celebrated with more episodes WHEN it is completed with fewer THEN nothing is pending`() {
+        // When
+        val pending = celebrator.findPendingCelebrationOrNull(
+            summary = completedSummary(episodeCount = 4),
+            celebratedEpisodeCount = 5,
+        )
+
+        // Then
+        assertNull(pending)
+    }
+
+    @Test
     fun `GIVEN a series not completed WHEN checking THEN nothing is pending`() {
         // When
         val pending = celebrator.findPendingCelebrationOrNull(
