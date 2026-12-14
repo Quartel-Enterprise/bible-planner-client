@@ -127,7 +127,7 @@ changes inferred in steps 1 and 4 should be enough context: pass them along so t
 need to re-run the git commands.
 
 Never add the note to the JSON files under
-`feature/release_notes/src/commonMain/composeResources/files/release_notes/`: the release writes
+`feature/release_notes/src/commonMain/bundledFiles/release_notes/`: the release writes
 them from the fragments, and a pull request that edits them conflicts with every other one. When
 the branch is rebased onto a `main` that still has its notes in those files (a branch from before
 the fragments), move them to its fragment.
@@ -182,7 +182,7 @@ alike), is one of these:
 
 - Markdown (`.md`), skills included
 - The release notes: the fragments under `release-notes/unreleased/`, and the bundled files under
-  `feature/release_notes/src/commonMain/composeResources/files/release_notes/`
+  `feature/release_notes/src/commonMain/bundledFiles/release_notes/`
 - `version.xcconfig`, the only file a version bump touches
 - `gradle/libs.versions.toml`, for a dependency bump with no code changes
 - Store metadata under `fastlane/metadata/`

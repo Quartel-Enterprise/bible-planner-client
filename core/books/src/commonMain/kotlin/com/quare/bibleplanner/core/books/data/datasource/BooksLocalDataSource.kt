@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.core.books.data.datasource
 
-import bibleplanner.core.books.generated.resources.Res
+import bibleplanner.core.books.generated.files.BundledFiles
 import com.quare.bibleplanner.core.books.data.dto.ChapterDataDto
 import com.quare.bibleplanner.core.books.data.mapper.FileNameToBookIdMapper
 import com.quare.bibleplanner.core.model.book.BookChapterModel
@@ -32,8 +32,7 @@ class BooksLocalDataSource(
         val bookIdString = fileName.removeSuffix(".json")
         val bookId = fileNameToBookIdMapper.map(bookIdString) ?: return null
 
-        val resourcePath = "files/$BOOKS_DIRECTORY/$fileName"
-        val jsonBytes: ByteArray = Res.readBytes(resourcePath)
+        val jsonBytes: ByteArray = BundledFiles.readBytes("$BOOKS_DIRECTORY/$fileName")
         val jsonContent = jsonBytes.decodeToString()
         val chapters = json.decodeFromString<List<ChapterDataDto>>(jsonContent)
 

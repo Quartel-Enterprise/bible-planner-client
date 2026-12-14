@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.feature.releasenotes.di
 
 import com.quare.bibleplanner.feature.releasenotes.data.datasource.BundledReleaseNotesDataSource
+import com.quare.bibleplanner.feature.releasenotes.data.datasource.FileBundledReleaseNotesDataSource
 import com.quare.bibleplanner.feature.releasenotes.data.datasource.ReleaseNotesRemoteDataSource
-import com.quare.bibleplanner.feature.releasenotes.data.datasource.ResourceBundledReleaseNotesDataSource
 import com.quare.bibleplanner.feature.releasenotes.data.datasource.SiteReleaseNotesRemoteDataSource
 import com.quare.bibleplanner.feature.releasenotes.data.mapper.PlatformReleaseNotesMapper
 import com.quare.bibleplanner.feature.releasenotes.data.mapper.ReleaseNotesLanguageMapper
@@ -27,7 +27,7 @@ val releaseNotesModule = module {
     factoryOf(::SavedReleaseNotesMapper)
     factoryOf(::ReleaseNotesFeedParser)
     factoryOf(::SiteReleaseNotesRemoteDataSource).bind<ReleaseNotesRemoteDataSource>()
-    factoryOf(::ResourceBundledReleaseNotesDataSource).bind<BundledReleaseNotesDataSource>()
+    factoryOf(::FileBundledReleaseNotesDataSource).bind<BundledReleaseNotesDataSource>()
     factoryOf(::ReleaseNotesRepositoryImpl).bind<ReleaseNotesRepository>()
     factoryOf(::ObserveReleaseNotesUseCase).bind<ObserveReleaseNotes>()
     factoryOf(::RefreshReleaseNotesUseCase).bind<RefreshReleaseNotes>()

@@ -281,3 +281,4 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 bibleplanner-kotlin-multiplatform = { id = "bibleplanner.kotlin.multiplatform" }
 bibleplanner-kotlin-composeMultiplatform = { id = "bibleplanner.kotlin.composeMultiplatform" }
 bibleplanner-android-compose = { id = "bibleplanner.android.compose" }
+bibleplanner-kotlin-bundledFiles = { id = "bibleplanner.kotlin.bundledFiles" }

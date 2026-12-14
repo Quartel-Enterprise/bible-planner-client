@@ -10,7 +10,7 @@ This skill writes the release notes of the current change as a **fragment**: one
 GitHub release. [docs/release-notes.md](../../../docs/release-notes.md) has the format and the rules: read it in full
 the first time.
 
-Never edit `feature/release_notes/src/commonMain/composeResources/files/release_notes/{en,pt,es}.json` to add a
+Never edit `feature/release_notes/src/commonMain/bundledFiles/release_notes/{en,pt,es}.json` to add a
 note. The release writes those files; a pull request that edits them conflicts with every other one.
 
 The notes are shown to the people who use the app. They need to be clear and friendly: no jargon, written for
