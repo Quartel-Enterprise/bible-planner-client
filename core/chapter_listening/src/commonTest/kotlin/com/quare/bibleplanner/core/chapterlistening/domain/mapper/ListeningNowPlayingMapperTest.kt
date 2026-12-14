@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatus
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningVerseModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -90,6 +91,8 @@ internal class ListeningNowPlayingMapperTest {
                 chapterTitle = "Genesis 1",
                 subtitle = "ACF",
                 verseNumber = 2,
+                artwork = null,
+                navigation = NowPlayingNavigationModel.Tracks,
                 time = ListeningTimeModel(
                     elapsed = 7.seconds,
                     total = 10.seconds,

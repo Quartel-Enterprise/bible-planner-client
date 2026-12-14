@@ -1215,6 +1215,25 @@ internal class ChapterListeningControllerImplTest {
     }
 
     @Test
+    fun `GIVEN a chapter playing WHEN the remote skip commands arrive THEN move a verse each`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+
+            // When
+            mediaSession.commands.emit(ListeningRemoteCommand.SkipForward)
+            mediaSession.commands.emit(ListeningRemoteCommand.SkipForward)
+            mediaSession.commands.emit(ListeningRemoteCommand.SkipBackward)
+
+            // Then
+            assertEquals(1, session?.verseIndex)
+        }
+
+    @Test
     fun `GIVEN the previous chapter command WHEN it arrives THEN plays the previous chapter`() =
         runTest(testDispatcher) {
             // Given

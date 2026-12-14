@@ -11,7 +11,9 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.toEpisodeFileCacheKey
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
@@ -156,11 +158,15 @@ internal class EpisodesRepositoryImpl(
                     grant = grant,
                 )
             },
-            thumbnailUrl = media?.thumbnail?.let { thumbnail ->
-                buildFileUrl(
+            thumbnail = media?.thumbnail?.let { thumbnail ->
+                val url = buildFileUrl(
                     directory = languageDirectory,
                     relativePath = thumbnail,
                     grant = grant,
+                )
+                EpisodeImageModel(
+                    url = url,
+                    cacheKey = url.toEpisodeFileCacheKey(),
                 )
             },
             expiresAtEpochMillis = grant.expiresAtEpochMillis,

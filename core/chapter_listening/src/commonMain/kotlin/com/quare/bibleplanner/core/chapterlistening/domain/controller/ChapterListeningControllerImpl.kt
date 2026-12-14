@@ -548,13 +548,14 @@ internal class ChapterListeningControllerImpl(
         if (isFileUnreadable && failedAudioPath != null) cacheKeeper.evict(failedAudioPath)
     }
 
+    // Why: a chapter's system player shows next and previous, but a skip it still sends moves a verse just the same.
     private fun handleRemoteCommand(command: ListeningRemoteCommand) {
         when (command) {
             ListeningRemoteCommand.Play -> resume()
             ListeningRemoteCommand.Pause -> playback.pause()
             ListeningRemoteCommand.Stop -> stop()
-            ListeningRemoteCommand.NextVerse -> nextVerse()
-            ListeningRemoteCommand.PreviousVerse -> previousVerse()
+            ListeningRemoteCommand.NextVerse, ListeningRemoteCommand.SkipForward -> nextVerse()
+            ListeningRemoteCommand.PreviousVerse, ListeningRemoteCommand.SkipBackward -> previousVerse()
             is ListeningRemoteCommand.SeekTo -> seekTo(command.position)
             ListeningRemoteCommand.NextChapter -> nextChapter()
             ListeningRemoteCommand.PreviousChapter -> previousChapter()

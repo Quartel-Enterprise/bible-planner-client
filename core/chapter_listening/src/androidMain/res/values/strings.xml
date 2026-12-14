@@ -2,4 +2,6 @@
 <resources>
     <string name="listening_previous_chapter">Previous chapter</string>
     <string name="listening_next_chapter">Next chapter</string>
+    <string name="listening_skip_backward">Back %1$d seconds</string>
+    <string name="listening_skip_forward">Forward %1$d seconds</string>
 </resources>

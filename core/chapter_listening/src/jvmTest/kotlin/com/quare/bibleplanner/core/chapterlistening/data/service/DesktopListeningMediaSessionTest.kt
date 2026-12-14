@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -64,6 +65,8 @@ internal class DesktopListeningMediaSessionTest {
         chapterTitle = "Genesis 1",
         subtitle = "KJV",
         verseNumber = 3,
+        artwork = null,
+        navigation = NowPlayingNavigationModel.Tracks,
         time = ListeningTimeModel(
             elapsed = Duration.ZERO,
             total = Duration.ZERO,
