@@ -138,10 +138,7 @@ class EpisodePlayerViewModel internal constructor(
                 )
         }
 
-    /*
-     * Why: audio plays on with the screen off, the app in the background or another screen over the player, where no
-     * frame is drawn, so the state isn't rebuilt there; showing again rebuilds it at once, in step with the audio.
-     */
+    // Why: audio plays on unseen (screen off, background, covered), where no frame is drawn to follow it.
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
         isVisible,
         isShown,
