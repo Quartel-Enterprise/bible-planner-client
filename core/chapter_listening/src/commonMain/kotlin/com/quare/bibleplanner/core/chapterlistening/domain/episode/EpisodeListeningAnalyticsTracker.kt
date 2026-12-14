@@ -29,10 +29,14 @@ internal class EpisodeListeningAnalyticsTracker(
         reachedPercents.clear()
     }
 
+    // Why: a pause, call or retry keeps the live position, so what played since the last read is counted on resume.
     fun onPlaying(session: EpisodePlaybackSessionModel) {
-        lastPosition = session.position
-        if (hasTrackedStart) return
+        if (hasTrackedStart) {
+            onPlayed(session)
+            return
+        }
         hasTrackedStart = true
+        lastPosition = session.position
         trackEvent(
             name = AnalyticsEventNames.EPISODE_STARTED,
             params = toEpisodeParams(session) + (AnalyticsParams.START_PERCENT to startPercentOf(session)),
