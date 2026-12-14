@@ -112,7 +112,7 @@ interface StatusProps {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   /** Runs before a button that may open another screen (the paywall of a locked next episode). */
-  onBeforeLeave: () => void
+  onBeforeLeave?: () => void
 }
 
 /*
@@ -126,7 +126,8 @@ function EndedCard({ player, events, onBeforeLeave }: StatusProps) {
     events.handleReplayClick()
   }
   const playNext = () => {
-    onBeforeLeave()
+    // Why: only a locked next episode leaves the player (for its paywall); a free one plays on in the full screen.
+    if (next?.isLocked) onBeforeLeave?.()
     events.handleNextEpisodeClick()
   }
   if (!next) {
@@ -243,7 +244,7 @@ function useFullScreen() {
     const request = document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen()
     request?.catch(() => undefined)
   }
-  return { ref, isFullScreen, isSupported, toggle, exit: exitFullScreen }
+  return { ref, isFullScreen, isSupported, toggle }
 }
 
 /**
@@ -254,13 +255,7 @@ function useFullScreen() {
 export function EpisodePlayerStage({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
   const { episodePlayer: strings } = useMessages()
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const {
-    ref: stageRef,
-    isFullScreen,
-    isSupported: isFullScreenSupported,
-    toggle: toggleFullScreen,
-    exit: exitStageFullScreen,
-  } = useFullScreen()
+  const { ref: stageRef, isFullScreen, isSupported: isFullScreenSupported, toggle: toggleFullScreen } = useFullScreen()
   const elements = player.frame?.elements ?? []
   const isCovered = isShowingStatusOverlay(player)
   return (
@@ -285,7 +280,7 @@ export function EpisodePlayerStage({ player, events }: { player: EpisodePlayer; 
             <EpisodeStageElements
               elements={elements}
               onReferenceClick={(reference) => {
-                exitStageFullScreen()
+                exitFullScreen()
                 events.handleReferenceClick(reference)
               }}
             />
@@ -305,7 +300,7 @@ export function EpisodePlayerStage({ player, events }: { player: EpisodePlayer; 
         {isCovered && (
           <div className="absolute inset-0 bg-black/62 animate-in fade-in duration-300">
             <StageFit className="inset-0">
-              <EpisodeStatusCard player={player} events={events} onBeforeLeave={exitStageFullScreen} />
+              <EpisodeStatusCard player={player} events={events} onBeforeLeave={exitFullScreen} />
             </StageFit>
           </div>
         )}
@@ -315,7 +310,11 @@ export function EpisodePlayerStage({ player, events }: { player: EpisodePlayer; 
             size="icon"
             aria-label={isFullScreen ? strings.exitFullScreen : strings.fullScreen}
             className="absolute top-2 right-2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white"
-            onClick={toggleFullScreen}
+            onClick={(event) => {
+              // Why: a clicked button keeps the focus, and Space on it would leave the full screen, not play or pause.
+              if (event.detail > 0) event.currentTarget.blur()
+              toggleFullScreen()
+            }}
           >
             {isFullScreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
           </Button>

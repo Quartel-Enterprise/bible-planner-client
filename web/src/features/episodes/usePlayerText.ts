@@ -1,15 +1,19 @@
+import { useMemo } from 'react'
+
+import { languageName } from '@/features/bible-version/format'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
-import { isLocale } from '@/i18n/messages'
 
 /** The speed as the sheets and the speed button word it: "1.25×", with the app language's decimal separator. */
 export function useSpeedText(): (speed: number) => string {
   const { episodePlayer: strings } = useMessages()
-  const format = new Intl.NumberFormat(useLocale(), { maximumFractionDigits: 2 })
+  const locale = useLocale()
+  // Why: the player renders ten times a second while it plays, so the format is built once per language.
+  const format = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }), [locale])
   return (speed) => strings.speedValue(format.format(speed))
 }
 
 /** A language tag the player offers, named in the app's language; the tag itself for one the web doesn't know. */
 export function useLanguageName(): (locale: string) => string {
   const { languageNames } = useMessages()
-  return (locale) => (isLocale(locale) ? languageNames[locale] : locale)
+  return (locale) => languageName(locale, languageNames)
 }

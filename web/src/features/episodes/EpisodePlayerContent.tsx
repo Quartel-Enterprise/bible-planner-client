@@ -49,7 +49,8 @@ function usePlayerShortcuts(isActive: boolean, isSkippable: boolean, events: Epi
       const target = event.target instanceof Element ? event.target : null
       if (event.key === ' ' && !target?.closest(SPACE_OWNERS)) {
         event.preventDefault()
-        eventsRef.current.handlePlayPauseClick()
+        // Why: a held Space repeats its keydown, which would play and pause over and over.
+        if (!event.repeat) eventsRef.current.handlePlayPauseClick()
       } else if (event.key === 'ArrowLeft' && isSkippable && !target?.closest(ARROW_OWNERS)) {
         event.preventDefault()
         eventsRef.current.handleSkipBackwardClick()
@@ -78,12 +79,7 @@ function Controls({ player, events }: { player: EpisodePlayer; events: EpisodePl
 
 function StatusPanel({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
   return (
-    <EpisodeStatusCard
-      player={player}
-      events={events}
-      onBeforeLeave={() => undefined}
-      className="min-h-56 rounded-2xl bg-episode-stage"
-    />
+    <EpisodeStatusCard player={player} events={events} className="min-h-56 rounded-2xl bg-episode-stage" />
   )
 }
 

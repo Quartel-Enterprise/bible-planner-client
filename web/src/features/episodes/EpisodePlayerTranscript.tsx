@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef } from 'react'
+import { memo, useEffect, useId, useMemo, useRef } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
@@ -7,6 +7,9 @@ import { clock } from './playerFormat'
 
 /** How long after the person scrolls the transcript themselves it goes back to following the speech. */
 const MANUAL_SCROLL_FOLLOW_PAUSE_MS = 4000
+
+/** The keys that scroll the focused list, as the wheel and a swipe do. */
+const SCROLL_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
 
 /** Each speaker's place in the order they first speak, so each voice keeps its own color. */
 function speakerOrderOf(lines: readonly EpisodeTranscriptLine[]): ReadonlyMap<string, number> {
@@ -20,8 +23,9 @@ function speakerOrderOf(lines: readonly EpisodeTranscriptLine[]): ReadonlyMap<st
 /**
  * The episode's lines, following the one being spoken with the one before it in view as context. A click on a line
  * jumps to it. A person scrolling the transcript reads on: it follows the speech again a few seconds after they stop.
+ * Memoized: the player renders ten times a second while it plays, and the lines only change with the timeline.
  */
-export function EpisodePlayerTranscript({
+export const EpisodePlayerTranscript = memo(function EpisodePlayerTranscript({
   lines,
   currentLineNumber,
   events,
@@ -62,6 +66,13 @@ export function EpisodePlayerTranscript({
         className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         onWheel={pauseFollowing}
         onTouchMove={pauseFollowing}
+        onPointerDown={(event) => {
+          // Why: a press on the list itself, not on a line, is its scrollbar being dragged.
+          if (event.target === event.currentTarget) pauseFollowing()
+        }}
+        onKeyDown={(event) => {
+          if (SCROLL_KEYS.has(event.key)) pauseFollowing()
+        }}
       >
         {lines.map((line) => {
           const isCurrent = line.number === currentLineNumber
@@ -98,4 +109,4 @@ export function EpisodePlayerTranscript({
       </ol>
     </section>
   )
-}
+})
