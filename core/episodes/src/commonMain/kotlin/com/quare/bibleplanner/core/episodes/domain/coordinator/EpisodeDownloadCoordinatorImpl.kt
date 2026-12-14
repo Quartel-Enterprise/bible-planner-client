@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveIsEpisodesEnabled
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -28,6 +30,7 @@ internal class EpisodeDownloadCoordinatorImpl(
     private val applicationScope: ApplicationScope,
     private val repository: EpisodeDownloadRepository,
     private val keeper: EpisodeDownloadKeeper,
+    private val observeIsEpisodesEnabled: ObserveIsEpisodesEnabled,
     private val trackEvent: TrackEvent,
 ) : EpisodeDownloadCoordinator {
     private val logger = Logger.withTag(LOG_TAG)
@@ -140,6 +143,8 @@ internal class EpisodeDownloadCoordinatorImpl(
         if (!isSupported) return
         applicationScope.launch {
             cleanupJob.join()
+            // Why: with the feature switched off the stopped downloads wait, bytes kept, until it's on again.
+            if (!isEpisodesEnabled()) return@launch
             suspendRunCatching { repository.fetchInterrupted() }
                 .onFailure { throwable -> logger.w(throwable) { "Could not find the stopped downloads" } }
                 .getOrDefault(emptyList())
@@ -157,7 +162,7 @@ internal class EpisodeDownloadCoordinatorImpl(
         cleanupJob.join()
         // Why: a cancel still discarding the key's bytes must end before the key counts as stopped or not.
         if (key !in jobs.value) lastJobs.value[key]?.join()
-        if (key !in jobs.value && repository.isInterrupted(key)) {
+        if (key !in jobs.value && isEpisodesEnabled() && repository.isInterrupted(key)) {
             start(
                 key = key,
                 isResumed = true,
@@ -169,8 +174,12 @@ internal class EpisodeDownloadCoordinatorImpl(
             job.join()
         }
         // Why: a download that lost the connection keeps its bytes, also on a network switch that keeps one up.
-        return repository.isInterrupted(key)
+        return isEpisodesEnabled() && repository.isInterrupted(key)
     }
+
+    private suspend fun isEpisodesEnabled(): Boolean = suspendRunCatching { observeIsEpisodesEnabled().first() }
+        .onFailure { throwable -> logger.w(throwable) { "Could not read whether episodes are on" } }
+        .getOrDefault(false)
 
     // Why: the download stops without giving up its bytes, so it resumes when the app comes back.
     private fun pause(

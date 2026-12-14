@@ -481,12 +481,12 @@ internal class EpisodeDownloadRepositoryImpl(
         languageTag: String,
         ownDownloads: Int,
     ) {
+        // Why: another language stopped in the middle resumes into this folder, pictures included; read before the lock.
+        val isFolderPending = pendingStore.getAll().any { pending ->
+            pending.basePath == basePath && pending.language != languageTag
+        }
         folderMutex.withLock {
             val isFolderInUse = (activeBasePaths.value[basePath] ?: 0) > ownDownloads
-            // Why: another language stopped in the middle resumes into this folder, pictures included.
-            val isFolderPending = pendingStore.getAll().any { pending ->
-                pending.basePath == basePath && pending.language != languageTag
-            }
             if (dao.countWithBasePath(basePath) == 0 && !isFolderInUse && !isFolderPending) {
                 fileStore.delete(basePath)
             } else {

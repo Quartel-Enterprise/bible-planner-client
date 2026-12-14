@@ -1651,7 +1651,10 @@ internal class EpisodeDownloadRepositoryImplTest {
                     respond(
                         content = rest,
                         status = HttpStatusCode.PartialContent,
-                        headers = headersOf(HttpHeaders.ContentLength, rest.size.toString()),
+                        headers = headersOf(
+                            HttpHeaders.ContentLength to listOf(rest.size.toString()),
+                            HttpHeaders.ContentRange to listOf("bytes $offset-${audio.size - 1}/${audio.size}"),
+                        ),
                     )
                 }
 

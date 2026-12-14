@@ -100,14 +100,24 @@ internal class EpisodesRemoteDataSourceImpl(
                 withDownloadTimeout()
                 if (offset > 0) header(HttpHeaders.Range, "bytes=$offset-")
             }.execute { response ->
-                // Why: the kept bytes are already the whole file (the app stopped before moving it), or no longer fit it.
-                if (offset > 0 && response.status == HttpStatusCode.RequestedRangeNotSatisfiable) return@execute true
+                val contentRange = response.headers[HttpHeaders.ContentRange]
+                if (offset > 0 && response.status == HttpStatusCode.RequestedRangeNotSatisfiable) {
+                    // Why: the kept bytes are already the whole file when the app stopped before moving it into place.
+                    val isWhole = contentRange?.substringAfterLast('/')?.toLongOrNull() == offset
+                    if (isWhole) {
+                        openSink(true)
+                        onBytes(offset, offset)
+                    }
+                    return@execute !isWhole
+                }
                 if (!response.status.isSuccess()) throw EpisodeDownloadException(response.status.value)
+                val isPartial = offset > 0 && response.status == HttpStatusCode.PartialContent
+                // Why: a range the server chose to start elsewhere doesn't continue the kept bytes.
+                if (isPartial && contentRange?.parseRangeStartOrNull() != offset) return@execute true
                 // Why: a server that ignores the range sends the whole file again, which replaces the kept bytes.
-                val isAppended = offset > 0 && response.status == HttpStatusCode.PartialContent
-                val keptBytes = if (isAppended) offset else 0L
+                val keptBytes = if (isPartial) offset else 0L
                 response.copyBodyTo(
-                    destination = openSink(isAppended),
+                    destination = openSink(isPartial),
                     storeChunk = { write -> storeEpisodeFile(write) },
                     onBytes = { written, expected -> onBytes(keptBytes + written, expected?.plus(keptBytes)) },
                 )
@@ -122,6 +132,12 @@ internal class EpisodesRemoteDataSourceImpl(
             )
         }
     }
+
+    // Why: "bytes <start>-<end>/<total>", the answer to a range request.
+    private fun String.parseRangeStartOrNull(): Long? = removePrefix(RANGE_UNIT)
+        .substringBefore('-')
+        .trim()
+        .toLongOrNull()
 
     // Why: an episode's audio on a slow connection may take minutes, so only a stalled download times out.
     private fun HttpRequestBuilder.withDownloadTimeout() {
@@ -152,6 +168,7 @@ internal class EpisodesRemoteDataSourceImpl(
     }
 
     private companion object {
+        const val RANGE_UNIT = "bytes "
         const val FUNCTION_NAME = "get-episode-access"
         const val SERIES_ACTION = "series"
     }

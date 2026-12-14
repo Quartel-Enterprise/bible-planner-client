@@ -21,7 +21,7 @@ internal class AndroidEpisodeDownloadKeeper(
             .getOrNull()
     }
 
-    // Why: a worker already waiting for this episode also waits for the download started again.
+    // Why: a request made while the last worker of the episode is ending runs after it, so no download goes unkept.
     override fun keep(
         key: EpisodeDownloadKeyModel,
         download: Job,
@@ -29,7 +29,7 @@ internal class AndroidEpisodeDownloadKeeper(
     ) {
         workManager?.enqueueUniqueWork(
             uniqueWorkName = EpisodeDownloadWorkRequests.getWorkName(key),
-            existingWorkPolicy = ExistingWorkPolicy.KEEP,
+            existingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE,
             request = EpisodeDownloadWorkRequests.create(key),
         )
     }
