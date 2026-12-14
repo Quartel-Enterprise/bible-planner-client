@@ -69,6 +69,44 @@ coming from the cache, even for a pull request that doesn't touch the app's code
 The ktlint job uses the action from ktlint-rules and needs no Gradle: it caches the ktlint CLI and
 the ruleset jar, each keyed by its own version.
 
+### Downloads
+
+A job downloads whatever its restored home lacks, and on a pull request many jobs restore a home
+that lacks a lot. `main`'s pushes save about 5 GB per merge (`build`, `unit-tests`, `react`,
+`xcode-build`, `macos-app`, the konan and SwiftPM caches) into the 10 GB budget, which evicts the
+least recently used entries first: the homes of `verify` (`screenshot-tests`, and `record`, which
+shares its key) and of the `ui-tests` jobs, which `main` only saves from the nightly schedule, are
+gone by the next merges. Those jobs then start from no home at all, or from the nightly's home of an
+older `main` commit: the morning after the Gradle 9.9.3 bump (#965), `verify` on #964 restored the
+home of 832b0fa, from before it, and downloaded the Gradle distribution, `kotlin-dsl` 6.7.13 and its
+Kotlin 2.4.21 classpath again. A dependency bump does the same to every job until `main` saves new
+homes. Caching cannot rule this out within the budget, so the downloads are made to survive the
+repositories' hiccups instead:
+
+- **429 and 5xx.** Gradle retries an HTTP 408, 429, 5xx or a connection error, but by default three
+  times over 3 s, shorter than Maven Central's rate limit lasts: #966's `verify` failed on
+  "Received status code 429" for a jar of `org.jetbrains.kotlin.plugin.compose`. `gradle.properties`
+  sets `org.gradle.internal.repository.max.tentatives=6` and `initial.backoff=2000`, which waits
+  2, 4, 8, 16 and 32 s. (Gradle 9.9.3 reads these names when it resolves dependencies and plugins. The
+  similar `org.gradle.internal.network.retry.*` only retries publishing, and the
+  `org.gradle.internal.repository.max.retries` of some guides doesn't exist.) A 429 still fails the
+  build once the retries run out: Gradle disables a repository that keeps failing and never moves on
+  to the next one. The wrapper retries the distribution download 3 times too.
+- **Spurious 404.** Maven Central sometimes answers 404 for artifacts it serves, which Gradle takes as
+  "not there" and never retries: #966's `build` and `react` failed on "Could not find
+  org.jetbrains.kotlin:kotlin-stdlib:2.4.21", and the `desktop` job above on `kotlin-stdlib:2.4.10`.
+  Every repository list puts Google's mirror of Maven Central
+  (`maven-central.storage-download.googleapis.com`) right after `mavenCentral()`, so Gradle asks the
+  mirror when Central says 404 for a module's metadata (its POM or `.module` file). It only adds a
+  request for what Central doesn't have, such as the plugin markers the Plugin Portal serves. A jar
+  that 404s after its metadata came from Central still fails, since Gradle takes a module's files
+  from the repository that served its metadata: for that one, the `--refresh-dependencies` retry
+  above stays the remedy.
+
+When the Plugin Portal fails, Gradle reports only "Plugin [id: 'org.gradle.kotlin.kotlin-dsl', …]
+was not found" without the status code, as on #964 and #965. The retries cover that case too when it
+was a 429 or a 5xx.
+
 ### Concurrency on main
 
 The workflows that write a Gradle cache on `main` (`build-and-test`, `ui-tests`, `ios-app`,
