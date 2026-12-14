@@ -3,25 +3,24 @@ package com.quare.bibleplanner.e2e
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
-import com.quare.bibleplanner.e2e.harness.awaitGone
 import com.quare.bibleplanner.e2e.harness.awaitNode
 import com.quare.bibleplanner.e2e.harness.awaitText
+import com.quare.bibleplanner.e2e.harness.click
+import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
- * The native day screen's own button: one tap marks every passage of the day as read, and one more takes it back.
- * NativePlanReadingFlowUiTest covers the same day read chapter by chapter.
+ * Plan → day → reading on the native root: read the first day's chapters, then see the day complete and the plan
+ * progress move. The day lists a chapter as one "Genesis 1" headline.
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeDayReadFlowUiTest {
+internal class PlanReadingFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest
@@ -30,47 +29,56 @@ internal class NativeDayReadFlowUiTest {
     }
 
     @Test
-    fun `GIVEN a day marked as read WHEN marking it as unread THEN every passage goes back to unread`() =
+    fun `GIVEN a new plan WHEN reading every chapter of the first day THEN completes it and moves the progress`() =
         runComposeUiTest {
             // Given
             prepareScenario(window = E2eWindow.PORTRAIT)
-            markTheDayAsRead()
 
             // When
-            clickText("Mark as unread")
+            readTheFirstDay()
 
             // Then
-            assertTheDayGoesBackToUnread()
+            assertTheFirstDayIsComplete()
         }
 
     @Test
-    fun `GIVEN a wide window WHEN marking a read day as unread THEN every passage goes back to unread`() =
+    fun `GIVEN a wide window WHEN reading every chapter of the first day THEN completes it and moves the progress`() =
         runComposeUiTest {
             // Given
             prepareScenario(window = E2eWindow.WIDE)
-            markTheDayAsRead()
 
             // When
-            clickText("Mark as unread")
+            readTheFirstDay()
 
             // Then
-            assertTheDayGoesBackToUnread()
+            assertTheFirstDayIsComplete()
         }
 
-    private fun ComposeUiTest.markTheDayAsRead() {
+    private fun ComposeUiTest.readTheFirstDay() {
+        awaitText("0 of 364 days")
         clickText("Start reading")
-        awaitText("Planned read date")
-        clickText("Mark as read")
-        (1..DAY_CHAPTERS).forEach { chapter -> awaitNode(chapterCheckbox(chapter) and isOn()) }
-        awaitText("Completed date")
+        click(chapterRow(chapter = 1))
+        awaitText("WEB Gn 1:1")
+        clickText("Mark as Read")
+        clickDescription("Back")
+        awaitNode(chapterCheckbox(chapter = 1) and isOn())
+        click(chapterCheckbox(chapter = 2))
+        click(chapterCheckbox(chapter = 3))
     }
 
-    private fun ComposeUiTest.assertTheDayGoesBackToUnread() {
-        (1..DAY_CHAPTERS).forEach { chapter -> awaitNode(chapterCheckbox(chapter) and isOff()) }
-        // Why: the planned date stays on screen either way; only the completed date goes away.
-        awaitGone(hasText("Completed date"))
-        awaitText("Mark as read")
+    private fun ComposeUiTest.assertTheFirstDayIsComplete() {
+        awaitNode(chapterCheckbox(chapter = 2) and isOn())
+        awaitNode(chapterCheckbox(chapter = 3) and isOn())
+        awaitText("Completed date")
+        clickDescription("Back")
+        awaitText("1 of 364 days")
+        awaitText("1 of 7 days")
     }
+
+    private fun chapterRow(chapter: Int): SemanticsMatcher = dayChapterRow(
+        book = BOOK,
+        chapter = chapter,
+    )
 
     private fun chapterCheckbox(chapter: Int): SemanticsMatcher = dayChapterCheckbox(
         book = BOOK,
@@ -88,6 +96,5 @@ internal class NativeDayReadFlowUiTest {
 
     private companion object {
         const val BOOK = "Genesis"
-        const val DAY_CHAPTERS = 3
     }
 }

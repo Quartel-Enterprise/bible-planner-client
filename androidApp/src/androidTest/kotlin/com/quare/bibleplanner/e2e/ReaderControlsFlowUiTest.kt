@@ -17,7 +17,7 @@ import kotlin.test.Test
  * phone layout walks to the neighbouring chapters without leaving the reader.
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeReaderControlsFlowUiTest {
+internal class ReaderControlsFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest

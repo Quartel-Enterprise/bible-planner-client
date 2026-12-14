@@ -17,15 +17,15 @@ from `:shared`'s `androidPlatformModules`, plus the modules it is handed: `:andr
 
 | Flow | Test |
 | --- | --- |
-| Plan → day → reading: read the first day's chapters, then see the day complete and the plan progress move | `NativePlanReadingFlowUiTest` |
-| Books → chapter: open a book, read a chapter, see it counted in the book's progress | `NativeBookChapterFlowUiTest` |
-| Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro | `NativeVerseNoteFlowUiTest` |
-| Preferences: the theme darkens the screen, the language translates it, a Bible version is downloaded and shown | `NativePreferencesFlowUiTest` |
-| Annotations: marked verses show up under Profile → Annotations, opening one lands the reader on that verse, the search narrows the list and removing an item updates the Profile summary | `NativeAnnotationsFlowUiTest` |
-| The reader's "More options" menu: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its floating bar, whose close button turns it off), and Annotations opens its screen | `NativeReaderMoreOptionsFlowUiTest` |
-| Unmarking a finished book: cancelling the question keeps every chapter read, confirming unmarks them all | `NativeBookUnmarkAllFlowUiTest` |
-| The day's "Mark as read" button marks every passage and takes them back | `NativeDayReadFlowUiTest` |
-| The reader's controls: the read pill takes a read chapter back to unread, and the phone layout's chapter toolbar walks to the next chapter and back | `NativeReaderControlsFlowUiTest` |
+| Plan → day → reading: read the first day's chapters, then see the day complete and the plan progress move | `PlanReadingFlowUiTest` |
+| Books → chapter: open a book, read a chapter, see it counted in the book's progress | `BookChapterFlowUiTest` |
+| Verse note: save a note on a verse, reopen the chapter, see it again; the free-notes limit offers Pro | `VerseNoteFlowUiTest` |
+| Preferences: the theme darkens the screen, the language translates it, a Bible version is downloaded and shown | `PreferencesFlowUiTest` |
+| Annotations: marked verses show up under Profile → Annotations, opening one lands the reader on that verse, the search narrows the list and removing an item updates the Profile summary | `AnnotationsFlowUiTest` |
+| The reader's "More options" menu: the reading ruler shortcut turns the ruler on and off (in a wide window the ruler shows its floating bar, whose close button turns it off), and Annotations opens its screen | `ReaderMoreOptionsFlowUiTest` |
+| Unmarking a finished book: cancelling the question keeps every chapter read, confirming unmarks them all | `BookUnmarkAllFlowUiTest` |
+| The day's "Mark as read" button marks every passage and takes them back | `DayReadFlowUiTest` |
+| The reader's controls: the read pill takes a read chapter back to unread, and the phone layout's chapter toolbar walks to the next chapter and back | `ReaderControlsFlowUiTest` |
 
 Each flow runs with the phone in portrait, and most of them in landscape too (`E2eWindow.WIDE`).
 Landscape is past the 700 dp at which the app switches to its two-pane layouts.
@@ -68,7 +68,7 @@ disk for the next one.
 
 ## Writing a flow
 
-- Name the class `Native*FlowUiTest`, like any other [Compose UI test](compose-ui-tests.md) ending in
+- Name the class `*FlowUiTest`, like any other [Compose UI test](compose-ui-tests.md) ending in
   `UiTest`.
 - Given / When / Then as usual. The **Given** calls `prepareScenario`, which launches the app.
 - The app reads Room and DataStore off the main thread, which `waitForIdle` doesn't wait for. Find

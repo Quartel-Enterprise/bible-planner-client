@@ -19,7 +19,7 @@ import kotlin.test.Test
 
 /** The native reader's "More options" menu: its shortcuts flip the reading modes and its entries open their screens. */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeReaderMoreOptionsFlowUiTest {
+internal class ReaderMoreOptionsFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
     private val rulerCloseButton = hasContentDescription("Turn off the reading ruler")
 

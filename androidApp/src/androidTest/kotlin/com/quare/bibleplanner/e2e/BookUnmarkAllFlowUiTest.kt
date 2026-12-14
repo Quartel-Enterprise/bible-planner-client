@@ -16,7 +16,7 @@ import kotlin.test.Test
  * read, confirming unmarks them all.
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeBookUnmarkAllFlowUiTest {
+internal class BookUnmarkAllFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest

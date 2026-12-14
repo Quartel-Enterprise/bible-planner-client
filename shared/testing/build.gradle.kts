@@ -1,14 +1,22 @@
+import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.bibleplanner.buildlogic.getAndroidSdkVersions
+
+// Why: Android only, without the convention plugin's Apple and JS targets, which no consumer links. It declares no
+// composable, so it needs no Compose plugin either: Compose's ui-test comes in through :ui:testing.
 plugins {
-    alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlinMultiplatformLibrary)
 }
 
-// Test-only: the end-to-end harness, the whole app with only the outside world faked through Koin. :androidApp's
-// device tests drive the native Android root with it. Depend on it from a test source set. See
-// docs/testing/end-to-end-tests.md.
+val androidSdkVersions = getAndroidSdkVersions()
+
 kotlin {
     android {
         namespace = "com.quare.bibleplanner.shared.testing"
+        compileSdk {
+            version = release(androidSdkVersions.compileSdk) { minorApiLevel = androidSdkVersions.compileSdkMinor }
+        }
+        minSdk = androidSdkVersions.minSdk
     }
 
     sourceSets {
@@ -47,3 +55,5 @@ kotlin {
         }
     }
 }
+
+configureKotlinJvmTarget()

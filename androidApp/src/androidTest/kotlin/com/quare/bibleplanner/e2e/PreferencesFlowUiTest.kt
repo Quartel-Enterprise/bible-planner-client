@@ -27,7 +27,7 @@ import kotlin.test.Test
  * downloaded and shown. The book screen's progress card shows numbers too, so the first chapter is the clickable "1".
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativePreferencesFlowUiTest {
+internal class PreferencesFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest

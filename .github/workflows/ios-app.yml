@@ -192,8 +192,8 @@ jobs:
   # for the Mac and links the macOS framework. First every module's main sources compile for macosArm64, so a macOS
   # actual that is missing or no longer compiles fails here with Gradle's error rather than inside the Xcode build.
   # The modules' tests aren't compiled: some of them use JVM-only APIs (synchronized, MutableList.replaceAll) and never
-  # compiled for an Apple target. Then the app builds Debug and
-  # unsigned, for the same reasons as xcode-build. See docs/ci.md, "iOS app build".
+  # compiled for an Apple target. Then the app builds Debug and unsigned, for the same reasons as xcode-build. See
+  # docs/ci.md, "iOS app build".
   macos-app:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}

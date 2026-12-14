@@ -28,7 +28,7 @@ import kotlin.test.Test
  * field (the verse selection panel has a Save of its own), and the day lists a chapter as one "Genesis 1" headline.
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeVerseNoteFlowUiTest {
+internal class VerseNoteFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest

@@ -37,7 +37,7 @@ import kotlin.test.Test
  * that verse, the search narrows the list and removing an item updates the Profile summary.
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeAnnotationsFlowUiTest {
+internal class AnnotationsFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
     private val otherVersionId = FakeBibles.englishAlternative.id
 

@@ -13,7 +13,7 @@ import kotlin.test.Test
 
 /** Books → chapter on the native root: open a book, read a chapter, see it counted in the book's progress. */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeBookChapterFlowUiTest {
+internal class BookChapterFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest
