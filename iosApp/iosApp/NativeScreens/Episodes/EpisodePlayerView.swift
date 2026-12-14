@@ -11,6 +11,8 @@ struct EpisodePlayerView: View {
     let model: EpisodePlayerScreenModel
     @State private var localization = NativeLocalization.current()
     @State private var isWide = WideLayout.isLikely(atLeast: EpisodePlayerView.wideMinWidth)
+    /// The celebration on screen, kept apart from the state so the alert keeps it while it closes.
+    @State private var celebration: PlayerSeriesCelebration?
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -61,6 +63,10 @@ struct EpisodePlayerView: View {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
                 }
             }
+            .onChange(of: celebrationToShow, initial: true) { _, toShow in
+                guard let toShow, celebration == nil else { return }
+                celebration = toShow
+            }
             .alert(
                 celebration.map { seriesStrings.format("series_completed_title", $0.bookName) } ?? "",
                 isPresented: Binding(get: { celebration != nil }, set: { if !$0 { dismissCelebration() } }),
@@ -102,14 +108,16 @@ struct EpisodePlayerView: View {
 
     /// The series this episode completed, once no settings sheet is over the player, since the alert can't show under
     /// one. The countdown to the next episode waits until the person dismisses it.
-    private var celebration: PlayerSeriesCelebration? {
+    private var celebrationToShow: PlayerSeriesCelebration? {
         guard let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else { return nil }
         return PlayerSeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
     }
 
-    /// Reports the celebration only once the person dismissed its alert, which is then saved and won't show again.
+    /// Reports the celebration only once the person dismissed its alert, which is then saved and won't show again. The
+    /// button and the alert's own closing both call it, so the copy is cleared first and it reports once.
     private func dismissCelebration() {
         guard let shown = celebration else { return }
+        celebration = nil
         model.send(EpisodePlayerUiEventOnSeriesCompletedShown(episodeCount: Int32(shown.episodeCount)))
     }
 

@@ -795,6 +795,7 @@ private fun local(
     openSheet = openSheet,
     countdownSeconds = countdownSeconds,
     hasCheckedPlayback = hasCheckedPlayback,
+    endedHereEpisodeNumber = null,
     celebratedHereEpisodeCount = null,
 )
 

@@ -1467,7 +1467,7 @@ internal class EpisodePlayerViewModelTest {
             prepareScenario(series = completedGenesis)
 
             // When
-            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            endOnScreen()
 
             // Then
             assertEquals(3, loadedState().pendingCelebrationEpisodeCount)
@@ -1481,6 +1481,7 @@ internal class EpisodePlayerViewModelTest {
                 series = completedGenesis,
                 session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
             )
+            endOnScreen()
 
             // When
             val state = loadedState()
@@ -1509,9 +1510,10 @@ internal class EpisodePlayerViewModelTest {
                 series = completedGenesis,
                 celebrated = 3,
             )
+            endOnScreen()
 
             // When
-            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            endOnScreen()
 
             // Then
             assertNull(loadedState().pendingCelebrationEpisodeCount)
@@ -1525,9 +1527,10 @@ internal class EpisodePlayerViewModelTest {
                 series = completedGenesis,
                 celebrated = 2,
             )
+            endOnScreen()
 
             // When
-            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            endOnScreen()
 
             // Then
             assertEquals(3, loadedState().pendingCelebrationEpisodeCount)
@@ -1539,8 +1542,8 @@ internal class EpisodePlayerViewModelTest {
             // Given
             prepareScenario(
                 series = completedGenesis,
-                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
             )
+            endOnScreen()
 
             // When
             viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
@@ -1565,9 +1568,9 @@ internal class EpisodePlayerViewModelTest {
             // Given
             prepareScenario(
                 series = completedGenesis,
-                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
                 isCelebrationSaved = false,
             )
+            endOnScreen()
 
             // When
             viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
@@ -1583,8 +1586,8 @@ internal class EpisodePlayerViewModelTest {
             // Given
             prepareScenario(
                 series = completedGenesis,
-                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
             )
+            endOnScreen()
 
             // When
             advanceTimeBy(afterCountdown)
@@ -1599,9 +1602,9 @@ internal class EpisodePlayerViewModelTest {
         // Given
         prepareScenario(
             series = completedGenesis,
-            session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
             isCelebrationSaved = false,
         )
+        endOnScreen()
 
         // When
         viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
@@ -1615,8 +1618,8 @@ internal class EpisodePlayerViewModelTest {
         // Given
         prepareScenario(
             series = completedGenesis,
-            session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
         )
+        endOnScreen()
         viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
 
         // When
@@ -1631,7 +1634,8 @@ internal class EpisodePlayerViewModelTest {
     fun `GIVEN the countdown running WHEN the progress completing the series arrives THEN stops the countdown`() =
         viewModelStore.runTest {
             // Given
-            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            prepareScenario()
+            endOnScreen()
 
             // When
             bookSeries.value = completedGenesis
@@ -1645,7 +1649,8 @@ internal class EpisodePlayerViewModelTest {
     fun `GIVEN the countdown stopped by the celebration WHEN the countdown time passes THEN does not play the next`() =
         viewModelStore.runTest {
             // Given
-            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            prepareScenario()
+            endOnScreen()
             bookSeries.value = completedGenesis
 
             // When
@@ -1654,6 +1659,58 @@ internal class EpisodePlayerViewModelTest {
             // Then
             assertTrue(controller.startedRequests.isEmpty())
         }
+
+    @Test
+    fun `GIVEN a series finished from the mini player WHEN opening its ended episode THEN celebrates nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+
+            // Then
+            assertNull(loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a player not on screen WHEN its episode finishes the series THEN celebrates nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = completedGenesis)
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+            // Then
+            assertNull(loadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a pending celebration WHEN the person closes it twice THEN saves and tracks it once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = completedGenesis,
+                isCelebrationSaved = false,
+            )
+            endOnScreen()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(3))
+
+            // Then
+            assertEquals(1, paramsOf(AnalyticsEventNames.EPISODE_SERIES_COMPLETED).size)
+        }
+
+    private fun endOnScreen() {
+        viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+        controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+    }
 
     private fun loadedState(): EpisodePlayerUiState.Loaded = assertIs(viewModel.uiState.value)
 

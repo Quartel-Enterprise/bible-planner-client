@@ -8,6 +8,8 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
@@ -102,8 +104,7 @@ internal class EpisodePlayerCelebrationTest {
             session = null,
             input = input,
             bookId = BookId.GEN,
-            episodeNumber = 1,
-            celebratedHereEpisodeCount = null,
+            local = playerLocal(celebratedHere = null),
         )
 
         // Then
@@ -120,8 +121,7 @@ internal class EpisodePlayerCelebrationTest {
             session = otherBookSession,
             input = createInput(completedSeries),
             bookId = BookId.GEN,
-            episodeNumber = 1,
-            celebratedHereEpisodeCount = null,
+            local = playerLocal(celebratedHere = null),
         )
 
         // Then
@@ -138,8 +138,7 @@ internal class EpisodePlayerCelebrationTest {
             session = otherEpisodeSession,
             input = createInput(completedSeries),
             bookId = BookId.GEN,
-            episodeNumber = 1,
-            celebratedHereEpisodeCount = null,
+            local = playerLocal(celebratedHere = null),
         )
 
         // Then
@@ -156,8 +155,7 @@ internal class EpisodePlayerCelebrationTest {
             session = pausedSession,
             input = createInput(completedSeries),
             bookId = BookId.GEN,
-            episodeNumber = 1,
-            celebratedHereEpisodeCount = null,
+            local = playerLocal(celebratedHere = null),
         )
 
         // Then
@@ -303,7 +301,38 @@ internal class EpisodePlayerCelebrationTest {
         session = finishedSession,
         input = input,
         bookId = BookId.GEN,
+        local = playerLocal(celebratedHere = celebratedHere),
+    )
+
+    @Test
+    fun `GIVEN the episode on screen found already ended WHEN checking a completed series THEN nothing is pending`() {
+        // When
+        val pending = celebration.findPendingCelebrationOrNull(
+            session = finishedSession,
+            input = createInput(completedSeries),
+            bookId = BookId.GEN,
+            local = playerLocal(
+                celebratedHere = null,
+                endedHereEpisodeNumber = null,
+            ),
+        )
+
+        // Then
+        assertNull(pending)
+    }
+
+    private fun playerLocal(
+        celebratedHere: Int?,
+        endedHereEpisodeNumber: Int? = 1,
+    ): EpisodePlayerLocalStateModel = EpisodePlayerLocalStateModel(
         episodeNumber = 1,
+        mode = EpisodePlayerMode.VIDEO,
+        isSubtitlesEnabled = true,
+        isSpeakerNameShown = false,
+        openSheet = null,
+        countdownSeconds = null,
+        hasCheckedPlayback = true,
+        endedHereEpisodeNumber = endedHereEpisodeNumber,
         celebratedHereEpisodeCount = celebratedHere,
     )
 
