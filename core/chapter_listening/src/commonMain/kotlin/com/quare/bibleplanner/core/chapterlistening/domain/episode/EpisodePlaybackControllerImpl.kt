@@ -184,6 +184,8 @@ internal class EpisodePlaybackControllerImpl(
         // Why: a paused episode's player moves too, or the system player's seek bar snaps back to the old place.
         if (current.media != null && current.status !in unloadedStatuses) audioPlayer.seekTo(target)
         hasProgressToSave = true
+        // Why: playing again after the end, from wherever it was sought to, is a new play-through.
+        if (current.status == EpisodePlaybackStatusModel.FINISHED) analyticsTracker.onPlayThroughStarted()
         analyticsTracker.onSought(target)
         val status = if (current.status == EpisodePlaybackStatusModel.FINISHED) {
             EpisodePlaybackStatusModel.PAUSED
@@ -228,6 +230,7 @@ internal class EpisodePlaybackControllerImpl(
      */
     private fun tearDown(shouldSaveProgress: Boolean) {
         val current = store.session
+        current?.let { session -> analyticsTracker.onPlayed(session.copy(position = currentPosition)) }
         loadJob?.cancel()
         followJob?.cancel()
         sleepTimer.cancel()
@@ -259,6 +262,7 @@ internal class EpisodePlaybackControllerImpl(
         if (current.status !in pausableStatuses) return
         // Why: a load in progress goes on, so the saved start it reads is kept; it plays only on PREPARING.
         val position = currentPosition
+        analyticsTracker.onPlayed(current.copy(position = position))
         audioPlayer.pause()
         playbackId++
         followJob?.cancel()
@@ -429,6 +433,7 @@ internal class EpisodePlaybackControllerImpl(
      */
     private fun retryOrFail() {
         val position = currentPosition
+        store.session?.let { session -> analyticsTracker.onPlayed(session.copy(position = position)) }
         if (hasRetriedFailure) {
             playbackId++
             followJob?.cancel()
@@ -507,6 +512,7 @@ internal class EpisodePlaybackControllerImpl(
     // Why: the system already paused the audio for a call; the episode resumes on its own once the call ends.
     private fun interrupt() {
         val position = currentPosition
+        store.session?.let { session -> analyticsTracker.onPlayed(session.copy(position = position)) }
         playbackId++
         followJob?.cancel()
         progressSaver.stopPeriodic()
@@ -545,6 +551,7 @@ internal class EpisodePlaybackControllerImpl(
     // Why: the previous episode stops sounding at once, even if the next one then fails to load.
     private fun leave(previous: EpisodePlaybackSessionModel) {
         val position = currentPosition
+        analyticsTracker.onPlayed(previous.copy(position = position))
         loadJob?.cancel()
         followJob?.cancel()
         progressSaver.stopPeriodic()

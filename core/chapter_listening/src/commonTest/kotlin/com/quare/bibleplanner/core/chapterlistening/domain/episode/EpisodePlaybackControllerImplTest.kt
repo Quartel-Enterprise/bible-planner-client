@@ -97,7 +97,7 @@ internal class EpisodePlaybackControllerImplTest {
         get() = trackedEvents.filter { (name, _) -> name == "episode_started" }.map { (_, params) -> params }
 
     private val milestonePercents: List<Any?>
-        get() = trackedEvents.filter { (name, _) -> name == "episode_progress_milestone" }.map { (_, params) ->
+        get() = trackedEvents.filter { (name, _) -> name == "episode_milestone_reached" }.map { (_, params) ->
             params["percent"]
         }
 
@@ -2086,7 +2086,7 @@ internal class EpisodePlaybackControllerImplTest {
             // Then
             assertEquals(
                 listOf<Pair<String, Map<String, Any>>>(
-                    "episode_progress_milestone" to mapOf(
+                    "episode_milestone_reached" to mapOf(
                         "book_id" to "gen",
                         "episode_number" to 2,
                         "language" to "en",
@@ -2094,7 +2094,7 @@ internal class EpisodePlaybackControllerImplTest {
                         "percent" to 25,
                     ),
                 ),
-                trackedEvents.filter { (name, _) -> name == "episode_progress_milestone" },
+                trackedEvents.filter { (name, _) -> name == "episode_milestone_reached" },
             )
         }
 
@@ -2267,6 +2267,61 @@ internal class EpisodePlaybackControllerImplTest {
 
             // Then
             assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN paused and sought away THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149.seconds)
+            audioPlayer.position = 151.seconds
+
+            // When
+            controller.togglePlayPause()
+            controller.seekTo(10.seconds)
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN the episode is stopped THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149.seconds)
+            audioPlayer.position = 151.seconds
+
+            // When
+            controller.stop()
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN a finished episode WHEN sought back and played again THEN tracks a new start from there`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            audioPlayer.finish()
+            controller.seekTo(5.minutes)
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    0,
+                    50,
+                ),
+                startedEvents.map { params -> params["start_percent"] },
+            )
         }
 
     @Test

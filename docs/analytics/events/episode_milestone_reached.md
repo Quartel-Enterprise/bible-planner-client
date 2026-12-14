@@ -1,4 +1,4 @@
-# episode_progress_milestone
+# episode_milestone_reached
 
 **Tier:** P1 | **Domain:** Episodes
 
@@ -11,12 +11,14 @@ Playback moves across a quarter of the episode's length, at most once per thresh
 A milestone counts only when the audio plays across it:
 
 - A seek (the seek bar, the 15 s skips, the lock screen's or a headset's seek) moves the position without firing the milestones it skips. Seeking from 10% to 80% fires neither `25`, `50` nor `75`; playing on from there fires `100` at the end.
-- A forward jump of more than 10 s between two reads of the player's position (taken every 200 ms) is treated as a seek, so a seek the player applies late doesn't fire what it skipped either.
+- A player that applies a seek late (still reporting the place it left for a read or two) doesn't fire what the seek skipped: reads on the near side of the seek are ignored until the player gets there.
+- A forward jump of more than 10 s between two reads of the player's position (taken every 200 ms) is treated as a seek too.
+- What played between the last read and a pause, a call, a failure or leaving the episode still counts.
 - A seek straight to the end doesn't fire `100`.
 - A milestone already fired in the play-through doesn't fire again after seeking back and playing over it.
 - An episode resumed from a saved place starts a new play-through there, so milestones before that place don't fire.
 
-A play-through starts with each start of an episode and with a replay after the episode reached its end; see [episode_started](episode_started.md).
+A play-through starts with each start of an episode and with playing it again after it reached its end (also after seeking in the finished episode); see [episode_started](episode_started.md).
 
 It is tracked in the playback controller, not on a screen, so it counts with the screen off, the app in the background, the mini player or the lock screen.
 

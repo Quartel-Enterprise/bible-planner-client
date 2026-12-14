@@ -2,11 +2,11 @@
 
 **Tier:** P1 | **Domain:** Episodes
 
-Captures an episode starting to play. It is the top of the episode completion funnel and the denominator of [episode_progress_milestone](episode_progress_milestone.md): the media team reads the two together to revisit the 12–15 minute episode length.
+Captures an episode starting to play. It is the top of the episode completion funnel and the denominator of [episode_milestone_reached](episode_milestone_reached.md): the media team reads the two together to revisit the 12–15 minute episode length.
 
 ## When it fires
 
-The episode's audio first plays after it was started (from a series, a continue button, the player's next episode or the mini player), once per play-through. A pause and resume, a call that interrupts it, a lost connection the player recovers from, or a seek does not fire it again. A replay after the episode reached its end starts a new play-through and fires it again. An episode started paused fires it when it is first played; one whose audio can't be loaded never fires it.
+The episode's audio first plays after it was started (from a series, a continue button, the player's next episode or the mini player), once per play-through. A pause and resume, a call that interrupts it, a lost connection the player recovers from, or a seek does not fire it again. Playing it again after it reached its end, from the start or from where it was sought to, starts a new play-through and fires it again. An episode started paused fires it when it is first played; one whose audio can't be loaded never fires it.
 
 It is tracked in the playback controller, not on a screen, so it also counts an episode started or resumed from the lock screen, a headset or the mini player.
 

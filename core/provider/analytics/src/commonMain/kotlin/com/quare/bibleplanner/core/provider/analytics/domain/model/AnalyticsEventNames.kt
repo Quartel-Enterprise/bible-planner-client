@@ -375,5 +375,5 @@ object AnalyticsEventNames {
     const val EPISODE_MINI_PLAYER_CONTROL_CLICKED = "episode_mini_player_control_clicked"
     const val EPISODE_MINI_PLAYER_CLOSED = "episode_mini_player_closed"
     const val EPISODE_STARTED = "episode_started"
-    const val EPISODE_PROGRESS_MILESTONE = "episode_progress_milestone"
+    const val EPISODE_MILESTONE_REACHED = "episode_milestone_reached"
 }

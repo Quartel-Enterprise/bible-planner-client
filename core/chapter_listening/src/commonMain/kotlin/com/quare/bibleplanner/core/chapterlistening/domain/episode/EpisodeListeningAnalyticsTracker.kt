@@ -22,10 +22,12 @@ internal class EpisodeListeningAnalyticsTracker(
 
     private var hasTrackedStart = false
     private var lastPosition: Duration = Duration.ZERO
+    private var pendingSeek: PendingEpisodeSeek? = null
     private val reachedPercents = mutableSetOf<Int>()
 
     fun onPlayThroughStarted() {
         hasTrackedStart = false
+        pendingSeek = null
         reachedPercents.clear()
     }
 
@@ -37,6 +39,7 @@ internal class EpisodeListeningAnalyticsTracker(
         }
         hasTrackedStart = true
         lastPosition = session.position
+        pendingSeek = null
         trackEvent(
             name = AnalyticsEventNames.EPISODE_STARTED,
             params = toEpisodeParams(session) + (AnalyticsParams.START_PERCENT to startPercentOf(session)),
@@ -44,8 +47,9 @@ internal class EpisodeListeningAnalyticsTracker(
     }
 
     fun onPlayed(session: EpisodePlaybackSessionModel) {
+        if (!hasTrackedStart || session.duration <= Duration.ZERO) return
         val position = session.position
-        val previous = lastPosition
+        val previous = settledStartOrNull(position) ?: return
         lastPosition = position
         if (position <= previous || position - previous > maxPlayedStep) return
         milestonePercents
@@ -62,7 +66,20 @@ internal class EpisodeListeningAnalyticsTracker(
     }
 
     fun onSought(position: Duration) {
+        pendingSeek = PendingEpisodeSeek(
+            origin = pendingSeek?.origin ?: lastPosition,
+            target = position,
+        )
         lastPosition = position
+    }
+
+    // Why: a read still on the near side of a seek is the player catching up, so it is skipped rather than counted.
+    private fun settledStartOrNull(position: Duration): Duration? {
+        val seek = pendingSeek ?: return lastPosition
+        val hasSettled = if (seek.target >= seek.origin) position >= seek.target else position < seek.origin
+        if (!hasSettled) return null
+        pendingSeek = null
+        return seek.target
     }
 
     private fun trackMilestone(
@@ -71,7 +88,7 @@ internal class EpisodeListeningAnalyticsTracker(
     ) {
         reachedPercents += percent
         trackEvent(
-            name = AnalyticsEventNames.EPISODE_PROGRESS_MILESTONE,
+            name = AnalyticsEventNames.EPISODE_MILESTONE_REACHED,
             params = toEpisodeParams(session) + (AnalyticsParams.PERCENT to percent),
         )
     }

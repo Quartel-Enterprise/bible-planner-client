@@ -3,7 +3,6 @@ package com.quare.bibleplanner.core.chapterlistening.domain.episode
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,14 +25,14 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         get() = trackedEvents.filter { (name, _) -> name == EPISODE_STARTED }.map { (_, params) -> params }
 
     private val milestonePercents: List<Any?>
-        get() = trackedEvents.filter { (name, _) -> name == EPISODE_PROGRESS_MILESTONE }.map { (_, params) ->
+        get() = trackedEvents.filter { (name, _) -> name == EPISODE_MILESTONE_REACHED }.map { (_, params) ->
             params["percent"]
         }
 
     @BeforeTest
     fun setUp() {
         trackedEvents = mutableListOf()
-        tracker = EpisodeListeningAnalyticsTracker(TrackEvent { name, params -> trackedEvents += name to params })
+        tracker = EpisodeListeningAnalyticsTracker { name, params -> trackedEvents += name to params }
     }
 
     @Test
@@ -171,7 +170,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         // Then
         assertEquals(
             listOf<Pair<String, Map<String, Any>>>(
-                EPISODE_PROGRESS_MILESTONE to mapOf(
+                EPISODE_MILESTONE_REACHED to mapOf(
                     "book_id" to "gen",
                     "episode_number" to 2,
                     "language" to "en",
@@ -179,7 +178,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
                     "percent" to 25,
                 ),
             ),
-            trackedEvents.filter { (name, _) -> name == EPISODE_PROGRESS_MILESTONE },
+            trackedEvents.filter { (name, _) -> name == EPISODE_MILESTONE_REACHED },
         )
     }
 
@@ -388,6 +387,105 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         assertTrue(milestonePercents.isEmpty())
     }
 
+    @Test
+    fun `GIVEN a short late seek across a quarter WHEN the player catches up THEN tracks no milestone`() {
+        // Given
+        tracker.onPlaying(createSession(position = 145.seconds))
+        tracker.onSought(153.seconds)
+
+        // When
+        tracker.onPlayed(createSession(position = 145.seconds + tinyStep))
+        tracker.onPlayed(createSession(position = 153.seconds + tinyStep))
+
+        // Then
+        assertTrue(milestonePercents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a short seek back before a quarter applied late WHEN the stale place is read THEN tracks nothing`() {
+        // Given
+        tracker.onPlaying(createSession(position = 155.seconds))
+        tracker.onSought(147.seconds)
+
+        // When
+        tracker.onPlayed(createSession(position = 155.seconds + tinyStep))
+
+        // Then
+        assertTrue(milestonePercents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a seek back before a quarter WHEN it plays across the quarter THEN tracks it`() {
+        // Given
+        tracker.onPlaying(createSession(position = 155.seconds))
+        tracker.onSought(147.seconds)
+        tracker.onPlayed(createSession(position = 155.seconds + tinyStep))
+
+        // When
+        playFrom(
+            start = 147.seconds,
+            end = 151.seconds,
+            step = tinyStep,
+        )
+
+        // Then
+        assertEquals(listOf<Any?>(25), milestonePercents)
+    }
+
+    @Test
+    fun `GIVEN a late seek near the end WHEN playback reaches the end THEN tracks the 100 milestone`() {
+        // Given
+        tracker.onPlaying(createSession(position = 595.seconds))
+        tracker.onSought(599.seconds)
+        tracker.onPlayed(createSession(position = 595.seconds + tinyStep))
+
+        // When
+        tracker.onPlayed(createSession(position = episodeDuration))
+
+        // Then
+        assertEquals(listOf<Any?>(100), milestonePercents)
+    }
+
+    @Test
+    fun `GIVEN an episode of zero length WHEN a negative position is read THEN tracks no milestone`() {
+        // Given
+        tracker.onPlaying(
+            createSession(
+                position = Duration.ZERO,
+                duration = Duration.ZERO,
+            ),
+        )
+
+        // When
+        tracker.onPlayed(
+            createSession(
+                position = (-1).seconds,
+                duration = Duration.ZERO,
+            ),
+        )
+        tracker.onPlayed(
+            createSession(
+                position = Duration.ZERO,
+                duration = Duration.ZERO,
+            ),
+        )
+
+        // Then
+        assertTrue(milestonePercents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode not started WHEN its position is read THEN tracks no milestone`() {
+        // Given
+        tracker.onPlayThroughStarted()
+
+        // When
+        tracker.onPlayed(createSession(position = 160.seconds))
+
+        // Then
+        assertTrue(milestonePercents.isEmpty())
+    }
+
     private fun playFrom(
         start: Duration,
         end: Duration,
@@ -419,6 +517,6 @@ internal class EpisodeListeningAnalyticsTrackerTest {
 
     private companion object {
         const val EPISODE_STARTED = "episode_started"
-        const val EPISODE_PROGRESS_MILESTONE = "episode_progress_milestone"
+        const val EPISODE_MILESTONE_REACHED = "episode_milestone_reached"
     }
 }
