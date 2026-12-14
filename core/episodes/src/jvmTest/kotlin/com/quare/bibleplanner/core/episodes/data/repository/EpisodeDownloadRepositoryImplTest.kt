@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.episodes.data.repository
 
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
@@ -809,7 +810,8 @@ internal class EpisodeDownloadRepositoryImplTest {
                 EpisodeDownloadModel(
                     key = key,
                     version = 1,
-                    sizeBytes = 1_000L,
+                    // Why: measured on the device, where this test wrote no file.
+                    sizeBytes = 0L,
                     downloadedAtEpochMillis = NOW,
                 ),
             ),
@@ -830,6 +832,7 @@ internal class EpisodeDownloadRepositoryImplTest {
                 bookId = BookId.GEN,
                 episode = 1,
                 language = Language.PORTUGUESE_BRAZIL,
+                fetchPublishedVersion = { null },
             )
 
             // Then
@@ -844,8 +847,134 @@ internal class EpisodeDownloadRepositoryImplTest {
             )
             assertFalse(media.audioUrl.contains("grant"))
             assertEquals(Long.MAX_VALUE, media.expiresAtEpochMillis)
+            assertEquals(File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").absolutePath, media.audioFilePath)
             assertEquals(requestsBefore, requests.size)
         }
+
+    @Test
+    fun `GIVEN a download of a version the server replaced WHEN finding its media THEN returns null and keeps it`() =
+        runTest {
+            // Given
+            prepareScenario(rows = listOf(portugueseRow()))
+            writeDownloadOnDisk()
+
+            // When
+            val media = repository.findMediaOrNull(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+                fetchPublishedVersion = { 2 },
+            )
+
+            // Then
+            assertNull(media)
+            assertEquals(listOf(portugueseRow()), dao.rows.value)
+            assertTrue(File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").exists())
+        }
+
+    @Test
+    fun `GIVEN a download the player cannot read WHEN discarding its media THEN removes the download`() = runTest {
+        // Given
+        prepareScenario(rows = listOf(portugueseRow()))
+        writeDownloadOnDisk()
+
+        // When
+        repository.discardMedia(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertTrue(dao.rows.value.isEmpty())
+        assertFalse(File(root, BASE_PATH_ON_DISK).exists())
+    }
+
+    @Test
+    fun `GIVEN two languages of one version WHEN listing them THEN counts the shared pictures once`() = runTest {
+        // Given
+        prepareScenario(
+            rows = listOf(
+                portugueseRow(),
+                englishRow().copy(downloadedAtEpochMillis = NOW - 1),
+            ),
+        )
+        writeDownloadOnDisk()
+        fileStore.writeText(
+            relativePath = "$BASE_PATH_ON_DISK/en/audio.m4a",
+            text = "english audio",
+        )
+
+        // When
+        val downloads = repository.observeDownloads().first()
+
+        // Then
+        val picturesSize = fileStore.sizeOf("$BASE_PATH_ON_DISK/images")
+        assertEquals(
+            listOf(
+                fileStore.sizeOf("$BASE_PATH_ON_DISK/pt-BR") + picturesSize,
+                fileStore.sizeOf("$BASE_PATH_ON_DISK/en"),
+            ),
+            downloads.map(EpisodeDownloadModel::sizeBytes),
+        )
+    }
+
+    @Test
+    fun `GIVEN the language that brought the pictures deleted WHEN listing the other THEN it counts them`() = runTest {
+        // Given
+        prepareScenario(rows = listOf(englishRow()))
+        writeImagesOnDisk()
+        fileStore.writeText(
+            relativePath = "$BASE_PATH_ON_DISK/en/audio.m4a",
+            text = "english audio",
+        )
+
+        // When
+        val downloads = repository.observeDownloads().first()
+
+        // Then
+        assertEquals(
+            listOf(fileStore.sizeOf(BASE_PATH_ON_DISK)),
+            downloads.map(EpisodeDownloadModel::sizeBytes),
+        )
+    }
+
+    @Test
+    fun `GIVEN rows of an unknown book WHEN removing orphans THEN deletes them and their files`() = runTest {
+        // Given
+        val unknownBook = portugueseRow().copy(
+            book = "apocrypha",
+            basePath = "podcasts/apocrypha/01/v1",
+        )
+        prepareScenario(rows = listOf(unknownBook))
+        fileStore.writeText(
+            relativePath = "podcasts/apocrypha/01/v1/pt-BR/audio.m4a",
+            text = "x",
+        )
+
+        // When
+        repository.removeOrphans()
+
+        // Then
+        assertTrue(dao.rows.value.isEmpty())
+        assertFalse(File(root, "podcasts/apocrypha/01/v1").exists())
+    }
+
+    @Test
+    fun `GIVEN a folder not shaped as a published version WHEN removing orphans THEN keeps it`() = runTest {
+        // Given
+        prepareScenario()
+        fileStore.writeText(
+            relativePath = "podcasts/genesis/01/draft/notes.txt",
+            text = "x",
+        )
+
+        // When
+        repository.removeOrphans()
+
+        // Then
+        assertTrue(File(root, "podcasts/genesis/01/draft/notes.txt").exists())
+    }
 
     @Test
     fun `GIVEN a download whose audio was removed WHEN finding its media THEN returns null and drops the row`() =
@@ -860,6 +989,7 @@ internal class EpisodeDownloadRepositoryImplTest {
                 bookId = BookId.GEN,
                 episode = 1,
                 language = Language.PORTUGUESE_BRAZIL,
+                fetchPublishedVersion = { null },
             )
 
             // Then
@@ -879,6 +1009,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             bookId = BookId.GEN,
             episode = 1,
             language = Language.PORTUGUESE_BRAZIL,
+            fetchPublishedVersion = { null },
         )
 
         // Then
@@ -902,6 +1033,7 @@ internal class EpisodeDownloadRepositoryImplTest {
                 bookId = BookId.GEN,
                 episode = 1,
                 language = Language.PORTUGUESE_BRAZIL,
+                fetchPublishedVersion = { null },
             )
 
             // Then
@@ -919,6 +1051,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             bookId = BookId.GEN,
             episode = 1,
             language = Language.PORTUGUESE_BRAZIL,
+            fetchPublishedVersion = { null },
         )
 
         // Then
@@ -939,6 +1072,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             bookId = BookId.GEN,
             episode = 1,
             language = Language.PORTUGUESE_BRAZIL,
+            fetchPublishedVersion = { null },
         )
         val series = repository.findSeriesOrNull("genesis")
 
@@ -1171,6 +1305,10 @@ internal class EpisodeDownloadRepositoryImplTest {
             dao = dao,
             fileStore = fileStore,
             remoteDataSource = remoteDataSource,
+            seriesFetcher = EpisodeSeriesFetcher(
+                remoteDataSource = remoteDataSource,
+                currentTimestampProvider = { NOW },
+            ),
             accessRequester = EpisodeAccessRequester(
                 remoteDataSource = remoteDataSource,
                 bookSlugMapper = bookSlugMapper,

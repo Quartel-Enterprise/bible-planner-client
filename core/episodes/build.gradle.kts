@@ -14,6 +14,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.clear)
             implementation(projects.core.date)
             implementation(projects.core.model)
             implementation(projects.core.remoteConfig)
@@ -22,6 +23,7 @@ kotlin {
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
+            implementation(projects.core.provider.billing)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
 

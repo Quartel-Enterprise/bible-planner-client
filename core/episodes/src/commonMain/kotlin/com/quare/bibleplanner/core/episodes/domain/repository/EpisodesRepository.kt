@@ -13,4 +13,11 @@ interface EpisodesRepository {
         episode: Int,
         language: Language,
     ): EpisodeMediaResultModel
+
+    // Why: a downloaded file the player can't read is dropped, so the next fetch streams the episode.
+    suspend fun discardDownloadedMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    )
 }

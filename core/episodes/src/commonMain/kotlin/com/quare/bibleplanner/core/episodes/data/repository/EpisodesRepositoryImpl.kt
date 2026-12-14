@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.episodes.data.repository
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
@@ -16,11 +17,14 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
+import com.quare.bibleplanner.core.episodes.domain.model.isFreeEpisodeNumber
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -29,10 +33,12 @@ import kotlin.time.Duration.Companion.minutes
 
 internal class EpisodesRepositoryImpl(
     private val remoteDataSource: EpisodesRemoteDataSource,
+    private val seriesFetcher: EpisodeSeriesFetcher,
     private val accessRequester: EpisodeAccessRequester,
     private val offlineSource: EpisodeOfflineSource,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
+    private val observeIsProUser: ObserveIsProUser,
     private val bookSlugMapper: BookSlugMapper,
     private val languageMapper: EpisodeLanguageMapper,
     private val seriesMapper: SeriesMapper,
@@ -63,7 +69,7 @@ internal class EpisodesRepositoryImpl(
         val result: EpisodeSeriesResultModel = suspendRunCatching {
             seriesMapper.toModel(
                 bookId = bookId,
-                dto = remoteDataSource.fetchSeries(bookSlugMapper.toSlug(bookId)),
+                dto = seriesFetcher.fetchSeries(bookSlugMapper.toSlug(bookId)),
             )
         }.fold(
             onSuccess = EpisodeSeriesResultModel::Success,
@@ -99,16 +105,21 @@ internal class EpisodesRepositoryImpl(
         episode: Int,
         language: Language,
     ): EpisodeMediaResultModel {
-        // Why: a download that can't be read (a disk error) streams instead of failing the episode.
-        suspendRunCatching {
-            offlineSource.findMediaOrNull(
-                bookId = bookId,
-                episode = episode,
-                language = language,
-            )
-        }.onFailure { throwable -> Logger.w(throwable) { "Could not read the downloaded episode, streaming it" } }
-            .getOrNull()
-            ?.let { media -> return EpisodeMediaResultModel.Success(media) }
+        findDownloadedMediaOrNull(
+            bookId = bookId,
+            episode = episode,
+            language = language,
+        )?.let { media ->
+            // Why: a download of a Pro episode plays only with Pro, as the app last knew it, as streaming it does.
+            val isAllowed = isFreeEpisodeNumber(episode) || observeIsProUser().first()
+            if (isAllowed) return EpisodeMediaResultModel.Success(media)
+            val failure = if (getAuthenticatedUserId() == null) {
+                EpisodeFailureModel.LOGIN_REQUIRED
+            } else {
+                EpisodeFailureModel.PRO_REQUIRED
+            }
+            return EpisodeMediaResultModel.Failed(failure)
+        }
         val key = EpisodeGrantKey(
             userId = getAuthenticatedUserId(),
             bookId = bookId,
@@ -128,6 +139,46 @@ internal class EpisodesRepositoryImpl(
             onFailure = { throwable -> EpisodeMediaResultModel.Failed(failureMapper.toFailure(throwable)) },
         )
     }
+
+    override suspend fun discardDownloadedMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) {
+        suspendRunCatching {
+            offlineSource.discardMedia(
+                bookId = bookId,
+                episode = episode,
+                language = language,
+            )
+        }.onFailure { throwable -> Logger.w(throwable) { "Could not drop the unreadable downloaded episode" } }
+    }
+
+    /*
+     * Why: a download that can't be read (a disk error) streams instead of failing the episode, and one of a version
+     * the server replaced streams the new one while the old stays until the person downloads it again.
+     */
+    private suspend fun findDownloadedMediaOrNull(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ): EpisodeMediaModel? = suspendRunCatching {
+        offlineSource.findMediaOrNull(
+            bookId = bookId,
+            episode = episode,
+            language = language,
+            fetchPublishedVersion = {
+                suspendRunCatching {
+                    seriesFetcher
+                        .fetchSeries(bookSlugMapper.toSlug(bookId))
+                        .episodes
+                        .find { published -> published.number == episode }
+                        ?.version
+                }.getOrNull()
+            },
+        )
+    }.onFailure { throwable -> Logger.w(throwable) { "Could not read the downloaded episode, streaming it" } }
+        .getOrNull()
 
     private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel {
         val grant = fetchGrant(key)
@@ -156,6 +207,7 @@ internal class EpisodesRepositoryImpl(
             dto = timelineDto,
             languageDirectory = languageDirectory,
             expiresAtEpochMillis = grant.expiresAtEpochMillis,
+            audioFilePath = null,
             signUrl = signUrl,
         )
     }

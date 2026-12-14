@@ -12,6 +12,7 @@ internal class FakeEpisodesRepository(
 ) : EpisodesRepository {
     val requests = mutableListOf<EpisodeMediaRequest>()
     var gate: CompletableDeferred<Unit>? = null
+    val discardedDownloads = mutableListOf<EpisodeMediaRequest>()
 
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel = error("unused")
 
@@ -27,5 +28,17 @@ internal class FakeEpisodesRepository(
         )
         gate?.await()
         return result
+    }
+
+    override suspend fun discardDownloadedMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) {
+        discardedDownloads += EpisodeMediaRequest(
+            bookId = bookId,
+            episode = episode,
+            language = language,
+        )
     }
 }

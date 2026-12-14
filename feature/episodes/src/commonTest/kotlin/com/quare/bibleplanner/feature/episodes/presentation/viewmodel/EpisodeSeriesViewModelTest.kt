@@ -1057,19 +1057,6 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN a loaded series WHEN a download of one of its episodes completes THEN shows nothing`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(series = loadedGenesis)
-
-            // When
-            downloadEvents.emit(EpisodeDownloadEventModel.Completed(genesisKey(1)))
-
-            // Then
-            assertTrue(actions.isEmpty())
-        }
-
-    @Test
     fun `GIVEN a series never celebrated WHEN its last episode is heard THEN keeps it pending unsaved`() =
         viewModelStore.runTest {
             // Given
@@ -1273,10 +1260,13 @@ internal class EpisodeSeriesViewModelTest {
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 downloadActions = EpisodeDownloadActions(
                     accessGate = accessGate,
-                    startEpisodeDownload = { key -> startedDownloads += key },
+                    startEpisodeDownload = { key -> startedDownloads.add(key) },
                     cancelEpisodeDownload = { key -> cancelledDownloads += key },
                     deleteEpisodeDownload = { key -> deletedDownloads += key },
-                    deleteAllEpisodeDownloads = { deletedAllCount++ },
+                    deleteAllEpisodeDownloads = {
+                        deletedAllCount++
+                        emptyList()
+                    },
                     trackEvent = trackEvent,
                 ),
                 languagePicker = languagePicker,

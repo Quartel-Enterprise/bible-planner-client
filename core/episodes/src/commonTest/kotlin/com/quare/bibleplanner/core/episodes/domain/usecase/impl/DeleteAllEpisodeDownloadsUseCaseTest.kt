@@ -34,9 +34,16 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
         )
 
         // When
-        useCase()
+        val cancelled = useCase()
 
         // Then
+        assertEquals(
+            listOf(
+                english,
+                spanish,
+            ),
+            cancelled,
+        )
         assertEquals(
             listOf(
                 "cancel $english",
@@ -53,10 +60,11 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
         prepareScenario(progress = emptyMap())
 
         // When
-        useCase()
+        val cancelled = useCase()
 
         // Then
         assertEquals(listOf("deleteAll"), calls)
+        assertEquals(emptyList(), cancelled)
     }
 
     private fun prepareScenario(progress: Map<EpisodeDownloadKeyModel, Float>) {

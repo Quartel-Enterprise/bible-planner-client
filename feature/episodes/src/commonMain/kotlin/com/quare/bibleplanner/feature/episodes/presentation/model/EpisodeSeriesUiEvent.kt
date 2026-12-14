@@ -101,7 +101,10 @@ sealed interface EpisodeSeriesUiEvent : UiEvent {
     // Why: sent once the person confirms; how many downloads it removes is only known to the ViewModel.
     data object OnDeleteAllDownloadsClick : EpisodeSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            AnalyticsEventNames.EPISODE_DOWNLOADS_DELETED_ALL,
+            setOf(
+                AnalyticsEventNames.EPISODE_DOWNLOADS_DELETED_ALL,
+                AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
+            ),
         )
     }
 

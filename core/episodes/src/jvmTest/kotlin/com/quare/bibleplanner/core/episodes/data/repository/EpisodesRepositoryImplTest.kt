@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
@@ -42,6 +43,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -62,6 +64,7 @@ internal class EpisodesRepositoryImplTest {
     private val start = Instant.parse("2026-12-07T10:00:00Z").toEpochMilliseconds()
     private var now = start
     private var userId: String? = null
+    private var isPro = true
     private lateinit var repository: EpisodesRepositoryImpl
     private lateinit var requests: MutableList<RecordedRequest>
 
@@ -651,7 +654,7 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a downloaded episode WHEN getting its media THEN plays the download with no request`() = runTest {
+    fun `GIVEN a downloaded episode WHEN getting its media THEN plays the download with no Worker request`() = runTest {
         // Given
         val offlineMedia = offlineMedia()
         prepareScenario(
@@ -659,6 +662,7 @@ internal class EpisodesRepositoryImplTest {
             offlineSource = FakeOfflineSource(
                 media = offlineMedia,
                 series = null,
+                downloadedVersion = null,
             ),
         )
 
@@ -667,7 +671,151 @@ internal class EpisodesRepositoryImplTest {
 
         // Then
         assertEquals(EpisodeMediaResultModel.Success(offlineMedia), result)
-        assertTrue(requests.isEmpty())
+        assertTrue(workerRequests().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a download of a version the server replaced WHEN getting its media THEN streams the new one`() =
+        runTest {
+            // Given
+            val offlineSource = FakeOfflineSource(
+                media = offlineMedia(),
+                series = null,
+                downloadedVersion = 99,
+            )
+            prepareScenario(
+                respond = respondEpisodes(),
+                offlineSource = offlineSource,
+            )
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            val media = assertIs<EpisodeMediaResultModel.Success>(result).media
+            assertTrue(media.audioUrl.startsWith("https://$MEDIA_HOST/"))
+            assertNull(media.audioFilePath)
+        }
+
+    @Test
+    fun `GIVEN a downloaded Pro episode and Pro lapsed WHEN getting its media THEN answers that Pro is required`() =
+        runTest {
+            // Given
+            userId = "user-1"
+            isPro = false
+            prepareScenario(
+                respond = respondEpisodes(),
+                offlineSource = FakeOfflineSource(
+                    media = offlineMedia(),
+                    series = null,
+                    downloadedVersion = null,
+                ),
+            )
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.PRO_REQUIRED), result)
+            assertTrue(workerRequests().isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a downloaded Pro episode and no account WHEN getting its media THEN answers that a login is required`() =
+        runTest {
+            // Given
+            isPro = false
+            prepareScenario(
+                respond = respondEpisodes(),
+                offlineSource = FakeOfflineSource(
+                    media = offlineMedia(),
+                    series = null,
+                    downloadedVersion = null,
+                ),
+            )
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(EpisodeMediaResultModel.Failed(EpisodeFailureModel.LOGIN_REQUIRED), result)
+        }
+
+    @Test
+    fun `GIVEN the free introduction downloaded without Pro WHEN getting its media THEN plays the download`() =
+        runTest {
+            // Given
+            isPro = false
+            val offlineMedia = offlineMedia()
+            prepareScenario(
+                respond = respondEpisodes(),
+                offlineSource = FakeOfflineSource(
+                    media = offlineMedia,
+                    series = null,
+                    downloadedVersion = null,
+                ),
+            )
+
+            // When
+            val result = repository.fetchEpisodeMedia(
+                bookId = BookId.GEN,
+                episode = 0,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // Then
+            assertEquals(EpisodeMediaResultModel.Success(offlineMedia), result)
+        }
+
+    @Test
+    fun `GIVEN a downloaded episode the player cannot read WHEN discarding it THEN drops the download`() = runTest {
+        // Given
+        val offlineSource = FakeOfflineSource(
+            media = offlineMedia(),
+            series = null,
+            downloadedVersion = null,
+        )
+        prepareScenario(
+            respond = respondEpisodes(),
+            offlineSource = offlineSource,
+        )
+
+        // When
+        repository.discardDownloadedMedia(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(listOf(1), offlineSource.discarded)
+    }
+
+    @Test
+    fun `GIVEN a disk error WHEN discarding a download THEN does not fail`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(),
+            offlineSource = object : EpisodeOfflineSource by NoOfflineSource {
+                override suspend fun discardMedia(
+                    bookId: BookId,
+                    episode: Int,
+                    language: Language,
+                ): Unit = throw EpisodeStorageException(IOException("broken disk"))
+            },
+        )
+
+        // When
+        val result = runCatching {
+            repository.discardDownloadedMedia(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+        }
+
+        // Then
+        assertTrue(result.isSuccess)
     }
 
     @Test
@@ -680,6 +828,7 @@ internal class EpisodesRepositoryImplTest {
                     bookId: BookId,
                     episode: Int,
                     language: Language,
+                    fetchPublishedVersion: suspend () -> Int?,
                 ): EpisodeMediaModel = throw EpisodeStorageException(IOException("broken disk"))
             },
         )
@@ -700,6 +849,7 @@ internal class EpisodesRepositoryImplTest {
             offlineSource = FakeOfflineSource(
                 media = null,
                 series = storedSeries(),
+                downloadedVersion = null,
             ),
         )
 
@@ -728,6 +878,7 @@ internal class EpisodesRepositoryImplTest {
                 offlineSource = FakeOfflineSource(
                     media = null,
                     series = storedSeries(),
+                    downloadedVersion = null,
                 ),
             )
 
@@ -746,6 +897,7 @@ internal class EpisodesRepositoryImplTest {
             offlineSource = FakeOfflineSource(
                 media = null,
                 series = storedSeries(),
+                downloadedVersion = null,
             ),
         )
         repository.fetchSeries(BookId.GEN)
@@ -773,6 +925,7 @@ internal class EpisodesRepositoryImplTest {
                 offlineSource = FakeOfflineSource(
                     media = null,
                     series = storedSeries(),
+                    downloadedVersion = null,
                 ),
             )
 
@@ -816,6 +969,7 @@ internal class EpisodesRepositoryImplTest {
         subtitlesUrl = null,
         thumbnail = null,
         expiresAtEpochMillis = Long.MAX_VALUE,
+        audioFilePath = "/downloads/podcasts/genesis/01/v1/pt-BR/audio.m4a",
     )
 
     private suspend fun getGenesisMedia(language: Language): EpisodeMediaResultModel = repository.fetchEpisodeMedia(
@@ -927,6 +1081,10 @@ internal class EpisodesRepositoryImplTest {
         )
         repository = EpisodesRepositoryImpl(
             remoteDataSource = remoteDataSource,
+            seriesFetcher = EpisodeSeriesFetcher(
+                remoteDataSource = remoteDataSource,
+                currentTimestampProvider = { now },
+            ),
             accessRequester = EpisodeAccessRequester(
                 remoteDataSource = remoteDataSource,
                 bookSlugMapper = bookSlugMapper,
@@ -935,6 +1093,7 @@ internal class EpisodesRepositoryImplTest {
             offlineSource = offlineSource,
             currentTimestampProvider = { now },
             getAuthenticatedUserId = { userId },
+            observeIsProUser = { flowOf(isPro) },
             bookSlugMapper = bookSlugMapper,
             languageMapper = languageMapper,
             seriesMapper = SeriesMapper(languageMapper),
@@ -958,12 +1117,29 @@ internal class EpisodesRepositoryImplTest {
 private class FakeOfflineSource(
     private val media: EpisodeMediaModel?,
     private val series: SeriesDto?,
+    private val downloadedVersion: Int?,
 ) : EpisodeOfflineSource {
+    val discarded = mutableListOf<Int>()
+
     override suspend fun findMediaOrNull(
         bookId: BookId,
         episode: Int,
         language: Language,
-    ): EpisodeMediaModel? = media
+        fetchPublishedVersion: suspend () -> Int?,
+    ): EpisodeMediaModel? {
+        val publishedVersion = media?.let { fetchPublishedVersion() }
+        return media.takeIf {
+            publishedVersion == null || downloadedVersion == null || publishedVersion == downloadedVersion
+        }
+    }
+
+    override suspend fun discardMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) {
+        discarded += episode
+    }
 
     override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? = series
 }
@@ -973,7 +1149,16 @@ private object NoOfflineSource : EpisodeOfflineSource {
         bookId: BookId,
         episode: Int,
         language: Language,
+        fetchPublishedVersion: suspend () -> Int?,
     ): EpisodeMediaModel? = null
+
+    override suspend fun discardMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) {
+        // Nothing is downloaded.
+    }
 
     override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? = null
 }

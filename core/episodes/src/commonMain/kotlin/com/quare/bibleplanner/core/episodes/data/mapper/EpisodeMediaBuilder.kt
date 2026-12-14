@@ -44,6 +44,7 @@ internal class EpisodeMediaBuilder(
         dto: TimelineDto,
         languageDirectory: String,
         expiresAtEpochMillis: Long,
+        audioFilePath: String?,
         signUrl: (String) -> String,
     ): EpisodeMediaModel {
         val media = dto.media
@@ -70,6 +71,7 @@ internal class EpisodeMediaBuilder(
                     languageDirectory = languageDirectory,
                 ),
             ),
+            audioFilePath = audioFilePath,
             subtitlesUrl = media?.subtitles?.let { subtitles ->
                 signUrl(
                     urlBuilder.resolve(

@@ -169,6 +169,7 @@ internal fun timeline(
 internal fun media(timeline: EpisodeTimelineModel): EpisodeMediaModel = EpisodeMediaModel(
     timeline = timeline,
     audioUrl = "https://example.test/audio.mp3",
+    audioFilePath = null,
     subtitlesUrl = null,
     thumbnail = null,
     expiresAtEpochMillis = 0,

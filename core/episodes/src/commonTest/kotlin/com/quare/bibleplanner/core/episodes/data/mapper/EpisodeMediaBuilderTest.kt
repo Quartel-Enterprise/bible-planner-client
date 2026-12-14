@@ -127,6 +127,7 @@ internal class EpisodeMediaBuilderTest {
             dto = dto,
             languageDirectory = LANGUAGE_DIRECTORY,
             expiresAtEpochMillis = 42L,
+            audioFilePath = null,
             signUrl = { url -> "$url?grant=tok" },
         )
 
@@ -155,6 +156,7 @@ internal class EpisodeMediaBuilderTest {
             dto = dto,
             languageDirectory = LANGUAGE_DIRECTORY,
             expiresAtEpochMillis = 42L,
+            audioFilePath = null,
             signUrl = { url -> url },
         )
 

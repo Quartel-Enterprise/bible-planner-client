@@ -7,7 +7,5 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
 internal class StartEpisodeDownloadUseCase(
     private val coordinator: EpisodeDownloadCoordinator,
 ) : StartEpisodeDownload {
-    override fun invoke(key: EpisodeDownloadKeyModel) {
-        coordinator.start(key)
-    }
+    override fun invoke(key: EpisodeDownloadKeyModel): Boolean = coordinator.start(key)
 }

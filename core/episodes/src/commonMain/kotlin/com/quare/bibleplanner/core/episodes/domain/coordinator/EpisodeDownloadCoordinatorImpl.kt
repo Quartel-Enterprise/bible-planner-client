@@ -44,8 +44,8 @@ internal class EpisodeDownloadCoordinatorImpl(
     // Why: the last job of each key, cancelled or not, so whatever comes next waits for it to clean up its files.
     private val lastJobs = MutableStateFlow<Map<EpisodeDownloadKeyModel, Job>>(emptyMap())
 
-    override fun start(key: EpisodeDownloadKeyModel) {
-        if (!isSupported) return
+    override fun start(key: EpisodeDownloadKeyModel): Boolean {
+        if (!isSupported) return false
         val previous = lastJobs.value[key]
         val job = applicationScope.launch(start = CoroutineStart.LAZY) {
             run(
@@ -61,11 +61,12 @@ internal class EpisodeDownloadCoordinatorImpl(
         // Why: a job that never starts stays a child of the application's scope until it's cancelled.
         if (!isStarted) {
             job.cancel()
-            return
+            return false
         }
         lastJobs.update { current -> current + (key to job) }
         progress.update { current -> current + (key to 0f) }
         job.start()
+        return true
     }
 
     override fun cancel(key: EpisodeDownloadKeyModel) {
@@ -141,7 +142,6 @@ internal class EpisodeDownloadCoordinatorImpl(
                     name = AnalyticsEventNames.EPISODE_DOWNLOAD_COMPLETED,
                     params = params + (AnalyticsParams.SIZE_MB to sizeMegabytes),
                 )
-                events.tryEmit(EpisodeDownloadEventModel.Completed(key))
             }
 
             is EpisodeDownloadResultModel.Failed -> {

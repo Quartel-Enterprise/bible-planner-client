@@ -39,9 +39,22 @@ internal class ObserveEpisodeDownloadEventsUseCaseTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { useCase().collect(events::add) }
 
         // When
-        coordinator.events.emit(EpisodeDownloadEventModel.Completed(key))
+        coordinator.events.emit(
+            EpisodeDownloadEventModel.Failed(
+                key = key,
+                isNoStorage = false,
+            ),
+        )
 
         // Then
-        assertEquals(listOf<EpisodeDownloadEventModel>(EpisodeDownloadEventModel.Completed(key)), events)
+        assertEquals(
+            listOf<EpisodeDownloadEventModel>(
+                EpisodeDownloadEventModel.Failed(
+                    key = key,
+                    isNoStorage = false,
+                ),
+            ),
+            events,
+        )
     }
 }

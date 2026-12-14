@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
@@ -46,6 +47,7 @@ internal class EpisodeDownloadRepositoryImpl(
     private val dao: EpisodeDownloadDao,
     private val fileStore: EpisodeDownloadFileStore,
     private val remoteDataSource: EpisodesRemoteDataSource,
+    private val seriesFetcher: EpisodeSeriesFetcher,
     private val accessRequester: EpisodeAccessRequester,
     private val mediaBuilder: EpisodeMediaBuilder,
     private val urlBuilder: EpisodeUrlBuilder,
@@ -66,8 +68,21 @@ internal class EpisodeDownloadRepositoryImpl(
 
     override val isSupported: Boolean get() = fileStore.isSupported
 
-    override fun observeDownloads(): Flow<List<EpisodeDownloadModel>> =
-        dao.observeAll().map { rows -> rows.mapNotNull(::toModelOrNull) }
+    // Why: every grant points at podcasts/<book>/<NN>/v<k>; only folders of that shape are saved or swept.
+    private val basePathShape = Regex("^$PODCASTS_FOLDER/[^/]+/[^/]+/v\\d+$")
+
+    // Why: the shared pictures count once per version folder, with whichever of its languages is left.
+    override fun observeDownloads(): Flow<List<EpisodeDownloadModel>> = dao.observeAll().map { rows ->
+        val countedBasePaths = mutableSetOf<String>()
+        rows.mapNotNull { row ->
+            toModelOrNull(row)?.copy(
+                sizeBytes = calculateSize(
+                    row = row,
+                    isSharedCounted = !countedBasePaths.add(row.basePath),
+                ),
+            )
+        }
+    }
 
     override suspend fun download(
         key: EpisodeDownloadKeyModel,
@@ -120,10 +135,20 @@ internal class EpisodeDownloadRepositoryImpl(
         if (!isSupported) return
         suspendRunCatching {
             fileStore.deletePartialFiles()
-            val rows = dao.getAll()
+            // Why: a row whose book or language the app no longer knows is never listed, so nothing else removes it.
+            val (rows, unknownRows) = dao.getAll().partition { row -> toModelOrNull(row) != null }
+            unknownRows.forEach { row ->
+                dao.delete(
+                    book = row.book,
+                    episode = row.episode,
+                    language = row.language,
+                )
+            }
             val basePaths = rows.map(EpisodeDownloadEntity::basePath).toSet()
             val languageFolders = rows.map { row -> "${row.basePath}/${row.language}" }.toSet()
             findVersionFolders().forEach { versionFolder ->
+                // Why: a folder not shaped as the server publishes one isn't the app's to judge, so it stays.
+                if (!basePathShape.matches(versionFolder)) return@forEach
                 if (versionFolder !in basePaths) {
                     fileStore.delete(versionFolder)
                 } else {
@@ -144,7 +169,6 @@ internal class EpisodeDownloadRepositoryImpl(
         }.onFailure { throwable -> logger.w(throwable) { "Could not remove the files no download owns" } }
     }
 
-    // Why: the server publishes every episode under podcasts/<book>/<NN>/v<k>, three folders down.
     private suspend fun findVersionFolders(): List<String> = fileStore
         .fetchChildren(PODCASTS_FOLDER)
         .map { book -> "$PODCASTS_FOLDER/$book" }
@@ -163,6 +187,7 @@ internal class EpisodeDownloadRepositoryImpl(
         bookId: BookId,
         episode: Int,
         language: Language,
+        fetchPublishedVersion: suspend () -> Int?,
     ): EpisodeMediaModel? {
         if (!isSupported) return null
         val languageTag = languageMapper.toTag(language)
@@ -171,6 +196,8 @@ internal class EpisodeDownloadRepositoryImpl(
             episode = episode,
             language = languageTag,
         ) ?: return null
+        val publishedVersion = fetchPublishedVersion()
+        if (publishedVersion != null && publishedVersion != row.version) return null
         val languageDirectory = "${row.basePath}/$languageTag/"
         val timeline = fileStore
             .readTextOrNull(languageDirectory + TIMELINE_FILE)
@@ -181,6 +208,7 @@ internal class EpisodeDownloadRepositoryImpl(
                 languageDirectory = fileStore.toFileUrl(languageDirectory),
                 // Why: a file on the device needs no grant, so it never has to be asked for again.
                 expiresAtEpochMillis = Long.MAX_VALUE,
+                audioFilePath = null,
                 signUrl = { url -> url },
             )
         }
@@ -197,7 +225,21 @@ internal class EpisodeDownloadRepositoryImpl(
             )
             return null
         }
-        return media
+        return media.copy(audioFilePath = fileStore.toFilePath(audioPath))
+    }
+
+    override suspend fun discardMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) {
+        delete(
+            EpisodeDownloadKeyModel(
+                bookId = bookId,
+                episode = episode,
+                language = language,
+            ),
+        )
     }
 
     override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? {
@@ -222,13 +264,13 @@ internal class EpisodeDownloadRepositoryImpl(
             episode = key.episode,
             language = key.language,
         )
-        val series = remoteDataSource.fetchSeries(book)
+        val series = seriesFetcher.fetchSeries(book)
         val version = series.episodes.find { episode -> episode.number == key.episode }?.version
             ?: throw EpisodeDownloadException(NOT_FOUND_STATUS)
         val baseUrl = grant.baseUrl.trimEnd('/') + "/"
         val basePath = Url(baseUrl).encodedPath.trim('/').decodeURLPart()
         // Why: an empty folder would put the episode's files at the root, where deleting it deletes every download.
-        check(basePath.isNotEmpty()) { "The episode grant has no folder" }
+        check(basePathShape.matches(basePath)) { "The episode grant points at an unexpected folder $basePath" }
         val languageDirectory = urlBuilder.buildLanguageDirectory(
             baseUrl = baseUrl,
             languageTag = languageTag,
@@ -287,11 +329,12 @@ internal class EpisodeDownloadRepositoryImpl(
         } catch (throwable: Throwable) {
             // Why: a download that fails or is cancelled must not leave files that no row lets the person delete.
             withContext(NonCancellable) {
-                val isKept = dao.find(
-                    book = book,
-                    episode = key.episode,
-                    language = languageTag,
-                )?.basePath == basePath
+                val isKept = dao
+                    .find(
+                        book = book,
+                        episode = key.episode,
+                        language = languageTag,
+                    )?.basePath == basePath
                 if (!isKept) {
                     deleteFiles(
                         basePath = basePath,
@@ -420,6 +463,26 @@ internal class EpisodeDownloadRepositoryImpl(
     } catch (exception: SerializationException) {
         logger.w(exception) { "Unreadable downloaded timeline" }
         null
+    }
+
+    // Why: measured on the device, so the pictures of a deleted language move to one still downloaded.
+    private suspend fun calculateSize(
+        row: EpisodeDownloadEntity,
+        isSharedCounted: Boolean,
+    ): Long {
+        if (!isSupported) return row.sizeBytes
+        return suspendRunCatching {
+            val languageSize = fileStore.sizeOf("${row.basePath}/${row.language}")
+            if (isSharedCounted) {
+                languageSize
+            } else {
+                val languageFoldersSize = fileStore
+                    .fetchChildren(row.basePath)
+                    .filter { child -> languageMapper.fromTag(child) != null }
+                    .sumOf { child -> fileStore.sizeOf("${row.basePath}/$child") }
+                languageSize + fileStore.sizeOf(row.basePath) - languageFoldersSize
+            }
+        }.getOrElse { row.sizeBytes }
     }
 
     private fun toModelOrNull(entity: EpisodeDownloadEntity): EpisodeDownloadModel? {

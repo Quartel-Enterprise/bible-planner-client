@@ -206,7 +206,51 @@ internal class EpisodeDownloadActionsTest {
             )
         }
 
-    private fun TestScope.prepareScenario(userId: String? = "user-1") {
+    @Test
+    fun `GIVEN a download already under way WHEN downloading it again THEN tracks no start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isStartAccepted = false)
+
+            // When
+            actions.download(
+                key = portugueseGenesisKey,
+                isPro = true,
+            )
+
+            // Then
+            assertEquals(listOf(portugueseGenesisKey), startedDownloads)
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a download under way WHEN deleting all THEN tracks it cancelled and counts it in the total`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(cancelledByDeleteAll = listOf(portugueseGenesisKey))
+
+            // When
+            actions.deleteAll(2)
+
+            // Then
+            assertEquals(
+                listOf(
+                    "episode_download_cancelled" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "language" to "pt-BR",
+                    ),
+                    "episode_downloads_deleted_all" to mapOf<String, Any>("count" to 3),
+                ),
+                trackedEvents,
+            )
+        }
+
+    private fun TestScope.prepareScenario(
+        userId: String? = "user-1",
+        isStartAccepted: Boolean = true,
+        cancelledByDeleteAll: List<EpisodeDownloadKeyModel> = emptyList(),
+    ) {
         val navigator = Navigator()
         commands = mutableListOf()
         trackedEvents = mutableListOf()
@@ -221,10 +265,13 @@ internal class EpisodeDownloadActionsTest {
                 navigator = navigator,
                 trackEvent = trackEvent,
             ),
-            startEpisodeDownload = { key -> startedDownloads += key },
+            startEpisodeDownload = { key -> startedDownloads.add(key) && isStartAccepted },
             cancelEpisodeDownload = { key -> cancelledDownloads += key },
             deleteEpisodeDownload = { key -> deletedDownloads += key },
-            deleteAllEpisodeDownloads = { deletedAllCount++ },
+            deleteAllEpisodeDownloads = {
+                deletedAllCount++
+                cancelledByDeleteAll
+            },
             trackEvent = trackEvent,
         )
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }

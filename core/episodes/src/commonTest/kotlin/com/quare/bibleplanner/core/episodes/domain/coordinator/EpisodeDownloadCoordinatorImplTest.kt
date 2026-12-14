@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -112,6 +113,21 @@ internal class EpisodeDownloadCoordinatorImplTest {
     }
 
     @Test
+    fun `GIVEN a running download WHEN starting the same episode again THEN answers that nothing started`() = runTest {
+        // Given
+        prepareScenario()
+        val isFirstStarted = coordinator.start(key)
+        runCurrent()
+
+        // When
+        val isSecondStarted = coordinator.start(key)
+
+        // Then
+        assertTrue(isFirstStarted)
+        assertFalse(isSecondStarted)
+    }
+
+    @Test
     fun `GIVEN a running download WHEN starting the same episode again THEN downloads it only once`() = runTest {
         // Given
         prepareScenario()
@@ -151,7 +167,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         }
 
     @Test
-    fun `GIVEN a download that succeeds WHEN it finishes THEN emits Completed and leaves the progress`() = runTest {
+    fun `GIVEN a download that succeeds WHEN it finishes THEN emits nothing and leaves the progress`() = runTest {
         // Given
         prepareScenario(download = { downloadKey, _ -> success(downloadKey) })
 
@@ -160,7 +176,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf<EpisodeDownloadEventModel>(EpisodeDownloadEventModel.Completed(key)), events)
+        assertTrue(events.isEmpty())
         assertEquals(emptyMap(), coordinator.progress.value)
     }
 
@@ -335,7 +351,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
     }
 
     @Test
-    fun `GIVEN a download started again after a cancel WHEN the new one finishes THEN emits its result`() = runTest {
+    fun `GIVEN a download started again after a cancel WHEN the new one finishes THEN reports its result`() = runTest {
         // Given
         val secondGate = CompletableDeferred<Unit>()
         var calls = 0
@@ -358,7 +374,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf<EpisodeDownloadEventModel>(EpisodeDownloadEventModel.Completed(key)), events)
+        assertEquals(listOf("episode_download_completed"), tracked.map { (name, _) -> name })
         assertEquals(emptyMap(), coordinator.progress.value)
     }
 

@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.core.episodes.di
 
+import com.quare.bibleplanner.core.clear.domain.ClearEpisodeDownloadsLocalData
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
@@ -85,13 +87,17 @@ val episodesModule = module {
         )
     }
     // Why: one instance keeps the series and the grants it already got for the whole session.
+    // Why: one copy of each published plan for the session, which playing and downloading share.
+    singleOf(::EpisodeSeriesFetcher)
     single<EpisodesRepository> {
         EpisodesRepositoryImpl(
             remoteDataSource = get(),
+            seriesFetcher = get(),
             accessRequester = get(),
             offlineSource = get(),
             currentTimestampProvider = get(),
             getAuthenticatedUserId = get(),
+            observeIsProUser = get(),
             bookSlugMapper = get(),
             languageMapper = get(),
             seriesMapper = get(),
@@ -112,6 +118,7 @@ val episodesModule = module {
             dao = get(),
             fileStore = get(),
             remoteDataSource = get(),
+            seriesFetcher = get(),
             accessRequester = get(),
             mediaBuilder = get(),
             urlBuilder = get(),
@@ -131,6 +138,10 @@ val episodesModule = module {
     factoryOf(::CancelEpisodeDownloadUseCase).bind<CancelEpisodeDownload>()
     factoryOf(::DeleteEpisodeDownloadUseCase).bind<DeleteEpisodeDownload>()
     factoryOf(::DeleteAllEpisodeDownloadsUseCase).bind<DeleteAllEpisodeDownloads>()
+    factory<ClearEpisodeDownloadsLocalData> {
+        val deleteAllEpisodeDownloads = get<DeleteAllEpisodeDownloads>()
+        ClearEpisodeDownloadsLocalData { deleteAllEpisodeDownloads() }
+    }
     factoryOf(::ObserveEpisodeDownloadEventsUseCase).bind<ObserveEpisodeDownloadEvents>()
     factoryOf(::EpisodeSeriesAchievementRepositoryImpl).bind<EpisodeSeriesAchievementRepository>()
     factoryOf(::ObserveCelebratedEpisodeCountUseCase).bind<ObserveCelebratedEpisodeCount>()

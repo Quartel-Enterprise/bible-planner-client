@@ -1005,6 +1005,77 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
+    fun `GIVEN a downloaded episode WHEN starting it THEN plays its file instead of streaming`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                mediaResult = EpisodeMediaResultModel.Success(media.copy(audioFilePath = DOWNLOADED_AUDIO_PATH)),
+            )
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertEquals(
+                listOf<ListeningAudioSource>(ListeningAudioSource.File(DOWNLOADED_AUDIO_PATH)),
+                audioPlayer.sources,
+            )
+        }
+
+    @Test
+    fun `GIVEN a downloaded file the player cannot read WHEN it fails THEN drops the download and streams once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                mediaResult = EpisodeMediaResultModel.Success(media.copy(audioFilePath = DOWNLOADED_AUDIO_PATH)),
+            )
+            controller.startEpisode(request)
+            episodesRepository.result = EpisodeMediaResultModel.Success(media.copy(audioUrl = renewedAudioUrl))
+
+            // When
+            audioPlayer.emit(
+                ChapterAudioPlayerEvent.Failed(
+                    playbackId = audioPlayer.plays.last().playbackId,
+                    isFileUnreadable = true,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    EpisodeMediaRequest(
+                        bookId = request.bookId,
+                        episode = request.episode,
+                        language = request.language,
+                    ),
+                ),
+                episodesRepository.discardedDownloads,
+            )
+            assertEquals(ListeningAudioSource.Stream(renewedAudioUrl), audioPlayer.sources.last())
+            assertEquals(EpisodePlaybackStatusModel.PLAYING, session?.status)
+        }
+
+    @Test
+    fun `GIVEN a stream that fails as an unreadable file WHEN it fails THEN retries without dropping any download`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            audioPlayer.emit(
+                ChapterAudioPlayerEvent.Failed(
+                    playbackId = audioPlayer.plays.last().playbackId,
+                    isFileUnreadable = true,
+                ),
+            )
+
+            // Then
+            assertTrue(episodesRepository.discardedDownloads.isEmpty())
+            assertEquals(2, episodesRepository.requests.size)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN the player fails once THEN fetches the media again and resumes there`() =
         runTest(testDispatcher) {
             // Given
@@ -1836,6 +1907,7 @@ internal class EpisodePlaybackControllerImplTest {
             elements = emptyList(),
         ),
         audioUrl = audioUrl,
+        audioFilePath = null,
         subtitlesUrl = null,
         thumbnail = thumbnail,
         expiresAtEpochMillis = expiresAtEpochMillis,
@@ -1897,5 +1969,9 @@ internal class EpisodePlaybackControllerImplTest {
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
         )
         backgroundScope.launch { controller.events.collect { event -> emittedEvents += event } }
+    }
+
+    private companion object {
+        const val DOWNLOADED_AUDIO_PATH = "/downloads/podcasts/genesis/02/v1/en/audio.m4a"
     }
 }

@@ -6,7 +6,7 @@ Captures the person removing every downloaded episode at once, from the download
 
 ## When it fires
 
-"Remove all" is tapped in the downloads list and confirmed. Downloads under way are stopped too.
+"Remove all" is tapped in the downloads list and confirmed. Downloads under way are stopped too, each sending [episode_download_cancelled](episode_download_cancelled.md) first.
 
 ## Trigger source
 
@@ -16,4 +16,4 @@ Captures the person removing every downloaded episode at once, from the download
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `count` | int | `5` | How many downloaded episodes were removed |
+| `count` | int | `5` | How many episodes were removed: the downloaded ones plus the downloads under way it cancelled |

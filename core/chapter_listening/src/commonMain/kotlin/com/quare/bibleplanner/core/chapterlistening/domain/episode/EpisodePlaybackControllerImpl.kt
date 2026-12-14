@@ -342,7 +342,8 @@ internal class EpisodePlaybackControllerImpl(
         }
         val id = ++playbackId
         audioPlayer.play(
-            source = ListeningAudioSource.Stream(media.audioUrl),
+            source = media.audioFilePath?.let(ListeningAudioSource::File)
+                ?: ListeningAudioSource.Stream(media.audioUrl),
             position = store.session?.position ?: Duration.ZERO,
             speed = store.speed,
             playbackId = id,
@@ -375,7 +376,7 @@ internal class EpisodePlaybackControllerImpl(
     private fun handlePlayerEvent(event: ChapterAudioPlayerEvent) {
         when (event) {
             is ChapterAudioPlayerEvent.Ended -> finish()
-            is ChapterAudioPlayerEvent.Failed -> retryOrFail()
+            is ChapterAudioPlayerEvent.Failed -> handleFailure(event)
         }
     }
 
@@ -398,21 +399,46 @@ internal class EpisodePlaybackControllerImpl(
         }
     }
 
+    // Why: a downloaded file the player can't read is dropped and the episode streams, keeping its one retry.
+    private fun handleFailure(event: ChapterAudioPlayerEvent.Failed) {
+        val current = store.session
+        if (!event.isFileUnreadable || current?.media?.audioFilePath == null) {
+            retryOrFail()
+            return
+        }
+        reload(position = currentPosition) {
+            episodesRepository.discardDownloadedMedia(
+                bookId = current.bookId,
+                episode = current.episode,
+                language = current.language,
+            )
+        }
+    }
+
     /*
      * Why: an expired grant or a dropped connection fails the stream, so the files are asked for again once and the
      * episode resumes where it was; a second failure is shown as unavailable.
      */
     private fun retryOrFail() {
         val position = currentPosition
-        playbackId++
-        followJob?.cancel()
         if (hasRetriedFailure) {
+            playbackId++
+            followJob?.cancel()
             store.updateSession { it.copy(position = position) }
             markUnavailable(EpisodeFailureModel.UNAVAILABLE)
             return
         }
         hasRetriedFailure = true
         retriedAt = position
+        reload(position = position) {}
+    }
+
+    private fun reload(
+        position: Duration,
+        beforeFetch: suspend () -> Unit,
+    ) {
+        playbackId++
+        followJob?.cancel()
         loadJob?.cancel()
         progressSaver.stopPeriodic()
         store.updateSession {
@@ -421,7 +447,10 @@ internal class EpisodePlaybackControllerImpl(
                 status = EpisodePlaybackStatusModel.PREPARING,
             )
         }
-        loadJob = scope.launch { loadAndPlay(isFetchForced = true) }
+        loadJob = scope.launch {
+            beforeFetch()
+            loadAndPlay(isFetchForced = true)
+        }
     }
 
     private fun forgetRecoveredFailure(position: Duration) {

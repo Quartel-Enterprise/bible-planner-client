@@ -11,7 +11,8 @@ interface EpisodeDownloadCoordinator {
     val progress: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
     val events: Flow<EpisodeDownloadEventModel>
 
-    fun start(key: EpisodeDownloadKeyModel)
+    // Why: false when nothing started (the platform keeps no downloads, or this one is already under way).
+    fun start(key: EpisodeDownloadKeyModel): Boolean
 
     fun cancel(key: EpisodeDownloadKeyModel)
 

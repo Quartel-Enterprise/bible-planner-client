@@ -29,12 +29,12 @@ internal class EpisodeDownloadActions(
             episodeNumber = key.episode,
             isPro = isPro,
         )
-        if (!isAllowed) return
+        // Why: a tap on a download already under way starts nothing, so it isn't counted as a start.
+        if (!isAllowed || !startEpisodeDownload(key)) return
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED,
             params = key.toParams(),
         )
-        startEpisodeDownload(key)
     }
 
     fun cancel(key: EpisodeDownloadKeyModel) {
@@ -58,12 +58,19 @@ internal class EpisodeDownloadActions(
         deleteEpisodeDownload(key)
     }
 
-    suspend fun deleteAll(count: Int) {
+    // Why: the downloads under way are removed too, each counted as cancelled and in the total.
+    suspend fun deleteAll(downloadedCount: Int) {
+        val cancelled = deleteAllEpisodeDownloads()
+        cancelled.forEach { key ->
+            trackEvent(
+                name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
+                params = key.toParams(),
+            )
+        }
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOADS_DELETED_ALL,
-            params = mapOf(AnalyticsParams.COUNT to count),
+            params = mapOf(AnalyticsParams.COUNT to downloadedCount + cancelled.size),
         )
-        deleteAllEpisodeDownloads()
     }
 
     private fun EpisodeDownloadKeyModel.toParams(): Map<String, Any> = mapOf(

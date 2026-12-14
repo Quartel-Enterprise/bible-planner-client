@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadExcept
 import com.quare.bibleplanner.core.episodes.data.exception.storeEpisodeFile
 import com.quare.bibleplanner.core.provider.appcheck.APP_CHECK_HEADER
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.supabase.download.copyBodyTo
 import com.quare.bibleplanner.core.provider.supabase.functions.AppCheckFetchedByCaller
 import com.quare.bibleplanner.core.provider.supabase.isUnauthorized
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
@@ -22,17 +23,11 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.contentLength
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.exhausted
-import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
@@ -90,21 +85,11 @@ internal class EpisodesRemoteDataSourceImpl(
                 }
             }.execute { response ->
                 if (!response.status.isSuccess()) throw EpisodeDownloadException(response.status.value)
-                // Why: a compressed body's Content-Length counts the compressed bytes, which some engines keep.
-                val expectedBytes = response.contentLength().takeIf {
-                    response.headers[HttpHeaders.ContentEncoding] == null
-                }
-                val channel = response.bodyAsChannel()
-                var writtenBytes = 0L
-                while (!channel.exhausted()) {
-                    val chunk = channel.readRemaining(CHUNK_BYTES)
-                    writtenBytes += storeEpisodeFile { destination.transferFrom(chunk) }
-                    onBytes(writtenBytes, expectedBytes)
-                }
-                // Why: a stream cut short without an error would otherwise be kept as an episode that stops early.
-                if (expectedBytes != null && writtenBytes < expectedBytes) {
-                    throw IOException("The episode file ended after $writtenBytes of $expectedBytes bytes")
-                }
+                response.copyBodyTo(
+                    destination = destination,
+                    storeChunk = { write -> storeEpisodeFile(write) },
+                    onBytes = onBytes,
+                )
             }
     }
 
@@ -130,6 +115,5 @@ internal class EpisodesRemoteDataSourceImpl(
     private companion object {
         const val FUNCTION_NAME = "get-episode-access"
         const val SERIES_ACTION = "series"
-        const val CHUNK_BYTES = 64L * 1024
     }
 }

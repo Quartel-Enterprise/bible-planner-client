@@ -16,6 +16,7 @@ internal class ClearLocalUserDataUseCase(
     private val clearDayStudyLocalData: ClearDayStudyLocalData,
     private val clearChapterStudyLocalData: ClearChapterStudyLocalData,
     private val clearChatLocalData: ClearChatLocalData,
+    private val clearEpisodeDownloadsLocalData: ClearEpisodeDownloadsLocalData,
     private val ensureDefaultPlanStartDate: EnsureDefaultPlanStartDateUseCase,
 ) : ClearLocalUserData {
     override suspend fun invoke() {
@@ -24,6 +25,7 @@ internal class ClearLocalUserDataUseCase(
             launch { clearDayStudyLocalData() }
             launch { clearChapterStudyLocalData() }
             launch { clearChatLocalData() }
+            launch { clearEpisodeDownloadsLocalData() }
             launch {
                 clearAllSyncedLocalData()
                 ensureDefaultPlanStartDate()

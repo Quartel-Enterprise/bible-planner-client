@@ -27,6 +27,8 @@ internal class EpisodeDownloadFileStoreImpl(
 
     override fun toFileUrl(relativePath: String): String = rootUrl + relativePath.encodeURLPath()
 
+    override fun toFilePath(relativePath: String): String = toPath(relativePath).toString()
+
     override fun toRelativePathOrNull(fileUrl: String): String? =
         fileUrl.takeIf { url -> url.startsWith(rootUrl) }?.removePrefix(rootUrl)?.decodeURLPart()
 

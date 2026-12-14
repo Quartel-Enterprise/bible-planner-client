@@ -37,4 +37,10 @@ internal class FakeEpisodesRepository(
         mediaDelays[language]?.let { duration -> delay(duration) }
         return mediaResults.getValue(language)
     }
+
+    override suspend fun discardDownloadedMedia(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) = error("unused")
 }

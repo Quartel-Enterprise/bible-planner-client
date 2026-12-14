@@ -8,6 +8,8 @@ internal interface EpisodeDownloadFileStore {
 
     fun toFileUrl(relativePath: String): String
 
+    fun toFilePath(relativePath: String): String
+
     fun toRelativePathOrNull(fileUrl: String): String?
 
     suspend fun hasFile(relativePath: String): Boolean
