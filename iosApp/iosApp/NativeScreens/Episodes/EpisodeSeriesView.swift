@@ -79,6 +79,10 @@ struct EpisodeSeriesView: View {
                     }
                 }
             }
+            // A sheet left without its downloads (the series reloading) would be empty, with no way to close it.
+            .onChange(of: loaded?.downloads == nil) { _, isGone in
+                if isGone { isDownloadsShown = false }
+            }
             .reportsShown { isShown = $0 }
             .onChange(of: celebrationToShow, initial: true) { _, episodeCount in
                 guard let episodeCount, celebration == nil else { return }

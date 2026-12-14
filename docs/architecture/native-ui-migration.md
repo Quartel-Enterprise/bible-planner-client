@@ -551,7 +551,7 @@ with the SwiftUI screens, without Compose:
   `EpisodeRowUiModel.download` and absent where it is `Hidden`; removing a download asks first in a
   `confirmationDialog`. The bar's downloads button (the pane's header beside the Episodes list on the Mac) shows only
   while `EpisodeSeriesUiState.Loaded.downloads` is set, and opens a SwiftUI sheet of every series' downloads, its sizes
-  through `ByteCountFormatter` (`LocalizedStringTable.fileSize`). A download failure goes through `NativeMessage`, so
+  through the `.byteCount(style: .file)` format style (`LocalizedStringTable.fileSize`). A download failure goes through `NativeMessage`, so
   it shows as an alert over that sheet. The "Series complete" badge sits on the series' header and the book page's
   card, and the congratulations alert keeps its own copy of `pendingCelebrationEpisodeCount`: it shows once the
   series is on screen (`reportsShown`) and sends `OnSeriesCompletedShown` right then, which saves it.

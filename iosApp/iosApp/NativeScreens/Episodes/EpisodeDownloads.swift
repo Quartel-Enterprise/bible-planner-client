@@ -23,9 +23,10 @@ struct EpisodeRowDownloadControl: View {
                     onEvent(EpisodeSeriesUiEventOnDownloadClick(episodeNumber: episodeNumber))
                 }
             case let .downloading(percent):
-                controlButton(label: strings.format("download_cancel", percent)) {
-                    onEvent(EpisodeSeriesUiEventOnCancelDownloadClick(episodeNumber: episodeNumber))
-                } content: {
+                DownloadIconButton(
+                    label: strings.format("download_cancel", percent),
+                    action: { onEvent(EpisodeSeriesUiEventOnCancelDownloadClick(episodeNumber: episodeNumber)) }
+                ) {
                     DownloadProgressRing(percent: percent)
                         .frame(width: ringSize, height: ringSize)
                 }
@@ -46,24 +47,30 @@ struct EpisodeRowDownloadControl: View {
         .onChange(of: isConfirmingRemoval) { _, isShown in
             isRowDialogShown.wrappedValue = isShown
         }
+        // A row that leaves with its confirmation up would otherwise hold the series' celebration back for good.
+        .onDisappear {
+            if isConfirmingRemoval { isRowDialogShown.wrappedValue = false }
+        }
     }
 
     private func symbolButton(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
-        controlButton(label: label, action: action) {
+        DownloadIconButton(label: label, action: action) {
             Image(systemName: systemImage)
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
         }
     }
+}
 
-    /// Borderless, so a list row's other button keeps its own tap area, and as big as a finger.
-    private func controlButton(
-        label: String,
-        action: @escaping () -> Void,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
+/// Borderless, so a list row's other button keeps its own tap area, and as big as a finger.
+private struct DownloadIconButton<Content: View>: View {
+    let label: String
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
         Button(action: action) {
-            content()
+            content
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -184,16 +191,13 @@ private struct EpisodeDownloadItemRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            let label = strings.format("downloads_remove_item", item.bookName, Int(item.episodeNumber))
-            Button(action: onRemove) {
+            DownloadIconButton(
+                label: strings.format("downloads_remove_item", item.bookName, Int(item.episodeNumber)),
+                action: onRemove
+            ) {
                 Image(systemName: "trash")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(.red)
             }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.red)
-            .accessibilityLabel(label)
-            .help(label)
         }
     }
 }
