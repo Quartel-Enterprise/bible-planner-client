@@ -14,6 +14,8 @@ private struct AppVisibleReport: ViewModifier {
         #if os(iOS)
         let center = NotificationCenter.default
         content
+            // Why: a change made while the screen was away, or before it was built, sends it no notification.
+            .onAppear { onChange(UIApplication.shared.applicationState != .background) }
             .onReceive(center.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
                 onChange(false)
             }
@@ -24,6 +26,8 @@ private struct AppVisibleReport: ViewModifier {
         // Why: a Mac window behind another app's still shows, so only the occlusion state says it can't be seen.
         let occlusion = NotificationCenter.default.publisher(for: NSApplication.didChangeOcclusionStateNotification)
         content
+            // Why: a change made while the screen was away, or before it was built, sends it no notification.
+            .onAppear { onChange(NSApplication.shared.occlusionState.contains(.visible)) }
             .onReceive(occlusion) { _ in
                 onChange(NSApplication.shared.occlusionState.contains(.visible))
             }
