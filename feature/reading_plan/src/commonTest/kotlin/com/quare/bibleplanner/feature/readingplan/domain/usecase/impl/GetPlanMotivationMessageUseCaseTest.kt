@@ -18,7 +18,11 @@ import kotlin.test.assertEquals
 
 internal class GetPlanMotivationMessageUseCaseTest {
     private val fixedNowMillis = 1_700_000_000_000L
-    private val fixedToday = LocalDate(2026, 5, 24)
+    private val fixedToday = LocalDate(
+        year = 2026,
+        month = 5,
+        day = 24,
+    )
     private val timestampProvider = CurrentTimestampProvider { fixedNowMillis }
     private val dateProvider = LocalDateTimeProvider { LocalDateTime(fixedToday, LocalTime(0, 0)) }
 

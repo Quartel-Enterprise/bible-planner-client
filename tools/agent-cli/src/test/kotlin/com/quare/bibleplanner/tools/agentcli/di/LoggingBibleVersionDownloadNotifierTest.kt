@@ -19,9 +19,21 @@ internal class LoggingBibleVersionDownloadNotifierTest {
         val versionName = "World English Bible"
 
         // When
-        notifier.showProgress(versionId, versionName, 0f)
-        notifier.showProgress(versionId, versionName, 0.5f)
-        notifier.showPaused(versionId, versionName, 0.5f)
+        notifier.showProgress(
+            versionId = versionId,
+            versionName = versionName,
+            progress = 0f,
+        )
+        notifier.showProgress(
+            versionId = versionId,
+            versionName = versionName,
+            progress = 0.5f,
+        )
+        notifier.showPaused(
+            versionId = versionId,
+            versionName = versionName,
+            progress = 0.5f,
+        )
         notifier.showError(versionId, versionName)
         notifier.showComplete(versionId, versionName)
         notifier.dismiss(versionId)

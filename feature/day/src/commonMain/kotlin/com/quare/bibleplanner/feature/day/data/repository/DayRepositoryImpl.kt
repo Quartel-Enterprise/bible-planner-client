@@ -20,9 +20,16 @@ internal class DayRepositoryImpl(
         readingPlanType: ReadingPlanType,
     ): Flow<DayModel?> {
         return dayLocalDataSource
-            .getDayByWeekAndDayFlow(weekNumber, dayNumber, readingPlanType.name)
-            .map { entity ->
-                val dayModel = getDayModelFromPlans(weekNumber, dayNumber, readingPlanType) ?: return@map null
+            .getDayByWeekAndDayFlow(
+                weekNumber = weekNumber,
+                dayNumber = dayNumber,
+                readingPlanType = readingPlanType.name,
+            ).map { entity ->
+                val dayModel = getDayModelFromPlans(
+                    weekNumber = weekNumber,
+                    dayNumber = dayNumber,
+                    readingPlanType = readingPlanType,
+                ) ?: return@map null
                 dayEntityToModelMapper.map(entity, dayModel)
             }
     }
@@ -32,8 +39,16 @@ internal class DayRepositoryImpl(
         dayNumber: Int,
         readingPlanType: ReadingPlanType,
     ): DayModel? {
-        val dayModel = getDayModelFromPlans(weekNumber, dayNumber, readingPlanType) ?: return null
-        val entity = dayLocalDataSource.getDayByWeekAndDay(weekNumber, dayNumber, readingPlanType.name)
+        val dayModel = getDayModelFromPlans(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType,
+        ) ?: return null
+        val entity = dayLocalDataSource.getDayByWeekAndDay(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType.name,
+        )
         return dayEntityToModelMapper.map(entity, dayModel)
     }
 
@@ -44,7 +59,13 @@ internal class DayRepositoryImpl(
         isRead: Boolean,
         readTimestamp: Long?,
     ) {
-        dayLocalDataSource.updateDayReadStatus(weekNumber, dayNumber, readingPlanType.name, isRead, readTimestamp)
+        dayLocalDataSource.updateDayReadStatus(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType.name,
+            isRead = isRead,
+            readTimestamp = readTimestamp,
+        )
     }
 
     override suspend fun updateDayNotes(
@@ -53,7 +74,12 @@ internal class DayRepositoryImpl(
         readingPlanType: ReadingPlanType,
         notes: String?,
     ) {
-        dayLocalDataSource.updateDayNotes(weekNumber, dayNumber, readingPlanType.name, notes)
+        dayLocalDataSource.updateDayNotes(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType.name,
+            notes = notes,
+        )
     }
 
     override suspend fun getDaysWithNotesCount(): Int = dayLocalDataSource.getDaysWithNotesCount()

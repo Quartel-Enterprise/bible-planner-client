@@ -11,7 +11,11 @@ import kotlin.test.assertNull
 
 internal class ResolveDaySituationMotivationUseCaseTest {
     private val useCase = ResolveDaySituationMotivationUseCase()
-    private val today = LocalDate(2026, 5, 24)
+    private val today = LocalDate(
+        year = 2026,
+        month = 5,
+        day = 24,
+    )
 
     @Test
     fun `GIVEN today fully read WHEN resolving THEN returns Completed`() {

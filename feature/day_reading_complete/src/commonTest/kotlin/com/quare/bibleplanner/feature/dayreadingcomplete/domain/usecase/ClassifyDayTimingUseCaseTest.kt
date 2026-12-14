@@ -8,7 +8,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class ClassifyDayTimingUseCaseTest {
-    private val today = LocalDate(2026, 8, 21)
+    private val today = LocalDate(
+        year = 2026,
+        month = 8,
+        day = 21,
+    )
     private val classifyDayTiming = ClassifyDayTimingUseCase(
         currentTimestampProvider = { 0L },
         localDateTimeProvider = { LocalDateTime(today, LocalTime(12, 0)) },
@@ -32,7 +36,11 @@ internal class ClassifyDayTimingUseCaseTest {
     @Test
     fun `GIVEN a day planned before today WHEN classifying THEN returns overdue`() {
         // Given
-        val plannedDate = LocalDate(2026, 8, 17)
+        val plannedDate = LocalDate(
+            year = 2026,
+            month = 8,
+            day = 17,
+        )
 
         // When
         val timing = classifyDayTiming(plannedDate)
@@ -47,7 +55,11 @@ internal class ClassifyDayTimingUseCaseTest {
     @Test
     fun `GIVEN a day planned after today WHEN classifying THEN returns early`() {
         // Given
-        val plannedDate = LocalDate(2026, 8, 28)
+        val plannedDate = LocalDate(
+            year = 2026,
+            month = 8,
+            day = 28,
+        )
 
         // When
         val timing = classifyDayTiming(plannedDate)

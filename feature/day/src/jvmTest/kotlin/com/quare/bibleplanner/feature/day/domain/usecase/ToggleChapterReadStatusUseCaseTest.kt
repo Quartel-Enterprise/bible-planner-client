@@ -146,7 +146,16 @@ internal class ToggleChapterReadStatusUseCaseTest {
                     booksRepository = database.booksRepository,
                     getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                     currentTimestampProvider = { 10L },
-                    localDateTimeProvider = { LocalDateTime(LocalDate(2026, 1, 1), LocalTime(8, 0)) },
+                    localDateTimeProvider = {
+                        LocalDateTime(
+                            LocalDate(
+                                year = 2026,
+                                month = 1,
+                                day = 1,
+                            ),
+                            LocalTime(8, 0),
+                        )
+                    },
                 ),
                 currentTimestampProvider = { 10L },
             ),

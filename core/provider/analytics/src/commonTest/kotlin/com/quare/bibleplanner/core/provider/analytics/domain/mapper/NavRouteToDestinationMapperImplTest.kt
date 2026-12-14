@@ -160,8 +160,16 @@ class NavRouteToDestinationMapperImplTest {
         expectations.zip(destinations).forEach { (expectation, destination) ->
             val (route, expected) = expectation
             val (expectedName, expectedType) = expected
-            assertEquals(expectedName, destination?.name, "screen_name mismatch for $route")
-            assertEquals(expectedType, destination?.type, "screen_class mismatch for $route")
+            assertEquals(
+                expected = expectedName,
+                actual = destination?.name,
+                message = "screen_name mismatch for $route",
+            )
+            assertEquals(
+                expected = expectedType,
+                actual = destination?.type,
+                message = "screen_class mismatch for $route",
+            )
         }
     }
 

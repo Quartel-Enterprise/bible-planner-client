@@ -47,7 +47,10 @@ differ). A ktlint upgrade is a ruleset release too: the ruleset picks the ktlint
 drifts from the rules.
 
 Project-specific settings go in `.editorconfig` instead of the ruleset: turning a rule off for some
-files, or `ktlint_quare_composable_extra_suffixes` for a composable suffix only this app uses.
+files, `ktlint_quare_composable_extra_suffixes` for a composable suffix only this app uses, or
+`ktlint_quare_named_arguments_ignored_callees` for a Java or interop function the app calls by position. It
+matches by simple name, so a Kotlin function of the same name is skipped too: add the name only to the section of
+the source set the interop call is in (`androidMain`, `iosMain`, `jvmMain`, …), not to `[*.{kt,kts}]`.
 
 ## In CI
 

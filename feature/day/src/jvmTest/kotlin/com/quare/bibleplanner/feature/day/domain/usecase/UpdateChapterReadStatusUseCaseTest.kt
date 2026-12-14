@@ -190,22 +190,38 @@ internal class UpdateChapterReadStatusUseCaseTest {
             // Given
             prepareScenario()
             val invalidRequests = listOf(
-                Triple(9, 1, UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 0)),
-                Triple(1, 9, UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 0)),
-                Triple(1, 1, UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 5)),
-                Triple(1, 1, UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = -1)),
                 Triple(
-                    1,
-                    1,
-                    UpdateReadStatusOfPassageStrategy.Chapter(
+                    first = 9,
+                    second = 1,
+                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 0),
+                ),
+                Triple(
+                    first = 1,
+                    second = 9,
+                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 0),
+                ),
+                Triple(
+                    first = 1,
+                    second = 1,
+                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = 5),
+                ),
+                Triple(
+                    first = 1,
+                    second = 1,
+                    third = UpdateReadStatusOfPassageStrategy.EntireBook(passageIndex = -1),
+                ),
+                Triple(
+                    first = 1,
+                    second = 1,
+                    third = UpdateReadStatusOfPassageStrategy.Chapter(
                         passageIndex = 0,
                         chapterIndex = 2,
                     ),
                 ),
                 Triple(
-                    1,
-                    1,
-                    UpdateReadStatusOfPassageStrategy.Chapter(
+                    first = 1,
+                    second = 1,
+                    third = UpdateReadStatusOfPassageStrategy.Chapter(
                         passageIndex = 0,
                         chapterIndex = -1,
                     ),
@@ -288,7 +304,16 @@ internal class UpdateChapterReadStatusUseCaseTest {
                 booksRepository = database.booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                 currentTimestampProvider = { readTimestamp },
-                localDateTimeProvider = { LocalDateTime(LocalDate(2026, 1, 1), LocalTime(8, 0)) },
+                localDateTimeProvider = {
+                    LocalDateTime(
+                        LocalDate(
+                            year = 2026,
+                            month = 1,
+                            day = 1,
+                        ),
+                        LocalTime(8, 0),
+                    )
+                },
             ),
             currentTimestampProvider = { readTimestamp },
         )

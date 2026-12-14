@@ -117,10 +117,18 @@ fun ListeningMiniPlayerBar(
         ) {
             val unavailableCopy = player.status.toUnavailableCopy()
             when {
-                unavailableCopy != null -> UnavailableContent(player, unavailableCopy, onEvent)
+                unavailableCopy != null -> UnavailableContent(
+                    player = player,
+                    copy = unavailableCopy,
+                    onEvent = onEvent,
+                )
+
                 player.status == ListeningStatusModel.PREPARING -> PreparingContent(player, onEvent)
+
                 player.status == ListeningStatusModel.INTERRUPTED -> InterruptedContent(player, onEvent)
+
                 player.status == ListeningStatusModel.NEXT_LOCKED -> LockedContent(player, onEvent)
+
                 else -> PlaybackContent(player, onEvent)
             }
             IconButton(onClick = { onEvent(ReadListeningUiEvent.OnCloseClick) }) {

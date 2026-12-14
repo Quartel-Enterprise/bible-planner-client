@@ -34,7 +34,13 @@ fun DayStudySection(
     val label = passages.toReadingLabel()
 
     LaunchedEffect(passages, dayRoute, label) {
-        viewModel.onEvent(DayStudyUiEvent.OnStart(passages, dayRoute, label))
+        viewModel.onEvent(
+            DayStudyUiEvent.OnStart(
+                passages = passages,
+                dayRoute = dayRoute,
+                label = label,
+            ),
+        )
     }
 
     ActionCollector(viewModel.uiAction) { action ->

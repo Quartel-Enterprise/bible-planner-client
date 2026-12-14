@@ -37,7 +37,13 @@ internal class DayMetaLocalStore(
             notes = dto.notes,
             remoteUpdatedAt = remoteUpdatedAt,
         )
-        if (updated == 0 && dayDao.getDayByWeekAndDay(dto.weekNumber, dto.dayNumber, dto.planType) == null) {
+        if (updated == 0 &&
+            dayDao.getDayByWeekAndDay(
+                weekNumber = dto.weekNumber,
+                dayNumber = dto.dayNumber,
+                readingPlanType = dto.planType,
+            ) == null
+        ) {
             dayDao.insertDay(
                 DayEntity(
                     weekNumber = dto.weekNumber,

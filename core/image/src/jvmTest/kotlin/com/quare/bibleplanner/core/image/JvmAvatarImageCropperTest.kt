@@ -105,22 +105,22 @@ class JvmAvatarImageCropperTest {
         val image = BufferedImage(SOURCE_SIZE, SOURCE_SIZE, BufferedImage.TYPE_INT_RGB)
         image.createGraphics().run {
             paint(
-                Color.RED,
+                fill = Color.RED,
                 left = 0,
                 top = 0,
             )
             paint(
-                Color.GREEN,
+                fill = Color.GREEN,
                 left = SOURCE_SIZE / 2,
                 top = 0,
             )
             paint(
-                Color.BLUE,
+                fill = Color.BLUE,
                 left = 0,
                 top = SOURCE_SIZE / 2,
             )
             paint(
-                Color.WHITE,
+                fill = Color.WHITE,
                 left = SOURCE_SIZE / 2,
                 top = SOURCE_SIZE / 2,
             )

@@ -34,7 +34,11 @@ internal class DayUiStateFlowFactory(
         readingPlanType: ReadingPlanType,
         currentState: DayUiState.Loaded?,
     ): Flow<DayUiState> = combine(
-        getDayDetails(weekNumber, dayNumber, readingPlanType),
+        getDayDetails(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType,
+        ),
         getBooks(),
     ) { day, books ->
         if (day != null) {

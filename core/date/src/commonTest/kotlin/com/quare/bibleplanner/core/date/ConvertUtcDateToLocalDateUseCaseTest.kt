@@ -19,25 +19,47 @@ class ConvertUtcDateToLocalDateUseCaseTest {
     @Test
     fun `GIVEN a UTC midnight timestamp WHEN converting THEN returns that calendar date`() {
         // Given
-        val utcMillis = LocalDate(2026, 1, 31).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+        val utcMillis = LocalDate(
+            year = 2026,
+            month = 1,
+            day = 31,
+        ).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
         // When
         val date = useCase(utcMillis)
 
         // Then
-        assertEquals(LocalDate(2026, 1, 31), date)
+        assertEquals(
+            LocalDate(
+                year = 2026,
+                month = 1,
+                day = 31,
+            ),
+            date,
+        )
     }
 
     @Test
     fun `GIVEN a late UTC timestamp WHEN converting THEN keeps the UTC calendar date`() {
         // Given
-        val utcMillis = LocalDate(2026, 1, 31).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() +
+        val utcMillis = LocalDate(
+            year = 2026,
+            month = 1,
+            day = 31,
+        ).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() +
             23.hours.inWholeMilliseconds
 
         // When
         val date = useCase(utcMillis)
 
         // Then
-        assertEquals(LocalDate(2026, 1, 31), date)
+        assertEquals(
+            LocalDate(
+                year = 2026,
+                month = 1,
+                day = 31,
+            ),
+            date,
+        )
     }
 }

@@ -18,7 +18,11 @@ internal class GetDayDetailsUseCase(
     ): Flow<DayModel?> {
         return combine(
             getPlansByWeekUseCase(),
-            dayRepository.getDayByWeekAndDayFlow(weekNumber, dayNumber, readingPlanType),
+            dayRepository.getDayByWeekAndDayFlow(
+                weekNumber = weekNumber,
+                dayNumber = dayNumber,
+                readingPlanType = readingPlanType,
+            ),
         ) { plansModel, dayFromRepository ->
             val weeks = when (readingPlanType) {
                 ReadingPlanType.CHRONOLOGICAL -> plansModel.chronologicalOrder

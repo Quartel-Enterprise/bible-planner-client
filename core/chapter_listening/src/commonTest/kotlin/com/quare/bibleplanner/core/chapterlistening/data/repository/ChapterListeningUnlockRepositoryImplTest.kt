@@ -14,8 +14,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 internal class ChapterListeningUnlockRepositoryImplTest {
-    private val today = LocalDate(2026, 10, 4)
-    private val tomorrow = LocalDate(2026, 10, 5)
+    private val today = LocalDate(
+        year = 2026,
+        month = 10,
+        day = 4,
+    )
+    private val tomorrow = LocalDate(
+        year = 2026,
+        month = 10,
+        day = 5,
+    )
     private val genesisOne = ChapterLocationModel(
         bookId = BookId.GEN,
         chapterNumber = 1,

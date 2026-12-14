@@ -400,7 +400,12 @@ class ReadingPlanViewModel internal constructor(
             ?.weekPlan
             ?.number
 
-        pendingReadOverrides[DayReadKey(selectedPlan, event.weekNumber, event.dayNumber)] = newReadStatus
+        val readKey = DayReadKey(
+            plan = selectedPlan,
+            weekNumber = event.weekNumber,
+            dayNumber = event.dayNumber,
+        )
+        pendingReadOverrides[readKey] = newReadStatus
         focusCurrentWeekIfJustCompleted(
             completedWeekNumber = event.weekNumber,
             currentWeekBefore = currentWeekBefore,

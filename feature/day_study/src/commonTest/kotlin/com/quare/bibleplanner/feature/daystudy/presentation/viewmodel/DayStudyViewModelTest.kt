@@ -262,7 +262,16 @@ internal class DayStudyViewModelTest {
             viewModel.onEvent(DayStudyUiEvent.OnCardClick)
 
             // Then
-            assertEquals(listOf(Triple(passages, dayRoute, LABEL)), coordinator.startedJobs)
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = passages,
+                        second = dayRoute,
+                        third = LABEL,
+                    ),
+                ),
+                coordinator.startedJobs,
+            )
             assertEquals(DayStudyGenerationUiModel(currentPhaseIndex = 0), viewModel.uiState.value.generation)
             assertEquals(listOf<DayStudyUiAction>(DayStudyUiAction.NavigateToStudy), actions)
             assertFalse(viewModel.uiState.value.isOpeningStudy)

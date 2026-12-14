@@ -13,13 +13,21 @@ internal class DayLocalDataSource(
         weekNumber: Int,
         dayNumber: Int,
         readingPlanType: String,
-    ): Flow<DayEntity?> = dayDao.getDayByWeekAndDayFlow(weekNumber, dayNumber, readingPlanType)
+    ): Flow<DayEntity?> = dayDao.getDayByWeekAndDayFlow(
+        weekNumber = weekNumber,
+        dayNumber = dayNumber,
+        readingPlanType = readingPlanType,
+    )
 
     suspend fun getDayByWeekAndDay(
         weekNumber: Int,
         dayNumber: Int,
         readingPlanType: String,
-    ): DayEntity? = dayDao.getDayByWeekAndDay(weekNumber, dayNumber, readingPlanType)
+    ): DayEntity? = dayDao.getDayByWeekAndDay(
+        weekNumber = weekNumber,
+        dayNumber = dayNumber,
+        readingPlanType = readingPlanType,
+    )
 
     suspend fun updateDayReadStatus(
         weekNumber: Int,
@@ -29,7 +37,11 @@ internal class DayLocalDataSource(
         readTimestamp: Long?,
     ) {
         val metaUpdatedAt = currentTimestampProvider.getCurrentTimestamp()
-        val existingDay = dayDao.getDayByWeekAndDay(weekNumber, dayNumber, readingPlanType)
+        val existingDay = dayDao.getDayByWeekAndDay(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType,
+        )
         if (existingDay != null) {
             // Why: @Update instead of a custom query so the Room Flow emits.
             dayDao.updateDay(
@@ -65,7 +77,11 @@ internal class DayLocalDataSource(
     ) {
         val metaUpdatedAt = currentTimestampProvider.getCurrentTimestamp()
         dayDao.run {
-            val existingDay = getDayByWeekAndDay(weekNumber, dayNumber, readingPlanType)
+            val existingDay = getDayByWeekAndDay(
+                weekNumber = weekNumber,
+                dayNumber = dayNumber,
+                readingPlanType = readingPlanType,
+            )
             if (existingDay != null) {
                 updateDay(
                     existingDay.copy(
