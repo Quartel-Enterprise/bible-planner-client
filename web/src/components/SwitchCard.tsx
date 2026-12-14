@@ -12,7 +12,8 @@ export function SwitchCard({
 }: {
   icon: ReactNode
   title: string
-  description: string
+  /** What it does, left out where the title says it all. */
+  description?: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
 }) {
@@ -25,11 +26,13 @@ export function SwitchCard({
         <label htmlFor={switchId} className="cursor-pointer text-sm font-medium">
           {title}
         </label>
-        <p id={descriptionId} className="text-xs text-muted-foreground">
-          {description}
-        </p>
+        {description && (
+          <p id={descriptionId} className="text-xs text-muted-foreground">
+            {description}
+          </p>
+        )}
       </div>
-      <Switch id={switchId} aria-describedby={descriptionId} checked={checked} onCheckedChange={onCheckedChange} />
+      <Switch id={switchId} aria-describedby={description ? descriptionId : undefined} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
   )
 }

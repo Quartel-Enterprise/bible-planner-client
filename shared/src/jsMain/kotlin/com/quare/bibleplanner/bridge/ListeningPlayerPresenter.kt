@@ -2,7 +2,6 @@
 
 package com.quare.bibleplanner.bridge
 
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerViewModel
@@ -53,7 +52,7 @@ class ListeningPlayerPresenter {
 
     // Why: option is a ListeningSleepTimerOption's key; one this app doesn't know (a newer web build) is ignored.
     fun handleSleepTimerClick(option: String) {
-        val selected = ListeningSleepTimerOption.entries.firstOrNull { it.key == option } ?: return
+        val selected = option.toSleepTimerOptionOrNull() ?: return
         send(ChapterListeningPlayerUiEvent.OnSleepTimerClick(selected))
     }
 

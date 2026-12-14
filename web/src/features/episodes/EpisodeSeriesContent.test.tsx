@@ -68,12 +68,14 @@ describe('EpisodeSeriesContent', () => {
     expect(rowButton('The flood').textContent).toContain(', Pro episode, Listened')
   })
 
-  it('shows a lock rather than a play button on a Pro episode, and a pause on the one playing', () => {
+  it('shows a lock rather than a play button on a Pro episode, and that the one playing plays rather than a pause', () => {
     renderContent(aSeriesState())
 
     const flood = rowButton('The flood').closest('li')
     expect(flood?.querySelectorAll('.lucide-lock')).toHaveLength(2)
-    expect(rowButton('The fall').closest('li')?.querySelector('.lucide-pause')).not.toBeNull()
+    const fall = rowButton('The fall').closest('li')
+    expect(fall?.querySelector('.lucide-audio-lines')).not.toBeNull()
+    expect(fall?.querySelector('.lucide-pause')).toBeNull()
   })
 
   it('plays, pauses or unlocks an episode through the ViewModel', () => {

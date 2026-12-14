@@ -1,0 +1,188 @@
+package com.quare.bibleplanner.bridge
+
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.episodes.domain.model.ActiveElementModel
+import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineElementModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
+
+// Why: the episode player presenter's mapping, in a file that isn't @JsExport so its helpers stay out of the exports.
+
+// Why: the keys React sends back; one this app doesn't know (a newer web build) is null, and ignored.
+internal fun String.toEpisodePlayerModeOrNull(): EpisodePlayerMode? = EpisodePlayerMode.entries.find { it.key == this }
+
+internal fun String.toEpisodePlayerSheetOrNull(): EpisodePlayerSheet? =
+    EpisodePlayerSheet.entries.find { it.key == this }
+
+/*
+ * Why: the state is rebuilt every tenth of a second while the transcript only changes with the timeline, and the
+ * ViewModel keeps the same list until then; handing React the same array keeps its transcript from scrolling and
+ * recomputing on every tick.
+ */
+internal class TranscriptJsCache {
+    private var cache: Pair<List<EpisodeTranscriptLineUiModel>, Array<JsEpisodeTranscriptLine>>? = null
+
+    fun toJsLines(lines: List<EpisodeTranscriptLineUiModel>): Array<JsEpisodeTranscriptLine> {
+        cache?.let { (cachedLines, jsLines) -> if (cachedLines === lines) return jsLines }
+        val jsLines = lines.map { it.toJs() }.toTypedArray()
+        cache = lines to jsLines
+        return jsLines
+    }
+}
+
+internal fun EpisodePlayerUiState.toJs(transcriptCache: TranscriptJsCache): JsEpisodePlayerState = when (this) {
+    EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
+        status = "loading",
+        stopped = null,
+        player = null,
+    )
+
+    is EpisodePlayerUiState.Stopped -> JsEpisodePlayerState(
+        status = "stopped",
+        stopped = JsEpisodePlayerStopped(
+            bookName = bookName,
+            episodeNumber = episodeNumber,
+            title = title,
+        ),
+        player = null,
+    )
+
+    is EpisodePlayerUiState.Loaded -> JsEpisodePlayerState(
+        status = "loaded",
+        stopped = null,
+        player = toJsPlayer(transcriptCache),
+    )
+}
+
+private fun EpisodePlayerUiState.Loaded.toJsPlayer(transcriptCache: TranscriptJsCache): JsEpisodePlayer =
+    JsEpisodePlayer(
+        bookId = bookId.name,
+        bookName = bookName,
+        episodeNumber = episodeNumber,
+        episodeCount = episodeCount,
+        title = title,
+        firstChapter = firstChapter,
+        lastChapter = lastChapter,
+        status = status.name.lowercase(),
+        failure = failure?.name?.lowercase(),
+        positionSeconds = position.toSeconds(),
+        durationSeconds = duration.toSeconds(),
+        mode = mode.key,
+        frame = frame?.toJs(),
+        subtitle = subtitle?.let {
+            JsEpisodeSubtitle(
+                text = it.text,
+                speakerName = it.speakerName,
+            )
+        },
+        speakerName = speakerName,
+        transcript = transcriptCache.toJsLines(transcript),
+        currentLineNumber = currentLineNumber,
+        isSubtitlesEnabled = isSubtitlesEnabled,
+        isSpeakerNameShown = isSpeakerNameShown,
+        language = language.toLocaleTag(),
+        languages = languages.map { it.toLocaleTag() }.toTypedArray(),
+        speed = speed.toDouble(),
+        speedOptions = speedOptions.map(Float::toDouble).toTypedArray(),
+        sleepTimerOption = sleepTimer.selectedOption.key,
+        sleepTimerOptions = sleepTimer.options.map(ListeningSleepTimerOption::key).toTypedArray(),
+        sleepTimerRemainingSeconds = sleepTimer.remaining?.toSeconds(),
+        openSheet = openSheet?.key,
+        nextEpisode = nextEpisode?.toJs(),
+        countdownSeconds = countdownSeconds,
+    )
+
+private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)
+
+private fun EpisodeTranscriptLineUiModel.toJs(): JsEpisodeTranscriptLine = JsEpisodeTranscriptLine(
+    number = number,
+    speakerId = speakerId,
+    speakerName = speakerName,
+    startSeconds = start.toSeconds(),
+    text = text,
+)
+
+private fun EpisodeNextUiModel.toJs(): JsEpisodeNext = JsEpisodeNext(
+    number = number,
+    title = title,
+    firstChapter = firstChapter,
+    lastChapter = lastChapter,
+    durationMinutes = durationMinutes,
+    isLocked = isLocked,
+)
+
+private fun TimelineFrameModel.toJs(): JsEpisodeFrame = JsEpisodeFrame(
+    scenes = scenes.map { it.toJs() }.toTypedArray(),
+    elements = elements.map { it.toJs() }.toTypedArray(),
+)
+
+private fun ActiveSceneModel.toJs(): JsEpisodeScene = JsEpisodeScene(
+    imageUrl = scene.imageUrl,
+    imageCacheKey = scene.imageCacheKey,
+    motion = scene.motion.name.lowercase(),
+    fromSeconds = scene.fromSeconds,
+    progress = progress,
+)
+
+private fun ActiveElementModel.toJs(): JsEpisodeElement {
+    val shown = element
+    return JsEpisodeElement(
+        kind = when (shown) {
+            is TimelineElementModel.Title -> "title"
+            is TimelineElementModel.Quote -> "quote"
+            is TimelineElementModel.Grid -> "grid"
+            is TimelineElementModel.ItemList -> "list"
+            is TimelineElementModel.EndCard -> "end_card"
+        },
+        fromSeconds = shown.fromSeconds,
+        kicker = (shown as? TimelineElementModel.Title)?.kicker,
+        title = when (shown) {
+            is TimelineElementModel.Title -> shown.title
+            is TimelineElementModel.EndCard -> shown.title
+            else -> null
+        },
+        text = (shown as? TimelineElementModel.Quote)?.text,
+        reference = when (shown) {
+            is TimelineElementModel.Title -> shown.reference
+            is TimelineElementModel.Quote -> shown.reference
+            else -> null
+        },
+        subtitle = (shown as? TimelineElementModel.EndCard)?.subtitle,
+        heading = (shown as? TimelineElementModel.ItemList)?.heading,
+        items = (shown as? TimelineElementModel.ItemList)
+            ?.items
+            ?.take(visibleParts)
+            ?.map {
+                JsEpisodeListItem(
+                    text = it.text,
+                    caption = it.caption,
+                )
+            }.orEmpty()
+            .toTypedArray(),
+        rows = (shown as? TimelineElementModel.Grid)
+            ?.rows
+            ?.take(visibleParts)
+            ?.map { row ->
+                JsEpisodeGridRow(
+                    label = row.label,
+                    cells = row.cells
+                        .map {
+                            JsEpisodeGridCell(
+                                kicker = it.kicker,
+                                text = it.text,
+                            )
+                        }.toTypedArray(),
+                )
+            }.orEmpty()
+            .toTypedArray(),
+        highlightedColumns = highlightedColumns.toTypedArray(),
+    )
+}
