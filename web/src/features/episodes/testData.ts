@@ -13,6 +13,13 @@ import type {
   EpisodeSeriesState,
   EpisodesEvents,
   EpisodesState,
+  EpisodeElement,
+  EpisodeNext,
+  EpisodePlayer,
+  EpisodePlayerEvents,
+  EpisodePlayerSheetKey,
+  EpisodePlayerState,
+  EpisodeScene,
 } from './model'
 
 /** Builders of the presenters' plain values, so each test states only what it is about. */
@@ -139,4 +146,103 @@ export function fakeSectionEvents() {
     handleCardClick: vi.fn<() => void>(),
     handleContinueClick: vi.fn<() => void>(),
   } satisfies BookEpisodesSectionEvents
+}
+
+export function aScene(overrides: Partial<EpisodeScene> = {}): EpisodeScene {
+  return {
+    imageUrl: 'https://cdn.example/scenes/garden.jpg?grant=first',
+    imageCacheKey: 'https://cdn.example/scenes/garden.jpg',
+    motion: 'zoom_in',
+    fromSeconds: 0,
+    progress: 0.5,
+    ...overrides,
+  }
+}
+
+export function anElement(overrides: Partial<EpisodeElement> = {}): EpisodeElement {
+  return {
+    kind: 'title',
+    fromSeconds: 0,
+    kicker: null,
+    title: null,
+    text: null,
+    reference: null,
+    subtitle: null,
+    heading: null,
+    items: [],
+    rows: [],
+    highlightedColumns: [],
+    ...overrides,
+  }
+}
+
+export function aNext(overrides: Partial<EpisodeNext> = {}): EpisodeNext {
+  return { number: 4, title: 'The flood', firstChapter: 6, lastChapter: 9, durationMinutes: 18, isLocked: false, ...overrides }
+}
+
+export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
+  return {
+    bookId: 'GEN',
+    bookName: 'Genesis',
+    episodeNumber: 3,
+    episodeCount: 12,
+    title: 'The fall',
+    firstChapter: 3,
+    lastChapter: 3,
+    status: 'playing',
+    failure: null,
+    positionSeconds: 65,
+    durationSeconds: 600,
+    mode: 'video',
+    frame: { scenes: [aScene()], elements: [] },
+    subtitle: null,
+    speakerName: null,
+    transcript: [
+      { number: 1, speakerId: 'guide', speakerName: 'Ana', startSeconds: 0, text: 'Welcome back.' },
+      { number: 2, speakerId: 'curious', speakerName: 'Leo', startSeconds: 12, text: 'Where are we today?' },
+      { number: 3, speakerId: 'guide', speakerName: 'Ana', startSeconds: 20, text: 'In the garden.' },
+    ],
+    currentLineNumber: 2,
+    isSubtitlesEnabled: true,
+    isSpeakerNameShown: false,
+    language: 'en',
+    languages: ['en', 'pt-BR'],
+    speed: 1,
+    speedOptions: [0.75, 1, 1.25, 1.5],
+    sleepTimerOption: 'off',
+    sleepTimerOptions: ['off', 'fifteen_minutes', 'thirty_minutes', 'end_of_chapter'],
+    sleepTimerRemainingSeconds: null,
+    openSheet: null,
+    nextEpisode: aNext(),
+    countdownSeconds: null,
+    ...overrides,
+  }
+}
+
+export function aPlayerState(player: EpisodePlayer = aPlayer()): EpisodePlayerState {
+  return { status: 'loaded', stopped: null, player }
+}
+
+export function fakePlayerEvents() {
+  return {
+    handlePlayPauseClick: vi.fn<() => void>(),
+    handleSkipForwardClick: vi.fn<() => void>(),
+    handleSkipBackwardClick: vi.fn<() => void>(),
+    handleSeek: vi.fn<(positionSeconds: number) => void>(),
+    handleTranscriptLineClick: vi.fn<(lineNumber: number) => void>(),
+    handleRetryClick: vi.fn<() => void>(),
+    handleReplayClick: vi.fn<() => void>(),
+    handleModeClick: vi.fn<(mode: string) => void>(),
+    handleSheetOpen: vi.fn<(sheet: EpisodePlayerSheetKey) => void>(),
+    handleSheetDismiss: vi.fn<() => void>(),
+    handleSubtitlesToggle: vi.fn<(isEnabled: boolean) => void>(),
+    handleSpeakerNameToggle: vi.fn<(isEnabled: boolean) => void>(),
+    handleLanguageClick: vi.fn<(locale: string) => void>(),
+    handleSpeedClick: vi.fn<(speed: number) => void>(),
+    handleSleepTimerClick: vi.fn<(option: string) => void>(),
+    handleNextEpisodeClick: vi.fn<() => void>(),
+    handleCountdownCancelClick: vi.fn<() => void>(),
+    handleReferenceClick: vi.fn<(reference: string) => void>(),
+    handleCloseClick: vi.fn<() => void>(),
+  } satisfies EpisodePlayerEvents
 }

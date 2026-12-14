@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.controller.FakeChapte
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.FakeListeningMediaSession
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +25,8 @@ internal class OwnedListeningMediaSessionTest {
         chapterTitle = "Genesis 1",
         subtitle = "ACF",
         verseNumber = 1,
+        artwork = null,
+        navigation = NowPlayingNavigationModel.Tracks,
         time = ListeningTimeModel(
             elapsed = 2.seconds,
             total = 30.seconds,

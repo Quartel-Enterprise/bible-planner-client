@@ -133,7 +133,8 @@ internal class EpisodeMediaBuilderTest {
         // Then
         assertEquals("$BASE_URL/en/audio.m4a?grant=tok", media.audioUrl)
         assertEquals("$BASE_URL/en/captions.vtt?grant=tok", media.subtitlesUrl)
-        assertEquals("$BASE_URL/en/thumb.jpg?grant=tok", media.thumbnailUrl)
+        assertEquals("$BASE_URL/en/thumb.jpg?grant=tok", media.thumbnail?.url)
+        assertEquals("$BASE_URL/en/thumb.jpg", media.thumbnail?.cacheKey)
         assertEquals(
             listOf("$BASE_URL/images/lamp.webp?grant=tok"),
             media.timeline.scenes.map(TimelineSceneModel::imageUrl),
@@ -159,7 +160,7 @@ internal class EpisodeMediaBuilderTest {
 
         // Then
         assertNull(media.subtitlesUrl)
-        assertNull(media.thumbnailUrl)
+        assertNull(media.thumbnail)
     }
 
     private fun timeline(

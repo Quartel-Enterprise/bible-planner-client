@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.episodes.data.mapper
 
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeFileUrlsModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 
 // Why: a streamed and a downloaded episode resolve their files the same way, only from another folder.
@@ -77,12 +78,16 @@ internal class EpisodeMediaBuilder(
                     ),
                 )
             },
-            thumbnailUrl = media?.thumbnail?.let { thumbnail ->
-                signUrl(
+            thumbnail = media?.thumbnail?.let { thumbnail ->
+                val url = signUrl(
                     urlBuilder.resolve(
                         directory = languageDirectory,
                         relativePath = thumbnail,
                     ),
+                )
+                EpisodeImageModel(
+                    url = url,
+                    cacheKey = url.toEpisodeFileCacheKey(),
                 )
             },
             expiresAtEpochMillis = expiresAtEpochMillis,

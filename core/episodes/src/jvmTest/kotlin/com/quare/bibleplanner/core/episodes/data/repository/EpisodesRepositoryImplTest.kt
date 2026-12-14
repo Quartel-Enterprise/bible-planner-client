@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
@@ -320,7 +321,7 @@ internal class EpisodesRepositoryImplTest {
             val media = assertIs<EpisodeMediaResultModel.Success>(result).media
             assertEquals("$BASE_URL/pt-BR/audio.m4a?grant=tok", media.audioUrl)
             assertNull(media.subtitlesUrl)
-            assertNull(media.thumbnailUrl)
+            assertNull(media.thumbnail)
             assertEquals(
                 "$BASE_URL/images/lamp.webp?grant=tok",
                 media.timeline.scenes
@@ -355,7 +356,13 @@ internal class EpisodesRepositoryImplTest {
         val media = assertIs<EpisodeMediaResultModel.Success>(result).media
         assertEquals("$BASE_URL/pt-BR/episode.mp3?grant=tok", media.audioUrl)
         assertEquals("$BASE_URL/pt-BR/captions.vtt?grant=tok", media.subtitlesUrl)
-        assertEquals("$BASE_URL/pt-BR/thumb.jpg?grant=tok", media.thumbnailUrl)
+        assertEquals(
+            EpisodeImageModel(
+                url = "$BASE_URL/pt-BR/thumb.jpg?grant=tok",
+                cacheKey = "$BASE_URL/pt-BR/thumb.jpg",
+            ),
+            media.thumbnail,
+        )
         assertEquals(
             "https://media.test/podcasts/genesis/01/shared/lamp.jpg?grant=tok",
             media.timeline.scenes
@@ -807,7 +814,7 @@ internal class EpisodesRepositoryImplTest {
         ),
         audioUrl = "file:///downloads/podcasts/genesis/01/v1/pt-BR/audio.m4a",
         subtitlesUrl = null,
-        thumbnailUrl = null,
+        thumbnail = null,
         expiresAtEpochMillis = Long.MAX_VALUE,
     )
 

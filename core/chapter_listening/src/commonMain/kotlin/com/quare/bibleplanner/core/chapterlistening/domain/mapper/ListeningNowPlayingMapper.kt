@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.chapterlistening.domain.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningChapterTitle
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -28,6 +29,8 @@ internal class ListeningNowPlayingMapper(
             chapterTitle = chapterTitle,
             subtitle = current.bibleVersionId.uppercase(),
             verseNumber = current.verses.getOrNull(current.verseIndex)?.number,
+            artwork = null,
+            navigation = NowPlayingNavigationModel.Tracks,
             isAudioLoaded = current.verses.isNotEmpty(),
             // Why: whole seconds, so the 200 ms position ticks don't republish the system player every time.
             time = time.copy(elapsed = time.elapsed.inWholeSeconds.seconds),

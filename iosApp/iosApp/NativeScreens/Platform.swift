@@ -362,10 +362,8 @@ extension ImageRenderer {
 }
 
 /// A SwiftUI screen the root shows as a page, with the screen's title and toolbar items in a bar. On iOS that is a
-/// UIKit navigation controller: a SwiftUI NavigationStack inside the Compose interop view gets a zero leading layout
-/// margin, which pins the title to the screen edge, and a UIKit navigation controller does not. On the Mac the window
-/// draws the bar: the hosting controller hands it the screen's title and toolbar items. The exception is a tab under
-/// the SwiftUI root, which `SwiftUITabScreen` hosts in a NavigationStack instead.
+/// UIKit navigation controller. On the Mac the window draws the bar: the hosting controller hands it the screen's
+/// title and toolbar items. The exception is a tab, which `SwiftUITabScreen` hosts in a NavigationStack instead.
 ///
 /// `bridgesToWindow` false keeps a Mac screen out of the window's bar for good: one that can sit in a pane beside
 /// another draws its own header instead, since the window has one toolbar for every pane.

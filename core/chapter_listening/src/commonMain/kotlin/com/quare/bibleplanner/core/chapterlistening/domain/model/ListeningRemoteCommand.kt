@@ -13,6 +13,10 @@ sealed interface ListeningRemoteCommand {
 
     data object PreviousVerse : ListeningRemoteCommand
 
+    data object SkipForward : ListeningRemoteCommand
+
+    data object SkipBackward : ListeningRemoteCommand
+
     data class SeekTo(
         val position: Duration,
     ) : ListeningRemoteCommand

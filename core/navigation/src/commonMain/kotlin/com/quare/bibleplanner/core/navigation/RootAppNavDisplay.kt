@@ -55,7 +55,6 @@ import com.quare.bibleplanner.ui.utils.LocalSnackbarHostState
 import com.quare.bibleplanner.ui.utils.bottomPadding
 import com.quare.bibleplanner.ui.utils.mainContentBottomInsetPx
 import com.quare.bibleplanner.ui.utils.transition.rememberNavigationTransitions
-import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -160,7 +159,7 @@ fun RootAppNavDisplay(modifier: Modifier = Modifier) {
             }
         }
         ListeningMiniPlayerRootOverlay(bottomInsetPx = bottomInsetPx)
-        DayStudyBackgroundOverlay(isWide = isWide)
+        DayStudyBackgroundGenerationOverlay(isWide = isWide)
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -176,38 +175,14 @@ fun RootAppNavDisplay(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun DayStudyBackgroundOverlay(isWide: Boolean) {
-    val koin = getKoin()
-    val nativeOverlay = remember(koin) { koin.getOrNull<NativeDayStudyBackgroundOverlay>() }
-    if (nativeOverlay != null) {
-        nativeOverlay.Content(isWide = isWide)
-    } else {
-        DayStudyBackgroundGenerationOverlay(isWide = isWide)
-    }
-}
-
 /*
- * Why: Android draws its own root (AndroidRootNavDisplay), so this one only runs on iOS, the web and in the shared
- * end-to-end flows, which ask their NativeEntryProvider first and fall back to the shared entries.
+ * Why: Android, iOS, macOS and the web draw their own roots, so this one only runs in the shared end-to-end flows,
+ * which draw every route with the shared entries.
  */
 @Composable
 private fun SharedTransitionScope.rootEntryProvider(): (NavKey) -> NavEntry<NavKey> {
-    val koin = getKoin()
-    val mainTabEntries = remember(this, koin) {
-        RootMainTabEntries(
-            sharedTransitionScope = this,
-            nativeTabContent = koin.getOrNull<NativeTabContentProvider>(),
-        )
-    }
-    return withNativeEntries(toEntryProvider(mainTabEntries))
-}
-
-@Composable
-private fun withNativeEntries(sharedEntries: (NavKey) -> NavEntry<NavKey>): (NavKey) -> NavEntry<NavKey> {
-    val koin = getKoin()
-    val nativeEntries = remember(koin) { koin.getOrNull<NativeEntryProvider>() } ?: return sharedEntries
-    return { key -> nativeEntries.entryFor(key) ?: sharedEntries(key) }
+    val mainTabEntries = remember(this) { RootMainTabEntries(sharedTransitionScope = this) }
+    return toEntryProvider(mainTabEntries)
 }
 
 @Composable

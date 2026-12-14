@@ -26,6 +26,10 @@ internal fun toMiniPlayerEvent(key: String): ListeningMiniPlayerUiEvent? = when 
     else -> null
 }
 
+// Why: the key both players' sleep timer options cross as; one this app doesn't know (a newer web build) is null.
+internal fun String.toSleepTimerOptionOrNull(): ListeningSleepTimerOption? =
+    ListeningSleepTimerOption.entries.find { it.key == this }
+
 internal fun ReadListeningUiState.toJs(): JsReadListeningState = JsReadListeningState(
     isAvailable = isAvailable,
     player = player?.toJs(),

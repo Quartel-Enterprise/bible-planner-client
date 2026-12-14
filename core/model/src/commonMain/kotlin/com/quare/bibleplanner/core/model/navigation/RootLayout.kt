@@ -26,7 +26,7 @@ fun <T : Any> List<T>.toRootLayout(
     val topPageIndex = isOverlayAt.lastIndexOf(false)
     /*
      * Why: an overlay that isn't a native sheet (the listening player, which presents itself) hides the sheets below
-     * it, as NativeSheetContent's isShownOnTop only lets native sheets stack.
+     * it, since only native sheets stack on one another.
      */
     val topHidingOverlayIndex = indices.lastOrNull { index ->
         isOverlayAt[index] && hidesOverlaysBelow(routeOf(get(index)))

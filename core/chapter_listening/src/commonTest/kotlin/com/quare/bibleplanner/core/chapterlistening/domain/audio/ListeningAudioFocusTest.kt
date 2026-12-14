@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterrupti
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +25,8 @@ internal class ListeningAudioFocusTest {
         chapterTitle = "Genesis podcast",
         subtitle = "Episode 1",
         verseNumber = null,
+        artwork = null,
+        navigation = NowPlayingNavigationModel.Skip(15.seconds),
         time = ListeningTimeModel(
             elapsed = 10.seconds,
             total = 60.seconds,

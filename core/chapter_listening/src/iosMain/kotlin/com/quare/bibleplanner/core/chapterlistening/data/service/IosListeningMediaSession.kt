@@ -23,18 +23,21 @@ import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
 import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
+import platform.Foundation.NSData
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
+import platform.MediaPlayer.MPMediaItemArtwork
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskIdentifier
 import platform.UIKit.UIBackgroundTaskInvalid
+import platform.UIKit.UIImage
 import platform.darwin.NSObjectProtocol
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosListeningMediaSession : ListeningMediaSession {
-    private val nowPlayingControls = NowPlayingControls()
+    private val nowPlayingControls = NowPlayingControls(createArtwork = ::createArtwork)
     override val commands: Flow<ListeningRemoteCommand> = nowPlayingControls.commands
 
     private val interruptionChannel = Channel<AudioInterruptionModel>(Channel.UNLIMITED)
@@ -77,9 +80,10 @@ internal class IosListeningMediaSession : ListeningMediaSession {
 
     override fun deactivate() {
         endLoadingTask()
+        // Why: a picture still loading would otherwise republish an episode that never activated the session.
+        nowPlayingControls.clear()
         if (!isActive) return
         isActive = false
-        nowPlayingControls.clear()
         observers.forEach(NSNotificationCenter.defaultCenter::removeObserver)
         observers.clear()
         AVAudioSession.sharedInstance().setActive(
@@ -137,6 +141,14 @@ internal class IosListeningMediaSession : ListeningMediaSession {
         if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) {
             interruptionChannel.trySend(AudioInterruptionModel.PAUSE_REQUESTED)
         }
+    }
+
+    private fun createArtwork(data: NSData): MPMediaItemArtwork? {
+        val image = UIImage.imageWithData(data) ?: return null
+        return MPMediaItemArtwork(
+            boundsSize = image.size,
+            requestHandler = { _ -> image },
+        )
     }
 
     private companion object {

@@ -16,7 +16,7 @@ final class ReadScreenModel {
     /// The banner over the bottom bar once the chapter completes its plan day, for that day.
     private(set) var dayCompletionBanner: DayCompletionBannerModel?
 
-    @ObservationIgnored private let host: NativeReadHost
+    @ObservationIgnored private let host: NativeHeightHost
     @ObservationIgnored private var holder: ViewModelHolder<ReadViewModel>?
     @ObservationIgnored private var listeningHolder: ViewModelHolder<ReadListeningViewModel>?
     @ObservationIgnored private var watches: [any Watch] = []
@@ -30,7 +30,7 @@ final class ReadScreenModel {
         reportedVisibleChapter
     }
 
-    init(route: ReadNavRoute, host: NativeReadHost) {
+    init(route: ReadNavRoute, host: NativeHeightHost) {
         self.host = host
         // Koin only fails here on a wiring bug; the screen then stays on its loading state instead of crashing.
         guard let holder = try? NativeViewModels.shared.createRead(route: route) else { return }
@@ -76,7 +76,7 @@ final class ReadScreenModel {
     func reportBottomBarHeight(_ height: CGFloat) {
         guard height != reportedBottomBarHeight else { return }
         reportedBottomBarHeight = height
-        host.onBottomBarHeightChange(heightPoints: Double(height))
+        host.onHeightChange(heightPoints: Double(height))
     }
 
     func setBarsHidden(_ isHidden: Bool) {
@@ -152,7 +152,7 @@ final class SwiftUIReadScreen: NativeWideLayoutScreen {
     let viewController: PlatformViewController
     private let model: ReadScreenModel
 
-    init(route: ReadNavRoute, host: NativeReadHost) {
+    init(route: ReadNavRoute, host: NativeHeightHost) {
         let model = ReadScreenModel(route: route, host: host)
         self.model = model
         let viewController = makePageController(rootView: ReadView(model: model))

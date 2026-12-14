@@ -17,12 +17,17 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemote
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtworkModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
+import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -1338,6 +1343,36 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
+    fun `GIVEN an episode playing WHEN the remote skip forward command arrives THEN skips 15 seconds forward`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            audioPlayer.position = 40.seconds
+
+            // When
+            mediaSession.commands.tryEmit(ListeningRemoteCommand.SkipForward)
+
+            // Then
+            assertEquals(listOf(55.seconds), audioPlayer.seeks)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN the remote skip backward command arrives THEN skips 15 seconds back`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            audioPlayer.position = 40.seconds
+
+            // When
+            mediaSession.commands.tryEmit(ListeningRemoteCommand.SkipBackward)
+
+            // Then
+            assertEquals(listOf(25.seconds), audioPlayer.seeks)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN the remote chapter commands arrive THEN nothing changes`() =
         runTest(testDispatcher) {
             // Given
@@ -1610,6 +1645,8 @@ internal class EpisodePlaybackControllerImplTest {
                     chapterTitle = "In the beginning",
                     subtitle = "Genesis",
                     verseNumber = null,
+                    artwork = null,
+                    navigation = NowPlayingNavigationModel.Skip(15.seconds),
                     time = ListeningTimeModel(
                         elapsed = 30.seconds,
                         total = 5.minutes,
@@ -1619,6 +1656,82 @@ internal class EpisodePlaybackControllerImplTest {
                 ),
                 mediaSession.updates.last(),
             )
+        }
+
+    @Test
+    fun `GIVEN an episode with a thumbnail WHEN published THEN Now Playing shows the thumbnail as artwork`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                mediaResult = EpisodeMediaResultModel.Success(
+                    createMedia(
+                        audioUrl = audioUrl,
+                        expiresAtEpochMillis = startTimestamp + 1.hours.inWholeMilliseconds,
+                        thumbnail = EpisodeImageModel(
+                            url = "https://episodes.example/thumb.jpg?grant=first",
+                            cacheKey = "https://episodes.example/thumb.jpg",
+                        ),
+                        scenes = listOf(createScene("lamp")),
+                    ),
+                ),
+            )
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertEquals(
+                NowPlayingArtworkModel(
+                    url = "https://episodes.example/thumb.jpg?grant=first",
+                    cacheKey = "https://episodes.example/thumb.jpg",
+                ),
+                mediaSession.updates.last().artwork,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode without a thumbnail WHEN published THEN Now Playing shows its first scene as artwork`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                mediaResult = EpisodeMediaResultModel.Success(
+                    createMedia(
+                        audioUrl = audioUrl,
+                        expiresAtEpochMillis = startTimestamp + 1.hours.inWholeMilliseconds,
+                        scenes = listOf(
+                            createScene("lamp"),
+                            createScene("garden"),
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertEquals(
+                NowPlayingArtworkModel(
+                    url = "https://episodes.example/lamp.webp?grant=first",
+                    cacheKey = "https://episodes.example/lamp.webp",
+                ),
+                mediaSession.updates.last().artwork,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode whose media is still loading WHEN published THEN Now Playing has no artwork yet`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            episodesRepository.gate = CompletableDeferred()
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertNull(mediaSession.updates.last().artwork)
+            assertEquals(NowPlayingNavigationModel.Skip(15.seconds), mediaSession.updates.last().navigation)
         }
 
     @Test
@@ -1711,19 +1824,29 @@ internal class EpisodePlaybackControllerImplTest {
     private fun createMedia(
         audioUrl: String,
         expiresAtEpochMillis: Long,
+        thumbnail: EpisodeImageModel? = null,
+        scenes: List<TimelineSceneModel> = emptyList(),
     ): EpisodeMediaModel = EpisodeMediaModel(
         timeline = EpisodeTimelineModel(
             title = "In the beginning",
             speakers = emptyMap(),
             lines = emptyList(),
             cues = emptyList(),
-            scenes = emptyList(),
+            scenes = scenes,
             elements = emptyList(),
         ),
         audioUrl = audioUrl,
         subtitlesUrl = null,
-        thumbnailUrl = null,
+        thumbnail = thumbnail,
         expiresAtEpochMillis = expiresAtEpochMillis,
+    )
+
+    private fun createScene(image: String): TimelineSceneModel = TimelineSceneModel(
+        imageUrl = "https://episodes.example/$image.webp?grant=first",
+        imageCacheKey = "https://episodes.example/$image.webp",
+        motion = SceneMotionModel.ZOOM_IN,
+        fromSeconds = 0.0,
+        toSeconds = 10.0,
     )
 
     private fun TestScope.prepareScenario(

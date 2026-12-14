@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaMetadata
@@ -11,22 +12,24 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtworkModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import kotlin.time.Duration.Companion.milliseconds
 
 /*
  * Why: the session shows the ExoPlayer that plays the chapter, so the notification, the lock screen
  * and the headset get its real position and can scrub it; every command they send goes to the
  * controller instead of the ExoPlayer, which keeps a single owner of the playback. Next and previous
- * skip a verse, and a chapter that is still loading reads as buffering so Media3 keeps the service in
- * the foreground.
+ * skip a verse of a chapter, an episode adds seek back and forward too, and a chapter that is still
+ * loading reads as buffering so Media3 keeps the service in the foreground.
  */
 @OptIn(UnstableApi::class)
 internal class ListeningPlayer(
     private val events: ListeningPlayerEvents,
     exoPlayer: ExoPlayer,
 ) : ForwardingSimpleBasePlayer(exoPlayer) {
-    private val availableCommands = Player.Commands
+    private val trackCommands = Player.Commands
         .Builder()
         .addAll(
             COMMAND_PLAY_PAUSE,
@@ -38,7 +41,18 @@ internal class ListeningPlayer(
             COMMAND_GET_TIMELINE,
             COMMAND_GET_METADATA,
         ).build()
+
+    // Why: Media3 drops a headset's or car's next and previous keys unless those commands stay available.
+    private val skipCommands = trackCommands
+        .buildUpon()
+        .addAll(
+            COMMAND_SEEK_BACK,
+            COMMAND_SEEK_FORWARD,
+        ).build()
     private var nowPlaying: NowPlayingModel? = null
+
+    // Why: a renewed grant changes the URL of the same picture, which Media3 would otherwise download again.
+    private var artwork: NowPlayingArtworkModel? = null
 
     init {
         exoPlayer.addListener(InterruptionListener(exoPlayer))
@@ -46,6 +60,8 @@ internal class ListeningPlayer(
 
     fun show(nowPlaying: NowPlayingModel?) {
         this.nowPlaying = nowPlaying
+        val nextArtwork = nowPlaying?.artwork
+        if (nextArtwork?.cacheKey != artwork?.cacheKey) artwork = nextArtwork
         invalidateState()
     }
 
@@ -56,7 +72,7 @@ internal class ListeningPlayer(
     override fun getState(): State {
         val current = nowPlaying ?: return State
             .Builder()
-            .setAvailableCommands(availableCommands)
+            .setAvailableCommands(trackCommands)
             .setPlaybackState(STATE_IDLE)
             .build()
         val forwarded = super.getState()
@@ -74,14 +90,27 @@ internal class ListeningPlayer(
                         } ?: current.chapterTitle,
                     ).setArtist(current.subtitle)
                     .setAlbumTitle(current.chapterTitle)
+                    // Why: Media3's bitmap loader fetches the picture over HTTP itself, and the grant in its URL lets it in.
+                    .setArtworkUri(artwork?.url?.toUri())
                     .build(),
                 // Why: until the file loads its length is unknown, rather than a segment length in other units.
             ).setDurationUs(if (isLoading) C.TIME_UNSET else loadedDurationUs)
             .setIsSeekable(!isLoading)
             .build()
+        val navigation = current.navigation
         return forwarded
             .buildUpon()
-            .setAvailableCommands(availableCommands)
+            .apply {
+                when (navigation) {
+                    NowPlayingNavigationModel.Tracks -> setAvailableCommands(trackCommands)
+
+                    is NowPlayingNavigationModel.Skip -> {
+                        setAvailableCommands(skipCommands)
+                        setSeekBackIncrementMs(navigation.interval.inWholeMilliseconds)
+                        setSeekForwardIncrementMs(navigation.interval.inWholeMilliseconds)
+                    }
+                }
+            }
             // Why: the controller reports a failed file itself, and Media3 only accepts an error while idle.
             .setPlayerError(null)
             .setPlaylist(listOf(item))
@@ -113,6 +142,8 @@ internal class ListeningPlayer(
         val command = when (seekCommand) {
             COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> ListeningRemoteCommand.NextVerse
             COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> ListeningRemoteCommand.PreviousVerse
+            COMMAND_SEEK_FORWARD -> ListeningRemoteCommand.SkipForward
+            COMMAND_SEEK_BACK -> ListeningRemoteCommand.SkipBackward
             else -> ListeningRemoteCommand.SeekTo(positionMs.coerceAtLeast(0).milliseconds)
         }
         send(command)

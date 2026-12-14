@@ -67,7 +67,7 @@ final class BibleDownloadLiveActivity: IosDownloadLiveActivity {
             let name = "com.quare.bibleplanner.dl.\(action).\(versionId)" as CFString
             let wrapper = DarwinObserverWrapper {
                 dlog("Darwin → handleDownloadAction(\(action), \(versionId))", tag: "LIVE_ACTIVITY")
-                MainViewControllerKt.handleDownloadAction(action: action, versionId: versionId)
+                DownloadActionsKt.handleDownloadAction(action: action, versionId: versionId)
             }
             // passRetained keeps the wrapper alive until the observer is removed.
             let opaque = Unmanaged.passRetained(wrapper).toOpaque()

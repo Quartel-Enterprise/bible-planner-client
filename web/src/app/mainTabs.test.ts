@@ -12,6 +12,7 @@ describe('tabOfKind', () => {
   it('gives each panel the tab that lists it', () => {
     expect(tabOfKind('book_details')).toBe('books')
     expect(tabOfKind('episode_series')).toBe('episodes')
+    expect(tabOfKind('episode_player')).toBe('episodes')
   })
 
   it('gives no tab to a kind every tab opens', () => {
@@ -38,6 +39,11 @@ describe('tabOwning', () => {
   it('gives a series, and the paywall a locked episode opens over it, to the Episodes tab', () => {
     expect(tabOwning(['main', 'episode_series'])).toBe('episodes')
     expect(tabOwning(['main', 'episode_series', 'paywall', 'login_warning'])).toBe('episodes')
+  })
+
+  it('gives the player opened from the Episodes tab to it, and the one opened over a book to the Books tab', () => {
+    expect(tabOwning(['main', 'episode_player'])).toBe('episodes')
+    expect(tabOwning(['main', 'book_details', 'episode_series', 'episode_player'])).toBe('books')
   })
 
   it("keeps a series opened from a book's page in the Books tab", () => {
