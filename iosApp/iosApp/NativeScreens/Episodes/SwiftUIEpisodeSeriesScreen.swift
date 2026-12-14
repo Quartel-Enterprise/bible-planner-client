@@ -17,8 +17,13 @@ final class EpisodeSeriesScreenModel {
             [
                 viewModel.stateWatcher.observe { [weak self] state in self?.state = state },
                 viewModel.actionWatcher.observe { action in
-                    if action is EpisodeSeriesUiActionShowPlaybackFailure {
+                    switch action {
+                    case is EpisodeSeriesUiActionShowPlaybackFailure:
                         EpisodesNotice.showPlaybackFailure()
+                    case let failure as EpisodeSeriesUiActionShowDownloadFailure:
+                        EpisodesNotice.showDownloadFailure(isNoStorage: failure.isNoStorage)
+                    default:
+                        break
                     }
                 },
             ]

@@ -15,18 +15,40 @@ struct EpisodeSeriesView: View {
         #endif
     }
 
+    @State private var isDownloadsShown = false
+    @State private var isShown = false
+    @State private var isRowDialogShown = false
+    /// The celebration on screen. Its own copy, since the ViewModel stops offering it once it is reported shown.
+    @State private var celebration: SeriesCelebration?
+
+    private var loaded: EpisodeSeriesUiStateLoaded? {
+        model.state as? EpisodeSeriesUiStateLoaded
+    }
+
     private var bookName: String {
-        (model.state as? EpisodeSeriesUiStateLoaded)?.bookName ?? ""
+        loaded?.bookName ?? ""
+    }
+
+    /// Only while the series is on screen with nothing presented over it, since the alert can't show under the
+    /// player, the downloads sheet or a row's confirmation: it celebrates once they are gone.
+    private var celebrationToShow: Int32? {
+        isShown && !isDownloadsShown && !isRowDialogShown ? loaded?.pendingCelebrationEpisodeCount?.int32Value : nil
     }
 
     var body: some View {
         let strings = EpisodesText(localization: localization)
         EpisodeSeriesContent(state: model.state, strings: strings, onEvent: model.send)
+            .environment(\.isEpisodeRowDialogShown, $isRowDialogShown)
             #if os(macOS)
             // While the series loads too, so it can always be closed.
             .safeAreaInset(edge: .top, spacing: 0) {
                 if model.isBesideList {
-                    EpisodeSeriesPaneHeader(title: bookName, strings: strings, onClose: model.leave)
+                    EpisodeSeriesPaneHeader(
+                        title: bookName,
+                        strings: strings,
+                        onDownloads: loaded?.downloads == nil ? nil : openDownloads,
+                        onClose: model.leave
+                    )
                 }
             }
             #endif
@@ -42,11 +64,63 @@ struct EpisodeSeriesView: View {
                                 }
                                 .accessibilityLabel(strings.text(model.isBesideList ? "close" : "back"))
                             }
+                            if loaded?.downloads != nil {
+                                ToolbarItem(placement: .trailingBar) {
+                                    EpisodeDownloadsButton(strings: strings, action: openDownloads)
+                                }
+                            }
                         }
                     }
             }
+            .sheet(isPresented: $isDownloadsShown) {
+                if let downloads = loaded?.downloads {
+                    EpisodeDownloadsSheet(downloads: downloads, strings: strings, onEvent: model.send) {
+                        isDownloadsShown = false
+                    }
+                }
+            }
+            .reportsShown { isShown = $0 }
+            .onChange(of: celebrationToShow, initial: true) { _, episodeCount in
+                guard let episodeCount, celebration == nil else { return }
+                celebration = SeriesCelebration(bookName: bookName, episodeCount: Int(episodeCount))
+                model.send(EpisodeSeriesUiEventOnSeriesCompletedShown(episodeCount: episodeCount))
+            }
+            .alert(
+                celebration.map { strings.format("series_completed_title", $0.bookName) } ?? "",
+                isPresented: Binding(get: { celebration != nil }, set: { if !$0 { celebration = nil } }),
+                presenting: celebration
+            ) { _ in
+                Button(strings.text("series_completed_ok")) { celebration = nil }
+            } message: { shown in
+                Text(strings.seriesCompletedMessage(episodeCount: shown.episodeCount))
+            }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
+    }
+
+    private func openDownloads() {
+        model.send(EpisodeSeriesUiEventOnManageDownloadsClick.shared)
+        isDownloadsShown = true
+    }
+}
+
+/// The series' achievement as the dialog shows it.
+private struct SeriesCelebration: Equatable {
+    let bookName: String
+    let episodeCount: Int
+}
+
+/// Opens the sheet of every series' downloads, from the bar or, beside the Episodes list on the Mac, the pane's header.
+private struct EpisodeDownloadsButton: View {
+    let strings: EpisodesText
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "arrow.down.circle")
+        }
+        .accessibilityLabel(strings.text("downloads"))
+        .help(strings.text("downloads"))
     }
 }
 
@@ -55,6 +129,8 @@ struct EpisodeSeriesView: View {
 private struct EpisodeSeriesPaneHeader: View {
     let title: String
     let strings: EpisodesText
+    /// Nil where the platform keeps no downloads, or while the series loads.
+    let onDownloads: (() -> Void)?
     let onClose: () -> Void
 
     var body: some View {
@@ -63,6 +139,9 @@ private struct EpisodeSeriesPaneHeader: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
+            if let onDownloads {
+                EpisodeDownloadsButton(strings: strings, action: onDownloads)
+            }
             Button(action: onClose) {
                 Image(systemName: "xmark")
             }
@@ -113,9 +192,7 @@ private struct EpisodeSeriesContent: View {
             ForEach(Array(state.parts.enumerated()), id: \.offset) { _, part in
                 Section(strings.partTitle(part.title)) {
                     ForEach(part.rows, id: \.number) { row in
-                        EpisodeRow(row: row, strings: strings) {
-                            onEvent(EpisodeSeriesUiEventOnEpisodeClick(episodeNumber: row.number))
-                        }
+                        EpisodeRow(row: row, strings: strings, onEvent: onEvent)
                     }
                 }
             }
@@ -146,6 +223,10 @@ private struct EpisodeSeriesHeader: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                    if state.isCompleted {
+                        EpisodeSeriesCompletedBadge(title: strings.text("series_completed"))
+                            .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -174,7 +255,7 @@ private struct EpisodeSeriesHeader: View {
 private struct EpisodeRow: View {
     let row: EpisodeRowUiModel
     let strings: EpisodesText
-    let action: () -> Void
+    let onEvent: (any EpisodeSeriesUiEvent) -> Void
 
     @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 104
 
@@ -183,6 +264,25 @@ private struct EpisodeRow: View {
     }
 
     var body: some View {
+        // The download control is a button of its own beside the row's, so VoiceOver reaches both.
+        HStack(spacing: 8) {
+            playButton
+            EpisodeRowDownloadControl(
+                episodeNumber: row.number,
+                download: row.download,
+                strings: strings,
+                onEvent: onEvent
+            )
+        }
+        // The episode on the player is marked in the list, playing or paused.
+        .listRowBackground(playback == .idle ? nil : Color.accentColor.opacity(0.12))
+    }
+
+    private func action() {
+        onEvent(EpisodeSeriesUiEventOnEpisodeClick(episodeNumber: row.number))
+    }
+
+    private var playButton: some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 EpisodeTile(
@@ -212,8 +312,6 @@ private struct EpisodeRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // The episode on the player is marked in the list, playing or paused.
-        .listRowBackground(playback == .idle ? nil : Color.accentColor.opacity(0.12))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(strings.episodeNumber(row.number)), \(row.title)")
         .accessibilityValue(strings.rowState(row))

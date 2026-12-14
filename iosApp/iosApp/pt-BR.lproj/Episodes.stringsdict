@@ -34,5 +34,21 @@
 			<string>Série · %ld episódios</string>
 		</dict>
 	</dict>
+	<key>series_completed_message</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Você ouviu o episódio da série até o fim.</string>
+			<key>other</key>
+			<string>Você ouviu os %ld episódios da série até o fim.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

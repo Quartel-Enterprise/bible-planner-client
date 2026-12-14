@@ -65,13 +65,19 @@ private struct BookEpisodesCard: View {
 
     var body: some View {
         let progress = strings.progress(listened: state.listenedCount, total: state.episodeCount, percent: state.percent)
+        let completed = state.isCompleted ? strings.text("series_completed") : nil
         VStack(alignment: .leading, spacing: 12) {
             EpisodeSeriesLinkRow(
                 title: strings.seriesEpisodes(state.episodeCount),
                 progress: progress,
                 tileWidth: tileWidth,
+                accessibilityStatus: completed,
                 action: { onEvent(BookEpisodesSectionUiEventOnCardClick.shared) },
-                footer: { EmptyView() }
+                footer: {
+                    if let completed {
+                        EpisodeSeriesCompletedBadge(title: completed)
+                    }
+                }
             )
             ProgressView(value: Double(state.percent), total: 100)
                 .tint(.accentColor)

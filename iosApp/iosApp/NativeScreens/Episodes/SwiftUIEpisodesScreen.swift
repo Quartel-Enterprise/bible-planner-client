@@ -40,6 +40,17 @@ enum EpisodesNotice {
         let strings = EpisodesText(localization: NativeLocalization.current())
         NativeSnackbar.shared.show(text: strings.text("playback_failed"), isDismissible: true)
     }
+
+    /// An alert instead while the downloads sheet is open, since the root's snackbar would sit under it.
+    static func showDownloadFailure(isNoStorage: Bool) {
+        let strings = EpisodesText(localization: NativeLocalization.current())
+        NativeMessage.show(
+            strings.downloadFailure(isNoStorage: isNoStorage),
+            isDismissible: true,
+            buttonTitle: strings.text("ok"),
+            besides: nil
+        )
+    }
 }
 
 /// Builds the SwiftUI Episodes tab; the root disposes it when the tab goes away for good.

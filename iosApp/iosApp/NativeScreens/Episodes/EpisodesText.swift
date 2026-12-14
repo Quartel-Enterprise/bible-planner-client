@@ -26,6 +26,25 @@ enum EpisodeRowPlaybackKind: String {
     }
 }
 
+/// A row's download control, from the shared sealed `EpisodeRowDownload`.
+enum EpisodeRowDownloadKind: Equatable {
+    /// Where the platform keeps no downloads.
+    case hidden
+    case notDownloaded
+    /// 0 until the audio's size is known.
+    case downloading(percent: Int)
+    case downloaded
+
+    init(_ download: any EpisodeRowDownload) {
+        switch download {
+        case let downloading as EpisodeRowDownloadDownloading: self = .downloading(percent: Int(downloading.percent))
+        case is EpisodeRowDownloadDownloaded: self = .downloaded
+        case is EpisodeRowDownloadNotDownloaded: self = .notDownloaded
+        default: self = .hidden
+        }
+    }
+}
+
 /// Maps the Episodes tab, a series and a book's series card to text in the in-app language.
 struct EpisodesText: Equatable, LocalizedStringTable {
     static let table = "Episodes"
@@ -92,6 +111,25 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         case .paused: states.append(text("state_paused"))
         case .idle, .loading: break
         }
+        if EpisodeRowDownloadKind(row.download) == .downloaded { states.append(text("download_downloaded")) }
         return states.joined(separator: ", ")
+    }
+
+    /// "Genesis · Ep. 3", a download in the list of every series' downloads.
+    func downloadTitle(_ item: EpisodeDownloadItemUiModel) -> String {
+        format("downloads_item", item.bookName, Int(item.episodeNumber))
+    }
+
+    /// The download's language and what it takes: "English · 24 MB".
+    func downloadDetails(_ item: EpisodeDownloadItemUiModel) -> String {
+        format("downloads_item_details", languageName(item.language), fileSize(item.sizeBytes))
+    }
+
+    func downloadFailure(isNoStorage: Bool) -> String {
+        text(isNoStorage ? "download_no_storage" : "download_failed")
+    }
+
+    func seriesCompletedMessage(episodeCount: Int) -> String {
+        format("series_completed_message", episodeCount)
     }
 }

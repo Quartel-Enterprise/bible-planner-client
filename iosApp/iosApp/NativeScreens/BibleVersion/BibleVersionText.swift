@@ -47,13 +47,8 @@ struct BibleVersionText: Equatable, LocalizedStringTable {
         case let .paused(progress):
             withDownloadedSize(format("paused_progress", percentText(progress)), progress: progress, size: size)
         case .notStarted:
-            size.map(sizeText) ?? text("tap_to_download")
+            size.map(fileSize) ?? text("tap_to_download")
         }
-    }
-
-    /// A file size in the user's locale, such as "8.2 MB".
-    func sizeText(_ bytes: Int64) -> String {
-        bytes.formatted(.byteCount(style: .file).locale(locale))
     }
 
     func updateTitle(selectedCount: Int) -> String {
@@ -66,12 +61,12 @@ struct BibleVersionText: Equatable, LocalizedStringTable {
 
     private func withSize(_ status: String, size: Int64?) -> String {
         guard let size else { return status }
-        return format("status_with_size", status, sizeText(size))
+        return format("status_with_size", status, fileSize(size))
     }
 
     private func withDownloadedSize(_ status: String, progress: Double, size: Int64?) -> String {
         guard let size else { return status }
-        let downloaded = format("size_progress", sizeText(Int64(Double(size) * progress)), sizeText(size))
+        let downloaded = format("size_progress", fileSize(Int64(Double(size) * progress)), fileSize(size))
         return format("status_with_size", status, downloaded)
     }
 }

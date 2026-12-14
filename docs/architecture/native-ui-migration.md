@@ -547,6 +547,14 @@ with the SwiftUI screens, without Compose:
   `BookEpisodesSectionViewModel` (`BookDetails/BookEpisodesSection.swift`). The episode art is a placeholder tile
   (`EpisodeArt.swift`), and a playback failure goes to the root's snackbar through `NativeSnackbar`. The search
   field's clear and Cancel buttons send `OnSearchClear` when they empty a non-empty search.
+- A series' rows carry a download control beside the row's own button (`Episodes/EpisodeDownloads.swift`), drawn from
+  `EpisodeRowUiModel.download` and absent where it is `Hidden`; removing a download asks first in a
+  `confirmationDialog`. The bar's downloads button (the pane's header beside the Episodes list on the Mac) shows only
+  while `EpisodeSeriesUiState.Loaded.downloads` is set, and opens a SwiftUI sheet of every series' downloads, its sizes
+  through `ByteCountFormatter` (`LocalizedStringTable.fileSize`). A download failure goes through `NativeMessage`, so
+  it shows as an alert over that sheet. The "Series complete" badge sits on the series' header and the book page's
+  card, and the congratulations alert keeps its own copy of `pendingCelebrationEpisodeCount`: it shows once the
+  series is on screen (`reportsShown`) and sends `OnSeriesCompletedShown` right then, which saves it.
 - The episode player (`Episodes/EpisodePlayerView.swift`) is a root page over `EpisodePlayerViewModel`, so a tap on an
   episode opens it on iOS and macOS as on Android (`isEpisodePlayerScreenDrawn` is true on Apple). A `Duration`
   reaches Swift as an encoded `Long`, so it reads the position, the length, each line's start and the sleep timer as
@@ -1175,7 +1183,8 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   (their scroll position) rather than leave it: a hosting view that fed the toolbar, left and came back crashes
   AppKit, as SwiftUI then removes a toolbar observer it never registered on the current toolbar. So each page and tab
   applies its title, toolbar items and search field through `pageBar`, which on the Mac hangs them from an empty view
-  behind the screen that goes while `isPageCovered` (`PageCover`, the tabs' `isCovered`). Neither turning a hosting
+  behind the screen that goes while `isPageCovered` (`PageCover`, the tabs' `isCovered`), and for good beside a
+  list (`isPageBarSuppressed`), where the screen is still covered only with its page, so `reportsShown` follows it. Neither turning a hosting
   controller's `sceneBridgingOptions` off (which crashes while it is in the window), hiding it nor taking it out
   takes its items out of the bar. Only a page that left the stack leaves the window, on the next turn, and its
   screens are disposed after it. A study never feeds the toolbar (`makePageController(bridgesToWindow: false)`):

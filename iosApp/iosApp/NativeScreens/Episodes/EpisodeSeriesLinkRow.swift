@@ -6,6 +6,8 @@ struct EpisodeSeriesLinkRow<Footer: View>: View {
     let title: String
     let progress: String
     let tileWidth: CGFloat
+    /// What the footer shows that VoiceOver should hear too, such as "Series complete".
+    var accessibilityStatus: String? = nil
     let action: () -> Void
     @ViewBuilder let footer: () -> Footer
 
@@ -34,7 +36,7 @@ struct EpisodeSeriesLinkRow<Footer: View>: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue(progress)
+        .accessibilityValue([progress, accessibilityStatus].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
     }

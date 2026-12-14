@@ -20,7 +20,7 @@ struct ContactSupportText: Equatable, LocalizedStringTable {
         guard let language = NativeLoadable.shared.valueOrNull(loadable: state.selectedLanguage) as? Language else {
             return ""
         }
-        return PreferencesText(localization: localization).languageName(language)
+        return languageName(language)
     }
 
     func accountText(_ account: SupportAccountStatusModel) -> String {

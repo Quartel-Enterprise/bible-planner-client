@@ -118,7 +118,7 @@ private struct PendingBibleUpdateRow: View {
                     Text(item.name)
                         .fontWeight(.semibold)
                     if let size = item.size?.int64Value {
-                        Text(strings.sizeText(size))
+                        Text(strings.fileSize(size))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
