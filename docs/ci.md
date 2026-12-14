@@ -80,30 +80,33 @@ gone by the next merges. Those jobs then start from no home at all, or from the 
 older `main` commit: the morning after the Gradle 9.9.3 bump (#965), `verify` on #964 restored the
 home of 832b0fa, from before it, and downloaded the Gradle distribution, `kotlin-dsl` 6.7.13 and its
 Kotlin 2.4.21 classpath again. A dependency bump does the same to every job until `main` saves new
-homes. Caching cannot rule this out within the budget, so the downloads are made to survive the
-repositories' hiccups instead:
+homes. Caching cannot rule this out within the budget, so Gradle's dependency, plugin and wrapper
+downloads are made to survive the repositories' hiccups instead. Kotlin/Native's toolchain downloads
+(`~/.konan`) don't go through Gradle's repositories and aren't covered:
 
 - **429 and 5xx.** Gradle retries an HTTP 408, 429, 5xx or a connection error, but by default three
   times over 3 s, shorter than Maven Central's rate limit lasts: #966's `verify` failed on
-  "Received status code 429" for a jar of `org.jetbrains.kotlin.plugin.compose`. `gradle.properties`
-  sets `org.gradle.internal.repository.max.tentatives=6` and `initial.backoff=2000`, which waits
-  2, 4, 8, 16 and 32 s. (Gradle 9.9.3 reads these names when it resolves dependencies and plugins. The
-  similar `org.gradle.internal.network.retry.*` only retries publishing, and the
+  "Received status code 429" for a jar of `org.jetbrains.kotlin.plugin.compose`. On CI,
+  `./.github/actions/gradle` appends `org.gradle.internal.repository.max.tentatives=6` and
+  `initial.backoff=2000` to `~/.gradle/gradle.properties`, which waits 2, 4, 8, 16 and 32 s. Local
+  builds keep Gradle's default, so an offline laptop fails as fast as before. (Gradle 9.9.3 reads
+  these names when it resolves dependencies and plugins. The similar
+  `org.gradle.internal.network.retry.*` only retries publishing, and the
   `org.gradle.internal.repository.max.retries` of some guides doesn't exist.) A 429 still fails the
   build once the retries run out: Gradle disables a repository that keeps failing and never moves on
   to the next one. The wrapper retries the distribution download 3 times too (`retries=3` and
-  `retryBackOffMs=2000` in `gradle-wrapper.properties`). `./gradlew wrapper` rewrites that file, so
-  after a Gradle bump put both lines back if it reset them.
+  `retryBackOffMs=2000` in `gradle-wrapper.properties`). `./gradlew wrapper` keeps both when a bump
+  rewrites that file: since Gradle 9.9 the task carries the wrapper's existing settings over.
 - **Spurious 404.** Maven Central sometimes answers 404 for artifacts it serves, which Gradle takes as
   "not there" and never retries: #966's `build` and `react` failed on "Could not find
   org.jetbrains.kotlin:kotlin-stdlib:2.4.21", and the `desktop` job above on `kotlin-stdlib:2.4.10`.
-  Every repository list puts Google's mirror of Maven Central
-  (`maven-central.storage-download.googleapis.com`) right after `mavenCentral()`, so Gradle asks the
-  mirror when Central says 404 for a module's metadata (its POM or `.module` file). It only adds a
-  request for what Central doesn't have, such as the plugin markers the Plugin Portal serves. A jar
-  that 404s after its metadata came from Central still fails, since Gradle takes a module's files
-  from the repository that served its metadata: for that one, the `--refresh-dependencies` retry
-  above stays the remedy.
+  Every repository list has Google's mirror of Maven Central
+  (`maven-central.storage-download.googleapis.com`): right after `mavenCentral()` for dependencies,
+  and after `gradlePluginPortal()` for plugins, so a plugin only the Portal serves never waits on the
+  mirror. Gradle asks the mirror when the repositories before it answer 404 for a module's POM.
+  `build-logic` declares its repositories once, in its `settings.gradle.kts`. A jar that 404s after
+  its POM came from Central still fails, since Gradle takes a module's files from the repository
+  that served its metadata: for that one, the `--refresh-dependencies` retry above stays the remedy.
 
 When the Plugin Portal fails, Gradle reports only "Plugin [id: 'org.gradle.kotlin.kotlin-dsl', …]
 was not found" without the status code, as on #964 and #965. The retries cover that case too when it
