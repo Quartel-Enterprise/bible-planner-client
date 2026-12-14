@@ -10,6 +10,6 @@ dependencies {
     implementation(projects.core.user)
     implementation(projects.core.utils)
     implementation(libs.androidx.lifecycle.runtimeCompose)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.quare.loadable)
 }

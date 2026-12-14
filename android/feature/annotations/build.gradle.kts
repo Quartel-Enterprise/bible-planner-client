@@ -8,7 +8,7 @@ dependencies {
     implementation(projects.core.books)
     implementation(projects.core.date)
     implementation(projects.core.verseAnnotations)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.compose.shimmer)
     implementation(libs.kotlinx.datetime)
     implementation(libs.quare.loadable)

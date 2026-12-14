@@ -5,5 +5,5 @@ plugins {
 dependencies {
     implementation(projects.feature.paywallTeaser)
     implementation(projects.core.model)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
 }

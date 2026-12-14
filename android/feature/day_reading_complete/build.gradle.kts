@@ -7,7 +7,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.books)
     implementation(projects.core.utils)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.compose.shimmer)
     implementation(libs.kotlinx.datetime)
 }

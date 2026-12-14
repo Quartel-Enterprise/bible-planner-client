@@ -7,7 +7,7 @@ dependencies {
     api(projects.core.model)
     implementation(projects.core.utils)
     implementation(projects.core.presentation)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(projects.core.date)
     implementation(projects.core.verseAnnotations)
     implementation(libs.coil.compose)

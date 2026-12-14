@@ -67,11 +67,14 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
 - **`androidx-lifecycle`** points only at JetBrains' multiplatform `org.jetbrains.androidx.lifecycle`
   artifacts, which ship after Google's `androidx.lifecycle`: the script already reads the JetBrains
   group, so trust its answer over Google's release notes.
-- **`compose-multiplatform`**, **`compose-material3`** and **`androidx-compose-ui`** move as a
-  family: a new Compose Multiplatform release names the Jetpack Compose and Material 3 versions it
-  runs on. JetBrains `compose-material3` follows Compose Multiplatform, and runs on the androidx
-  Material 3 the native Android modules use (`androidx-compose-material3`): keep the two on the same
-  release (read it from the JetBrains artifact's `.pom`).
+- **`compose-multiplatform`**, **`compose-material3`**, **`androidx-compose-bom`** and
+  **`androidx-compose-ui`** move as a family: a new Compose Multiplatform release names the Jetpack
+  Compose and Material 3 versions it runs on (read them from the JetBrains artifacts' `.pom`). The
+  native Android modules take Compose and Material 3 from `androidx-compose-bom`: pick the BOM whose
+  Compose and Material 3 are those versions, or the next ones, and set `androidx-compose-ui` (the
+  Compose test artifacts, which the shared modules use without the BOM) to the BOM's Compose. Compare
+  `./gradlew :androidApp:dependencies --configuration releaseRuntimeClasspath` before and after:
+  the BOM reaches the shared modules too.
 - **`android-compileSdk`** follows Compose: a new Compose release can require a newer `compileSdk`
   (Compose 1.13 asked for 37.1: the catalog keeps the level in `android-compileSdk`, `"37"`, and the
   minor release in `android-compileSdkMinor`, `"1"`, `"0"` for none, never `"37.1"` in one entry).

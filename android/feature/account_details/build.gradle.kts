@@ -8,6 +8,6 @@ dependencies {
     implementation(projects.core.date)
     implementation(projects.core.devices)
     implementation(projects.core.profile)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.kotlinx.datetime)
 }

@@ -7,5 +7,5 @@ dependencies {
     implementation(projects.core.books)
     implementation(projects.core.model)
     implementation(projects.core.utils)
-    implementation(libs.compose.materialIconsExtended)
+    implementation(libs.androidx.compose.materialIconsExtended)
 }
