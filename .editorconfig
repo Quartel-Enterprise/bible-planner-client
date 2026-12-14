@@ -22,11 +22,6 @@ ktlint_standard_multiline-expression-wrapping = disabled
 ktlint_standard_when-entry-bracing = disabled
 ktlint_standard_no-unused-imports = enabled
 ktlint_function_signature_body_expression_wrapping = default
-# Calls quare:named-arguments-required can't ask to name: Java, Kotlin/Native C and Objective-C and JS
-# functions, and vararg functions declared in another file (passage, Columns.list). One line: EditorConfig
-# has no continuation lines. Names match by simple name: Kotlin load, write and createBitmap with 3+ parameters
-# (RewardedAdDataSource, PcmOutput, MacosAvatarImageCropper) are skipped too, so name their arguments by hand.
-ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage ForegroundInfo NotificationChannel PrintStream Rect addAll compress createBitmap decodeByteArray drawBitmap drawImage fillRect fromParts getActivity getQuantityString getSubimage getUriForFile load newApplication postScale registerReceiver requestConsentInfoUpdate set setProgress startUpdateFlow w write CGContextScaleCTM CGContextTranslateCTM CGRectMake NSMakeRect UIGraphicsBeginImageContextWithOptions drawInRect memcpy presentViewController requestWithIdentifier list passage
 # The test structure rules (docs/testing) are enabled for the test source sets below.
 ktlint_quare_test-name-given-when-then = disabled
 ktlint_quare_test-body-sections = disabled
@@ -101,3 +96,31 @@ ktlint = disabled
 generated_code = true
 ij_formatter_enabled = false
 ktlint = disabled
+
+# Calls quare:named-arguments-required can't ask to name (docs/architecture/code-style.md#named-arguments-one-per-line):
+# Java, Kotlin/Native C and Objective-C and JS functions, and vararg functions of another file. Names match by simple
+# name, so each list stays in the source sets where the interop calls are. EditorConfig merges no property across
+# sections, and has no continuation lines.
+[{src/androidMain/**,**/src/androidMain/**,src/androidTest/**,**/src/androidTest/**}]
+ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
+
+# Android modules and the agent CLI
+[{src/main/**,**/src/main/**}]
+ktlint_quare_named_arguments_ignored_callees = PrintStream decodeByteArray fromParts getQuantityString set
+
+[{src/jvmMain/**,**/src/jvmMain/**,src/jvmTest/**,**/src/jvmTest/**,src/test/**,**/src/test/**}]
+ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream drawImage fillRect getSubimage write
+
+[{**/src/appleMain/**,**/src/iosMain/**,**/src/macosMain/**}]
+ktlint_quare_named_arguments_ignored_callees = CGContextScaleCTM CGContextTranslateCTM CGRectMake NSMakeRect UIGraphicsBeginImageContextWithOptions drawInRect memcpy presentViewController requestWithIdentifier
+
+[**/src/jsMain/**]
+ktlint_quare_named_arguments_ignored_callees = drawImage
+
+# supabase-kt's vararg Columns.list
+[core/profile/src/commonMain/kotlin/com/quare/bibleplanner/core/profile/data/sync/ProfileRemoteStore.kt]
+ktlint_quare_named_arguments_ignored_callees = list
+
+# ReadingOrderFixtures' vararg passage, called from the other tests of the module
+[feature/read/src/commonTest/**]
+ktlint_quare_named_arguments_ignored_callees = passage
