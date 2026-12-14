@@ -148,6 +148,13 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
+    // Why: audio plays on with the screen off or the app in the background, where no frame is drawn to follow it.
+    data class OnVisibleChange(
+        val isVisible: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     data object OnCloseClick : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_CLOSED,

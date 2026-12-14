@@ -104,6 +104,7 @@ class EpisodePlayerViewModel internal constructor(
     )
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
     private val seriesRetryCount = MutableStateFlow(0)
+    private val isVisible = MutableStateFlow(true)
     private var countdownJob: Job? = null
     private var switchLanguageJob: Job? = null
     private var isShown = false
@@ -204,6 +205,8 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
 
+            is EpisodePlayerUiEvent.OnVisibleChange -> isVisible.value = event.isVisible
+
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
         }
     }
@@ -220,12 +223,17 @@ class EpisodePlayerViewModel internal constructor(
         super.onCleared()
     }
 
-    // Why: only a playing episode moves, so a paused one doesn't rebuild the state ten times a second.
-    private fun observeFrameTicks(): Flow<Unit> = playbackController.state
-        .map { playback -> playback.session?.status == EpisodePlaybackStatusModel.PLAYING }
+    /*
+     * Why: only a playing episode on a visible screen moves, so neither a paused one nor one heard with the screen off
+     * rebuilds the state ten times a second; coming back emits at once, so the stage catches up with the audio.
+     */
+    private fun observeFrameTicks(): Flow<Unit> = combine(
+        playbackController.state.map { playback -> playback.session?.status == EpisodePlaybackStatusModel.PLAYING },
+        isVisible,
+    ) { isPlaying, isOnScreen -> isPlaying && isOnScreen }
         .distinctUntilChanged()
-        .flatMapLatest { isPlaying ->
-            if (isPlaying) {
+        .flatMapLatest { isMoving ->
+            if (isMoving) {
                 flow {
                     while (true) {
                         emit(Unit)

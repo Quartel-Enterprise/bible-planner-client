@@ -454,6 +454,49 @@ internal class EpisodePlayerViewModelTest {
     }
 
     @Test
+    fun `GIVEN the episode playing WHEN the screen goes off THEN stops following the position and keeps playing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 1.seconds,
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = false))
+            controller.currentPosition = 6.seconds
+
+            // When
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            // Then
+            assertEquals(1.seconds, loadedState().position)
+            assertEquals(0, controller.toggleCount)
+            assertEquals(0, controller.stopCount)
+        }
+
+    @Test
+    fun `GIVEN the screen off while the episode plays WHEN it comes back THEN shows the player position at once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 1.seconds,
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = false))
+            controller.currentPosition = 6.seconds
+            advanceTimeBy(1.seconds)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = true))
+            runCurrent()
+
+            // Then
+            val loaded = loadedState()
+            assertEquals(6.seconds, loaded.position)
+            assertEquals(2, loaded.currentLineNumber)
+        }
+
+    @Test
     fun `GIVEN the video mode WHEN choosing the podcast mode THEN shows the podcast mode`() = viewModelStore.runTest {
         // Given
         prepareScenario()

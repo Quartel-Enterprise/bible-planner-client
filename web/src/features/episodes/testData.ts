@@ -245,5 +245,6 @@ export function fakePlayerEvents() {
     handleReferenceClick: vi.fn<(reference: string) => void>(),
     handleCloseClick: vi.fn<() => void>(),
     handleShownChange: vi.fn<(isShown: boolean) => void>(),
+    handleVisibleChange: vi.fn<(isVisible: boolean) => void>(),
   } satisfies EpisodePlayerEvents
 }

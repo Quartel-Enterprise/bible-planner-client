@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
@@ -19,6 +20,11 @@ internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key
     DisposableEffect(viewModel) {
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
         onDispose { viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false)) }
+    }
+    // Why: with the screen off the activity stops while the audio plays on, and no frame follows the stage there.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = true))
+        onStopOrDispose { viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = false)) }
     }
     ExpressiveTheme {
         EpisodePlayerContent(
