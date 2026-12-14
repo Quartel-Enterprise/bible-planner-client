@@ -48,7 +48,7 @@ describe('EpisodeMiniPlayer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     fireEvent.click(screen.getByRole('button', { name: 'Forward 15 seconds' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Open the episode player, The garden' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pause, The garden' }))
     fireEvent.click(screen.getByRole('button', { name: 'Stop episode' }))
 
     expect(onEvent.mock.calls).toEqual([['play_pause'], ['skip_forward'], ['open'], ['close']])

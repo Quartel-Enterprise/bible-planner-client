@@ -69,7 +69,8 @@ export function EpisodeMiniPlayer({ player, onEvent, className }: Props) {
       progress={player.progress}
       title={player.title}
       subtitle={subtitleOf(player, strings)}
-      openLabel={strings.openPlayer}
+      // Why: the web draws no episode player yet, so the ViewModel plays or pauses on this tap instead of opening one.
+      openLabel={playLabelOf(player.status, strings)}
       onOpen={send('open')}
       closeLabel={strings.stop}
       onClose={send('close')}

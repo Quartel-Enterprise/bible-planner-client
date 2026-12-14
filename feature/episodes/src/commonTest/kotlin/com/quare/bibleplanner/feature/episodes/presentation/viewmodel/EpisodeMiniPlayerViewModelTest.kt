@@ -112,7 +112,6 @@ internal class EpisodeMiniPlayerViewModelTest {
                     ),
                     status = EpisodePlayerStatus.PLAYING,
                     progress = 0.25f,
-                    elapsedSeconds = 150,
                     remainingSeconds = 450,
                 ),
                 player,

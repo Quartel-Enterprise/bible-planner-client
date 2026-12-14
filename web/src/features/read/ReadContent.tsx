@@ -499,7 +499,6 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
           </div>
         </div>
       </div>
-      <div aria-hidden className="h-(--mini-player-height,0px) shrink-0" />
       {settings.isRulerEnabled && state.content === 'success' && (
         <ReadingRuler settings={settings} events={events} paneRef={paneRef} litTopRef={actionsRowRef} />
       )}

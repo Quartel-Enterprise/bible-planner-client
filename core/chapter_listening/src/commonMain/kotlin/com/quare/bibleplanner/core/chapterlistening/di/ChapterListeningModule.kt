@@ -39,6 +39,7 @@ import com.quare.bibleplanner.core.utils.ioDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -118,8 +119,15 @@ val chapterListeningModule = module {
     factory<ObserveActiveListeningOwner> {
         ObserveActiveListeningOwnerUseCase(
             focusOwner = get<ListeningAudioFocus>().owner,
-            hasChapterSession = get<ChapterListeningController>().state.map { state -> state.session != null },
-            hasEpisodeSession = get<EpisodePlaybackController>().state.map { state -> state.session != null },
+            // Why: the states change on every playback tick, while only a session starting or ending matters here.
+            hasChapterSession = get<ChapterListeningController>()
+                .state
+                .map { state -> state.session != null }
+                .distinctUntilChanged(),
+            hasEpisodeSession = get<EpisodePlaybackController>()
+                .state
+                .map { state -> state.session != null }
+                .distinctUntilChanged(),
         )
     }
 }

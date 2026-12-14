@@ -25,7 +25,6 @@ internal class EpisodeMiniPlayerUiModelMapper {
                 },
             status = session.status.toPlayerStatus(),
             progress = if (session.duration > Duration.ZERO) (position / session.duration).toFloat() else 0f,
-            elapsedSeconds = position.inWholeSeconds.toInt(),
             remainingSeconds = (session.duration - position).inWholeSeconds.toInt(),
         )
     }

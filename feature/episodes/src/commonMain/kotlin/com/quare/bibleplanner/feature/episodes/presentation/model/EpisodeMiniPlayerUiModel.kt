@@ -14,6 +14,5 @@ data class EpisodeMiniPlayerUiModel(
     val artwork: EpisodeArtworkUiModel?,
     val status: EpisodePlayerStatus,
     val progress: Float,
-    val elapsedSeconds: Int,
     val remainingSeconds: Int,
 )
