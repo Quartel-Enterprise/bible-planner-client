@@ -33,6 +33,8 @@ internal class EpisodeProgressLocalStore(
                 positionSeconds = dto.positionSeconds,
                 isFinished = dto.isFinished,
                 updatedAtEpochMillis = mapper.toEpochMillis(dto.updatedAt),
+                finishedAtEpochMillis = mapper.toFinishedAtEpochMillis(dto),
+                unfinishedAtEpochMillis = dto.unfinishedAt?.let(mapper::toEpochMillis),
                 isPendingSync = false,
             ),
         )

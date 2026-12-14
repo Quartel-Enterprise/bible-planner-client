@@ -12,6 +12,8 @@
 "episode_number" = "Ep. %ld";
 "state_pro" = "Episódio Pro";
 "state_listened" = "Ouvido";
+"mark_listened" = "Marcar como ouvido";
+"mark_not_listened" = "Marcar como não ouvido";
 "state_playing" = "Tocando";
 "state_paused" = "Pausado";
 "empty_search" = "Nenhuma série encontrada";

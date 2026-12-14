@@ -1486,6 +1486,9 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} listened · ${String(percent)}%`,
       playbackFailed: "Couldn't play this episode.",
+      moreOptions: 'More options',
+      markListened: 'Mark as listened',
+      markNotListened: 'Mark as not listened',
       seriesCompleted: 'Series complete',
       seriesCompletedTitle: (book) => `You finished ${book}!`,
       seriesCompletedMessage: plural(
@@ -2856,6 +2859,9 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} ouvidos · ${String(percent)}%`,
       playbackFailed: 'Não foi possível tocar este episódio.',
+      moreOptions: 'Mais opções',
+      markListened: 'Marcar como ouvido',
+      markNotListened: 'Marcar como não ouvido',
       seriesCompleted: 'Série concluída',
       seriesCompletedTitle: (book) => `Você concluiu ${book}!`,
       seriesCompletedMessage: plural(
@@ -4230,6 +4236,9 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} escuchados · ${String(percent)}%`,
       playbackFailed: 'No se pudo reproducir este episodio.',
+      moreOptions: 'Más opciones',
+      markListened: 'Marcar como escuchado',
+      markNotListened: 'Marcar como no escuchado',
       seriesCompleted: 'Serie completada',
       seriesCompletedTitle: (book) => `¡Terminaste ${book}!`,
       seriesCompletedMessage: plural(
@@ -4911,6 +4920,9 @@ export interface EpisodesMessages {
   listenAgain: string
   progress: (listened: number, total: number, percent: number) => string
   playbackFailed: string
+  moreOptions: string
+  markListened: string
+  markNotListened: string
   seriesCompleted: string
   seriesCompletedTitle: (book: string) => string
   seriesCompletedMessage: Plural

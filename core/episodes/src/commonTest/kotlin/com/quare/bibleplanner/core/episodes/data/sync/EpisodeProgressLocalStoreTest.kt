@@ -135,6 +135,8 @@ internal class EpisodeProgressLocalStoreTest {
                     positionSeconds = 300.0,
                     isFinished = true,
                     updatedAtEpochMillis = NEWER,
+                    finishedAtEpochMillis = NEWER,
+                    unfinishedAtEpochMillis = null,
                     isPendingSync = false,
                 ),
             ),
@@ -210,7 +212,15 @@ internal class EpisodeProgressLocalStoreTest {
             )
 
             // Then
-            assertEquals(listOf(local.copy(isFinished = true)), dao.rows.value)
+            assertEquals(
+                listOf(
+                    local.copy(
+                        isFinished = true,
+                        finishedAtEpochMillis = NEWER,
+                    ),
+                ),
+                dao.rows.value,
+            )
         }
 
     @Test
@@ -220,7 +230,10 @@ internal class EpisodeProgressLocalStoreTest {
             val local = entity(
                 updatedAtEpochMillis = OLDER,
                 isPendingSync = false,
-            ).copy(isFinished = true)
+            ).copy(
+                isFinished = true,
+                finishedAtEpochMillis = OLDER,
+            )
             prepareScenario(rows = listOf(local))
 
             // When
@@ -260,6 +273,135 @@ internal class EpisodeProgressLocalStoreTest {
         }
 
     @Test
+    fun `GIVEN a finished synced row WHEN a newer remote not listened arrives THEN it is unfinished`() = runTest {
+        // Given
+        prepareScenario(
+            rows = listOf(
+                finished(
+                    finishedAtEpochMillis = OLDER,
+                    isPendingSync = false,
+                ),
+            ),
+        )
+
+        // When
+        store.applyRemote(
+            remote(
+                positionSeconds = 0.0,
+                isFinished = false,
+            ).copy(
+                finishedAt = OLDER_ISO,
+                unfinishedAt = NEWER_ISO,
+            ),
+        )
+
+        // Then
+        val row = dao.rows.value.single()
+        assertEquals(false, row.isFinished)
+        assertEquals(NEWER, row.unfinishedAtEpochMillis)
+        assertEquals(0.0, row.positionSeconds)
+    }
+
+    @Test
+    fun `GIVEN a pending row finished earlier WHEN a newer remote not listened arrives THEN it is unfinished`() =
+        runTest {
+            // Given
+            prepareScenario(
+                rows = listOf(
+                    finished(
+                        finishedAtEpochMillis = OLDER,
+                        isPendingSync = true,
+                    ),
+                ),
+            )
+
+            // When
+            store.applyRemote(
+                remote(
+                    positionSeconds = 0.0,
+                    isFinished = false,
+                ).copy(unfinishedAt = NEWER_ISO),
+            )
+
+            // Then
+            val row = dao.rows.value.single()
+            assertEquals(false, row.isFinished)
+            assertEquals(NEWER, row.unfinishedAtEpochMillis)
+            assertEquals(true, row.isPendingSync)
+        }
+
+    @Test
+    fun `GIVEN a row marked not listened WHEN a stale remote finish arrives THEN it stays not finished`() = runTest {
+        // Given
+        prepareScenario(
+            rows = listOf(
+                entity(
+                    updatedAtEpochMillis = OLDER,
+                    isPendingSync = false,
+                ).copy(unfinishedAtEpochMillis = OLDER),
+            ),
+        )
+
+        // When
+        store.applyRemote(
+            remote(
+                positionSeconds = 300.0,
+                isFinished = true,
+            ).copy(finishedAt = OLDEST_ISO),
+        )
+
+        // Then
+        val row = dao.rows.value.single()
+        assertEquals(false, row.isFinished)
+        assertEquals(OLDEST, row.finishedAtEpochMillis)
+        assertEquals(OLDER, row.unfinishedAtEpochMillis)
+    }
+
+    @Test
+    fun `GIVEN no local row WHEN an older build finished remote arrives THEN it finished at its update time`() =
+        runTest {
+            // Given
+            prepareScenario(rows = emptyList())
+
+            // When
+            store.applyRemote(
+                remote(
+                    positionSeconds = 300.0,
+                    isFinished = true,
+                ).copy(finishedAt = null),
+            )
+
+            // Then
+            val row = dao.rows.value.single()
+            assertEquals(true, row.isFinished)
+            assertEquals(NEWER, row.finishedAtEpochMillis)
+        }
+
+    @Test
+    fun `GIVEN no local row WHEN a remote marked not listened arrives THEN it is inserted with both stamps`() =
+        runTest {
+            // Given
+            prepareScenario(rows = emptyList())
+
+            // When
+            store.applyRemote(
+                remote(
+                    positionSeconds = 0.0,
+                    isFinished = false,
+                ).copy(
+                    finishedAt = OLDEST_ISO,
+                    unfinishedAt = OLDER_ISO,
+                ),
+            )
+
+            // Then
+            val row = dao.rows.value.single()
+            assertEquals(false, row.isFinished)
+            assertEquals(OLDEST, row.finishedAtEpochMillis)
+            assertEquals(OLDER, row.unfinishedAtEpochMillis)
+        }
+
+    @Test
     fun `GIVEN a local row WHEN mapping it for the server THEN carries the user id`() = runTest {
         // Given
         prepareScenario(rows = emptyList())
@@ -284,6 +426,8 @@ internal class EpisodeProgressLocalStoreTest {
                 positionSeconds = 60.0,
                 isFinished = false,
                 updatedAt = NEWER_ISO,
+                finishedAt = null,
+                unfinishedAt = null,
             ),
             dto,
         )
@@ -318,7 +462,20 @@ internal class EpisodeProgressLocalStoreTest {
         positionSeconds = 60.0,
         isFinished = false,
         updatedAtEpochMillis = updatedAtEpochMillis,
+        finishedAtEpochMillis = null,
+        unfinishedAtEpochMillis = null,
         isPendingSync = isPendingSync,
+    )
+
+    private fun finished(
+        finishedAtEpochMillis: Long,
+        isPendingSync: Boolean,
+    ): EpisodeProgressEntity = entity(
+        updatedAtEpochMillis = finishedAtEpochMillis,
+        isPendingSync = isPendingSync,
+    ).copy(
+        isFinished = true,
+        finishedAtEpochMillis = finishedAtEpochMillis,
     )
 
     private fun remote(
@@ -332,6 +489,8 @@ internal class EpisodeProgressLocalStoreTest {
         positionSeconds = positionSeconds,
         isFinished = isFinished,
         updatedAt = NEWER_ISO,
+        finishedAt = NEWER_ISO.takeIf { isFinished },
+        unfinishedAt = null,
     )
 
     private fun prepareScenario(rows: List<EpisodeProgressEntity>) {
@@ -343,9 +502,12 @@ internal class EpisodeProgressLocalStoreTest {
     }
 
     private companion object {
-        // Why: 2026-12-07T10:00:00Z and one second before it.
+        // Why: 2026-12-07T10:00:00Z and one and two seconds before it.
         const val NEWER = 1_796_637_600_000L
         const val OLDER = NEWER - 1_000L
+        const val OLDEST = NEWER - 2_000L
         const val NEWER_ISO = "2026-12-07T10:00:00Z"
+        const val OLDER_ISO = "2026-12-07T09:59:59Z"
+        const val OLDEST_ISO = "2026-12-07T09:59:58Z"
     }
 }

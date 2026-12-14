@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class EpisodeProgressRepositoryImplTest {
     private lateinit var repository: EpisodeProgressRepositoryImpl
@@ -42,6 +44,8 @@ internal class EpisodeProgressRepositoryImplTest {
                         positionSeconds = 120.5,
                         isFinished = false,
                         updatedAtEpochMillis = NOW,
+                        finishedAtEpochMillis = null,
+                        unfinishedAtEpochMillis = null,
                         isPendingSync = true,
                     ),
                 ),
@@ -80,6 +84,8 @@ internal class EpisodeProgressRepositoryImplTest {
                     positionSeconds = 90.0,
                     isFinished = false,
                     updatedAtEpochMillis = NOW,
+                    finishedAtEpochMillis = null,
+                    unfinishedAtEpochMillis = null,
                     isPendingSync = true,
                 ),
             ),
@@ -225,6 +231,315 @@ internal class EpisodeProgressRepositoryImplTest {
             )
         }
 
+    @Test
+    fun `GIVEN no saved progress WHEN saving it finished THEN stamps it finished now and never unfinished`() = runTest {
+        // Given
+        prepareScenario(rows = emptyList())
+
+        // When
+        repository.saveProgress(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.ENGLISH,
+            positionSeconds = 800.0,
+            isFinished = true,
+        )
+
+        // Then
+        val saved = dao.rows.value.single()
+        assertEquals(true, saved.isFinished)
+        assertEquals(NOW, saved.finishedAtEpochMillis)
+        assertNull(saved.unfinishedAtEpochMillis)
+    }
+
+    @Test
+    fun `GIVEN an episode marked not listened WHEN saving progress unfinished THEN it stays not listened`() = runTest {
+        // Given
+        prepareScenario(
+            rows = listOf(
+                row(
+                    positionSeconds = 0.0,
+                    isFinished = false,
+                ).copy(
+                    finishedAtEpochMillis = 500L,
+                    unfinishedAtEpochMillis = 1_000L,
+                ),
+            ),
+        )
+
+        // When
+        repository.saveProgress(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.ENGLISH,
+            positionSeconds = 40.0,
+            isFinished = false,
+        )
+
+        // Then
+        val saved = dao.rows.value.single()
+        assertEquals(false, saved.isFinished)
+        assertEquals(500L, saved.finishedAtEpochMillis)
+        assertEquals(1_000L, saved.unfinishedAtEpochMillis)
+        assertEquals(40.0, saved.positionSeconds)
+    }
+
+    @Test
+    fun `GIVEN an episode marked not listened WHEN hearing it to the end again THEN it is finished again`() = runTest {
+        // Given
+        prepareScenario(
+            rows = listOf(
+                row(
+                    positionSeconds = 0.0,
+                    isFinished = false,
+                ).copy(
+                    finishedAtEpochMillis = 500L,
+                    unfinishedAtEpochMillis = 1_000L,
+                ),
+            ),
+        )
+
+        // When
+        repository.saveProgress(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.ENGLISH,
+            positionSeconds = 800.0,
+            isFinished = true,
+        )
+
+        // Then
+        val saved = dao.rows.value.single()
+        assertEquals(true, saved.isFinished)
+        assertEquals(NOW, saved.finishedAtEpochMillis)
+        assertEquals(1_000L, saved.unfinishedAtEpochMillis)
+    }
+
+    @Test
+    fun `GIVEN a partly heard episode WHEN marking it listened THEN it is finished now keeping its position`() =
+        runTest {
+            // Given
+            prepareScenario(
+                rows = listOf(
+                    row(
+                        positionSeconds = 120.0,
+                        isFinished = false,
+                    ),
+                ),
+            )
+
+            // When
+            repository.markListened(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.ENGLISH,
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    EpisodeProgressEntity(
+                        book = "genesis",
+                        episode = 1,
+                        language = "en",
+                        positionSeconds = 120.0,
+                        isFinished = true,
+                        updatedAtEpochMillis = NOW,
+                        finishedAtEpochMillis = NOW,
+                        unfinishedAtEpochMillis = null,
+                        isPendingSync = true,
+                    ),
+                ),
+                dao.rows.value,
+            )
+        }
+
+    @Test
+    fun `GIVEN no saved progress WHEN marking an episode listened THEN stores it finished from the start`() = runTest {
+        // Given
+        prepareScenario(rows = emptyList())
+
+        // When
+        repository.markListened(
+            bookId = BookId.FIRST_SA,
+            episode = 3,
+            language = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(
+            listOf(
+                EpisodeProgressEntity(
+                    book = "1-samuel",
+                    episode = 3,
+                    language = "pt-BR",
+                    positionSeconds = 0.0,
+                    isFinished = true,
+                    updatedAtEpochMillis = NOW,
+                    finishedAtEpochMillis = NOW,
+                    unfinishedAtEpochMillis = null,
+                    isPendingSync = true,
+                ),
+            ),
+            dao.rows.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN progress in two languages WHEN marking one language listened THEN the other stays as it was`() =
+        runTest {
+            // Given
+            val spanish = row(
+                positionSeconds = 30.0,
+                isFinished = false,
+            ).copy(language = "es")
+            prepareScenario(
+                rows = listOf(
+                    row(
+                        positionSeconds = 60.0,
+                        isFinished = false,
+                    ),
+                    spanish,
+                ),
+            )
+
+            // When
+            repository.markListened(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.ENGLISH,
+            )
+
+            // Then
+            assertEquals(spanish, dao.rows.value.single { row -> row.language == "es" })
+            assertEquals(
+                true,
+                dao.rows.value
+                    .single { row -> row.language == "en" }
+                    .isFinished,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode marked not listened earlier WHEN marking it listened THEN it is finished again`() = runTest {
+        // Given
+        prepareScenario(
+            rows = listOf(
+                row(
+                    positionSeconds = 0.0,
+                    isFinished = false,
+                ).copy(
+                    finishedAtEpochMillis = 500L,
+                    unfinishedAtEpochMillis = 1_000L,
+                ),
+            ),
+        )
+
+        // When
+        repository.markListened(
+            bookId = BookId.GEN,
+            episode = 1,
+            language = Language.ENGLISH,
+        )
+
+        // Then
+        val saved = dao.rows.value.single()
+        assertEquals(true, saved.isFinished)
+        assertEquals(NOW, saved.finishedAtEpochMillis)
+    }
+
+    @Test
+    fun `GIVEN an episode finished in two languages WHEN marking it not listened THEN all restart unfinished`() =
+        runTest {
+            // Given
+            prepareScenario(
+                rows = listOf(
+                    row(
+                        positionSeconds = 800.0,
+                        isFinished = true,
+                    ),
+                    row(
+                        positionSeconds = 700.0,
+                        isFinished = true,
+                    ).copy(language = "pt-BR"),
+                ),
+            )
+
+            // When
+            repository.markNotListened(
+                bookId = BookId.GEN,
+                episode = 1,
+            )
+
+            // Then
+            assertEquals(
+                listOf("en", "pt-BR").map { language ->
+                    EpisodeProgressEntity(
+                        book = "genesis",
+                        episode = 1,
+                        language = language,
+                        positionSeconds = 0.0,
+                        isFinished = false,
+                        updatedAtEpochMillis = NOW,
+                        finishedAtEpochMillis = 1_000L,
+                        unfinishedAtEpochMillis = NOW,
+                        isPendingSync = true,
+                    )
+                },
+                dao.rows.value.sortedBy(EpisodeProgressEntity::language),
+            )
+        }
+
+    @Test
+    fun `GIVEN other episodes and books WHEN marking one episode not listened THEN they stay as they were`() = runTest {
+        // Given
+        val otherEpisode = row(
+            positionSeconds = 800.0,
+            isFinished = true,
+        ).copy(episode = 2)
+        val otherBook = row(
+            positionSeconds = 800.0,
+            isFinished = true,
+        ).copy(book = "exodus")
+        prepareScenario(
+            rows = listOf(
+                row(
+                    positionSeconds = 800.0,
+                    isFinished = true,
+                ),
+                otherEpisode,
+                otherBook,
+            ),
+        )
+
+        // When
+        repository.markNotListened(
+            bookId = BookId.GEN,
+            episode = 1,
+        )
+
+        // Then
+        assertEquals(
+            listOf(otherEpisode, otherBook),
+            dao.rows.value.filterNot { row -> row.book == "genesis" && row.episode == 1 },
+        )
+    }
+
+    @Test
+    fun `GIVEN no saved progress WHEN marking an episode not listened THEN nothing is stored`() = runTest {
+        // Given
+        prepareScenario(rows = emptyList())
+
+        // When
+        repository.markNotListened(
+            bookId = BookId.GEN,
+            episode = 1,
+        )
+
+        // Then
+        assertTrue(dao.rows.value.isEmpty())
+    }
+
     private fun row(
         positionSeconds: Double,
         isFinished: Boolean,
@@ -235,6 +550,8 @@ internal class EpisodeProgressRepositoryImplTest {
         positionSeconds = positionSeconds,
         isFinished = isFinished,
         updatedAtEpochMillis = 1_000L,
+        finishedAtEpochMillis = 1_000L.takeIf { isFinished },
+        unfinishedAtEpochMillis = null,
         isPendingSync = false,
     )
 

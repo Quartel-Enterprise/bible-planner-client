@@ -54,9 +54,10 @@ describe('EpisodeSeriesContent', () => {
 
     const parts = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     expect(parts).toEqual(['Introduction', 'The beginnings'])
-    const introduction = screen.getByRole('region', { name: 'Introduction' })
-    expect(within(introduction).getByRole('button').textContent).toContain('Ep. 1')
-    expect(within(introduction).getByRole('button').textContent).toContain('12 min')
+    const introduction = within(screen.getByRole('region', { name: 'Introduction' }))
+    expect(introduction.getByText('Before we start')).toBeTruthy()
+    expect(rowButton('Before we start').textContent).toContain('Ep. 1')
+    expect(rowButton('Before we start').textContent).toContain('12 min')
     expect(rowButton('Creation').textContent).toContain('Chapters 1–2 · 12 min')
     expect(rowButton('The fall').textContent).toContain('Chapter 3 · 12 min')
   })
@@ -132,6 +133,21 @@ describe('EpisodeSeriesContent', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Genesis' }).id).not.toBe(SERIES_TITLE_ID)
     expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).toContain('Episodes')
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  })
+
+  it('marks an unheard episode as listened and a heard one as not listened from its menu', () => {
+    const events = renderContent(aSeriesState())
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More options, Ep. 3' }), { key: 'Enter' })
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mark as listened' }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More options, Ep. 2' }), { key: 'Enter' })
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mark as not listened' }))
+
+    expect(events.handleListenedToggle.mock.calls).toEqual([
+      [3, true],
+      [2, false],
+    ])
+    expect(events.handleEpisodeClick).not.toHaveBeenCalled()
   })
 
   it('marks a series heard to the end', () => {

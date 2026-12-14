@@ -129,6 +129,7 @@ export function fakeSeriesEvents() {
     handleBack: vi.fn<() => void>(),
     handleClose: vi.fn<() => void>(),
     handleRetry: vi.fn<() => void>(),
+    handleListenedToggle: vi.fn<(episodeNumber: number, isListened: boolean) => void>(),
     handleSeriesCompletedShown: vi.fn<(episodeCount: number) => void>(),
   } satisfies EpisodeSeriesEvents
 }

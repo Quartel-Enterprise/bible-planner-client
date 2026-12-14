@@ -121,6 +121,8 @@ export interface EpisodeSeriesEvents {
   /** The close button of the series beside the Episodes list. */
   handleClose(): void
   handleRetry(): void
+  /** Marks the episode as listened, or as not listened (every language, back to the start). */
+  handleListenedToggle(episodeNumber: number, isListened: boolean): void
   /** Sent once the person closes the series' celebration. */
   handleSeriesCompletedShown(episodeCount: number): void
 }

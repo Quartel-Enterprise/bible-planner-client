@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
@@ -55,6 +56,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlaybackRequester)
     factoryOf(::EpisodePlaybackFailureWatcher)
     factoryOf(::EpisodeDownloadActions)
+    factoryOf(::EpisodeListenedActions)
     factoryOf(::SeriesCompletionCelebrator)
     factoryOf(::EpisodePlayerCelebration)
     factoryOf(::EpisodeReferenceRouteFinder)

@@ -12,4 +12,6 @@ internal data class EpisodeProgressDto(
     @SerialName("position_seconds") val positionSeconds: Double,
     @SerialName("finished") val isFinished: Boolean,
     @SerialName("updated_at") val updatedAt: String,
+    @SerialName("finished_at") val finishedAt: String?,
+    @SerialName("unfinished_at") val unfinishedAt: String?,
 )

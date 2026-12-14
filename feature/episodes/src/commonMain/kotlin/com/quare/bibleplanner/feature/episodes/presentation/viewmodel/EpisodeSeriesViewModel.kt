@@ -22,6 +22,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
@@ -67,14 +68,15 @@ class EpisodeSeriesViewModel internal constructor(
     private val playbackRequester: EpisodePlaybackRequester,
     private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val downloadActions: EpisodeDownloadActions,
+    private val listenedActions: EpisodeListenedActions,
     private val languagePicker: EpisodeLanguagePicker,
     private val celebrator: SeriesCompletionCelebrator,
     private val navigator: Navigator,
+    private val playbackController: EpisodePlaybackController,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
-    playbackController: EpisodePlaybackController,
     observeEpisodeDownloads: ObserveEpisodeDownloads,
     observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
     shownEpisodePlayers: ShownEpisodePlayers,
@@ -177,11 +179,53 @@ class EpisodeSeriesViewModel internal constructor(
                 )
             }
 
+            is EpisodeSeriesUiEvent.OnListenedToggle -> onListenedToggle(
+                episodeNumber = event.episodeNumber,
+                isListened = event.isListened,
+            )
+
             EpisodeSeriesUiEvent.OnDeleteAllDownloadsClick -> {
                 val count = input?.downloads?.downloads?.size ?: 0
                 viewModelScope.launch { downloadActions.deleteAll(count) }
             }
         }
+    }
+
+    private fun onListenedToggle(
+        episodeNumber: Int,
+        isListened: Boolean,
+    ) {
+        if (isListened) {
+            // Why: marked in the language the row plays, as hearing it to the end would.
+            val language = findDownloadKeyOrNull(episodeNumber)?.language ?: return
+            viewModelScope.launch {
+                listenedActions.markListened(
+                    bookId = bookId,
+                    episodeNumber = episodeNumber,
+                    language = language,
+                )
+            }
+        } else {
+            val currentInput = input ?: return
+            findEpisodeOrNull(
+                input = currentInput,
+                episodeNumber = episodeNumber,
+            ) ?: return
+            restartIfLoaded(episodeNumber)
+            viewModelScope.launch {
+                listenedActions.markNotListened(
+                    bookId = bookId,
+                    episodeNumber = episodeNumber,
+                )
+            }
+        }
+    }
+
+    // Why: the player would otherwise go on from, and save again, the position the episode was just sent back from.
+    private fun restartIfLoaded(episodeNumber: Int) {
+        val session = playbackController.state.value.session ?: return
+        // Why: an ended session too, or a later save of it (on stop) would mark the episode as listened again.
+        if (session.bookId == bookId && session.episode == episodeNumber) playbackController.seekTo(Duration.ZERO)
     }
 
     private fun onDownloadClick(episodeNumber: Int) {

@@ -12,6 +12,9 @@
     <string name="episodes_episode_number">Ep. %d</string>
     <string name="episodes_state_pro">Pro episode</string>
     <string name="episodes_state_listened">Listened</string>
+    <string name="episodes_mark_listened">Mark as listened</string>
+    <string name="episodes_mark_not_listened">Mark as not listened</string>
+    <string name="episodes_row_options">Episode options</string>
     <string name="episodes_state_playing">Playing</string>
     <string name="episodes_state_paused">Paused</string>
     <string name="episodes_empty_search">No series found</string>

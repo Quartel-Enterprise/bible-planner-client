@@ -15,6 +15,7 @@ object AnalyticsParams {
     const val IS_PRO = "is_pro"
     const val IS_REWARDED = "is_rewarded"
     const val IS_READ = "is_read"
+    const val IS_LISTENED = "is_listened"
     const val IS_FAVORITE = "is_favorite"
     const val IS_EXPANDED = "is_expanded"
     const val IS_ACTIVE = "is_active"

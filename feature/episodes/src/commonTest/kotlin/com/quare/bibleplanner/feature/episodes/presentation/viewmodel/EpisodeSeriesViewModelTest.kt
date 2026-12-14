@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -13,17 +14,20 @@ import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.part
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
@@ -66,6 +70,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -133,6 +138,8 @@ internal class EpisodeSeriesViewModelTest {
     private lateinit var startedDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var cancelledDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var deletedDownloads: MutableList<EpisodeDownloadKeyModel>
+    private lateinit var listenedMarks: MutableList<Triple<BookId, Int, Language>>
+    private lateinit var notListenedMarks: MutableList<Pair<BookId, Int>>
     private var deletedAllCount = 0
 
     @BeforeTest
@@ -1165,6 +1172,387 @@ internal class EpisodeSeriesViewModelTest {
     }
 
     @Test
+    fun `GIVEN a free user WHEN marking a locked episode listened THEN saves it in the app language and tracks it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = BookId.GEN,
+                        second = 1,
+                        third = Language.ENGLISH,
+                    ),
+                ),
+                listenedMarks,
+            )
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                listOf(
+                    "episode_listened_toggled" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "is_listened" to true,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the app in Portuguese WHEN marking an episode listened THEN saves it in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 2,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = BookId.GEN,
+                        second = 2,
+                        third = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+                listenedMarks,
+            )
+        }
+
+    @Test
+    fun `GIVEN the app in a language the episode lacks WHEN marking it listened THEN saves it in English`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                appLanguage = Language.SPANISH,
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = BookId.GEN,
+                        second = 1,
+                        third = Language.ENGLISH,
+                    ),
+                ),
+                listenedMarks,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode only in Portuguese WHEN marking it listened in English THEN saves it in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            val portugueseOnly = episode(
+                number = 0,
+                languages = mapOf(
+                    Language.PORTUGUESE_BRAZIL to languageDetails(
+                        title = "Introducao",
+                        durationSeconds = 60,
+                    ),
+                ),
+            )
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(portugueseOnly),
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    Triple(
+                        first = BookId.GEN,
+                        second = 0,
+                        third = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+                listenedMarks,
+            )
+        }
+
+    @Test
+    fun `GIVEN a loaded series WHEN marking listened an episode it does not have THEN saves and tracks nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 42,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertTrue(listenedMarks.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an episode with no language WHEN marking it listened THEN saves and tracks nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(
+                            episode(
+                                number = 0,
+                                languages = emptyMap(),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertTrue(listenedMarks.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode paused in the player WHEN marking it not listened THEN restarts the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(Duration.ZERO), controller.seekPositions)
+        }
+
+    @Test
+    fun `GIVEN the episode ended in the player WHEN marking it not listened THEN restarts the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.FINISHED,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(Duration.ZERO), controller.seekPositions)
+        }
+
+    @Test
+    fun `GIVEN another episode in the player WHEN marking one not listened THEN leaves the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertTrue(controller.seekPositions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the series loading WHEN marking an episode listened THEN saves and tracks nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loading)
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertTrue(listenedMarks.isEmpty())
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a free user WHEN marking a locked episode not listened THEN clears it and tracks it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(BookId.GEN to 1), notListenedMarks)
+            assertTrue(listenedMarks.isEmpty())
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                listOf(
+                    "episode_listened_toggled" to mapOf<String, Any>(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "is_listened" to false,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode with no language WHEN marking it not listened THEN still clears it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(
+                            episode(
+                                number = 0,
+                                languages = emptyMap(),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(BookId.GEN to 0), notListenedMarks)
+        }
+
+    @Test
+    fun `GIVEN a listened toggle WHEN reading its analytics THEN the ViewModel tracks it by hand`() =
+        viewModelStore.runTest {
+            // Given
+            val event = EpisodeSeriesUiEvent.OnListenedToggle(
+                episodeNumber = 1,
+                isListened = true,
+            )
+
+            // When
+            val analytics = event.analytics
+
+            // Then
+            assertEquals(EventAnalytics.Track.Manual("episode_listened_toggled"), analytics)
+        }
+
+    @Test
+    fun `GIVEN only the last episode unheard WHEN marking it listened THEN completes the series pending celebration`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = createGenesisFinishedUpTo(lastFinishedEpisode = 1))
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 2,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertTrue(getLoadedState().isCompleted)
+            assertEquals(3, getLoadedState().listenedCount)
+            assertEquals(3, getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
     fun `GIVEN an episode player on screen WHEN the series is completed THEN holds the celebration back`() =
         viewModelStore.runTest {
             // Given
@@ -1191,6 +1579,58 @@ internal class EpisodeSeriesViewModelTest {
 
             // Then
             assertEquals(3, getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a celebrated completed series WHEN marking an episode not listened THEN it is no longer completed`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(completedGenesis),
+                celebrated = 3,
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertFalse(getLoadedState().isCompleted)
+            assertEquals(2, getLoadedState().listenedCount)
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN a celebrated series unmarked WHEN marking the episode listened again THEN nothing is pending`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(completedGenesis),
+                celebrated = 3,
+            )
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = false,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 1,
+                    isListened = true,
+                ),
+            )
+
+            // Then
+            assertTrue(getLoadedState().isCompleted)
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+            assertEquals(3, celebratedCount.value)
         }
 
     @Test
@@ -1246,6 +1686,24 @@ internal class EpisodeSeriesViewModelTest {
             },
     )
 
+    private fun updateProgress(transform: (List<EpisodeProgressModel>) -> List<EpisodeProgressModel>) {
+        val loaded = bookSeries.value as? BookSeriesModel.Loaded ?: return
+        bookSeries.value = BookSeriesModel.Loaded(
+            loaded.seriesProgress.copy(progress = transform(loaded.seriesProgress.progress)),
+        )
+    }
+
+    private fun createGenesisFinishedUpTo(lastFinishedEpisode: Int): BookSeriesModel = BookSeriesModel.Loaded(
+        genesis.copy(
+            progress = (0..lastFinishedEpisode).map { number ->
+                progress(
+                    episode = number,
+                    isFinished = true,
+                )
+            },
+        ),
+    )
+
     private fun getLoadedState(): EpisodeSeriesUiState.Loaded = viewModel.uiState.value as EpisodeSeriesUiState.Loaded
 
     private fun findRow(number: Int): EpisodeRowUiModel = getLoadedState()
@@ -1284,6 +1742,8 @@ internal class EpisodeSeriesViewModelTest {
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
         deletedDownloads = mutableListOf()
+        listenedMarks = mutableListOf()
+        notListenedMarks = mutableListOf()
         deletedAllCount = 0
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         viewModel = viewModelStore.create(EpisodeSeriesViewModel::class) {
@@ -1315,6 +1775,28 @@ internal class EpisodeSeriesViewModelTest {
                     deleteAllEpisodeDownloads = {
                         deletedAllCount++
                         emptyList()
+                    },
+                    trackEvent = trackEvent,
+                ),
+                listenedActions = EpisodeListenedActions(
+                    markEpisodeListened = { bookId, episode, language ->
+                        listenedMarks += Triple(
+                            first = bookId,
+                            second = episode,
+                            third = language,
+                        )
+                        updateProgress { progress ->
+                            progress.filterNot { item -> item.episode == episode && item.language == language } +
+                                progress(
+                                    episode = episode,
+                                    language = language,
+                                    isFinished = true,
+                                )
+                        }
+                    },
+                    markEpisodeNotListened = { bookId, episode ->
+                        notListenedMarks += bookId to episode
+                        updateProgress { progress -> progress.filterNot { item -> item.episode == episode } }
                     },
                     trackEvent = trackEvent,
                 ),

@@ -271,6 +271,10 @@ private struct EpisodeRow: View {
         onEvent(EpisodeSeriesUiEventOnEpisodeClick(episodeNumber: row.number))
     }
 
+    private func toggleListened() {
+        onEvent(EpisodeSeriesUiEventOnListenedToggle(episodeNumber: row.number, isListened: !row.isFinished))
+    }
+
     private var playButton: some View {
         Button(action: action) {
             HStack(spacing: 14) {
@@ -307,6 +311,16 @@ private struct EpisodeRow: View {
         .accessibilityHint(strings.rowDetails(row))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
+        .accessibilityAction(named: strings.listenedToggleLabel(isFinished: row.isFinished)) { toggleListened() }
+        // A long-press on iOS, a secondary click on macOS.
+        .contextMenu {
+            Button(action: toggleListened) {
+                Label(
+                    strings.listenedToggleLabel(isFinished: row.isFinished),
+                    systemImage: row.isFinished ? "circle.dashed" : "checkmark.circle"
+                )
+            }
+        }
     }
 
     @ViewBuilder

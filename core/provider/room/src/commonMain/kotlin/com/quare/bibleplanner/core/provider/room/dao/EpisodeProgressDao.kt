@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.core.provider.room.dao
 
 import androidx.room3.Dao
-import androidx.room3.Insert
-import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import com.quare.bibleplanner.core.provider.room.entity.EpisodeProgressEntity
+import com.quare.bibleplanner.core.provider.room.entity.findStampAfter
+import com.quare.bibleplanner.core.provider.room.entity.withMergedStamps
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -20,6 +20,12 @@ interface EpisodeProgressDao {
         episode: Int,
         language: String,
     ): EpisodeProgressEntity?
+
+    @Query("SELECT * FROM episode_progress WHERE book = :book AND episode = :episode")
+    suspend fun getEpisodeProgress(
+        book: String,
+        episode: Int,
+    ): List<EpisodeProgressEntity>
 
     @Upsert
     suspend fun upsertProgress(progress: EpisodeProgressEntity)
@@ -43,30 +49,36 @@ interface EpisodeProgressDao {
     )
 
     /*
-     * Why: an episode heard to the end on any device stays heard, so a remote "finished" is kept even
-     * over a pending or newer local row, and a remote "unfinished" never clears it.
+     * Why: the position follows the newest row (Last-Write-Wins, never over a pending one), while "finished" merges
+     * from both rows' stamps even over a pending or newer local row: an episode heard on any device stays heard, a
+     * "not listened" from any device sticks, and only a finish after it counts again.
      */
     @Transaction
     suspend fun applyRemoteProgress(progress: EpisodeProgressEntity) {
-        insertProgressIfAbsent(progress)
-        updateRemoteProgress(
+        val saved = getProgress(
             book = progress.book,
             episode = progress.episode,
             language = progress.language,
-            positionSeconds = progress.positionSeconds,
-            isFinished = progress.isFinished,
-            remoteUpdatedAt = progress.updatedAtEpochMillis,
         )
-        if (progress.isFinished) {
-            markFinished(
-                book = progress.book,
-                episode = progress.episode,
-                language = progress.language,
+        val base = when {
+            saved == null -> progress
+
+            !saved.isPendingSync && saved.updatedAtEpochMillis < progress.updatedAtEpochMillis -> saved.copy(
+                positionSeconds = progress.positionSeconds,
+                updatedAtEpochMillis = progress.updatedAtEpochMillis,
             )
+
+            else -> saved
         }
+        upsertProgress(
+            base.withMergedStamps(
+                finishedAt = progress.finishedAtEpochMillis,
+                unfinishedAt = progress.unfinishedAtEpochMillis,
+            ),
+        )
     }
 
-    // Why: read and write in one transaction, so a save racing the end of the episode can't clear "finished".
+    // Why: read and write in one transaction, so a save racing the end of the episode, or a "not listened", isn't lost.
     @Transaction
     suspend fun saveLocalProgress(progress: EpisodeProgressEntity) {
         val saved = getProgress(
@@ -74,36 +86,100 @@ interface EpisodeProgressDao {
             episode = progress.episode,
             language = progress.language,
         )
-        upsertProgress(progress.copy(isFinished = progress.isFinished || saved?.isFinished == true))
+        upsertProgress(
+            progress
+                .copy(
+                    // Why: a mark may stamp the row ahead of this clock; a save behind it would lose to sync.
+                    updatedAtEpochMillis = findStampAfter(
+                        now = progress.updatedAtEpochMillis,
+                        saved = null,
+                        updatedAt = saved?.updatedAtEpochMillis,
+                    ),
+                    finishedAtEpochMillis = saved?.finishedAtEpochMillis,
+                    unfinishedAtEpochMillis = saved?.unfinishedAtEpochMillis,
+                ).withMergedStamps(
+                    finishedAt = progress.finishedAtEpochMillis?.let { finishedAt ->
+                        findStampAfter(
+                            now = finishedAt,
+                            saved = saved?.unfinishedAtEpochMillis,
+                            updatedAt = null,
+                        )
+                    },
+                    unfinishedAt = progress.unfinishedAtEpochMillis,
+                ),
+        )
     }
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertProgressIfAbsent(progress: EpisodeProgressEntity)
-
-    @Query(
-        "UPDATE episode_progress SET positionSeconds = :positionSeconds, isFinished = (isFinished OR :isFinished), " +
-            "updatedAtEpochMillis = :remoteUpdatedAt " +
-            "WHERE book = :book AND episode = :episode AND language = :language " +
-            "AND isPendingSync = 0 AND updatedAtEpochMillis < :remoteUpdatedAt",
-    )
-    suspend fun updateRemoteProgress(
+    // Why: keeps where the reader stopped, so replaying the episode later still resumes there.
+    @Transaction
+    suspend fun markLocalFinished(
         book: String,
         episode: Int,
         language: String,
-        positionSeconds: Double,
-        isFinished: Boolean,
-        remoteUpdatedAt: Long,
-    )
+        finishedAt: Long,
+    ) {
+        val existing = getProgress(
+            book = book,
+            episode = episode,
+            language = language,
+        )
+        val stamp = findStampAfter(
+            now = finishedAt,
+            saved = existing?.unfinishedAtEpochMillis,
+            updatedAt = existing?.updatedAtEpochMillis,
+        )
+        val saved = existing ?: EpisodeProgressEntity(
+            book = book,
+            episode = episode,
+            language = language,
+            positionSeconds = 0.0,
+            isFinished = false,
+            updatedAtEpochMillis = finishedAt,
+            finishedAtEpochMillis = null,
+            unfinishedAtEpochMillis = null,
+            isPendingSync = true,
+        )
+        upsertProgress(
+            saved
+                .copy(
+                    updatedAtEpochMillis = stamp,
+                    isPendingSync = true,
+                ).withMergedStamps(
+                    finishedAt = stamp,
+                    unfinishedAt = null,
+                ),
+        )
+    }
 
-    @Query(
-        "UPDATE episode_progress SET isFinished = 1 " +
-            "WHERE book = :book AND episode = :episode AND language = :language",
-    )
-    suspend fun markFinished(
+    // Why: every language, since a row finished in any of them still counts the episode as listened.
+    @Transaction
+    suspend fun markLocalUnfinished(
         book: String,
         episode: Int,
-        language: String,
-    )
+        unfinishedAt: Long,
+    ) {
+        getEpisodeProgress(
+            book = book,
+            episode = episode,
+        ).forEach { saved ->
+            val stamp = findStampAfter(
+                now = unfinishedAt,
+                saved = saved.finishedAtEpochMillis,
+                updatedAt = saved.updatedAtEpochMillis,
+            )
+            upsertProgress(
+                saved
+                    .copy(
+                        positionSeconds = 0.0,
+                        updatedAtEpochMillis = stamp,
+                        isPendingSync = true,
+                    ).withMergedStamps(
+                        finishedAt = null,
+                        unfinishedAt = stamp,
+                    ),
+            )
+        }
+    }
 
     @Query("DELETE FROM episode_progress")
     suspend fun deleteAll()

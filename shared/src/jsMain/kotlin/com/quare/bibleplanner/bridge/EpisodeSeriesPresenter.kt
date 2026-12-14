@@ -129,6 +129,19 @@ class EpisodeSeriesPresenter(
         send(EpisodeSeriesUiEvent.OnRetryClick)
     }
 
+    // Why: isListened is what the row becomes; not listened clears every language and goes back to the start.
+    fun handleListenedToggle(
+        episodeNumber: Int,
+        isListened: Boolean,
+    ) {
+        send(
+            EpisodeSeriesUiEvent.OnListenedToggle(
+                episodeNumber = episodeNumber,
+                isListened = isListened,
+            ),
+        )
+    }
+
     // Why: sent once the person closes the celebration, so one the page never drew stays pending.
     fun handleSeriesCompletedShown(episodeCount: Int) {
         send(EpisodeSeriesUiEvent.OnSeriesCompletedShown(episodeCount))
