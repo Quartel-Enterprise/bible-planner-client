@@ -171,15 +171,19 @@ internal class EpisodeDownloadRepositoryImpl(
         }
     }
 
-    override suspend fun isInterrupted(key: EpisodeDownloadKeyModel): Boolean = isSupported && findPending(key) != null
+    // Why: a disk that can't be read leaves nothing to resume, rather than a failure on the application's scope.
+    override suspend fun isInterrupted(key: EpisodeDownloadKeyModel): Boolean = isSupported &&
+        suspendRunCatching { findPending(key) != null }
+            .onFailure { throwable -> logger.w(throwable) { "Could not read the stopped download" } }
+            .getOrDefault(false)
 
+    // Why: files a disk error kept are an orphan the next launch removes, not a crash.
     override suspend fun discardInterrupted(key: EpisodeDownloadKeyModel) {
         if (!isSupported) return
-        val pending = findPending(key) ?: return
-        deletePending(key)
-        val basePath = pending.basePath ?: return
-        // Why: the row is gone, so files a disk error kept are an orphan the next launch removes, not a crash.
         suspendRunCatching {
+            val pending = findPending(key) ?: return
+            deletePending(key)
+            val basePath = pending.basePath ?: return
             deleteUnkeptFiles(
                 book = pending.book,
                 episode = pending.episode,
@@ -479,7 +483,11 @@ internal class EpisodeDownloadRepositoryImpl(
     ) {
         folderMutex.withLock {
             val isFolderInUse = (activeBasePaths.value[basePath] ?: 0) > ownDownloads
-            if (dao.countWithBasePath(basePath) == 0 && !isFolderInUse) {
+            // Why: another language stopped in the middle resumes into this folder, pictures included.
+            val isFolderPending = pendingStore.getAll().any { pending ->
+                pending.basePath == basePath && pending.language != languageTag
+            }
+            if (dao.countWithBasePath(basePath) == 0 && !isFolderInUse && !isFolderPending) {
                 fileStore.delete(basePath)
             } else {
                 fileStore.delete("$basePath/$languageTag")

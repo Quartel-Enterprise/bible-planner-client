@@ -458,6 +458,63 @@ internal class EpisodeDownloadCoordinatorImplTest {
     }
 
     @Test
+    fun `GIVEN a paused download WHEN cancelling it THEN discards its kept bytes and forgets it`() = runTest {
+        // Given
+        prepareScenario(interrupted = listOf(key))
+        coordinator.start(key)
+        runCurrent()
+        keeper.expire(key)
+        runCurrent()
+
+        // When
+        coordinator.cancelAndWait(key)
+
+        // Then
+        assertEquals(emptyList(), repository.interrupted.value)
+        assertEquals(listOf(key), keeper.forgotten)
+        assertEquals(1, calls.count { call -> call == "discardInterrupted $key" })
+    }
+
+    @Test
+    fun `GIVEN a download cancelled twice WHEN starting it again THEN no discard runs after it starts`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ ->
+                calls += "download"
+                awaitCancellation()
+            },
+            interrupted = listOf(key),
+        )
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+        coordinator.cancel(key)
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals("download", calls.last())
+    }
+
+    @Test
+    fun `GIVEN a cancel still discarding WHEN the worker runs the stopped download THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(interrupted = listOf(key))
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+
+        // When
+        coordinator.runInterrupted(key)
+
+        // Then
+        assertEquals(listOf(key), repository.downloadRequests)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+    }
+
+    @Test
     fun `GIVEN a platform without downloads WHEN starting one THEN does nothing`() = runTest {
         // Given
         prepareScenario(isSupported = false)

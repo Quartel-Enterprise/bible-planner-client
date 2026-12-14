@@ -43,6 +43,9 @@ internal class EpisodeDownloadCoordinatorImpl(
 
     private val jobs = MutableStateFlow<Map<EpisodeDownloadKeyModel, Job>>(emptyMap())
 
+    // Why: a download cancelled twice at once is discarded once.
+    private val cancelledJobs = MutableStateFlow<Set<Job>>(emptySet())
+
     // Why: runs before any download, the only time no download of this launch can own files without a row yet.
     private val cleanupJob: Job = applicationScope.launch { repository.removeOrphans() }
 
@@ -93,23 +96,38 @@ internal class EpisodeDownloadCoordinatorImpl(
         return true
     }
 
+    /*
+     * Why: a stopped download keeps its bytes to resume from, which a cancelled one gives up once it has stopped, a
+     * paused one too. The discard is the key's last job before the download leaves jobs, so a start waits for it.
+     */
     override fun cancel(key: EpisodeDownloadKeyModel) {
-        val job = jobs.value[key] ?: return
-        job.cancel()
-        release(
-            key = key,
-            job = job,
-        )
-        keeper.forget(key)
-        // Why: a stopped download keeps its bytes to resume from, which a cancelled one gives up once it has stopped.
+        val job = jobs.value[key]
+        if (job != null) {
+            var isClaimed = false
+            cancelledJobs.update { current ->
+                isClaimed = job !in current
+                if (isClaimed) current + job else current
+            }
+            if (!isClaimed) return
+        }
+        val previous = job ?: lastJobs.value[key]
         val discard = applicationScope.launch(start = CoroutineStart.LAZY) {
-            job.join()
+            previous?.join()
             repository.discardInterrupted(key)
         }
         lastJobs.update { current -> current + (key to discard) }
         discard.invokeOnCompletion {
             lastJobs.update { current -> if (current[key] === discard) current - key else current }
+            if (job != null) cancelledJobs.update { current -> current - job }
         }
+        if (job != null) {
+            job.cancel()
+            release(
+                key = key,
+                job = job,
+            )
+        }
+        keeper.forget(key)
         discard.start()
     }
 
@@ -137,6 +155,8 @@ internal class EpisodeDownloadCoordinatorImpl(
     override suspend fun runInterrupted(key: EpisodeDownloadKeyModel) {
         if (!isSupported) return
         cleanupJob.join()
+        // Why: a cancel still discarding the key's bytes must end before the key counts as stopped or not.
+        if (key !in jobs.value) lastJobs.value[key]?.join()
         if (key !in jobs.value && repository.isInterrupted(key)) {
             start(
                 key = key,

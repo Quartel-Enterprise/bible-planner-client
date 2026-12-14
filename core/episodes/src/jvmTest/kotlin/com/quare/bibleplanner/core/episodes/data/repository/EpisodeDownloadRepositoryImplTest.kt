@@ -716,6 +716,31 @@ internal class EpisodeDownloadRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN another language stopped in the version WHEN deleting the last download THEN keeps its folder`() =
+        runTest {
+            // Given
+            prepareScenario(rows = listOf(portugueseRow()))
+            writeImagesOnDisk()
+            fileStore.writeText(
+                relativePath = "$BASE_PATH_ON_DISK/pt-BR/audio.m4a",
+                text = "a",
+            )
+            savePending(language = "en")
+            File(root, "$BASE_PATH_ON_DISK/en/audio.m4a.resume").apply {
+                parentFile.mkdirs()
+                writeText("kept")
+            }
+
+            // When
+            repository.delete(key)
+
+            // Then
+            assertFalse(File(root, "$BASE_PATH_ON_DISK/pt-BR").exists())
+            assertEquals("kept", File(root, "$BASE_PATH_ON_DISK/en/audio.m4a.resume").readText())
+            assertTrue(File(root, "$BASE_PATH_ON_DISK/images/lamp.webp").exists())
+        }
+
+    @Test
     fun `GIVEN another language of the version WHEN deleting one THEN removes only its language folder`() = runTest {
         // Given
         prepareScenario(
