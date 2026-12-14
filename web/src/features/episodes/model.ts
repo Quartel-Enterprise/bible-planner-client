@@ -1,7 +1,8 @@
 /*
  * The shapes of the shared library's episodes types that the screens read (JsEpisodesState, JsEpisodeSeriesState,
- * JsBookEpisodesSectionState and the rest of EpisodesPresenter.kt, EpisodeSeriesPresenter.kt and
- * BookEpisodesSectionPresenter.kt), so the components take plain objects in tests and the real classes in the app.
+ * JsBookEpisodesSectionState, JsEpisodePlayerState and the rest of EpisodesPresenter.kt, EpisodeSeriesPresenter.kt,
+ * BookEpisodesSectionPresenter.kt and EpisodePlayerJsTypes.kt), so the components take plain objects in tests and the
+ * real classes in the app.
  */
 
 /** The id of the open series' title, which names the panel the main screen draws it in. One series shows at a time. */
@@ -149,3 +150,157 @@ export interface EpisodeMiniPlayer {
 
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
 export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'skip_forward' | 'close'
+
+/** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
+export interface EpisodeScene {
+  readonly imageUrl: string
+  /** The picture's URL without its short-lived grant, so a renewed grant keeps the picture it already shows. */
+  readonly imageCacheKey: string
+  readonly motion: string
+  readonly fromSeconds: number
+  readonly progress: number
+}
+
+export interface EpisodeListItem {
+  readonly text: string
+  readonly caption: string | null | undefined
+}
+
+export interface EpisodeGridCell {
+  readonly kicker: string | null | undefined
+  readonly text: string
+}
+
+export interface EpisodeGridRow {
+  readonly label: string | null | undefined
+  readonly cells: readonly EpisodeGridCell[]
+}
+
+/**
+ * What the timeline shows over the scene: kind is "title" (kicker, title, reference), "quote" (text, reference), "grid"
+ * (rows, highlightedColumns), "list" (heading, items) or "end_card" (title, subtitle). rows and items hold only the ones
+ * already shown.
+ */
+export interface EpisodeElement {
+  readonly kind: string
+  readonly fromSeconds: number
+  readonly kicker: string | null | undefined
+  readonly title: string | null | undefined
+  readonly text: string | null | undefined
+  readonly reference: string | null | undefined
+  readonly subtitle: string | null | undefined
+  readonly heading: string | null | undefined
+  readonly items: readonly EpisodeListItem[]
+  readonly rows: readonly EpisodeGridRow[]
+  readonly highlightedColumns: readonly number[]
+}
+
+export interface EpisodeFrame {
+  readonly scenes: readonly EpisodeScene[]
+  readonly elements: readonly EpisodeElement[]
+}
+
+export interface EpisodeSubtitle {
+  readonly text: string
+  /** Set only when the person asked to see who speaks. */
+  readonly speakerName: string | null | undefined
+}
+
+export interface EpisodeTranscriptLine {
+  readonly number: number
+  readonly speakerId: string
+  readonly speakerName: string
+  readonly startSeconds: number
+  readonly text: string
+}
+
+/** The next episode of the series; a locked one offers Pro instead of playing. */
+export interface EpisodeNext {
+  readonly number: number
+  readonly title: string
+  readonly firstChapter: number | null | undefined
+  readonly lastChapter: number | null | undefined
+  readonly durationMinutes: number
+  readonly isLocked: boolean
+}
+
+/**
+ * The loaded player. status is "loading", "playing", "paused", "ended" or "failed", failure the reason of a failure in
+ * lower case ("no_connection"), mode "video" or "podcast", openSheet "subtitles", "audio_language", "speed" or
+ * "sleep_timer", language and languages locale tags, and the times are seconds.
+ */
+export interface EpisodePlayer {
+  readonly bookId: string
+  readonly bookName: string
+  readonly episodeNumber: number
+  readonly episodeCount: number | null | undefined
+  readonly title: string
+  readonly firstChapter: number | null | undefined
+  readonly lastChapter: number | null | undefined
+  readonly status: string
+  readonly failure: string | null | undefined
+  readonly positionSeconds: number
+  readonly durationSeconds: number
+  readonly mode: string
+  /** null until the episode's files load. */
+  readonly frame: EpisodeFrame | null | undefined
+  readonly subtitle: EpisodeSubtitle | null | undefined
+  readonly speakerName: string | null | undefined
+  readonly transcript: readonly EpisodeTranscriptLine[]
+  readonly currentLineNumber: number | null | undefined
+  readonly isSubtitlesEnabled: boolean
+  readonly isSpeakerNameShown: boolean
+  readonly language: string
+  readonly languages: readonly string[]
+  readonly speed: number
+  readonly speedOptions: readonly number[]
+  /** A ListeningSleepTimerOption's key ("fifteen_minutes"). */
+  readonly sleepTimerOption: string
+  readonly sleepTimerOptions: readonly string[]
+  readonly sleepTimerRemainingSeconds: number | null | undefined
+  readonly openSheet: string | null | undefined
+  readonly nextEpisode: EpisodeNext | null | undefined
+  /** Counts down to the next episode once this one ends; null when none plays on by itself. */
+  readonly countdownSeconds: number | null | undefined
+}
+
+/** The episode no longer plays; title is null until its series loads. */
+export interface EpisodePlayerStopped {
+  readonly bookName: string
+  readonly episodeNumber: number
+  readonly title: string | null | undefined
+}
+
+/** The player: status is "loading", "stopped" or "loaded", with stopped or player set for that status. */
+export interface EpisodePlayerState {
+  readonly status: string
+  readonly stopped: EpisodePlayerStopped | null | undefined
+  readonly player: EpisodePlayer | null | undefined
+}
+
+/** The player's sheets, as EpisodePlayerSheet's keys. */
+export type EpisodePlayerSheetKey = 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
+
+/** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
+export interface EpisodePlayerEvents {
+  handlePlayPauseClick(): void
+  handleSkipForwardClick(): void
+  handleSkipBackwardClick(): void
+  handleSeek(positionSeconds: number): void
+  handleTranscriptLineClick(lineNumber: number): void
+  handleRetryClick(): void
+  handleReplayClick(): void
+  handleModeClick(mode: string): void
+  handleSheetOpen(sheet: EpisodePlayerSheetKey): void
+  handleSheetDismiss(): void
+  handleSubtitlesToggle(isEnabled: boolean): void
+  handleSpeakerNameToggle(isEnabled: boolean): void
+  /** A locale tag from the player's languages. */
+  handleLanguageClick(locale: string): void
+  handleSpeedClick(speed: number): void
+  handleSleepTimerClick(option: string): void
+  handleNextEpisodeClick(): void
+  handleCountdownCancelClick(): void
+  handleReferenceClick(reference: string): void
+  handleCloseClick(): void
+}

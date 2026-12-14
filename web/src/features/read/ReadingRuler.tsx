@@ -7,6 +7,7 @@ import { cssPixels } from '@/lib/cssPixels'
 import { clamp } from '@/lib/clamp'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { isInDialog } from '@/lib/isInDialog'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { readerLineHeight, readerWideQuery } from './readerFonts'
 import type { ReadEvents, ReaderSettings } from './model'
@@ -130,16 +131,6 @@ function isTyping(target: EventTarget | null): boolean {
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
   )
-}
-
-/*
- * Why: a dialog route (the appearance sheet, the Bible versions) opens over the reader without making it lose the top
- * screen, so its keys are told apart by where they land and by an open dialog: Radix's dialogs don't set aria-modal,
- * so any open one counts.
- */
-function isInDialog(target: EventTarget | null): boolean {
-  const isInside = target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"]') !== null
-  return isInside || document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
 }
 
 /*

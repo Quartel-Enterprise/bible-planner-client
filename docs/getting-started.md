@@ -57,7 +57,7 @@ To verify afterwards, relaunch the app: both warnings disappear, and the config 
 activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's private storage
 (`adb shell run-as <package> ls files/`).
 
-### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS)
+### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web)
 
 Every Supabase edge function call carries three headers, added in one place (`EdgeFunctionHeaders`
 in `core/provider/supabase`): `x-firebase-appcheck` (a Firebase App Check token, left out when the
@@ -95,6 +95,16 @@ D/com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider  Enter this 
 
 On iOS and macOS it is printed in the Xcode console as `[AppCheckCore][I-GAC004001] App Check debug
 token: '<token>'`. Each one has to be registered as above before the edge functions accept it.
+
+The React web app gets its token from reCAPTCHA Enterprise (`web/src/bridge/appCheck.ts`), whose key
+allows only the published domains and `localhost`. reCAPTCHA can't attest a dev page well enough,
+so `npm run dev` uses the debug provider with the `APP_CHECK_DEBUG_TOKEN` of `local.properties`
+(register it for the "Bible Planner Web" Firebase app too). `VITE_APPCHECK_DEBUG_TOKEN`, in the
+shell or in `web/.env.development.local` (gitignored, never read by a production build), overrides
+it: with the team's token, or with `true`, which has the SDK make a token and print it once in the
+browser console (`App Check debug token: <token>`). A production build ignores both. App Check
+starts on the first edge function call, so a page that makes none loads no reCAPTCHA.
+Without it, or when App Check can't get a token, the calls go out without one.
 
 ## Build and run the Android app
 

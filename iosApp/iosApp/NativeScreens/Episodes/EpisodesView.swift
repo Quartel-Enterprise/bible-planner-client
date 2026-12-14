@@ -62,13 +62,6 @@ struct EpisodesView: View {
     /// One series beside the list on a wide window: the ViewModel pops the open one before it opens another, and a tap
     /// on the open one's row leaves it.
     private func openSeries(_ bookId: BookId) {
-        #if os(iOS)
-        // The Compose root never lays a series beside the list, nor resets the pane, so it opens over the list there.
-        guard AppRootKind.current == .swiftUI else {
-            model.send(EpisodesUiEventOnBookClick(bookId: bookId, openBookId: nil))
-            return
-        }
-        #endif
         let pane = ListSidePane.shared
         guard pane.openItemId != bookId.name else { return }
         let openItemId = pane.openItemId.flatMap { name in BookId.entries.first { $0.name == name } }

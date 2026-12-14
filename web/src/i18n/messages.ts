@@ -578,6 +578,7 @@ export interface Messages {
   books: BooksMessages
   episodes: EpisodesMessages
   episodeMiniPlayer: EpisodeMiniPlayerMessages
+  episodePlayer: EpisodePlayerMessages
   day: DayMessages
   deleteNotes: DeleteNotesMessages
   unsupportedRoute: UnsupportedRouteMessages
@@ -1500,6 +1501,64 @@ export const messages: Record<Locale, Messages> = {
       failed: "Couldn't load this episode",
       finished: 'Episode finished',
       subtitle: (series, remaining) => `${series} · ${remaining} left`,
+    },
+    episodePlayer: {
+      title: (book, episode) => `${book} · Episode ${String(episode)}`,
+      close: 'Close player',
+      mode: 'Video or podcast',
+      modeVideo: 'Video',
+      modePodcast: 'Podcast',
+      episode: (episode) => `Episode ${String(episode)}`,
+      episodeOf: (episode, count) => `Episode ${String(episode)} of ${String(count)}`,
+      chapter: (book, chapter) => `${book} ${String(chapter)}`,
+      chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
+      position: 'Position',
+      positionValue: (elapsed, remaining) => `${elapsed}, ${remaining} left`,
+      remaining: (time) => `−${time}`,
+      play: 'Play',
+      pause: 'Pause',
+      skipBackward: 'Back 15 seconds',
+      skipForward: 'Forward 15 seconds',
+      speed: 'Speed',
+      speedValue: (speed) => `${speed}×`,
+      subtitles: 'Subtitles',
+      showSubtitles: 'Show subtitles',
+      showSpeaker: 'Show who is speaking',
+      showSpeakerDescription: 'Puts the name of who speaks before each subtitle.',
+      audioLanguage: 'Audio language',
+      audioLanguageDescription: 'When you switch, the episode continues at the same line.',
+      sleepTimer: 'Sleep timer',
+      sleepTimerOptions: {
+        off: 'Off',
+        fifteen_minutes: '15 minutes',
+        thirty_minutes: '30 minutes',
+        end_of_chapter: 'End of episode',
+      },
+      sleepTimerRemaining: (time) => `${time} left`,
+      speaking: (name) => `${name} speaking`,
+      subtitleSpeaker: (name) => `${name}:`,
+      quote: (text) => `“${text}”`,
+      openReference: (reference) => `Open ${reference} in the reader`,
+      loading: 'Loading episode…',
+      offlineTitle: 'No connection',
+      offlineBody: 'Connect to the internet to listen to this episode.',
+      failedTitle: "Couldn't load this episode",
+      failedBody: 'Try again in a moment.',
+      stopped: "This episode isn't playing right now.",
+      retry: 'Try again',
+      finished: 'Episode finished',
+      nextCountdown: (episode, seconds) => `Episode ${String(episode)} · starts in ${String(seconds)} s`,
+      nextPro: (episode) => `Episode ${String(episode)} · Pro`,
+      nextTitle: (title) => `Next: ${title}`,
+      listenNow: 'Listen now',
+      listenAgain: 'Listen again',
+      cancel: 'Cancel',
+      seePro: 'See Pro',
+      upNext: 'Up next',
+      transcript: 'Transcript',
+      transcriptHint: 'Select a line to jump to it',
+      fullScreen: 'Full screen',
+      exitFullScreen: 'Exit full screen',
     },
     bookDetails: {
       back: 'Back',
@@ -2804,6 +2863,64 @@ export const messages: Record<Locale, Messages> = {
       failed: 'Não foi possível carregar este episódio',
       finished: 'Episódio terminado',
       subtitle: (series, remaining) => `${series} · faltam ${remaining}`,
+    },
+    episodePlayer: {
+      title: (book, episode) => `${book} · Episódio ${String(episode)}`,
+      close: 'Fechar player',
+      mode: 'Vídeo ou podcast',
+      modeVideo: 'Vídeo',
+      modePodcast: 'Podcast',
+      episode: (episode) => `Episódio ${String(episode)}`,
+      episodeOf: (episode, count) => `Episódio ${String(episode)} de ${String(count)}`,
+      chapter: (book, chapter) => `${book} ${String(chapter)}`,
+      chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
+      position: 'Posição',
+      positionValue: (elapsed, remaining) => `${elapsed}, faltam ${remaining}`,
+      remaining: (time) => `−${time}`,
+      play: 'Tocar',
+      pause: 'Pausar',
+      skipBackward: 'Voltar 15 segundos',
+      skipForward: 'Avançar 15 segundos',
+      speed: 'Velocidade',
+      speedValue: (speed) => `${speed}×`,
+      subtitles: 'Legenda',
+      showSubtitles: 'Mostrar legenda',
+      showSpeaker: 'Mostrar quem está falando',
+      showSpeakerDescription: 'Põe o nome de quem fala antes de cada legenda.',
+      audioLanguage: 'Idioma do áudio',
+      audioLanguageDescription: 'Ao trocar, o episódio continua na mesma fala.',
+      sleepTimer: 'Timer para dormir',
+      sleepTimerOptions: {
+        off: 'Desligado',
+        fifteen_minutes: '15 minutos',
+        thirty_minutes: '30 minutos',
+        end_of_chapter: 'Fim do episódio',
+      },
+      sleepTimerRemaining: (time) => `Faltam ${time}`,
+      speaking: (name) => `${name} falando`,
+      subtitleSpeaker: (name) => `${name}:`,
+      quote: (text) => `“${text}”`,
+      openReference: (reference) => `Abrir ${reference} no leitor`,
+      loading: 'Carregando episódio…',
+      offlineTitle: 'Sem conexão',
+      offlineBody: 'Conecte-se à internet para ouvir este episódio.',
+      failedTitle: 'Não foi possível carregar o episódio',
+      failedBody: 'Tente de novo daqui a pouco.',
+      stopped: 'Este episódio não está tocando agora.',
+      retry: 'Tentar de novo',
+      finished: 'Episódio concluído',
+      nextCountdown: (episode, seconds) => `Episódio ${String(episode)} · começa em ${String(seconds)} s`,
+      nextPro: (episode) => `Episódio ${String(episode)} · Pro`,
+      nextTitle: (title) => `Próximo: ${title}`,
+      listenNow: 'Ouvir agora',
+      listenAgain: 'Ouvir de novo',
+      cancel: 'Cancelar',
+      seePro: 'Conhecer o Pro',
+      upNext: 'A seguir',
+      transcript: 'Transcrição',
+      transcriptHint: 'Selecione uma frase para ir até ela',
+      fullScreen: 'Tela cheia',
+      exitFullScreen: 'Sair da tela cheia',
     },
     bookDetails: {
       back: 'Voltar',
@@ -4113,6 +4230,64 @@ export const messages: Record<Locale, Messages> = {
       finished: 'Episodio terminado',
       subtitle: (series, remaining) => `${series} · quedan ${remaining}`,
     },
+    episodePlayer: {
+      title: (book, episode) => `${book} · Episodio ${String(episode)}`,
+      close: 'Cerrar reproductor',
+      mode: 'Video o pódcast',
+      modeVideo: 'Video',
+      modePodcast: 'Pódcast',
+      episode: (episode) => `Episodio ${String(episode)}`,
+      episodeOf: (episode, count) => `Episodio ${String(episode)} de ${String(count)}`,
+      chapter: (book, chapter) => `${book} ${String(chapter)}`,
+      chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
+      position: 'Posición',
+      positionValue: (elapsed, remaining) => `${elapsed}, quedan ${remaining}`,
+      remaining: (time) => `−${time}`,
+      play: 'Reproducir',
+      pause: 'Pausar',
+      skipBackward: 'Retroceder 15 segundos',
+      skipForward: 'Avanzar 15 segundos',
+      speed: 'Velocidad',
+      speedValue: (speed) => `${speed}×`,
+      subtitles: 'Subtítulos',
+      showSubtitles: 'Mostrar subtítulos',
+      showSpeaker: 'Mostrar quién habla',
+      showSpeakerDescription: 'Pone el nombre de quien habla antes de cada subtítulo.',
+      audioLanguage: 'Idioma del audio',
+      audioLanguageDescription: 'Al cambiar, el episodio sigue en la misma frase.',
+      sleepTimer: 'Temporizador',
+      sleepTimerOptions: {
+        off: 'Desactivado',
+        fifteen_minutes: '15 minutos',
+        thirty_minutes: '30 minutos',
+        end_of_chapter: 'Fin del episodio',
+      },
+      sleepTimerRemaining: (time) => `Quedan ${time}`,
+      speaking: (name) => `${name} habla`,
+      subtitleSpeaker: (name) => `${name}:`,
+      quote: (text) => `“${text}”`,
+      openReference: (reference) => `Abrir ${reference} en el lector`,
+      loading: 'Cargando episodio…',
+      offlineTitle: 'Sin conexión',
+      offlineBody: 'Conéctate a internet para escuchar este episodio.',
+      failedTitle: 'No se pudo cargar el episodio',
+      failedBody: 'Inténtalo de nuevo en un momento.',
+      stopped: 'Este episodio no se está reproduciendo ahora.',
+      retry: 'Intentar de nuevo',
+      finished: 'Episodio terminado',
+      nextCountdown: (episode, seconds) => `Episodio ${String(episode)} · empieza en ${String(seconds)} s`,
+      nextPro: (episode) => `Episodio ${String(episode)} · Pro`,
+      nextTitle: (title) => `Siguiente: ${title}`,
+      listenNow: 'Escuchar ahora',
+      listenAgain: 'Escuchar de nuevo',
+      cancel: 'Cancelar',
+      seePro: 'Conocer Pro',
+      upNext: 'A continuación',
+      transcript: 'Transcripción',
+      transcriptHint: 'Selecciona una frase para ir a ella',
+      fullScreen: 'Pantalla completa',
+      exitFullScreen: 'Salir de pantalla completa',
+    },
     bookDetails: {
       back: 'Volver',
       close: 'Cerrar',
@@ -4729,6 +4904,66 @@ export interface EpisodeMiniPlayerMessages {
   failed: string
   finished: string
   subtitle: (series: string, remaining: string) => string
+}
+
+/*
+ * The episode player: its stage, controls, transcript and settings sheets, from the SwiftUI player's
+ * EpisodePlayer.strings. The full screen labels and the position's spoken value are the web's. chapters names the
+ * book's chapters an episode covers ("Genesis 1–2"), clock texts come as "12:05".
+ */
+export interface EpisodePlayerMessages {
+  title: (book: string, episode: number) => string
+  close: string
+  mode: string
+  modeVideo: string
+  modePodcast: string
+  episode: (episode: number) => string
+  episodeOf: (episode: number, count: number) => string
+  chapter: (book: string, chapter: number) => string
+  chapters: (book: string, first: number, last: number) => string
+  position: string
+  positionValue: (elapsed: string, remaining: string) => string
+  remaining: (time: string) => string
+  play: string
+  pause: string
+  skipBackward: string
+  skipForward: string
+  speed: string
+  speedValue: (speed: string) => string
+  subtitles: string
+  showSubtitles: string
+  showSpeaker: string
+  showSpeakerDescription: string
+  audioLanguage: string
+  audioLanguageDescription: string
+  sleepTimer: string
+  /** end_of_chapter stops at the end of the episode here. */
+  sleepTimerOptions: Record<SleepTimerOptionKey, string>
+  sleepTimerRemaining: (time: string) => string
+  speaking: (name: string) => string
+  subtitleSpeaker: (name: string) => string
+  quote: (text: string) => string
+  openReference: (reference: string) => string
+  loading: string
+  offlineTitle: string
+  offlineBody: string
+  failedTitle: string
+  failedBody: string
+  stopped: string
+  retry: string
+  finished: string
+  nextCountdown: (episode: number, seconds: number) => string
+  nextPro: (episode: number) => string
+  nextTitle: (title: string) => string
+  listenNow: string
+  listenAgain: string
+  cancel: string
+  seePro: string
+  upNext: string
+  transcript: string
+  transcriptHint: string
+  fullScreen: string
+  exitFullScreen: string
 }
 
 /*

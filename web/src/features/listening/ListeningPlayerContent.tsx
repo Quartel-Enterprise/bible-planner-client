@@ -11,9 +11,10 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
+import { SeekSlider } from '@/components/SeekSlider'
 import { SegmentedSwitch } from '@/components/SegmentedSwitch'
 import { SheetDialog } from '@/components/SheetDialog'
 import { SwitchCard } from '@/components/SwitchCard'
@@ -35,9 +36,6 @@ import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } fro
 
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
 const SLIDER_STEPS = 1000
-
-/** How long after the pointer lets go of the slider a drag that committed no change lets go of its value. */
-const RELEASE_DELAY_MS = 300
 
 /** The verse being read, its word marked while the narration reads it, or why the chapter can't play. */
 function NowReading({
@@ -122,75 +120,32 @@ function NowReading({
   )
 }
 
-/*
- * Why: the position follows the playback, except while the person drags it: the drag keeps its value, and the seek is
- * sent once it is let go, so playback doesn't pull the thumb back mid-drag nor seek on every step.
- */
+/** The position in the chapter, in steps of the slider; the drag and its seek are SeekSlider's. */
 function PositionSlider({ player, events }: { player: ListeningPlayer; events: ListeningPlayerEvents }) {
   const { listening: strings } = useMessages()
-  const inputId = useId()
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [dragged, setDragged] = useState<number | null>(null)
-  const eventsRef = useRef(events)
-  useEffect(() => {
-    eventsRef.current = events
-  })
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    const onRelease = () => {
-      eventsRef.current.handleSeek(Number(input.value) / SLIDER_STEPS)
-      setDragged(null)
-    }
-    input.addEventListener('change', onRelease)
-    return () => {
-      input.removeEventListener('change', onRelease)
-    }
-  }, [])
   const isSeekable = player.verseCount > 0 && unavailableKey(player.status) === null
-  // Why: a drag the browser commits no change for (back where it started, cancelled) or that the chapter outlives
-  // lets go of its value, so the slider follows the playback again.
-  const playingChapter = chapterKey(player.chapter)
-  const [draggedChapter, setDraggedChapter] = useState(playingChapter)
-  if (dragged !== null && (!isSeekable || draggedChapter !== playingChapter)) setDragged(null)
-  if (draggedChapter !== playingChapter) setDraggedChapter(playingChapter)
-  // Why: a moment after letting go, so the change event, which follows and seeks, still reads the dragged value.
-  const release = () => {
-    window.setTimeout(() => {
-      setDragged(null)
-    }, RELEASE_DELAY_MS)
-  }
-  const value = dragged ?? Math.round(player.progress * SLIDER_STEPS)
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="sr-only">
-        {strings.position}
-      </label>
-      <input
-        ref={inputRef}
-        id={inputId}
-        type="range"
-        min={0}
-        max={SLIDER_STEPS}
-        value={value}
-        disabled={!isSeekable}
-        aria-valuetext={strings.timeRemaining(player.elapsedText, player.remainingText)}
-        className="h-2 w-full cursor-pointer accent-primary disabled:cursor-default"
-        onChange={(event) => {
-          setDragged(Number(event.target.value))
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onBlur={release}
-      />
-      <div aria-hidden className="flex justify-between text-xs text-muted-foreground tabular-nums">
-        <span>{player.elapsedText}</span>
-        {player.verseCount > 0 && (
-          <span className="text-foreground">{strings.verseOf(player.verseIndex + 1, player.verseCount)}</span>
-        )}
-        <span>−{player.remainingText}</span>
-      </div>
-    </div>
+    <SeekSlider
+      label={strings.position}
+      value={Math.round(player.progress * SLIDER_STEPS)}
+      max={SLIDER_STEPS}
+      isDisabled={!isSeekable}
+      resetKey={chapterKey(player.chapter)}
+      valueText={() => strings.timeRemaining(player.elapsedText, player.remainingText)}
+      onSeek={(value) => {
+        events.handleSeek(value / SLIDER_STEPS)
+      }}
+    >
+      {() => (
+        <div aria-hidden className="flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>{player.elapsedText}</span>
+          {player.verseCount > 0 && (
+            <span className="text-foreground">{strings.verseOf(player.verseIndex + 1, player.verseCount)}</span>
+          )}
+          <span>−{player.remainingText}</span>
+        </div>
+      )}
+    </SeekSlider>
   )
 }
 

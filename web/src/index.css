@@ -138,6 +138,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  /* Why: the episode player's stage is artwork, dark in the light theme too, as on the other platforms. */
+  --color-episode-stage: rgb(12 14 22);
+  --color-episode-stage-accent: rgb(255 215 0);
+  --color-episode-stage-muted: rgb(255 255 255 / 0.72);
 }
 
 @layer base {

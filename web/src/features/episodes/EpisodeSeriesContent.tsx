@@ -1,4 +1,4 @@
-import { ArrowLeft, LoaderCircle, Lock, MonitorPlay, Pause, Play, X } from 'lucide-react'
+import { ArrowLeft, AudioLines, LoaderCircle, Lock, MonitorPlay, Play, X } from 'lucide-react'
 import { useId } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
@@ -51,15 +51,18 @@ function SeriesHeader({ series, events }: { series: EpisodeSeries; events: Episo
   )
 }
 
-/** Playing shows a pause, loading a spinner, a Pro episode its lock, and any other a play button. */
+/*
+ * Why: a tap on the playing row opens the player rather than pausing it, so it shows that it plays (as the SwiftUI row
+ * does), not a pause; loading shows a spinner, a Pro episode its lock, and any other a play button.
+ */
 function TrailingIcon({ row }: { row: EpisodeRow }) {
   if (row.playback === 'loading') return <LoaderCircle aria-hidden className="size-5 animate-spin text-primary" />
-  if (row.playback === 'playing') return <Pause aria-hidden className="size-5 fill-current text-primary" />
+  if (row.playback === 'playing') return <AudioLines aria-hidden className="size-5 text-primary" />
   if (row.isLocked) return <Lock aria-hidden className="size-5 text-muted-foreground" />
   return <Play aria-hidden className="size-5 fill-current text-primary" />
 }
 
-/** An episode: its tile, number, title, chapters and length; the row plays or pauses it, or opens the paywall. */
+/** An episode: its tile, number, title, chapters and length; the row plays it, opens its player, or the paywall. */
 function EpisodeRowItem({ row, onClick }: { row: EpisodeRow; onClick: () => void }) {
   const { episodes: strings } = useMessages()
   const state = rowStateText(row, strings)

@@ -26,7 +26,7 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         SwiftUIDayScreen(route: route)
     }
 
-    func createReadScreen(route: ReadNavRoute, host: NativeReadHost) -> any NativeWideLayoutScreen {
+    func createReadScreen(route: ReadNavRoute, host: NativeHeightHost) -> any NativeWideLayoutScreen {
         SwiftUIReadScreen(route: route, host: host)
     }
 
@@ -146,7 +146,7 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         AccountScreens.deleteProgress()
     }
 
-    func createVerseSelectionScreen(host: NativeVerseSelectionHost) -> any NativeVerseSelectionScreen {
+    func createVerseSelectionScreen(host: NativeHeightHost) -> any NativeVerseSelectionScreen {
         VerseScreens.selection(host: host)
     }
 
@@ -222,7 +222,7 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         SwiftUIListeningMiniPlayerScreen(host: host)
     }
 
-    func createChatScreen(route: ChatNavRoute, host: NativeBottomOverlayHost) -> any NativeScreen {
+    func createChatScreen(route: ChatNavRoute, host: NativeHeightHost) -> any NativeScreen {
         SwiftUIChatScreen(route: route, host: host)
     }
 }
