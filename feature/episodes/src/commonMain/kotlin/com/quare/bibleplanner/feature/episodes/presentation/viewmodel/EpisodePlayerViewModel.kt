@@ -24,6 +24,7 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
@@ -75,6 +76,7 @@ class EpisodePlayerViewModel internal constructor(
     private val navigator: Navigator,
     private val savedStateHandle: SavedStateHandle,
     private val shownEpisodePlayers: ShownEpisodePlayers,
+    private val celebration: EpisodePlayerCelebration,
     uiStateMapper: EpisodePlayerUiStateMapper,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
@@ -100,6 +102,7 @@ class EpisodePlayerViewModel internal constructor(
             openSheet = null,
             countdownSeconds = null,
             hasCheckedPlayback = false,
+            celebratedHereEpisodeCount = null,
         ),
     )
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
@@ -120,6 +123,13 @@ class EpisodePlayerViewModel internal constructor(
             position = playbackController.currentPosition,
             input = latestInput,
             local = local,
+            pendingCelebrationEpisodeCount = celebration.findPendingCelebrationOrNull(
+                session = playback.session,
+                input = latestInput,
+                bookId = bookId,
+                episodeNumber = local.episodeNumber,
+                celebratedHereEpisodeCount = local.celebratedHereEpisodeCount,
+            ),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -136,11 +146,13 @@ class EpisodePlayerViewModel internal constructor(
                 seriesRetryCount.flatMapLatest { observeBookSeries(bookId) },
                 localeObserver.observeLocale(),
                 observeIsProUser(),
-            ) { bookSeries, locale, isPro ->
+                celebration.observeCelebratedCount(bookId),
+            ) { bookSeries, locale, isPro, celebratedCount ->
                 EpisodePlayerInputModel(
                     bookSeries = bookSeries,
                     locale = locale,
                     isPro = isPro,
+                    celebratedEpisodeCount = celebratedCount,
                 )
             },
         ) { latestInput ->
@@ -205,6 +217,8 @@ class EpisodePlayerViewModel internal constructor(
             is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
 
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
+
+            is EpisodePlayerUiEvent.OnSeriesCompletedShown -> onSeriesCompletedShown(event.episodeCount)
         }
     }
 
@@ -246,23 +260,43 @@ class EpisodePlayerViewModel internal constructor(
 
     /*
      * Why: the episode that plays on by itself once this one ends: only a free one to play, so a locked one waits for
-     * the person. It follows the series and the subscription too, which may load after the episode ended.
+     * the person. It follows the series and the subscription too, which may load after the episode ended, and waits
+     * for the person to close the series' celebration when this episode completed it.
      */
     private fun observeCountdownTarget(): Flow<EpisodeModel?> = combine(
         playbackController.state,
-        localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
+        localState
+            .map { local -> local.episodeNumber to local.celebratedHereEpisodeCount }
+            .distinctUntilChanged(),
         input,
-    ) { playback, episodeNumber, latestInput ->
+    ) { playback, (episodeNumber, celebratedHereEpisodeCount), latestInput ->
         val session = playback.session
         val hasEnded = session != null &&
             session.isOf(episodeNumber) &&
             session.status == EpisodePlaybackStatusModel.FINISHED &&
             !session.hasEndedBySleepTimer
+        val pendingCelebration = celebration.findPendingCelebrationOrNull(
+            session = session,
+            input = latestInput,
+            bookId = bookId,
+            episodeNumber = episodeNumber,
+            celebratedHereEpisodeCount = celebratedHereEpisodeCount,
+        )
         latestInput
-            ?.takeIf { hasEnded }
+            ?.takeIf { hasEnded && pendingCelebration == null }
             ?.findNextEpisodeOrNull(episodeNumber)
             ?.takeUnless { next -> next.isLocked(latestInput.isPro) }
     }.distinctUntilChanged()
+
+    private fun onSeriesCompletedShown(episodeCount: Int) {
+        localState.update { it.copy(celebratedHereEpisodeCount = episodeCount) }
+        viewModelScope.launch {
+            celebration.markShown(
+                bookId = bookId,
+                episodeCount = episodeCount,
+            )
+        }
+    }
 
     private fun currentSessionOrNull(): EpisodePlaybackSessionModel? = playbackController.state.value.session
         ?.takeIf { session -> session.isOf(localState.value.episodeNumber) }

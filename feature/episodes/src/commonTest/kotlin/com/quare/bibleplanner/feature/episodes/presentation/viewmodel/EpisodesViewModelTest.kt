@@ -178,6 +178,7 @@ internal class EpisodesViewModelTest {
                                 listenedCount = 1,
                                 episodeCount = 2,
                                 percent = 50,
+                                isCompleted = false,
                             ),
                             EpisodeBookUiModel(
                                 bookId = BookId.EXO,
@@ -185,6 +186,7 @@ internal class EpisodesViewModelTest {
                                 listenedCount = 0,
                                 episodeCount = 1,
                                 percent = 0,
+                                isCompleted = false,
                             ),
                         ),
                     ),
@@ -197,6 +199,7 @@ internal class EpisodesViewModelTest {
                                 listenedCount = 0,
                                 episodeCount = 3,
                                 percent = 0,
+                                isCompleted = false,
                             ),
                         ),
                     ),
@@ -209,6 +212,7 @@ internal class EpisodesViewModelTest {
                                 listenedCount = 0,
                                 episodeCount = 1,
                                 percent = 0,
+                                isCompleted = false,
                             ),
                         ),
                     ),
@@ -726,6 +730,7 @@ internal class EpisodesViewModelTest {
                 listenedCount = 2,
                 episodeCount = 2,
                 percent = 100,
+                isCompleted = true,
             ),
             getLoadedState()
                 .groups

@@ -61,6 +61,15 @@ struct EpisodePlayerView: View {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
                 }
             }
+            .alert(
+                celebration.map { seriesStrings.format("series_completed_title", $0.bookName) } ?? "",
+                isPresented: Binding(get: { celebration != nil }, set: { if !$0 { dismissCelebration() } }),
+                presenting: celebration
+            ) { _ in
+                Button(seriesStrings.text("series_completed_ok")) { dismissCelebration() }
+            } message: { shown in
+                Text(seriesStrings.seriesCompletedMessage(episodeCount: shown.episodeCount))
+            }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
     }
@@ -87,6 +96,23 @@ struct EpisodePlayerView: View {
         }
     }
 
+    private var seriesStrings: EpisodesText {
+        EpisodesText(localization: localization)
+    }
+
+    /// The series this episode completed, once no settings sheet is over the player, since the alert can't show under
+    /// one. The countdown to the next episode waits until the person dismisses it.
+    private var celebration: PlayerSeriesCelebration? {
+        guard let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else { return nil }
+        return PlayerSeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
+    }
+
+    /// Reports the celebration only once the person dismissed its alert, which is then saved and won't show again.
+    private func dismissCelebration() {
+        guard let shown = celebration else { return }
+        model.send(EpisodePlayerUiEventOnSeriesCompletedShown(episodeCount: Int32(shown.episodeCount)))
+    }
+
     /// The sheet the ViewModel has open; a swipe down or a tap outside it dismisses it there.
     private var sheetBinding: Binding<EpisodePlayerSheetKind?> {
         Binding(
@@ -98,6 +124,12 @@ struct EpisodePlayerView: View {
             }
         )
     }
+}
+
+/// The series' achievement as the player's alert shows it.
+private struct PlayerSeriesCelebration: Equatable {
+    let bookName: String
+    let episodeCount: Int
 }
 
 /// The episode no longer plays (stopped from the notification, an account change, a paywall left), so the screen offers

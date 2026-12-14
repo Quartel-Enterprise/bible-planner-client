@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
@@ -80,6 +81,7 @@ internal fun EpisodesBookRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (book.isCompleted) EpisodeSeriesCompletedBadge()
                 LinearProgressIndicator(
                     progress = { book.percent / FULL_PERCENT },
                     modifier = Modifier

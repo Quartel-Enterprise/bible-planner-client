@@ -4,6 +4,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 internal object EpisodeAnalyticsSources {
     const val EPISODES_TAB = "episodes_tab"
     const val EPISODE_SERIES = "episode_series"
+    const val EPISODE_PLAYER = "episode_player"
     const val BOOK_DETAILS = "book_details"
     const val DOWNLOADS = "downloads"
     const val DOWNLOAD = "download"

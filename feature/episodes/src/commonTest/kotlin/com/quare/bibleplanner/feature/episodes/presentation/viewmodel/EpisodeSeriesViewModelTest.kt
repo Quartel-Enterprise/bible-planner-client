@@ -31,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
@@ -127,6 +128,7 @@ internal class EpisodeSeriesViewModelTest {
     private lateinit var downloads: MutableStateFlow<EpisodeDownloadsModel>
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var celebratedCount: MutableStateFlow<Int?>
+    private lateinit var shownEpisodePlayers: ShownEpisodePlayers
     private lateinit var startedDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var cancelledDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var deletedDownloads: MutableList<EpisodeDownloadKeyModel>
@@ -1232,6 +1234,7 @@ internal class EpisodeSeriesViewModelTest {
         downloads = MutableStateFlow(downloadsModel)
         downloadEvents = MutableSharedFlow()
         celebratedCount = MutableStateFlow(celebrated)
+        shownEpisodePlayers = ShownEpisodePlayers()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
         deletedDownloads = mutableListOf()
@@ -1284,6 +1287,7 @@ internal class EpisodeSeriesViewModelTest {
                 playbackController = controller,
                 observeEpisodeDownloads = { downloads },
                 observeEpisodeDownloadEvents = { downloadEvents },
+                shownEpisodePlayers = shownEpisodePlayers,
                 celebrator = SeriesCompletionCelebrator(
                     observeCelebratedEpisodeCount = { celebratedCount },
                     markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },

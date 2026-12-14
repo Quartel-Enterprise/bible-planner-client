@@ -66,6 +66,7 @@ class JsEpisodePlayer internal constructor(
     val openSheet: String?,
     val nextEpisode: JsEpisodeNext?,
     val countdownSeconds: Int?,
+    val pendingCelebrationEpisodeCount: Int?,
 )
 
 // Why: what the stage draws at this instant: the scenes under, the elements over them.

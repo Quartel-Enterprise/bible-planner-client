@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -25,5 +26,14 @@ internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key
             state = uiState,
             onEvent = viewModel::onEvent,
         )
+        val loaded = uiState as? EpisodePlayerUiState.Loaded
+        // Why: the celebration stays until the person closes it, and the next episode's countdown waits for it.
+        loaded?.pendingCelebrationEpisodeCount?.let { episodeCount ->
+            EpisodeSeriesCompletedDialog(
+                bookName = loaded.bookName,
+                episodeCount = episodeCount,
+                onDismiss = { viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(episodeCount)) },
+            )
+        }
     }
 }

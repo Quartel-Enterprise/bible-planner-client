@@ -35,8 +35,11 @@ import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
@@ -152,6 +155,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var shownEpisodePlayers: ShownEpisodePlayers
+    private lateinit var celebratedCount: MutableStateFlow<Int?>
     private lateinit var episodesRepository: FakeEpisodesRepository
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
     private var seriesObservations = 0
@@ -1501,6 +1505,7 @@ internal class EpisodePlayerViewModelTest {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         shownEpisodePlayers = ShownEpisodePlayers()
+        celebratedCount = MutableStateFlow(null)
         controller.currentPosition = position
         episodesRepository = FakeEpisodesRepository(emptyMap())
         episodesRepository.mediaResults[Language.PORTUGUESE_BRAZIL] = portugueseMedia
@@ -1543,6 +1548,14 @@ internal class EpisodePlayerViewModelTest {
                 navigator = navigator,
                 savedStateHandle = savedStateHandle,
                 shownEpisodePlayers = shownEpisodePlayers,
+                celebration = EpisodePlayerCelebration(
+                    celebrator = SeriesCompletionCelebrator(
+                        observeCelebratedEpisodeCount = { celebratedCount },
+                        markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
+                        trackEvent = trackEvent,
+                    ),
+                    progressSummarizer = SeriesProgressSummarizer(),
+                ),
                 uiStateMapper = EpisodePlayerUiStateMapper(
                     timelineResolver = resolver,
                     languagePicker = languagePicker,

@@ -18,6 +18,7 @@ import {
   EpisodeSecondaryActions,
 } from './EpisodePlayerControls'
 import { EpisodePlayerSheet } from './EpisodePlayerSheets'
+import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
 import { EpisodePlayerStage, EpisodeStatusCard } from './EpisodePlayerStage'
 import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
@@ -205,6 +206,16 @@ export function EpisodePlayerContent({ state, events }: Props) {
         )}
       </main>
       {player && isSheetKey(openSheet) && <EpisodePlayerSheet sheet={openSheet} player={player} events={events} />}
+      {/* Why: the next episode's countdown waits until the person closes the celebration. */}
+      {player && (
+        <EpisodeSeriesCompletedDialog
+          bookName={player.bookName}
+          episodeCount={isSheetKey(openSheet) ? null : player.pendingCelebrationEpisodeCount}
+          onDismiss={(episodeCount) => {
+            events.handleSeriesCompletedShown(episodeCount)
+          }}
+        />
+      )}
     </div>
   )
 }

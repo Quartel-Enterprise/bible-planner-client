@@ -11,6 +11,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccess
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
@@ -54,6 +55,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlaybackFailureWatcher)
     factoryOf(::EpisodeDownloadActions)
     factoryOf(::SeriesCompletionCelebrator)
+    factoryOf(::EpisodePlayerCelebration)
     factoryOf(::EpisodeReferenceRouteFinder)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
@@ -75,6 +77,7 @@ val featureEpisodesModule = module {
             navigator = get(),
             savedStateHandle = getSavedStateHandleOrEmpty(),
             shownEpisodePlayers = get(),
+            celebration = get(),
             uiStateMapper = get(),
             trackEvent = get(),
             observeBookSeries = get(),

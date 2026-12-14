@@ -52,5 +52,7 @@ sealed interface EpisodePlayerUiState {
         val openSheet: EpisodePlayerSheet?,
         val nextEpisode: EpisodeNextUiModel?,
         val countdownSeconds: Int?,
+        // Why: the episode count to celebrate once this episode completed the series, until the person closes it.
+        val pendingCelebrationEpisodeCount: Int?,
     ) : EpisodePlayerUiState
 }
