@@ -56,6 +56,9 @@ import kotlin.time.Duration.Companion.seconds
 internal class EpisodePlaybackControllerImplTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val followTick = 200.milliseconds
+
+    // Why: one read of the follow loop plays one tick of audio, as a real player at normal speed does.
+    private val playStep = followTick
     private val episodeDuration = 10.minutes
     private val startTimestamp = 1_700_000_000_000L
     private val audioUrl = "https://episodes.example/gen-2.mp3?grant=first"
@@ -91,6 +94,14 @@ internal class EpisodePlaybackControllerImplTest {
 
     private val session: EpisodePlaybackSessionModel?
         get() = controller.state.value.session
+
+    private val startedEvents: List<Map<String, Any>>
+        get() = trackedEvents.filter { (name, _) -> name == "episode_started" }.map { (_, params) -> params }
+
+    private val milestonePercents: List<Any?>
+        get() = trackedEvents.filter { (name, _) -> name == "episode_milestone_reached" }.map { (_, params) ->
+            params["percent"]
+        }
 
     @Test
     fun `GIVEN a chapter playing WHEN starting an episode THEN the chapter is paused`() = runTest(testDispatcher) {
@@ -910,7 +921,7 @@ internal class EpisodePlaybackControllerImplTest {
                 listOf<Pair<String, Map<String, Any>>>(
                     "chapter_listening_sleep_timer_ended" to mapOf("option" to "end_of_episode"),
                 ),
-                trackedEvents,
+                trackedEvents.filter { (name, _) -> name == "chapter_listening_sleep_timer_ended" },
             )
         }
 
@@ -1859,6 +1870,558 @@ internal class EpisodePlaybackControllerImplTest {
             assertTrue(isSupported)
         }
 
+    @Test
+    fun `GIVEN an episode WHEN it starts playing THEN tracks its start from the beginning with the episode params`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertEquals(
+                listOf<Map<String, Any>>(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "language" to "en",
+                        "duration_seconds" to 600,
+                        "start_percent" to 0,
+                    ),
+                ),
+                startedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN saved progress at the half of the episode WHEN it starts playing THEN tracks a start at 50 percent`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(savedProgress = listOf(createProgress(positionSeconds = 300.0)))
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertEquals(50, startedEvents.single()["start_percent"])
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN paused and resumed THEN tracks a single start`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startEpisode(request)
+        audioPlayer.position = 30.seconds
+        controller.togglePlayPause()
+
+        // When
+        controller.togglePlayPause()
+
+        // Then
+        assertEquals(1, startedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN an interrupted episode WHEN the interruption ends THEN tracks a single start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            mediaSession.interruptions.tryEmit(AudioInterruptionModel.BEGAN)
+
+            // When
+            mediaSession.interruptions.tryEmit(AudioInterruptionModel.ENDED)
+
+            // Then
+            assertEquals(1, startedEvents.size)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN a stream failure is retried THEN tracks a single start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            audioPlayer.position = 30.seconds
+
+            // When
+            emitPlayerFailure()
+
+            // Then
+            assertEquals(2, audioPlayer.plays.size)
+            assertEquals(1, startedEvents.size)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN seeking THEN tracks a single start`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startEpisode(request)
+
+        // When
+        controller.seekTo(4.minutes)
+
+        // Then
+        assertEquals(1, startedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN media already fetched WHEN starting the episode paused THEN tracks no start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            controller.startEpisode(
+                request.copy(
+                    startPosition = 90.seconds,
+                    media = media,
+                    shouldPlay = false,
+                ),
+            )
+
+            // Then
+            assertTrue(startedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an episode started paused at 90 seconds WHEN resuming it THEN tracks a start at 15 percent`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(
+                request.copy(
+                    startPosition = 90.seconds,
+                    media = media,
+                    shouldPlay = false,
+                ),
+            )
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(15, startedEvents.single()["start_percent"])
+        }
+
+    @Test
+    fun `GIVEN the media fails to load WHEN starting an episode THEN tracks no start`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(mediaResult = EpisodeMediaResultModel.Failed(EpisodeFailureModel.UNAVAILABLE))
+
+        // When
+        controller.startEpisode(request)
+
+        // Then
+        assertTrue(startedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode playing WHEN starting the same episode again THEN tracks a second start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            controller.startEpisode(request)
+
+            // Then
+            assertEquals(2, startedEvents.size)
+        }
+
+    @Test
+    fun `GIVEN a finished episode WHEN playing it again THEN tracks a new start from the beginning`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request.copy(startPosition = 5.minutes))
+            audioPlayer.finish()
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    50,
+                    0,
+                ),
+                startedEvents.map { params -> params["start_percent"] },
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN it plays to its end THEN tracks the 25 50 75 and 100 milestones`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            playTo(episodeDuration - 1.seconds)
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    25,
+                    50,
+                    75,
+                    100,
+                ),
+                milestonePercents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN it plays across its quarter THEN the milestone carries the episode params`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            playTo(160.seconds)
+
+            // Then
+            assertEquals(
+                listOf<Pair<String, Map<String, Any>>>(
+                    "episode_milestone_reached" to mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "language" to "en",
+                        "duration_seconds" to 600,
+                        "percent" to 25,
+                    ),
+                ),
+                trackedEvents.filter { (name, _) -> name == "episode_milestone_reached" },
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode sought from 10 to 80 percent WHEN it plays to the end THEN tracks only the 100 milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(60.seconds)
+            controller.seekTo(480.seconds)
+            audioPlayer.position = 480.seconds
+
+            // When
+            playTo(episodeDuration - 1.seconds)
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(listOf<Any?>(100), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN a seek the player applies a tick late WHEN it plays to the end THEN tracks only the 100 milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(60.seconds)
+            controller.seekTo(480.seconds)
+            advanceTimeBy(followTick)
+            runCurrent()
+            audioPlayer.position = 480.seconds
+
+            // When
+            playTo(episodeDuration - 1.seconds)
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(listOf<Any?>(100), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN an episode sought straight to its end WHEN the player ends THEN tracks no 100 milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(8.minutes)
+            controller.seekTo(episodeDuration)
+            audioPlayer.position = episodeDuration
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    25,
+                    50,
+                    75,
+                ),
+                milestonePercents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode just before its quarter WHEN skipping forward across it THEN tracks only later milestones`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(140.seconds)
+            controller.skipForward()
+            audioPlayer.position = 155.seconds
+
+            // When
+            playTo(310.seconds)
+
+            // Then
+            assertEquals(listOf<Any?>(50), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN an episode just before its quarter WHEN the remote seeks across it THEN tracks no milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(140.seconds)
+            mediaSession.commands.tryEmit(ListeningRemoteCommand.SeekTo(200.seconds))
+            audioPlayer.position = 200.seconds
+
+            // When
+            playTo(220.seconds)
+
+            // Then
+            assertTrue(milestonePercents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the quarter already tracked WHEN skipping back and playing over it again THEN tracks it once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(160.seconds)
+            controller.skipBackward()
+            audioPlayer.position = 145.seconds
+
+            // When
+            playTo(170.seconds)
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN saved progress at 40 percent WHEN it plays past the half THEN tracks only the 50 milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(savedProgress = listOf(createProgress(positionSeconds = 240.0)))
+            controller.startEpisode(request)
+
+            // When
+            playTo(310.seconds)
+
+            // Then
+            assertEquals(listOf<Any?>(50), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN a finished episode WHEN played again past its quarter THEN tracks the 25 milestone again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(episodeDuration - 1.seconds)
+            audioPlayer.finish()
+            controller.togglePlayPause()
+
+            // When
+            playTo(160.seconds)
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    25,
+                    50,
+                    75,
+                    100,
+                    25,
+                ),
+                milestonePercents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN paused resumed and played on THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
+            controller.togglePlayPause()
+            controller.togglePlayPause()
+
+            // When
+            playTo(170.seconds)
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN paused and sought away THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
+
+            // When
+            controller.togglePlayPause()
+            controller.seekTo(10.seconds)
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN the episode is stopped THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
+
+            // When
+            controller.stop()
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN skipping forward THEN tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
+
+            // When
+            controller.skipForward()
+
+            // Then
+            assertEquals(listOf<Any?>(25), milestonePercents)
+        }
+
+    @Test
+    fun `GIVEN a finished episode WHEN sought back and played again THEN tracks a new start from there`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            audioPlayer.finish()
+            controller.seekTo(5.minutes)
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    0,
+                    50,
+                ),
+                startedEvents.map { params -> params["start_percent"] },
+            )
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN the account changes THEN tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
+
+            // When
+            authenticatedUserId.value = "user-2"
+
+            // Then
+            assertTrue(milestonePercents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN audio 12 seconds shorter than listed WHEN it plays to its end THEN tracks the 100 milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request.copy(duration = episodeDuration + 12.seconds))
+            playTo(episodeDuration)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    25,
+                    50,
+                    75,
+                    100,
+                ),
+                milestonePercents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a stream that ends a minute in WHEN the player ends THEN tracks no milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(1.minutes)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertTrue(milestonePercents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an episode of zero length WHEN it plays and ends THEN tracks its start without failing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request.copy(duration = Duration.ZERO))
+            advanceTimeBy(followTick)
+            runCurrent()
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(EpisodePlaybackStatusModel.FINISHED, session?.status)
+            assertEquals(0, startedEvents.single()["start_percent"])
+            assertEquals(0, startedEvents.single()["duration_seconds"])
+        }
+
+    private fun TestScope.playTo(target: Duration) {
+        while (audioPlayer.position < target) {
+            audioPlayer.position = (audioPlayer.position + playStep).coerceAtMost(target)
+            advanceTimeBy(followTick)
+            runCurrent()
+        }
+    }
+
     private fun emitPlayerFailure() {
         audioPlayer.emit(
             ChapterAudioPlayerEvent.Failed(
@@ -1967,6 +2530,7 @@ internal class EpisodePlaybackControllerImplTest {
             currentTimestampProvider = { currentTimestamp },
             observeAuthenticatedUserId = { authenticatedUserId },
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
+            timeSource = testScheduler.timeSource,
         )
         backgroundScope.launch { controller.events.collect { event -> emittedEvents += event } }
     }

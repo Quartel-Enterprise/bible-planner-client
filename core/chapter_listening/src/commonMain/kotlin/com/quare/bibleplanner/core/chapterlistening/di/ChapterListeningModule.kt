@@ -47,6 +47,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.time.TimeSource
 
 private const val CACHE_MAX_BYTES = 300L * 1024 * 1024
 internal const val CHAPTER_AUDIO_DIRECTORY = "chapter_audio"
@@ -97,6 +98,7 @@ val chapterListeningModule = module {
             currentTimestampProvider = get(),
             observeAuthenticatedUserId = get(),
             trackEvent = get(),
+            timeSource = TimeSource.Monotonic,
         )
     }
     single<ChapterListeningController> {

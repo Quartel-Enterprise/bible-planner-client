@@ -15,16 +15,11 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioS
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
-import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtworkModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
@@ -57,6 +52,7 @@ internal class EpisodePlaybackControllerImpl(
     private val settingsRepository: ChapterListeningSettingsRepository,
     private val sleepTimer: ListeningSleepTimer,
     private val progressSaver: EpisodeProgressSaver,
+    private val analyticsTracker: EpisodeListeningAnalyticsTracker,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val claimAudioFocus: () -> Unit,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
@@ -125,7 +121,7 @@ internal class EpisodePlaybackControllerImpl(
         }
         scope.launch {
             state
-                .map(::toNowPlayingOrNull)
+                .map { state -> state.toNowPlayingOrNull(skipInterval) }
                 .filterNotNull()
                 .distinctUntilChanged()
                 .collect(mediaSession::update)
@@ -137,6 +133,7 @@ internal class EpisodePlaybackControllerImpl(
         store.session?.let(::leave)
         hasRetriedFailure = false
         hasProgressToSave = false
+        analyticsTracker.onPlayThroughStarted()
         store.update {
             it.copy(
                 session = EpisodePlaybackSessionModel(
@@ -179,9 +176,13 @@ internal class EpisodePlaybackControllerImpl(
     override fun seekTo(position: Duration) {
         val current = store.session ?: return
         val target = position.coerceIn(Duration.ZERO, current.duration)
+        countPlayed(currentPosition)
         // Why: a paused episode's player moves too, or the system player's seek bar snaps back to the old place.
         if (current.media != null && current.status !in unloadedStatuses) audioPlayer.seekTo(target)
         hasProgressToSave = true
+        // Why: playing again after the end, from wherever it was sought to, is a new play-through.
+        if (current.status == EpisodePlaybackStatusModel.FINISHED) analyticsTracker.onPlayThroughStarted()
+        analyticsTracker.onSought(target)
         val status = if (current.status == EpisodePlaybackStatusModel.FINISHED) {
             EpisodePlaybackStatusModel.PAUSED
         } else {
@@ -225,13 +226,16 @@ internal class EpisodePlaybackControllerImpl(
      */
     private fun tearDown(shouldSaveProgress: Boolean) {
         val current = store.session
+        val position = currentPosition
+        // Why: on an account change the analytics identity already moved on, so the last play isn't counted for it.
+        if (shouldSaveProgress) countPlayed(position)
         loadJob?.cancel()
         followJob?.cancel()
         sleepTimer.cancel()
         progressSaver.stopPeriodic()
         if (shouldSaveProgress && hasProgressToSave) {
             current?.let { session ->
-                progressSaver.saveNow(session.copy(position = currentPosition))
+                progressSaver.saveNow(session.copy(position = position))
             }
         }
         if (!shouldSaveProgress) progressSaver.cancelPendingSave()
@@ -256,6 +260,7 @@ internal class EpisodePlaybackControllerImpl(
         if (current.status !in pausableStatuses) return
         // Why: a load in progress goes on, so the saved start it reads is kept; it plays only on PREPARING.
         val position = currentPosition
+        countPlayed(position)
         audioPlayer.pause()
         playbackId++
         followJob?.cancel()
@@ -274,6 +279,8 @@ internal class EpisodePlaybackControllerImpl(
         if (current.isPlaying) return
         claimAudioFocus()
         hasRetriedFailure = false
+        // Why: a replay after the end is a new play-through, so its start and milestones count again.
+        if (current.status == EpisodePlaybackStatusModel.FINISHED) analyticsTracker.onPlayThroughStarted()
         // Why: one paused or interrupted while it loaded plays when that load ends, rather than loading twice.
         if (loadJob?.isActive == true) {
             store.updateSession {
@@ -355,6 +362,7 @@ internal class EpisodePlaybackControllerImpl(
             )
         }
         hasProgressToSave = true
+        store.session?.let(analyticsTracker::onPlaying)
         follow(id)
         progressSaver.startPeriodic()
         sleepTimer.ensureTicking(::onSleepTimerElapsed)
@@ -368,6 +376,7 @@ internal class EpisodePlaybackControllerImpl(
                 if (id != playbackId) break
                 val position = audioPlayer.position
                 store.updateSession { it.copy(position = position.coerceAtMost(it.duration)) }
+                store.session?.let(analyticsTracker::onPlayed)
                 forgetRecoveredFailure(position)
             }
         }
@@ -392,6 +401,7 @@ internal class EpisodePlaybackControllerImpl(
                 hasEndedBySleepTimer = isSleepTimerEnd,
             )
         }
+        store.session?.let(analyticsTracker::onEnded)
         store.session?.let(progressSaver::saveNow)
         if (isSleepTimerEnd) {
             store.setSleepTimer(ListeningSleepTimerModel.Off)
@@ -422,6 +432,7 @@ internal class EpisodePlaybackControllerImpl(
     private fun retryOrFail() {
         val position = currentPosition
         if (hasRetriedFailure) {
+            countPlayed(position)
             playbackId++
             followJob?.cancel()
             store.updateSession { it.copy(position = position) }
@@ -437,6 +448,7 @@ internal class EpisodePlaybackControllerImpl(
         position: Duration,
         beforeFetch: suspend () -> Unit,
     ) {
+        countPlayed(position)
         playbackId++
         followJob?.cancel()
         loadJob?.cancel()
@@ -499,6 +511,7 @@ internal class EpisodePlaybackControllerImpl(
     // Why: the system already paused the audio for a call; the episode resumes on its own once the call ends.
     private fun interrupt() {
         val position = currentPosition
+        countPlayed(position)
         playbackId++
         followJob?.cancel()
         progressSaver.stopPeriodic()
@@ -537,6 +550,7 @@ internal class EpisodePlaybackControllerImpl(
     // Why: the previous episode stops sounding at once, even if the next one then fails to load.
     private fun leave(previous: EpisodePlaybackSessionModel) {
         val position = currentPosition
+        countPlayed(position)
         loadJob?.cancel()
         followJob?.cancel()
         progressSaver.stopPeriodic()
@@ -545,39 +559,10 @@ internal class EpisodePlaybackControllerImpl(
         playbackId++
     }
 
+    private fun countPlayed(position: Duration) {
+        store.session?.let { session -> analyticsTracker.onPlayed(session.copy(position = position)) }
+    }
+
     private fun EpisodeMediaModel.isExpiring(): Boolean =
         expiresAtEpochMillis - currentTimestampProvider.getCurrentTimestamp() < grantRenewalMargin.inWholeMilliseconds
-
-    // Why: the system player runs at its own rate, so its time is the episode's divided by the speed, in whole seconds.
-    private fun toNowPlayingOrNull(state: EpisodePlaybackStateModel): NowPlayingModel? {
-        val current = state.session ?: return null
-        val speed = state.speed.toDouble()
-        return NowPlayingModel(
-            chapterTitle = current.title,
-            subtitle = current.seriesTitle,
-            verseNumber = null,
-            artwork = current.media?.toArtworkOrNull(),
-            navigation = NowPlayingNavigationModel.Skip(skipInterval),
-            time = ListeningTimeModel(
-                elapsed = (current.position / speed).inWholeSeconds.seconds,
-                total = current.duration / speed,
-            ),
-            isAudioLoaded = current.media != null && current.status != EpisodePlaybackStatusModel.PREPARING,
-            isPlaying = current.isPlaying,
-        )
-    }
-
-    // Why: the thumbnail is the episode's cover; an episode without one shows its first scene's picture instead.
-    private fun EpisodeMediaModel.toArtworkOrNull(): NowPlayingArtworkModel? {
-        val image = thumbnail ?: timeline.scenes.firstOrNull()?.let { scene ->
-            EpisodeImageModel(
-                url = scene.imageUrl,
-                cacheKey = scene.imageCacheKey,
-            )
-        } ?: return null
-        return NowPlayingArtworkModel(
-            url = image.url,
-            cacheKey = image.cacheKey,
-        )
-    }
 }
