@@ -103,4 +103,4 @@ private fun ReaderSidePanel.toTab(): ReaderSidePaneTab = if (this == ReaderSideP
 // Why: with the full player in the pane beside it, a reader drops its mini player instead of showing the session twice.
 @Composable
 internal fun rememberMiniPlayer(listening: ReadListeningUiState): ListeningPlayerUiModel? =
-    listening.player?.takeUnless { LocalReaderSidePane.current.isShowingPlayer }
+    listening.miniPlayer?.takeUnless { LocalReaderSidePane.current.isShowingPlayer }

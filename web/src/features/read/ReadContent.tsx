@@ -469,7 +469,8 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
           <ErrorContent state={state} bookNames={bookNames} events={events} />
         )}
       </main>
-      <div ref={bottomRef} className="sticky bottom-0 z-10">
+      {/* Why: an episode's root mini player floats over the reader, so the reader's bottom stands on it. */}
+      <div ref={bottomRef} className="sticky bottom-(--mini-player-height,0px) z-10">
         {listening && listeningEvents && (
           <ReadListeningStack
             listening={listening}
@@ -498,6 +499,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
           </div>
         </div>
       </div>
+      <div aria-hidden className="h-(--mini-player-height,0px) shrink-0" />
       {settings.isRulerEnabled && state.content === 'success' && (
         <ReadingRuler settings={settings} events={events} paneRef={paneRef} litTopRef={actionsRowRef} />
       )}

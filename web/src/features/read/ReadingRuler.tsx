@@ -37,11 +37,12 @@ interface Bounds {
 }
 
 /*
- * Why: wider, the reader's own bottom (the listening mini player, all its sticky bottom holds there), which the lit
- * area ends above, so its scrim doesn't dim it. A phone's ruler covers the whole screen, its bar of actions included.
+ * Why: wider, the reader's own bottom (the listening mini player, all its sticky bottom holds there) and an episode's
+ * mini player under it, which the lit area ends above, so its scrim doesn't dim them. A phone's ruler covers the whole
+ * screen, its bar of actions included.
  */
 function readerBottomHeight(isWide: boolean): number {
-  return isWide ? cssPixels('--reader-bar-height') : 0
+  return isWide ? cssPixels('--reader-bar-height') + cssPixels('--mini-player-height') : 0
 }
 
 /*
@@ -448,7 +449,7 @@ export function ReadingRuler({
           )}
           <div
             ref={barRef}
-            className="fixed bottom-[calc(1.5rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px)))]"
+            className="fixed bottom-[calc(1.5rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px))+var(--mini-player-height,0px))]"
             style={{ right: bounds.viewportWidth - bounds.right + 24 }}
           >
             <RulerBar settings={settings} events={events} />

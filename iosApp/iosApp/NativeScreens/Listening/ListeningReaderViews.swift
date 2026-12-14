@@ -110,30 +110,16 @@ private struct ListeningEstimateKey: Equatable {
 /// The chapter playing, over the reader's bottom bar: its verse and time left, play or pause, the next verse, and a
 /// way to stop; a tap on the text opens the player. A chapter that can't play says why, with the way out.
 struct ListeningMiniPlayer: View {
-    private static let leadingSize: CGFloat = 40
-    private static let cornerRadius: CGFloat = 26
+    private static var leadingSize: CGFloat { MiniPlayerPlayButton.size }
 
     let player: ListeningPlayerUiModel
     let strings: ListeningText
     let onEvent: (any ListeningMiniPlayerUiEvent) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            ProgressView(value: Double(min(max(player.progress, 0), 1)))
-                .progressViewStyle(.linear)
-                .animation(.linear(duration: 0.25), value: player.progress)
-                // Inside the card's rounded corners, which would cut the bar's ends.
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .accessibilityHidden(true)
+        MiniPlayerCard(progress: player.progress) {
             controlsRow
         }
-        .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
-        .glassCard(cornerRadius: Self.cornerRadius)
-        .frame(maxWidth: 640)
-        .padding(.horizontal)
-        .padding(.top, 8)
-        .frame(maxWidth: .infinity)
     }
 
     /// The row alone, for the tab bar's accessory, which draws the glass capsule around it and has no room for the
@@ -143,22 +129,11 @@ struct ListeningMiniPlayer: View {
     }
 
     private var controlsRow: some View {
-        HStack(spacing: 8) {
+        MiniPlayerRow(closeLabel: strings.text("close")) {
+            onEvent(ReadListeningUiEventOnCloseClick.shared)
+        } content: {
             content
-            Button {
-                onEvent(ReadListeningUiEventOnCloseClick.shared)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(strings.text("close"))
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
-        .padding(.vertical, 6)
     }
 
     @ViewBuilder
@@ -254,18 +229,12 @@ struct ListeningMiniPlayer: View {
     }
 
     private func playPauseButton(isPlaying: Bool) -> some View {
-        Button {
+        MiniPlayerPlayButton(
+            systemImage: isPlaying ? "pause.fill" : "play.fill",
+            label: strings.text(isPlaying ? "pause" : "play")
+        ) {
             onEvent(ReadListeningUiEventOnPlayPauseClick.shared)
-        } label: {
-            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: Self.leadingSize, height: Self.leadingSize)
-                .background(.fill.tertiary, in: Circle())
-                .contentShape(Circle())
         }
-        // Tonal: the mini player's controls leave the fill to the read button.
-        .buttonStyle(.borderless)
-        .accessibilityLabel(strings.text(isPlaying ? "pause" : "play"))
     }
 
     private func leadingSymbol(_ name: String, tint: Color) -> some View {
@@ -276,35 +245,15 @@ struct ListeningMiniPlayer: View {
             .accessibilityHidden(true)
     }
 
-    /// The text opens the player; `isPlaying` adds the playing indicator, nil leaves it out.
     private func titleColumn(title: String, subtitle: String, isPlaying: Bool?) -> some View {
-        Button {
+        MiniPlayerTitleButton(
+            title: title,
+            subtitle: subtitle,
+            isPlaying: isPlaying,
+            openHint: strings.text("open_player")
+        ) {
             onEvent(ReadListeningUiEventOnMiniPlayerClick.shared)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    if let isPlaying {
-                        Image(systemName: "waveform")
-                            .font(.caption)
-                            .foregroundStyle(.tint)
-                            .symbolEffect(.variableColor.iterative, isActive: isPlaying)
-                            .accessibilityHidden(true)
-                    }
-                }
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(strings.text("open_player"))
     }
 }
 

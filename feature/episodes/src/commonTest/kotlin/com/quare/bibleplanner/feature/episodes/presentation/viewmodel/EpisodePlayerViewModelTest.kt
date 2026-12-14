@@ -37,6 +37,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLangua
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
@@ -63,6 +64,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -149,6 +151,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var viewModel: EpisodePlayerViewModel
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var controller: FakeEpisodePlaybackController
+    private lateinit var shownEpisodePlayers: ShownEpisodePlayers
     private lateinit var episodesRepository: FakeEpisodesRepository
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
     private var seriesObservations = 0
@@ -1403,6 +1406,46 @@ internal class EpisodePlayerViewModelTest {
             assertEquals(0, controller.stopCount)
         }
 
+    @Test
+    fun `GIVEN the player WHEN it shows THEN tells the mini player it is shown`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+
+        // Then
+        assertTrue(shownEpisodePlayers.isAnyShown)
+    }
+
+    @Test
+    fun `GIVEN the player shown WHEN it reports shown again and then hidden THEN counts it once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false))
+
+            // Then
+            assertFalse(shownEpisodePlayers.isAnyShown)
+        }
+
+    @Test
+    fun `GIVEN the player shown WHEN it is cleared THEN no longer counts as shown`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+
+        // When
+        viewModelStore.clear()
+
+        // Then
+        assertFalse(shownEpisodePlayers.isAnyShown)
+    }
+
     private fun loadedState(): EpisodePlayerUiState.Loaded = assertIs(viewModel.uiState.value)
 
     private fun paramsOf(eventName: String): List<Map<String, Any>> = trackedEvents
@@ -1457,6 +1500,7 @@ internal class EpisodePlayerViewModelTest {
         seriesObservations = 0
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
+        shownEpisodePlayers = ShownEpisodePlayers()
         controller.currentPosition = position
         episodesRepository = FakeEpisodesRepository(emptyMap())
         episodesRepository.mediaResults[Language.PORTUGUESE_BRAZIL] = portugueseMedia
@@ -1498,6 +1542,7 @@ internal class EpisodePlayerViewModelTest {
                 ),
                 navigator = navigator,
                 savedStateHandle = savedStateHandle,
+                shownEpisodePlayers = shownEpisodePlayers,
                 uiStateMapper = EpisodePlayerUiStateMapper(
                     timelineResolver = resolver,
                     languagePicker = languagePicker,

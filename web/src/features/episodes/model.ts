@@ -131,3 +131,21 @@ export interface BookEpisodesSectionEvents {
   handleCardClick(): void
   handleContinueClick(): void
 }
+
+/**
+ * The episode playing, for the mini player over every screen (JsEpisodeMiniPlayer): status is "loading", "playing",
+ * "paused", "ended" or "failed", remainingText a clock text ("12:05"), artworkUrl null until the episode's files load.
+ */
+export interface EpisodeMiniPlayer {
+  readonly bookId: string
+  readonly episodeNumber: number
+  readonly title: string
+  readonly seriesTitle: string
+  readonly artworkUrl: string | null | undefined
+  readonly status: string
+  readonly progress: number
+  readonly remainingText: string
+}
+
+/** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'skip_forward' | 'close'

@@ -87,7 +87,7 @@ internal fun ReadNarrowScreen(
     )
     ReserveBottomOverlayHeightEffect {
         val bottomBarHeight = (bottomOverlayHeightPx + bottomBarScrollBehavior.state.heightOffset).coerceAtLeast(0f)
-        bottomBarHeight + if (listening.player == null) 0f else miniPlayerHeightPx
+        bottomBarHeight + if (listening.miniPlayer == null) 0f else miniPlayerHeightPx
     }
     var contentTopOffset by remember { mutableStateOf(0.dp) }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -110,7 +110,7 @@ internal fun ReadNarrowScreen(
             },
             bottomBar = {
                 Column {
-                    listening.player?.let { player ->
+                    listening.miniPlayer?.let { player ->
                         val navigationBarPadding = WindowInsets.navigationBars
                             .asStable()
                             .asPaddingValues()
@@ -232,7 +232,7 @@ internal fun ReadNarrowScreen(
         }
         state.dayCompletionBanner?.let { day ->
             val bottomBarHeight = with(LocalDensity.current) {
-                (bottomOverlayHeightPx + if (listening.player == null) 0f else miniPlayerHeightPx).toDp()
+                (bottomOverlayHeightPx + if (listening.miniPlayer == null) 0f else miniPlayerHeightPx).toDp()
             }
             val navigationBarPadding = WindowInsets.navigationBars
                 .asPaddingValues()

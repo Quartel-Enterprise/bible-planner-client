@@ -29,6 +29,7 @@ internal fun toMiniPlayerEvent(key: String): ListeningMiniPlayerUiEvent? = when 
 internal fun ReadListeningUiState.toJs(): JsReadListeningState = JsReadListeningState(
     isAvailable = isAvailable,
     player = player?.toJs(),
+    miniPlayer = miniPlayer?.toJs(),
     finishOffer = finishOffer?.toJs(),
 )
 

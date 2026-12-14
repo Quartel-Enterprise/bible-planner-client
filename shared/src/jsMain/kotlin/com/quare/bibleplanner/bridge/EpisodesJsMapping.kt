@@ -4,6 +4,8 @@ import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
@@ -12,6 +14,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
+import com.quare.bibleplanner.feature.read.presentation.listening.toClockText
+import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: the mapping of the episodes presenters lives in a file that isn't @JsExport, so its helpers stay out of the
@@ -159,4 +163,23 @@ private fun ContinueEpisodeKind.toJsKey(): String = when (this) {
     ContinueEpisodeKind.CONTINUE -> "continue"
     ContinueEpisodeKind.START -> "start"
     ContinueEpisodeKind.LISTEN_AGAIN -> "listen_again"
+}
+
+internal fun EpisodeMiniPlayerUiModel.toJs(): JsEpisodeMiniPlayer = JsEpisodeMiniPlayer(
+    bookId = bookId.name,
+    episodeNumber = episodeNumber,
+    title = title,
+    seriesTitle = seriesTitle,
+    artworkUrl = artwork?.imageUrl,
+    status = status.name.lowercase(),
+    progress = progress.toDouble(),
+    remainingText = remainingSeconds.seconds.toClockText(),
+)
+
+internal fun toEpisodeMiniPlayerEvent(key: String): EpisodeMiniPlayerUiEvent? = when (key) {
+    "open" -> EpisodeMiniPlayerUiEvent.OnClick
+    "play_pause" -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
+    "skip_forward" -> EpisodeMiniPlayerUiEvent.OnSkipForwardClick
+    "close" -> EpisodeMiniPlayerUiEvent.OnCloseClick
+    else -> null
 }

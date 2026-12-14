@@ -577,6 +577,7 @@ export interface Messages {
   readingPlan: ReadingPlanMessages
   books: BooksMessages
   episodes: EpisodesMessages
+  episodeMiniPlayer: EpisodeMiniPlayerMessages
   day: DayMessages
   deleteNotes: DeleteNotesMessages
   unsupportedRoute: UnsupportedRouteMessages
@@ -1484,6 +1485,21 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} listened · ${String(percent)}%`,
       playbackFailed: "Couldn't play this episode.",
+    },
+    episodeMiniPlayer: {
+      nowPlaying: 'Episode playing',
+      position: 'Position',
+      openPlayer: 'Open the episode player',
+      play: 'Play',
+      pause: 'Pause',
+      retry: 'Try again',
+      listenAgain: 'Listen again',
+      skipForward: 'Forward 15 seconds',
+      stop: 'Stop episode',
+      loading: 'Loading episode…',
+      failed: "Couldn't load this episode",
+      finished: 'Episode finished',
+      subtitle: (series, remaining) => `${series} · ${remaining} left`,
     },
     bookDetails: {
       back: 'Back',
@@ -2773,6 +2789,21 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} ouvidos · ${String(percent)}%`,
       playbackFailed: 'Não foi possível tocar este episódio.',
+    },
+    episodeMiniPlayer: {
+      nowPlaying: 'Episódio tocando',
+      position: 'Posição',
+      openPlayer: 'Abrir o player do episódio',
+      play: 'Reproduzir',
+      pause: 'Pausar',
+      retry: 'Tentar de novo',
+      listenAgain: 'Ouvir de novo',
+      skipForward: 'Avançar 15 segundos',
+      stop: 'Parar episódio',
+      loading: 'Carregando episódio…',
+      failed: 'Não foi possível carregar este episódio',
+      finished: 'Episódio terminado',
+      subtitle: (series, remaining) => `${series} · faltam ${remaining}`,
     },
     bookDetails: {
       back: 'Voltar',
@@ -4067,6 +4098,21 @@ export const messages: Record<Locale, Messages> = {
         `${String(listened)} / ${String(total)} escuchados · ${String(percent)}%`,
       playbackFailed: 'No se pudo reproducir este episodio.',
     },
+    episodeMiniPlayer: {
+      nowPlaying: 'Episodio en reproducción',
+      position: 'Posición',
+      openPlayer: 'Abrir el reproductor del episodio',
+      play: 'Reproducir',
+      pause: 'Pausar',
+      retry: 'Intentar de nuevo',
+      listenAgain: 'Escuchar de nuevo',
+      skipForward: 'Adelantar 15 segundos',
+      stop: 'Detener episodio',
+      loading: 'Cargando episodio…',
+      failed: 'No se pudo cargar este episodio',
+      finished: 'Episodio terminado',
+      subtitle: (series, remaining) => `${series} · quedan ${remaining}`,
+    },
     bookDetails: {
       back: 'Volver',
       close: 'Cerrar',
@@ -4666,6 +4712,23 @@ export interface EpisodesMessages {
   listenAgain: string
   progress: (listened: number, total: number, percent: number) => string
   playbackFailed: string
+}
+
+/* The episode's mini player over every screen, from the SwiftUI EpisodePlayer.strings' mini_* keys. */
+export interface EpisodeMiniPlayerMessages {
+  nowPlaying: string
+  position: string
+  openPlayer: string
+  play: string
+  pause: string
+  retry: string
+  listenAgain: string
+  skipForward: string
+  stop: string
+  loading: string
+  failed: string
+  finished: string
+  subtitle: (series: string, remaining: string) => string
 }
 
 /*

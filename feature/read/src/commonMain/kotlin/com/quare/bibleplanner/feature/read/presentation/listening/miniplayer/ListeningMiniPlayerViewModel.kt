@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.feature.read.presentation.listening.miniplayer
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
@@ -25,7 +27,8 @@ import kotlinx.coroutines.flow.stateIn
 
 /*
  * Why: listening goes on once the reader closes, so the root keeps the mini player over every screen for as long as a
- * chapter plays. The reader draws its own, laid out with its bottom bar, so this one steps aside while a reader shows.
+ * chapter plays. The reader draws its own, laid out with its bottom bar, so this one steps aside while a reader shows,
+ * and for the episode's mini player while an episode holds the audio.
  */
 class ListeningMiniPlayerViewModel internal constructor(
     private val controller: ChapterListeningController,
@@ -34,6 +37,7 @@ class ListeningMiniPlayerViewModel internal constructor(
     shownReaders: ShownReaders,
     playerUiModelMapper: ListeningPlayerUiModelMapper,
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
+    observeActiveListeningOwner: ObserveActiveListeningOwner,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ListeningMiniPlayerUiEvent>(trackEvent) {
     // Why: one subscription to the remote config and the version for both the state and the switch-off stop.
@@ -52,10 +56,11 @@ class ListeningMiniPlayerViewModel internal constructor(
         isEnabled,
         controller.state,
         shownReaders.observeIsAnyShown(),
-    ) { isEnabled, state, isReaderShown ->
+        observeActiveListeningOwner(),
+    ) { isEnabled, state, isReaderShown, activeOwner ->
         ListeningMiniPlayerUiState(
             player = state.session
-                ?.takeIf { isEnabled && !isReaderShown }
+                ?.takeIf { isEnabled && !isReaderShown && activeOwner == ListeningAudioOwner.CHAPTER }
                 ?.let { session ->
                     playerUiModelMapper.map(
                         session = session,

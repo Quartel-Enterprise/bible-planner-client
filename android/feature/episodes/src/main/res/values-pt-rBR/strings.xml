@@ -69,6 +69,9 @@
     <string name="episode_player_see_pro">Conhecer o Pro</string>
     <string name="episode_player_up_next">A seguir</string>
     <string name="episode_player_transcript_hint">Toque numa frase para ir até ela</string>
+    <string name="episode_mini_player_subtitle">%1$s · faltam %2$s</string>
+    <string name="episode_mini_player_stop">Parar episódio</string>
+    <string name="episode_mini_player_replay">Ouvir de novo</string>
     <plurals name="episodes_count">
         <item quantity="one">%d episódio</item>
         <item quantity="other">%d episódios</item>

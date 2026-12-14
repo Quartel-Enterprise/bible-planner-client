@@ -363,4 +363,7 @@ object AnalyticsEventNames {
     const val EPISODE_PLAYER_COUNTDOWN_CANCELLED = "episode_player_countdown_cancelled"
     const val EPISODE_PLAYER_REFERENCE_CLICKED = "episode_player_reference_clicked"
     const val EPISODE_PLAYER_CLOSED = "episode_player_closed"
+    const val EPISODE_MINI_PLAYER_CLICKED = "episode_mini_player_clicked"
+    const val EPISODE_MINI_PLAYER_CONTROL_CLICKED = "episode_mini_player_control_clicked"
+    const val EPISODE_MINI_PLAYER_CLOSED = "episode_mini_player_closed"
 }

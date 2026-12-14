@@ -2,16 +2,28 @@ import Observation
 import Shared
 import SwiftUI
 
-/// Keeps the root's mini player ViewModel for the app's lifetime, follows its state, and tells the root whether the
-/// card shows and how tall it is, as the background study card does.
+/// Which mini player the card draws: its ViewModels let at most one of them show at a time.
+enum RootMiniPlayerKind {
+    case chapter
+    case episode
+}
+
+/// Keeps the root's mini player ViewModels (the chapter's and the episode's) for the app's lifetime, follows their
+/// state, and tells the root whether the card shows and how tall it is, as the background study card does.
 @Observable
 final class ListeningMiniPlayerOverlayModel {
     private(set) var player: ListeningPlayerUiModel?
     /// The last chapter that played, so the card keeps its content while it slides away after listening stops.
     private(set) var shownPlayer: ListeningPlayerUiModel?
+    private(set) var episodePlayer: EpisodeMiniPlayerUiModel?
+    /// The last episode that played, kept while the card slides away as `shownPlayer` is.
+    private(set) var shownEpisodePlayer: EpisodeMiniPlayerUiModel?
+    /// The one that showed last, so the card keeps drawing it while it slides away.
+    private(set) var shownKind: RootMiniPlayerKind = .chapter
 
     @ObservationIgnored private let host: NativeOverlayCardHost
     @ObservationIgnored private let connection: ViewModelConnection<ListeningMiniPlayerViewModel>
+    @ObservationIgnored private let episodeConnection: ViewModelConnection<EpisodeMiniPlayerViewModel>
     @ObservationIgnored private var reportedHeight: CGFloat?
     @ObservationIgnored private var reportedVisibility: Bool?
     /// Whether the root shows the chapter in the tab bar's accessory, so the card stays away. The ViewModel hides the
@@ -21,16 +33,20 @@ final class ListeningMiniPlayerOverlayModel {
     init(host: NativeOverlayCardHost) {
         self.host = host
         connection = ViewModelConnection { try NativeViewModels.shared.createListeningMiniPlayer() }
+        episodeConnection = ViewModelConnection { try NativeViewModels.shared.createEpisodeMiniPlayer() }
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] state in self?.receive(state) },
                 viewModel.actionWatcher.observe { [weak self] action in self?.handle(action) },
             ]
         }
+        episodeConnection.watch { viewModel in
+            [viewModel.stateWatcher.observe { [weak self] state in self?.receive(state) }]
+        }
     }
 
     var isVisible: Bool {
-        player != nil
+        player != nil || episodePlayer != nil
     }
 
     var isCardVisible: Bool {
@@ -47,6 +63,10 @@ final class ListeningMiniPlayerOverlayModel {
         connection.viewModel?.onEvent(event: event)
     }
 
+    func send(_ event: any EpisodeMiniPlayerUiEvent) {
+        episodeConnection.viewModel?.onEvent(event: event)
+    }
+
     /// The card's height in points while it shows or slides away, and zero once it is gone, so the root hosts its view
     /// only that long.
     func reportHeight(_ height: CGFloat) {
@@ -57,15 +77,33 @@ final class ListeningMiniPlayerOverlayModel {
 
     func clear() {
         connection.clear()
+        episodeConnection.clear()
     }
 
     private func receive(_ state: ListeningMiniPlayerUiState) {
         player = state.player
         if let player = state.player {
             shownPlayer = player
+            shownKind = .chapter
+        } else if episodePlayer != nil {
+            shownKind = .episode
         }
+        reportVisibility()
+    }
+
+    private func receive(_ state: EpisodeMiniPlayerUiState) {
+        episodePlayer = state.player
+        if let player = state.player {
+            shownEpisodePlayer = player
+            shownKind = .episode
+        } else if player != nil {
+            shownKind = .chapter
+        }
+        reportVisibility()
+    }
+
+    private func reportVisibility() {
         // The state changes on every tick of playback; the root only lays out again when the card comes or goes.
-        let isVisible = state.player != nil
         guard isVisible != reportedVisibility else { return }
         reportedVisibility = isVisible
         host.onVisibilityChange(isVisible: isVisible)
@@ -106,25 +144,22 @@ final class SwiftUIListeningMiniPlayerScreen: NativeScreen {
     }
 }
 
-/// The chapter playing, over every page but a reader's, which shows its own: the same card as the reader's, sliding
-/// up when listening starts and away once it stops.
+/// The chapter playing, over every page but a reader's, which shows its own, or the episode playing, over every page
+/// but its player: the same card as the reader's, sliding up when listening starts and away once it stops.
 struct ListeningMiniPlayerOverlayView: View {
     let model: ListeningMiniPlayerOverlayModel
     @State private var localization = NativeLocalization.current()
     @State private var bookNames: [String: String] = [:]
 
     var body: some View {
-        let strings = ListeningText(localization: localization, bookNames: bookNames)
         RootOverlayCard(
             isVisible: model.isCardVisible,
             // Listening started again, or the reader left, meanwhile keeps the card.
             isStillVisible: { model.isCardVisible },
             reportHeight: model.reportHeight
         ) {
-            if let player = model.shownPlayer {
-                ListeningMiniPlayer(player: player, strings: strings, onEvent: model.send)
-                    .padding(.bottom, 8)
-            }
+            RootMiniPlayerContent(model: model, localization: localization, bookNames: bookNames, isAccessory: false)
+                .padding(.bottom, 8)
         }
         .environment(\.locale, localization.locale)
         // Keyed by the language, so the book names follow an in-app language change.
@@ -158,15 +193,13 @@ struct ListeningMiniPlayerTabAccessory: ViewModifier {
         if #available(iOS 26.1, *), let model {
             content
                 .tabViewBottomAccessory(isEnabled: model.isVisible) {
-                    if let player = model.shownPlayer {
-                        ListeningMiniPlayer(
-                            player: player,
-                            strings: ListeningText(localization: localization, bookNames: bookNames),
-                            onEvent: model.send
-                        )
-                        .accessory
-                        .environment(\.locale, localization.locale)
-                    }
+                    RootMiniPlayerContent(
+                        model: model,
+                        localization: localization,
+                        bookNames: bookNames,
+                        isAccessory: true
+                    )
+                    .environment(\.locale, localization.locale)
                 }
                 // Keyed by the language, so the book names follow an in-app language change.
                 .task(id: localization.languageTag) {
@@ -181,3 +214,37 @@ struct ListeningMiniPlayerTabAccessory: ViewModifier {
     }
 }
 #endif
+
+/// Whichever mini player shows, as the card over the pages or the row of the tab bar's accessory.
+private struct RootMiniPlayerContent: View {
+    let model: ListeningMiniPlayerOverlayModel
+    let localization: NativeLocalization
+    let bookNames: [String: String]
+    let isAccessory: Bool
+
+    var body: some View {
+        if model.shownKind == .episode, let episode = model.shownEpisodePlayer {
+            let player = EpisodeMiniPlayer(
+                player: episode,
+                strings: EpisodePlayerText(localization: localization),
+                onEvent: model.send
+            )
+            if isAccessory {
+                player.accessory
+            } else {
+                player
+            }
+        } else if let chapter = model.shownPlayer {
+            let player = ListeningMiniPlayer(
+                player: chapter,
+                strings: ListeningText(localization: localization, bookNames: bookNames),
+                onEvent: model.send
+            )
+            if isAccessory {
+                player.accessory
+            } else {
+                player
+            }
+        }
+    }
+}
