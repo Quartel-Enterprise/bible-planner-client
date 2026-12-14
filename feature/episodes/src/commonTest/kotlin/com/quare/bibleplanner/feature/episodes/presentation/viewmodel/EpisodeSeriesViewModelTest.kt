@@ -1359,7 +1359,7 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN the episode paused in the player WHEN marking it not listened THEN sends the player back to the start`() =
+    fun `GIVEN the episode paused in the player WHEN marking it not listened THEN restarts the player`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
@@ -1384,7 +1384,7 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN the episode ended in the player or another one loaded WHEN marking it not listened THEN leaves the player`() =
+    fun `GIVEN the episode ended in the player WHEN marking it not listened THEN restarts the player`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
@@ -1403,6 +1403,16 @@ internal class EpisodeSeriesViewModelTest {
                     isListened = false,
                 ),
             )
+
+            // Then
+            assertEquals(listOf(Duration.ZERO), controller.seekPositions)
+        }
+
+    @Test
+    fun `GIVEN another episode in the player WHEN marking one not listened THEN leaves the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
             controller.setSession(
                 session(
                     bookId = BookId.GEN,
@@ -1410,6 +1420,8 @@ internal class EpisodeSeriesViewModelTest {
                     status = EpisodePlaybackStatusModel.PLAYING,
                 ),
             )
+
+            // When
             viewModel.onEvent(
                 EpisodeSeriesUiEvent.OnListenedToggle(
                     episodeNumber = 0,

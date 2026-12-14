@@ -3,7 +3,6 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
@@ -219,10 +218,8 @@ class EpisodeSeriesViewModel internal constructor(
     // Why: the player would otherwise go on from, and save again, the position the episode was just sent back from.
     private fun restartIfLoaded(episodeNumber: Int) {
         val session = playbackController.state.value.session ?: return
-        val isLoaded = session.bookId == bookId &&
-            session.episode == episodeNumber &&
-            session.status != EpisodePlaybackStatusModel.FINISHED
-        if (isLoaded) playbackController.seekTo(Duration.ZERO)
+        // Why: an ended session too, or a later save of it (on stop) would mark the episode as listened again.
+        if (session.bookId == bookId && session.episode == episodeNumber) playbackController.seekTo(Duration.ZERO)
     }
 
     private fun onDownloadClick(episodeNumber: Int) {

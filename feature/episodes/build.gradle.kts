@@ -27,6 +27,7 @@ kotlin {
             implementation(projects.core.utils)
 
             // Coroutines
+            implementation(libs.kermit)
             implementation(libs.kotlinx.coroutines.core)
 
             // UI

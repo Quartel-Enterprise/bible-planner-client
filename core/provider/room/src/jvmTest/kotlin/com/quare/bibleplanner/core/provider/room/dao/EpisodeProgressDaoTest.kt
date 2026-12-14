@@ -421,42 +421,41 @@ internal class EpisodeProgressDaoTest {
     }
 
     @Test
-    fun `GIVEN a finish stamped ahead of this clock WHEN marking as not listened THEN still clears it, stamped after`() =
-        runTest {
-            // Given
-            dao.upsertProgress(
-                row(
-                    positionSeconds = 600.0,
-                    isFinished = true,
-                    updatedAt = NEWER,
-                    finishedAt = NEWER,
-                    unfinishedAt = null,
-                    isPendingSync = false,
-                    language = LANGUAGE,
-                ),
-            )
+    fun `GIVEN a finish stamped ahead of this clock WHEN marking as not listened THEN clears it`() = runTest {
+        // Given
+        dao.upsertProgress(
+            row(
+                positionSeconds = 600.0,
+                isFinished = true,
+                updatedAt = NEWER,
+                finishedAt = NEWER,
+                unfinishedAt = null,
+                isPendingSync = false,
+                language = LANGUAGE,
+            ),
+        )
 
-            // When
-            dao.markLocalUnfinished(
-                book = BOOK,
-                episode = EPISODE,
-                unfinishedAt = OLDER,
-            )
+        // When
+        dao.markLocalUnfinished(
+            book = BOOK,
+            episode = EPISODE,
+            unfinishedAt = OLDER,
+        )
 
-            // Then
-            assertEquals(
-                row(
-                    positionSeconds = 0.0,
-                    isFinished = false,
-                    updatedAt = NEWER + 1,
-                    finishedAt = NEWER,
-                    unfinishedAt = NEWER + 1,
-                    isPendingSync = true,
-                    language = LANGUAGE,
-                ),
-                getRow(),
-            )
-        }
+        // Then
+        assertEquals(
+            row(
+                positionSeconds = 0.0,
+                isFinished = false,
+                updatedAt = NEWER + 1,
+                finishedAt = NEWER,
+                unfinishedAt = NEWER + 1,
+                isPendingSync = true,
+                language = LANGUAGE,
+            ),
+            getRow(),
+        )
+    }
 
     @Test
     fun `GIVEN an unmark stamped ahead of this clock WHEN marking or hearing it as listened THEN finishes it`() =

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeNotListened
 import com.quare.bibleplanner.core.model.book.BookId
@@ -7,6 +8,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 
 /*
  * Why: a series completed by hand is celebrated like one heard to the end, and SeriesCompletionCelebrator already
@@ -22,31 +24,41 @@ internal class EpisodeListenedActions(
         episodeNumber: Int,
         language: Language,
     ) {
-        track(
-            bookId = bookId,
-            episodeNumber = episodeNumber,
-            isListened = true,
-        )
-        markEpisodeListened(
-            bookId = bookId,
-            episode = episodeNumber,
-            language = language,
-        )
+        suspendRunCatching {
+            markEpisodeListened(
+                bookId = bookId,
+                episode = episodeNumber,
+                language = language,
+            )
+        }.onSuccess {
+            track(
+                bookId = bookId,
+                episodeNumber = episodeNumber,
+                isListened = true,
+            )
+        }.onFailure { throwable ->
+            Logger.e { "Could not mark episode $episodeNumber as listened: ${throwable.message}" }
+        }
     }
 
     suspend fun markNotListened(
         bookId: BookId,
         episodeNumber: Int,
     ) {
-        track(
-            bookId = bookId,
-            episodeNumber = episodeNumber,
-            isListened = false,
-        )
-        markEpisodeNotListened(
-            bookId = bookId,
-            episode = episodeNumber,
-        )
+        suspendRunCatching {
+            markEpisodeNotListened(
+                bookId = bookId,
+                episode = episodeNumber,
+            )
+        }.onSuccess {
+            track(
+                bookId = bookId,
+                episodeNumber = episodeNumber,
+                isListened = false,
+            )
+        }.onFailure { throwable ->
+            Logger.e { "Could not mark episode $episodeNumber as not listened: ${throwable.message}" }
+        }
     }
 
     private fun track(

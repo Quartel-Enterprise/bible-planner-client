@@ -89,4 +89,28 @@ internal class EpisodeListenedActionsTest {
             trackedEvents,
         )
     }
+
+    @Test
+    fun `GIVEN the save fails WHEN marking an episode THEN tracks nothing and does not throw`() = runTest {
+        // Given
+        val failing = EpisodeListenedActions(
+            markEpisodeListened = { _, _, _ -> error("disk full") },
+            markEpisodeNotListened = { _, _ -> error("disk full") },
+            trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
+        )
+
+        // When
+        failing.markListened(
+            bookId = BookId.GEN,
+            episodeNumber = 1,
+            language = Language.ENGLISH,
+        )
+        failing.markNotListened(
+            bookId = BookId.GEN,
+            episodeNumber = 1,
+        )
+
+        // Then
+        assertTrue(trackedEvents.isEmpty())
+    }
 }
