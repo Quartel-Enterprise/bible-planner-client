@@ -18,9 +18,10 @@ import {
   EpisodeSecondaryActions,
 } from './EpisodePlayerControls'
 import { EpisodePlayerSheet } from './EpisodePlayerSheets'
-import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
 import { EpisodePlayerStage, EpisodeStatusCard } from './EpisodePlayerStage'
 import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
+import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
+import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
 import { canSkip, isSheetKey, isShowingStatusOverlay } from './playerFormat'
 
@@ -188,6 +189,11 @@ export function EpisodePlayerContent({ state, events }: Props) {
   const player = state?.status === 'loaded' ? state.player : null
   const openSheet = player?.openSheet
   usePlayerShortcuts(isTop && player != null && !isSheetKey(openSheet), player != null && canSkip(player.status), events)
+  // Why: the dialog can't show over a sheet or a screen covering the player, nor inside the stage's full screen.
+  const celebrationCount = isTop && !isSheetKey(openSheet) ? player?.pendingCelebrationEpisodeCount : null
+  useEffect(() => {
+    if (celebrationCount != null) exitFullScreen()
+  }, [celebrationCount])
   return (
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/90 px-2 backdrop-blur md:px-4">
@@ -210,7 +216,7 @@ export function EpisodePlayerContent({ state, events }: Props) {
       {player && (
         <EpisodeSeriesCompletedDialog
           bookName={player.bookName}
-          episodeCount={isSheetKey(openSheet) ? null : player.pendingCelebrationEpisodeCount}
+          episodeCount={celebrationCount}
           onDismiss={(episodeCount) => {
             events.handleSeriesCompletedShown(episodeCount)
           }}

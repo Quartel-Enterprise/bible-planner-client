@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
@@ -51,6 +52,7 @@ import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.feature.episodes.timeline
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -1481,9 +1483,9 @@ internal class EpisodePlayerViewModelTest {
                 series = completedGenesis,
                 session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
             )
-            endOnScreen()
 
             // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
             val state = loadedState()
 
             // Then
@@ -1510,7 +1512,6 @@ internal class EpisodePlayerViewModelTest {
                 series = completedGenesis,
                 celebrated = 3,
             )
-            endOnScreen()
 
             // When
             endOnScreen()
@@ -1527,7 +1528,6 @@ internal class EpisodePlayerViewModelTest {
                 series = completedGenesis,
                 celebrated = 2,
             )
-            endOnScreen()
 
             // When
             endOnScreen()
@@ -1821,6 +1821,7 @@ internal class EpisodePlayerViewModelTest {
                         trackEvent = trackEvent,
                     ),
                     progressSummarizer = SeriesProgressSummarizer(),
+                    applicationScope = ApplicationScope(CoroutineScope(testDispatcher)),
                 ),
                 uiStateMapper = EpisodePlayerUiStateMapper(
                     timelineResolver = resolver,

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
@@ -13,8 +14,10 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerM
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -76,6 +79,7 @@ internal class EpisodePlayerCelebrationTest {
                 trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
             ),
             progressSummarizer = SeriesProgressSummarizer(),
+            applicationScope = ApplicationScope(CoroutineScope(UnconfinedTestDispatcher())),
         )
     }
 

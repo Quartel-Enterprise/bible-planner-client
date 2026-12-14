@@ -439,4 +439,16 @@ describe('EpisodePlayerContent', () => {
 
     expect(screen.queryByRole('alertdialog', { name: 'You finished Genesis!' })).toBeNull()
   })
+
+  it('keeps the celebration while another screen covers the player', () => {
+    const events = fakePlayerEvents()
+    render(
+      <ScreenVisibilityContext value={false}>
+        <EpisodePlayerContent state={aPlayerState(aPlayer({ status: 'ended', pendingCelebrationEpisodeCount: 12 }))} events={events} />
+      </ScreenVisibilityContext>,
+    )
+
+    expect(screen.queryByRole('alertdialog', { name: 'You finished Genesis!' })).toBeNull()
+    expect(events.handleSeriesCompletedShown).not.toHaveBeenCalled()
+  })
 })

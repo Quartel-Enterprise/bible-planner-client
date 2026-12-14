@@ -13,6 +13,7 @@ struct EpisodePlayerView: View {
     @State private var isWide = WideLayout.isLikely(atLeast: EpisodePlayerView.wideMinWidth)
     /// The celebration on screen, kept apart from the state so the alert keeps it while it closes.
     @State private var celebration: PlayerSeriesCelebration?
+    @State private var isShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -56,6 +57,7 @@ struct EpisodePlayerView: View {
                 model.setBarHidden(isFullScreen)
             }
             .reportsShown { isShown in
+                self.isShown = isShown
                 model.send(EpisodePlayerUiEventOnShownChange(isShown: isShown))
             }
             .sheet(item: sheetBinding) { sheet in
@@ -106,10 +108,10 @@ struct EpisodePlayerView: View {
         EpisodesText(localization: localization)
     }
 
-    /// The series this episode completed, once no settings sheet is over the player, since the alert can't show under
-    /// one. The countdown to the next episode waits until the person dismisses it.
+    /// The series this episode completed, once the player is on screen with no settings sheet over it, since the alert
+    /// can't show under one or over the page covering it. The countdown to the next episode waits until it's dismissed.
     private var celebrationToShow: PlayerSeriesCelebration? {
-        guard let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else { return nil }
+        guard isShown, let loaded, loaded.openSheet == nil, let count = loaded.pendingCelebrationEpisodeCount else { return nil }
         return PlayerSeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
     }
 

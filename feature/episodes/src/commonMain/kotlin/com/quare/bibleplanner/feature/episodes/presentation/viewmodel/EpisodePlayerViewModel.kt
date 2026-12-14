@@ -311,12 +311,10 @@ class EpisodePlayerViewModel internal constructor(
     private fun onSeriesCompletedShown(episodeCount: Int) {
         if ((localState.value.celebratedHereEpisodeCount ?: 0) >= episodeCount) return
         localState.update { it.copy(celebratedHereEpisodeCount = episodeCount) }
-        viewModelScope.launch {
-            celebration.markShown(
-                bookId = bookId,
-                episodeCount = episodeCount,
-            )
-        }
+        celebration.markShown(
+            bookId = bookId,
+            episodeCount = episodeCount,
+        )
     }
 
     private fun currentSessionOrNull(): EpisodePlaybackSessionModel? = playbackController.state.value.session

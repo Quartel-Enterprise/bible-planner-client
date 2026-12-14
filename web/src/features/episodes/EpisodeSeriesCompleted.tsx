@@ -64,7 +64,7 @@ export function EpisodeSeriesCompletedDialog({ bookName, episodeCount, onDismiss
         <AlertDialogHeader className="items-center text-center sm:items-center sm:text-center">
           <Trophy aria-hidden className="size-8 text-primary" />
           <AlertDialogTitle>{strings.seriesCompletedTitle(bookName)}</AlertDialogTitle>
-          <AlertDialogDescription>{strings.seriesCompletedMessage(shownCount ?? episodeCount ?? 0)}</AlertDialogDescription>
+          <AlertDialogDescription>{strings.seriesCompletedMessage(shownCount ?? dismissedCount ?? 0)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction>{strings.seriesCompletedOk}</AlertDialogAction>

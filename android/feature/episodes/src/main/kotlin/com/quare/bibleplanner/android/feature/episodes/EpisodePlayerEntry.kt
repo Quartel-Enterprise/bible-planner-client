@@ -27,8 +27,8 @@ internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key
             onEvent = viewModel::onEvent,
         )
         val loaded = uiState as? EpisodePlayerUiState.Loaded
-        // Why: the celebration stays until the person closes it, and the next episode's countdown waits for it.
-        loaded?.pendingCelebrationEpisodeCount?.let { episodeCount ->
+        // Why: the celebration waits for a settings sheet to close, and the next episode's countdown waits for it.
+        loaded?.pendingCelebrationEpisodeCount?.takeIf { loaded.openSheet == null }?.let { episodeCount ->
             EpisodeSeriesCompletedDialog(
                 bookName = loaded.bookName,
                 episodeCount = episodeCount,

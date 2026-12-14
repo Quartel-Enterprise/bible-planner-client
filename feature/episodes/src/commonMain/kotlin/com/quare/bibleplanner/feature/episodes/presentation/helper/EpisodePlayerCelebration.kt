@@ -2,11 +2,13 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /*
  * Why: the player celebrates the series only once it saw the episode on screen end, which its ViewModel tells it, so a
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 internal class EpisodePlayerCelebration(
     private val celebrator: SeriesCompletionCelebrator,
     private val progressSummarizer: SeriesProgressSummarizer,
+    private val applicationScope: ApplicationScope,
 ) {
     fun observeCelebratedCount(bookId: BookId): Flow<Int?> = celebrator.observeCelebratedCount(bookId)
 
@@ -41,14 +44,17 @@ internal class EpisodePlayerCelebration(
         )
     }
 
-    suspend fun markShown(
+    // Why: the person often closes the player right after the celebration, which must still be saved and counted.
+    fun markShown(
         bookId: BookId,
         episodeCount: Int,
     ) {
-        celebrator.markShown(
-            bookId = bookId,
-            episodeCount = episodeCount,
-            source = EpisodeAnalyticsSources.EPISODE_PLAYER,
-        )
+        applicationScope.launch {
+            celebrator.markShown(
+                bookId = bookId,
+                episodeCount = episodeCount,
+                source = EpisodeAnalyticsSources.EPISODE_PLAYER,
+            )
+        }
     }
 }
