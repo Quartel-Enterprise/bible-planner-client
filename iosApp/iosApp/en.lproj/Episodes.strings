@@ -30,6 +30,7 @@
 "download" = "Download episode";
 "download_cancel" = "Cancel download, %ld%%";
 "download_downloaded" = "Downloaded";
+"download_remove_hint" = "Asks to remove the download";
 "download_remove_title" = "Remove download?";
 "download_remove_message" = "Episode %ld will need a connection to play again.";
 "download_remove" = "Remove";

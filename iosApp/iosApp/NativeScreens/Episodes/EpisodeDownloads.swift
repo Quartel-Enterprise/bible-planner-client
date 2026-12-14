@@ -34,6 +34,7 @@ struct EpisodeRowDownloadControl: View {
                 symbolButton("arrow.down.circle.fill", label: strings.text("download_downloaded")) {
                     isConfirmingRemoval = true
                 }
+                .accessibilityHint(strings.text("download_remove_hint"))
             }
         }
         .removalConfirmation(

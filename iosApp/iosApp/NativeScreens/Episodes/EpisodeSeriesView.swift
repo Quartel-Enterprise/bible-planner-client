@@ -87,14 +87,13 @@ struct EpisodeSeriesView: View {
             .onChange(of: celebrationToShow, initial: true) { _, episodeCount in
                 guard let episodeCount, celebration == nil else { return }
                 celebration = SeriesCelebration(bookName: bookName, episodeCount: Int(episodeCount))
-                model.send(EpisodeSeriesUiEventOnSeriesCompletedShown(episodeCount: episodeCount))
             }
             .alert(
                 celebration.map { strings.format("series_completed_title", $0.bookName) } ?? "",
-                isPresented: Binding(get: { celebration != nil }, set: { if !$0 { celebration = nil } }),
+                isPresented: Binding(get: { celebration != nil }, set: { if !$0 { dismissCelebration() } }),
                 presenting: celebration
             ) { _ in
-                Button(strings.text("series_completed_ok")) { celebration = nil }
+                Button(strings.text("series_completed_ok")) { dismissCelebration() }
             } message: { shown in
                 Text(strings.seriesCompletedMessage(episodeCount: shown.episodeCount))
             }
@@ -105,6 +104,14 @@ struct EpisodeSeriesView: View {
     private func openDownloads() {
         model.send(EpisodeSeriesUiEventOnManageDownloadsClick.shared)
         isDownloadsShown = true
+    }
+
+    /// Reports the celebration only once the person dismissed its alert, so one the system couldn't present (another
+    /// sheet over the screen, a pop in progress) stays pending and shows the next time instead of being used up.
+    private func dismissCelebration() {
+        guard let shown = celebration else { return }
+        celebration = nil
+        model.send(EpisodeSeriesUiEventOnSeriesCompletedShown(episodeCount: Int32(shown.episodeCount)))
     }
 }
 

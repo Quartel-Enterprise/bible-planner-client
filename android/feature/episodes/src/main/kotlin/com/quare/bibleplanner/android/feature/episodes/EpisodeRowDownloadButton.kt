@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 
@@ -74,12 +76,24 @@ internal fun EpisodeRowDownloadButton(
             }
         }
 
-        EpisodeRowDownload.Downloaded -> IconButton(onClick = { isConfirmingDelete = true }) {
-            Icon(
-                imageVector = Icons.Default.DownloadDone,
-                contentDescription = stringResource(R.string.episodes_download_downloaded),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+        EpisodeRowDownload.Downloaded -> {
+            val removeLabel = stringResource(R.string.episodes_download_remove)
+            IconButton(
+                onClick = { isConfirmingDelete = true },
+                // Why: the mark says "Downloaded", so TalkBack also says that activating it removes the download.
+                modifier = Modifier.semantics {
+                    onClick(
+                        label = removeLabel,
+                        action = null,
+                    )
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DownloadDone,
+                    contentDescription = stringResource(R.string.episodes_download_downloaded),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
     if (isConfirmingDelete) {
