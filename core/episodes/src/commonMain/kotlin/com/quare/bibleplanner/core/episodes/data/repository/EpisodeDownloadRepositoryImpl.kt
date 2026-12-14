@@ -4,8 +4,10 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
+import com.quare.bibleplanner.core.episodes.data.dto.EpisodePendingDownloadDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
@@ -28,6 +30,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.ktor.http.Url
 import io.ktor.http.decodeURLPart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +48,7 @@ import kotlinx.serialization.json.Json
  */
 internal class EpisodeDownloadRepositoryImpl(
     private val dao: EpisodeDownloadDao,
+    private val pendingStore: EpisodePendingDownloadStore,
     private val fileStore: EpisodeDownloadFileStore,
     private val remoteDataSource: EpisodesRemoteDataSource,
     private val seriesFetcher: EpisodeSeriesFetcher,
@@ -97,6 +101,8 @@ internal class EpisodeDownloadRepositoryImpl(
         }.fold(
             onSuccess = EpisodeDownloadResultModel::Success,
             onFailure = { throwable ->
+                // Why: a download that failed is over, with whatever it kept; only one the app stopped resumes.
+                withContext(NonCancellable) { discardInterrupted(key) }
                 if (throwable is EpisodeStorageException) {
                     logger.w(throwable) { "No room to download the episode" }
                     EpisodeDownloadResultModel.NoStorage
@@ -131,10 +137,60 @@ internal class EpisodeDownloadRepositoryImpl(
         }.onFailure { throwable -> logger.w(throwable) { "Could not remove the files of the deleted download" } }
     }
 
+    override suspend fun fetchInterrupted(): List<EpisodeDownloadKeyModel> {
+        if (!isSupported) return emptyList()
+        return pendingStore.getAll().mapNotNull { row ->
+            val key = toKeyOrNull(
+                book = row.book,
+                episode = row.episode,
+                language = row.language,
+            )
+            val download = dao.find(
+                book = row.book,
+                episode = row.episode,
+                language = row.language,
+            )
+            // Why: an unknown book or language never downloads again, and a kept one stopped right after its row.
+            if (key == null || (download != null && download.basePath == row.basePath)) {
+                pendingStore.delete(
+                    book = row.book,
+                    episode = row.episode,
+                    language = row.language,
+                )
+                null
+            } else {
+                key
+            }
+        }
+    }
+
+    override suspend fun isInterrupted(key: EpisodeDownloadKeyModel): Boolean = isSupported && findPending(key) != null
+
+    override suspend fun discardInterrupted(key: EpisodeDownloadKeyModel) {
+        if (!isSupported) return
+        val pending = findPending(key) ?: return
+        deletePending(key)
+        val basePath = pending.basePath ?: return
+        // Why: the row is gone, so files a disk error kept are an orphan the next launch removes, not a crash.
+        suspendRunCatching {
+            deleteUnkeptFiles(
+                book = pending.book,
+                episode = pending.episode,
+                languageTag = pending.language,
+                basePath = basePath,
+                ownDownloads = 0,
+            )
+        }.onFailure { throwable -> logger.w(throwable) { "Could not remove the files of the stopped download" } }
+    }
+
     override suspend fun removeOrphans() {
         if (!isSupported) return
         suspendRunCatching {
-            fileStore.deletePartialFiles()
+            // Why: a download the app stopped in the middle keeps its folder and bytes, since it resumes from them.
+            val pendingFolders = pendingStore
+                .getAll()
+                .mapNotNull { row -> row.basePath?.let { basePath -> basePath to "$basePath/${row.language}" } }
+            fileStore.deletePartialFiles(keptFolders = pendingFolders.map { (_, folder) -> folder }.toSet())
             // Why: a row whose book or language the app no longer knows is never listed, so nothing else removes it.
             val (rows, unknownRows) = dao.getAll().partition { row -> toModelOrNull(row) != null }
             unknownRows.forEach { row ->
@@ -144,8 +200,10 @@ internal class EpisodeDownloadRepositoryImpl(
                     language = row.language,
                 )
             }
-            val basePaths = rows.map(EpisodeDownloadEntity::basePath).toSet()
-            val languageFolders = rows.map { row -> "${row.basePath}/${row.language}" }.toSet()
+            val basePaths = rows.map(EpisodeDownloadEntity::basePath).toSet() +
+                pendingFolders.map { (basePath, _) -> basePath }
+            val languageFolders = rows.map { row -> "${row.basePath}/${row.language}" }.toSet() +
+                pendingFolders.map { (_, folder) -> folder }
             findVersionFolders().forEach { versionFolder ->
                 // Why: a folder not shaped as the server publishes one isn't the app's to judge, so it stays.
                 if (!basePathShape.matches(versionFolder)) return@forEach
@@ -259,6 +317,18 @@ internal class EpisodeDownloadRepositoryImpl(
     ): EpisodeDownloadModel {
         val book = bookSlugMapper.toSlug(key.bookId)
         val languageTag = languageMapper.toTag(key.language)
+        val pending = findPending(key)
+        val startedAtEpochMillis = pending?.startedAtEpochMillis ?: currentTimestampProvider.getCurrentTimestamp()
+        // Why: saved before anything is asked for, so a download the app is closed in resumes on the next launch.
+        pendingStore.upsert(
+            EpisodePendingDownloadDto(
+                book = book,
+                episode = key.episode,
+                language = languageTag,
+                basePath = pending?.basePath,
+                startedAtEpochMillis = startedAtEpochMillis,
+            ),
+        )
         val grant = accessRequester.requestGrant(
             bookId = key.bookId,
             episode = key.episode,
@@ -292,6 +362,26 @@ internal class EpisodeDownloadRepositoryImpl(
         folderMutex.withLock {
             activeBasePaths.update { current -> current + (basePath to (current[basePath] ?: 0) + 1) }
         }
+        val pendingBasePath = pending?.basePath
+        // Why: the episode was corrected since the download stopped, so the bytes kept for the older one are useless.
+        if (pendingBasePath != null && pendingBasePath != basePath) {
+            deleteUnkeptFiles(
+                book = book,
+                episode = key.episode,
+                languageTag = languageTag,
+                basePath = pendingBasePath,
+                ownDownloads = 0,
+            )
+        }
+        pendingStore.upsert(
+            EpisodePendingDownloadDto(
+                book = book,
+                episode = key.episode,
+                language = languageTag,
+                basePath = basePath,
+                startedAtEpochMillis = startedAtEpochMillis,
+            ),
+        )
         try {
             val sizeBytes = downloadAll(
                 files = files.others,
@@ -320,6 +410,7 @@ internal class EpisodeDownloadRepositoryImpl(
                 downloadedAtEpochMillis = currentTimestampProvider.getCurrentTimestamp(),
             )
             dao.upsert(entity)
+            deletePending(key)
             return EpisodeDownloadModel(
                 key = key,
                 version = version,
@@ -327,18 +418,17 @@ internal class EpisodeDownloadRepositoryImpl(
                 downloadedAtEpochMillis = entity.downloadedAtEpochMillis,
             )
         } catch (throwable: Throwable) {
-            // Why: a download that fails or is cancelled must not leave files that no row lets the person delete.
-            withContext(NonCancellable) {
-                val isKept = dao
-                    .find(
+            /*
+             * Why: a download that fails must not leave files that no row lets the person delete. One that is stopped
+             * keeps them to resume from, and a cancel removes them through discardInterrupted.
+             */
+            if (throwable !is CancellationException) {
+                withContext(NonCancellable) {
+                    deleteUnkeptFiles(
                         book = book,
                         episode = key.episode,
-                        language = languageTag,
-                    )?.basePath == basePath
-                if (!isKept) {
-                    deleteFiles(
-                        basePath = basePath,
                         languageTag = languageTag,
+                        basePath = basePath,
                         ownDownloads = 1,
                     )
                 }
@@ -372,17 +462,14 @@ internal class EpisodeDownloadRepositoryImpl(
                 baseUrl = baseUrl,
                 basePath = basePath,
                 grant = grant,
-                isRequired = false,
-                onBytes = { _, _ -> },
             )
             onProgress(SMALL_FILES_SHARE * (index + 1) / files.size)
         }
-        sizeBytes += downloadFile(
+        sizeBytes += downloadAudio(
             url = audio,
             baseUrl = baseUrl,
             basePath = basePath,
             grant = grant,
-            isRequired = true,
             onBytes = { written, expected ->
                 if (expected != null && expected > 0) {
                     onProgress(SMALL_FILES_SHARE + (1 - SMALL_FILES_SHARE) * written.toFloat() / expected)
@@ -393,25 +480,59 @@ internal class EpisodeDownloadRepositoryImpl(
         return sizeBytes
     }
 
+    // Why: the audio is nearly all of an episode's bytes, so a download stopped in the middle goes on from them.
+    private suspend fun downloadAudio(
+        url: String,
+        baseUrl: String,
+        basePath: String,
+        grant: EpisodeGrant,
+        onBytes: (Long, Long?) -> Unit,
+    ): Long {
+        // Why: an episode without its audio can't play offline, so it isn't kept as downloaded.
+        val relativePath = checkNotNull(
+            toRelativePathOrNull(
+                url = url,
+                baseUrl = baseUrl,
+            ),
+        ) { "The episode audio $url is outside its folder" }
+        val path = "$basePath/$relativePath"
+        if (fileStore.hasFile(path)) return 0L
+        fileStore.writeResumableFile(path) { offset, openSink ->
+            remoteDataSource.downloadResumableFile(
+                url = sign(
+                    url = url,
+                    grant = grant,
+                ),
+                offset = offset,
+                openSink = openSink,
+                onBytes = onBytes,
+            )
+        }
+        return fileStore.sizeOf(path)
+    }
+
+    // Why: a file the timeline places outside the episode's folder isn't covered by its grant.
+    private fun toRelativePathOrNull(
+        url: String,
+        baseUrl: String,
+    ): String? = url
+        .takeIf { fileUrl -> fileUrl.startsWith(baseUrl) }
+        ?.removePrefix(baseUrl)
+        ?.decodeURLPart()
+
     private suspend fun downloadFile(
         url: String,
         baseUrl: String,
         basePath: String,
         grant: EpisodeGrant,
-        isRequired: Boolean,
-        onBytes: (Long, Long?) -> Unit,
     ): Long {
-        // Why: a file the timeline places outside the episode's folder isn't covered by its grant, so it's left out.
-        val relativePath = url
-            .takeIf { fileUrl -> fileUrl.startsWith(baseUrl) }
-            ?.removePrefix(baseUrl)
-            ?.decodeURLPart()
-            ?: run {
-                // Why: an episode without its audio can't play offline, so it isn't kept as downloaded.
-                check(!isRequired) { "The episode audio $url is outside its folder" }
-                logger.w { "Skipping the episode file $url outside its folder" }
-                return 0L
-            }
+        val relativePath = toRelativePathOrNull(
+            url = url,
+            baseUrl = baseUrl,
+        ) ?: run {
+            logger.w { "Skipping the episode file $url outside its folder" }
+            return 0L
+        }
         val path = "$basePath/$relativePath"
         /*
          * Why: a versioned file never changes, so one already on disk (a picture another language shares) is kept,
@@ -425,7 +546,7 @@ internal class EpisodeDownloadRepositoryImpl(
                     grant = grant,
                 ),
                 destination = sink,
-                onBytes = onBytes,
+                onBytes = { _, _ -> },
             )
         }
         return fileStore.sizeOf(path)
@@ -435,6 +556,42 @@ internal class EpisodeDownloadRepositoryImpl(
      * Why: the pictures are shared by every language of the episode, so they go only with its last language, and
      * never while another language of it is still downloading into the folder (ownDownloads is the caller's own).
      */
+    private suspend fun deleteUnkeptFiles(
+        book: String,
+        episode: Int,
+        languageTag: String,
+        basePath: String,
+        ownDownloads: Int,
+    ) {
+        val isKept = dao
+            .find(
+                book = book,
+                episode = episode,
+                language = languageTag,
+            )?.basePath == basePath
+        if (!isKept) {
+            deleteFiles(
+                basePath = basePath,
+                languageTag = languageTag,
+                ownDownloads = ownDownloads,
+            )
+        }
+    }
+
+    private suspend fun findPending(key: EpisodeDownloadKeyModel): EpisodePendingDownloadDto? = pendingStore.find(
+        book = bookSlugMapper.toSlug(key.bookId),
+        episode = key.episode,
+        language = languageMapper.toTag(key.language),
+    )
+
+    private suspend fun deletePending(key: EpisodeDownloadKeyModel) {
+        pendingStore.delete(
+            book = bookSlugMapper.toSlug(key.bookId),
+            episode = key.episode,
+            language = languageMapper.toTag(key.language),
+        )
+    }
+
     private suspend fun deleteFiles(
         basePath: String,
         languageTag: String,
@@ -485,15 +642,28 @@ internal class EpisodeDownloadRepositoryImpl(
         }.getOrElse { row.sizeBytes }
     }
 
+    private fun toKeyOrNull(
+        book: String,
+        episode: Int,
+        language: String,
+    ): EpisodeDownloadKeyModel? {
+        val bookId = bookSlugMapper.fromSlug(book) ?: return null
+        val knownLanguage = languageMapper.fromTag(language) ?: return null
+        return EpisodeDownloadKeyModel(
+            bookId = bookId,
+            episode = episode,
+            language = knownLanguage,
+        )
+    }
+
     private fun toModelOrNull(entity: EpisodeDownloadEntity): EpisodeDownloadModel? {
-        val bookId = bookSlugMapper.fromSlug(entity.book) ?: return null
-        val language = languageMapper.fromTag(entity.language) ?: return null
+        val key = toKeyOrNull(
+            book = entity.book,
+            episode = entity.episode,
+            language = entity.language,
+        ) ?: return null
         return EpisodeDownloadModel(
-            key = EpisodeDownloadKeyModel(
-                bookId = bookId,
-                episode = entity.episode,
-                language = language,
-            ),
+            key = key,
             version = entity.version,
             sizeBytes = entity.sizeBytes,
             downloadedAtEpochMillis = entity.downloadedAtEpochMillis,

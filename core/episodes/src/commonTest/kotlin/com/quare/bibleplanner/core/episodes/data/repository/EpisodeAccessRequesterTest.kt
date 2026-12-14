@@ -100,4 +100,11 @@ private class FakeAccessRemoteDataSource(
         destination: Sink,
         onBytes: (Long, Long?) -> Unit,
     ): Unit = error("unused")
+
+    override suspend fun downloadResumableFile(
+        url: String,
+        offset: Long,
+        openSink: (Boolean) -> Sink,
+        onBytes: (Long, Long?) -> Unit,
+    ): Unit = error("unused")
 }

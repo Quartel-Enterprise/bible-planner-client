@@ -22,6 +22,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
+import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
 
 private val appModule = module {
     factoryOf(::ObserveSelectedVersionUseCase)
@@ -62,4 +63,6 @@ fun initializeInProcessKoin(
         } + overrideModules,
     )
     KoinPlatform.getKoin().get<CrashReporter>().configure(isDebug = isDebug)
+    // Why: an episode download the app was quit in goes on from the bytes it kept; the web keeps none.
+    KoinPlatform.getKoin().get<ResumeInterruptedEpisodeDownloads>().invoke()
 }

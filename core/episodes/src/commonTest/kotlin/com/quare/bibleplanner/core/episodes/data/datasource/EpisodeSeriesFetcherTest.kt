@@ -42,6 +42,13 @@ internal class EpisodeSeriesFetcherTest {
                     destination: Sink,
                     onBytes: (Long, Long?) -> Unit,
                 ) = error("unused")
+
+                override suspend fun downloadResumableFile(
+                    url: String,
+                    offset: Long,
+                    openSink: (Boolean) -> Sink,
+                    onBytes: (Long, Long?) -> Unit,
+                ) = error("unused")
             },
             currentTimestampProvider = { now },
         )

@@ -19,6 +19,14 @@ interface EpisodeDownloadRepository {
 
     suspend fun deleteAll()
 
+    // Why: the downloads the app stopped in the middle (closed, killed or suspended), which resume from their bytes.
+    suspend fun fetchInterrupted(): List<EpisodeDownloadKeyModel>
+
+    suspend fun isInterrupted(key: EpisodeDownloadKeyModel): Boolean
+
+    // Why: a stopped download that won't resume (cancelled) gives up the bytes it kept.
+    suspend fun discardInterrupted(key: EpisodeDownloadKeyModel)
+
     // Why: the files no download owns any more (an app killed mid-download), removed while none is under way.
     suspend fun removeOrphans()
 }

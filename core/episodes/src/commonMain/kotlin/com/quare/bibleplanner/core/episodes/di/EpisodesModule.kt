@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.clear.domain.ClearEpisodeDownloadsLocalData
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
@@ -40,6 +41,8 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeBookIds
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveIsEpisodesEnabled
+import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
+import com.quare.bibleplanner.core.episodes.domain.usecase.RunInterruptedEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.CancelEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteAllEpisodeDownloadsUseCase
@@ -50,6 +53,8 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeBo
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadEventsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveIsEpisodesEnabledUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ResumeInterruptedEpisodeDownloadsUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.RunInterruptedEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.StartEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
@@ -116,6 +121,10 @@ val episodesModule = module {
     single {
         EpisodeDownloadRepositoryImpl(
             dao = get(),
+            pendingStore = EpisodePendingDownloadStore(
+                fileStore = get(),
+                json = get(named(EPISODES_JSON)),
+            ),
             fileStore = get(),
             remoteDataSource = get(),
             seriesFetcher = get(),
@@ -135,6 +144,8 @@ val episodesModule = module {
     singleOf(::EpisodeDownloadCoordinatorImpl).bind<EpisodeDownloadCoordinator>()
     factoryOf(::ObserveEpisodeDownloadsUseCase).bind<ObserveEpisodeDownloads>()
     factoryOf(::StartEpisodeDownloadUseCase).bind<StartEpisodeDownload>()
+    factoryOf(::ResumeInterruptedEpisodeDownloadsUseCase).bind<ResumeInterruptedEpisodeDownloads>()
+    factoryOf(::RunInterruptedEpisodeDownloadUseCase).bind<RunInterruptedEpisodeDownload>()
     factoryOf(::CancelEpisodeDownloadUseCase).bind<CancelEpisodeDownload>()
     factoryOf(::DeleteEpisodeDownloadUseCase).bind<DeleteEpisodeDownload>()
     factoryOf(::DeleteAllEpisodeDownloadsUseCase).bind<DeleteAllEpisodeDownloads>()

@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.core.utils.suspendRunCatching
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,8 +27,11 @@ import kotlin.math.roundToInt
 internal class EpisodeDownloadCoordinatorImpl(
     private val applicationScope: ApplicationScope,
     private val repository: EpisodeDownloadRepository,
+    private val keeper: EpisodeDownloadKeeper,
     private val trackEvent: TrackEvent,
 ) : EpisodeDownloadCoordinator {
+    private val logger = Logger.withTag(LOG_TAG)
+
     override val isSupported: Boolean get() = repository.isSupported
 
     override val progressByKey: StateFlow<Map<EpisodeDownloadKeyModel, Float>>
@@ -44,13 +49,22 @@ internal class EpisodeDownloadCoordinatorImpl(
     // Why: the last job of each key, cancelled or not, so whatever comes next waits for it to clean up its files.
     private val lastJobs = MutableStateFlow<Map<EpisodeDownloadKeyModel, Job>>(emptyMap())
 
-    override fun start(key: EpisodeDownloadKeyModel): Boolean {
+    override fun start(key: EpisodeDownloadKeyModel): Boolean = start(
+        key = key,
+        isResumed = false,
+    )
+
+    private fun start(
+        key: EpisodeDownloadKeyModel,
+        isResumed: Boolean,
+    ): Boolean {
         if (!isSupported) return false
         val previous = lastJobs.value[key]
         val job = applicationScope.launch(start = CoroutineStart.LAZY) {
             run(
                 key = key,
                 previous = previous,
+                isResumed = isResumed,
             )
         }
         var isStarted = false
@@ -66,6 +80,16 @@ internal class EpisodeDownloadCoordinatorImpl(
         lastJobs.update { current -> current + (key to job) }
         progressByKey.update { current -> current + (key to 0f) }
         job.start()
+        keeper.keep(
+            key = key,
+            download = job,
+            onExpired = {
+                pause(
+                    key = key,
+                    job = job,
+                )
+            },
+        )
         return true
     }
 
@@ -76,23 +100,81 @@ internal class EpisodeDownloadCoordinatorImpl(
             key = key,
             job = job,
         )
+        keeper.forget(key)
+        // Why: a stopped download keeps its bytes to resume from, which a cancelled one gives up once it has stopped.
+        val discard = applicationScope.launch(start = CoroutineStart.LAZY) {
+            job.join()
+            repository.discardInterrupted(key)
+        }
+        lastJobs.update { current -> current + (key to discard) }
+        discard.invokeOnCompletion {
+            lastJobs.update { current -> if (current[key] === discard) current - key else current }
+        }
+        discard.start()
     }
 
     override suspend fun cancelAndWait(key: EpisodeDownloadKeyModel) {
-        val job = lastJobs.value[key]
         cancel(key)
-        job?.join()
+        lastJobs.value[key]?.join()
+    }
+
+    override fun resumeInterrupted() {
+        if (!isSupported) return
+        applicationScope.launch {
+            cleanupJob.join()
+            suspendRunCatching { repository.fetchInterrupted() }
+                .onFailure { throwable -> logger.w(throwable) { "Could not find the stopped downloads" } }
+                .getOrDefault(emptyList())
+                .forEach { key ->
+                    start(
+                        key = key,
+                        isResumed = true,
+                    )
+                }
+        }
+    }
+
+    override suspend fun runInterrupted(key: EpisodeDownloadKeyModel) {
+        if (!isSupported) return
+        cleanupJob.join()
+        if (key !in jobs.value && repository.isInterrupted(key)) {
+            start(
+                key = key,
+                isResumed = true,
+            )
+        }
+        // Why: a download started again while the last one ended is under way too, so it's waited for as well.
+        while (true) {
+            val job = jobs.value[key]?.takeUnless(Job::isCompleted) ?: break
+            job.join()
+        }
+    }
+
+    // Why: the download stops without giving up its bytes, so it resumes when the app comes back.
+    private fun pause(
+        key: EpisodeDownloadKeyModel,
+        job: Job,
+    ) {
+        if (jobs.value[key] !== job) return
+        job.cancel()
+        release(
+            key = key,
+            job = job,
+        )
     }
 
     private suspend fun run(
         key: EpisodeDownloadKeyModel,
         previous: Job?,
+        isResumed: Boolean,
     ) {
         val ownJob = currentCoroutineContext().job
         try {
             cleanupJob.join()
             // Why: a cancelled download of the same key still removes its files, which must not take the new ones.
             previous?.join()
+            // Why: a stopped download may have been cancelled or wiped (a logout) while this one waited to resume.
+            if (isResumed && !repository.isInterrupted(key)) return
             // Why: the audio reports every 64 KB; a whole percent keeps the screens from redrawing for each chunk.
             val result = repository.download(key) { fraction ->
                 val rounded = (fraction * PERCENT).roundToInt() / PERCENT
@@ -175,6 +257,7 @@ internal class EpisodeDownloadCoordinatorImpl(
     private fun EpisodeFailureModel.toAnalyticsReason(): String = name.lowercase()
 
     private companion object {
+        const val LOG_TAG = "EpisodeDownloads"
         const val EVENT_BUFFER = 8
         const val PERCENT = 100f
         const val BYTES_PER_MEGABYTE = 1024.0 * 1024.0

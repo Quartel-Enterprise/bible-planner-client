@@ -18,4 +18,10 @@ interface EpisodeDownloadCoordinator {
 
     // Why: returns once the cancelled download removed its files, so a delete after it can't race them.
     suspend fun cancelAndWait(key: EpisodeDownloadKeyModel)
+
+    // Why: the downloads the app stopped in the middle go on, at every launch and on iOS on coming back.
+    fun resumeInterrupted()
+
+    // Why: Android's worker resumes the key's stopped download, if any, and returns once none of it is under way.
+    suspend fun runInterrupted(key: EpisodeDownloadKeyModel)
 }

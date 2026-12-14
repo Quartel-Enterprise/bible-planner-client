@@ -388,7 +388,7 @@ internal class EpisodeDownloadFileStoreImplTest {
             File(root, "top.part").writeText("cut")
 
             // When
-            store.deletePartialFiles()
+            store.deletePartialFiles(keptFolders = emptySet())
 
             // Then
             assertTrue(File(root, "a/b/audio.m4a").exists())

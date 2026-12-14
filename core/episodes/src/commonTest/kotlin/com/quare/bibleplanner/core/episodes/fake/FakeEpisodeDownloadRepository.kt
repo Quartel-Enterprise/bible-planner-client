@@ -15,6 +15,7 @@ internal class FakeEpisodeDownloadRepository(
 ) : EpisodeDownloadRepository {
     val downloads = MutableStateFlow<List<EpisodeDownloadModel>>(emptyList())
     val downloadRequests = mutableListOf<EpisodeDownloadKeyModel>()
+    val interrupted = MutableStateFlow<List<EpisodeDownloadKeyModel>>(emptyList())
     var downloadBehavior: suspend (EpisodeDownloadKeyModel, (Float) -> Unit) -> EpisodeDownloadResultModel =
         { _, _ -> awaitCancellation() }
 
@@ -36,6 +37,15 @@ internal class FakeEpisodeDownloadRepository(
     override suspend fun deleteAll() {
         calls += "deleteAll"
         downloads.value = emptyList()
+    }
+
+    override suspend fun fetchInterrupted(): List<EpisodeDownloadKeyModel> = interrupted.value
+
+    override suspend fun isInterrupted(key: EpisodeDownloadKeyModel): Boolean = key in interrupted.value
+
+    override suspend fun discardInterrupted(key: EpisodeDownloadKeyModel) {
+        calls += "discardInterrupted $key"
+        interrupted.value -= key
     }
 
     override suspend fun removeOrphans() {

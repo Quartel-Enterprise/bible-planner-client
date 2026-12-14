@@ -495,6 +495,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         coordinator = EpisodeDownloadCoordinatorImpl(
             applicationScope = ApplicationScope(backgroundScope),
             repository = repository,
+            keeper = InProcessEpisodeDownloadKeeper(),
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         events = mutableListOf()

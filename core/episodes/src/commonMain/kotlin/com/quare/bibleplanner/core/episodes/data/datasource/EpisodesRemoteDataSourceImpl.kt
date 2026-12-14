@@ -25,6 +25,8 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.withTimeoutOrNull
@@ -76,14 +78,8 @@ internal class EpisodesRemoteDataSourceImpl(
         onBytes: (Long, Long?) -> Unit,
     ) {
         httpClient
-            .prepareGet(url) {
-                // Why: an episode's audio on a slow connection may take minutes, so only a stalled download times out.
-                timeout {
-                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                    connectTimeoutMillis = downloadConnectTimeout.inWholeMilliseconds
-                    socketTimeoutMillis = downloadSocketTimeout.inWholeMilliseconds
-                }
-            }.execute { response ->
+            .prepareGet(url) { withDownloadTimeout() }
+            .execute { response ->
                 if (!response.status.isSuccess()) throw EpisodeDownloadException(response.status.value)
                 response.copyBodyTo(
                     destination = destination,
@@ -91,6 +87,49 @@ internal class EpisodesRemoteDataSourceImpl(
                     onBytes = onBytes,
                 )
             }
+    }
+
+    override suspend fun downloadResumableFile(
+        url: String,
+        offset: Long,
+        openSink: (Boolean) -> Sink,
+        onBytes: (Long, Long?) -> Unit,
+    ) {
+        val isRangeRefused = httpClient
+            .prepareGet(url) {
+                withDownloadTimeout()
+                if (offset > 0) header(HttpHeaders.Range, "bytes=$offset-")
+            }.execute { response ->
+                // Why: the kept bytes are already the whole file (the app stopped before moving it), or no longer fit it.
+                if (offset > 0 && response.status == HttpStatusCode.RequestedRangeNotSatisfiable) return@execute true
+                if (!response.status.isSuccess()) throw EpisodeDownloadException(response.status.value)
+                // Why: a server that ignores the range sends the whole file again, which replaces the kept bytes.
+                val isAppended = offset > 0 && response.status == HttpStatusCode.PartialContent
+                val keptBytes = if (isAppended) offset else 0L
+                response.copyBodyTo(
+                    destination = openSink(isAppended),
+                    storeChunk = { write -> storeEpisodeFile(write) },
+                    onBytes = { written, expected -> onBytes(keptBytes + written, expected?.plus(keptBytes)) },
+                )
+                false
+            }
+        if (isRangeRefused) {
+            downloadResumableFile(
+                url = url,
+                offset = 0,
+                openSink = openSink,
+                onBytes = onBytes,
+            )
+        }
+    }
+
+    // Why: an episode's audio on a slow connection may take minutes, so only a stalled download times out.
+    private fun HttpRequestBuilder.withDownloadTimeout() {
+        timeout {
+            requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+            connectTimeoutMillis = downloadConnectTimeout.inWholeMilliseconds
+            socketTimeoutMillis = downloadSocketTimeout.inWholeMilliseconds
+        }
     }
 
     // Why: the signed-in user's token, when there is one, goes along on its own; Pro episodes need it.

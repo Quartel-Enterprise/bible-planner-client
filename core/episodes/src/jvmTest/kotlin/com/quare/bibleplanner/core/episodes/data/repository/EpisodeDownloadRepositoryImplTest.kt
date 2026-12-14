@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.episodes.data.repository
 
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
@@ -534,7 +535,7 @@ internal class EpisodeDownloadRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a download under way WHEN it is cancelled THEN removes the files written and saves no row`() = runTest {
+    fun `GIVEN a stopped download WHEN discarding it THEN removes the files written and saves no row`() = runTest {
         // Given
         val reachedAudio = CompletableDeferred<Unit>()
         prepareScenario(
@@ -547,15 +548,17 @@ internal class EpisodeDownloadRepositoryImplTest {
         )
         val download = async { repository.download(key) {} }
         reachedAudio.await()
-
-        // When
         download.cancel()
         download.join()
+
+        // When
+        repository.discardInterrupted(key)
 
         // Then
         assertTrue(download.isCancelled)
         assertFalse(File(root, BASE_PATH_ON_DISK).exists())
         assertEquals(emptyList(), dao.rows.value)
+        assertFalse(repository.isInterrupted(key))
     }
 
     @Test
@@ -1303,6 +1306,10 @@ internal class EpisodeDownloadRepositoryImplTest {
         dao = FakeEpisodeDownloadDao(rows)
         repository = EpisodeDownloadRepositoryImpl(
             dao = dao,
+            pendingStore = EpisodePendingDownloadStore(
+                fileStore = fileStore,
+                json = json,
+            ),
             fileStore = fileStore,
             remoteDataSource = remoteDataSource,
             seriesFetcher = EpisodeSeriesFetcher(
@@ -1343,12 +1350,12 @@ internal class EpisodeDownloadRepositoryImplTest {
 private class DiskFullForAudioStore(
     private val delegate: EpisodeDownloadFileStore,
 ) : EpisodeDownloadFileStore by delegate {
-    override suspend fun writeFile(
+    override suspend fun writeResumableFile(
         relativePath: String,
-        write: suspend (Sink) -> Unit,
+        write: suspend (Long, (Boolean) -> Sink) -> Unit,
     ) {
         if (relativePath.endsWith("/audio.m4a")) throw EpisodeStorageException(IOException("No space left on device"))
-        delegate.writeFile(
+        delegate.writeResumableFile(
             relativePath = relativePath,
             write = write,
         )

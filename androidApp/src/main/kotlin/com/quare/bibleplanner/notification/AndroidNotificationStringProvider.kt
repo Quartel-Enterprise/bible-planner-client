@@ -29,4 +29,9 @@ internal class AndroidNotificationStringProvider(
 
     override fun getPausedMessage(percent: Int): String =
         context.getString(R.string.notification_paused_message, percent)
+
+    override fun getEpisodeDownloadTitle(): String = context.getString(R.string.notification_episode_download_title)
+
+    override fun getEpisodeDownloadChannelName(): String =
+        context.getString(R.string.notification_episode_download_channel)
 }
