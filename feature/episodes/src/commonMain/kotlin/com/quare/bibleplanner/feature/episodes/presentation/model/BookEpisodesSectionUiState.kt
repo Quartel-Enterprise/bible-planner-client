@@ -10,6 +10,7 @@ sealed interface BookEpisodesSectionUiState {
         val episodeCount: Int,
         val listenedCount: Int,
         val percent: Int,
+        val isCompleted: Boolean,
         val continueAction: SeriesContinueUiModel?,
     ) : BookEpisodesSectionUiState
 }

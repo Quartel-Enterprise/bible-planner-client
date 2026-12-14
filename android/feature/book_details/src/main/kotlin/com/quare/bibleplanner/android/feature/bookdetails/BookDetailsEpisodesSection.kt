@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
@@ -80,6 +81,7 @@ internal fun BookDetailsEpisodesSection(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (state.isCompleted) EpisodeSeriesCompletedBadge()
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

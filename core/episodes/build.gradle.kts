@@ -14,13 +14,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.clear)
             implementation(projects.core.date)
             implementation(projects.core.model)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.sync)
             implementation(projects.core.user)
             implementation(projects.core.utils)
+            implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
+            implementation(projects.core.provider.billing)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
 
@@ -37,6 +40,9 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)
 
+            // Files, for the episodes downloaded for offline
+            implementation(libs.kotlinx.io.core)
+
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
@@ -51,6 +57,10 @@ kotlin {
 
             // Shared fakes
             implementation(projects.core.provider.room.testing)
+        }
+
+        androidMain.dependencies {
+            implementation(libs.koin.android)
         }
 
         jvmTest.dependencies {

@@ -29,6 +29,7 @@ internal class ClearLocalUserDataUseCaseTest {
             clearDayStudyLocalData = { calls += "clearDayStudyLocalData" },
             clearChapterStudyLocalData = { calls += "clearChapterStudyLocalData" },
             clearChatLocalData = { calls += "clearChatLocalData" },
+            clearEpisodeDownloadsLocalData = { calls += "clearEpisodeDownloadsLocalData" },
             ensureDefaultPlanStartDate = EnsureDefaultPlanStartDateUseCase(
                 planRepository = SeedRecordingPlanRepository(calls),
                 currentTimestampProvider = CurrentTimestampProvider { now },
@@ -49,11 +50,12 @@ internal class ClearLocalUserDataUseCaseTest {
                 "clearDayStudyLocalData",
                 "clearChapterStudyLocalData",
                 "clearChatLocalData",
+                "clearEpisodeDownloadsLocalData",
                 "seedDefaultStartDate($now)",
             ),
             calls.toSet(),
         )
-        assertEquals(6, calls.size)
+        assertEquals(7, calls.size)
     }
 
     @Test

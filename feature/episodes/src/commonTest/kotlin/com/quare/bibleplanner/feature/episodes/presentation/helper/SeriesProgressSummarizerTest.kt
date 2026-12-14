@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 internal class SeriesProgressSummarizerTest {
     private val summarizer = SeriesProgressSummarizer()
@@ -38,6 +39,7 @@ internal class SeriesProgressSummarizerTest {
                 listenedCount = 1,
                 episodeCount = 16,
                 percent = 6,
+                isCompleted = false,
             ),
             summary,
         )
@@ -72,6 +74,7 @@ internal class SeriesProgressSummarizerTest {
                 listenedCount = 1,
                 episodeCount = 2,
                 percent = 50,
+                isCompleted = false,
             ),
             summary,
         )
@@ -121,6 +124,7 @@ internal class SeriesProgressSummarizerTest {
                 listenedCount = 0,
                 episodeCount = 2,
                 percent = 0,
+                isCompleted = false,
             ),
             summary,
         )
@@ -157,9 +161,75 @@ internal class SeriesProgressSummarizerTest {
                 listenedCount = 2,
                 episodeCount = 2,
                 percent = 100,
+                isCompleted = true,
             ),
             summary,
         )
+    }
+
+    @Test
+    fun `GIVEN every episode finished each in another language WHEN summarizing THEN the series is completed`() {
+        // Given
+        val seriesProgress = seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(episode(0), episode(1), episode(2)),
+            progress = listOf(
+                progress(
+                    episode = 0,
+                    language = Language.ENGLISH,
+                    isFinished = true,
+                ),
+                progress(
+                    episode = 1,
+                    language = Language.PORTUGUESE_BRAZIL,
+                    isFinished = true,
+                ),
+                progress(
+                    episode = 2,
+                    language = Language.SPANISH,
+                    isFinished = true,
+                ),
+            ),
+        )
+
+        // When
+        val summary = summarizer.calculateSummary(seriesProgress)
+
+        // Then
+        assertEquals(
+            SeriesProgressSummaryModel(
+                listenedCount = 3,
+                episodeCount = 3,
+                percent = 100,
+                isCompleted = true,
+            ),
+            summary,
+        )
+    }
+
+    @Test
+    fun `GIVEN the last episode only started WHEN summarizing THEN the series is not completed`() {
+        // Given
+        val seriesProgress = seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(episode(0), episode(1)),
+            progress = listOf(
+                progress(
+                    episode = 0,
+                    isFinished = true,
+                ),
+                progress(
+                    episode = 1,
+                    positionSeconds = 599.0,
+                ),
+            ),
+        )
+
+        // When
+        val summary = summarizer.calculateSummary(seriesProgress)
+
+        // Then
+        assertFalse(summary.isCompleted)
     }
 
     @Test
@@ -179,6 +249,7 @@ internal class SeriesProgressSummarizerTest {
                 listenedCount = 0,
                 episodeCount = 0,
                 percent = 0,
+                isCompleted = false,
             ),
             summary,
         )

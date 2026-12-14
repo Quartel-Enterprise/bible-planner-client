@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,6 +23,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -46,6 +51,7 @@ internal fun EpisodeSeriesContent(
     onEvent: (EpisodeSeriesUiEvent) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    var isDownloadsSheetOpen by rememberSaveable { mutableStateOf(false) }
     // Why: in a side panel the screen takes the panel's surface instead of painting the window's over it.
     val containerColor = if (isInSidePanel) {
         MaterialTheme.colorScheme.surfaceContainerLowest
@@ -65,6 +71,21 @@ internal fun EpisodeSeriesContent(
                         isInSidePanel = isInSidePanel,
                         onEvent = onEvent,
                     )
+                },
+                actions = {
+                    if ((state as? EpisodeSeriesUiState.Loaded)?.downloads != null) {
+                        IconButton(
+                            onClick = {
+                                onEvent(EpisodeSeriesUiEvent.OnManageDownloadsClick)
+                                isDownloadsSheetOpen = true
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DownloadForOffline,
+                                contentDescription = stringResource(R.string.episodes_downloads),
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = containerColor,
@@ -100,6 +121,14 @@ internal fun EpisodeSeriesContent(
                 modifier = bodyModifier,
             )
         }
+    }
+    val downloads = (state as? EpisodeSeriesUiState.Loaded)?.downloads
+    if (isDownloadsSheetOpen && downloads != null) {
+        EpisodeDownloadsSheet(
+            downloads = downloads,
+            onEvent = onEvent,
+            onDismiss = { isDownloadsSheetOpen = false },
+        )
     }
 }
 
@@ -186,6 +215,9 @@ private fun LazyListScope.seriesParts(
                     count = part.rows.size,
                 ),
                 onClick = { onEvent(EpisodeSeriesUiEvent.OnEpisodeClick(row.number)) },
+                onDownloadClick = { onEvent(EpisodeSeriesUiEvent.OnDownloadClick(row.number)) },
+                onCancelDownloadClick = { onEvent(EpisodeSeriesUiEvent.OnCancelDownloadClick(row.number)) },
+                onDeleteDownloadClick = { onEvent(EpisodeSeriesUiEvent.OnDeleteDownloadClick(row.number)) },
             )
         }
     }

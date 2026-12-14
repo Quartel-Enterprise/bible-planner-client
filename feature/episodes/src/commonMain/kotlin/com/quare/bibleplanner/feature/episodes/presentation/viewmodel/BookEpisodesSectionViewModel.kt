@@ -138,6 +138,7 @@ class BookEpisodesSectionViewModel internal constructor(
                     episodeCount = summary.episodeCount,
                     listenedCount = summary.listenedCount,
                     percent = summary.percent,
+                    isCompleted = summary.isCompleted,
                     continueAction = continueSelector
                         .findContinueEpisodeOrNull(listOf(bookSeries.seriesProgress))
                         ?.toSeriesContinueUiModel(),

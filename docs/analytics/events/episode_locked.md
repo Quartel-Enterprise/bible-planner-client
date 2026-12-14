@@ -2,15 +2,15 @@
 
 **Tier:** P1 | **Domain:** Episodes
 
-Captures a user without Pro trying to play a Pro episode. Only a book's introduction (episode 0) is free; every other episode needs Pro.
+Captures a user without Pro trying to play a Pro episode, or to download any episode. Only a book's introduction (episode 0) is free to play; every other episode needs Pro, and downloading needs Pro for every episode.
 
 ## When it fires
 
-A locked episode is tapped, from its row or from a continue button. The paywall opens (`source = "episodes"`), and when signed out the login warning goes over it (`reason = "episodes"`).
+A locked episode is tapped, from its row or from a continue button, or a row's download button is tapped without Pro (`source = "download"`). The paywall opens (`source = "episodes"`), and when signed out the login warning goes over it (`reason = "episodes"`).
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeAccessGate.kt` — `requestAccess`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick` and the three `OnContinueClick` events
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeAccessGate.kt` — `requestAccess`, reached from `EpisodeSeriesUiEvent.OnEpisodeClick` and the three `OnContinueClick` events, and `requestDownloadAccess`, reached from `EpisodeSeriesUiEvent.OnDownloadClick`
 
 ## Parameters
 
@@ -19,6 +19,7 @@ A locked episode is tapped, from its row or from a continue button. The paywall 
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The locked episode |
 | `reason` | string | `not_pro` | Why it was locked: `signed_out` (no account, so the login warning shows too) \| `not_pro` (signed in without Pro) |
+| `source` | string | `download` | Only sent when a download was tapped (`download`); absent when an episode was played |
 
 ## Notes
 

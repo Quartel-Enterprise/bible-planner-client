@@ -6,23 +6,29 @@ import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesRequestDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesResponseDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
+import com.quare.bibleplanner.core.episodes.data.exception.storeEpisodeFile
 import com.quare.bibleplanner.core.provider.appcheck.APP_CHECK_HEADER
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.supabase.download.copyBodyTo
 import com.quare.bibleplanner.core.provider.supabase.functions.AppCheckFetchedByCaller
 import com.quare.bibleplanner.core.provider.supabase.isUnauthorized
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.Sink
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -36,6 +42,8 @@ internal class EpisodesRemoteDataSourceImpl(
 ) : EpisodesRemoteDataSource {
     // Why: a stuck attestation (old Play services, a first App Attest) sends the request without a token instead.
     private val appCheckTimeout: Duration = 10.seconds
+    private val downloadConnectTimeout: Duration = 15.seconds
+    private val downloadSocketTimeout: Duration = 30.seconds
 
     override suspend fun fetchSeries(book: String): SeriesDto {
         val body = invokeFunction(
@@ -60,6 +68,29 @@ internal class EpisodesRemoteDataSourceImpl(
         val response = httpClient.get(url)
         if (!response.status.isSuccess()) throw EpisodeDownloadException(response.status.value)
         return response.bodyAsText()
+    }
+
+    override suspend fun downloadFile(
+        url: String,
+        destination: Sink,
+        onBytes: (Long, Long?) -> Unit,
+    ) {
+        httpClient
+            .prepareGet(url) {
+                // Why: an episode's audio on a slow connection may take minutes, so only a stalled download times out.
+                timeout {
+                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                    connectTimeoutMillis = downloadConnectTimeout.inWholeMilliseconds
+                    socketTimeoutMillis = downloadSocketTimeout.inWholeMilliseconds
+                }
+            }.execute { response ->
+                if (!response.status.isSuccess()) throw EpisodeDownloadException(response.status.value)
+                response.copyBodyTo(
+                    destination = destination,
+                    storeChunk = { write -> storeEpisodeFile(write) },
+                    onBytes = onBytes,
+                )
+            }
     }
 
     // Why: the signed-in user's token, when there is one, goes along on its own; Pro episodes need it.

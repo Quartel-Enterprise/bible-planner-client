@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -9,6 +11,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
@@ -42,7 +45,33 @@ internal class EpisodeRowMapper(
                 bookId = context.bookId,
                 episode = episode,
             ),
+            download = toDownload(
+                key = language?.let { downloadLanguage ->
+                    EpisodeDownloadKeyModel(
+                        bookId = context.bookId,
+                        episode = episode.number,
+                        language = downloadLanguage,
+                    )
+                },
+                downloads = context.downloads,
+            ),
         )
+    }
+
+    // Why: an episode downloads in the language its row plays, the one its title is shown in.
+    private fun toDownload(
+        key: EpisodeDownloadKeyModel?,
+        downloads: EpisodeDownloadsModel,
+    ): EpisodeRowDownload {
+        if (!downloads.isSupported || key == null) return EpisodeRowDownload.Hidden
+        downloads.progressByKey[key]?.let { fraction ->
+            return EpisodeRowDownload.Downloading((fraction * FULL_PERCENT).toInt().coerceIn(0, FULL_PERCENT))
+        }
+        return if (downloads.downloads.any { download -> download.key == key }) {
+            EpisodeRowDownload.Downloaded
+        } else {
+            EpisodeRowDownload.NotDownloaded
+        }
     }
 
     // Why: progress in the language that plays goes first; otherwise the latest saved in any language stands in.
