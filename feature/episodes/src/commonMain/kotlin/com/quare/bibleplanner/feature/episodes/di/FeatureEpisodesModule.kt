@@ -16,12 +16,14 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGr
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
@@ -56,11 +58,14 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeDownloadActions)
     factoryOf(::EpisodeListenedActions)
     factoryOf(::SeriesCompletionCelebrator)
+    factoryOf(::EpisodePlayerCelebration)
     factoryOf(::EpisodeReferenceRouteFinder)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     // Why: one count for every player screen and the root's mini player, which reads it.
     singleOf(::ShownEpisodePlayers)
+    // Why: the celebrations closed on one screen, read by every other until their synced save lands.
+    singleOf(::ShownSeriesCelebrations)
     viewModelOf(::EpisodesViewModel)
     viewModelOf(::EpisodeMiniPlayerViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
@@ -77,6 +82,7 @@ val featureEpisodesModule = module {
             navigator = get(),
             savedStateHandle = getSavedStateHandleOrEmpty(),
             shownEpisodePlayers = get(),
+            celebration = get(),
             uiStateMapper = get(),
             trackEvent = get(),
             observeBookSeries = get(),

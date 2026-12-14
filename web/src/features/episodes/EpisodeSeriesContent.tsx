@@ -15,7 +15,9 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { cn, itemHoverTint, stretchedButton } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
+import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
+import { EpisodeSeriesCompletedBadge, EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
 import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
 import { continueLabel, partTitle, rowMeta, rowStateText } from './format'
 import {
@@ -39,6 +41,7 @@ function SeriesHeader({ series, events }: { series: EpisodeSeries; events: Episo
           <p className="text-sm text-muted-foreground tabular-nums">
             {strings.progress(series.listenedCount, series.episodeCount, series.percent)}
           </p>
+          {series.isCompleted && <EpisodeSeriesCompletedBadge />}
         </div>
       </div>
       <Progress aria-hidden value={series.percent} />
@@ -173,6 +176,8 @@ function PartSection({ part, events }: { part: EpisodePart; events: EpisodeSerie
 
 function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; events: EpisodeSeriesEvents }) {
   const { episodes: strings } = useMessages()
+  // Why: a screen pushed over the series (the player, the paywall) keeps the celebration for when it is back on top.
+  const isTop = useIsTopScreen()
   if (state?.status === 'failed') {
     return (
       <EpisodesFailed
@@ -188,6 +193,13 @@ function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; event
   return (
     <>
       <SeriesHeader series={series} events={events} />
+      <EpisodeSeriesCompletedDialog
+        bookName={series.bookName}
+        episodeCount={isTop ? series.pendingCelebrationEpisodeCount : null}
+        onDismiss={(episodeCount) => {
+          events.handleSeriesCompletedShown(episodeCount)
+        }}
+      />
       {series.parts.map((part, index) => (
         <PartSection key={`${part.titleKind}-${String(index)}`} part={part} events={events} />
       ))}

@@ -29,6 +29,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
@@ -78,6 +79,7 @@ class EpisodeSeriesViewModel internal constructor(
     observeIsProUser: ObserveIsProUser,
     observeEpisodeDownloads: ObserveEpisodeDownloads,
     observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
+    shownEpisodePlayers: ShownEpisodePlayers,
 ) : TrackedViewModel<EpisodeSeriesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodeSeriesUiState>
         field = MutableStateFlow<EpisodeSeriesUiState>(EpisodeSeriesUiState.Loading)
@@ -100,12 +102,14 @@ class EpisodeSeriesViewModel internal constructor(
                 combine(
                     retryCount.flatMapLatest { observeBookSeries(bookId) },
                     celebrator.observeCelebratedCount(bookId),
-                ) { bookSeries, celebratedCount -> bookSeries to celebratedCount },
+                    shownEpisodePlayers.observeIsAnyShown(),
+                    ::Triple,
+                ),
                 localeObserver.observeLocale(),
                 observeIsProUser(),
                 observeSessionWithoutPosition(playbackController),
                 observeEpisodeDownloads(),
-            ) { (bookSeries, celebratedCount), locale, isPro, session, downloads ->
+            ) { (bookSeries, celebratedCount, isPlayerShown), locale, isPro, session, downloads ->
                 EpisodeSeriesInputModel(
                     bookSeries = bookSeries,
                     locale = locale,
@@ -113,6 +117,7 @@ class EpisodeSeriesViewModel internal constructor(
                     session = session,
                     downloads = downloads,
                     celebratedEpisodeCount = celebratedCount,
+                    isPlayerShown = isPlayerShown,
                 )
             },
         ) { latestInput ->
@@ -170,6 +175,7 @@ class EpisodeSeriesViewModel internal constructor(
                 celebrator.markShown(
                     bookId = bookId,
                     episodeCount = event.episodeCount,
+                    source = EpisodeAnalyticsSources.EPISODE_SERIES,
                 )
             }
 
@@ -301,10 +307,12 @@ class EpisodeSeriesViewModel internal constructor(
                 episodeCount = summary.episodeCount,
                 percent = summary.percent,
                 isCompleted = summary.isCompleted,
-                pendingCelebrationEpisodeCount = celebrator.findPendingCelebrationOrNull(
-                    completedEpisodeCount = summary.episodeCount.takeIf { summary.isCompleted },
-                    celebratedEpisodeCount = input.celebratedEpisodeCount,
-                ),
+                // Why: a player on screen celebrates the series itself, so the two never both show it.
+                pendingCelebrationEpisodeCount = celebrator
+                    .findPendingCelebrationOrNull(
+                        summary = summary,
+                        celebratedEpisodeCount = input.celebratedEpisodeCount,
+                    )?.takeUnless { input.isPlayerShown },
                 continueAction = continueEpisode?.toSeriesContinueUiModel(),
                 parts = partGrouper
                     .buildGroups(

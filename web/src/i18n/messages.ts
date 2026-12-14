@@ -1489,6 +1489,14 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'More options',
       markListened: 'Mark as listened',
       markNotListened: 'Mark as not listened',
+      seriesCompleted: 'Series complete',
+      seriesCompletedTitle: (book) => `You finished ${book}!`,
+      seriesCompletedMessage: plural(
+        'en',
+        () => "You heard the series' only episode to the end.",
+        (n) => `You heard all ${String(n)} episodes of the series to the end.`,
+      ),
+      seriesCompletedOk: 'Amen',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episode playing',
@@ -2854,6 +2862,14 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'Mais opções',
       markListened: 'Marcar como ouvido',
       markNotListened: 'Marcar como não ouvido',
+      seriesCompleted: 'Série concluída',
+      seriesCompletedTitle: (book) => `Você concluiu ${book}!`,
+      seriesCompletedMessage: plural(
+        'pt-BR',
+        () => 'Você ouviu o episódio da série até o fim.',
+        (n) => `Você ouviu os ${String(n)} episódios da série até o fim.`,
+      ),
+      seriesCompletedOk: 'Amém',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episódio tocando',
@@ -4223,6 +4239,14 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'Más opciones',
       markListened: 'Marcar como escuchado',
       markNotListened: 'Marcar como no escuchado',
+      seriesCompleted: 'Serie completada',
+      seriesCompletedTitle: (book) => `¡Terminaste ${book}!`,
+      seriesCompletedMessage: plural(
+        'es',
+        () => 'Escuchaste el episodio de la serie hasta el final.',
+        (n) => `Escuchaste los ${String(n)} episodios de la serie hasta el final.`,
+      ),
+      seriesCompletedOk: 'Amén',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episodio en reproducción',
@@ -4899,6 +4923,10 @@ export interface EpisodesMessages {
   moreOptions: string
   markListened: string
   markNotListened: string
+  seriesCompleted: string
+  seriesCompletedTitle: (book: string) => string
+  seriesCompletedMessage: Plural
+  seriesCompletedOk: string
 }
 
 /* The episode's mini player over every screen, from the SwiftUI EpisodePlayer.strings' mini_* keys. */

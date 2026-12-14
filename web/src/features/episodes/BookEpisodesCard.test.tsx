@@ -62,4 +62,13 @@ describe('BookEpisodesCard', () => {
     expect(screen.getByRole('button', { name: 'Empezar · Ep. 1' })).toBeTruthy()
     expect(screen.getByText('3 / 12 escuchados · 25%')).toBeTruthy()
   })
+
+  it('marks a series heard to the end', () => {
+    const view = renderCard(aSectionState({ listenedCount: 12, percent: 100, isCompleted: true }))
+    expect(screen.getByText('Series complete')).toBeTruthy()
+
+    view.rerender(<BookEpisodesCard state={aSectionState()} events={fakeSectionEvents()} />)
+
+    expect(screen.queryByText('Series complete')).toBeNull()
+  })
 })

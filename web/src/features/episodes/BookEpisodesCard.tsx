@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn, itemHoverTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile } from './EpisodeArt'
+import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
 import { continueLabel } from './format'
 import type { BookEpisodesSectionEvents, BookEpisodesSectionState } from './model'
 
@@ -52,6 +53,7 @@ export function BookEpisodesCard({ state, events }: Props) {
           <p className="text-xs text-muted-foreground tabular-nums">
             {strings.episodes.progress(state.listenedCount, state.episodeCount, state.percent)}
           </p>
+          {state.isCompleted && <EpisodeSeriesCompletedBadge />}
         </div>
         <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
       </div>

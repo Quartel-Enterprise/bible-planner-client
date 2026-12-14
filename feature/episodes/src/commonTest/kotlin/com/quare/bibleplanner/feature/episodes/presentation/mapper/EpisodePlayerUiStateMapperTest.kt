@@ -280,6 +280,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 openSheet = null,
                 nextEpisode = null,
                 countdownSeconds = null,
+                pendingCelebrationEpisodeCount = null,
             ),
             state,
         )
@@ -745,12 +746,14 @@ internal class EpisodePlayerUiStateMapperTest {
         position: Duration = Duration.ZERO,
         input: EpisodePlayerInputModel? = genesisInput,
         local: EpisodePlayerLocalStateModel = local(),
+        pendingCelebrationEpisodeCount: Int? = null,
     ): EpisodePlayerUiState = mapper.toUiState(
         bookId = BookId.GEN,
         playback = playback,
         position = position,
         input = input,
         local = local,
+        pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
     )
 
     private fun genesisSession(
@@ -792,6 +795,7 @@ private fun local(
     openSheet = openSheet,
     countdownSeconds = countdownSeconds,
     hasCheckedPlayback = hasCheckedPlayback,
+    celebratedHereEpisodeCount = null,
 )
 
 private fun input(
@@ -837,4 +841,5 @@ private fun input(
         bookNames = mapOf(BookId.GEN to "Genesis"),
     ),
     isPro = isPro,
+    celebratedEpisodeCount = null,
 )

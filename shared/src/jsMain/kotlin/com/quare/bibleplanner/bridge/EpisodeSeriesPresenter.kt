@@ -29,6 +29,7 @@ class JsEpisodeSeriesState internal constructor(
 /*
  * Why: the loaded series. bookId is the BookId name and bookName is already localized; percent is the whole share
  * listened, and continueAction is null when no episode can be played (none published in the app's languages).
+ * pendingCelebrationEpisodeCount is the episode count to celebrate, until the screen reports it showed it.
  */
 class JsEpisodeSeries internal constructor(
     val bookId: String,
@@ -36,6 +37,8 @@ class JsEpisodeSeries internal constructor(
     val listenedCount: Int,
     val episodeCount: Int,
     val percent: Int,
+    val isCompleted: Boolean,
+    val pendingCelebrationEpisodeCount: Int?,
     val continueAction: JsSeriesContinue?,
     val parts: Array<JsEpisodePart>,
 )
@@ -137,6 +140,11 @@ class EpisodeSeriesPresenter(
                 isListened = isListened,
             ),
         )
+    }
+
+    // Why: sent once the person closes the celebration, so one the page never drew stays pending.
+    fun handleSeriesCompletedShown(episodeCount: Int) {
+        send(EpisodeSeriesUiEvent.OnSeriesCompletedShown(episodeCount))
     }
 
     fun dispose() {

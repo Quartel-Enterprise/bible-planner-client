@@ -27,6 +27,8 @@ export interface EpisodeBook {
   readonly listenedCount: number
   readonly episodeCount: number
   readonly percent: number
+  /** Whether every published episode was heard to the end. */
+  readonly isCompleted: boolean
 }
 
 /** A book group of the tab: key is the BookGroup key ("pentateuch"), which loadBookTitles() names. */
@@ -97,6 +99,9 @@ export interface EpisodeSeries {
   readonly listenedCount: number
   readonly episodeCount: number
   readonly percent: number
+  readonly isCompleted: boolean
+  /** The episode count to celebrate, until the screen reports the person closed it. */
+  readonly pendingCelebrationEpisodeCount: number | null | undefined
   readonly continueAction: SeriesContinue | null | undefined
   readonly parts: readonly EpisodePart[]
 }
@@ -118,6 +123,8 @@ export interface EpisodeSeriesEvents {
   handleRetry(): void
   /** Marks the episode as listened, or as not listened (every language, back to the start). */
   handleListenedToggle(episodeNumber: number, isListened: boolean): void
+  /** Sent once the person closes the series' celebration. */
+  handleSeriesCompletedShown(episodeCount: number): void
 }
 
 /** The series card of a book's page: status is "hidden", "loading" or "loaded". */
@@ -126,6 +133,7 @@ export interface BookEpisodesSectionState {
   readonly episodeCount: number
   readonly listenedCount: number
   readonly percent: number
+  readonly isCompleted: boolean
   readonly continueAction: SeriesContinue | null | undefined
 }
 
@@ -265,6 +273,8 @@ export interface EpisodePlayer {
   readonly nextEpisode: EpisodeNext | null | undefined
   /** Counts down to the next episode once this one ends; null when none plays on by itself. */
   readonly countdownSeconds: number | null | undefined
+  /** The episode count to celebrate once this episode completed the series, until the person closes it. */
+  readonly pendingCelebrationEpisodeCount: number | null | undefined
 }
 
 /** The episode no longer plays; title is null until its series loads. */
@@ -304,6 +314,8 @@ export interface EpisodePlayerEvents {
   handleSleepTimerClick(option: string): void
   handleNextEpisodeClick(): void
   handleCountdownCancelClick(): void
+  /** Sent once the person closes the series' celebration; the next episode's countdown waits for it. */
+  handleSeriesCompletedShown(episodeCount: number): void
   handleReferenceClick(reference: string): void
   handleCloseClick(): void
   /** Whether the player is the screen on top, which the root's episode mini player steps aside for. */

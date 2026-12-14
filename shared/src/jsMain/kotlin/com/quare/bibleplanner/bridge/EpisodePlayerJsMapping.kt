@@ -98,6 +98,7 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(transcriptCache: TranscriptJs
         openSheet = openSheet?.key,
         nextEpisode = nextEpisode?.toJs(),
         countdownSeconds = countdownSeconds,
+        pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
     )
 
 private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)

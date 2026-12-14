@@ -25,7 +25,7 @@ import type {
 /** Builders of the presenters' plain values, so each test states only what it is about. */
 
 export function aBook(overrides: Partial<EpisodeBook> = {}): EpisodeBook {
-  return { bookId: 'GEN', name: 'Genesis', listenedCount: 3, episodeCount: 12, percent: 25, ...overrides }
+  return { bookId: 'GEN', name: 'Genesis', listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, ...overrides }
 }
 
 export function aContinue(overrides: Partial<EpisodesContinue> = {}): EpisodesContinue {
@@ -49,7 +49,7 @@ export function anEpisodesState(overrides: Partial<EpisodesState> = {}): Episode
     continueListening: aContinue(),
     groups: [
       { key: 'pentateuch', books: [aBook(), aBook({ bookId: 'EXO', name: 'Exodus', listenedCount: 0, percent: 0 })] },
-      { key: 'gospels', books: [aBook({ bookId: 'JHN', name: 'John', listenedCount: 10, episodeCount: 10, percent: 100 })] },
+      { key: 'gospels', books: [aBook({ bookId: 'JHN', name: 'John', listenedCount: 10, episodeCount: 10, percent: 100, isCompleted: true })] },
     ],
     isSearchEmpty: false,
     hasFailedSeries: false,
@@ -101,6 +101,8 @@ export function aSeries(overrides: Partial<EpisodeSeries> = {}): EpisodeSeries {
     listenedCount: 3,
     episodeCount: 12,
     percent: 25,
+    isCompleted: false,
+    pendingCelebrationEpisodeCount: null,
     continueAction: { episodeNumber: 4, kind: 'continue' },
     parts: [
       aPart({ titleKind: 'introduction', title: null, rows: [aRow({ number: 1, title: 'Before we start', firstChapter: null, lastChapter: null })] }),
@@ -128,6 +130,7 @@ export function fakeSeriesEvents() {
     handleClose: vi.fn<() => void>(),
     handleRetry: vi.fn<() => void>(),
     handleListenedToggle: vi.fn<(episodeNumber: number, isListened: boolean) => void>(),
+    handleSeriesCompletedShown: vi.fn<(episodeCount: number) => void>(),
   } satisfies EpisodeSeriesEvents
 }
 
@@ -137,6 +140,7 @@ export function aSectionState(overrides: Partial<BookEpisodesSectionState> = {})
     episodeCount: 12,
     listenedCount: 3,
     percent: 25,
+    isCompleted: false,
     continueAction: { episodeNumber: 4, kind: 'continue' },
     ...overrides,
   }
@@ -216,6 +220,7 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
     openSheet: null,
     nextEpisode: aNext(),
     countdownSeconds: null,
+    pendingCelebrationEpisodeCount: null,
     ...overrides,
   }
 }
@@ -243,6 +248,7 @@ export function fakePlayerEvents() {
     handleSleepTimerClick: vi.fn<(option: string) => void>(),
     handleNextEpisodeClick: vi.fn<() => void>(),
     handleCountdownCancelClick: vi.fn<() => void>(),
+    handleSeriesCompletedShown: vi.fn<(episodeCount: number) => void>(),
     handleReferenceClick: vi.fn<(reference: string) => void>(),
     handleCloseClick: vi.fn<() => void>(),
     handleShownChange: vi.fn<(isShown: boolean) => void>(),
