@@ -28,7 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -238,14 +240,19 @@ private fun PlainSlider(
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    Slider(
-        modifier = modifier,
+    // Why: Material 3 1.5 only takes a custom thumb and track with a SliderState, which follows the value passed in.
+    val sliderState = rememberSliderState(
         value = value,
-        onValueChange = onValueChange,
-        onValueChangeFinished = onValueChangeFinished,
-        valueRange = valueRange,
         steps = steps,
-        track = {
+        trackRange = valueRange,
+    )
+    SideEffect { sliderState.value = value }
+    Slider(
+        state = sliderState,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        onValueChangeFinished = onValueChangeFinished,
+        track = { _ ->
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -254,7 +261,7 @@ private fun PlainSlider(
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = TRACK_ALPHA)),
             )
         },
-        thumb = {
+        thumb = { _ ->
             Box(
                 modifier = Modifier
                     .size(thumbSize)

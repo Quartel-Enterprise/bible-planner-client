@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -117,8 +117,9 @@ private fun EpisodeRowTrailingIcon(row: EpisodeRowUiModel) {
                 strokeWidth = 2.dp,
             )
 
+            // Why: a tap on the playing row opens the player rather than pausing, so it shows that it plays, not a pause.
             row.playback == EpisodeRowPlayback.PLAYING -> Icon(
-                imageVector = Icons.Default.Pause,
+                imageVector = Icons.Rounded.GraphicEq,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

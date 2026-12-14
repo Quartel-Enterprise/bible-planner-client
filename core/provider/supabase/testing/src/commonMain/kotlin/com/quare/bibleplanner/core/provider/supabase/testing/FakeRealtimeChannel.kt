@@ -83,7 +83,7 @@ internal class FakeRealtimeChannel(
 
     override fun updateStatus(status: RealtimeChannel.Status) = error("unused")
 
-    override suspend fun scheduleRejoin() = error("unused")
+    override fun scheduleRejoin() = error("unused")
 
     override fun teardown() = error("unused")
 }

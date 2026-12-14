@@ -35,7 +35,7 @@ jobs:
       locales: ${{ steps.locales.outputs.locales }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
@@ -55,7 +55,7 @@ jobs:
       # compose.mjs lays the captures out in a headless Chrome, the runner's own Google Chrome, in
       # Inter or Roboto when the Mac's San Francisco isn't there.
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -102,7 +102,7 @@ jobs:
         locale: ${{ fromJSON(needs.render.outputs.locales) }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
