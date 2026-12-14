@@ -79,7 +79,7 @@ struct ProfileText: Equatable, LocalizedStringTable {
         guard let language = NativeLoadable.shared.valueOrNull(loadable: state.selectedLanguage) as? Language else {
             return nil
         }
-        return PreferencesText(localization: localization).languageName(language)
+        return languageName(language)
     }
 
     /// The version's name, with how much of it has downloaded while a download runs. Rounded down, as the shared

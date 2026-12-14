@@ -154,10 +154,6 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
         }
     }
 
-    func languageName(_ language: Language) -> String {
-        PreferencesText(localization: localization).languageName(language)
-    }
-
     /// What the next episode card over the ended stage says above its title.
     func nextKicker(_ next: EpisodeNextUiModel, countdownSeconds: KotlinInt?) -> String {
         if next.isLocked {

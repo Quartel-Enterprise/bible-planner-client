@@ -401,6 +401,8 @@ func makePageController(
 @Observable
 final class PageCover {
     var isCovered = false
+    /// A screen beside the Episodes or Books list leaves the window's bar to the list, though it is on screen.
+    var isBarSuppressed = false
 }
 
 /// A page's hosting controller, with the switch that takes its bar away while another page covers it.
@@ -426,6 +428,7 @@ private struct CoverableContent<Content: View>: View {
     var body: some View {
         content()
             .environment(\.isPageCovered, cover.isCovered)
+            .environment(\.isPageBarSuppressed, cover.isBarSuppressed)
     }
 }
 #endif
@@ -434,6 +437,8 @@ extension EnvironmentValues {
     /// Whether another page covers this one on the Mac (`PageCover`), where its title, toolbar items and search field
     /// would otherwise stay in the window's bar under the page on top.
     @Entry var isPageCovered = false
+    /// Whether a page on screen still leaves the window's bar to another (`PageCover.isBarSuppressed`), on the Mac.
+    @Entry var isPageBarSuppressed = false
 }
 
 extension View {
@@ -470,9 +475,10 @@ struct PageBarBase<Content: View>: View {
 private struct PageBarCarrier<Screen: View, Bar: View>: View {
     let bar: (PageBarBase<Screen>) -> Bar
     @Environment(\.isPageCovered) private var isPageCovered
+    @Environment(\.isPageBarSuppressed) private var isPageBarSuppressed
 
     var body: some View {
-        if !isPageCovered {
+        if !isPageCovered, !isPageBarSuppressed {
             bar(PageBarBase(content: nil))
         }
     }

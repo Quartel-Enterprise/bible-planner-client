@@ -75,7 +75,7 @@ struct ReadErrorView: View {
             downloadButton(strings.text("resume_download"), systemImage: "play.fill")
         } else {
             downloadButton(
-                sizeInBytes.map { strings.format("download_version_with_size", strings.megabytes($0)) }
+                sizeInBytes.map { strings.format("download_version_with_size", strings.fileSize($0)) }
                     ?? strings.text("download_version"),
                 systemImage: "arrow.down.circle"
             )
@@ -102,8 +102,8 @@ struct ReadErrorView: View {
         let downloadedBytes = Int64(Double(sizeInBytes) * Double(progress))
         let sizeProgress = strings.format(
             "size_progress",
-            strings.megabytes(downloadedBytes),
-            strings.megabytes(sizeInBytes)
+            strings.fileSize(downloadedBytes),
+            strings.fileSize(sizeInBytes)
         )
         return strings.format("status_with_size", status, sizeProgress)
     }

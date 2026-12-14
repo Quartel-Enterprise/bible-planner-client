@@ -28,10 +28,6 @@ struct ReadText: Equatable, LocalizedStringTable {
         return format("manage_bible_versions_with_abbreviation", abbreviation)
     }
 
-    func megabytes(_ bytes: Int64) -> String {
-        bytes.formatted(.byteCount(style: .file).locale(locale))
-    }
-
     /// A download's progress, a 0...1 fraction, as a whole percentage.
     func percent(_ progress: Float) -> String {
         Double(progress).formatted(.percent.precision(.fractionLength(0)).locale(locale))
