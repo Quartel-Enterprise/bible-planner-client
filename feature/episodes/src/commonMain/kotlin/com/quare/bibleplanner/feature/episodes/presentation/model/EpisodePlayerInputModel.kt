@@ -6,4 +6,5 @@ internal data class EpisodePlayerInputModel(
     val bookSeries: BookSeriesModel,
     val locale: EpisodeLocaleModel,
     val isPro: Boolean,
+    val celebratedEpisodeCount: Int?,
 )

@@ -31,6 +31,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
+import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
@@ -127,6 +129,7 @@ internal class EpisodeSeriesViewModelTest {
     private lateinit var downloads: MutableStateFlow<EpisodeDownloadsModel>
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var celebratedCount: MutableStateFlow<Int?>
+    private lateinit var shownEpisodePlayers: ShownEpisodePlayers
     private lateinit var startedDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var cancelledDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var deletedDownloads: MutableList<EpisodeDownloadKeyModel>
@@ -1089,6 +1092,7 @@ internal class EpisodeSeriesViewModelTest {
                     "episode_series_completed" to mapOf<String, Any>(
                         "book_id" to "gen",
                         "episode_count" to 3,
+                        "source" to "episode_series",
                     ),
                 ),
                 trackedEvents,
@@ -1159,6 +1163,50 @@ internal class EpisodeSeriesViewModelTest {
         assertNull(state.pendingCelebrationEpisodeCount)
         assertNull(celebratedCount.value)
     }
+
+    @Test
+    fun `GIVEN an episode player on screen WHEN the series is completed THEN holds the celebration back`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+            shownEpisodePlayers.show()
+
+            // When
+            bookSeries.value = BookSeriesModel.Loaded(completedGenesis)
+
+            // Then
+            assertTrue(getLoadedState().isCompleted)
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN the player held the celebration back WHEN it hides without showing it THEN the series shows it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            shownEpisodePlayers.show()
+
+            // When
+            shownEpisodePlayers.hide()
+
+            // Then
+            assertEquals(3, getLoadedState().pendingCelebrationEpisodeCount)
+        }
+
+    @Test
+    fun `GIVEN the player showed the celebration WHEN it hides THEN the series shows nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            shownEpisodePlayers.show()
+            celebratedCount.value = 3
+
+            // When
+            shownEpisodePlayers.hide()
+
+            // Then
+            assertNull(getLoadedState().pendingCelebrationEpisodeCount)
+        }
 
     private fun genesisKey(episode: Int): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
         bookId = BookId.GEN,
@@ -1232,6 +1280,7 @@ internal class EpisodeSeriesViewModelTest {
         downloads = MutableStateFlow(downloadsModel)
         downloadEvents = MutableSharedFlow()
         celebratedCount = MutableStateFlow(celebrated)
+        shownEpisodePlayers = ShownEpisodePlayers()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
         deletedDownloads = mutableListOf()
@@ -1284,7 +1333,9 @@ internal class EpisodeSeriesViewModelTest {
                 playbackController = controller,
                 observeEpisodeDownloads = { downloads },
                 observeEpisodeDownloadEvents = { downloadEvents },
+                shownEpisodePlayers = shownEpisodePlayers,
                 celebrator = SeriesCompletionCelebrator(
+                    shownCelebrations = ShownSeriesCelebrations(),
                     observeCelebratedEpisodeCount = { celebratedCount },
                     markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
                     trackEvent = trackEvent,

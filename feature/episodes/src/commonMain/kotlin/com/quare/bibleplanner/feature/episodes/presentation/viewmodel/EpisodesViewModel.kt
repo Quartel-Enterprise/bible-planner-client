@@ -189,6 +189,7 @@ class EpisodesViewModel internal constructor(
             listenedCount = summary.listenedCount,
             episodeCount = summary.episodeCount,
             percent = summary.percent,
+            isCompleted = summary.isCompleted,
         )
     }
 

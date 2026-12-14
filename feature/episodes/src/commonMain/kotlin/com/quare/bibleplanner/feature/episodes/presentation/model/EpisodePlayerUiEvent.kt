@@ -148,6 +148,15 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
+    // Why: sent once the person closes the series' celebration, which only then is saved and counted as unlocked.
+    data class OnSeriesCompletedShown(
+        val episodeCount: Int,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_SERIES_COMPLETED,
+        )
+    }
+
     data object OnCloseClick : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_CLOSED,

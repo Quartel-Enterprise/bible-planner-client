@@ -1486,6 +1486,14 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} listened · ${String(percent)}%`,
       playbackFailed: "Couldn't play this episode.",
+      seriesCompleted: 'Series complete',
+      seriesCompletedTitle: (book) => `You finished ${book}!`,
+      seriesCompletedMessage: plural(
+        'en',
+        () => "You heard the series' only episode to the end.",
+        (n) => `You heard all ${String(n)} episodes of the series to the end.`,
+      ),
+      seriesCompletedOk: 'Amen',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episode playing',
@@ -2848,6 +2856,14 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} ouvidos · ${String(percent)}%`,
       playbackFailed: 'Não foi possível tocar este episódio.',
+      seriesCompleted: 'Série concluída',
+      seriesCompletedTitle: (book) => `Você concluiu ${book}!`,
+      seriesCompletedMessage: plural(
+        'pt-BR',
+        () => 'Você ouviu o episódio da série até o fim.',
+        (n) => `Você ouviu os ${String(n)} episódios da série até o fim.`,
+      ),
+      seriesCompletedOk: 'Amém',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episódio tocando',
@@ -4214,6 +4230,14 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} escuchados · ${String(percent)}%`,
       playbackFailed: 'No se pudo reproducir este episodio.',
+      seriesCompleted: 'Serie completada',
+      seriesCompletedTitle: (book) => `¡Terminaste ${book}!`,
+      seriesCompletedMessage: plural(
+        'es',
+        () => 'Escuchaste el episodio de la serie hasta el final.',
+        (n) => `Escuchaste los ${String(n)} episodios de la serie hasta el final.`,
+      ),
+      seriesCompletedOk: 'Amén',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episodio en reproducción',
@@ -4887,6 +4911,10 @@ export interface EpisodesMessages {
   listenAgain: string
   progress: (listened: number, total: number, percent: number) => string
   playbackFailed: string
+  seriesCompleted: string
+  seriesCompletedTitle: (book: string) => string
+  seriesCompletedMessage: Plural
+  seriesCompletedOk: string
 }
 
 /* The episode's mini player over every screen, from the SwiftUI EpisodePlayer.strings' mini_* keys. */

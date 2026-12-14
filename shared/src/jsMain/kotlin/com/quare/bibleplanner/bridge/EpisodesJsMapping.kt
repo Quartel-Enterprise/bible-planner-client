@@ -66,6 +66,7 @@ private fun EpisodeBookGroupUiModel.toJs(): JsEpisodeBookGroup = JsEpisodeBookGr
                 listenedCount = book.listenedCount,
                 episodeCount = book.episodeCount,
                 percent = book.percent,
+                isCompleted = book.isCompleted,
             )
         }.toTypedArray(),
 )
@@ -94,6 +95,8 @@ internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
             listenedCount = listenedCount,
             episodeCount = episodeCount,
             percent = percent,
+            isCompleted = isCompleted,
+            pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
             continueAction = continueAction?.toJs(),
             parts = parts.map { it.toJs() }.toTypedArray(),
         ),
@@ -142,6 +145,7 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
         episodeCount = episodeCount,
         listenedCount = listenedCount,
         percent = percent,
+        isCompleted = isCompleted,
         continueAction = continueAction?.toJs(),
     )
 }
@@ -151,6 +155,7 @@ private fun createEmptySectionState(status: String): JsBookEpisodesSectionState 
     episodeCount = 0,
     listenedCount = 0,
     percent = 0,
+    isCompleted = false,
     continueAction = null,
 )
 

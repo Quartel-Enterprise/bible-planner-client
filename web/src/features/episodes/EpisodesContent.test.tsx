@@ -130,4 +130,12 @@ describe('EpisodesContent', () => {
     expect(screen.getByRole('heading', { name: 'Continue ouvindo' })).toBeTruthy()
     expect(screen.getByText('3 / 12 ouvidos · 25%')).toBeTruthy()
   })
+
+  it('marks only the series heard to the end', () => {
+    renderContent(anEpisodesState())
+
+    const badges = screen.getAllByText('Series complete')
+    expect(badges).toHaveLength(1)
+    expect(badges[0]?.closest('li')?.textContent).toContain('John')
+  })
 })

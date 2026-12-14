@@ -18,8 +18,6 @@ struct EpisodeSeriesView: View {
     @State private var isDownloadsShown = false
     @State private var isShown = false
     @State private var isRowDialogShown = false
-    /// The celebration on screen. Its own copy, since the ViewModel stops offering it once it is reported shown.
-    @State private var celebration: SeriesCelebration?
 
     private var loaded: EpisodeSeriesUiStateLoaded? {
         model.state as? EpisodeSeriesUiStateLoaded
@@ -31,8 +29,11 @@ struct EpisodeSeriesView: View {
 
     /// Only while the series is on screen with nothing presented over it, since the alert can't show under the
     /// player, the downloads sheet or a row's confirmation: it celebrates once they are gone.
-    private var celebrationToShow: Int32? {
-        isShown && !isDownloadsShown && !isRowDialogShown ? loaded?.pendingCelebrationEpisodeCount?.int32Value : nil
+    private var celebrationToShow: SeriesCelebration? {
+        guard isShown, !isDownloadsShown, !isRowDialogShown, let count = loaded?.pendingCelebrationEpisodeCount else {
+            return nil
+        }
+        return SeriesCelebration(bookName: bookName, episodeCount: Int(count.int32Value))
     }
 
     var body: some View {
@@ -84,18 +85,8 @@ struct EpisodeSeriesView: View {
                 if isGone { isDownloadsShown = false }
             }
             .reportsShown { isShown = $0 }
-            .onChange(of: celebrationToShow, initial: true) { _, episodeCount in
-                guard let episodeCount, celebration == nil else { return }
-                celebration = SeriesCelebration(bookName: bookName, episodeCount: Int(episodeCount))
-            }
-            .alert(
-                celebration.map { strings.format("series_completed_title", $0.bookName) } ?? "",
-                isPresented: Binding(get: { celebration != nil }, set: { if !$0 { dismissCelebration() } }),
-                presenting: celebration
-            ) { _ in
-                Button(strings.text("series_completed_ok")) { dismissCelebration() }
-            } message: { shown in
-                Text(strings.seriesCompletedMessage(episodeCount: shown.episodeCount))
+            .seriesCompletedAlert(toShow: celebrationToShow, strings: strings) { episodeCount in
+                model.send(EpisodeSeriesUiEventOnSeriesCompletedShown(episodeCount: Int32(episodeCount)))
             }
             .environment(\.locale, localization.locale)
             .followingAppLanguage($localization)
@@ -106,19 +97,6 @@ struct EpisodeSeriesView: View {
         isDownloadsShown = true
     }
 
-    /// Reports the celebration only once the person dismissed its alert, so one the system couldn't present (another
-    /// sheet over the screen, a pop in progress) stays pending and shows the next time instead of being used up.
-    private func dismissCelebration() {
-        guard let shown = celebration else { return }
-        celebration = nil
-        model.send(EpisodeSeriesUiEventOnSeriesCompletedShown(episodeCount: Int32(shown.episodeCount)))
-    }
-}
-
-/// The series' achievement as the dialog shows it.
-private struct SeriesCelebration: Equatable {
-    let bookName: String
-    let episodeCount: Int
 }
 
 /// Opens the sheet of every series' downloads, from the bar or, beside the Episodes list on the Mac, the pane's header.
