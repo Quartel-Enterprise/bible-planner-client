@@ -17,7 +17,6 @@ import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationItem
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiAction
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -50,20 +49,12 @@ class MainScreenViewModel internal constructor(
             initialValue = toMainNavigationItemModels(userProfile = null),
         )
 
-    // Why: a restored tab this platform doesn't show (Episodes where the player can't stream) falls back to Plans.
-    val settledTabRoutes: StateFlow<List<MainNavRouteDestination>> = MutableStateFlow(tabRoutes)
-
     // Why: SwiftUI can't collect a Flow; it observes the tabs and actions through these, built only when it asks.
     val stateWatcher: FlowWatcher<List<MainNavigationItemModel<MainNavRouteDestination>>> by lazy {
         FlowWatcher(mainNavigationItemModels, viewModelScope)
     }
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
-
-    // Why: a UI that hasn't heard from it yet treats the list as unknown.
-    val settledTabsWatcher: FlowWatcher<List<MainNavRouteDestination>> by lazy {
-        FlowWatcher(settledTabRoutes, viewModelScope)
-    }
 
     override fun handleEvent(event: MainScreenUiEvent) {
         when (event) {

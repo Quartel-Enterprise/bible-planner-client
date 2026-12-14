@@ -309,30 +309,6 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
-    fun `GIVEN episodes available WHEN reading the settled tabs THEN they include episodes`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(
-                profile = null,
-                isEpisodesAvailable = true,
-            )
-
-            // When
-            val settled = viewModel.settledTabRoutes.value
-
-            // Then
-            assertEquals(
-                listOf(
-                    MainNavRouteDestination.Plans,
-                    MainNavRouteDestination.Books,
-                    MainNavRouteDestination.Episodes,
-                    MainNavRouteDestination.Profile,
-                ),
-                settled,
-            )
-        }
-
-    @Test
     fun `GIVEN episodes available WHEN collecting the tabs THEN lists episodes between books and profile`() =
         runTest(testDispatcher) {
             // Given

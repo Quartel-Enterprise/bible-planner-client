@@ -85,8 +85,8 @@ platform after each one.
      tab's key.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
      the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
-     (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
-     `NavTabState.keepSelectedIn` falls back to Plans when the selected tab isn't listed. Android draws the tab, the series
+     (`ObserveEpisodeBookIds`). The tab list is fixed per platform from the first value of
+     `mainNavigationItemModels`, so every UI reads its routes directly. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
@@ -742,8 +742,8 @@ hands it to the main screen right below it (`ScreenControls.panel`) instead of d
 so the main screen stays the one that shows and draws the book inside its frame, beside the books on the desktop (1024+)
 and in the tab's place on a tablet or a phone. Picking another book beside the open one pops it first, so the back
 stack holds one book, and `usePanelPlace` keeps the page's scroll position and the keyboard focus across the two
-layouts. The Episodes tab (`src/features/episodes`, over `EpisodesPresenter`) shows while `MainPresenter` lists it,
-between Books and Profile, and the frame falls back to Plans, closing the series it opened, when it stops listing it.
+layouts. The Episodes tab (`src/features/episodes`, over `EpisodesPresenter`) shows where `MainPresenter` lists it,
+between Books and Profile.
 It draws the series as Books draws the books: a search, the episode to continue, the books' series by group with how
 much was heard, and a row to try again the series that failed beside the others. A series (`EpisodeSeriesPresenter`)
 is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKind`, so the main screen draws a panel
