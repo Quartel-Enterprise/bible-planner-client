@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.episodes.data.datasource
 
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeDownloadDirectory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -388,7 +389,7 @@ internal class EpisodeDownloadFileStoreImplTest {
             File(root, "top.part").writeText("cut")
 
             // When
-            store.deletePartialFiles()
+            store.deletePartialFiles(keptFolders = emptySet())
 
             // Then
             assertTrue(File(root, "a/b/audio.m4a").exists())
@@ -396,10 +397,197 @@ internal class EpisodeDownloadFileStoreImplTest {
             assertFalse(File(root, "top.part").exists())
         }
 
+    @Test
+    fun `GIVEN no kept bytes WHEN writing a resumable file THEN starts at 0 and moves the whole file into place`() =
+        runTest {
+            // Given
+            prepareScenario()
+            var offset = -1L
+
+            // When
+            store.writeResumableFile("podcasts/genesis/01/v1/en/audio.m4a") { keptBytes, openSink ->
+                offset = keptBytes
+                openSink(false).writeString("whole")
+            }
+
+            // Then
+            assertEquals(0L, offset)
+            assertEquals("whole", File(root, "podcasts/genesis/01/v1/en/audio.m4a").readText())
+            assertEquals(
+                listOf("audio.m4a"),
+                File(root, "podcasts/genesis/01/v1/en").list()?.toList(),
+            )
+        }
+
+    @Test
+    fun `GIVEN bytes kept by a stopped download WHEN writing it again THEN gets their count as the offset`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+        var offset = -1L
+
+        // When
+        store.writeResumableFile(AUDIO_PATH) { keptBytes, openSink ->
+            offset = keptBytes
+            openSink(true).writeString("def")
+        }
+
+        // Then
+        assertEquals(3L, offset)
+    }
+
+    @Test
+    fun `GIVEN bytes kept by a stopped download WHEN appending the rest THEN the file holds both`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+
+        // When
+        store.writeResumableFile(AUDIO_PATH) { _, openSink -> openSink(true).writeString("def") }
+
+        // Then
+        assertEquals("abcdef", File(root, AUDIO_PATH).readText())
+        assertFalse(File(root, "$AUDIO_PATH.resume").exists())
+    }
+
+    @Test
+    fun `GIVEN bytes kept by a stopped download WHEN writing from the start THEN replaces them`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+
+        // When
+        store.writeResumableFile(AUDIO_PATH) { _, openSink -> openSink(false).writeString("whole") }
+
+        // Then
+        assertEquals("whole", File(root, AUDIO_PATH).readText())
+    }
+
+    @Test
+    fun `GIVEN a sink opened twice WHEN the second starts over THEN the file holds only the second`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+
+        // When
+        store.writeResumableFile(AUDIO_PATH) { _, openSink ->
+            openSink(true).writeString("x")
+            openSink(false).writeString("whole")
+        }
+
+        // Then
+        assertEquals("whole", File(root, AUDIO_PATH).readText())
+    }
+
+    @Test
+    fun `GIVEN a download stopped halfway WHEN writing a resumable file THEN keeps the bytes and no whole file`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            val result = runCatching {
+                store.writeResumableFile(AUDIO_PATH) { _, openSink ->
+                    openSink(false).writeString("half")
+                    throw CancellationException("paused")
+                }
+            }
+
+            // Then
+            assertIs<CancellationException>(result.exceptionOrNull())
+            assertEquals("half", File(root, "$AUDIO_PATH.resume").readText())
+            assertFalse(File(root, AUDIO_PATH).exists())
+        }
+
+    @Test
+    fun `GIVEN a connection lost halfway WHEN writing a resumable file THEN rethrows and keeps the bytes`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+
+        // When
+        val result = runCatching {
+            store.writeResumableFile(AUDIO_PATH) { _, openSink ->
+                openSink(true).writeString("half")
+                throw IOException("connection lost")
+            }
+        }
+
+        // Then
+        assertIs<IOException>(result.exceptionOrNull())
+        assertEquals("abchalf", File(root, "$AUDIO_PATH.resume").readText())
+        assertFalse(File(root, AUDIO_PATH).exists())
+    }
+
+    @Test
+    fun `GIVEN a disk that fails halfway WHEN writing a resumable file THEN rethrows and keeps no bytes`() = runTest {
+        // Given
+        prepareScenario()
+        keepResumableBytes("abc")
+
+        // When
+        val result = runCatching {
+            store.writeResumableFile(AUDIO_PATH) { _, openSink ->
+                openSink(true).writeString("half")
+                throw EpisodeStorageException(IOException("No space left on device"))
+            }
+        }
+
+        // Then
+        assertIs<EpisodeStorageException>(result.exceptionOrNull())
+        assertFalse(File(root, "$AUDIO_PATH.resume").exists())
+        assertFalse(File(root, AUDIO_PATH).exists())
+    }
+
+    @Test
+    fun `GIVEN a writer that never opens the file WHEN writing a resumable file THEN fails without a whole file`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            val result = runCatching { store.writeResumableFile(AUDIO_PATH) { _, _ -> } }
+
+            // Then
+            assertIs<IllegalStateException>(result.exceptionOrNull())
+            assertFalse(File(root, AUDIO_PATH).exists())
+        }
+
+    @Test
+    fun `GIVEN resumable files in and out of kept folders WHEN deleting partial files THEN keeps those inside`() =
+        runTest {
+            // Given
+            prepareScenario()
+            File(root, "podcasts/genesis/01/v1/en/audio/").mkdirs()
+            File(root, "podcasts/genesis/01/v1/en/audio/a.m4a.resume").writeText("kept")
+            File(root, "podcasts/genesis/01/v1/en/b.webp.part").writeText("cut")
+            File(root, "podcasts/genesis/01/v1/pt-BR").mkdirs()
+            File(root, "podcasts/genesis/01/v1/pt-BR/a.m4a.resume").writeText("orphan")
+
+            // When
+            store.deletePartialFiles(keptFolders = setOf("podcasts/genesis/01/v1/en"))
+
+            // Then
+            assertTrue(File(root, "podcasts/genesis/01/v1/en/audio/a.m4a.resume").exists())
+            assertFalse(File(root, "podcasts/genesis/01/v1/en/b.webp.part").exists())
+            assertFalse(File(root, "podcasts/genesis/01/v1/pt-BR/a.m4a.resume").exists())
+        }
+
+    private fun keepResumableBytes(text: String) {
+        File(root, "$AUDIO_PATH.resume").apply {
+            parentFile.mkdirs()
+            writeText(text)
+        }
+    }
+
     private fun prepareScenario(hasDirectory: Boolean = true) {
         store = EpisodeDownloadFileStoreImpl(
             directory = EpisodeDownloadDirectory(if (hasDirectory) Path(root.absolutePath) else null),
             dispatcher = Dispatchers.Unconfined,
         )
+    }
+
+    private companion object {
+        const val AUDIO_PATH = "podcasts/genesis/01/v1/en/audio.m4a"
     }
 }

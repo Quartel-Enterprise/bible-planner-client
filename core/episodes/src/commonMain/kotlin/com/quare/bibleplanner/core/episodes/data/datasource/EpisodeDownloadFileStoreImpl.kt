@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.episodes.data.datasource
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
 import com.quare.bibleplanner.core.episodes.data.exception.storeEpisodeFile
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeDownloadDirectory
 import io.ktor.http.decodeURLPart
@@ -78,6 +79,43 @@ internal class EpisodeDownloadFileStoreImpl(
         }
     }
 
+    override suspend fun writeResumableFile(
+        relativePath: String,
+        write: suspend (Long, (Boolean) -> Sink) -> Unit,
+    ) {
+        withContext(dispatcher) {
+            val path = toPath(relativePath)
+            val partialPath = Path("$path$RESUMABLE_EXTENSION")
+            storeEpisodeFile { path.parent?.let(SystemFileSystem::createDirectories) }
+            val keptBytes = storeEpisodeFile { SystemFileSystem.metadataOrNull(partialPath)?.size ?: 0L }
+            var sink: Sink? = null
+            try {
+                write(keptBytes) { isAppended ->
+                    sink?.let(::closeQuietly)
+                    storeEpisodeFile { SystemFileSystem.sink(partialPath, isAppended).buffered() }
+                        .also { opened -> sink = opened }
+                }
+                val written = checkNotNull(sink) { "The episode file $relativePath was never written" }
+                storeEpisodeFile { written.close() }
+                storeEpisodeFile {
+                    SystemFileSystem.atomicMove(
+                        source = partialPath,
+                        destination = path,
+                    )
+                }
+            } catch (exception: EpisodeStorageException) {
+                // Why: bytes the disk failed to take can't be trusted to resume from.
+                sink?.let(::closeQuietly)
+                deleteQuietly(partialPath)
+                throw exception
+            } catch (throwable: Throwable) {
+                // Why: closing writes out the bytes already received; the caller removes them if it gives up.
+                sink?.let(::closeQuietly)
+                throw throwable
+            }
+        }
+    }
+
     override suspend fun sizeOf(relativePath: String): Long = onDisk { calculateSize(toPath(relativePath)) }
 
     override suspend fun fetchChildren(relativePath: String): List<String> = onDisk {
@@ -90,8 +128,14 @@ internal class EpisodeDownloadFileStoreImpl(
     }
 
     // Why: a download cut short by the app being killed leaves its .part file, which no cleanup would reach.
-    override suspend fun deletePartialFiles() {
-        onDisk { requireRoot().let(::deletePartialFilesIn) }
+    override suspend fun deletePartialFiles(keptFolders: Set<String>) {
+        onDisk {
+            deletePartialFilesIn(
+                path = requireRoot(),
+                keptFolders = keptFolders.map(::toPath).toSet(),
+                isKept = false,
+            )
+        }
     }
 
     override suspend fun delete(relativePath: String) {
@@ -114,11 +158,22 @@ internal class EpisodeDownloadFileStoreImpl(
         return SystemFileSystem.list(path).sumOf(::calculateSize)
     }
 
-    private fun deletePartialFilesIn(path: Path) {
+    private fun deletePartialFilesIn(
+        path: Path,
+        keptFolders: Set<Path>,
+        isKept: Boolean,
+    ) {
         val metadata = SystemFileSystem.metadataOrNull(path) ?: return
+        val isResumable = path.name.endsWith(RESUMABLE_EXTENSION)
         if (metadata.isDirectory) {
-            SystemFileSystem.list(path).forEach(::deletePartialFilesIn)
-        } else if (path.name.endsWith(PARTIAL_EXTENSION)) {
+            SystemFileSystem.list(path).forEach { child ->
+                deletePartialFilesIn(
+                    path = child,
+                    keptFolders = keptFolders,
+                    isKept = isKept || path in keptFolders,
+                )
+            }
+        } else if (path.name.endsWith(PARTIAL_EXTENSION) || (isResumable && !isKept)) {
             SystemFileSystem.delete(
                 path = path,
                 mustExist = false,
@@ -147,6 +202,14 @@ internal class EpisodeDownloadFileStoreImpl(
         }
     }
 
+    private fun closeQuietly(sink: Sink) {
+        try {
+            sink.close()
+        } catch (exception: IOException) {
+            Logger.w(exception) { "Could not close the partial episode file" }
+        }
+    }
+
     // Why: a relative path from a timeline must never climb out of the downloads folder.
     private fun toPath(relativePath: String): Path {
         val segments = relativePath
@@ -161,6 +224,7 @@ internal class EpisodeDownloadFileStoreImpl(
     private companion object {
         const val FILE_SCHEME = "file://"
         const val PARTIAL_EXTENSION = ".part"
+        const val RESUMABLE_EXTENSION = ".resume"
         const val PARTIAL_NAME_RADIX = 36
         const val CURRENT_DIRECTORY = "."
         const val PARENT_DIRECTORY = ".."

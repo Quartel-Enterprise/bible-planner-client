@@ -26,12 +26,23 @@ internal interface EpisodeDownloadFileStore {
         write: suspend (Sink) -> Unit,
     )
 
+    /*
+     * Why: the bytes already written are kept when the download stops (cancelled, the app suspended or closed, the
+     * connection lost), so it goes on from them; only a storage failure drops them. write gets how many there are
+     * and opens the sink, appending or not.
+     */
+    suspend fun writeResumableFile(
+        relativePath: String,
+        write: suspend (Long, (Boolean) -> Sink) -> Unit,
+    )
+
     suspend fun sizeOf(relativePath: String): Long
 
     // Why: the names of the folder's entries, none when it doesn't exist.
     suspend fun fetchChildren(relativePath: String): List<String>
 
-    suspend fun deletePartialFiles()
+    // Why: the resumable files under keptFolders belong to downloads that resume, so only they stay.
+    suspend fun deletePartialFiles(keptFolders: Set<String>)
 
     suspend fun delete(relativePath: String)
 

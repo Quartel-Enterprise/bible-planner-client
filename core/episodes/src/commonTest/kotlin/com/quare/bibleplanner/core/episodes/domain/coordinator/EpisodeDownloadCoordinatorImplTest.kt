@@ -5,14 +5,17 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -36,6 +39,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
     private lateinit var tracked: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var events: MutableList<EpisodeDownloadEventModel>
     private lateinit var calls: MutableList<String>
+    private lateinit var keeper: FakeEpisodeDownloadKeeper
 
     @Test
     fun `GIVEN an episode WHEN starting its download THEN adds it to the progress at 0`() = runTest {
@@ -455,6 +459,63 @@ internal class EpisodeDownloadCoordinatorImplTest {
     }
 
     @Test
+    fun `GIVEN a paused download WHEN cancelling it THEN discards its kept bytes and forgets it`() = runTest {
+        // Given
+        prepareScenario(interrupted = listOf(key))
+        coordinator.start(key)
+        runCurrent()
+        keeper.expire(key)
+        runCurrent()
+
+        // When
+        coordinator.cancelAndWait(key)
+
+        // Then
+        assertEquals(emptyList(), repository.interrupted.value)
+        assertEquals(listOf(key), keeper.forgotten)
+        assertEquals(1, calls.count { call -> call == "discardInterrupted $key" })
+    }
+
+    @Test
+    fun `GIVEN a download cancelled twice WHEN starting it again THEN no discard runs after it starts`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ ->
+                calls += "download"
+                awaitCancellation()
+            },
+            interrupted = listOf(key),
+        )
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+        coordinator.cancel(key)
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals("download", calls.last())
+    }
+
+    @Test
+    fun `GIVEN a cancel still discarding WHEN the worker runs the stopped download THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(interrupted = listOf(key))
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+
+        // When
+        coordinator.runInterrupted(key)
+
+        // Then
+        assertEquals(listOf(key), repository.downloadRequests)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+    }
+
+    @Test
     fun `GIVEN a platform without downloads WHEN starting one THEN does nothing`() = runTest {
         // Given
         prepareScenario(isSupported = false)
@@ -465,6 +526,494 @@ internal class EpisodeDownloadCoordinatorImplTest {
 
         // Then
         assertEquals(emptyMap(), coordinator.progressByKey.value)
+        assertEquals(emptyList(), repository.downloadRequests)
+    }
+
+    @Test
+    fun `GIVEN an episode WHEN starting its download THEN asks the keeper to keep it running`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        coordinator.start(key)
+
+        // Then
+        assertEquals(listOf(key), keeper.kept.map { (keptKey, _) -> keptKey })
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN starting the same episode again THEN asks the keeper only once`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.start(key)
+
+        // Then
+        assertEquals(1, keeper.kept.size)
+    }
+
+    @Test
+    fun `GIVEN a platform without downloads WHEN starting one THEN asks the keeper nothing`() = runTest {
+        // Given
+        prepareScenario(isSupported = false)
+
+        // When
+        coordinator.start(key)
+
+        // Then
+        assertEquals(emptyList(), keeper.kept)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN the background time expires THEN stops it and clears its progress`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+        val job = keeper.kept.single().second
+
+        // When
+        keeper.expire(key)
+        runCurrent()
+
+        // Then
+        assertTrue(job.isCancelled)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN the background time expires THEN keeps its bytes to resume from`() = runTest {
+        // Given
+        prepareScenario(interrupted = listOf(key))
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        keeper.expire(key)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("removeOrphans"), calls)
+        assertEquals(listOf(key), repository.interrupted.value)
+        assertEquals(emptyList(), keeper.forgotten)
+        assertEquals(emptyList(), tracked)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN a download paused by the keeper WHEN starting it again THEN downloads it again`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+        keeper.expire(key)
+        runCurrent()
+
+        // When
+        val isStarted = coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertTrue(isStarted)
+        assertEquals(
+            listOf(
+                key,
+                key,
+            ),
+            repository.downloadRequests,
+        )
+    }
+
+    @Test
+    fun `GIVEN a restarted download WHEN the time of the cancelled one expires THEN keeps the new one`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+        runCurrent()
+        coordinator.start(key)
+        runCurrent()
+        val newJob = keeper.kept.last().second
+
+        // When
+        keeper.expireAt(0)
+        runCurrent()
+
+        // Then
+        assertTrue(newJob.isActive)
+        assertEquals(mapOf(key to 0f), coordinator.progressByKey.value)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN cancelling it THEN asks the keeper to forget it`() = runTest {
+        // Given
+        prepareScenario()
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.cancel(key)
+
+        // Then
+        assertEquals(listOf(key), keeper.forgotten)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN cancelling it THEN discards its kept bytes once it has stopped`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ ->
+                try {
+                    awaitCancellation()
+                } finally {
+                    calls += "stopped"
+                }
+            },
+            interrupted = listOf(key),
+        )
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.cancel(key)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(
+                "removeOrphans",
+                "stopped",
+                "discardInterrupted $key",
+            ),
+            calls,
+        )
+        assertEquals(emptyList(), repository.interrupted.value)
+    }
+
+    @Test
+    fun `GIVEN a running download WHEN cancelling and waiting THEN returns after its bytes were discarded`() = runTest {
+        // Given
+        prepareScenario(interrupted = listOf(key))
+        coordinator.start(key)
+        runCurrent()
+
+        // When
+        coordinator.cancelAndWait(key)
+
+        // Then
+        assertTrue("discardInterrupted $key" in calls)
+    }
+
+    @Test
+    fun `GIVEN a cancelled download WHEN starting it again THEN downloads only after the discard`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ ->
+                calls += "download"
+                awaitCancellation()
+            },
+        )
+        coordinator.start(key)
+        runCurrent()
+        coordinator.cancel(key)
+
+        // When
+        coordinator.start(key)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(
+                "removeOrphans",
+                "download",
+                "discardInterrupted $key",
+                "download",
+            ),
+            calls,
+        )
+    }
+
+    @Test
+    fun `GIVEN stopped downloads WHEN resuming them THEN downloads each after the launch cleanup`() = runTest {
+        // Given
+        val otherKey = key.copy(episode = 4)
+        prepareScenario(
+            download = { downloadKey, _ ->
+                calls += "download $downloadKey"
+                awaitCancellation()
+            },
+            interrupted = listOf(
+                key,
+                otherKey,
+            ),
+        )
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(
+                "removeOrphans",
+                "download $key",
+                "download $otherKey",
+            ),
+            calls,
+        )
+        assertEquals(
+            mapOf(
+                key to 0f,
+                otherKey to 0f,
+            ),
+            coordinator.progressByKey.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN a stopped download that succeeds WHEN resuming it THEN tracks only its completion`() = runTest {
+        // Given
+        prepareScenario(
+            download = { downloadKey, _ -> success(downloadKey) },
+            interrupted = listOf(key),
+        )
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("episode_download_completed"), tracked.map { (name, _) -> name })
+    }
+
+    @Test
+    fun `GIVEN episodes switched off WHEN resuming the stopped downloads THEN keeps them waiting`() = runTest {
+        // Given
+        prepareScenario(
+            interrupted = listOf(key),
+            isEpisodesEnabled = false,
+        )
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), repository.downloadRequests)
+        assertEquals(listOf(key), repository.interrupted.value)
+    }
+
+    @Test
+    fun `GIVEN episodes switched off WHEN the worker runs a stopped download THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(
+            interrupted = listOf(key),
+            isEpisodesEnabled = false,
+        )
+
+        // When
+        val isStillInterrupted = coordinator.runInterrupted(key)
+
+        // Then
+        assertEquals(emptyList(), repository.downloadRequests)
+        assertFalse(isStillInterrupted)
+    }
+
+    @Test
+    fun `GIVEN a stopped download without a connection WHEN resuming it THEN reports nothing`() = runTest {
+        // Given
+        prepareScenario(
+            download = { _, _ -> EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION) },
+            interrupted = listOf(key),
+        )
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(key), repository.downloadRequests)
+        assertEquals(emptyList(), tracked)
+        assertTrue(events.isEmpty())
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+    }
+
+    @Test
+    fun `GIVEN a stopped download cancelled before it resumed WHEN resuming it THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(fetchInterrupted = { listOf(key) })
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), repository.downloadRequests)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+        assertEquals(emptyList(), tracked)
+    }
+
+    @Test
+    fun `GIVEN the stopped downloads cannot be read WHEN resuming them THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(fetchInterrupted = { error("disk") })
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), repository.downloadRequests)
+    }
+
+    @Test
+    fun `GIVEN a platform without downloads WHEN resuming the stopped ones THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(
+            isSupported = false,
+            interrupted = listOf(key),
+        )
+
+        // When
+        coordinator.resumeInterrupted()
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), repository.downloadRequests)
+    }
+
+    @Test
+    fun `GIVEN a stopped download WHEN running it THEN downloads it and returns once it finished`() = runTest {
+        // Given
+        val gate = CompletableDeferred<Unit>()
+        prepareScenario(
+            download = { downloadKey, _ ->
+                gate.await()
+                success(downloadKey)
+            },
+            interrupted = listOf(key),
+        )
+        val running = backgroundScope.launch { coordinator.runInterrupted(key) }
+        runCurrent()
+        val isActiveWhileDownloading = running.isActive
+
+        // When
+        gate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertTrue(isActiveWhileDownloading)
+        assertEquals(listOf(key), repository.downloadRequests)
+        assertTrue(running.isCompleted)
+    }
+
+    @Test
+    fun `GIVEN no stopped download and none running WHEN running it THEN returns without downloading`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val isStillInterrupted = coordinator.runInterrupted(key)
+
+        // Then
+        assertEquals(emptyList(), repository.downloadRequests)
+        assertEquals(emptyMap(), coordinator.progressByKey.value)
+        assertFalse(isStillInterrupted)
+    }
+
+    @Test
+    fun `GIVEN a stopped download that loses the connection again WHEN running it THEN tells it is still stopped`() =
+        runTest {
+            // Given
+            prepareScenario(
+                download = { _, _ -> EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION) },
+                interrupted = listOf(key),
+            )
+
+            // When
+            val isStillInterrupted = coordinator.runInterrupted(key)
+
+            // Then
+            assertEquals(listOf(key), repository.downloadRequests)
+            assertTrue(isStillInterrupted)
+        }
+
+    @Test
+    fun `GIVEN a download under way WHEN running the stopped one THEN waits for it without downloading twice`() =
+        runTest {
+            // Given
+            val gate = CompletableDeferred<Unit>()
+            prepareScenario(
+                download = { downloadKey, _ ->
+                    gate.await()
+                    success(downloadKey)
+                },
+                interrupted = listOf(key),
+            )
+            coordinator.start(key)
+            runCurrent()
+            val running = backgroundScope.launch { coordinator.runInterrupted(key) }
+            runCurrent()
+            val isActiveWhileDownloading = running.isActive
+
+            // When
+            gate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertTrue(isActiveWhileDownloading)
+            assertEquals(listOf(key), repository.downloadRequests)
+            assertTrue(running.isCompleted)
+        }
+
+    @Test
+    fun `GIVEN a download started again while running it WHEN the first ends THEN waits for the new one too`() =
+        runTest {
+            // Given
+            val secondGate = CompletableDeferred<Unit>()
+            var downloads = 0
+            prepareScenario(
+                download = { downloadKey, _ ->
+                    downloads++
+                    if (downloads == 1) awaitCancellation()
+                    secondGate.await()
+                    success(downloadKey)
+                },
+            )
+            coordinator.start(key)
+            runCurrent()
+            val running = backgroundScope.launch { coordinator.runInterrupted(key) }
+            runCurrent()
+            coordinator.cancel(key)
+            coordinator.start(key)
+            runCurrent()
+            val isActiveAfterFirstEnded = running.isActive
+
+            // When
+            secondGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertTrue(isActiveAfterFirstEnded)
+            assertTrue(running.isCompleted)
+        }
+
+    @Test
+    fun `GIVEN a platform without downloads WHEN running a stopped one THEN downloads nothing`() = runTest {
+        // Given
+        prepareScenario(
+            isSupported = false,
+            interrupted = listOf(key),
+        )
+
+        // When
+        coordinator.runInterrupted(key)
+
+        // Then
         assertEquals(emptyList(), repository.downloadRequests)
     }
 
@@ -483,6 +1032,9 @@ internal class EpisodeDownloadCoordinatorImplTest {
         download: suspend (EpisodeDownloadKeyModel, (Float) -> Unit) -> EpisodeDownloadResultModel = { _, _ ->
             awaitCancellation()
         },
+        interrupted: List<EpisodeDownloadKeyModel> = emptyList(),
+        fetchInterrupted: (suspend () -> List<EpisodeDownloadKeyModel>)? = null,
+        isEpisodesEnabled: Boolean = true,
     ) {
         calls = mutableListOf()
         repository = FakeEpisodeDownloadRepository(
@@ -490,11 +1042,22 @@ internal class EpisodeDownloadCoordinatorImplTest {
             calls = calls,
         )
         repository.downloadBehavior = download
+        repository.interrupted.value = interrupted
+        val fake = repository
+        keeper = FakeEpisodeDownloadKeeper()
         tracked = mutableListOf()
         val trackedEvents = tracked
         coordinator = EpisodeDownloadCoordinatorImpl(
             applicationScope = ApplicationScope(backgroundScope),
-            repository = repository,
+            repository = if (fetchInterrupted == null) {
+                fake
+            } else {
+                object : EpisodeDownloadRepository by fake {
+                    override suspend fun fetchInterrupted(): List<EpisodeDownloadKeyModel> = fetchInterrupted()
+                }
+            },
+            keeper = keeper,
+            observeIsEpisodesEnabled = { flowOf(isEpisodesEnabled) },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         events = mutableListOf()
@@ -504,5 +1067,32 @@ internal class EpisodeDownloadCoordinatorImplTest {
 
     private companion object {
         const val FIVE_AND_A_HALF_MEGABYTES = 5L * 1024 * 1024 + 512 * 1024
+    }
+}
+
+private class FakeEpisodeDownloadKeeper : EpisodeDownloadKeeper {
+    val kept = mutableListOf<Pair<EpisodeDownloadKeyModel, Job>>()
+    val forgotten = mutableListOf<EpisodeDownloadKeyModel>()
+    private val expirations = mutableListOf<() -> Unit>()
+
+    override fun keep(
+        key: EpisodeDownloadKeyModel,
+        download: Job,
+        onExpired: () -> Unit,
+    ) {
+        kept += key to download
+        expirations += onExpired
+    }
+
+    override fun forget(key: EpisodeDownloadKeyModel) {
+        forgotten += key
+    }
+
+    fun expire(key: EpisodeDownloadKeyModel) {
+        expireAt(kept.indexOfLast { (keptKey, _) -> keptKey == key })
+    }
+
+    fun expireAt(index: Int) {
+        expirations[index]()
     }
 }

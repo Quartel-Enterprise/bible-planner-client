@@ -18,4 +18,8 @@ interface NotificationStringProvider {
     fun getPausedTitle(versionName: String): String
 
     fun getPausedMessage(percent: Int): String
+
+    fun getEpisodeDownloadTitle(): String
+
+    fun getEpisodeDownloadChannelName(): String
 }

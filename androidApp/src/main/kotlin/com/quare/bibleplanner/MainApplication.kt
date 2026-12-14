@@ -2,6 +2,7 @@ package com.quare.bibleplanner
 
 import android.app.Application
 import androidx.work.Configuration
+import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
 import com.quare.bibleplanner.core.provider.appcheck.configureAppCheck
 import com.quare.bibleplanner.core.provider.billing.configureRevenueCat
 import com.quare.bibleplanner.core.provider.crashlytics.configure
@@ -36,5 +37,7 @@ class MainApplication :
             platformModules = androidPlatformModules + androidAppModule,
         )
         KoinPlatform.getKoin().get<CrashReporter>().configure(isDebug = isDebug)
+        // Why: an episode download Android ended with the app goes on from the bytes it kept.
+        KoinPlatform.getKoin().get<ResumeInterruptedEpisodeDownloads>().invoke()
     }
 }

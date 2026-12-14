@@ -4,6 +4,7 @@ import androidx.room3.RoomDatabase
 import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
 import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.koin.commonKoinInitializer
@@ -62,4 +63,6 @@ fun initializeInProcessKoin(
         } + overrideModules,
     )
     KoinPlatform.getKoin().get<CrashReporter>().configure(isDebug = isDebug)
+    // Why: an episode download the app was quit in goes on from the bytes it kept; the web keeps none.
+    KoinPlatform.getKoin().get<ResumeInterruptedEpisodeDownloads>().invoke()
 }

@@ -3,6 +3,7 @@ package com.quare.bibleplanner
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentDataSource
 import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdDataSource
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
@@ -26,6 +27,7 @@ import com.quare.bibleplanner.review.createAppleReviewModule
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
 import com.quare.bibleplanner.worker.IosBibleVersionDownloaderFacade
 import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
+import com.quare.bibleplanner.worker.IosEpisodeDownloadKeeper
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -68,11 +70,13 @@ fun initializeKoinForIos(
                     singleOf(::InProcessBibleVersionDownloader)
                     singleOf(::InProcessBibleVersionDownloaderFacade)
                     singleOf(::IosDownloadBackgroundTask)
+                    singleOf(::IosEpisodeDownloadKeeper).bind<EpisodeDownloadKeeper>()
                     singleOf(::IosBibleVersionDownloaderFacade).bind<BibleVersionDownloaderFacade>()
                 },
             ) + createStoreScreenshotsModules(),
         )
         KoinPlatform.getKoin().get<IosBibleVersionDownloaderFacade>().startResumingInterruptedDownloads()
+        IosEpisodeDownloadKeeper.startResumingInterruptedDownloads(KoinPlatform.getKoin().get())
         configureRevenueCat(isDebug = Platform.isDebugBinary)
         crashReporter.configure(isDebug = Platform.isDebugBinary)
         isInitialized = true

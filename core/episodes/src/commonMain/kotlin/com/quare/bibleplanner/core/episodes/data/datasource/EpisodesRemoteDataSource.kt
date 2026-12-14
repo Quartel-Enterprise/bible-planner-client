@@ -18,4 +18,15 @@ internal interface EpisodesRemoteDataSource {
         destination: Sink,
         onBytes: (Long, Long?) -> Unit,
     )
+
+    /*
+     * Why: the file's first offset bytes are already on the device, so only the rest is asked for. openSink gets
+     * whether the answer continues them (true) or starts the file over (false); onBytes counts the whole file.
+     */
+    suspend fun downloadResumableFile(
+        url: String,
+        offset: Long,
+        openSink: (Boolean) -> Sink,
+        onBytes: (Long, Long?) -> Unit,
+    )
 }

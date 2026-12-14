@@ -28,4 +28,15 @@ internal class FakeEpisodeDownloadCoordinator(
     override suspend fun cancelAndWait(key: EpisodeDownloadKeyModel) {
         cancel(key)
     }
+
+    override fun resumeInterrupted() {
+        calls += "resumeInterrupted"
+    }
+
+    var isStillInterrupted = false
+
+    override suspend fun runInterrupted(key: EpisodeDownloadKeyModel): Boolean {
+        calls += "runInterrupted $key"
+        return isStillInterrupted
+    }
 }
