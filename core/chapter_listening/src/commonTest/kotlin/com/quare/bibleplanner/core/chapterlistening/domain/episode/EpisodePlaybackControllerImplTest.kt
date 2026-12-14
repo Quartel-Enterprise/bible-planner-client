@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtwo
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
@@ -1666,8 +1667,10 @@ internal class EpisodePlaybackControllerImplTest {
                     createMedia(
                         audioUrl = audioUrl,
                         expiresAtEpochMillis = startTimestamp + 1.hours.inWholeMilliseconds,
-                        thumbnailUrl = "https://episodes.example/thumb.jpg?grant=first",
-                        thumbnailCacheKey = "https://episodes.example/thumb.jpg",
+                        thumbnail = EpisodeImageModel(
+                            url = "https://episodes.example/thumb.jpg?grant=first",
+                            cacheKey = "https://episodes.example/thumb.jpg",
+                        ),
                         scenes = listOf(createScene("lamp")),
                     ),
                 ),
@@ -1821,8 +1824,7 @@ internal class EpisodePlaybackControllerImplTest {
     private fun createMedia(
         audioUrl: String,
         expiresAtEpochMillis: Long,
-        thumbnailUrl: String? = null,
-        thumbnailCacheKey: String? = null,
+        thumbnail: EpisodeImageModel? = null,
         scenes: List<TimelineSceneModel> = emptyList(),
     ): EpisodeMediaModel = EpisodeMediaModel(
         timeline = EpisodeTimelineModel(
@@ -1835,8 +1837,7 @@ internal class EpisodePlaybackControllerImplTest {
         ),
         audioUrl = audioUrl,
         subtitlesUrl = null,
-        thumbnailUrl = thumbnailUrl,
-        thumbnailCacheKey = thumbnailCacheKey,
+        thumbnail = thumbnail,
         expiresAtEpochMillis = expiresAtEpochMillis,
     )
 

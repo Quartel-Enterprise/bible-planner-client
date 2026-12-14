@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioP
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
@@ -539,18 +540,15 @@ internal class EpisodePlaybackControllerImpl(
 
     // Why: the thumbnail is the episode's cover; an episode without one shows its first scene's picture instead.
     private fun EpisodeMediaModel.toArtworkOrNull(): NowPlayingArtworkModel? {
-        val thumbnail = thumbnailUrl
-        val thumbnailKey = thumbnailCacheKey
-        if (thumbnail != null && thumbnailKey != null) {
-            return NowPlayingArtworkModel(
-                url = thumbnail,
-                cacheKey = thumbnailKey,
+        val image = thumbnail ?: timeline.scenes.firstOrNull()?.let { scene ->
+            EpisodeImageModel(
+                url = scene.imageUrl,
+                cacheKey = scene.imageCacheKey,
             )
-        }
-        val firstScene = timeline.scenes.firstOrNull() ?: return null
+        } ?: return null
         return NowPlayingArtworkModel(
-            url = firstScene.imageUrl,
-            cacheKey = firstScene.imageCacheKey,
+            url = image.url,
+            cacheKey = image.cacheKey,
         )
     }
 }

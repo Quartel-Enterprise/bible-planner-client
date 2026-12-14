@@ -12,6 +12,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtworkModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -50,12 +51,17 @@ internal class ListeningPlayer(
         ).build()
     private var nowPlaying: NowPlayingModel? = null
 
+    // Why: a renewed grant changes the URL of the same picture, which Media3 would otherwise download again.
+    private var artwork: NowPlayingArtworkModel? = null
+
     init {
         exoPlayer.addListener(InterruptionListener(exoPlayer))
     }
 
     fun show(nowPlaying: NowPlayingModel?) {
         this.nowPlaying = nowPlaying
+        val nextArtwork = nowPlaying?.artwork
+        if (nextArtwork?.cacheKey != artwork?.cacheKey) artwork = nextArtwork
         invalidateState()
     }
 
@@ -85,7 +91,7 @@ internal class ListeningPlayer(
                     ).setArtist(current.subtitle)
                     .setAlbumTitle(current.chapterTitle)
                     // Why: Media3's bitmap loader fetches the picture over HTTP itself, and the grant in its URL lets it in.
-                    .setArtworkUri(current.artwork?.url?.toUri())
+                    .setArtworkUri(artwork?.url?.toUri())
                     .build(),
                 // Why: until the file loads its length is unknown, rather than a segment length in other units.
             ).setDurationUs(if (isLoading) C.TIME_UNSET else loadedDurationUs)

@@ -45,7 +45,10 @@ internal class BrowserListeningMediaSession(
     private var isActive = false
     private var navigation: NowPlayingNavigationModel = NowPlayingNavigationModel.Tracks
 
-    // Why: the position is republished every second, and a new metadata object makes the system redraw its controls.
+    /*
+     * Why: the position is republished every second, and a new metadata object makes the system redraw its controls;
+     * the picture is compared by its cache key, so a renewed grant doesn't make the browser download it again.
+     */
     private var shownMetadata: Triple<String, String, String?>? = null
 
     override fun requestActivation(): Boolean {
@@ -68,7 +71,7 @@ internal class BrowserListeningMediaSession(
         val metadata = Triple(
             first = nowPlaying.chapterTitle,
             second = nowPlaying.subtitle,
-            third = artworkUrl,
+            third = nowPlaying.artwork?.cacheKey,
         )
         if (metadata != shownMetadata) {
             shownMetadata = metadata

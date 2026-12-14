@@ -38,7 +38,7 @@ internal class NowPlayingControls(
     private var appliedNavigation: NowPlayingNavigationModel? = null
     private val artworkLoader = NowPlayingArtworkLoader(
         createArtwork = createArtwork,
-        onLoaded = { shownNowPlaying?.let(::publish) },
+        onLoaded = ::onArtworkLoaded,
     )
 
     fun registerCommands() {
@@ -75,6 +75,15 @@ internal class NowPlayingControls(
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
     }
 
+    /*
+     * Why: republishing a playing item's last elapsed time would move the system's clock back; it is republished each
+     * second anyway, and takes the picture with it then. Only one whose time stands still is republished now.
+     */
+    private fun onArtworkLoaded() {
+        val current = shownNowPlaying ?: return
+        if (!current.isSystemTimeMoving()) publish(current)
+    }
+
     private fun publish(nowPlaying: NowPlayingModel) {
         val artwork = artworkLoader.artworkFor(nowPlaying.artwork)
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = buildMap<Any?, Any?> {
@@ -87,8 +96,7 @@ internal class NowPlayingControls(
             this[MPNowPlayingInfoPropertyElapsedPlaybackTime] =
                 NSNumber(nowPlaying.time.elapsed.toDouble(DurationUnit.SECONDS))
             // Why: while the chapter loads nothing plays, so the system must not move its time forward.
-            this[MPNowPlayingInfoPropertyPlaybackRate] =
-                NSNumber(if (nowPlaying.isPlaying && nowPlaying.isAudioLoaded) 1.0 else 0.0)
+            this[MPNowPlayingInfoPropertyPlaybackRate] = NSNumber(if (nowPlaying.isSystemTimeMoving()) 1.0 else 0.0)
             if (artwork != null) this[MPMediaItemPropertyArtwork] = artwork
         }
     }
@@ -109,6 +117,8 @@ internal class NowPlayingControls(
             center.skipBackwardCommand.preferredIntervals = intervals
         }
     }
+
+    private fun NowPlayingModel.isSystemTimeMoving(): Boolean = isPlaying && isAudioLoaded
 
     private fun addTarget(
         command: MPRemoteCommand,

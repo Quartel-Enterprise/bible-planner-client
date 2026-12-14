@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.quare.bibleplanner.core.chapterlistening.R
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
 import org.koin.android.ext.android.inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(UnstableApi::class)
 internal class ChapterListeningService :
@@ -27,13 +28,31 @@ internal class ChapterListeningService :
     private val nextChapterCommand = SessionCommand(NEXT_CHAPTER_ACTION, Bundle.EMPTY)
     private var mediaSession: MediaSession? = null
 
+    // Why: Media3 draws the interval in the icon only for these lengths; any other gets the plain skip icon.
+    private val skipBackIcons: Map<Long, Int> = mapOf(
+        5L to CommandButton.ICON_SKIP_BACK_5,
+        10L to CommandButton.ICON_SKIP_BACK_10,
+        15L to CommandButton.ICON_SKIP_BACK_15,
+        30L to CommandButton.ICON_SKIP_BACK_30,
+    )
+    private val skipForwardIcons: Map<Long, Int> = mapOf(
+        5L to CommandButton.ICON_SKIP_FORWARD_5,
+        10L to CommandButton.ICON_SKIP_FORWARD_10,
+        15L to CommandButton.ICON_SKIP_FORWARD_15,
+        30L to CommandButton.ICON_SKIP_FORWARD_30,
+    )
+
     /*
      * Why: an episode shows seek back and forward where a chapter shows its chapter buttons, so they follow the item;
      * buttons in the back and forward slots take the place of next and previous, which stay for the hardware keys.
      */
     private val buttonsListener = object : Player.Listener {
         override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
-            mediaSession?.setMediaButtonPreferences(createButtons(availableCommands))
+            mediaSession?.setMediaButtonPreferences(createButtons())
+        }
+
+        override fun onSeekBackIncrementChanged(seekBackIncrementMs: Long) {
+            mediaSession?.setMediaButtonPreferences(createButtons())
         }
     }
 
@@ -46,7 +65,7 @@ internal class ChapterListeningService :
             .Builder(this, player)
             .setId(SESSION_ID)
             .setCallback(this)
-            .setMediaButtonPreferences(createButtons(player.availableCommands))
+            .setMediaButtonPreferences(createButtons())
             .apply { createLaunchIntent()?.let(::setSessionActivity) }
             .build()
             .also(::addSession)
@@ -96,62 +115,51 @@ internal class ChapterListeningService :
         super.onDestroy()
     }
 
-    private fun createButtons(availableCommands: Player.Commands): List<CommandButton> {
-        val isSkipping = availableCommands.contains(Player.COMMAND_SEEK_BACK)
+    private fun createButtons(): List<CommandButton> {
+        val isSkipping = player.isCommandAvailable(Player.COMMAND_SEEK_BACK)
         return if (isSkipping) {
+            val seconds = player.seekBackIncrement.milliseconds.inWholeSeconds
             listOf(
-                createSkipButton(
-                    icon = CommandButton.ICON_SKIP_BACK_15,
-                    label = getString(R.string.listening_skip_backward),
-                    command = Player.COMMAND_SEEK_BACK,
+                createButton(
+                    icon = skipBackIcons[seconds] ?: CommandButton.ICON_SKIP_BACK,
+                    label = getString(R.string.listening_skip_backward, seconds),
                     slot = CommandButton.SLOT_BACK,
+                    setCommand = { setPlayerCommand(Player.COMMAND_SEEK_BACK) },
                 ),
-                createSkipButton(
-                    icon = CommandButton.ICON_SKIP_FORWARD_15,
-                    label = getString(R.string.listening_skip_forward),
-                    command = Player.COMMAND_SEEK_FORWARD,
+                createButton(
+                    icon = skipForwardIcons[seconds] ?: CommandButton.ICON_SKIP_FORWARD,
+                    label = getString(R.string.listening_skip_forward, seconds),
                     slot = CommandButton.SLOT_FORWARD,
+                    setCommand = { setPlayerCommand(Player.COMMAND_SEEK_FORWARD) },
                 ),
             )
         } else {
             listOf(
-                createChapterButton(
+                createButton(
                     icon = CommandButton.ICON_REWIND,
                     label = getString(R.string.listening_previous_chapter),
-                    command = previousChapterCommand,
                     slot = CommandButton.SLOT_BACK_SECONDARY,
+                    setCommand = { setSessionCommand(previousChapterCommand) },
                 ),
-                createChapterButton(
+                createButton(
                     icon = CommandButton.ICON_FAST_FORWARD,
                     label = getString(R.string.listening_next_chapter),
-                    command = nextChapterCommand,
                     slot = CommandButton.SLOT_FORWARD_SECONDARY,
+                    setCommand = { setSessionCommand(nextChapterCommand) },
                 ),
             )
         }
     }
 
-    private fun createChapterButton(
+    private fun createButton(
         icon: Int,
         label: String,
-        command: SessionCommand,
         slot: Int,
+        setCommand: CommandButton.Builder.() -> CommandButton.Builder,
     ): CommandButton = CommandButton
         .Builder(icon)
         .setDisplayName(label)
-        .setSessionCommand(command)
-        .setSlots(slot)
-        .build()
-
-    private fun createSkipButton(
-        icon: Int,
-        label: String,
-        command: Int,
-        slot: Int,
-    ): CommandButton = CommandButton
-        .Builder(icon)
-        .setDisplayName(label)
-        .setPlayerCommand(command)
+        .setCommand()
         .setSlots(slot)
         .build()
 

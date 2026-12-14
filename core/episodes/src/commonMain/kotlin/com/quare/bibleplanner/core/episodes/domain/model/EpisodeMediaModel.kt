@@ -5,9 +5,7 @@ data class EpisodeMediaModel(
     val timeline: EpisodeTimelineModel,
     val audioUrl: String,
     val subtitlesUrl: String?,
-    val thumbnailUrl: String?,
-    // Why: the thumbnail's URL without its grant, which changes on every fetch, so image caches key on it.
-    val thumbnailCacheKey: String?,
+    val thumbnail: EpisodeImageModel?,
     // Why: the URLs stop working when their grant expires, so the player asks for them again before this time.
     val expiresAtEpochMillis: Long,
 )

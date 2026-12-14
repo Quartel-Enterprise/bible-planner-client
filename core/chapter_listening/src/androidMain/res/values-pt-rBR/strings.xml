@@ -2,6 +2,6 @@
 <resources>
     <string name="listening_previous_chapter">Capítulo anterior</string>
     <string name="listening_next_chapter">Próximo capítulo</string>
-    <string name="listening_skip_backward">Voltar 15 segundos</string>
-    <string name="listening_skip_forward">Avançar 15 segundos</string>
+    <string name="listening_skip_backward">Voltar %1$d segundos</string>
+    <string name="listening_skip_forward">Avançar %1$d segundos</string>
 </resources>
