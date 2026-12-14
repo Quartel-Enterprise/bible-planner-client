@@ -16,6 +16,16 @@ import { isShowingStatusOverlay, nextKicker, sceneTransform } from './playerForm
  */
 const loadedSceneUrls = new Map<string, string>()
 
+// Why: enough for a few episodes' scenes, so a long session in one tab doesn't keep every picture it has shown.
+const MAX_REMEMBERED_SCENES = 200
+
+function rememberSceneUrl(cacheKey: string, url: string) {
+  loadedSceneUrls.delete(cacheKey)
+  loadedSceneUrls.set(cacheKey, url)
+  const oldest = loadedSceneUrls.keys().next()
+  if (loadedSceneUrls.size > MAX_REMEMBERED_SCENES && oldest.done !== true) loadedSceneUrls.delete(oldest.value)
+}
+
 /** A scene's identity: its picture without the grant and when it starts, so a renewed grant keeps its image. */
 function sceneKey(scene: EpisodeScene): string {
   return `${scene.imageCacheKey}@${String(scene.fromSeconds)}`
@@ -41,7 +51,7 @@ function SceneImage({ scene, isMotionReduced }: { scene: EpisodeScene; isMotionR
       )}
       style={{ transform: isMotionReduced ? undefined : sceneTransform(scene.motion, scene.progress) }}
       onLoad={() => {
-        loadedSceneUrls.set(scene.imageCacheKey, source)
+        rememberSceneUrl(scene.imageCacheKey, source)
         setIsLoaded(true)
       }}
       onError={() => {

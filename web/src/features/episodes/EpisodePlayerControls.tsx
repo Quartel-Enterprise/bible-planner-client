@@ -59,7 +59,7 @@ export function EpisodeProgressSlider({ player, events }: { player: EpisodePlaye
       label={strings.position}
       value={Math.min(Math.round(player.positionSeconds), duration)}
       max={duration}
-      isDisabled={player.status === 'failed'}
+      isDisabled={player.status === 'failed' || player.durationSeconds <= 0}
       resetKey={String(player.episodeNumber)}
       valueText={(shown) => strings.positionValue(clock(shown), remaining(shown))}
       onSeek={(seconds) => {

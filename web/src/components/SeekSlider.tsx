@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -32,10 +32,10 @@ export function SeekSlider({ label, value, max, isDisabled, resetKey, valueText,
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragged, setDragged] = useState<number | null>(null)
   const releaseTimer = useRef<number | null>(null)
-  const cancelRelease = () => {
+  const cancelRelease = useCallback(() => {
     if (releaseTimer.current !== null) window.clearTimeout(releaseTimer.current)
     releaseTimer.current = null
-  }
+  }, [])
   const onSeekRef = useRef(onSeek)
   useEffect(() => {
     onSeekRef.current = onSeek
@@ -44,17 +44,16 @@ export function SeekSlider({ label, value, max, isDisabled, resetKey, valueText,
     const input = inputRef.current
     if (!input) return
     const onRelease = () => {
-      if (releaseTimer.current !== null) window.clearTimeout(releaseTimer.current)
-      releaseTimer.current = null
+      cancelRelease()
       onSeekRef.current(Number(input.value))
       setDragged(null)
     }
     input.addEventListener('change', onRelease)
     return () => {
       input.removeEventListener('change', onRelease)
-      if (releaseTimer.current !== null) window.clearTimeout(releaseTimer.current)
+      cancelRelease()
     }
-  }, [])
+  }, [cancelRelease])
   // Why: a drag the browser commits no change for (back where it started, cancelled) or that what plays outlives lets
   // go of its value, so the slider follows the playback again.
   const [draggedKey, setDraggedKey] = useState(resetKey)

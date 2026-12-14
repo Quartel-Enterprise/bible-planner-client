@@ -2,9 +2,18 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import type { EpisodeElement, EpisodeGridRow } from './model'
 
-/** A stage element's identity while it shows, as more of its rows or items appear. */
-function elementKey(element: EpisodeElement): string {
-  return `${element.kind}@${String(element.fromSeconds)}`
+/*
+ * Why: a stage element's identity while it shows, as more of its rows or items appear. Two of a kind starting together
+ * are told apart by their order, which an element leaving before them doesn't change.
+ */
+function elementKeys(elements: readonly EpisodeElement[]): string[] {
+  const seen = new Map<string, number>()
+  return elements.map((element) => {
+    const base = `${element.kind}@${String(element.fromSeconds)}`
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+    return `${base}#${String(count)}`
+  })
 }
 
 /** A reference opens the reader in the person's own version, which the label says for screen readers. */
@@ -130,10 +139,11 @@ export function EpisodeStageElements({
   elements: readonly EpisodeElement[]
   onReferenceClick: (reference: string) => void
 }) {
+  const keys = elementKeys(elements)
   return (
     <div className="flex w-full flex-col items-center gap-[1.2cqw]">
-      {elements.map((element) => (
-        <div key={elementKey(element)} className="w-full animate-in fade-in duration-300">
+      {elements.map((element, index) => (
+        <div key={keys[index]} className="w-full animate-in fade-in duration-300">
           <StageElementContent element={element} onReferenceClick={onReferenceClick} />
         </div>
       ))}
