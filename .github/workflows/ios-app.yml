@@ -197,7 +197,10 @@ jobs:
   macos-app:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
-    runs-on: macos-latest
+    # Kotlin 2.5's macOS platform libraries are built against the macOS 27 SDK, which macos-latest
+    # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols. The iOS
+    # SDK of Xcode 26 still links, so the iOS jobs stay on macos-latest.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout code
