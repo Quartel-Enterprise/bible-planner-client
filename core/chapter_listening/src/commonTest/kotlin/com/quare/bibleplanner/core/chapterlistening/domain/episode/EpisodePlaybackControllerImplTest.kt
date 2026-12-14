@@ -56,7 +56,9 @@ import kotlin.time.Duration.Companion.seconds
 internal class EpisodePlaybackControllerImplTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val followTick = 200.milliseconds
-    private val playStep = 5.seconds
+
+    // Why: one read of the follow loop plays one tick of audio, as a real player at normal speed does.
+    private val playStep = followTick
     private val episodeDuration = 10.minutes
     private val startTimestamp = 1_700_000_000_000L
     private val audioUrl = "https://episodes.example/gen-2.mp3?grant=first"
@@ -2257,8 +2259,8 @@ internal class EpisodePlaybackControllerImplTest {
             // Given
             prepareScenario()
             controller.startEpisode(request)
-            playTo(149.seconds)
-            audioPlayer.position = 151.seconds
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
             controller.togglePlayPause()
             controller.togglePlayPause()
 
@@ -2275,8 +2277,8 @@ internal class EpisodePlaybackControllerImplTest {
             // Given
             prepareScenario()
             controller.startEpisode(request)
-            playTo(149.seconds)
-            audioPlayer.position = 151.seconds
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
 
             // When
             controller.togglePlayPause()
@@ -2292,8 +2294,8 @@ internal class EpisodePlaybackControllerImplTest {
             // Given
             prepareScenario()
             controller.startEpisode(request)
-            playTo(149.seconds)
-            audioPlayer.position = 151.seconds
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
 
             // When
             controller.stop()
@@ -2308,8 +2310,8 @@ internal class EpisodePlaybackControllerImplTest {
             // Given
             prepareScenario()
             controller.startEpisode(request)
-            playTo(149.seconds)
-            audioPlayer.position = 151.seconds
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
 
             // When
             controller.skipForward()
@@ -2338,6 +2340,60 @@ internal class EpisodePlaybackControllerImplTest {
                 ),
                 startedEvents.map { params -> params["start_percent"] },
             )
+        }
+
+    @Test
+    fun `GIVEN the quarter crossed after the last position read WHEN the account changes THEN tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(149_900.milliseconds)
+            audioPlayer.position = 150_100.milliseconds
+
+            // When
+            authenticatedUserId.value = "user-2"
+
+            // Then
+            assertTrue(milestonePercents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN audio 12 seconds shorter than listed WHEN it plays to its end THEN tracks the 100 milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request.copy(duration = episodeDuration + 12.seconds))
+            playTo(episodeDuration)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertEquals(
+                listOf<Any?>(
+                    25,
+                    50,
+                    75,
+                    100,
+                ),
+                milestonePercents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a stream that ends a minute in WHEN the player ends THEN tracks no milestone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            playTo(1.minutes)
+
+            // When
+            audioPlayer.finish()
+
+            // Then
+            assertTrue(milestonePercents.isEmpty())
         }
 
     @Test
@@ -2474,6 +2530,7 @@ internal class EpisodePlaybackControllerImplTest {
             currentTimestampProvider = { currentTimestamp },
             observeAuthenticatedUserId = { authenticatedUserId },
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
+            timeSource = testScheduler.timeSource,
         )
         backgroundScope.launch { controller.events.collect { event -> emittedEvents += event } }
     }

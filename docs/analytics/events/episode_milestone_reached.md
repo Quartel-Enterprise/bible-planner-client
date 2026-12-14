@@ -6,14 +6,13 @@ Captures how far an episode was heard: 25, 50, 75 or 100 percent of its length. 
 
 ## When it fires
 
-Playback moves across a quarter of the episode's length, at most once per threshold per play-through. `100` fires when the player reaches the end of the episode.
+Playback moves across a quarter of the episode's length, at most once per threshold per play-through. `100` fires when the player reaches the end of the episode, also when the audio ends up to 15 s short of the episode's listed length; a stream that ends earlier than that fires nothing more.
 
 A milestone counts only when the audio plays across it:
 
 - A seek (the seek bar, the 15 s skips, the lock screen's or a headset's seek) moves the position without firing the milestones it skips. Seeking from 10% to 80% fires neither `25`, `50` nor `75`; playing on from there fires `100` at the end.
-- A player that applies a seek late (still reporting the place it left for a read or two) doesn't fire what the seek skipped: reads on the near side of the seek are ignored until the player gets there.
-- A forward jump of more than 10 s between two reads of the player's position (taken every 200 ms) is treated as a seek too.
-- What played between the last read and a pause, a call, a failure, a seek or leaving the episode still counts.
+- A move between two reads of the player's position (taken every 200 ms) longer than that time could play at the fastest speed (2×), plus 1 s, counts as a seek. So a seek the player applies a read or two late, or several seeks in a row, don't fire what they skipped, while reads delayed in the background (a stalled timer) still count what played meanwhile. A scrub shorter than about 1.4 s across a quarter counts as heard.
+- What played between the last read and a pause, a call, a failure, a seek or leaving the episode still counts, except on an account change: the analytics identity has already moved on, so the previous account's last moment isn't sent.
 - A seek straight to the end doesn't fire `100`.
 - A milestone already fired in the play-through doesn't fire again after seeking back and playing over it.
 - An episode resumed from a saved place starts a new play-through there, so milestones before that place don't fire.
@@ -24,7 +23,7 @@ It is tracked in the playback controller, not on a screen, so it counts with the
 
 ## Trigger source
 
-`core/chapter_listening/src/commonMain/kotlin/com/quare/bibleplanner/core/chapterlistening/domain/episode/EpisodeListeningAnalyticsTracker.kt` — `onPlayed`, called from `EpisodePlaybackControllerImpl`'s position ticks and `finish`
+`core/chapter_listening/src/commonMain/kotlin/com/quare/bibleplanner/core/chapterlistening/domain/episode/EpisodeListeningAnalyticsTracker.kt` — `onPlayed`, called from `EpisodePlaybackControllerImpl`'s position ticks and the places playback stops, and `onEnded`, from `finish`
 
 ## Parameters
 

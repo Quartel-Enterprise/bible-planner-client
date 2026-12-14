@@ -12,6 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 internal class EpisodeListeningAnalyticsTrackerTest {
     private val episodeDuration = 10.minutes
@@ -19,6 +20,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     private val playedStep = 5.seconds
 
     private lateinit var tracker: EpisodeListeningAnalyticsTracker
+    private lateinit var timeSource: TestTimeSource
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
     private val startedEvents: List<Map<String, Any>>
@@ -32,7 +34,11 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     @BeforeTest
     fun setUp() {
         trackedEvents = mutableListOf()
-        tracker = EpisodeListeningAnalyticsTracker { name, params -> trackedEvents += name to params }
+        timeSource = TestTimeSource()
+        tracker = EpisodeListeningAnalyticsTracker(
+            trackEvent = { name, params -> trackedEvents += name to params },
+            timeSource = timeSource,
+        )
     }
 
     @Test
@@ -165,7 +171,10 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onPlaying(createSession(position = 149.seconds))
 
         // When
-        tracker.onPlayed(createSession(position = 151.seconds))
+        readAt(
+            position = 151.seconds,
+            after = 2.seconds,
+        )
 
         // Then
         assertEquals(
@@ -212,7 +221,10 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onPlaying(createSession(position = 148.seconds))
 
         // When
-        tracker.onPlayed(createSession(position = 150.seconds))
+        readAt(
+            position = 150.seconds,
+            after = 2.seconds,
+        )
 
         // Then
         assertEquals(listOf<Any?>(25), milestonePercents)
@@ -230,6 +242,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         )
 
         // When
+        timeSource += 7.seconds
         tracker.onPlayed(
             createSession(
                 position = 7.seconds,
@@ -249,24 +262,27 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     }
 
     @Test
-    fun `GIVEN an episode playing WHEN its position jumps more than 10 seconds across a quarter THEN tracks nothing`() {
+    fun `GIVEN an episode playing WHEN a read moves further than the time could play THEN tracks nothing`() {
         // Given
         tracker.onPlaying(createSession(position = 145.seconds))
 
         // When
-        tracker.onPlayed(createSession(position = 155.seconds + 1.milliseconds))
+        readAt(155.seconds)
 
         // Then
         assertTrue(milestonePercents.isEmpty())
     }
 
     @Test
-    fun `GIVEN an episode playing WHEN its position moves exactly 10 seconds across a quarter THEN tracks it`() {
+    fun `GIVEN reads delayed in the background WHEN a read moves as far as that time played THEN tracks it`() {
         // Given
         tracker.onPlaying(createSession(position = 145.seconds))
 
         // When
-        tracker.onPlayed(createSession(position = 155.seconds))
+        readAt(
+            position = 175.seconds,
+            after = 30.seconds,
+        )
 
         // Then
         assertEquals(listOf<Any?>(25), milestonePercents)
@@ -279,7 +295,10 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onSought(155.seconds)
 
         // When
-        tracker.onPlayed(createSession(position = 160.seconds))
+        readAt(
+            position = 160.seconds,
+            after = 5.seconds,
+        )
 
         // Then
         assertTrue(milestonePercents.isEmpty())
@@ -314,7 +333,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onSought(episodeDuration)
 
         // When
-        tracker.onPlayed(createSession(position = episodeDuration))
+        tracker.onEnded(createSession(position = episodeDuration))
 
         // Then
         assertTrue(milestonePercents.isEmpty())
@@ -324,7 +343,10 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     fun `GIVEN a quarter already tracked WHEN sought back and played over it again THEN tracks it only once`() {
         // Given
         tracker.onPlaying(createSession(position = 145.seconds))
-        tracker.onPlayed(createSession(position = 150.seconds))
+        readAt(
+            position = 150.seconds,
+            after = 5.seconds,
+        )
         tracker.onSought(140.seconds)
 
         // When
@@ -342,12 +364,18 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     fun `GIVEN a quarter tracked in a play-through WHEN a new play-through plays over it THEN tracks it again`() {
         // Given
         tracker.onPlaying(createSession(position = 145.seconds))
-        tracker.onPlayed(createSession(position = 150.seconds))
+        readAt(
+            position = 150.seconds,
+            after = 5.seconds,
+        )
         tracker.onPlayThroughStarted()
         tracker.onPlaying(createSession(position = 145.seconds))
 
         // When
-        tracker.onPlayed(createSession(position = 150.seconds))
+        readAt(
+            position = 150.seconds,
+            after = 5.seconds,
+        )
 
         // Then
         assertEquals(
@@ -381,7 +409,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onPlaying(createSession(position = 155.seconds))
 
         // When
-        tracker.onPlayed(createSession(position = 148.seconds))
+        readAt(148.seconds)
 
         // Then
         assertTrue(milestonePercents.isEmpty())
@@ -394,8 +422,8 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onSought(153.seconds)
 
         // When
-        tracker.onPlayed(createSession(position = 145.seconds + tinyStep))
-        tracker.onPlayed(createSession(position = 153.seconds + tinyStep))
+        readAt(145.seconds + tinyStep)
+        readAt(153.seconds + tinyStep)
 
         // Then
         assertTrue(milestonePercents.isEmpty())
@@ -408,7 +436,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onSought(147.seconds)
 
         // When
-        tracker.onPlayed(createSession(position = 155.seconds + tinyStep))
+        readAt(155.seconds + tinyStep)
 
         // Then
         assertTrue(milestonePercents.isEmpty())
@@ -419,7 +447,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         // Given
         tracker.onPlaying(createSession(position = 155.seconds))
         tracker.onSought(147.seconds)
-        tracker.onPlayed(createSession(position = 155.seconds + tinyStep))
+        readAt(155.seconds + tinyStep)
 
         // When
         playFrom(
@@ -433,17 +461,71 @@ internal class EpisodeListeningAnalyticsTrackerTest {
     }
 
     @Test
-    fun `GIVEN a late seek near the end WHEN playback reaches the end THEN tracks the 100 milestone`() {
+    fun `GIVEN a late seek near the end WHEN playback reaches the end THEN tracks only the 100 milestone`() {
         // Given
-        tracker.onPlaying(createSession(position = 595.seconds))
+        tracker.onPlaying(createSession(position = 400.seconds))
         tracker.onSought(599.seconds)
-        tracker.onPlayed(createSession(position = 595.seconds + tinyStep))
+        readAt(400.seconds + tinyStep)
+        playFrom(
+            start = 599.seconds,
+            end = 599.seconds + 800.milliseconds,
+            step = tinyStep,
+        )
 
         // When
-        tracker.onPlayed(createSession(position = episodeDuration))
+        tracker.onEnded(createSession(position = episodeDuration))
 
         // Then
         assertEquals(listOf<Any?>(100), milestonePercents)
+    }
+
+    @Test
+    fun `GIVEN audio shorter than the listed length WHEN it ends after playing its last second THEN tracks 100`() {
+        // Given
+        tracker.onPlaying(createSession(position = 580.seconds))
+        playFrom(
+            start = 580.seconds,
+            end = 590.seconds,
+            step = tinyStep,
+        )
+
+        // When
+        tracker.onEnded(createSession(position = episodeDuration))
+
+        // Then
+        assertEquals(listOf<Any?>(100), milestonePercents)
+    }
+
+    @Test
+    fun `GIVEN a stream that ends far before the episode end WHEN it ends THEN tracks no milestone`() {
+        // Given
+        tracker.onPlaying(createSession(position = Duration.ZERO))
+        playFrom(
+            start = Duration.ZERO,
+            end = 30.seconds,
+            step = tinyStep,
+        )
+
+        // When
+        tracker.onEnded(createSession(position = episodeDuration))
+
+        // Then
+        assertTrue(milestonePercents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN two seeks applied late WHEN the player reads the first then the second target THEN tracks nothing`() {
+        // Given
+        tracker.onPlaying(createSession(position = 300.seconds))
+        tracker.onSought(145.seconds)
+        tracker.onSought(151.seconds)
+
+        // When
+        readAt(145.seconds + tinyStep)
+        readAt(151.seconds + tinyStep)
+
+        // Then
+        assertTrue(milestonePercents.isEmpty())
     }
 
     @Test
@@ -498,7 +580,7 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         tracker.onPlayThroughStarted()
 
         // When
-        tracker.onPlayed(createSession(position = 160.seconds))
+        readAt(160.seconds)
 
         // Then
         assertTrue(milestonePercents.isEmpty())
@@ -512,8 +594,19 @@ internal class EpisodeListeningAnalyticsTrackerTest {
         var position = start
         while (position < end) {
             position = (position + step).coerceAtMost(end)
-            tracker.onPlayed(createSession(position = position))
+            readAt(
+                position = position,
+                after = step,
+            )
         }
+    }
+
+    private fun readAt(
+        position: Duration,
+        after: Duration = tinyStep,
+    ) {
+        timeSource += after
+        tracker.onPlayed(createSession(position = position))
     }
 
     private fun createSession(

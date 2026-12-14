@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import kotlinx.coroutines.CoroutineScope
+import kotlin.time.TimeSource
 
 // Why: the episode controller's collaborators share one store and the listening scope, as the chapter one's do.
 internal fun createEpisodePlaybackController(
@@ -22,6 +23,7 @@ internal fun createEpisodePlaybackController(
     currentTimestampProvider: CurrentTimestampProvider,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
     trackEvent: TrackEvent,
+    timeSource: TimeSource,
 ): EpisodePlaybackControllerImpl {
     val store = EpisodePlaybackStateStore()
     val controller = EpisodePlaybackControllerImpl(
@@ -43,7 +45,10 @@ internal fun createEpisodePlaybackController(
             progressRepository = progressRepository,
             readSession = { store.session },
         ),
-        analyticsTracker = EpisodeListeningAnalyticsTracker(trackEvent),
+        analyticsTracker = EpisodeListeningAnalyticsTracker(
+            trackEvent = trackEvent,
+            timeSource = timeSource,
+        ),
         currentTimestampProvider = currentTimestampProvider,
         claimAudioFocus = { audioFocus.claim(ListeningAudioOwner.EPISODE) },
         observeAuthenticatedUserId = observeAuthenticatedUserId,
