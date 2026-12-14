@@ -16,7 +16,7 @@ User taps a tab in the bottom navigation bar.
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `tab` | string | `plans` | Destination tab: `plans`, `books`, `episodes` (only while episodes are on and can play on the device), `profile` (derived from the `MainNavRouteDestination` the tap navigates to; `unknown` if an unrecognized route type is passed) |
+| `tab` | string | `plans` | Destination tab: `plans`, `books`, `episodes` (only where episodes can play on the device), `profile` (derived from the `MainNavRouteDestination` the tap navigates to; `unknown` if an unrecognized route type is passed) |
 
 ## Notes
 

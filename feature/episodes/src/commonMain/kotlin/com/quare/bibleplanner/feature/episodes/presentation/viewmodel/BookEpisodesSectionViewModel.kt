@@ -71,10 +71,13 @@ class BookEpisodesSectionViewModel internal constructor(
     private var input: BookEpisodesSectionInputModel? = null
 
     init {
-        val isAvailable = areEpisodesAvailable()
-        val hasSeries = observeEpisodeBookIds()
-            .map { bookIds -> isAvailable && bookId in bookIds }
-            .distinctUntilChanged()
+        val hasSeries = if (areEpisodesAvailable()) {
+            observeEpisodeBookIds()
+                .map { bookIds -> bookId in bookIds }
+                .distinctUntilChanged()
+        } else {
+            flowOf(false)
+        }
         observe(
             hasSeries.flatMapLatest { isShown ->
                 if (isShown) {

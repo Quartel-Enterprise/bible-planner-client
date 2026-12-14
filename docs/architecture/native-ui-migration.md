@@ -83,10 +83,10 @@ platform after each one.
      toward root screens with `LocalSharedTransitionScope` (`android/designsystem`) and
      `LocalMainEntryAnimatedContentScope` (`android/navigation`), the root entry's scope that the main screen provides, since the factory only gets the
      tab's key.
-   - The Episodes tab (book podcasts) sits between Books and Profile only while `ObserveAreEpisodesAvailable` holds:
+   - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
      the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
      (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
-     `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
+     `NavTabState.keepSelectedIn` falls back to Plans when the selected tab isn't listed. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
