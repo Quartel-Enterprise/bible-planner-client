@@ -53,7 +53,8 @@ describe('EpisodeSeriesContent', () => {
 
     const parts = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     expect(parts).toEqual(['Introduction', 'The beginnings'])
-    const introduction = screen.getByRole('region', { name: 'Introduction' })
+    const introduction = within(screen.getByRole('region', { name: 'Introduction' }))
+    expect(introduction.getByText('Before we start')).toBeTruthy()
     expect(rowButton('Before we start').textContent).toContain('Ep. 1')
     expect(rowButton('Before we start').textContent).toContain('12 min')
     expect(rowButton('Creation').textContent).toContain('Chapters 1–2 · 12 min')
