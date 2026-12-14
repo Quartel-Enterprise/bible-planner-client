@@ -424,4 +424,19 @@ describe('EpisodePlayerContent', () => {
 
     expect(exitFullscreen).toHaveBeenCalledTimes(2)
   })
+
+  it('celebrates the series the episode completed and reports it once the person closes it', () => {
+    const events = renderLoaded({ status: 'ended', pendingCelebrationEpisodeCount: 12 })
+
+    expect(screen.getByRole('alertdialog', { name: 'You finished Genesis!' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Amen' }))
+
+    expect(events.handleSeriesCompletedShown.mock.calls).toEqual([[12]])
+  })
+
+  it('waits for an open settings sheet to close before celebrating', () => {
+    renderLoaded({ status: 'ended', pendingCelebrationEpisodeCount: 12, openSheet: 'speed' })
+
+    expect(screen.queryByRole('alertdialog', { name: 'You finished Genesis!' })).toBeNull()
+  })
 })

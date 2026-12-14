@@ -1091,6 +1091,7 @@ internal class EpisodeSeriesViewModelTest {
                     "episode_series_completed" to mapOf<String, Any>(
                         "book_id" to "gen",
                         "episode_count" to 3,
+                        "source" to "episode_series",
                     ),
                 ),
                 trackedEvents,
