@@ -3,7 +3,6 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
-import com.quare.bibleplanner.core.provider.appcheck.CallbackAppCheckTokenProvider
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
 import com.quare.bibleplanner.di.initializeKoinForWeb
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
@@ -38,7 +37,7 @@ fun startBiblePlanner(getAppCheckToken: () -> Promise<String?>) {
 
 private fun createAppCheckModule(getAppCheckToken: () -> Promise<String?>): Module = module {
     // Why: a rejected Promise awaits as a JS Error, not a Kotlin Exception, which suspendRunCatching wouldn't catch.
-    single<AppCheckTokenProvider> { CallbackAppCheckTokenProvider { getAppCheckToken().catch { null }.await() } }
+    single { AppCheckTokenProvider { getAppCheckToken().catch { null }.await() } }
 }
 
 /*

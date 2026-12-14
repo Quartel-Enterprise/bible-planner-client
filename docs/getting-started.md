@@ -98,10 +98,12 @@ token: '<token>'`. Each one has to be registered as above before the edge functi
 
 The React web app gets its token from reCAPTCHA Enterprise (`web/src/bridge/appCheck.ts`), whose key
 allows only the published domains and `localhost`. reCAPTCHA can't attest a dev page well enough,
-so `npm run dev` uses the debug provider when `web/.env.development.local` (gitignored, never read
-by a production build) sets `VITE_APPCHECK_DEBUG_TOKEN`: to the team's token, registered for the
-"Bible Planner Web" Firebase app as above, or to `true`, which has the SDK make a token and print
-it once in the browser console (`App Check debug token: <token>`). A production build ignores it.
+so `npm run dev` uses the debug provider with the `APP_CHECK_DEBUG_TOKEN` of `local.properties`
+(register it for the "Bible Planner Web" Firebase app too). `VITE_APPCHECK_DEBUG_TOKEN`, in the
+shell or in `web/.env.development.local` (gitignored, never read by a production build), overrides
+it: with the team's token, or with `true`, which has the SDK make a token and print it once in the
+browser console (`App Check debug token: <token>`). A production build ignores both. App Check
+starts on the first edge function call, so a page that makes none loads no reCAPTCHA.
 Without it, or when App Check can't get a token, the calls go out without one.
 
 ## Build and run the Android app

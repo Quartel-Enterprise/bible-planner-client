@@ -33,8 +33,20 @@ afterEach(() => {
 })
 
 describe('startAppCheck', () => {
-  it('starts App Check on reCAPTCHA Enterprise with the token refreshed in the background', () => {
+  it('starts nothing until the first token is asked for', () => {
     startAppCheck(production)
+
+    expect(firebase.initializeAppCheck).not.toHaveBeenCalled()
+  })
+
+  it('starts App Check once, on reCAPTCHA Enterprise with the token refreshed in the background', async () => {
+    firebase.getToken.mockResolvedValue({ token: 'app-check-token' })
+    const getAppCheckToken = startAppCheck(production)
+
+    await getAppCheckToken()
+    await getAppCheckToken()
+
+    expect(firebase.initializeAppCheck).toHaveBeenCalledTimes(1)
 
     expect(firebase.ReCaptchaEnterpriseProvider).toHaveBeenCalledWith('6Ldd4UEuAAAAACi5RZ1UGM_tBXrdDi4VvXTxwnB_')
     expect(firebase.initializeApp).toHaveBeenCalledWith(
@@ -88,19 +100,23 @@ describe('startAppCheck', () => {
     expect(firebase.getToken).not.toHaveBeenCalled()
   })
 
-  it('sets the debug token before App Check starts on the dev server', () => {
+  it('sets the debug token before App Check starts on the dev server', async () => {
     firebase.initializeAppCheck.mockImplementation(() => {
       expect(globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN).toBe('registered-debug-token')
       return appCheck
     })
 
-    startAppCheck({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'registered-debug-token' })
+    firebase.getToken.mockResolvedValue({ token: 'app-check-token' })
+
+    await startAppCheck({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'registered-debug-token' })()
 
     expect(firebase.initializeAppCheck).toHaveBeenCalled()
   })
 
-  it('leaves the debug token unset without the flag', () => {
-    startAppCheck({ DEV: true })
+  it('leaves the debug token unset without the flag', async () => {
+    firebase.getToken.mockResolvedValue({ token: 'app-check-token' })
+
+    await startAppCheck({ DEV: true })()
 
     expect(globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN).toBeUndefined()
   })
@@ -109,6 +125,7 @@ describe('startAppCheck', () => {
 describe('findDebugToken', () => {
   it('asks the SDK to make a debug token when the flag is true', () => {
     expect(findDebugToken({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'true' })).toBe(true)
+    expect(findDebugToken({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'TRUE' })).toBe(true)
   })
 
   it('gives the registered debug token the flag holds', () => {
@@ -121,6 +138,7 @@ describe('findDebugToken', () => {
     expect(findDebugToken({ DEV: true })).toBeUndefined()
     expect(findDebugToken({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: ' ' })).toBeUndefined()
     expect(findDebugToken({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'false' })).toBeUndefined()
+    expect(findDebugToken({ DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'False' })).toBeUndefined()
   })
 
   it('ignores the flag outside the dev server', () => {

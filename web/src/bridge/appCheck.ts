@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
+import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check'
 
 // Why: the public identifiers of the "Bible Planner Web" Firebase app, which every page that runs it ships anyway.
 const firebaseConfig = {
@@ -39,8 +39,9 @@ declare global {
 // Why: a page on localhost has no reCAPTCHA token the backend trusts, so the dev server may use a debug token.
 export function findDebugToken(env: AppCheckEnv): boolean | string | undefined {
   const value = env.VITE_APPCHECK_DEBUG_TOKEN?.trim()
-  if (!env.DEV || value === undefined || value === '' || value === 'false') return undefined
-  return value === 'true' ? true : value
+  const flag = value?.toLowerCase()
+  if (!env.DEV || value === undefined || value === '' || flag === 'false') return undefined
+  return flag === 'true' ? true : value
 }
 
 /** Gives no token, where App Check doesn't run (it failed to start, or the page runs on a fake backend). */
@@ -52,24 +53,30 @@ export const noToken: AppCheckTokenSource = () => Promise.resolve(null)
  * (most only monitor tokens for now, get-episode-access already refuses a call without one), so the app must not stop.
  */
 export function startAppCheck(env: AppCheckEnv): AppCheckTokenSource {
-  try {
-    const debugToken = findDebugToken(env)
-    if (debugToken !== undefined) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
-    const appCheck = initializeAppCheck(initializeApp(firebaseConfig), {
-      provider: new ReCaptchaEnterpriseProvider(reCaptchaEnterpriseSiteKey),
-      isTokenAutoRefreshEnabled: true,
-    })
-    return async () => {
-      try {
-        const { token } = await getToken(appCheck, false)
-        return token === '' ? null : token
-      } catch (error) {
-        console.warn('No App Check token', error)
-        return null
-      }
+  // Why: started on the first edge function call, so a page that never makes one loads no reCAPTCHA.
+  let appCheck: AppCheck | null | undefined
+  const start = (): AppCheck | null => {
+    try {
+      const debugToken = findDebugToken(env)
+      if (debugToken !== undefined) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
+      return initializeAppCheck(initializeApp(firebaseConfig), {
+        provider: new ReCaptchaEnterpriseProvider(reCaptchaEnterpriseSiteKey),
+        isTokenAutoRefreshEnabled: true,
+      })
+    } catch (error) {
+      console.warn('App Check failed to start', error)
+      return null
     }
-  } catch (error) {
-    console.warn('App Check failed to start', error)
-    return noToken
+  }
+  return async () => {
+    if (appCheck === undefined) appCheck = start()
+    if (appCheck === null) return null
+    try {
+      const { token } = await getToken(appCheck, false)
+      return token === '' ? null : token
+    } catch (error) {
+      console.warn('No App Check token', error)
+      return null
+    }
   }
 }
