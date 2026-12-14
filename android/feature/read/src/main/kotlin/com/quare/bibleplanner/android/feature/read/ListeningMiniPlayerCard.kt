@@ -1,26 +1,12 @@
 package com.quare.bibleplanner.android.feature.read
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -30,34 +16,25 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerCard
+import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerCloseButton
+import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerTitleColumn
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.toClockText
 
-private val rowMinHeight = 48.dp
-private val cardCorner = 20.dp
-private val progressHeight = 3.dp
 private val leadingSize = 44.dp
-private val contentMaxWidth = 640.dp
-private val noticeLeadingMinWidth = 340.dp
 
 @Composable
 internal fun ListeningMiniPlayerCard(
@@ -65,64 +42,15 @@ internal fun ListeningMiniPlayerCard(
     onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val progress by animateFloatAsState(targetValue = player.progress)
-    // Why: a card floating over the text like the toolbar below it, not a bar across the screen.
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-                vertical = 4.dp,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = contentMaxWidth)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(cardCorner),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 3.dp,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    start = 12.dp,
-                    end = 6.dp,
-                    top = 8.dp,
-                    bottom = 8.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                /*
-                 * Why: a notice (interrupted, locked, unavailable) is not playing anything to show progress of, but
-                 * the line's room stays, because the reader reserves the card's height and the text would jump.
-                 */
-                if (player.status.isNotice()) {
-                    Spacer(modifier = Modifier.height(progressHeight))
-                } else {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 6.dp)
-                            .height(progressHeight)
-                            // Why: decoration, as the bar's strip was; the remaining time is already in the subtitle.
-                            .clearAndSetSemantics {},
-                        trackColor = MaterialTheme.colorScheme.outlineVariant,
-                        strokeCap = StrokeCap.Round,
-                        gapSize = 0.dp,
-                        drawStopIndicator = {},
-                    )
-                }
-                BoxWithConstraints {
-                    MiniPlayerRow(
-                        player = player,
-                        isLeadingShown = maxWidth >= noticeLeadingMinWidth,
-                        onEvent = onEvent,
-                    )
-                }
-            }
-        }
+    MiniPlayerCard(
+        progress = player.progress.takeUnless { player.status.isNotice() },
+        modifier = modifier,
+    ) { isWide ->
+        MiniPlayerRow(
+            player = player,
+            isLeadingShown = isWide,
+            onEvent = onEvent,
+        )
     }
 }
 
@@ -131,54 +59,45 @@ private fun ListeningStatusModel.isNotice(): Boolean = toUnavailableCopy() != nu
     this == ListeningStatusModel.NEXT_LOCKED
 
 @Composable
-private fun MiniPlayerRow(
+private fun RowScope.MiniPlayerRow(
     player: ListeningPlayerUiModel,
     isLeadingShown: Boolean,
     onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.heightIn(min = rowMinHeight),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        val unavailableCopy = player.status.toUnavailableCopy()
-        when {
-            unavailableCopy != null -> UnavailableContent(
-                player = player,
-                copy = unavailableCopy,
-                isLeadingShown = isLeadingShown,
-                onEvent = onEvent,
-            )
+    val unavailableCopy = player.status.toUnavailableCopy()
+    when {
+        unavailableCopy != null -> UnavailableContent(
+            player = player,
+            copy = unavailableCopy,
+            isLeadingShown = isLeadingShown,
+            onEvent = onEvent,
+        )
 
-            player.status == ListeningStatusModel.PREPARING -> PreparingContent(
-                player = player,
-                onEvent = onEvent,
-            )
+        player.status == ListeningStatusModel.PREPARING -> PreparingContent(
+            player = player,
+            onEvent = onEvent,
+        )
 
-            player.status == ListeningStatusModel.INTERRUPTED -> InterruptedContent(
-                player = player,
-                onEvent = onEvent,
-            )
+        player.status == ListeningStatusModel.INTERRUPTED -> InterruptedContent(
+            player = player,
+            onEvent = onEvent,
+        )
 
-            player.status == ListeningStatusModel.NEXT_LOCKED -> LockedContent(
-                player = player,
-                isLeadingShown = isLeadingShown,
-                onEvent = onEvent,
-            )
+        player.status == ListeningStatusModel.NEXT_LOCKED -> LockedContent(
+            player = player,
+            isLeadingShown = isLeadingShown,
+            onEvent = onEvent,
+        )
 
-            else -> PlaybackContent(
-                player = player,
-                onEvent = onEvent,
-            )
-        }
-        IconButton(onClick = { onEvent(ReadListeningUiEvent.OnCloseClick) }) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.read_listening_close),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        else -> PlaybackContent(
+            player = player,
+            onEvent = onEvent,
+        )
     }
+    MiniPlayerCloseButton(
+        contentDescription = stringResource(R.string.read_listening_close),
+        onClick = { onEvent(ReadListeningUiEvent.OnCloseClick) },
+    )
 }
 
 @Composable
@@ -220,14 +139,14 @@ private fun RowScope.PlaybackContent(
 
         else -> stringResource(R.string.read_listening_mini_paused, player.remaining.toClockText())
     }
-    PlayerTitleColumn(
+    MiniPlayerTitleColumn(
         title = verseReference(
             chapter = player.chapter,
             verseNumber = player.verseNumber,
         ),
         subtitle = subtitle,
         isAnimating = isPlaying,
-        onEvent = onEvent,
+        onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },
     )
     IconButton(onClick = { onEvent(ReadListeningUiEvent.OnNextVerseClick) }) {
         Icon(
@@ -248,11 +167,11 @@ private fun RowScope.PreparingContent(
             strokeWidth = 2.5.dp,
         )
     }
-    PlayerTitleColumn(
+    MiniPlayerTitleColumn(
         title = stringResource(R.string.read_listening_preparing),
         subtitle = "${chapterTitle(player.chapter)} · ${player.versionAbbreviation}",
         isAnimating = null,
-        onEvent = onEvent,
+        onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },
     )
 }
 
@@ -265,11 +184,11 @@ private fun RowScope.UnavailableContent(
 ) {
     // Why: on a narrow phone the icon gives its room to the message when an action button sits beside it.
     if (isLeadingShown || copy.action == null) LeadingIcon(imageVector = copy.icon)
-    PlayerTitleColumn(
+    MiniPlayerTitleColumn(
         title = stringResource(copy.title, player.versionAbbreviation),
         subtitle = stringResource(copy.body),
         isAnimating = null,
-        onEvent = onEvent,
+        onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },
     )
     copy.action?.let { action ->
         FilledTonalButton(
@@ -295,7 +214,7 @@ private fun RowScope.InterruptedContent(
             contentDescription = stringResource(R.string.read_listening_play),
         )
     }
-    PlayerTitleColumn(
+    MiniPlayerTitleColumn(
         title = stringResource(R.string.read_listening_interrupted_title),
         subtitle = stringResource(
             R.string.read_listening_paused_at,
@@ -305,7 +224,7 @@ private fun RowScope.InterruptedContent(
             ),
         ),
         isAnimating = null,
-        onEvent = onEvent,
+        onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },
     )
     FilledTonalButton(
         onClick = { onEvent(ReadListeningUiEvent.OnPlayPauseClick) },
@@ -323,11 +242,11 @@ private fun RowScope.LockedContent(
 ) {
     val lockedChapter = player.lockedChapter ?: player.chapter
     if (isLeadingShown) LeadingIcon(imageVector = Icons.Rounded.Lock)
-    PlayerTitleColumn(
+    MiniPlayerTitleColumn(
         title = stringResource(R.string.read_listening_locked_title, chapterTitle(lockedChapter)),
         subtitle = stringResource(R.string.read_listening_locked_body),
         isAnimating = null,
-        onEvent = onEvent,
+        onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },
     )
     FilledTonalButton(
         onClick = { onEvent(ReadListeningUiEvent.OnUnlockNextClick) },
@@ -358,47 +277,6 @@ private fun LeadingIcon(imageVector: ImageVector) {
             imageVector = imageVector,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun RowScope.PlayerTitleColumn(
-    title: String,
-    subtitle: String,
-    isAnimating: Boolean?,
-    onEvent: (ListeningMiniPlayerUiEvent) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) }
-            .padding(
-                horizontal = 6.dp,
-                vertical = 4.dp,
-            ),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                modifier = Modifier.weight(1f, fill = false),
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            isAnimating?.let { ListeningEqualizerIndicator(isAnimating = it) }
-        }
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

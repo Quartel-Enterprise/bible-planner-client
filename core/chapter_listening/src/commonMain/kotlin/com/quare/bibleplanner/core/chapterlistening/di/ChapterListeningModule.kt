@@ -24,12 +24,14 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningT
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveAreEpisodesAvailable
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveAreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveIsChapterListeningEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RecordChapterListeningUnlockUseCase
@@ -37,6 +39,8 @@ import com.quare.bibleplanner.core.utils.ioDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -110,6 +114,22 @@ val chapterListeningModule = module {
             getListeningWords = get(),
             trackEvent = get(),
             observeAuthenticatedUserId = get(),
+        )
+    }
+    factory<ObserveActiveListeningOwner> {
+        ObserveActiveListeningOwnerUseCase(
+            focusOwner = get<ListeningAudioFocus>().owner,
+            // Why: the states change on every playback tick, while only a session starting or ending matters here.
+            hasChapterSession = get<ChapterListeningController>()
+                .state
+                .map { state -> state.session != null }
+                .distinctUntilChanged(),
+            hasEpisodeSession = get<EpisodePlaybackController>()
+                .state
+                .map { state -> state.session != null }
+                .distinctUntilChanged(),
+            isChapterEnabled = get<ObserveIsChapterListeningEnabled>()(),
+            isEpisodeEnabled = get<ObserveAreEpisodesAvailable>()(),
         )
     }
 }

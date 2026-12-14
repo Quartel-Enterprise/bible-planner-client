@@ -120,9 +120,9 @@ export function ReadListeningStack({
         </div>
       )}
       <FinishOfferCard listening={listening} bookNames={bookNames} events={events} listeningEvents={listeningEvents} />
-      {player && (
+      {listening.miniPlayer && (
         <ListeningMiniPlayer
-          player={player}
+          player={listening.miniPlayer}
           bookNames={bookNames}
           className={cn(listening.finishOffer && 'border-t-0')}
           onEvent={(key) => {

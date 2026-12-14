@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -27,10 +27,21 @@ import androidx.compose.ui.unit.Dp
  * buttons stay clear of it without each screen knowing about it.
  */
 class RootMiniPlayerState {
-    // Why: zero while it is hidden.
-    var heightPx by mutableFloatStateOf(0f)
+    // Why: the chapter's and the episode's mini players each report their own; at most one shows at a time.
+    private val reportedHeightsPx = mutableStateMapOf<Any, Float>()
+
+    // Why: zero while every mini player is hidden.
+    val heightPx: Float
+        get() = reportedHeightsPx.values.maxOrNull() ?: 0f
 
     internal var tabBarClearancePx: (() -> Float)? by mutableStateOf(null)
+
+    fun reportHeightPx(
+        reporter: Any,
+        heightPx: Float,
+    ) {
+        if (heightPx > 0f) reportedHeightsPx[reporter] = heightPx else reportedHeightsPx.remove(reporter)
+    }
 
     val isPushingContent: Boolean
         get() = heightPx > 0f && tabBarClearancePx == null

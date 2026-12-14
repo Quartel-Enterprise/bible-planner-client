@@ -718,6 +718,19 @@ describe('ReadContent', () => {
       expect(screen.queryByRole('button', { name: 'Listen to the Chapter' })).toBeNull()
     })
 
+    it('draws the mini player of the chapter holding the audio', () => {
+      renderListening(aListeningState({ player: aPlayer() }))
+
+      expect(screen.getByRole('region', { name: 'Now playing' })).toBeTruthy()
+    })
+
+    it('leaves the mini player to an episode holding the audio, still marking the verse', () => {
+      renderListening(aListeningState({ player: aPlayer({ status: 'paused' }), miniPlayer: null }))
+
+      expect(screen.queryByRole('region', { name: 'Now playing' })).toBeNull()
+      expect(screen.getByText('(Being read)')).toBeTruthy()
+    })
+
     it('marks the verse being read and the word within it', () => {
       renderListening(aListeningState({ player: aPlayer({ wordTarget: 'verse', wordStart: 4, wordEnd: 9 }) }))
 

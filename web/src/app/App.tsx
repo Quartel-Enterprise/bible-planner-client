@@ -5,6 +5,7 @@ import { AppFrame } from '@/app/AppFrame'
 import { tabOwning } from '@/app/mainTabs'
 import { AppPreferencesProvider } from '@/app/AppPreferencesProvider'
 import { MainScreen } from '@/app/MainScreen'
+import { RootMiniPlayerSlot } from '@/app/RootMiniPlayerSlot'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { LoadingState } from '@/components/LoadingState'
 import { RootSnackbarProvider } from '@/components/RootSnackbar'
@@ -33,7 +34,6 @@ import { EpisodePlayerScreen } from '@/features/episodes/EpisodePlayerScreen'
 import { EpisodeSeriesScreen } from '@/features/episodes/EpisodeSeriesScreen'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
 import { ListeningPlayerDialog } from '@/features/listening/ListeningPlayerDialog'
-import { RootListeningMiniPlayer } from '@/features/listening/RootListeningMiniPlayer'
 import { EditPlanStartDateDialog } from '@/features/edit-plan-start-date/EditPlanStartDateDialog'
 import { EditNameDialog } from '@/features/edit-profile/EditNameDialog'
 import { EditProfileDialog } from '@/features/edit-profile/EditProfileDialog'
@@ -244,7 +244,7 @@ export function App() {
                     isWide={isWide}
                   />
                 </AppFrame>
-                <RootListeningMiniPlayer />
+                <RootMiniPlayerSlot />
               </ScreenPathContext>
             </ScreenLabelsContext>
           ) : (

@@ -55,3 +55,6 @@
 "duration_minutes" = "%ld min";
 "state_pro" = "Episodio Pro";
 "transcript_hint" = "Toca una frase para ir a ella";
+"mini_subtitle" = "%1$@ · quedan %2$@";
+"mini_stop" = "Detener episodio";
+"mini_open_player" = "Abre el reproductor del episodio";

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.read.presentation.listening
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterChangeCause
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
@@ -12,6 +13,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessio
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ReaderSidePanelRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -28,6 +30,7 @@ import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningFinishOfferUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlaybackSnapshot
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiAction
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -65,6 +68,7 @@ class ReadListeningViewModel internal constructor(
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
     observeReaderSettings: ObserveReaderSettings,
     getTodayListeningDay: GetTodayListeningDay,
+    observeActiveListeningOwner: ObserveActiveListeningOwner,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ReadListeningUiEvent>(trackEvent) {
     private val routeChapter = ChapterLocationModel(
@@ -98,20 +102,31 @@ class ReadListeningViewModel internal constructor(
     val uiState: StateFlow<ReadListeningUiState> = combine(
         observeIsChapterListeningEnabled(),
         todayDay,
-        controller.state,
+        combine(
+            controller.state,
+            observeActiveListeningOwner(),
+        ) { state, activeOwner ->
+            ListeningPlaybackSnapshot(
+                state = state,
+                isChapterActive = activeOwner == ListeningAudioOwner.CHAPTER,
+            )
+        },
         observeFinishOffer(),
         sidePanel,
-    ) { isEnabled, day, state, finishOffer, sidePanel ->
+    ) { isEnabled, day, playback, finishOffer, sidePanel ->
+        val state = playback.state
+        val player = state.session?.let { session ->
+            playerUiModelMapper.map(
+                session = session,
+                speed = state.settings.speed,
+            )
+        }
         ReadListeningUiState(
             isAvailable = isEnabled,
             speed = state.settings.speed,
             todayChapters = day?.segments?.map { segment -> segment.chapter }.orEmpty(),
-            player = state.session?.let { session ->
-                playerUiModelMapper.map(
-                    session = session,
-                    speed = state.settings.speed,
-                )
-            },
+            player = player,
+            miniPlayer = player?.takeIf { playback.isChapterActive },
             finishOffer = finishOffer,
             sidePanel = sidePanel,
         )
@@ -123,6 +138,7 @@ class ReadListeningViewModel internal constructor(
             speed = ChapterListeningSettingsModel.DEFAULT_SPEED,
             todayChapters = emptyList(),
             player = null,
+            miniPlayer = null,
             finishOffer = null,
             sidePanel = null,
         ),

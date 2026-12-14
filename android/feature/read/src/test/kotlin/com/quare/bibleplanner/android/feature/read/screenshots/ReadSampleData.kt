@@ -171,6 +171,7 @@ internal fun sampleListeningUiState(locale: String): ReadListeningUiState {
         speed = 1f,
         todayChapters = emptyList(),
         player = null,
+        miniPlayer = null,
         finishOffer = null,
         sidePanel = ReaderSidePanel.STUDY,
     )

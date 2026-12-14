@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningAccessModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
@@ -61,6 +62,7 @@ internal class ListeningMiniPlayerViewModelTest {
     private lateinit var controller: FakeChapterListeningController
     private lateinit var shownReaders: ShownReaders
     private lateinit var isListeningEnabled: MutableStateFlow<Boolean>
+    private lateinit var activeOwner: MutableStateFlow<ListeningAudioOwner?>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
@@ -247,6 +249,18 @@ internal class ListeningMiniPlayerViewModelTest {
 
         // When
         shownReaders.show()
+
+        // Then
+        assertNull(viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN an episode takes the audio THEN hides the player`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(session = listeningSession(chapter = genesisOne))
+
+        // When
+        activeOwner.value = ListeningAudioOwner.EPISODE
 
         // Then
         assertNull(viewModel.uiState.value.player)
@@ -682,6 +696,7 @@ internal class ListeningMiniPlayerViewModelTest {
         controller = FakeChapterListeningController(session = session)
         shownReaders = ShownReaders()
         isListeningEnabled = MutableStateFlow(isEnabled)
+        activeOwner = MutableStateFlow(ListeningAudioOwner.CHAPTER)
         commands = mutableListOf()
         trackedEvents = mutableListOf()
         val navigator = Navigator()
@@ -713,6 +728,7 @@ internal class ListeningMiniPlayerViewModelTest {
                         shownReaders = shownReaders,
                         playerUiModelMapper = playerUiModelMapper,
                         observeIsChapterListeningEnabled = { isListeningEnabled },
+                        observeActiveListeningOwner = { activeOwner },
                         trackEvent = trackEvent,
                     )
                 }

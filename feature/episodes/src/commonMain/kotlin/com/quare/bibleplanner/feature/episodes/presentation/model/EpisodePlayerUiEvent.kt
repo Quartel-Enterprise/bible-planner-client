@@ -141,6 +141,13 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         )
     }
 
+    // Why: whether the player is on screen, which the root's mini player steps aside for; sent on each change.
+    data class OnShownChange(
+        val isShown: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     data object OnCloseClick : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_CLOSED,

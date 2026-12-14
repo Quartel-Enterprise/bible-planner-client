@@ -179,7 +179,7 @@ struct ReadBottomStack: View {
     @State private var height: CGFloat = 0
 
     var body: some View {
-        let miniPlayer = model.listening?.player
+        let miniPlayer = model.listening?.miniPlayer
         VStack(spacing: 0) {
             if let miniPlayer {
                 ListeningMiniPlayer(player: miniPlayer, strings: listeningStrings) { model.sendListening($0) }

@@ -35,7 +35,9 @@ export function aPlayer(overrides: Partial<ListeningPlayer> = {}): ListeningPlay
 }
 
 export function aListeningState(overrides: Partial<ReadListeningState> = {}): ReadListeningState {
-  return { isAvailable: true, player: null, finishOffer: null, ...overrides }
+  const state = { isAvailable: true, player: null, finishOffer: null, ...overrides }
+  // Why: the reader draws the mini player of a chapter holding the audio unless a test says an episode holds it.
+  return { ...state, miniPlayer: 'miniPlayer' in overrides ? overrides.miniPlayer : state.player }
 }
 
 export function aPlayerState(overrides: Partial<ListeningPlayerState> = {}): ListeningPlayerState {
