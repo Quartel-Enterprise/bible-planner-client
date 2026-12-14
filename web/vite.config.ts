@@ -3,7 +3,7 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { searchForWorkspaceRoot, type Plugin } from 'vite'
-import { defineConfig } from 'vitest/config'
+import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
@@ -99,7 +99,23 @@ function composeResources(): Plugin {
   }
 }
 
-export default defineConfig({
+const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properties')
+
+/*
+ * Why: the other platforms read the App Check debug token from local.properties, which start-task copies into each
+ * worktree, so the dev server takes it from there too unless web/.env.development.local or the shell sets one.
+ */
+function useLocalDebugToken() {
+  if (process.env.VITE_APPCHECK_DEBUG_TOKEN !== undefined || !fs.existsSync(localPropertiesFile)) return
+  const line = fs
+    .readFileSync(localPropertiesFile, 'utf8')
+    .split(/\r?\n/)
+    .find((entry) => entry.trim().startsWith('APP_CHECK_DEBUG_TOKEN='))
+  const token = line?.slice(line.indexOf('=') + 1).trim()
+  if (token !== undefined && token !== '') process.env.VITE_APPCHECK_DEBUG_TOKEN = token
+}
+
+const config: ViteUserConfig = {
   plugins: [react(), tailwindcss(), sqliteWorker(), composeResources()],
   resolve: {
     alias: {
@@ -130,4 +146,9 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
   },
+}
+
+export default defineConfig(({ command, mode }) => {
+  if (command === 'serve' && mode === 'development') useLocalDebugToken()
+  return config
 })

@@ -1,3 +1,6 @@
 node_modules
 dist
 *.tsbuildinfo
+
+# Why: web/.env.development.local holds a developer's own App Check debug token, which must never be committed.
+*.local
