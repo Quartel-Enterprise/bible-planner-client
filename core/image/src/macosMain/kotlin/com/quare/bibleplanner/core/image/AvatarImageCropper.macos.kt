@@ -59,7 +59,10 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val scale = AVATAR_OUTPUT_SIZE_PX / side
         val output = AVATAR_OUTPUT_SIZE_PX.toDouble()
 
-        val cropped = createBitmap(output, output) {
+        val cropped = createBitmap(
+            width = output,
+            height = output,
+        ) {
             createImage(
                 bitmap = oriented,
                 width = width,
@@ -89,7 +92,10 @@ internal class MacosAvatarImageCropper : AvatarImageCropper {
         val orientation = params.orientation
         val targetWidth = if (orientation.isQuarterTurned) height else width
         val targetHeight = if (orientation.isQuarterTurned) width else height
-        return createBitmap(targetWidth, targetHeight) { context ->
+        return createBitmap(
+            width = targetWidth,
+            height = targetHeight,
+        ) { context ->
             CGContextTranslateCTM(context, targetWidth / HALF, targetHeight / HALF)
             CGContextRotateCTM(context, orientation.rotationDegrees * PI / STRAIGHT_ANGLE_DEGREES)
             CGContextScaleCTM(

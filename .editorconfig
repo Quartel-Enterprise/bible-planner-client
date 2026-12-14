@@ -24,8 +24,8 @@ ktlint_standard_no-unused-imports = enabled
 ktlint_function_signature_body_expression_wrapping = default
 # Calls quare:named-arguments-required can't ask to name: Java, Kotlin/Native C and Objective-C and JS
 # functions, and vararg functions declared in another file (passage, Columns.list). One line: EditorConfig
-# has no continuation lines. Names match by simple name: Kotlin load and write with 3+ parameters
-# (RewardedAdDataSource, PcmOutput) are skipped too, so name their arguments by hand.
+# has no continuation lines. Names match by simple name: Kotlin load, write and createBitmap with 3+ parameters
+# (RewardedAdDataSource, PcmOutput, MacosAvatarImageCropper) are skipped too, so name their arguments by hand.
 ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage ForegroundInfo NotificationChannel PrintStream Rect addAll compress createBitmap decodeByteArray drawBitmap drawImage fillRect fromParts getActivity getQuantityString getSubimage getUriForFile load newApplication postScale registerReceiver requestConsentInfoUpdate set setProgress startUpdateFlow w write CGContextScaleCTM CGContextTranslateCTM CGRectMake NSMakeRect UIGraphicsBeginImageContextWithOptions drawInRect memcpy presentViewController requestWithIdentifier list passage
 # The test structure rules (docs/testing) are enabled for the test source sets below.
 ktlint_quare_test-name-given-when-then = disabled
