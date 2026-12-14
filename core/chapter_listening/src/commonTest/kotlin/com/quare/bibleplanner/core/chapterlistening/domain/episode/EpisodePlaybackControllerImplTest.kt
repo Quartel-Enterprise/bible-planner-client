@@ -910,7 +910,7 @@ internal class EpisodePlaybackControllerImplTest {
                 listOf<Pair<String, Map<String, Any>>>(
                     "chapter_listening_sleep_timer_ended" to mapOf("option" to "end_of_episode"),
                 ),
-                trackedEvents,
+                trackedEvents.filter { (name, _) -> name == "chapter_listening_sleep_timer_ended" },
             )
         }
 

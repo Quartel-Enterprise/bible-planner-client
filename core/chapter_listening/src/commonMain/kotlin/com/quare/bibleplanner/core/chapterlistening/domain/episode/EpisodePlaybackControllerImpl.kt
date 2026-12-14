@@ -57,6 +57,7 @@ internal class EpisodePlaybackControllerImpl(
     private val settingsRepository: ChapterListeningSettingsRepository,
     private val sleepTimer: ListeningSleepTimer,
     private val progressSaver: EpisodeProgressSaver,
+    private val analyticsTracker: EpisodeListeningAnalyticsTracker,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val claimAudioFocus: () -> Unit,
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
@@ -137,6 +138,7 @@ internal class EpisodePlaybackControllerImpl(
         store.session?.let(::leave)
         hasRetriedFailure = false
         hasProgressToSave = false
+        analyticsTracker.onPlayThroughStarted()
         store.update {
             it.copy(
                 session = EpisodePlaybackSessionModel(
@@ -182,6 +184,7 @@ internal class EpisodePlaybackControllerImpl(
         // Why: a paused episode's player moves too, or the system player's seek bar snaps back to the old place.
         if (current.media != null && current.status !in unloadedStatuses) audioPlayer.seekTo(target)
         hasProgressToSave = true
+        analyticsTracker.onSought(target)
         val status = if (current.status == EpisodePlaybackStatusModel.FINISHED) {
             EpisodePlaybackStatusModel.PAUSED
         } else {
@@ -274,6 +277,8 @@ internal class EpisodePlaybackControllerImpl(
         if (current.isPlaying) return
         claimAudioFocus()
         hasRetriedFailure = false
+        // Why: a replay after the end is a new play-through, so its start and milestones count again.
+        if (current.status == EpisodePlaybackStatusModel.FINISHED) analyticsTracker.onPlayThroughStarted()
         // Why: one paused or interrupted while it loaded plays when that load ends, rather than loading twice.
         if (loadJob?.isActive == true) {
             store.updateSession {
@@ -355,6 +360,7 @@ internal class EpisodePlaybackControllerImpl(
             )
         }
         hasProgressToSave = true
+        store.session?.let(analyticsTracker::onPlaying)
         follow(id)
         progressSaver.startPeriodic()
         sleepTimer.ensureTicking(::onSleepTimerElapsed)
@@ -368,6 +374,7 @@ internal class EpisodePlaybackControllerImpl(
                 if (id != playbackId) break
                 val position = audioPlayer.position
                 store.updateSession { it.copy(position = position.coerceAtMost(it.duration)) }
+                store.session?.let(analyticsTracker::onPlayed)
                 forgetRecoveredFailure(position)
             }
         }
@@ -392,6 +399,7 @@ internal class EpisodePlaybackControllerImpl(
                 hasEndedBySleepTimer = isSleepTimerEnd,
             )
         }
+        store.session?.let(analyticsTracker::onPlayed)
         store.session?.let(progressSaver::saveNow)
         if (isSleepTimerEnd) {
             store.setSleepTimer(ListeningSleepTimerModel.Off)

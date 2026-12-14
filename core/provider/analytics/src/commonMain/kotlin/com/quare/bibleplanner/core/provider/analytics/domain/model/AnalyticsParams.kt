@@ -109,4 +109,6 @@ object AnalyticsParams {
     const val SCREEN = "screen"
     const val SIZE_MB = "size_mb"
     const val EPISODE_COUNT = "episode_count"
+    const val START_PERCENT = "start_percent"
+    const val DURATION_SECONDS = "duration_seconds"
 }

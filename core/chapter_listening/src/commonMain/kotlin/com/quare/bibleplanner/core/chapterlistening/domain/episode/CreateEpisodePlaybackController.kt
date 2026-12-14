@@ -43,6 +43,7 @@ internal fun createEpisodePlaybackController(
             progressRepository = progressRepository,
             readSession = { store.session },
         ),
+        analyticsTracker = EpisodeListeningAnalyticsTracker(trackEvent),
         currentTimestampProvider = currentTimestampProvider,
         claimAudioFocus = { audioFocus.claim(ListeningAudioOwner.EPISODE) },
         observeAuthenticatedUserId = observeAuthenticatedUserId,

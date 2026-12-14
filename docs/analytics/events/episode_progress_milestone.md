@@ -1,0 +1,41 @@
+# episode_progress_milestone
+
+**Tier:** P1 | **Domain:** Episodes
+
+Captures how far an episode was heard: 25, 50, 75 or 100 percent of its length. With [episode_started](episode_started.md) it gives the completion curve per episode, which the media team uses to revisit the 12–15 minute episode length.
+
+## When it fires
+
+Playback moves across a quarter of the episode's length, at most once per threshold per play-through. `100` fires when the player reaches the end of the episode.
+
+A milestone counts only when the audio plays across it:
+
+- A seek (the seek bar, the 15 s skips, the lock screen's or a headset's seek) moves the position without firing the milestones it skips. Seeking from 10% to 80% fires neither `25`, `50` nor `75`; playing on from there fires `100` at the end.
+- A forward jump of more than 10 s between two reads of the player's position (taken every 200 ms) is treated as a seek, so a seek the player applies late doesn't fire what it skipped either.
+- A seek straight to the end doesn't fire `100`.
+- A milestone already fired in the play-through doesn't fire again after seeking back and playing over it.
+- An episode resumed from a saved place starts a new play-through there, so milestones before that place don't fire.
+
+A play-through starts with each start of an episode and with a replay after the episode reached its end; see [episode_started](episode_started.md).
+
+It is tracked in the playback controller, not on a screen, so it counts with the screen off, the app in the background, the mini player or the lock screen.
+
+## Trigger source
+
+`core/chapter_listening/src/commonMain/kotlin/com/quare/bibleplanner/core/chapterlistening/domain/episode/EpisodeListeningAnalyticsTracker.kt` — `onPlayed`, called from `EpisodePlaybackControllerImpl`'s position ticks and `finish`
+
+## Parameters
+
+| Name | Type | Example | Description |
+|---|---|---|---|
+| `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
+| `episode_number` | int | `3` | The episode; `0` is a book's introduction |
+| `language` | string | `pt-BR` | The language the episode plays in |
+| `duration_seconds` | int | `812` | The episode's length, in whole seconds |
+| `percent` | int | `50` | Threshold crossed: `25` \| `50` \| `75` \| `100` |
+
+## Notes
+
+- Not tied to a `UiEvent`: playback moves on with no screen involved.
+- Each milestone fires on its own: a play-through heard to the end sends four events.
+- Since a seek skips milestones, the curve measures what was heard in order, not where people ended up.
