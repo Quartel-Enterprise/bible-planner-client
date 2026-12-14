@@ -315,6 +315,7 @@ internal class EpisodesRepositoryImplTest {
             assertEquals("$BASE_URL/pt-BR/audio.m4a?grant=tok", media.audioUrl)
             assertNull(media.subtitlesUrl)
             assertNull(media.thumbnailUrl)
+            assertNull(media.thumbnailCacheKey)
             assertEquals(
                 "$BASE_URL/images/lamp.webp?grant=tok",
                 media.timeline.scenes
@@ -350,6 +351,7 @@ internal class EpisodesRepositoryImplTest {
         assertEquals("$BASE_URL/pt-BR/episode.mp3?grant=tok", media.audioUrl)
         assertEquals("$BASE_URL/pt-BR/captions.vtt?grant=tok", media.subtitlesUrl)
         assertEquals("$BASE_URL/pt-BR/thumb.jpg?grant=tok", media.thumbnailUrl)
+        assertEquals("$BASE_URL/pt-BR/thumb.jpg", media.thumbnailCacheKey)
         assertEquals(
             "https://media.test/podcasts/genesis/01/shared/lamp.jpg?grant=tok",
             media.timeline.scenes

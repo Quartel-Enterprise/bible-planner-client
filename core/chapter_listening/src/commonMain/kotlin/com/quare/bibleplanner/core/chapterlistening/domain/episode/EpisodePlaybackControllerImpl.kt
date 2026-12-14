@@ -16,7 +16,9 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemote
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtworkModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
@@ -447,9 +449,9 @@ internal class EpisodePlaybackControllerImpl(
             // Why: the system player's seek bar is built from the media's own time, as for chapters.
             is ListeningRemoteCommand.SeekTo -> seekTo(command.position)
 
-            ListeningRemoteCommand.NextVerse -> skipForward()
+            ListeningRemoteCommand.NextVerse, ListeningRemoteCommand.SkipForward -> skipForward()
 
-            ListeningRemoteCommand.PreviousVerse -> skipBackward()
+            ListeningRemoteCommand.PreviousVerse, ListeningRemoteCommand.SkipBackward -> skipBackward()
 
             ListeningRemoteCommand.NextChapter, ListeningRemoteCommand.PreviousChapter -> Unit
         }
@@ -524,12 +526,31 @@ internal class EpisodePlaybackControllerImpl(
             chapterTitle = current.title,
             subtitle = current.seriesTitle,
             verseNumber = null,
+            artwork = current.media?.toArtworkOrNull(),
+            navigation = NowPlayingNavigationModel.Skip(skipInterval),
             time = ListeningTimeModel(
                 elapsed = (current.position / speed).inWholeSeconds.seconds,
                 total = current.duration / speed,
             ),
             isAudioLoaded = current.media != null && current.status != EpisodePlaybackStatusModel.PREPARING,
             isPlaying = current.isPlaying,
+        )
+    }
+
+    // Why: the thumbnail is the episode's cover; an episode without one shows its first scene's picture instead.
+    private fun EpisodeMediaModel.toArtworkOrNull(): NowPlayingArtworkModel? {
+        val thumbnail = thumbnailUrl
+        val thumbnailKey = thumbnailCacheKey
+        if (thumbnail != null && thumbnailKey != null) {
+            return NowPlayingArtworkModel(
+                url = thumbnail,
+                cacheKey = thumbnailKey,
+            )
+        }
+        val firstScene = timeline.scenes.firstOrNull() ?: return null
+        return NowPlayingArtworkModel(
+            url = firstScene.imageUrl,
+            cacheKey = firstScene.imageCacheKey,
         )
     }
 }

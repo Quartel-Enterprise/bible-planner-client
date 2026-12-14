@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
 import kotlinx.browser.window
 import kotlinx.coroutines.channels.Channel
@@ -31,13 +32,21 @@ internal class BrowserListeningMediaSession(
         "play" to ListeningRemoteCommand.Play,
         "pause" to ListeningRemoteCommand.Pause,
         "stop" to ListeningRemoteCommand.Stop,
+        // Why: an episode keeps them too, since media keys and headsets only send next and previous.
         "nexttrack" to ListeningRemoteCommand.NextVerse,
         "previoustrack" to ListeningRemoteCommand.PreviousVerse,
     )
+
+    // Why: the browser's seek offset is left out, so its buttons skip by the interval the episode player uses.
+    private val skipCommands: Map<String, ListeningRemoteCommand> = mapOf(
+        "seekforward" to ListeningRemoteCommand.SkipForward,
+        "seekbackward" to ListeningRemoteCommand.SkipBackward,
+    )
     private var isActive = false
+    private var navigation: NowPlayingNavigationModel = NowPlayingNavigationModel.Tracks
 
     // Why: the position is republished every second, and a new metadata object makes the system redraw its controls.
-    private var shownMetadata: Pair<String, String>? = null
+    private var shownMetadata: Triple<String, String, String?>? = null
 
     override fun requestActivation(): Boolean {
         if (isActive || !hasMediaSession()) return true
@@ -45,12 +54,22 @@ internal class BrowserListeningMediaSession(
         actionCommands.forEach { (action, command) ->
             setActionHandler(action) { commandChannel.trySend(command) }
         }
+        applyNavigation()
         return true
     }
 
     override fun update(nowPlaying: NowPlayingModel) {
         if (!hasMediaSession()) return
-        val metadata = nowPlaying.chapterTitle to nowPlaying.subtitle
+        if (nowPlaying.navigation != navigation) {
+            navigation = nowPlaying.navigation
+            if (isActive) applyNavigation()
+        }
+        val artworkUrl = nowPlaying.artwork?.url
+        val metadata = Triple(
+            first = nowPlaying.chapterTitle,
+            second = nowPlaying.subtitle,
+            third = artworkUrl,
+        )
         if (metadata != shownMetadata) {
             shownMetadata = metadata
             // Why: a browser with the session but no metadata constructor still takes the buttons and the state.
@@ -58,6 +77,7 @@ internal class BrowserListeningMediaSession(
                 mediaSession.metadata = createMetadata(
                     title = nowPlaying.chapterTitle,
                     artist = nowPlaying.subtitle,
+                    artworkUrl = artworkUrl,
                 )
             }
         }
@@ -82,7 +102,7 @@ internal class BrowserListeningMediaSession(
         if (!hasMediaSession()) return
         if (isActive) {
             isActive = false
-            actionCommands.keys.forEach { action ->
+            (actionCommands.keys + skipCommands.keys).forEach { action ->
                 setActionHandler(
                     action = action,
                     handler = null,
@@ -103,15 +123,36 @@ internal class BrowserListeningMediaSession(
         runCatching { mediaSession.setActionHandler(action, handler) }
     }
 
+    // Why: an episode adds buttons that skip in time; a null handler hides them again for a chapter.
+    private fun applyNavigation() {
+        val isSkipping = navigation is NowPlayingNavigationModel.Skip
+        skipCommands.forEach { (action, command) ->
+            setActionHandler(
+                action = action,
+                handler = if (isSkipping) {
+                    { commandChannel.trySend(command) }
+                } else {
+                    null
+                },
+            )
+        }
+    }
+
     private fun hasMediaSession(): Boolean = mediaSession != null
 
     private fun createMetadata(
         title: String,
         artist: String,
+        artworkUrl: String?,
     ): dynamic {
         val init: dynamic = js("({})")
         init.title = title
         init.artist = artist
+        if (artworkUrl != null) {
+            val image: dynamic = js("({})")
+            image.src = artworkUrl
+            init.artwork = arrayOf(image)
+        }
         return MediaMetadata(init)
     }
 
