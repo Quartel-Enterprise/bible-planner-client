@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -58,6 +60,9 @@ internal class EpisodeDownloadRepositoryImpl(
 
     // Why: how many downloads are writing into each version folder, which a failed or deleted one must leave alone.
     private val activeBasePaths = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    // Why: a folder is counted in use and removed under one lock, so no download writes into one being removed.
+    private val folderMutex = Mutex()
 
     override val isSupported: Boolean get() = fileStore.isSupported
 
@@ -100,12 +105,15 @@ internal class EpisodeDownloadRepositoryImpl(
             episode = key.episode,
             language = language,
         )
-        deleteFiles(
-            basePath = row.basePath,
-            languageTag = language,
-            ownDownloads = 0,
-        )
-        if (dao.getAll().none { download -> download.book == book }) fileStore.delete(buildSeriesPath(book))
+        // Why: the row is gone, so files a disk error kept are an orphan the next launch removes, not a crash.
+        suspendRunCatching {
+            deleteFiles(
+                basePath = row.basePath,
+                languageTag = language,
+                ownDownloads = 0,
+            )
+            if (dao.getAll().none { download -> download.book == book }) fileStore.delete(buildSeriesPath(book))
+        }.onFailure { throwable -> logger.w(throwable) { "Could not remove the files of the deleted download" } }
     }
 
     override suspend fun removeOrphans() {
@@ -145,7 +153,10 @@ internal class EpisodeDownloadRepositoryImpl(
 
     override suspend fun deleteAll() {
         dao.deleteAll()
-        if (isSupported) fileStore.deleteAll()
+        if (!isSupported) return
+        // Why: with no row left, files a disk error kept are orphans the next launch removes, not a crash.
+        suspendRunCatching { fileStore.deleteAll() }
+            .onFailure { throwable -> logger.w(throwable) { "Could not remove the downloaded files" } }
     }
 
     override suspend fun findMediaOrNull(
@@ -236,7 +247,9 @@ internal class EpisodeDownloadRepositoryImpl(
             dto = json.decodeFromString(TimelineDto.serializer(), timelineText),
             languageDirectory = languageDirectory,
         )
-        activeBasePaths.update { current -> current + (basePath to (current[basePath] ?: 0) + 1) }
+        folderMutex.withLock {
+            activeBasePaths.update { current -> current + (basePath to (current[basePath] ?: 0) + 1) }
+        }
         try {
             val sizeBytes = downloadAll(
                 files = files.others,
@@ -278,7 +291,7 @@ internal class EpisodeDownloadRepositoryImpl(
                     book = book,
                     episode = key.episode,
                     language = languageTag,
-                ) != null
+                )?.basePath == basePath
                 if (!isKept) {
                     deleteFiles(
                         basePath = basePath,
@@ -384,11 +397,13 @@ internal class EpisodeDownloadRepositoryImpl(
         languageTag: String,
         ownDownloads: Int,
     ) {
-        val isFolderInUse = (activeBasePaths.value[basePath] ?: 0) > ownDownloads
-        if (dao.countWithBasePath(basePath) == 0 && !isFolderInUse) {
-            fileStore.delete(basePath)
-        } else {
-            fileStore.delete("$basePath/$languageTag")
+        folderMutex.withLock {
+            val isFolderInUse = (activeBasePaths.value[basePath] ?: 0) > ownDownloads
+            if (dao.countWithBasePath(basePath) == 0 && !isFolderInUse) {
+                fileStore.delete(basePath)
+            } else {
+                fileStore.delete("$basePath/$languageTag")
+            }
         }
     }
 
