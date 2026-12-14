@@ -67,7 +67,7 @@ export function EpisodeSeriesCompletedDialog({ bookName, episodeCount, onDismiss
           <AlertDialogDescription>{strings.seriesCompletedMessage(shownCount ?? episodeCount ?? 0)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={dismiss}>{strings.seriesCompletedOk}</AlertDialogAction>
+          <AlertDialogAction>{strings.seriesCompletedOk}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
