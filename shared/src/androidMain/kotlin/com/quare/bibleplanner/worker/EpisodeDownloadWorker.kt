@@ -42,7 +42,7 @@ internal class EpisodeDownloadWorker(
         val isForeground = suspendRunCatching { setForeground(getForegroundInfo()) }
             .onFailure { throwable -> logger.w(throwable) { "Foreground promotion refused for the episode download" } }
             .isSuccess
-        coroutineScope {
+        val isStillInterrupted = coroutineScope {
             val progressUpdates = launch {
                 if (!isForeground) return@launch
                 observeDownloads()
@@ -59,10 +59,10 @@ internal class EpisodeDownloadWorker(
                         }
                     }
             }
-            runInterruptedDownload(key)
-            progressUpdates.cancel()
+            runInterruptedDownload(key).also { progressUpdates.cancel() }
         }
-        return Result.success()
+        // Why: a download that lost the connection resumes once the network constraint holds again.
+        return if (isStillInterrupted) Result.retry() else Result.success()
     }
 
     private companion object {

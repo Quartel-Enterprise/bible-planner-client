@@ -883,12 +883,30 @@ internal class EpisodeDownloadCoordinatorImplTest {
         prepareScenario()
 
         // When
-        coordinator.runInterrupted(key)
+        val isStillInterrupted = coordinator.runInterrupted(key)
 
         // Then
         assertEquals(emptyList(), repository.downloadRequests)
         assertEquals(emptyMap(), coordinator.progressByKey.value)
+        assertFalse(isStillInterrupted)
     }
+
+    @Test
+    fun `GIVEN a stopped download that loses the connection again WHEN running it THEN tells it is still stopped`() =
+        runTest {
+            // Given
+            prepareScenario(
+                download = { _, _ -> EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION) },
+                interrupted = listOf(key),
+            )
+
+            // When
+            val isStillInterrupted = coordinator.runInterrupted(key)
+
+            // Then
+            assertEquals(listOf(key), repository.downloadRequests)
+            assertTrue(isStillInterrupted)
+        }
 
     @Test
     fun `GIVEN a download under way WHEN running the stopped one THEN waits for it without downloading twice`() =

@@ -22,6 +22,9 @@ interface EpisodeDownloadCoordinator {
     // Why: the downloads the app stopped in the middle go on, at every launch and on iOS on coming back.
     fun resumeInterrupted()
 
-    // Why: Android's worker resumes the key's stopped download, if any, and returns once none of it is under way.
-    suspend fun runInterrupted(key: EpisodeDownloadKeyModel)
+    /*
+     * Why: Android's worker resumes the key's stopped download, if any, and returns once none of it is under way,
+     * telling whether it is still stopped (it lost the connection), so the worker tries again once it's back.
+     */
+    suspend fun runInterrupted(key: EpisodeDownloadKeyModel): Boolean
 }

@@ -1304,6 +1304,24 @@ internal class EpisodeDownloadRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN an audio moved in place before the app stopped WHEN resuming THEN counts it in the size`() = runTest {
+        // Given
+        prepareScenario()
+        savePending()
+        File(root, "$BASE_PATH_ON_DISK/pt-BR/audio.m4a").apply {
+            parentFile.mkdirs()
+            writeBytes(audio)
+        }
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        val versionSize = fileStore.sizeOf(BASE_PATH_ON_DISK)
+        assertEquals(versionSize, assertIs<EpisodeDownloadResultModel.Success>(result).download.sizeBytes)
+    }
+
+    @Test
     fun `GIVEN kept audio bytes WHEN resuming the download THEN the progress counts them`() = runTest {
         // Given
         prepareScenario(respond = respondAudioRanges(audioRanges = mutableListOf()))

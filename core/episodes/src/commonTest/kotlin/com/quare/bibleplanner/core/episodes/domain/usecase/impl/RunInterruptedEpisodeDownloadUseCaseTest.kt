@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 internal class RunInterruptedEpisodeDownloadUseCaseTest {
     private val key = EpisodeDownloadKeyModel(
@@ -16,17 +17,17 @@ internal class RunInterruptedEpisodeDownloadUseCaseTest {
         language = Language.ENGLISH,
     )
     private lateinit var useCase: RunInterruptedEpisodeDownloadUseCase
+    private lateinit var coordinator: FakeEpisodeDownloadCoordinator
     private lateinit var calls: MutableList<String>
 
     @BeforeTest
     fun setUp() {
         calls = mutableListOf()
-        useCase = RunInterruptedEpisodeDownloadUseCase(
-            FakeEpisodeDownloadCoordinator(
-                isSupported = true,
-                calls = calls,
-            ),
+        coordinator = FakeEpisodeDownloadCoordinator(
+            isSupported = true,
+            calls = calls,
         )
+        useCase = RunInterruptedEpisodeDownloadUseCase(coordinator)
     }
 
     @Test
@@ -36,5 +37,17 @@ internal class RunInterruptedEpisodeDownloadUseCaseTest {
 
         // Then
         assertEquals(listOf("runInterrupted $key"), calls)
+    }
+
+    @Test
+    fun `GIVEN a download still stopped after running WHEN running it THEN tells it is still stopped`() = runTest {
+        // Given
+        coordinator.isStillInterrupted = true
+
+        // When
+        val isStillInterrupted = useCase(key)
+
+        // Then
+        assertTrue(isStillInterrupted)
     }
 }

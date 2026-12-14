@@ -7,7 +7,5 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.RunInterruptedEpisode
 internal class RunInterruptedEpisodeDownloadUseCase(
     private val coordinator: EpisodeDownloadCoordinator,
 ) : RunInterruptedEpisodeDownload {
-    override suspend fun invoke(key: EpisodeDownloadKeyModel) {
-        coordinator.runInterrupted(key)
-    }
+    override suspend fun invoke(key: EpisodeDownloadKeyModel): Boolean = coordinator.runInterrupted(key)
 }

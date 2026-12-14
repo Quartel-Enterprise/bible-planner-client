@@ -67,7 +67,8 @@ internal class EpisodeFilesDownloader(
             ),
         ) { "The episode audio $url is outside its folder" }
         val path = "$basePath/$relativePath"
-        if (fileStore.hasFile(path)) return 0L
+        // Why: the audio is the language's own, so one a stopped download already moved in place still counts.
+        if (fileStore.hasFile(path)) return fileStore.sizeOf(path)
         fileStore.writeResumableFile(path) { offset, openSink ->
             remoteDataSource.downloadResumableFile(
                 url = sign(

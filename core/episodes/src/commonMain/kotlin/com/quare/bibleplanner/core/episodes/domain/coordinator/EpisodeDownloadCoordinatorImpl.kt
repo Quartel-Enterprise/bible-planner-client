@@ -152,8 +152,8 @@ internal class EpisodeDownloadCoordinatorImpl(
         }
     }
 
-    override suspend fun runInterrupted(key: EpisodeDownloadKeyModel) {
-        if (!isSupported) return
+    override suspend fun runInterrupted(key: EpisodeDownloadKeyModel): Boolean {
+        if (!isSupported) return false
         cleanupJob.join()
         // Why: a cancel still discarding the key's bytes must end before the key counts as stopped or not.
         if (key !in jobs.value) lastJobs.value[key]?.join()
@@ -168,6 +168,8 @@ internal class EpisodeDownloadCoordinatorImpl(
             val job = jobs.value[key]?.takeUnless(Job::isCompleted) ?: break
             job.join()
         }
+        // Why: a download that lost the connection keeps its bytes, also on a network switch that keeps one up.
+        return repository.isInterrupted(key)
     }
 
     // Why: the download stops without giving up its bytes, so it resumes when the app comes back.
