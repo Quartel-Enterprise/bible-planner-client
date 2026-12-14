@@ -120,6 +120,11 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnShownChange(isShown))
     }
 
+    // Why: whether the page is visible; a hidden tab plays the audio on but draws no stage.
+    fun handleVisibleChange(isVisible: Boolean) {
+        send(EpisodePlayerUiEvent.OnVisibleChange(isVisible))
+    }
+
     fun dispose() {
         holder.clear()
     }

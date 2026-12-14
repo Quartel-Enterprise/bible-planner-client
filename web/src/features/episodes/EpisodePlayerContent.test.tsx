@@ -46,6 +46,21 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleShownChange.mock.calls).toEqual([[true], [false]])
   })
 
+  it('tells the player when the tab is hidden and shown again, without pausing it', () => {
+    const { events } = renderPlayer(aPlayerState(aPlayer()))
+    const setHidden = (isHidden: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: isHidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+
+    setHidden(true)
+    setHidden(false)
+    Reflect.deleteProperty(document, 'hidden')
+
+    expect(events.handleVisibleChange.mock.calls).toEqual([[true], [false], [true]])
+    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+  })
+
   it('shows that the episode loads before the first state', () => {
     renderPlayer(null)
 

@@ -481,6 +481,84 @@ internal class EpisodePlayerViewModelTest {
     }
 
     @Test
+    fun `GIVEN the episode playing WHEN the screen goes off THEN stops following the position and keeps playing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 1.seconds,
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = false))
+
+            // When
+            playOnTo(6.seconds)
+
+            // Then
+            assertEquals(1.seconds, loadedState().position)
+            assertEquals(0, controller.toggleCount)
+            assertEquals(0, controller.stopCount)
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN another screen covers the player THEN stops following the position`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 1.seconds,
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false))
+
+            // When
+            playOnTo(6.seconds)
+
+            // Then
+            assertEquals(1.seconds, loadedState().position)
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN another screen over the playing player WHEN it shows again THEN shows the player position at once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 1.seconds,
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false))
+            playOnTo(6.seconds)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
+            runCurrent()
+
+            // Then
+            assertEquals(6.seconds, loadedState().position)
+        }
+
+    @Test
+    fun `GIVEN the screen off while the episode plays WHEN it comes back THEN shows the player position at once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                position = 1.seconds,
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = false))
+            playOnTo(6.seconds)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVisibleChange(isVisible = true))
+            runCurrent()
+
+            // Then
+            val loaded = loadedState()
+            assertEquals(6.seconds, loaded.position)
+            assertEquals(2, loaded.currentLineNumber)
+        }
+
+    @Test
     fun `GIVEN the video mode WHEN choosing the podcast mode THEN shows the podcast mode`() = viewModelStore.runTest {
         // Given
         prepareScenario()
@@ -1780,6 +1858,14 @@ internal class EpisodePlayerViewModelTest {
         media = media,
         shouldPlay = shouldPlay,
     )
+
+    // Why: as the real controller does while it plays, the position moves and the session follows it.
+    private fun TestScope.playOnTo(position: Duration) {
+        controller.currentPosition = position
+        controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PLAYING).copy(position = position))
+        advanceTimeBy(1.seconds)
+        runCurrent()
+    }
 
     private fun genesisSession(
         status: EpisodePlaybackStatusModel = EpisodePlaybackStatusModel.PAUSED,

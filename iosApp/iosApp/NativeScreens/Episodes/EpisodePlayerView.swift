@@ -58,6 +58,9 @@ struct EpisodePlayerView: View {
                 self.isShown = isShown
                 model.send(EpisodePlayerUiEventOnShownChange(isShown: isShown))
             }
+            .reportsAppVisible { isVisible in
+                model.send(EpisodePlayerUiEventOnVisibleChange(isVisible: isVisible))
+            }
             .sheet(item: sheetBinding) { sheet in
                 if let loaded {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)

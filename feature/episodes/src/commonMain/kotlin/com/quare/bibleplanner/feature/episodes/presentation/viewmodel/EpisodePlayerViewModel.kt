@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -80,7 +81,7 @@ class EpisodePlayerViewModel internal constructor(
     private val savedStateHandle: SavedStateHandle,
     private val shownEpisodePlayers: ShownEpisodePlayers,
     private val celebration: EpisodePlayerCelebration,
-    uiStateMapper: EpisodePlayerUiStateMapper,
+    private val uiStateMapper: EpisodePlayerUiStateMapper,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
@@ -112,7 +113,10 @@ class EpisodePlayerViewModel internal constructor(
     private val seriesRetryCount = MutableStateFlow(0)
     private var countdownJob: Job? = null
     private var switchLanguageJob: Job? = null
-    private var isShown = false
+    private val isVisible = MutableStateFlow(true)
+
+    // Why: null until the screen first reports, so a player not drawn yet is neither covered nor counted as shown.
+    private val isShown = MutableStateFlow<Boolean?>(null)
     private val endingTracker = EpisodeEndingTracker(bookId)
 
     // Why: the playback with the episode seen ending here, which the screen and the countdown both follow.
@@ -126,7 +130,7 @@ class EpisodePlayerViewModel internal constructor(
                     initial = initial,
                     playback = playbackController.state,
                     episodeNumbers = localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
-                    isShown = { isShown },
+                    isShown = { isShown.value == true },
                 ).stateIn(
                     scope = viewModelScope,
                     started = SharingStarted.Eagerly,
@@ -134,7 +138,23 @@ class EpisodePlayerViewModel internal constructor(
                 )
         }
 
+    // Why: audio plays on unseen (screen off, background, covered), where no frame is drawn to follow it.
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
+        isVisible,
+        isShown,
+    ) { isAppSeen, isScreenShown -> isAppSeen && isScreenShown != false }
+        .distinctUntilChanged()
+        .flatMapLatest { isSeen -> if (isSeen) observeUiState() else emptyFlow() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
+            initialValue = EpisodePlayerUiState.Loading,
+        )
+
+    // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
+    val stateWatcher: FlowWatcher<EpisodePlayerUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
+
+    private fun observeUiState(): Flow<EpisodePlayerUiState> = combine(
         ending,
         observeFrameTicks(),
         input,
@@ -154,14 +174,7 @@ class EpisodePlayerViewModel internal constructor(
                 celebratedHereEpisodeCount = local.celebratedHereEpisodeCount,
             ),
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
-        initialValue = EpisodePlayerUiState.Loading,
-    )
-
-    // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
-    val stateWatcher: FlowWatcher<EpisodePlayerUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
+    }
 
     init {
         observe(
@@ -239,6 +252,8 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
 
+            is EpisodePlayerUiEvent.OnVisibleChange -> isVisible.value = event.isVisible
+
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
 
             is EpisodePlayerUiEvent.OnSeriesCompletedShown -> onSeriesCompletedShown(event.episodeCount)
@@ -246,9 +261,13 @@ class EpisodePlayerViewModel internal constructor(
     }
 
     private fun setShown(isShown: Boolean) {
-        if (this.isShown == isShown) return
-        this.isShown = isShown
-        if (isShown) shownEpisodePlayers.show() else shownEpisodePlayers.hide()
+        val wasShown = this.isShown.value
+        if (wasShown == isShown) return
+        this.isShown.value = isShown
+        when {
+            isShown -> shownEpisodePlayers.show()
+            wasShown == true -> shownEpisodePlayers.hide()
+        }
     }
 
     // Why: a screen torn down without its last report must not keep the root's mini player away.

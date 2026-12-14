@@ -320,4 +320,6 @@ export interface EpisodePlayerEvents {
   handleCloseClick(): void
   /** Whether the player is the screen on top, which the root's episode mini player steps aside for. */
   handleShownChange(isShown: boolean): void
+  /** Whether the page is visible; a hidden tab plays the audio on but draws no stage. */
+  handleVisibleChange(isVisible: boolean): void
 }

@@ -176,6 +176,17 @@ export function EpisodePlayerContent({ state, events }: Props) {
   useEffect(() => {
     events.handleShownChange(isTop)
   }, [events, isTop])
+  // Why: a hidden tab plays the audio on, so the stage stops following it there and catches up when shown again.
+  useEffect(() => {
+    const update = () => {
+      events.handleVisibleChange(!document.hidden)
+    }
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [events])
   // Why: closing pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
   const close = () => {
