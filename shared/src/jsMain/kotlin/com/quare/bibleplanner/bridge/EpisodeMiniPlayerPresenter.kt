@@ -9,7 +9,8 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't read the player status enum or a BookId, so the episode crosses as plain values. status is the
  * EpisodePlayerStatus in lower case ("playing", "failed"), bookId the BookId name ("GEN"), remainingText the clock
- * text the other UIs show ("12:05"), and the artwork the first scene's URL, null until the episode's files load.
+ * text the other UIs show ("12:05"), and the artwork the first scene's URL, null until the episode's files load;
+ * progress is null while the episode can't load.
  */
 class JsEpisodeMiniPlayer internal constructor(
     val bookId: String,
@@ -18,7 +19,7 @@ class JsEpisodeMiniPlayer internal constructor(
     val seriesTitle: String,
     val artworkUrl: String?,
     val status: String,
-    val progress: Double,
+    val progress: Double?,
     val remainingText: String,
 )
 

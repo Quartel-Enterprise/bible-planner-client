@@ -105,6 +105,20 @@ final class ListeningMiniPlayerOverlayModel {
     private func reportVisibility() {
         // The state changes on every tick of playback; the root only lays out again when the card comes or goes.
         guard isVisible != reportedVisibility else { return }
+        guard !isVisible else {
+            report(isVisible: true)
+            return
+        }
+        // When the audio changes hands, one ViewModel drops its player just before the other shows its own: the card
+        // is only reported gone once the main queue has delivered both.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.isVisible else { return }
+            self.report(isVisible: false)
+        }
+    }
+
+    private func report(isVisible: Bool) {
+        guard isVisible != reportedVisibility else { return }
         reportedVisibility = isVisible
         host.onVisibilityChange(isVisible: isVisible)
     }

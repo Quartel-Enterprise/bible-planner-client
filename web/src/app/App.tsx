@@ -34,8 +34,6 @@ import { EpisodePlayerScreen } from '@/features/episodes/EpisodePlayerScreen'
 import { EpisodeSeriesScreen } from '@/features/episodes/EpisodeSeriesScreen'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
 import { ListeningPlayerDialog } from '@/features/listening/ListeningPlayerDialog'
-import { RootEpisodeMiniPlayer } from '@/features/episodes/RootEpisodeMiniPlayer'
-import { RootListeningMiniPlayer } from '@/features/listening/RootListeningMiniPlayer'
 import { EditPlanStartDateDialog } from '@/features/edit-plan-start-date/EditPlanStartDateDialog'
 import { EditNameDialog } from '@/features/edit-profile/EditNameDialog'
 import { EditProfileDialog } from '@/features/edit-profile/EditProfileDialog'
@@ -246,10 +244,7 @@ export function App() {
                     isWide={isWide}
                   />
                 </AppFrame>
-                <RootMiniPlayerSlot>
-                  <RootListeningMiniPlayer />
-                  <RootEpisodeMiniPlayer />
-                </RootMiniPlayerSlot>
+                <RootMiniPlayerSlot />
               </ScreenPathContext>
             </ScreenLabelsContext>
           ) : (

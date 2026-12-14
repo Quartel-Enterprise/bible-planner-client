@@ -135,6 +135,20 @@ internal class EpisodeMiniPlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN an episode that could not load WHEN observing THEN shows it without progress`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.UNAVAILABLE))
+
+            // When
+            val player = viewModel.uiState.value.player
+
+            // Then
+            assertEquals(EpisodePlayerStatus.FAILED, player?.status)
+            assertNull(player?.progress)
+        }
+
+    @Test
     fun `GIVEN an episode playing WHEN its player shows THEN hides the mini player`() = viewModelStore.runTest {
         // Given
         prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningEventModel
+import com.quare.bibleplanner.core.chapterlistening.domain.switchoff.observeStoppingWhenSwitchedOff
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.model.Navigator
@@ -21,8 +22,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /*
@@ -31,26 +30,21 @@ import kotlinx.coroutines.flow.stateIn
  * and for the episode's mini player while an episode holds the audio.
  */
 class ListeningMiniPlayerViewModel internal constructor(
-    private val controller: ChapterListeningController,
     private val playbackActions: ListeningPlaybackActions,
     private val navigator: Navigator,
+    controller: ChapterListeningController,
     shownReaders: ShownReaders,
     playerUiModelMapper: ListeningPlayerUiModelMapper,
     observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
     observeActiveListeningOwner: ObserveActiveListeningOwner,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ListeningMiniPlayerUiEvent>(trackEvent) {
-    // Why: one subscription to the remote config and the version for both the state and the switch-off stop.
-    private val isEnabled: SharedFlow<Boolean> = observeIsChapterListeningEnabled()
-        .distinctUntilChanged()
-        .shareIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            replay = 1,
-        )
-
-    // Why: a value read before the remote config arrives may say off; only a switch from on to off ends a session.
-    private var wasEnabled = false
+    // Why: once the reader closes, nothing else stops a session, so the switch turning listening off ends it here.
+    private val isEnabled: SharedFlow<Boolean> = observeIsChapterListeningEnabled().observeStoppingWhenSwitchedOff(
+        scope = viewModelScope,
+        hasSession = { controller.state.value.session != null },
+        stop = controller::stop,
+    )
 
     val uiState: StateFlow<ListeningMiniPlayerUiState> = combine(
         isEnabled,
@@ -93,7 +87,6 @@ class ListeningMiniPlayerViewModel internal constructor(
     }
 
     init {
-        stopWhenSwitchedOff()
         observe(controller.events) { event ->
             when (event) {
                 // Why: a reader on screen tells it itself.
@@ -110,16 +103,5 @@ class ListeningMiniPlayerViewModel internal constructor(
             scope = viewModelScope,
             openPlayer = { navigator.navigate(ChapterListeningPlayerNavRoute) },
         )
-    }
-
-    /*
-     * Why: once the reader closes, nothing else stops a session, so the console's switch turning listening off mid-way
-     * ends it here rather than leaving it playing with its controls hidden.
-     */
-    private fun stopWhenSwitchedOff() {
-        observe(isEnabled) { isEnabled ->
-            if (wasEnabled && !isEnabled && controller.state.value.session != null) controller.stop()
-            wasEnabled = isEnabled
-        }
     }
 }

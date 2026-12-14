@@ -11,7 +11,7 @@ struct EpisodeMiniPlayer: View {
     let onEvent: (any EpisodeMiniPlayerUiEvent) -> Void
 
     var body: some View {
-        MiniPlayerCard(progress: player.progress) {
+        MiniPlayerCard(progress: player.progress?.floatValue) {
             controlsRow
         }
     }

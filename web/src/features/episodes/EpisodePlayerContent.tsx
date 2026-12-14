@@ -170,6 +170,10 @@ interface Props {
 export function EpisodePlayerContent({ state, events }: Props) {
   const strings = useMessages()
   const isTop = useIsTopScreen()
+  // Why: whether the player is on top, from its loading state on, so the root's mini player steps aside at once.
+  useEffect(() => {
+    events.handleShownChange(isTop)
+  }, [events, isTop])
   // Why: closing pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
   const close = () => {

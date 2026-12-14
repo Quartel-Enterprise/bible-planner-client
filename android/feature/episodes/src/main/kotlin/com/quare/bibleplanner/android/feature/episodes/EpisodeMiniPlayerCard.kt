@@ -52,7 +52,7 @@ internal fun EpisodeMiniPlayerCard(
     modifier: Modifier = Modifier,
 ) {
     MiniPlayerCard(
-        progress = player.progress.takeUnless { player.status == EpisodePlayerStatus.FAILED },
+        progress = player.progress,
         modifier = modifier,
     ) {
         EpisodeMiniPlayerArtworkImage(

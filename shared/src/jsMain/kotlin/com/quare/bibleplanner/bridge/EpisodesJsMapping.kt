@@ -172,7 +172,7 @@ internal fun EpisodeMiniPlayerUiModel.toJs(): JsEpisodeMiniPlayer = JsEpisodeMin
     seriesTitle = seriesTitle,
     artworkUrl = artwork?.imageUrl,
     status = status.name.lowercase(),
-    progress = progress.toDouble(),
+    progress = progress?.toDouble(),
     remainingText = remainingSeconds.seconds.toClockText(),
 )
 

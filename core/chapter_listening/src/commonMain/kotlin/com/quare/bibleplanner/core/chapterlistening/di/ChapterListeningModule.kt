@@ -128,6 +128,8 @@ val chapterListeningModule = module {
                 .state
                 .map { state -> state.session != null }
                 .distinctUntilChanged(),
+            isChapterEnabled = get<ObserveIsChapterListeningEnabled>()(),
+            isEpisodeEnabled = get<ObserveAreEpisodesAvailable>()(),
         )
     }
 }

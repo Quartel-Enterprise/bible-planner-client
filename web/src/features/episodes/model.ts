@@ -144,7 +144,8 @@ export interface EpisodeMiniPlayer {
   readonly seriesTitle: string
   readonly artworkUrl: string | null | undefined
   readonly status: string
-  readonly progress: number
+  /** null while the episode can't load. */
+  readonly progress: number | null | undefined
   readonly remainingText: string
 }
 
@@ -303,4 +304,6 @@ export interface EpisodePlayerEvents {
   handleCountdownCancelClick(): void
   handleReferenceClick(reference: string): void
   handleCloseClick(): void
+  /** Whether the player is the screen on top, which the root's episode mini player steps aside for. */
+  handleShownChange(isShown: boolean): void
 }

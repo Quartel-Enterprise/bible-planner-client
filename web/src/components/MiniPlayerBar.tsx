@@ -8,7 +8,8 @@ interface Props {
   /** What the region is announced as ("Now playing"). */
   label: string
   progressLabel: string
-  progress: number
+  /** null keeps the line out (an episode that can't load). */
+  progress: number | null | undefined
   title: string
   subtitle: string
   openLabel: string
@@ -66,16 +67,18 @@ export function MiniPlayerBar({
         className,
       )}
     >
-      <span
-        role="progressbar"
-        aria-label={progressLabel}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress * 100)}
-        className="absolute inset-x-0 top-0 h-0.5 bg-muted"
-      >
-        <span className="block h-full bg-primary" style={{ width: `${String(progress * 100)}%` }} />
-      </span>
+      {progress != null && (
+        <span
+          role="progressbar"
+          aria-label={progressLabel}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="absolute inset-x-0 top-0 h-0.5 bg-muted"
+        >
+          <span className="block h-full bg-primary" style={{ width: `${String(progress * 100)}%` }} />
+        </span>
+      )}
       <button
         type="button"
         aria-label={`${openLabel}, ${title}`}

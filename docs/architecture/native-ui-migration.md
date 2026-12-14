@@ -100,7 +100,8 @@ platform after each one.
      player that shows: the one that last took the audio, or a paused episode once neither owns it. A reader draws its
      own (`ReadListeningUiState.miniPlayer`) by the same rule, while its verse tint keeps following `player`. Android draws it
      beside the chapter's (`EpisodeMiniPlayerOverlay`, both through `RootMiniPlayerOverlay`), the SwiftUI root in the
-     chapter's slot (`ListeningMiniPlayerOverlayModel` follows both ViewModels) and React as `RootEpisodeMiniPlayer`.
+     chapter's slot (`ListeningMiniPlayerOverlayModel` follows both ViewModels) and React as `useRootEpisodeMiniPlayer`,
+     in the one `RootMiniPlayerSlot` both share.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
@@ -808,7 +809,7 @@ reader shows the narrated version, whose offsets it follows. The text follows th
 of view, which shows a chip back to it (`useListeningFollow`), and a chapter heard to its end offers "Mark as Read". The
 reader's sticky bottom holds the mini player (`ListeningMiniPlayer`, a bar with the progress as a line on its top,
 as the episodes' design draws it) over the phone's bar, and measures itself as `--reader-bar-height`, which the snackbar
-and, wider, the reading ruler stay above. Outside the reader, `RootListeningMiniPlayer` (over
+and, wider, the reading ruler stay above. Outside the reader, `useRootListeningMiniPlayer` (over
 `ListeningMiniPlayerViewModel`) floats the same bar over every screen, on the phone's bottom navigation and beside the
 rail, sets `--mini-player-height` for the snackbar and a spacer at the page's end, and steps aside while a reader on
 top draws its own: each reader tells its ViewModel whether it is on top. A tap on either opens the player sheet, the

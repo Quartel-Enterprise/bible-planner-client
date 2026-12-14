@@ -6,8 +6,8 @@ The episode's mini player, which floats over every screen while an episode plays
 
 ## When it fires
 
-Tap on the card's artwork or titles. It opens the episode player where the platform draws it; elsewhere (the React web
-app until its player lands) the tap plays or pauses the episode instead.
+Tap on the card's artwork or titles. It opens the episode player where the platform draws it (Android, iOS, macOS and
+the React web app); elsewhere (the shared Compose screens) the tap plays or pauses the episode instead.
 
 ## Trigger source
 

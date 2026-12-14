@@ -91,15 +91,55 @@ internal class ObserveActiveListeningOwnerUseCaseTest {
         assertEquals(ListeningAudioOwner.CHAPTER, owner)
     }
 
+    @Test
+    fun `GIVEN the episode owns the audio but episodes are switched off WHEN observing THEN the chapter is active`() =
+        runTest {
+            // Given
+            prepareScenario(
+                focusOwner = ListeningAudioOwner.EPISODE,
+                hasChapterSession = true,
+                hasEpisodeSession = true,
+                isEpisodeEnabled = false,
+            )
+
+            // When
+            val owner = useCase().first()
+
+            // Then
+            assertEquals(ListeningAudioOwner.CHAPTER, owner)
+        }
+
+    @Test
+    fun `GIVEN chapter listening switched off and a paused episode WHEN observing THEN the episode is active`() =
+        runTest {
+            // Given
+            prepareScenario(
+                focusOwner = ListeningAudioOwner.CHAPTER,
+                hasChapterSession = true,
+                hasEpisodeSession = true,
+                isChapterEnabled = false,
+            )
+
+            // When
+            val owner = useCase().first()
+
+            // Then
+            assertEquals(ListeningAudioOwner.EPISODE, owner)
+        }
+
     private fun prepareScenario(
         focusOwner: ListeningAudioOwner?,
         hasChapterSession: Boolean,
         hasEpisodeSession: Boolean,
+        isChapterEnabled: Boolean = true,
+        isEpisodeEnabled: Boolean = true,
     ) {
         useCase = ObserveActiveListeningOwnerUseCase(
             focusOwner = flowOf(focusOwner),
             hasChapterSession = flowOf(hasChapterSession),
             hasEpisodeSession = flowOf(hasEpisodeSession),
+            isChapterEnabled = flowOf(isChapterEnabled),
+            isEpisodeEnabled = flowOf(isEpisodeEnabled),
         )
     }
 }

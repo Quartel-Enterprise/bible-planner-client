@@ -1,5 +1,5 @@
 import { ListeningMiniPlayerPresenter, loadBookNames, type JsListeningPlayer } from 'bibleplanner-shared'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { useBookNames } from '@/bridge/useBookNames'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
@@ -12,9 +12,9 @@ import type { MiniPlayerEventKey } from './model'
  * Why: listening goes on once the reader closes, so the app keeps a mini player over every screen while a chapter
  * plays, as the other UIs' roots do, over the shared ListeningMiniPlayerViewModel. It stands on the phone's bottom
  * navigation and beside the rail, and steps aside while a reader on top draws its own (the ViewModel's player is then
- * null). It draws in RootMiniPlayerSlot, whose height pads the page's end and lifts the snackbar.
+ * null). RootMiniPlayerSlot draws what this returns, and its height pads the page's end and lifts the snackbar.
  */
-export function RootListeningMiniPlayer() {
+export function useRootListeningMiniPlayer(): ReactNode {
   const presenter = usePresenter(() => new ListeningMiniPlayerPresenter())
   const player = useWatch(presenter, (p, onChange: (player: JsListeningPlayer | null | undefined) => void) =>
     p.observePlayer(onChange),

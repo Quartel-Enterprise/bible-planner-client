@@ -110,6 +110,11 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnCloseClick)
     }
 
+    // Why: whether the player is the screen on top, so the root's episode mini player steps aside for it.
+    fun handleShownChange(isShown: Boolean) {
+        send(EpisodePlayerUiEvent.OnShownChange(isShown))
+    }
+
     fun dispose() {
         holder.clear()
     }

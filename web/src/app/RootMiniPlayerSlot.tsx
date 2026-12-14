@@ -1,20 +1,23 @@
-import type { ReactNode } from 'react'
-
+import { useRootEpisodeMiniPlayer } from '@/features/episodes/RootEpisodeMiniPlayer'
+import { useRootListeningMiniPlayer } from '@/features/listening/RootListeningMiniPlayer'
 import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 
 /*
- * Why: the chapter's and the episode's mini players take turns at the bottom of every screen (their ViewModels let at
- * most one show), so one slot measures whichever draws as --mini-player-height. Each mirroring the variable itself, the
- * one leaving would remove the value the other had just set.
+ * Why: the chapter's and the episode's mini players take turns at the bottom of every screen, so one slot draws at
+ * most one of them and measures it as --mini-player-height (two mirroring the variable, the one leaving would remove
+ * the value the other had just set). Their ViewModels let only one have a player, but each hears of the audio changing
+ * hands on its own, so for a moment both may: the episode's then stays until the chapter's is alone.
  */
-export function RootMiniPlayerSlot({ children }: { children: ReactNode }) {
+export function RootMiniPlayerSlot() {
+  const episode = useRootEpisodeMiniPlayer()
+  const chapter = useRootListeningMiniPlayer()
   const heightRef = useElementSizeVariable<HTMLDivElement>('--mini-player-height')
   return (
     <div
       ref={heightRef}
       className="fixed right-0 bottom-[var(--bottom-bar-height,0px)] left-[var(--rail-width,0px)] z-30"
     >
-      {children}
+      {episode ?? chapter}
     </div>
   )
 }

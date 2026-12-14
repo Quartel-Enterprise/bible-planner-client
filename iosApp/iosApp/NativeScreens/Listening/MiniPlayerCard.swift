@@ -1,18 +1,19 @@
 import SwiftUI
 
-/// The card the chapter's and the episode's mini players share: the progress as a line along its top and the row of
-/// controls under it, in glass.
+/// The card the chapter's and the episode's mini players share: the progress as a line along its top (its room kept
+/// empty without one, an episode that can't load) and the row of controls under it, in glass.
 struct MiniPlayerCard<Row: View>: View {
     private static var cornerRadius: CGFloat { 26 }
 
-    let progress: Float
+    let progress: Float?
     @ViewBuilder let row: () -> Row
 
     var body: some View {
         VStack(spacing: 0) {
-            ProgressView(value: Double(min(max(progress, 0), 1)))
+            ProgressView(value: Double(min(max(progress ?? 0, 0), 1)))
                 .progressViewStyle(.linear)
                 .animation(.linear(duration: 0.25), value: progress)
+                .opacity(progress == nil ? 0 : 1)
                 // Inside the card's rounded corners, which would cut the bar's ends.
                 .padding(.horizontal, 20)
                 .padding(.top, 8)

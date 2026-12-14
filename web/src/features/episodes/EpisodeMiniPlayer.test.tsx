@@ -61,13 +61,14 @@ describe('EpisodeMiniPlayer', () => {
   })
 
   it('offers to try again a failed episode, without skipping', () => {
-    const { onEvent } = renderMiniPlayer(anEpisode({ status: 'failed' }))
+    const { onEvent } = renderMiniPlayer(anEpisode({ status: 'failed', progress: null }))
 
     expect(screen.getByText("Couldn't load this episode")).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(onEvent.mock.calls).toEqual([['play_pause']])
     expect(screen.queryByRole('button', { name: 'Forward 15 seconds' })).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
   it('offers to listen again once the episode ended', () => {
