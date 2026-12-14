@@ -43,12 +43,13 @@ export function findDebugToken(env: AppCheckEnv): boolean | string | undefined {
   return value === 'true' ? true : value
 }
 
-const noToken: AppCheckTokenSource = () => Promise.resolve(null)
+/** Gives no token, where App Check doesn't run (it failed to start, or the page runs on a fake backend). */
+export const noToken: AppCheckTokenSource = () => Promise.resolve(null)
 
 /*
  * Why: the edge functions answer only the genuine app, proven by an App Check token as on the other platforms. Any
- * failure, starting App Check or getting a token, means no token: the backend still lets a request without one through
- * while it only monitors them, so the app must not stop.
+ * failure, starting App Check or getting a token, means no token: the call still goes out and the function decides
+ * (most only monitor tokens for now, get-episode-access already refuses a call without one), so the app must not stop.
  */
 export function startAppCheck(env: AppCheckEnv): AppCheckTokenSource {
   try {

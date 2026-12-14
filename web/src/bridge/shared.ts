@@ -1,6 +1,6 @@
 import { startBiblePlanner, startStoreScreenshots } from 'bibleplanner-shared'
 
-import { startAppCheck } from './appCheck'
+import { noToken, startAppCheck } from './appCheck'
 
 /**
  * Starts the shared Kotlin app (Koin) before any presenter is created, with App Check's tokens for its edge function
@@ -9,7 +9,7 @@ import { startAppCheck } from './appCheck'
 export function startShared() {
   // Why: the seeded README capture runs on a fake backend, so it starts no reCAPTCHA nor token refreshes.
   if (window.__storeScreenshots !== undefined) {
-    startBiblePlanner(() => Promise.resolve(null))
+    startBiblePlanner(noToken)
     return
   }
   // Why: only these two fields, so a production build drops the debug token literal instead of inlining all the env.

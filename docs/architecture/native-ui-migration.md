@@ -616,7 +616,7 @@ itself, as Swift does, but a presenter in `:shared`'s `jsMain` (`com.quare.bible
    `:core:presentation`'s `Watch` is a common `fun interface`. Each `UiEvent` the web sends becomes a method that
    calls `onEvent`, and `dispose()` clears the holder.
 
-`startBiblePlanner()` starts Koin with the web graph (`initializeKoinForWeb()` in `:shared`'s `webMain`) before any presenter is created, and runs `InitializeAppContent` for the page's
+`startBiblePlanner(getAppCheckToken)` starts Koin with the web graph (`initializeKoinForWeb()` in `:shared`'s `webMain`) before any presenter is created, with the page's App Check token source (`web/src/bridge/appCheck.ts`, on the Firebase JS SDK) as the `AppCheckTokenProvider`, and runs `InitializeAppContent` for the page's
 lifetime, as the Compose root's `AppViewModel` does elsewhere (it fills the books table, among others). It also
 maps the page's visibility (`visibilitychange`) to `AppForegroundStateHolder`, the web's analogue of the lifecycle
 events `AppViewModel` receives, since sync subscribes to Realtime, and pulls the account's data, only in the
