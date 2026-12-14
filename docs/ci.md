@@ -91,7 +91,9 @@ repositories' hiccups instead:
   similar `org.gradle.internal.network.retry.*` only retries publishing, and the
   `org.gradle.internal.repository.max.retries` of some guides doesn't exist.) A 429 still fails the
   build once the retries run out: Gradle disables a repository that keeps failing and never moves on
-  to the next one. The wrapper retries the distribution download 3 times too.
+  to the next one. The wrapper retries the distribution download 3 times too (`retries=3` and
+  `retryBackOffMs=2000` in `gradle-wrapper.properties`). `./gradlew wrapper` rewrites that file, so
+  after a Gradle bump put both lines back if it reset them.
 - **Spurious 404.** Maven Central sometimes answers 404 for artifacts it serves, which Gradle takes as
   "not there" and never retries: #966's `build` and `react` failed on "Could not find
   org.jetbrains.kotlin:kotlin-stdlib:2.4.21", and the `desktop` job above on `kotlin-stdlib:2.4.10`.
