@@ -106,10 +106,11 @@ class EpisodePlayerViewModel internal constructor(
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
     private val seriesRetryCount = MutableStateFlow(0)
     private val isVisible = MutableStateFlow(true)
-    private val isCovered = MutableStateFlow(false)
+
+    // Why: null until the screen first reports, so a player not drawn yet is neither covered nor counted as shown.
+    private val isShown = MutableStateFlow<Boolean?>(null)
     private var countdownJob: Job? = null
     private var switchLanguageJob: Job? = null
-    private var isShown = false
 
     /*
      * Why: audio plays on with the screen off, the app in the background or another screen over the player, where no
@@ -117,8 +118,8 @@ class EpisodePlayerViewModel internal constructor(
      */
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
         isVisible,
-        isCovered,
-    ) { isAppSeen, isUnderAnotherScreen -> isAppSeen && !isUnderAnotherScreen }
+        isShown,
+    ) { isAppSeen, isScreenShown -> isAppSeen && isScreenShown != false }
         .distinctUntilChanged()
         .flatMapLatest { isSeen -> if (isSeen) observeUiState() else emptyFlow() }
         .stateIn(
@@ -211,10 +212,13 @@ class EpisodePlayerViewModel internal constructor(
     }
 
     private fun setShown(isShown: Boolean) {
-        isCovered.value = !isShown
-        if (this.isShown == isShown) return
-        this.isShown = isShown
-        if (isShown) shownEpisodePlayers.show() else shownEpisodePlayers.hide()
+        val wasShown = this.isShown.value
+        if (wasShown == isShown) return
+        this.isShown.value = isShown
+        when {
+            isShown -> shownEpisodePlayers.show()
+            wasShown == true -> shownEpisodePlayers.hide()
+        }
     }
 
     // Why: a screen torn down without its last report must not keep the root's mini player away.
