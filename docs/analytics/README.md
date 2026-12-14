@@ -79,6 +79,7 @@ Parameters shared across many events are defined once here; event files referenc
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
 | `is_default` | string | `"true"` | Whether the picked microphone is the system's default |
+| `is_listened` | string | `"true"` | Whether an episode was marked as listened (`"true"`) or as not listened (`"false"`) |
 | `surface` | string | `chapter_study` \| `day_study` \| `day_reading_complete` \| `chapter_listening` | Which locked surface offered a rewarded unlock |
 
 ## Auto-collected events
@@ -391,6 +392,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_downloads_opened](events/episode_downloads_opened.md) | P2 | Episodes |
 | [episode_downloads_deleted_all](events/episode_downloads_deleted_all.md) | P2 | Episodes |
 | [episode_series_completed](events/episode_series_completed.md) | P1 | Episodes |
+| [episode_listened_toggled](events/episode_listened_toggled.md) | P2 | Episodes |
 
 ### Notes
 

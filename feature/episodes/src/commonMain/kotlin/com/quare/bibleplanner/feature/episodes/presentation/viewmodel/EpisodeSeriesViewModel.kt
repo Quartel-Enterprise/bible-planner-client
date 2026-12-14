@@ -22,6 +22,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
@@ -66,6 +67,7 @@ class EpisodeSeriesViewModel internal constructor(
     private val playbackRequester: EpisodePlaybackRequester,
     private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val downloadActions: EpisodeDownloadActions,
+    private val listenedActions: EpisodeListenedActions,
     private val languagePicker: EpisodeLanguagePicker,
     private val celebrator: SeriesCompletionCelebrator,
     private val navigator: Navigator,
@@ -171,10 +173,44 @@ class EpisodeSeriesViewModel internal constructor(
                 )
             }
 
+            is EpisodeSeriesUiEvent.OnListenedToggle -> onListenedToggle(
+                episodeNumber = event.episodeNumber,
+                isListened = event.isListened,
+            )
+
             EpisodeSeriesUiEvent.OnDeleteAllDownloadsClick -> {
                 val count = input?.downloads?.downloads?.size ?: 0
                 viewModelScope.launch { downloadActions.deleteAll(count) }
             }
+        }
+    }
+
+    private fun onListenedToggle(
+        episodeNumber: Int,
+        isListened: Boolean,
+    ) {
+        val currentInput = input ?: return
+        findEpisodeOrNull(
+            input = currentInput,
+            episodeNumber = episodeNumber,
+        ) ?: return
+        if (!isListened) {
+            viewModelScope.launch {
+                listenedActions.markNotListened(
+                    bookId = bookId,
+                    episodeNumber = episodeNumber,
+                )
+            }
+            return
+        }
+        // Why: marked in the language the row plays, as hearing it to the end would.
+        val language = findDownloadKeyOrNull(episodeNumber)?.language ?: return
+        viewModelScope.launch {
+            listenedActions.markListened(
+                bookId = bookId,
+                episodeNumber = episodeNumber,
+                language = language,
+            )
         }
     }
 

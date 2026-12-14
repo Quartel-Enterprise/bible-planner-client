@@ -33,6 +33,8 @@ internal class EpisodeProgressRemoteStoreTest {
         positionSeconds = 120.5,
         isFinished = false,
         updatedAt = "2026-12-07T10:00:00Z",
+        finishedAt = null,
+        unfinishedAt = null,
     )
     private lateinit var remoteStore: EpisodeProgressRemoteStore
     private lateinit var requests: MutableList<RecordedRequest>
@@ -54,7 +56,8 @@ internal class EpisodeProgressRemoteStoreTest {
         assertEquals(
             Json.parseToJsonElement(
                 """[{"user_id":"$USER_ID","book":"genesis","episode":1,"language":"pt-BR",""" +
-                    """"position_seconds":120.5,"finished":false,"updated_at":"2026-12-07T10:00:00Z"}]""",
+                    """"position_seconds":120.5,"finished":false,"updated_at":"2026-12-07T10:00:00Z",""" +
+                    """"finished_at":null,"unfinished_at":null}]""",
             ),
             Json.parseToJsonElement(request.body),
         )

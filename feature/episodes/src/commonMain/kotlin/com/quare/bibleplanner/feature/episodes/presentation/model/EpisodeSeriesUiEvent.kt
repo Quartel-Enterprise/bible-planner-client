@@ -117,6 +117,16 @@ sealed interface EpisodeSeriesUiEvent : UiEvent {
         )
     }
 
+    // Why: isListened is what the row is marked as; the book comes from the route, which only the ViewModel holds.
+    data class OnListenedToggle(
+        val episodeNumber: Int,
+        val isListened: Boolean,
+    ) : EpisodeSeriesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
+        )
+    }
+
     data object OnRetryClick : EpisodeSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODES_RETRY_CLICKED,

@@ -116,6 +116,8 @@ export interface EpisodeSeriesEvents {
   /** The close button of the series beside the Episodes list. */
   handleClose(): void
   handleRetry(): void
+  /** Marks the episode as listened, or as not listened (every language, back to the start). */
+  handleListenedToggle(episodeNumber: number, isListened: boolean): void
 }
 
 /** The series card of a book's page: status is "hidden", "loading" or "loaded". */

@@ -13,5 +13,8 @@ data class EpisodeProgressEntity(
     val positionSeconds: Double,
     val isFinished: Boolean,
     val updatedAtEpochMillis: Long,
+    // Why: isFinished is derived from these two stamps, which only move forward, so every device converges on it.
+    val finishedAtEpochMillis: Long?,
+    val unfinishedAtEpochMillis: Long?,
     val isPendingSync: Boolean,
 )

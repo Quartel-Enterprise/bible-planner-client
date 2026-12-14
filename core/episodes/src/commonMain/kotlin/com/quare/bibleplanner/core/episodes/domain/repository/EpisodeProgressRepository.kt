@@ -16,4 +16,17 @@ interface EpisodeProgressRepository {
         positionSeconds: Double,
         isFinished: Boolean,
     )
+
+    // Why: keeps the saved position, so replaying the episode still resumes where the reader stopped.
+    suspend fun markListened(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    )
+
+    // Why: clears every language and the position, since a row finished in any language still counts as listened.
+    suspend fun markNotListened(
+        bookId: BookId,
+        episode: Int,
+    )
 }

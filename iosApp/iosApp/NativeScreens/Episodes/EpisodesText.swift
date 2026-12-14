@@ -116,6 +116,11 @@ struct EpisodesText: Equatable, LocalizedStringTable {
     }
 
     /// "Genesis · Ep. 3", a download in the list of every series' downloads.
+    /// The row's context menu offers the opposite of what the episode is: listened or not.
+    func listenedToggleLabel(isFinished: Bool) -> String {
+        text(isFinished ? "mark_not_listened" : "mark_listened")
+    }
+
     func downloadTitle(_ item: EpisodeDownloadItemUiModel) -> String {
         format("downloads_item", item.bookName, Int(item.episodeNumber))
     }

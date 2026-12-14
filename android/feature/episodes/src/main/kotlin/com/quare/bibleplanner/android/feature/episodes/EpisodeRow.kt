@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,18 +10,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -46,10 +57,12 @@ internal fun EpisodeRow(
     onDownloadClick: () -> Unit,
     onCancelDownloadClick: () -> Unit,
     onDeleteDownloadClick: () -> Unit,
+    onListenedToggle: (isListened: Boolean) -> Unit,
 ) {
     val stateText = row.toStateText()
+    val hapticFeedback = LocalHapticFeedback.current
+    var isMenuExpanded by remember { mutableStateOf(false) }
     Surface(
-        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { if (stateText.isNotEmpty()) stateDescription = stateText },
@@ -63,7 +76,14 @@ internal fun EpisodeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
+                .combinedClickable(
+                    onLongClickLabel = stringResource(R.string.episodes_row_options),
+                    onLongClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isMenuExpanded = true
+                    },
+                    onClick = onClick,
+                ).padding(
                     start = 12.dp,
                     top = 10.dp,
                     end = 8.dp,
@@ -113,6 +133,46 @@ internal fun EpisodeRow(
             )
             EpisodeRowTrailingIcon(row)
         }
+        EpisodeRowMenu(
+            isFinished = row.isFinished,
+            isExpanded = isMenuExpanded,
+            onDismiss = { isMenuExpanded = false },
+            onListenedToggle = { isListened ->
+                isMenuExpanded = false
+                onListenedToggle(isListened)
+            },
+        )
+    }
+}
+
+// Why: a long-press opens it, as on the other platforms' context menus; it offers the opposite of what the row is.
+@Composable
+private fun EpisodeRowMenu(
+    isFinished: Boolean,
+    isExpanded: Boolean,
+    onDismiss: () -> Unit,
+    onListenedToggle: (isListened: Boolean) -> Unit,
+) {
+    DropdownMenu(
+        expanded = isExpanded,
+        onDismissRequest = onDismiss,
+    ) {
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(
+                        if (isFinished) R.string.episodes_mark_not_listened else R.string.episodes_mark_listened,
+                    ),
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = if (isFinished) Icons.Outlined.RemoveDone else Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                )
+            },
+            onClick = { onListenedToggle(!isFinished) },
+        )
     }
 }
 

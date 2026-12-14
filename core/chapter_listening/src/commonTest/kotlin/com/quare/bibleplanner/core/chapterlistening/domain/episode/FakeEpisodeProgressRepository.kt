@@ -32,4 +32,15 @@ internal class FakeEpisodeProgressRepository(
             isFinished = isFinished,
         )
     }
+
+    override suspend fun markListened(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ): Unit = error("unused")
+
+    override suspend fun markNotListened(
+        bookId: BookId,
+        episode: Int,
+    ): Unit = error("unused")
 }

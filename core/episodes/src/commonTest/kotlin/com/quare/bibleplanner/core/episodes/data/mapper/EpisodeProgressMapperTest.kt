@@ -32,6 +32,8 @@ internal class EpisodeProgressMapperTest {
                 positionSeconds = 42.5,
                 isFinished = true,
                 updatedAt = "2026-12-07T10:00:00Z",
+                finishedAt = "2026-12-07T10:00:00Z",
+                unfinishedAt = null,
             ),
             dto,
         )
@@ -82,6 +84,121 @@ internal class EpisodeProgressMapperTest {
         assertNull(model)
     }
 
+    @Test
+    fun `GIVEN a progress marked not listened WHEN mapping to the remote row THEN carries both stamps as ISO times`() {
+        // Given
+        val entity = entity(language = "en").copy(
+            isFinished = false,
+            finishedAtEpochMillis = UPDATED_AT_MILLIS - 60_000L,
+            unfinishedAtEpochMillis = UPDATED_AT_MILLIS,
+        )
+
+        // When
+        val dto = mapper.toDto(
+            userId = "user-1",
+            entity = entity,
+        )
+
+        // Then
+        assertEquals("2026-12-07T09:59:00Z", dto.finishedAt)
+        assertEquals("2026-12-07T10:00:00Z", dto.unfinishedAt)
+    }
+
+    @Test
+    fun `GIVEN a progress never finished nor unmarked WHEN mapping to the remote row THEN both stamps are null`() {
+        // Given
+        val entity = entity(language = "en").copy(
+            isFinished = false,
+            finishedAtEpochMillis = null,
+            unfinishedAtEpochMillis = null,
+        )
+
+        // When
+        val dto = mapper.toDto(
+            userId = "user-1",
+            entity = entity,
+        )
+
+        // Then
+        assertNull(dto.finishedAt)
+        assertNull(dto.unfinishedAt)
+    }
+
+    @Test
+    fun `GIVEN a remote row with a finish time WHEN reading when it finished THEN returns that time`() {
+        // Given
+        val dto = dto(
+            isFinished = true,
+            finishedAt = "2026-12-07T09:00:00Z",
+        )
+
+        // When
+        val finishedAt = mapper.toFinishedAtEpochMillis(dto)
+
+        // Then
+        assertEquals(UPDATED_AT_MILLIS - 3_600_000L, finishedAt)
+    }
+
+    @Test
+    fun `GIVEN an unmarked remote row with a finish time WHEN reading when it finished THEN returns that time`() {
+        // Given
+        val dto = dto(
+            isFinished = false,
+            finishedAt = "2026-12-07T09:00:00Z",
+        )
+
+        // When
+        val finishedAt = mapper.toFinishedAtEpochMillis(dto)
+
+        // Then
+        assertEquals(UPDATED_AT_MILLIS - 3_600_000L, finishedAt)
+    }
+
+    @Test
+    fun `GIVEN a finished row from an older build WHEN reading when it finished THEN uses its update time`() {
+        // Given
+        val dto = dto(
+            isFinished = true,
+            finishedAt = null,
+        )
+
+        // When
+        val finishedAt = mapper.toFinishedAtEpochMillis(dto)
+
+        // Then
+        assertEquals(UPDATED_AT_MILLIS, finishedAt)
+    }
+
+    @Test
+    fun `GIVEN an unfinished remote row without a finish time WHEN reading when it finished THEN returns null`() {
+        // Given
+        val dto = dto(
+            isFinished = false,
+            finishedAt = null,
+        )
+
+        // When
+        val finishedAt = mapper.toFinishedAtEpochMillis(dto)
+
+        // Then
+        assertNull(finishedAt)
+    }
+
+    private fun dto(
+        isFinished: Boolean,
+        finishedAt: String?,
+    ): EpisodeProgressDto = EpisodeProgressDto(
+        userId = "user-1",
+        book = "genesis",
+        episode = 1,
+        language = "en",
+        positionSeconds = 42.5,
+        isFinished = isFinished,
+        updatedAt = "2026-12-07T10:00:00Z",
+        finishedAt = finishedAt,
+        unfinishedAt = null,
+    )
+
     private fun entity(language: String): EpisodeProgressEntity = EpisodeProgressEntity(
         book = "genesis",
         episode = 1,
@@ -89,6 +206,8 @@ internal class EpisodeProgressMapperTest {
         positionSeconds = 42.5,
         isFinished = true,
         updatedAtEpochMillis = UPDATED_AT_MILLIS,
+        finishedAtEpochMillis = UPDATED_AT_MILLIS,
+        unfinishedAtEpochMillis = null,
         isPendingSync = true,
     )
 

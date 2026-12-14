@@ -218,6 +218,14 @@ private fun LazyListScope.seriesParts(
                 onDownloadClick = { onEvent(EpisodeSeriesUiEvent.OnDownloadClick(row.number)) },
                 onCancelDownloadClick = { onEvent(EpisodeSeriesUiEvent.OnCancelDownloadClick(row.number)) },
                 onDeleteDownloadClick = { onEvent(EpisodeSeriesUiEvent.OnDeleteDownloadClick(row.number)) },
+                onListenedToggle = { isListened ->
+                    onEvent(
+                        EpisodeSeriesUiEvent.OnListenedToggle(
+                            episodeNumber = row.number,
+                            isListened = isListened,
+                        ),
+                    )
+                },
             )
         }
     }

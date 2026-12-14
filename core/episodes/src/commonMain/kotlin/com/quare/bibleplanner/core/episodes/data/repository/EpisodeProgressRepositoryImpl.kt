@@ -31,6 +31,7 @@ internal class EpisodeProgressRepositoryImpl(
         positionSeconds: Double,
         isFinished: Boolean,
     ) {
+        val now = currentTimestampProvider.getCurrentTimestamp()
         // Why: the DAO keeps an episode heard to the end heard when it's saved again from the start.
         episodeProgressDao.saveLocalProgress(
             EpisodeProgressEntity(
@@ -39,9 +40,35 @@ internal class EpisodeProgressRepositoryImpl(
                 language = languageMapper.toTag(language),
                 positionSeconds = positionSeconds,
                 isFinished = isFinished,
-                updatedAtEpochMillis = currentTimestampProvider.getCurrentTimestamp(),
+                updatedAtEpochMillis = now,
+                finishedAtEpochMillis = now.takeIf { isFinished },
+                unfinishedAtEpochMillis = null,
                 isPendingSync = true,
             ),
+        )
+    }
+
+    override suspend fun markListened(
+        bookId: BookId,
+        episode: Int,
+        language: Language,
+    ) {
+        episodeProgressDao.markLocalFinished(
+            book = bookSlugMapper.toSlug(bookId),
+            episode = episode,
+            language = languageMapper.toTag(language),
+            finishedAt = currentTimestampProvider.getCurrentTimestamp(),
+        )
+    }
+
+    override suspend fun markNotListened(
+        bookId: BookId,
+        episode: Int,
+    ) {
+        episodeProgressDao.markLocalUnfinished(
+            book = bookSlugMapper.toSlug(bookId),
+            episode = episode,
+            unfinishedAt = currentTimestampProvider.getCurrentTimestamp(),
         )
     }
 }

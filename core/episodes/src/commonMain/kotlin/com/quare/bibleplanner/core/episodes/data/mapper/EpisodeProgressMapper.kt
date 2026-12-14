@@ -18,10 +18,18 @@ internal class EpisodeProgressMapper(
         language = entity.language,
         positionSeconds = entity.positionSeconds,
         isFinished = entity.isFinished,
-        updatedAt = Instant.fromEpochMilliseconds(entity.updatedAtEpochMillis).toString(),
+        updatedAt = toTimestamp(entity.updatedAtEpochMillis),
+        finishedAt = entity.finishedAtEpochMillis?.let(::toTimestamp),
+        unfinishedAt = entity.unfinishedAtEpochMillis?.let(::toTimestamp),
     )
 
     fun toEpochMillis(updatedAt: String): Long = Instant.parse(updatedAt).toEpochMilliseconds()
+
+    // Why: a row finished by a build from before finished_at existed counts as finished when it was last saved.
+    fun toFinishedAtEpochMillis(dto: EpisodeProgressDto): Long? =
+        dto.finishedAt?.let(::toEpochMillis) ?: toEpochMillis(dto.updatedAt).takeIf { dto.isFinished }
+
+    private fun toTimestamp(epochMillis: Long): String = Instant.fromEpochMilliseconds(epochMillis).toString()
 
     // Why: progress saved in a language this app no longer offers can't be shown, so it's left out.
     fun toModel(entity: EpisodeProgressEntity): EpisodeProgressModel? =

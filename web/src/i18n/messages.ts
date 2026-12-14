@@ -1486,6 +1486,9 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} listened · ${String(percent)}%`,
       playbackFailed: "Couldn't play this episode.",
+      moreOptions: 'More options',
+      markListened: 'Mark as listened',
+      markNotListened: 'Mark as not listened',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episode playing',
@@ -2848,6 +2851,9 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} ouvidos · ${String(percent)}%`,
       playbackFailed: 'Não foi possível tocar este episódio.',
+      moreOptions: 'Mais opções',
+      markListened: 'Marcar como ouvido',
+      markNotListened: 'Marcar como não ouvido',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episódio tocando',
@@ -4214,6 +4220,9 @@ export const messages: Record<Locale, Messages> = {
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} escuchados · ${String(percent)}%`,
       playbackFailed: 'No se pudo reproducir este episodio.',
+      moreOptions: 'Más opciones',
+      markListened: 'Marcar como escuchado',
+      markNotListened: 'Marcar como no escuchado',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episodio en reproducción',
@@ -4887,6 +4896,9 @@ export interface EpisodesMessages {
   listenAgain: string
   progress: (listened: number, total: number, percent: number) => string
   playbackFailed: string
+  moreOptions: string
+  markListened: string
+  markNotListened: string
 }
 
 /* The episode's mini player over every screen, from the SwiftUI EpisodePlayer.strings' mini_* keys. */
