@@ -552,9 +552,12 @@ with the SwiftUI screens, without Compose:
   `confirmationDialog`. The bar's downloads button (the pane's header beside the Episodes list on the Mac) shows only
   while `EpisodeSeriesUiState.Loaded.downloads` is set, and opens a SwiftUI sheet of every series' downloads, its sizes
   through the `.byteCount(style: .file)` format style (`LocalizedStringTable.fileSize`). A download failure goes through `NativeMessage`, so
-  it shows as an alert over that sheet. The "Series complete" badge sits on the series' header and the book page's
-  card, and the congratulations alert keeps its own copy of `pendingCelebrationEpisodeCount`: it shows once the
-  series is on screen (`reportsShown`) and sends `OnSeriesCompletedShown` right then, which saves it.
+  it shows as an alert over that sheet. The "Series complete" badge sits on the series' header, its row of the
+  Episodes tab and the book page's card, and the congratulations alert keeps its own copy of
+  `pendingCelebrationEpisodeCount`: it shows once the series is on screen (`reportsShown`) with nothing presented over
+  it, and sends `OnSeriesCompletedShown` once it is dismissed, which saves it. The player draws the same alert for the
+  series its episode completed on screen (`EpisodePlayerUiState.Loaded.pendingCelebrationEpisodeCount`), once no
+  settings sheet is open, and reports it on dismissal too; the next episode's countdown waits for it.
 - The episode player (`Episodes/EpisodePlayerView.swift`) is a root page over `EpisodePlayerViewModel`, so a tap on an
   episode opens it on iOS and macOS as on Android (`isEpisodePlayerScreenDrawn` is true on Apple). A `Duration`
   reaches Swift as an encoded `Long`, so it reads the position, the length, each line's start and the sleep timer as

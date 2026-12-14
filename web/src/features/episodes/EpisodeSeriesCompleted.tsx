@@ -11,21 +11,15 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { useMessages } from '@/i18n/I18nProvider'
-import { cn } from '@/lib/utils'
 
 /**
  * "Series complete" with a trophy, on a series' header, its row of the Episodes tab and a book's series card once
  * every published episode was heard to the end. Its text is what a screen reader hears.
  */
-export function EpisodeSeriesCompletedBadge({ className }: { className?: string }) {
+export function EpisodeSeriesCompletedBadge() {
   const { episodes: strings } = useMessages()
   return (
-    <span
-      className={cn(
-        'inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/12 px-2 py-1 text-xs font-semibold text-primary',
-        className,
-      )}
-    >
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/12 px-2 py-1 text-xs font-semibold text-primary">
       <Trophy aria-hidden className="size-3.5" />
       {strings.seriesCompleted}
     </span>
