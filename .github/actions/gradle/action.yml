@@ -91,6 +91,19 @@ runs:
           echo 'org.gradle.workers.max=2'
         } >> ~/.gradle/gradle.properties
 
+    # Gradle's default of 3 attempts waits 1 s and 2 s, shorter than Maven Central's and the Plugin
+    # Portal's 429s last on CI. It retries 408, 429, 5xx and connection errors, doubling the wait: 2,
+    # 4, 8, 16 and 32 s here. CI only: offline on a laptop, it would only delay the error by minutes.
+    # These are the names dependency and plugin resolution reads (see docs/ci.md, "Downloads").
+    - name: Retry Gradle's downloads for longer
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle
+        {
+          echo 'systemProp.org.gradle.internal.repository.max.tentatives=6'
+          echo 'systemProp.org.gradle.internal.repository.initial.backoff=2000'
+        } >> ~/.gradle/gradle.properties
+
     - name: Make gradlew executable
       shell: bash
       run: chmod +x ./gradlew
