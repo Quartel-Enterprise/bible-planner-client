@@ -5,6 +5,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import com.quare.bibleplanner.core.provider.room.entity.EpisodeProgressEntity
+import com.quare.bibleplanner.core.provider.room.entity.findStampAfter
 import com.quare.bibleplanner.core.provider.room.entity.withMergedStamps
 import kotlinx.coroutines.flow.Flow
 
@@ -91,7 +92,13 @@ interface EpisodeProgressDao {
                     finishedAtEpochMillis = saved?.finishedAtEpochMillis,
                     unfinishedAtEpochMillis = saved?.unfinishedAtEpochMillis,
                 ).withMergedStamps(
-                    finishedAt = progress.finishedAtEpochMillis,
+                    finishedAt = progress.finishedAtEpochMillis?.let { finishedAt ->
+                        findStampAfter(
+                            now = finishedAt,
+                            saved = saved?.unfinishedAtEpochMillis,
+                            updatedAt = null,
+                        )
+                    },
                     unfinishedAt = progress.unfinishedAtEpochMillis,
                 ),
         )
@@ -105,11 +112,17 @@ interface EpisodeProgressDao {
         language: String,
         finishedAt: Long,
     ) {
-        val saved = getProgress(
+        val existing = getProgress(
             book = book,
             episode = episode,
             language = language,
-        ) ?: EpisodeProgressEntity(
+        )
+        val stamp = findStampAfter(
+            now = finishedAt,
+            saved = existing?.unfinishedAtEpochMillis,
+            updatedAt = existing?.updatedAtEpochMillis,
+        )
+        val saved = existing ?: EpisodeProgressEntity(
             book = book,
             episode = episode,
             language = language,
@@ -123,10 +136,10 @@ interface EpisodeProgressDao {
         upsertProgress(
             saved
                 .copy(
-                    updatedAtEpochMillis = finishedAt,
+                    updatedAtEpochMillis = stamp,
                     isPendingSync = true,
                 ).withMergedStamps(
-                    finishedAt = finishedAt,
+                    finishedAt = stamp,
                     unfinishedAt = null,
                 ),
         )
@@ -143,15 +156,20 @@ interface EpisodeProgressDao {
             book = book,
             episode = episode,
         ).forEach { saved ->
+            val stamp = findStampAfter(
+                now = unfinishedAt,
+                saved = saved.finishedAtEpochMillis,
+                updatedAt = saved.updatedAtEpochMillis,
+            )
             upsertProgress(
                 saved
                     .copy(
                         positionSeconds = 0.0,
-                        updatedAtEpochMillis = unfinishedAt,
+                        updatedAtEpochMillis = stamp,
                         isPendingSync = true,
                     ).withMergedStamps(
                         finishedAt = null,
-                        unfinishedAt = unfinishedAt,
+                        unfinishedAt = stamp,
                     ),
             )
         }

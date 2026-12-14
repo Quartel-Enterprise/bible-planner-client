@@ -24,6 +24,21 @@ internal fun EpisodeProgressEntity.withMergedStamps(
     )
 }
 
+/*
+ * Why: what the reader just did must win over the stamps the row already holds, even when this device's clock is
+ * behind the one that wrote them (or they were written in the same millisecond), and the row must look newer to
+ * the other devices' Last-Write-Wins.
+ */
+internal fun findStampAfter(
+    now: Long,
+    saved: Long?,
+    updatedAt: Long?,
+): Long = listOfNotNull(
+    now,
+    saved?.plus(1),
+    updatedAt?.plus(1),
+).max()
+
 private fun latestOf(
     first: Long?,
     second: Long?,

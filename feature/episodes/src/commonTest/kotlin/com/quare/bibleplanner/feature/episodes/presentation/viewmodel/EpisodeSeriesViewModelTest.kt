@@ -68,6 +68,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -1355,6 +1356,69 @@ internal class EpisodeSeriesViewModelTest {
             // Then
             assertTrue(listenedMarks.isEmpty())
             assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode paused in the player WHEN marking it not listened THEN sends the player back to the start`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(Duration.ZERO), controller.seekPositions)
+        }
+
+    @Test
+    fun `GIVEN the episode ended in the player or another one loaded WHEN marking it not listened THEN leaves the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.FINISHED,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+            controller.setSession(
+                session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
+            viewModel.onEvent(
+                EpisodeSeriesUiEvent.OnListenedToggle(
+                    episodeNumber = 0,
+                    isListened = false,
+                ),
+            )
+
+            // Then
+            assertTrue(controller.seekPositions.isEmpty())
         }
 
     @Test

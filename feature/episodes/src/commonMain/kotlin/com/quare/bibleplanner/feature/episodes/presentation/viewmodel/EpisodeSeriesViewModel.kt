@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
@@ -71,11 +72,11 @@ class EpisodeSeriesViewModel internal constructor(
     private val languagePicker: EpisodeLanguagePicker,
     private val celebrator: SeriesCompletionCelebrator,
     private val navigator: Navigator,
+    private val playbackController: EpisodePlaybackController,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
-    playbackController: EpisodePlaybackController,
     observeEpisodeDownloads: ObserveEpisodeDownloads,
     observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
 ) : TrackedViewModel<EpisodeSeriesUiEvent>(trackEvent) {
@@ -189,29 +190,39 @@ class EpisodeSeriesViewModel internal constructor(
         episodeNumber: Int,
         isListened: Boolean,
     ) {
-        val currentInput = input ?: return
-        findEpisodeOrNull(
-            input = currentInput,
-            episodeNumber = episodeNumber,
-        ) ?: return
-        if (!isListened) {
+        if (isListened) {
+            // Why: marked in the language the row plays, as hearing it to the end would.
+            val language = findDownloadKeyOrNull(episodeNumber)?.language ?: return
+            viewModelScope.launch {
+                listenedActions.markListened(
+                    bookId = bookId,
+                    episodeNumber = episodeNumber,
+                    language = language,
+                )
+            }
+        } else {
+            val currentInput = input ?: return
+            findEpisodeOrNull(
+                input = currentInput,
+                episodeNumber = episodeNumber,
+            ) ?: return
+            restartIfLoaded(episodeNumber)
             viewModelScope.launch {
                 listenedActions.markNotListened(
                     bookId = bookId,
                     episodeNumber = episodeNumber,
                 )
             }
-            return
         }
-        // Why: marked in the language the row plays, as hearing it to the end would.
-        val language = findDownloadKeyOrNull(episodeNumber)?.language ?: return
-        viewModelScope.launch {
-            listenedActions.markListened(
-                bookId = bookId,
-                episodeNumber = episodeNumber,
-                language = language,
-            )
-        }
+    }
+
+    // Why: the player would otherwise go on from, and save again, the position the episode was just sent back from.
+    private fun restartIfLoaded(episodeNumber: Int) {
+        val session = playbackController.state.value.session ?: return
+        val isLoaded = session.bookId == bookId &&
+            session.episode == episodeNumber &&
+            session.status != EpisodePlaybackStatusModel.FINISHED
+        if (isLoaded) playbackController.seekTo(Duration.ZERO)
     }
 
     private fun onDownloadClick(episodeNumber: Int) {

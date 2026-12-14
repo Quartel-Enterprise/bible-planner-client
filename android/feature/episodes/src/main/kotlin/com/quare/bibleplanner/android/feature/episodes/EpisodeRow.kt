@@ -30,8 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -60,12 +58,9 @@ internal fun EpisodeRow(
     onListenedToggle: (isListened: Boolean) -> Unit,
 ) {
     val stateText = row.toStateText()
-    val hapticFeedback = LocalHapticFeedback.current
     var isMenuExpanded by remember { mutableStateOf(false) }
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { if (stateText.isNotEmpty()) stateDescription = stateText },
+        modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = if (row.playback == EpisodeRowPlayback.NONE) {
             MaterialTheme.colorScheme.surfaceContainerLow
@@ -78,12 +73,10 @@ internal fun EpisodeRow(
                 .fillMaxWidth()
                 .combinedClickable(
                     onLongClickLabel = stringResource(R.string.episodes_row_options),
-                    onLongClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        isMenuExpanded = true
-                    },
+                    onLongClick = { isMenuExpanded = true },
                     onClick = onClick,
-                ).padding(
+                ).semantics { if (stateText.isNotEmpty()) stateDescription = stateText }
+                .padding(
                     start = 12.dp,
                     top = 10.dp,
                     end = 8.dp,
