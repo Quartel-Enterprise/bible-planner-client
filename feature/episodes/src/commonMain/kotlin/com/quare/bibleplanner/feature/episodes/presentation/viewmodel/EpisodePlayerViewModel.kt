@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -75,7 +76,7 @@ class EpisodePlayerViewModel internal constructor(
     private val navigator: Navigator,
     private val savedStateHandle: SavedStateHandle,
     private val shownEpisodePlayers: ShownEpisodePlayers,
-    uiStateMapper: EpisodePlayerUiStateMapper,
+    private val uiStateMapper: EpisodePlayerUiStateMapper,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
@@ -105,28 +106,26 @@ class EpisodePlayerViewModel internal constructor(
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
     private val seriesRetryCount = MutableStateFlow(0)
     private val isVisible = MutableStateFlow(true)
+    private val isCovered = MutableStateFlow(false)
     private var countdownJob: Job? = null
     private var switchLanguageJob: Job? = null
     private var isShown = false
 
+    /*
+     * Why: audio plays on with the screen off, the app in the background or another screen over the player, where no
+     * frame is drawn, so the state isn't rebuilt there; showing again rebuilds it at once, in step with the audio.
+     */
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
-        playbackController.state,
-        observeFrameTicks(),
-        input,
-        localState,
-    ) { playback, _, latestInput, local ->
-        uiStateMapper.toUiState(
-            bookId = bookId,
-            playback = playback,
-            position = playbackController.currentPosition,
-            input = latestInput,
-            local = local,
+        isVisible,
+        isCovered,
+    ) { isAppSeen, isUnderAnotherScreen -> isAppSeen && !isUnderAnotherScreen }
+        .distinctUntilChanged()
+        .flatMapLatest { isSeen -> if (isSeen) observeUiState() else emptyFlow() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
+            initialValue = EpisodePlayerUiState.Loading,
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(stopTimeout.inWholeMilliseconds),
-        initialValue = EpisodePlayerUiState.Loading,
-    )
 
     // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
     val stateWatcher: FlowWatcher<EpisodePlayerUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
@@ -212,6 +211,7 @@ class EpisodePlayerViewModel internal constructor(
     }
 
     private fun setShown(isShown: Boolean) {
+        isCovered.value = !isShown
         if (this.isShown == isShown) return
         this.isShown = isShown
         if (isShown) shownEpisodePlayers.show() else shownEpisodePlayers.hide()
@@ -223,17 +223,27 @@ class EpisodePlayerViewModel internal constructor(
         super.onCleared()
     }
 
-    /*
-     * Why: only a playing episode on a visible screen moves, so neither a paused one nor one heard with the screen off
-     * rebuilds the state ten times a second; coming back emits at once, so the stage catches up with the audio.
-     */
-    private fun observeFrameTicks(): Flow<Unit> = combine(
-        playbackController.state.map { playback -> playback.session?.status == EpisodePlaybackStatusModel.PLAYING },
-        isVisible,
-    ) { isPlaying, isOnScreen -> isPlaying && isOnScreen }
+    private fun observeUiState(): Flow<EpisodePlayerUiState> = combine(
+        playbackController.state,
+        observeFrameTicks(),
+        input,
+        localState,
+    ) { playback, _, latestInput, local ->
+        uiStateMapper.toUiState(
+            bookId = bookId,
+            playback = playback,
+            position = playbackController.currentPosition,
+            input = latestInput,
+            local = local,
+        )
+    }
+
+    // Why: only a playing episode moves, so a paused one doesn't rebuild the state ten times a second.
+    private fun observeFrameTicks(): Flow<Unit> = playbackController.state
+        .map { playback -> playback.session?.status == EpisodePlaybackStatusModel.PLAYING }
         .distinctUntilChanged()
-        .flatMapLatest { isMoving ->
-            if (isMoving) {
+        .flatMapLatest { isPlaying ->
+            if (isPlaying) {
                 flow {
                     while (true) {
                         emit(Unit)
