@@ -77,9 +77,23 @@ function PartialFailureRow({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-/** A book's series: its tile, name, how much was heard, whether it was all heard, and a bar; the row opens it. */
+/**
+ * A book's series: its tile, name, how much was heard, whether it was all heard, and a bar; the row opens it. A book
+ * whose series isn't published yet shows a dimmed tile and "Coming soon", with nothing to open.
+ */
 function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean; onClick: () => void }) {
   const { episodes: strings } = useMessages()
+  if (book.isComingSoon) {
+    return (
+      <li className="relative flex min-h-[72px] items-center gap-3.5 overflow-hidden border-x border-b bg-card py-2.5 ps-3 pe-2 text-card-foreground first:rounded-t-xl first:border-t last:rounded-b-xl">
+        <EpisodeSeriesTile className="w-20 opacity-50 sm:w-22" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="truncate font-semibold text-muted-foreground">{book.name}</p>
+          <p className="text-xs text-muted-foreground">{strings.comingSoon}</p>
+        </div>
+      </li>
+    )
+  }
   return (
     <li
       className={cn(

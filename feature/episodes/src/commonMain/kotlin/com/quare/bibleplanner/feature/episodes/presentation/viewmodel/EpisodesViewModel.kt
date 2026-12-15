@@ -82,6 +82,7 @@ class EpisodesViewModel internal constructor(
     // Why: null until the subscription is known, so a Pro person is never sent to the paywall on a fast tap.
     private var isPro: Boolean? = null
     private var catalogSeries: List<EpisodeSeriesProgressModel> = emptyList()
+    private var comingSoonBookIds: Set<BookId> = emptySet()
     private var locale: EpisodeLocaleModel? = null
 
     init {
@@ -117,10 +118,13 @@ class EpisodesViewModel internal constructor(
                 searchQuery.value = ""
             }
 
-            is EpisodesUiEvent.OnBookClick -> openSeries(
-                bookId = event.bookId,
-                openBookId = event.openBookId,
-            )
+            // Why: a book still coming has no series to open.
+            is EpisodesUiEvent.OnBookClick -> if (event.bookId !in comingSoonBookIds) {
+                openSeries(
+                    bookId = event.bookId,
+                    openBookId = event.openBookId,
+                )
+            }
 
             EpisodesUiEvent.OnContinueClick -> playContinueEpisode()
 
@@ -139,12 +143,14 @@ class EpisodesViewModel internal constructor(
 
         is EpisodeCatalogModel.Loaded -> {
             catalogSeries = catalog.series
+            comingSoonBookIds = catalog.comingSoonBookIds.toSet()
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
             val books = filterBySearch(
-                series = catalog.series,
+                books = catalog.series.map { seriesProgress -> toBookUiModel(seriesProgress, locale.bookNames) } +
+                    catalog.comingSoonBookIds.map { bookId -> toComingSoonBookUiModel(bookId, locale.bookNames) },
                 bookNames = locale.bookNames,
                 query = query,
-            ).map { seriesProgress -> toBookUiModel(seriesProgress, locale.bookNames) }
+            )
             EpisodesUiState.Loaded(
                 searchQuery = query,
                 continueListening = continueEpisode
@@ -164,17 +170,17 @@ class EpisodesViewModel internal constructor(
     }
 
     private fun filterBySearch(
-        series: List<EpisodeSeriesProgressModel>,
+        books: List<EpisodeBookUiModel>,
         bookNames: Map<BookId, String>,
         query: String,
-    ): List<EpisodeSeriesProgressModel> {
-        if (query.isBlank()) return series
-        val seriesBookIds = series.map { seriesProgress -> seriesProgress.series.bookId }.toSet()
+    ): List<EpisodeBookUiModel> {
+        if (query.isBlank()) return books
+        val listedBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
         val matchingBookIds = searchBooks(
             query = query,
-            bookNames = bookNames.filterKeys { bookId -> bookId in seriesBookIds },
+            bookNames = bookNames.filterKeys(listedBookIds::contains),
         ).bookIds.toSet()
-        return series.filter { seriesProgress -> seriesProgress.series.bookId in matchingBookIds }
+        return books.filter { book -> book.bookId in matchingBookIds }
     }
 
     private fun toBookUiModel(
@@ -190,8 +196,22 @@ class EpisodesViewModel internal constructor(
             episodeCount = summary.episodeCount,
             percent = summary.percent,
             isCompleted = summary.isCompleted,
+            isComingSoon = false,
         )
     }
+
+    private fun toComingSoonBookUiModel(
+        bookId: BookId,
+        bookNames: Map<BookId, String>,
+    ): EpisodeBookUiModel = EpisodeBookUiModel(
+        bookId = bookId,
+        name = bookNames[bookId] ?: bookId.name,
+        listenedCount = 0,
+        episodeCount = 0,
+        percent = 0,
+        isCompleted = false,
+        isComingSoon = true,
+    )
 
     private fun toGroups(books: List<EpisodeBookUiModel>): List<EpisodeBookGroupUiModel> {
         val booksByGroup = books.groupBy { book -> bookGroupMapper.fromBookId(book.bookId) }

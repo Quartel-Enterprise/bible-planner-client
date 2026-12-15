@@ -2,7 +2,6 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
-import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeBookIds
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
@@ -27,21 +26,16 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSe
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.ui.utils.observe
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-// Why: the card of the book's series between its synopsis and its chapters, shown only for a published series.
-@OptIn(ExperimentalCoroutinesApi::class)
+// Why: the card of the book's series between its synopsis and its chapters, or a note that it's coming.
 class BookEpisodesSectionViewModel internal constructor(
     private val progressSummarizer: SeriesProgressSummarizer,
     private val continueSelector: ContinueEpisodeSelector,
@@ -51,7 +45,6 @@ class BookEpisodesSectionViewModel internal constructor(
     route: BookDetailsNavRoute,
     trackEvent: TrackEvent,
     areEpisodesAvailable: AreEpisodesAvailable,
-    observeEpisodeBookIds: ObserveEpisodeBookIds,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
@@ -71,26 +64,16 @@ class BookEpisodesSectionViewModel internal constructor(
     private var input: BookEpisodesSectionInputModel? = null
 
     init {
-        val hasSeries = if (areEpisodesAvailable()) {
-            observeEpisodeBookIds()
-                .map { bookIds -> bookId in bookIds }
-                .distinctUntilChanged()
+        val sectionInput = if (areEpisodesAvailable()) {
+            observeInput(
+                observeBookSeries = observeBookSeries,
+                localeObserver = localeObserver,
+                observeIsProUser = observeIsProUser,
+            )
         } else {
-            flowOf(false)
+            flowOf(null)
         }
-        observe(
-            hasSeries.flatMapLatest { isShown ->
-                if (isShown) {
-                    observeInput(
-                        observeBookSeries = observeBookSeries,
-                        localeObserver = localeObserver,
-                        observeIsProUser = observeIsProUser,
-                    )
-                } else {
-                    flowOf(null)
-                }
-            },
-        ) { latestInput ->
+        observe(sectionInput) { latestInput ->
             input = latestInput
             uiState.value = latestInput?.let(::toUiState) ?: BookEpisodesSectionUiState.Hidden
         }
@@ -100,6 +83,8 @@ class BookEpisodesSectionViewModel internal constructor(
     override fun handleEvent(event: BookEpisodesSectionUiEvent) {
         when (event) {
             BookEpisodesSectionUiEvent.OnCardClick -> {
+                // Why: only a published series has a screen to open.
+                if (input?.bookSeries !is BookSeriesModel.Loaded) return
                 trackEvent(
                     name = AnalyticsEventNames.EPISODE_SERIES_CLICKED,
                     params = mapOf(
@@ -134,7 +119,9 @@ class BookEpisodesSectionViewModel internal constructor(
         when (val bookSeries = input.bookSeries) {
             BookSeriesModel.Loading -> BookEpisodesSectionUiState.Loading
 
-            BookSeriesModel.NotPublished, BookSeriesModel.Failed -> BookEpisodesSectionUiState.Hidden
+            BookSeriesModel.NotPublished -> BookEpisodesSectionUiState.ComingSoon
+
+            BookSeriesModel.Failed -> BookEpisodesSectionUiState.Hidden
 
             is BookSeriesModel.Loaded -> {
                 val summary = progressSummarizer.calculateSummary(bookSeries.seriesProgress)

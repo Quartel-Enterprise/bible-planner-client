@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.core.episodes.data.datasource
 
+import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.episodes.data.dto.CatalogRequestDto
+import com.quare.bibleplanner.core.episodes.data.dto.CatalogResponseDto
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodeAccessRequestDto
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodeAccessResponseDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
@@ -31,7 +34,9 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Sink
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -46,6 +51,23 @@ internal class EpisodesRemoteDataSourceImpl(
     private val appCheckTimeout: Duration = 10.seconds
     private val downloadConnectTimeout: Duration = 15.seconds
     private val downloadSocketTimeout: Duration = 30.seconds
+
+    override suspend fun fetchCatalog(): List<SeriesDto> {
+        val body = invokeFunction(
+            json.encodeToString(
+                CatalogRequestDto.serializer(),
+                CatalogRequestDto(action = CATALOG_ACTION),
+            ),
+        )
+        return json.decodeFromString(CatalogResponseDto.serializer(), body).catalog.mapNotNull(::decodeSeriesOrNull)
+    }
+
+    private fun decodeSeriesOrNull(element: JsonElement): SeriesDto? = try {
+        json.decodeFromJsonElement(SeriesDto.serializer(), element)
+    } catch (exception: SerializationException) {
+        Logger.w(exception) { "Skipping a catalog series that can't be read" }
+        null
+    }
 
     override suspend fun fetchSeries(book: String): SeriesDto {
         val body = invokeFunction(
@@ -171,5 +193,6 @@ internal class EpisodesRemoteDataSourceImpl(
         const val RANGE_UNIT = "bytes "
         const val FUNCTION_NAME = "get-episode-access"
         const val SERIES_ACTION = "series"
+        const val CATALOG_ACTION = "catalog"
     }
 }

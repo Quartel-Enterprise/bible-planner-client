@@ -1489,6 +1489,8 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'More options',
       markListened: 'Mark as listened',
       markNotListened: 'Mark as not listened',
+      comingSoon: 'Coming soon',
+      comingSoonBody: 'This book\'s episodes are on the way.',
       seriesCompleted: 'Series complete',
       seriesCompletedTitle: (book) => `You finished ${book}!`,
       seriesCompletedMessage: plural(
@@ -2862,6 +2864,8 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'Mais opções',
       markListened: 'Marcar como ouvido',
       markNotListened: 'Marcar como não ouvido',
+      comingSoon: 'Em breve',
+      comingSoonBody: 'Os episódios deste livro estão a caminho.',
       seriesCompleted: 'Série concluída',
       seriesCompletedTitle: (book) => `Você concluiu ${book}!`,
       seriesCompletedMessage: plural(
@@ -4239,6 +4243,8 @@ export const messages: Record<Locale, Messages> = {
       moreOptions: 'Más opciones',
       markListened: 'Marcar como escuchado',
       markNotListened: 'Marcar como no escuchado',
+      comingSoon: 'Próximamente',
+      comingSoonBody: 'Los episodios de este libro están en camino.',
       seriesCompleted: 'Serie completada',
       seriesCompletedTitle: (book) => `¡Terminaste ${book}!`,
       seriesCompletedMessage: plural(
@@ -4923,6 +4929,8 @@ export interface EpisodesMessages {
   moreOptions: string
   markListened: string
   markNotListened: string
+  comingSoon: string
+  comingSoonBody: string
   seriesCompleted: string
   seriesCompletedTitle: (book: string) => string
   seriesCompletedMessage: Plural

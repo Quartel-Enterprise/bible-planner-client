@@ -24,7 +24,19 @@ internal class EpisodeSeriesFetcher(
             ?.takeIf { (_, fetchedAt) -> now - fetchedAt < seriesLifetime.inWholeMilliseconds }
             ?.let { (series, _) -> return series }
         val series = remoteDataSource.fetchSeries(bookSlug)
-        mutex.withLock { cache[bookSlug] = series to now }
+        store(
+            bookSlug = bookSlug,
+            series = series,
+        )
         return series
+    }
+
+    // Why: the catalog brings every published series at once, which playing and downloading then read from here.
+    suspend fun store(
+        bookSlug: String,
+        series: SeriesDto,
+    ) {
+        val now = currentTimestampProvider.getCurrentTimestamp()
+        mutex.withLock { cache[bookSlug] = series to now }
     }
 }

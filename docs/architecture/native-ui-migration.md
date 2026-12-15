@@ -82,8 +82,9 @@ platform after each one.
      `LocalMainEntryAnimatedContentScope` (`android/navigation`), the root entry's scope that the main screen provides, since the factory only gets the
      tab's key.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
-     the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
-     (`ObserveEpisodeBookIds`). The tab list is fixed per platform from the first value of
+     the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); it lists every book: the published series come from one `get-episode-access`
+     `{"action":"catalog"}` call (`EpisodesRepository.fetchCatalog`, which also fills the per-book series cache), and the
+     books with none yet show as coming soon (`EpisodeBookUiModel.isComingSoon`, `BookEpisodesSectionUiState.ComingSoon`). The tab list is fixed per platform from the first value of
      `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` keeps a back stack for each
      listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the

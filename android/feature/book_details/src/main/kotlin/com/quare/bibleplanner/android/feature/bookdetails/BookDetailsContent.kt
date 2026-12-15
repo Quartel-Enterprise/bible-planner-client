@@ -185,17 +185,22 @@ private fun BookDetailsLoadedContent(
     onEpisodesEvent: (BookEpisodesSectionUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val loadedEpisodes = episodesState as? BookEpisodesSectionUiState.Loaded
     // Why: a book with no series to show leaves no gap between its synopsis and its chapters.
-    val episodesSection: (@Composable () -> Unit)? = if (loadedEpisodes == null) {
-        null
-    } else {
-        {
-            BookDetailsEpisodesSection(
-                state = loadedEpisodes,
-                onEvent = onEpisodesEvent,
-            )
+    val episodesSection: (@Composable () -> Unit)? = when (episodesState) {
+        is BookEpisodesSectionUiState.Loaded -> {
+            {
+                BookDetailsEpisodesSection(
+                    state = episodesState,
+                    onEvent = onEpisodesEvent,
+                )
+            }
         }
+
+        BookEpisodesSectionUiState.ComingSoon -> {
+            { BookDetailsEpisodesComingSoonCard() }
+        }
+
+        BookEpisodesSectionUiState.Hidden, BookEpisodesSectionUiState.Loading -> null
     }
     val bookName = state.id.getBookName()
     val synopsis = state.id.readSynopsis()

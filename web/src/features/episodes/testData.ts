@@ -25,7 +25,7 @@ import type {
 /** Builders of the presenters' plain values, so each test states only what it is about. */
 
 export function aBook(overrides: Partial<EpisodeBook> = {}): EpisodeBook {
-  return { bookId: 'GEN', name: 'Genesis', listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, ...overrides }
+  return { bookId: 'GEN', name: 'Genesis', listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, isComingSoon: false, ...overrides }
 }
 
 export function aContinue(overrides: Partial<EpisodesContinue> = {}): EpisodesContinue {

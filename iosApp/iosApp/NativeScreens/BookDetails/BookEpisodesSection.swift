@@ -33,7 +33,7 @@ final class BookEpisodesSectionModel {
 }
 
 /// The book's series of episodes, between its synopsis and its chapters: nothing while it is hidden, a placeholder
-/// while it loads, and once loaded its progress and the button that continues it.
+/// while it loads, a note while it isn't published, and once loaded its progress and the button that continues it.
 struct BookEpisodesSection: View {
     let model: BookEpisodesSectionModel
     let localization: NativeLocalization
@@ -45,6 +45,10 @@ struct BookEpisodesSection: View {
             Section {
                 BookEpisodesCard(state: loaded, strings: strings, onEvent: model.send)
             }
+        case is BookEpisodesSectionUiStateComingSoon:
+            Section {
+                BookEpisodesComingSoonCard(strings: strings)
+            }
         case is BookEpisodesSectionUiStateLoading:
             Section {
                 SkeletonBlock(height: 72)
@@ -53,6 +57,21 @@ struct BookEpisodesSection: View {
         default:
             EmptyView()
         }
+    }
+}
+
+private struct BookEpisodesComingSoonCard: View {
+    let strings: EpisodesText
+
+    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 96
+
+    var body: some View {
+        EpisodeSeriesComingSoonRow(
+            title: strings.text("coming_soon"),
+            note: strings.text("coming_soon_body"),
+            tileWidth: tileWidth
+        )
+        .padding(.vertical, 4)
     }
 }
 

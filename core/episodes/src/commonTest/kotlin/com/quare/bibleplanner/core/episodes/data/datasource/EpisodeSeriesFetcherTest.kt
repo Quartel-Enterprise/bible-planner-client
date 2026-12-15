@@ -22,6 +22,8 @@ internal class EpisodeSeriesFetcherTest {
         val requested = requestedBooks
         fetcher = EpisodeSeriesFetcher(
             remoteDataSource = object : EpisodesRemoteDataSource {
+                override suspend fun fetchCatalog(): List<SeriesDto> = error("unused")
+
                 override suspend fun fetchSeries(book: String): SeriesDto {
                     requested += book
                     return SeriesDto(
@@ -106,5 +108,27 @@ internal class EpisodeSeriesFetcherTest {
             ),
             requestedBooks,
         )
+    }
+
+    @Test
+    fun `GIVEN a series stored from the catalog WHEN fetching it THEN answers it without asking`() = runTest {
+        // Given
+        val stored = SeriesDto(
+            book = "exodus",
+            parts = emptyList(),
+            episodeCount = 13,
+            episodes = emptyList(),
+        )
+        fetcher.store(
+            bookSlug = "exodus",
+            series = stored,
+        )
+
+        // When
+        val result = fetcher.fetchSeries("exodus")
+
+        // Then
+        assertEquals(stored, result)
+        assertEquals(emptyList(), requestedBooks)
     }
 }

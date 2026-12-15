@@ -20,9 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
@@ -35,6 +37,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinue
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private const val FULL_PERCENT = 100f
+private const val COMING_SOON_ALPHA = 0.5f
 private val thumbnailWidth = 96.dp
 
 // Why: the card of the book's series of episodes, between its synopsis and its chapters.
@@ -107,6 +110,47 @@ internal fun BookDetailsEpisodesSection(
                     )
                     Text(text = continueAction.toLabel())
                 }
+            }
+        }
+    }
+}
+
+// Why: a book whose series isn't published yet says so where its series will be, with nothing to open.
+@Composable
+internal fun BookDetailsEpisodesComingSoonCard() {
+    Card(
+        // Why: with nothing to open, the card is read as one item, as the coming-soon row of the Episodes tab.
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(
+            modifier = Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            EpisodeSeriesTile(
+                modifier = Modifier
+                    .width(thumbnailWidth)
+                    .alpha(COMING_SOON_ALPHA),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(DesignSystemR.string.episode_series_coming_soon),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(DesignSystemR.string.episode_series_coming_soon_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

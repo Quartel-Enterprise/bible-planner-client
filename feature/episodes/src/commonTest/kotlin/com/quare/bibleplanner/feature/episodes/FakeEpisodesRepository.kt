@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes
 
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
@@ -17,6 +18,20 @@ internal class FakeEpisodesRepository(
     val mediaResults = mutableMapOf<Language, EpisodeMediaResultModel>()
     val mediaRequests = mutableListOf<Triple<BookId, Int, Language>>()
     val mediaDelays = mutableMapOf<Language, Duration>()
+
+    // Why: null answers the catalog with every successful series of results, as the server lists the published ones.
+    var catalogResult: EpisodeCatalogResultModel? = null
+    var catalogFetchCount = 0
+
+    override suspend fun fetchCatalog(): EpisodeCatalogResultModel {
+        catalogFetchCount++
+        fetchGate?.await()
+        return catalogResult ?: EpisodeCatalogResultModel.Success(
+            results.entries
+                .sortedBy { (bookId, _) -> bookId.ordinal }
+                .mapNotNull { (_, result) -> (result as? EpisodeSeriesResultModel.Success)?.series },
+        )
+    }
 
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel {
         fetchedBookIds += bookId

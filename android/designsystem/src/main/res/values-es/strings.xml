@@ -50,4 +50,6 @@
     <string name="episode_progress">%1$d / %2$d escuchados · %3$d%%</string>
     <string name="episode_playback_failed">No se pudo reproducir este episodio.</string>
     <string name="episode_series_completed">Serie completada</string>
+    <string name="episode_series_coming_soon">Próximamente</string>
+    <string name="episode_series_coming_soon_body">Los episodios de este libro están en camino.</string>
 </resources>

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 
 private val rowShape = RoundedCornerShape(20.dp)
 
-// Why: a series that failed beside others that loaded would otherwise just be missing, with no way to try it again.
+// Why: the catalog couldn't load and only the downloaded series are listed, so the others can be tried again.
 @Composable
 internal fun EpisodesPartialFailureRow(onRetryClick: () -> Unit) {
     Surface(

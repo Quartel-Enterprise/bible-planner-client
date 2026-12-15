@@ -189,7 +189,8 @@ private struct EpisodesContinueCard: View {
     }
 }
 
-/// A book's series: its name, how much of it was heard, whether it was all heard, and a chevron to open it.
+/// A book's series: its name, how much of it was heard, whether it was all heard, and a chevron to open it; or, while
+/// it isn't published, a note that it is coming.
 private struct EpisodesBookRow: View {
     let book: EpisodeBookUiModel
     let strings: EpisodesText
@@ -198,8 +199,17 @@ private struct EpisodesBookRow: View {
     @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 88
 
     var body: some View {
+        if book.isComingSoon {
+            EpisodeSeriesComingSoonRow(title: book.name, note: strings.text("coming_soon"), tileWidth: tileWidth)
+                .padding(.vertical, 2)
+        } else {
+            linkRow
+        }
+    }
+
+    private var linkRow: some View {
         let completed = book.isCompleted ? strings.text("series_completed") : nil
-        EpisodeSeriesLinkRow(
+        return EpisodeSeriesLinkRow(
             title: book.name,
             progress: strings.progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent),
             tileWidth: tileWidth,
@@ -216,7 +226,7 @@ private struct EpisodesBookRow: View {
     }
 }
 
-/// A series that failed beside others that loaded would otherwise just be missing, with no way to try it again.
+/// The catalog couldn't load, so only the downloaded series are listed; without this row there'd be no way to try again.
 private struct EpisodesPartialFailureRow: View {
     let strings: EpisodesText
     let onRetry: () -> Void

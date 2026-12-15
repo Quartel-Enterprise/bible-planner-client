@@ -29,6 +29,8 @@ export interface EpisodeBook {
   readonly percent: number
   /** Whether every published episode was heard to the end. */
   readonly isCompleted: boolean
+  /** The book's series isn't published yet: no progress, nothing to open. */
+  readonly isComingSoon: boolean
 }
 
 /** A book group of the tab: key is the BookGroup key ("pentateuch"), which loadBookTitles() names. */
@@ -127,7 +129,7 @@ export interface EpisodeSeriesEvents {
   handleSeriesCompletedShown(episodeCount: number): void
 }
 
-/** The series card of a book's page: status is "hidden", "loading" or "loaded". */
+/** The series card of a book's page: status is "hidden", "loading", "coming_soon" or "loaded". */
 export interface BookEpisodesSectionState {
   readonly status: string
   readonly episodeCount: number
