@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
+import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -181,7 +182,7 @@ internal class EpisodeShareLinkOpenerTest {
             // Then
             assertEquals(listOf<MainNavRouteDestination>(MainNavRouteDestination.Episodes), tabs)
             assertIs<AppSnackbarMessage.Resource>(messages.single())
-            assertTrue(commands.isEmpty())
+            assertEquals<List<NavigationCommand>>(listOf(NavigationCommand.NavigateOrPopTo(MainNavRoute)), commands)
             assertEquals("unavailable", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
         }
 

@@ -61,10 +61,15 @@ class MainScreenViewModel internal constructor(
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     init {
-        // Why: a tab asked for before the UI watches the actions (a share link at launch) waits for it, not lost.
+        /*
+         * Why: a tab asked for while no UI watches the actions (a share link at launch, or the main screen covered by
+         * a player that stops its collector) waits for the next watcher instead of being lost.
+         */
         viewModelScope.launch {
-            uiAction.subscriptionCount.first { count -> count > 0 }
-            mainTabRequests.requests.collect { tab -> uiAction.emit(MainScreenUiAction.NavigateToBottomRoute(tab)) }
+            mainTabRequests.requests.collect { tab ->
+                uiAction.subscriptionCount.first { count -> count > 0 }
+                uiAction.emit(MainScreenUiAction.NavigateToBottomRoute(tab))
+            }
         }
     }
 

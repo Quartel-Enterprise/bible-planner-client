@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
+import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -60,7 +61,7 @@ class EpisodeShareLinkOpener internal constructor(
     private suspend fun open(link: EpisodeShareLinkModel) {
         val bookSeries = observeBookSeries(link.bookId).first { series -> series != BookSeriesModel.Loading }
         if (bookSeries == BookSeriesModel.Failed) {
-            mainTabRequests.request(MainNavRouteDestination.Episodes)
+            showEpisodesTab()
             track(
                 link = link,
                 outcome = EpisodeShareLinkOutcome.FAILED,
@@ -118,12 +119,23 @@ class EpisodeShareLinkOpener internal constructor(
         )
     }
 
-    private fun showUnavailable(link: EpisodeShareLinkModel?) {
+    /*
+     * Why: a screen opened over the main one (a player, a reader) would hide the tab switch and its message, so the
+     * stack goes back to the main screen first.
+     */
+    private fun showEpisodesTab() {
+        navigator.navigateOrPopTo(MainNavRoute)
         mainTabRequests.request(MainNavRouteDestination.Episodes)
-        appSnackbarController.show(Res.string.episode_link_unavailable.toSnackbarMessage(isDismissible = true))
+    }
+
+    private suspend fun showUnavailable(link: EpisodeShareLinkModel?) {
         track(
             link = link,
             outcome = EpisodeShareLinkOutcome.UNAVAILABLE,
+        )
+        showEpisodesTab()
+        appSnackbarController.showWhenWatched(
+            Res.string.episode_link_unavailable.toSnackbarMessage(isDismissible = true),
         )
     }
 
