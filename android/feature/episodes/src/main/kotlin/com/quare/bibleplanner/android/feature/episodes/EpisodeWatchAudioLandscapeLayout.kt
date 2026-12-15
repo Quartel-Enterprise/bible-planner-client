@@ -45,9 +45,10 @@ private val statusCardShape = RoundedCornerShape(16.dp)
 internal fun EpisodeWatchAudioLandscapeLayout(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(
@@ -61,7 +62,8 @@ internal fun EpisodeWatchAudioLandscapeLayout(
             modifier = Modifier
                 .weight(AUDIO_COLUMN_WEIGHT)
                 .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AudioOnlyHeaderRow(onEvent = onEvent)
@@ -94,7 +96,10 @@ internal fun EpisodeWatchAudioLandscapeLayout(
             EpisodeWatchActionsRow(
                 state = state,
                 onEvent = onEvent,
-                modifier = Modifier.padding(bottom = 16.dp),
+            )
+            EpisodeWatchPartsCard(
+                state = state,
+                onEvent = onEvent,
             )
         }
         EpisodeWatchTabsPanel(

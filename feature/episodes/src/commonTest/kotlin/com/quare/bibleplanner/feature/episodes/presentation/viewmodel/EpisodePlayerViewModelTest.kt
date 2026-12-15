@@ -49,6 +49,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocale
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
@@ -906,6 +907,107 @@ internal class EpisodePlayerViewModelTest {
             // Then
             assertEquals(listOf(5.seconds), controller.seekPositions)
         }
+
+    @Test
+    fun `GIVEN the parts of the episode WHEN tapping a part THEN seeks the player to the start of its line`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber = 3))
+
+            // Then
+            assertEquals(listOf(10.seconds), controller.seekPositions)
+        }
+
+    @Test
+    fun `GIVEN the parts of the episode WHEN tapping a part THEN tracks the timeline part control`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber = 3))
+
+            // Then
+            assertEquals(
+                listOf(mapOf<String, Any>("control" to "timeline_part")),
+                paramsOf("episode_player_control_clicked"),
+            )
+        }
+
+    @Test
+    fun `GIVEN a line missing in the timeline WHEN tapping a part on it THEN does not seek`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber = 99))
+
+        // Then
+        assertTrue(controller.seekPositions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the episode files not loaded yet WHEN tapping a part THEN does not seek`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(media = null))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber = 2))
+
+        // Then
+        assertTrue(controller.seekPositions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN nothing playing WHEN tapping a part THEN does not seek`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = BookSeriesModel.Loading,
+            session = null,
+        )
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber = 2))
+
+        // Then
+        assertTrue(controller.seekPositions.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the player WHEN expanding the parts THEN keeps the state and tracks the toggle`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            val before = loadedState()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartsToggle(isExpanded = true))
+
+            // Then
+            assertEquals(before, loadedState())
+            assertEquals(
+                listOf(mapOf<String, Any>("is_expanded" to true)),
+                paramsOf("episode_player_parts_toggled"),
+            )
+        }
+
+    @Test
+    fun `GIVEN the player WHEN collapsing the parts THEN tracks the toggle as collapsed`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnTimelinePartsToggle(isExpanded = false))
+
+        // Then
+        assertEquals(
+            listOf(mapOf<String, Any>("is_expanded" to false)),
+            paramsOf("episode_player_parts_toggled"),
+        )
+    }
 
     @Test
     fun `GIVEN the episode failed WHEN retrying THEN toggles the player`() = viewModelStore.runTest {
@@ -2833,7 +2935,10 @@ internal class EpisodePlayerViewModelTest {
             EpisodePlayerViewModel(
                 route = route,
                 playbackController = controller,
-                timelineResolver = resolver,
+                lineSeeker = EpisodePlayerLineSeeker(
+                    playbackController = controller,
+                    timelineResolver = resolver,
+                ),
                 languageSwitcher = EpisodePlayerLanguageSwitcher(
                     playbackController = controller,
                     timelineResolver = resolver,

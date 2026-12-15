@@ -1444,6 +1444,7 @@ internal class EpisodesRepositoryImplTest {
             cues = emptyList(),
             scenes = emptyList(),
             elements = emptyList(),
+            parts = emptyList(),
         ),
         audioUrl = "file:///downloads/podcasts/genesis/01/v1/pt-BR/audio.m4a",
         subtitlesUrl = null,

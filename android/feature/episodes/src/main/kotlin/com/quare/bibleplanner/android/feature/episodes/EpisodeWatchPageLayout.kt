@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
@@ -54,13 +54,15 @@ internal fun EpisodeWatchPageLayout(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(stageBackground)
+                .episodeMinimizeBackground(stageBackground)
                 .windowInsetsTopHeight(WindowInsets.statusBars),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(stageBackground),
+                // Why: over the list, which the stage crosses on its way down to the mini player.
+                .zIndex(1f)
+                .episodeMinimizeBackground(stageBackground),
             contentAlignment = Alignment.Center,
         ) {
             EpisodeWatchStageSlotBox(
@@ -81,6 +83,7 @@ internal fun EpisodeWatchPageLayout(
                 onEvent = onEvent,
                 modifier = Modifier
                     .weight(1f)
+                    .episodeMinimizeFade()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .navigationBarsPadding(),
             )
@@ -103,9 +106,20 @@ internal fun EpisodeWatchStageSlotBox(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     hasControls: Boolean = true,
+    isMinimizeDraggable: Boolean = true,
 ) {
+    // Why: a scrolling column keeps a downward drag for scrolling back up; back and the chevron still minimize there.
+    val dragModifier = if (isMinimizeDraggable) Modifier.episodeMinimizeDrag() else Modifier
+    // Why: every layout but full screen, whose stage is the whole window, shrinks into the mini player from here.
+    val minimizingModifier = dragModifier
+        .episodeMinimizeStage()
+        .then(modifier)
+    // Why: a stopped episode leaves no mini player to land on, so its stage fades with the page.
+    val stoppedModifier = dragModifier
+        .episodeMinimizeFade()
+        .then(modifier)
     when (state) {
-        EpisodePlayerUiState.Loading -> StageFrameBox(modifier = modifier) {
+        EpisodePlayerUiState.Loading -> StageFrameBox(modifier = minimizingModifier) {
             StageLoadingOverlay()
             StageMinimizeButton(
                 onEvent = onEvent,
@@ -113,7 +127,7 @@ internal fun EpisodeWatchStageSlotBox(
             )
         }
 
-        is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = modifier) {
+        is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = stoppedModifier) {
             StageStoppedOverlay(
                 title = state.title ?: stringResource(
                     R.string.episode_player_episode,
@@ -136,7 +150,7 @@ internal fun EpisodeWatchStageSlotBox(
             onPanelClick = null,
             onPanelDismiss = null,
             onEvent = onEvent,
-            modifier = modifier,
+            modifier = minimizingModifier,
         )
     }
 }
@@ -155,6 +169,7 @@ private fun ColumnScope.WatchPageList(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .episodeMinimizeFade()
             // Why: a window on its side (split screen) keeps the list clear of a side navigation bar and the cutout.
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         horizontalAlignment = Alignment.CenterHorizontally,

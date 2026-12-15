@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.quare.bibleplanner.android.designsystem.fold.TabletopHalvesLayout
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -37,6 +39,9 @@ internal fun EpisodeWatchTabletopLayout(
     TabletopHalvesLayout(
         fold = fold,
         yieldsToKeyboard = false,
+        // Why: the page's own background fades as it minimizes, and the stage flies over the controls' half.
+        containerColor = Color.Transparent,
+        readingModifier = Modifier.zIndex(1f),
         reading = {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -60,6 +65,7 @@ internal fun EpisodeWatchTabletopLayout(
                             onEvent = onEvent,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
+                                .episodeMinimizeFade()
                                 .padding(6.dp),
                         )
                     }
@@ -71,6 +77,7 @@ internal fun EpisodeWatchTabletopLayout(
             Row(
                 modifier = Modifier
                     .weight(1f)
+                    .episodeMinimizeFade()
                     .padding(
                         start = 24.dp,
                         end = 24.dp,
@@ -82,7 +89,8 @@ internal fun EpisodeWatchTabletopLayout(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     EpisodeWatchHeadingColumn(state = loaded)
@@ -101,7 +109,10 @@ internal fun EpisodeWatchTabletopLayout(
                     EpisodeWatchActionsRow(
                         state = loaded,
                         onEvent = onEvent,
-                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
+                    EpisodeWatchPartsCard(
+                        state = loaded,
+                        onEvent = onEvent,
                     )
                 }
                 EpisodeWatchTabsPanel(

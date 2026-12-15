@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -61,7 +62,9 @@ internal fun EpisodeWatchExpandedLayout(
             onFullScreenToggle = onFullScreenToggle,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .zIndex(1f),
         )
         TabsPanelOrSpacer(
             state = state,
@@ -97,7 +100,9 @@ internal fun EpisodeWatchBookLayout(
             onFullScreenToggle = onFullScreenToggle,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
-            modifier = Modifier.width(split.startPaneWidth),
+            modifier = Modifier
+                .width(split.startPaneWidth)
+                .zIndex(1f),
         )
         Spacer(modifier = Modifier.width(split.foldWidth))
         TabsPanelOrSpacer(
@@ -125,7 +130,7 @@ private fun TabsPanelOrSpacer(
             state = state,
             onEvent = onEvent,
             onCloseClick = null,
-            modifier = modifier,
+            modifier = modifier.episodeMinimizeFade(),
         )
     } else {
         Spacer(modifier = modifier)
@@ -153,6 +158,7 @@ private fun StageAndDetailsColumn(
             onFullScreenToggle = onFullScreenToggle,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
+            isMinimizeDraggable = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(STAGE_ASPECT_RATIO)
@@ -161,12 +167,24 @@ private fun StageAndDetailsColumn(
         if (state is EpisodePlayerUiState.Loaded) {
             EpisodeWatchHeadingColumn(
                 state = state,
-                modifier = Modifier.padding(horizontal = detailsPadding),
+                modifier = Modifier
+                    .episodeMinimizeFade()
+                    .padding(horizontal = detailsPadding),
             )
             EpisodeWatchActionsRow(
                 state = state,
                 onEvent = onEvent,
-                modifier = Modifier.padding(
+                // Why: the page's end gap goes under the parts, or under the actions when there are none.
+                modifier = Modifier.episodeMinimizeFade().padding(
+                    start = detailsPadding,
+                    end = detailsPadding,
+                    bottom = if (state.timelineParts.isEmpty()) 24.dp else 0.dp,
+                ),
+            )
+            EpisodeWatchPartsCard(
+                state = state,
+                onEvent = onEvent,
+                modifier = Modifier.episodeMinimizeFade().padding(
                     start = detailsPadding,
                     end = detailsPadding,
                     bottom = 24.dp,

@@ -125,4 +125,8 @@
         <item quantity="one">You heard the series\' only episode to the end.</item>
         <item quantity="other">You heard all %d episodes of the series to the end.</item>
     </plurals>
+    <string name="episode_player_parts">In this episode</string>
+    <string name="episode_player_parts_expanded">Open</string>
+    <string name="episode_player_parts_collapsed">Closed</string>
+    <string name="episode_player_part_current">Playing now</string>
 </resources>

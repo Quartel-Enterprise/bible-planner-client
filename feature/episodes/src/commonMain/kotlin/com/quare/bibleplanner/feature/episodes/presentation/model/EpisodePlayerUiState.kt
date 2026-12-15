@@ -48,6 +48,9 @@ sealed interface EpisodePlayerUiState {
         val speakerName: String?,
         val transcript: List<EpisodeTranscriptLineUiModel>,
         val currentLineNumber: Int?,
+        // Why: the episode's named parts, empty when its file names none; the current one is null before the first starts.
+        val timelineParts: List<EpisodeTimelinePartUiModel>,
+        val currentTimelinePartIndex: Int?,
         val isSubtitlesEnabled: Boolean,
         val isSpeakerNameShown: Boolean,
         val isAutoPlayNextEnabled: Boolean,

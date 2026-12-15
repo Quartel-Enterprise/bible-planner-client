@@ -161,6 +161,9 @@ final class SwiftUIListeningMiniPlayerScreen: NativeScreen {
 /// The chapter playing, over every page but a reader's, which shows its own, or the episode playing, over every page
 /// but its player: the same card as the reader's, sliding up when listening starts and away once it stops.
 struct ListeningMiniPlayerOverlayView: View {
+    /// The room under the card, which the root's minimize of the watch page counts too.
+    static let bottomPadding: CGFloat = 8
+
     let model: ListeningMiniPlayerOverlayModel
     @State private var localization = NativeLocalization.current()
     @State private var bookNames: [String: String] = [:]
@@ -173,7 +176,7 @@ struct ListeningMiniPlayerOverlayView: View {
             reportHeight: model.reportHeight
         ) {
             RootMiniPlayerContent(model: model, localization: localization, bookNames: bookNames, isAccessory: false)
-                .padding(.bottom, 8)
+                .padding(.bottom, Self.bottomPadding)
         }
         .environment(\.locale, localization.locale)
         // Keyed by the language, so the book names follow an in-app language change.

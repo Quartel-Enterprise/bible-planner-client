@@ -1593,6 +1593,8 @@ export const messages: Record<Locale, Messages> = {
       finishedCount: (finished, total) => `${String(finished)} / ${String(total)} completed`,
       openTranscript: 'Open transcript',
       closeTranscript: 'Close transcript',
+      parts: 'In this episode',
+      partCurrent: 'Playing now',
       controlsShortcuts: 'Player',
       episodeActions: 'Episode',
       linkActions: 'Link',
@@ -3002,6 +3004,8 @@ export const messages: Record<Locale, Messages> = {
       finishedCount: (finished, total) => `${String(finished)} / ${String(total)} concluídos`,
       openTranscript: 'Abrir transcrição',
       closeTranscript: 'Fechar transcrição',
+      parts: 'Neste episódio',
+      partCurrent: 'Tocando agora',
       controlsShortcuts: 'Player',
       episodeActions: 'Episódio',
       linkActions: 'Link',
@@ -4415,6 +4419,8 @@ export const messages: Record<Locale, Messages> = {
       finishedCount: (finished, total) => `${String(finished)} / ${String(total)} completados`,
       openTranscript: 'Abrir transcripción',
       closeTranscript: 'Cerrar transcripción',
+      parts: 'En este episodio',
+      partCurrent: 'Reproduciendo ahora',
       controlsShortcuts: 'Reproductor',
       episodeActions: 'Episodio',
       linkActions: 'Enlace',
@@ -5142,6 +5148,10 @@ export interface EpisodePlayerMessages {
   finishedCount: (finished: number, total: number) => string
   openTranscript: string
   closeTranscript: string
+  /** The heading of the episode's named parts under its actions. */
+  parts: string
+  /** Read out on the part playing. */
+  partCurrent: string
   /** The stage's right-click menu's groups. */
   controlsShortcuts: string
   episodeActions: string

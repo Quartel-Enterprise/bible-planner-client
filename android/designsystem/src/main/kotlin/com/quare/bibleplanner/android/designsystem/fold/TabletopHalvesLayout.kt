@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
@@ -32,6 +33,8 @@ import com.quare.bibleplanner.android.designsystem.insets.asStable
 fun TabletopHalvesLayout(
     fold: WindowFold,
     yieldsToKeyboard: Boolean,
+    containerColor: Color = MaterialTheme.colorScheme.background,
+    readingModifier: Modifier = Modifier,
     reading: @Composable () -> Unit,
     controls: @Composable ColumnScope.() -> Unit,
 ) {
@@ -47,11 +50,11 @@ fun TabletopHalvesLayout(
         .asStable()
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = containerColor,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
-                modifier = Modifier
+                modifier = readingModifier
                     .fillMaxWidth()
                     .then(
                         if (isKeyboardShown) {

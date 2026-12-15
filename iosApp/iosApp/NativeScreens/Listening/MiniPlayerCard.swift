@@ -4,6 +4,8 @@ import SwiftUI
 /// empty without one, an episode that can't load) and the row of controls under it, in glass.
 struct MiniPlayerCard<Row: View>: View {
     private static var cornerRadius: CGFloat { 26 }
+    /// The room either side of the card, which the root's minimize of the watch page lands inside.
+    static var horizontalPadding: CGFloat { 16 }
 
     let progress: Float?
     @ViewBuilder let row: () -> Row
@@ -23,7 +25,7 @@ struct MiniPlayerCard<Row: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
         .glassCard(cornerRadius: Self.cornerRadius)
         .frame(maxWidth: 640)
-        .padding(.horizontal)
+        .padding(.horizontal, Self.horizontalPadding)
         .padding(.top, 8)
         .frame(maxWidth: .infinity)
     }
@@ -48,10 +50,18 @@ struct MiniPlayerRow<Content: View>: View {
             .buttonStyle(.plain)
             .accessibilityLabel(closeLabel)
         }
-        .padding(.leading, 12)
+        .padding(.leading, MiniPlayerRowLayout.leadingPadding)
         .padding(.trailing, 4)
-        .padding(.vertical, 6)
+        .padding(.vertical, MiniPlayerRowLayout.verticalPadding)
     }
+}
+
+/// The row's room inside the card, which the root's minimize of the watch page aims at too.
+enum MiniPlayerRowLayout {
+    static let leadingPadding: CGFloat = 12
+    static let verticalPadding: CGFloat = 6
+    /// The row's controls are 44 points tall; their middle sits this far above the card's bottom.
+    static let centerFromBottom: CGFloat = verticalPadding + 22
 }
 
 /// The text of a mini player, which opens its player; `isPlaying` adds the playing indicator, nil leaves it out.

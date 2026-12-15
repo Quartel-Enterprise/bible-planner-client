@@ -13,6 +13,12 @@ final class EpisodePlayerScreenModel {
     /// Hides the page's navigation bar while the video fills an iPhone on its side.
     @ObservationIgnored var onBarHiddenChange: ((Bool) -> Void)?
     @ObservationIgnored private var isBarHidden = false
+    #if os(iOS)
+    /// Where the stage last was in the window, which the page's minimize flies from.
+    @ObservationIgnored var stageFrame: CGRect?
+    /// The root's handler of the stage's drags, set once the page is in the stack.
+    @ObservationIgnored var onMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)?
+    #endif
     @ObservationIgnored private let route: EpisodePlayerNavRoute
     @ObservationIgnored private let connection: ViewModelConnection<EpisodePlayerViewModel>
 
@@ -74,3 +80,20 @@ final class SwiftUIEpisodePlayerScreen: NativeScreen {
         model.clear()
     }
 }
+
+#if os(iOS)
+extension SwiftUIEpisodePlayerScreen: EpisodeMinimizingScreen {
+    var stageFrame: CGRect? {
+        model.stageFrame
+    }
+
+    var landsInMiniPlayer: Bool {
+        !(model.state is EpisodePlayerUiStateStopped)
+    }
+
+    var onMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)? {
+        get { model.onMinimizeDrag }
+        set { model.onMinimizeDrag = newValue }
+    }
+}
+#endif

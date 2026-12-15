@@ -1,0 +1,120 @@
+name: rerun-unassigned-jobs
+
+# Re-runs a macOS job that no runner ever picked up. When GitHub is short of hosted macOS arm64
+# runners, a job waits 15 minutes and is then cancelled with "The job was not acquired by Runner of
+# type hosted even after multiple attempts": no step ran, yet its run completes failed, which reads as
+# a broken build on the pull request and keeps merge-when-green from merging it.
+# See docs/ci.md, "macOS runners".
+on:
+  workflow_run:
+    # The only pull request workflow with macOS jobs. release.yml is left out: a release is started
+    # and watched by hand.
+    workflows:
+      - ios-app
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      pull-requests: read
+    steps:
+      # Nothing of the pull request is checked out or run here: only the run's id and its jobs are read.
+      - name: Re-run the jobs no runner picked up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          # Prints the names of the jobs of an attempt that no runner picked up: cancelled without a
+          # runner's name. So is a job cancelled while it was still queued, which is why the
+          # annotation is checked too. A request that fails returns 1, which fails the step: bash
+          # drops -e inside $(…), and an empty answer would read as "every job ran on a runner".
+          unassigned_jobs() {
+            local candidates id name found
+            candidates=$(ATTEMPT=$1 gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$1/jobs?per_page=100" \
+              --jq '.jobs[] | select(.run_attempt == (env.ATTEMPT | tonumber))
+                | select(.conclusion == "cancelled" and ((.runner_name // "") == "")) | "\(.id) \(.name)"') || return 1
+            while read -r id name; do
+              [ -z "$id" ] && continue
+              found=$(gh api "repos/$GH_REPO/check-runs/$id/annotations" \
+                --jq 'any(.[]; (.message // "") | test("not acquired by Runner"))') || return 1
+              if [ "$found" = true ]; then
+                echo "$name"
+              fi
+            done <<< "$candidates"
+          }
+
+          names=$(unassigned_jobs "$RUN_ATTEMPT")
+          if [ -z "$names" ]; then
+            echo "Every failed job of run $RUN_ID ran on a runner: nothing to re-run."
+            exit 0
+          fi
+          unassigned=${names//$'\n'/, }
+
+          # Two re-runs per run, so a shortage that lasts doesn't re-run a job forever. Counted from
+          # the earlier attempts that ended this way, not from the attempt's number: merge-when-green
+          # and run-checks re-run a run that review-gate held, and that attempt is not one of these.
+          retries=0
+          for ((attempt = 1; attempt < RUN_ATTEMPT; attempt++)); do
+            earlier=$(unassigned_jobs "$attempt")
+            if [ -n "$earlier" ]; then
+              retries=$((retries + 1))
+            fi
+          done
+          if [ "$retries" -ge 2 ]; then
+            echo "::notice::No runner picked up $unassigned, after $retries re-runs for it: not re-run again."
+            exit 0
+          fi
+
+          # On a pull request a re-run joins the concurrency group of the runs after it and would
+          # cancel the one in progress, and on main the newer run covers this one: only the newest run
+          # of the branch is worth a runner. By id, since a pull request marked ready for review or
+          # reopened gets a newer run of the same commit. The listing matches a branch's name across
+          # forks and events (a fork's main, say), hence the event and the head repository. It can't
+          # tell two pull requests of one branch apart, so the older one's run is skipped: a retry
+          # lost, never a run cancelled.
+          if [ -z "$HEAD_BRANCH" ] || [ -z "$HEAD_REPOSITORY" ]; then
+            echo "::notice::No runner picked up $unassigned, but the run's branch is gone: not re-run."
+            exit 0
+          fi
+          newest=$(gh api --method GET "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs" \
+            -f branch="$HEAD_BRANCH" -f event="$RUN_EVENT" -F per_page=100 \
+            --jq '[.workflow_runs[] | select((.head_repository.full_name // "") == env.HEAD_REPOSITORY)]
+              | first | .id // empty')
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "::notice::No runner picked up $unassigned, but $HEAD_BRANCH has a newer run: not re-run."
+            exit 0
+          fi
+
+          # Nothing reads the checks of a pull request that was closed or merged, nor of a commit that
+          # is no longer its head: a push the paths filter skipped starts no run, so the newest run
+          # may be of an older commit. An open pull request whose head is this commit rules out both.
+          if [ "$RUN_EVENT" = pull_request ]; then
+            open=$(gh api --method GET "repos/$GH_REPO/pulls" \
+              -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" -F per_page=100 \
+              --jq '[.[] | select(.head.sha == env.HEAD_SHA)] | length')
+            if [ "$open" -eq 0 ]; then
+              echo "::notice::No runner picked up $unassigned, but no open pull request has $HEAD_SHA as its head: not re-run."
+              exit 0
+            fi
+          fi
+
+          # A push that lands between the checks above and this re-run still loses its run to it:
+          # the window is a second or two, and that push's run is then re-run by hand.
+          echo "::notice::No runner picked up $unassigned (attempt $RUN_ATTEMPT): re-running the failed jobs."
+          gh run rerun "$RUN_ID" --failed
