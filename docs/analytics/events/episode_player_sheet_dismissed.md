@@ -16,4 +16,4 @@ Close button, swipe down, tap outside or system back on an open sheet. Picking a
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `type` | string | `speed` | `subtitles` \| `audio_language` \| `speed` \| `sleep_timer` |
+| `type` | string | `speed` | `settings` \| `subtitles` \| `audio_language` \| `speed` \| `sleep_timer` |

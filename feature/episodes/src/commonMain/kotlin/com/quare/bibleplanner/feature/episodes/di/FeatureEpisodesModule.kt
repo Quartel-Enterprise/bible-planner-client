@@ -96,6 +96,7 @@ val featureEpisodesModule = module {
             localeObserver = get(),
             observeIsProUser = get(),
             observeEpisodeDownloads = get(),
+            observeEpisodeDownloadEvents = get(),
         )
     }
 }

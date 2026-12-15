@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -33,6 +34,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOr
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.hasEnded
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
+import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFailures
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFrameTicks
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
@@ -40,6 +42,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.ui.utils.observe
@@ -47,7 +51,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -86,6 +92,7 @@ class EpisodePlayerViewModel internal constructor(
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
     observeEpisodeDownloads: ObserveEpisodeDownloads,
+    observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
 ) : TrackedViewModel<EpisodePlayerUiEvent>(trackEvent) {
     // Why: the stage's scenes and elements move between the controller's 200 ms ticks, so they follow a finer one.
     private val frameTick: Duration = 100.milliseconds
@@ -153,12 +160,16 @@ class EpisodePlayerViewModel internal constructor(
             initialValue = EpisodePlayerUiState.Loading,
         )
 
-    // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
+    val uiAction: SharedFlow<EpisodePlayerUiAction>
+        field = MutableSharedFlow<EpisodePlayerUiAction>()
+
+    // Why: SwiftUI can't collect a Flow; it observes the screen through these, built only when it asks for them.
     val stateWatcher: FlowWatcher<EpisodePlayerUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
+    val actionWatcher: FlowWatcher<EpisodePlayerUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private fun observeUiState(): Flow<EpisodePlayerUiState> = combine(
         ending,
-        observeFrameTicks(),
+        playbackController.observeFrameTicks(frameTick),
         input,
         localState,
     ) { latestEnding, _, latestInput, local ->
@@ -201,6 +212,9 @@ class EpisodePlayerViewModel internal constructor(
         }
         // Why: a sheet belongs to the episode on screen, so it closes when the episode stops or another one plays.
         observe(observeHasSession()) { hasSession -> if (!hasSession) closeSheet() }
+        observe(observeEpisodeDownloadEvents.observeFailures(bookId)) { event ->
+            uiAction.emit(EpisodePlayerUiAction.ShowDownloadFailure(event.isNoStorage))
+        }
         observe(observeCountdownTarget()) { nextEpisode ->
             if (nextEpisode == null) cancelCountdown() else startCountdown(nextEpisode)
         }
@@ -262,11 +276,7 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnEpisodeRowClick -> onEpisodeRowClick(event.episodeNumber)
 
-            is EpisodePlayerUiEvent.OnDownloadClick,
-            is EpisodePlayerUiEvent.OnCancelDownloadClick,
-            is EpisodePlayerUiEvent.OnDeleteDownloadClick,
-            is EpisodePlayerUiEvent.OnFinishedToggle,
-            -> withInput { latestInput ->
+            is EpisodePlayerSeriesUiEvent -> withInput { latestInput ->
                 seriesActions.handle(
                     event = event,
                     input = latestInput,
@@ -301,8 +311,6 @@ class EpisodePlayerViewModel internal constructor(
         setShown(false)
         super.onCleared()
     }
-
-    private fun observeFrameTicks(): Flow<Unit> = playbackController.observeFrameTicks(frameTick)
 
     private fun observeHasSession(): Flow<Boolean> = combine(
         playbackController.state,

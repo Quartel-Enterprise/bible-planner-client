@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
@@ -55,6 +56,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCe
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
@@ -200,6 +202,8 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var deletedDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var listenedMarks: MutableList<Triple<BookId, Int, Language>>
     private lateinit var notListenedMarks: MutableList<Pair<BookId, Int>>
+    private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
+    private lateinit var actions: MutableList<EpisodePlayerUiAction>
 
     @BeforeTest
     fun setUp() {
@@ -2586,6 +2590,48 @@ internal class EpisodePlayerViewModelTest {
         media = media,
     )
 
+    @Test
+    fun `GIVEN the player WHEN a download of its book fails THEN says the download failed`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloadEvents.emit(
+            EpisodeDownloadEventModel.Failed(
+                key = EpisodeDownloadKeyModel(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    language = Language.ENGLISH,
+                ),
+                isNoStorage = true,
+            ),
+        )
+
+        // Then
+        assertEquals(listOf<EpisodePlayerUiAction>(EpisodePlayerUiAction.ShowDownloadFailure(true)), actions)
+    }
+
+    @Test
+    fun `GIVEN the player WHEN a download of another book fails THEN says nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloadEvents.emit(
+            EpisodeDownloadEventModel.Failed(
+                key = EpisodeDownloadKeyModel(
+                    bookId = BookId.EXO,
+                    episode = 1,
+                    language = Language.ENGLISH,
+                ),
+                isNoStorage = false,
+            ),
+        )
+
+        // Then
+        assertTrue(actions.isEmpty())
+    }
+
     private fun TestScope.prepareScenario(
         series: BookSeriesModel = genesis,
         session: EpisodePlaybackSessionModel? = genesisSession(),
@@ -2617,6 +2663,8 @@ internal class EpisodePlayerViewModelTest {
         commands = mutableListOf()
         trackedEvents = mutableListOf()
         states = mutableListOf()
+        downloadEvents = MutableSharedFlow()
+        actions = mutableListOf()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
         deletedDownloads = mutableListOf()
@@ -2719,8 +2767,10 @@ internal class EpisodePlayerViewModelTest {
                 ),
                 observeIsProUser = { isProUser },
                 observeEpisodeDownloads = { MutableStateFlow(downloads) },
+                observeEpisodeDownloadEvents = { downloadEvents },
             )
         }
         backgroundScope.launch { viewModel.uiState.collect { state -> states += state } }
+        backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }
     }
 }

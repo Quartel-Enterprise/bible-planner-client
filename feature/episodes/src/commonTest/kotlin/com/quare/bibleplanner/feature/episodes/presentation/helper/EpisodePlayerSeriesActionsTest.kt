@@ -568,27 +568,6 @@ internal class EpisodePlayerSeriesActionsTest {
             assertTrue(trackedEvents.isEmpty())
         }
 
-    @Test
-    fun `GIVEN a player event that is not a series action WHEN handling it THEN does nothing`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-            val input = input()
-
-            // When
-            actions.handle(
-                event = EpisodePlayerUiEvent.OnPlayPauseClick,
-                input = input,
-                bookId = BookId.GEN,
-            )
-
-            // Then
-            assertTrue(trackedEvents.isEmpty())
-            assertTrue(startedDownloads.isEmpty())
-            assertTrue(listenedMarks.isEmpty())
-            assertTrue(notListenedMarks.isEmpty())
-        }
-
     private fun paramsOf(eventName: String): List<Map<String, Any>> = trackedEvents
         .filter { (name, _) -> name == eventName }
         .map { (_, params) -> params }

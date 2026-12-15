@@ -1058,6 +1058,25 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
+    fun `GIVEN a player on screen WHEN a download of the series fails THEN leaves the failure to the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+            shownEpisodePlayers.show()
+
+            // When
+            downloadEvents.emit(
+                EpisodeDownloadEventModel.Failed(
+                    key = genesisKey(1),
+                    isNoStorage = true,
+                ),
+            )
+
+            // Then
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a loaded series WHEN a download of another book fails THEN shows no download failure`() =
         viewModelStore.runTest {
             // Given

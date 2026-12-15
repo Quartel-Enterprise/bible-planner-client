@@ -96,8 +96,8 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
      * known to the ViewModel.
      */
     data class OnDownloadClick(
-        val episodeNumber: Int,
-    ) : EpisodePlayerUiEvent {
+        override val episodeNumber: Int,
+    ) : EpisodePlayerSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             setOf(
                 AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED,
@@ -107,8 +107,8 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     }
 
     data class OnCancelDownloadClick(
-        val episodeNumber: Int,
-    ) : EpisodePlayerUiEvent {
+        override val episodeNumber: Int,
+    ) : EpisodePlayerSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
         )
@@ -116,8 +116,8 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
 
     // Why: sent once the person confirms; the download's language is only known to the ViewModel.
     data class OnDeleteDownloadClick(
-        val episodeNumber: Int,
-    ) : EpisodePlayerUiEvent {
+        override val episodeNumber: Int,
+    ) : EpisodePlayerSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_DOWNLOAD_DELETED,
         )
@@ -125,9 +125,9 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
 
     // Why: isFinished is what the episode is marked as; it is only tracked once the mark is saved.
     data class OnFinishedToggle(
-        val episodeNumber: Int,
+        override val episodeNumber: Int,
         val isFinished: Boolean,
-    ) : EpisodePlayerUiEvent {
+    ) : EpisodePlayerSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
         )

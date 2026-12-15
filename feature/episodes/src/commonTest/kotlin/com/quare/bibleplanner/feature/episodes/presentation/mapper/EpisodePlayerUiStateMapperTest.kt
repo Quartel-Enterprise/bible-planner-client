@@ -827,6 +827,7 @@ internal class EpisodePlayerUiStateMapperTest {
             EpisodeRowUiModel(
                 number = 1,
                 title = "Episodio 1",
+                thumbnailUrl = null,
                 firstChapter = 1,
                 lastChapter = 3,
                 durationMinutes = 20,

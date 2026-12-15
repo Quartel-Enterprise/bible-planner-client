@@ -6,8 +6,8 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
-import kotlin.time.Duration
 
 /*
  * Why: the player downloads and marks the episode on screen and the series' rows below it the way the series screen
@@ -19,9 +19,8 @@ internal class EpisodePlayerSeriesActions(
     private val listenedActions: EpisodeListenedActions,
     private val playbackController: EpisodePlaybackController,
 ) {
-    // Why: the player's download and finished events, each for the episode on screen or a row of the series.
     suspend fun handle(
-        event: EpisodePlayerUiEvent,
+        event: EpisodePlayerSeriesUiEvent,
         input: EpisodePlayerInputModel,
         bookId: BookId,
     ) {
@@ -50,8 +49,6 @@ internal class EpisodePlayerSeriesActions(
                 episodeNumber = event.episodeNumber,
                 isFinished = event.isFinished,
             )
-
-            else -> Unit
         }
     }
 
@@ -126,12 +123,10 @@ internal class EpisodePlayerSeriesActions(
                 source = EpisodeAnalyticsSources.EPISODE_PLAYER,
             )
         } else {
-            // Why: the player would otherwise go on from, and save again, the position the episode was sent back from.
-            val session = findSessionOrNull(
+            playbackController.restartIfLoaded(
                 bookId = bookId,
                 episodeNumber = episodeNumber,
             )
-            if (session != null) playbackController.seekTo(Duration.ZERO)
             listenedActions.markNotListened(
                 bookId = bookId,
                 episodeNumber = episodeNumber,
@@ -146,21 +141,15 @@ internal class EpisodePlayerSeriesActions(
     ): EpisodePlaybackSessionModel? = playbackController.state.value.session
         ?.takeIf { session -> session.bookId == bookId && session.episode == episodeNumber }
 
-    // Why: the same language the row's title and download state are shown in.
     private fun findDownloadKeyOrNull(
         input: EpisodePlayerInputModel,
         bookId: BookId,
         episodeNumber: Int,
-    ): EpisodeDownloadKeyModel? {
-        val episode = input.findEpisodeOrNull(episodeNumber) ?: return null
-        val language = languagePicker.findLanguageOrNull(
+    ): EpisodeDownloadKeyModel? = input.findEpisodeOrNull(episodeNumber)?.let { episode ->
+        languagePicker.findDownloadKeyOrNull(
+            bookId = bookId,
             episode = episode,
             appLanguage = input.locale.language,
-        ) ?: return null
-        return EpisodeDownloadKeyModel(
-            bookId = bookId,
-            episode = episodeNumber,
-            language = language,
         )
     }
 }
