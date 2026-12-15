@@ -15,6 +15,10 @@ object ListeningSpeed {
         return steps / STEPS_PER_UNIT.toFloat()
     }
 
+    // Why: most 0.05 steps aren't exact in a Float, so a widened one would report 1.350000023841858 rather than 1.35.
+    fun toExactDouble(speed: Float): Double =
+        (normalize(speed) * STEPS_PER_UNIT).roundToInt() / STEPS_PER_UNIT.toDouble()
+
     fun slowerOrNull(speed: Float): Float? = stepOrNull(
         speed = speed,
         steps = -1,

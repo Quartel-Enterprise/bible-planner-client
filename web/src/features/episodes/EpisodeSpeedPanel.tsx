@@ -1,24 +1,15 @@
 import { Minus, Plus } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
-import { useLocale, useMessages } from '@/i18n/I18nProvider'
+import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
+import { useSpeedNumber } from './usePlayerText'
 
 const NORMAL_SPEED = 1
-
-/** The speed as the panel words it: "1.00" on top, "1.0" on a suggestion, in the app language's decimals. */
-function useSpeedNumber(minimumFractionDigits: number): (speed: number) => string {
-  const locale = useLocale()
-  const format = useMemo(
-    () => new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits: 2 }),
-    [locale, minimumFractionDigits],
-  )
-  return (speed) => format.format(speed)
-}
 
 function StepButton({
   label,
@@ -59,10 +50,27 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
   const [drag, setDrag] = useState<{ from: number; speed: number } | null>(null)
   const draggedSpeed = drag?.from === player.speed ? drag.speed : null
   const shownSpeed = draggedSpeed ?? player.speed
-  const commitDrag = () => {
-    if (draggedSpeed == null || draggedSpeed === player.speed) return
-    events.handleSpeedChange(draggedSpeed, 'slider')
-  }
+  const inputRef = useRef<HTMLInputElement>(null)
+  const latest = useRef({ speed: player.speed, events })
+  useEffect(() => {
+    latest.current = { speed: player.speed, events }
+  })
+  /*
+   * Why: the browser's own change event fires once per drag, wherever the pointer is let go, and once per key step,
+   * so the speed is sent once even when the release lands outside the slider.
+   */
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const onRelease = () => {
+      const speed = Number(input.value)
+      if (speed !== latest.current.speed) latest.current.events.handleSpeedChange(speed, 'slider')
+    }
+    input.addEventListener('change', onRelease)
+    return () => {
+      input.removeEventListener('change', onRelease)
+    }
+  }, [])
   const step = (speed: number) => {
     events.handleSpeedChange(speed, 'step')
   }
@@ -77,6 +85,7 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
           <Minus aria-hidden className="size-4" />
         </StepButton>
         <input
+          ref={inputRef}
           type="range"
           aria-label={strings.speed}
           aria-valuetext={shownText}
@@ -88,9 +97,6 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
           onChange={(event) => {
             setDrag({ from: player.speed, speed: Number(event.target.value) })
           }}
-          onPointerUp={commitDrag}
-          onKeyUp={commitDrag}
-          onBlur={commitDrag}
         />
         <StepButton label={strings.speedFaster} target={player.speedFaster} onStep={step}>
           <Plus aria-hidden className="size-4" />

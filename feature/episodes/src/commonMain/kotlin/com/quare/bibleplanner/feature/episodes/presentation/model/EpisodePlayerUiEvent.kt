@@ -185,7 +185,7 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED,
             params = mapOf(
-                AnalyticsParams.SPEED to ListeningSpeed.normalize(speed).toDouble(),
+                AnalyticsParams.SPEED to ListeningSpeed.toExactDouble(speed),
                 AnalyticsParams.SOURCE to source.key,
             ),
         )

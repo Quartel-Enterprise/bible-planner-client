@@ -68,18 +68,24 @@ struct EpisodeSpeedPanel: View {
     }
 
     private var slider: some View {
+        // Float, as the state holds it: widened to Double, 0.05 drifts and the last step would miss 2×.
         Slider(
             value: Binding(
-                get: { Double(shownSpeed) },
-                set: { speed in draggedSpeed = Float(speed) }
+                get: { shownSpeed },
+                set: { speed in draggedSpeed = speed }
             ),
-            in: Double(control.min)...Double(control.max),
-            step: Double(control.step)
+            in: control.min...control.max,
+            step: control.step
         ) {
             Text(strings.text("speed"))
         } onEditingChanged: { isEditing in
             guard !isEditing, let speed = draggedSpeed else { return }
-            onEvent(EpisodePlayerUiEventOnSpeedChange(speed: speed, source: .slider))
+            // A drag let go where it started changes nothing, so it sends nothing.
+            if abs(speed - state.speed) < control.step / 2 {
+                draggedSpeed = nil
+            } else {
+                onEvent(EpisodePlayerUiEventOnSpeedChange(speed: speed, source: .slider))
+            }
         }
         .accessibilityValue(strings.speed(shownSpeed))
     }

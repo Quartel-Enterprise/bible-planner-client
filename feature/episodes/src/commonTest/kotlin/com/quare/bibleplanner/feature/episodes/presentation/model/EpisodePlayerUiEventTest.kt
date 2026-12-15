@@ -72,7 +72,7 @@ internal class EpisodePlayerUiEventTest {
         val analytics = event.analytics
 
         // Then
-        assertEquals(1.35f.toDouble(), automaticParams(analytics)["speed"])
+        assertEquals(1.35, automaticParams(analytics)["speed"])
     }
 
     @Test

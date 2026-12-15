@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,11 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +49,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedChangeSource
-import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 private const val NORMAL_SPEED = 1f
@@ -176,7 +176,10 @@ private fun EpisodeSpeedControlsColumn(
                 value = shownSpeed,
                 onValueChange = { speed -> draggedSpeed = speed },
                 onValueChangeFinished = {
-                    draggedSpeed?.let { speed ->
+                    val speed = draggedSpeed?.let(ListeningSpeed::normalize)
+                    if (speed == null || speed == state.speed) {
+                        draggedSpeed = null
+                    } else {
                         onEvent(
                             EpisodePlayerUiEvent.OnSpeedChange(
                                 speed = speed,
@@ -250,27 +253,34 @@ private fun SpeedPresetPill(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     val isNormal = preset == NORMAL_SPEED
+    val number = speedNumberText(
+        speed = preset,
+        minFractionDigits = PRESET_MIN_FRACTION_DIGITS,
+    )
+    val speedLabel = stringResource(R.string.episode_player_speed_value, number)
+    val normalLabel = stringResource(R.string.episode_player_speed_normal)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Surface(
+            selected = isSelected,
+            onClick = {
+                onEvent(
+                    EpisodePlayerUiEvent.OnSpeedChange(
+                        speed = preset,
+                        source = EpisodeSpeedChangeSource.PRESET,
+                    ),
+                )
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(presetHeight)
-                .selectable(
-                    selected = isSelected,
-                    role = Role.RadioButton,
-                    onClick = {
-                        onEvent(
-                            EpisodePlayerUiEvent.OnSpeedChange(
-                                speed = preset,
-                                source = EpisodeSpeedChangeSource.PRESET,
-                            ),
-                        )
-                    },
-                ),
+                .semantics {
+                    role = Role.RadioButton
+                    contentDescription = if (isNormal) "$speedLabel, $normalLabel" else speedLabel
+                },
             shape = CircleShape,
             color = if (isSelected) {
                 MaterialTheme.colorScheme.secondaryContainer
@@ -280,36 +290,23 @@ private fun SpeedPresetPill(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = speedNumberText(
-                        speed = preset,
-                        minFractionDigits = PRESET_MIN_FRACTION_DIGITS,
-                    ),
+                    modifier = Modifier.clearAndSetSemantics {},
+                    text = number,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
         Text(
-            modifier = Modifier.height(presetCaptionHeight),
-            text = if (isNormal) stringResource(R.string.episode_player_speed_normal) else "",
+            modifier = Modifier
+                .heightIn(min = presetCaptionHeight)
+                .clearAndSetSemantics {},
+            text = if (isNormal) normalLabel else "",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
-}
-
-// Why: the decimal separator follows the app's language ("0,75" in Portuguese).
-@Composable
-private fun speedNumberText(
-    speed: Float,
-    minFractionDigits: Int,
-): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val format = remember(locale, minFractionDigits) {
-        NumberFormat.getNumberInstance(locale).apply {
-            minimumFractionDigits = minFractionDigits
-            maximumFractionDigits = VALUE_FRACTION_DIGITS
-        }
-    }
-    return format.format(speed.toDouble())
 }

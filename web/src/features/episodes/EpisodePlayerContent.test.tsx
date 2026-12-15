@@ -370,7 +370,6 @@ describe('EpisodePlayerContent', () => {
     const slider = within(dialog).getByRole('slider', { name: 'Speed' })
     fireEvent.change(slider, { target: { value: '1.35' } })
     expect(within(dialog).getByText('1.35×')).toBeTruthy()
-    fireEvent.pointerUp(slider)
     fireEvent.keyDown(dialog, { key: 'Escape' })
 
     expect(events.handleSpeedChange.mock.calls).toEqual([

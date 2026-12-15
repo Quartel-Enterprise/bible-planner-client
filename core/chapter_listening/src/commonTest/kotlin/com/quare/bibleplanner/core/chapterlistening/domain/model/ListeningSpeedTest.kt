@@ -256,4 +256,16 @@ internal class ListeningSpeedTest {
         // Then
         assertEquals(expected, visited)
     }
+
+    @Test
+    fun `GIVEN speeds that a Float can't hold exactly WHEN reading them as a Double THEN gives the exact step`() {
+        // Given
+        val speeds = listOf(1.35f, 0.3f, 1.33f, 3f)
+
+        // When
+        val doubles = speeds.map(ListeningSpeed::toExactDouble)
+
+        // Then
+        assertEquals(listOf(1.35, 0.3, 1.35, 2.0), doubles)
+    }
 }
