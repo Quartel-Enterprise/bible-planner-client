@@ -19,13 +19,29 @@ interface Props {
 
 /**
  * The card of a book's series of episodes on its page, between its synopsis and its chapters: the series' size, how
- * much was heard and a bar, opening the series, with a tonal button that goes on listening. It draws nothing while
- * the book has no series to show (episodes can't play here, or none published for it).
+ * much was heard and a bar, opening the series, with a tonal button that goes on listening. While the book's series
+ * isn't published it says it's coming, and it draws nothing where episodes can't play here.
  */
 export function BookEpisodesCard({ state, events }: Props) {
   const strings = useMessages()
   const titleId = useId()
   if (!state || state.status === 'hidden') return null
+  if (state.status === 'coming_soon') {
+    return (
+      <section
+        aria-labelledby={titleId}
+        className="flex items-center gap-3.5 rounded-xl border bg-card p-4 text-card-foreground shadow-sm"
+      >
+        <EpisodeSeriesTile className="w-24 opacity-50" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 id={titleId} className="font-medium">
+            {strings.episodes.comingSoon}
+          </h2>
+          <p className="text-xs text-muted-foreground">{strings.episodes.comingSoonBody}</p>
+        </div>
+      </section>
+    )
+  }
   if (state.status !== 'loaded') return <SkeletonBlock className="h-[132px] rounded-xl" />
   return (
     <section

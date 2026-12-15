@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.episodes.data.datasource
 
+import com.quare.bibleplanner.core.episodes.data.dto.CatalogRequestDto
+import com.quare.bibleplanner.core.episodes.data.dto.CatalogResponseDto
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodeAccessRequestDto
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodeAccessResponseDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
@@ -46,6 +48,16 @@ internal class EpisodesRemoteDataSourceImpl(
     private val appCheckTimeout: Duration = 10.seconds
     private val downloadConnectTimeout: Duration = 15.seconds
     private val downloadSocketTimeout: Duration = 30.seconds
+
+    override suspend fun fetchCatalog(): List<SeriesDto> {
+        val body = invokeFunction(
+            json.encodeToString(
+                CatalogRequestDto.serializer(),
+                CatalogRequestDto(action = CATALOG_ACTION),
+            ),
+        )
+        return json.decodeFromString(CatalogResponseDto.serializer(), body).catalog
+    }
 
     override suspend fun fetchSeries(book: String): SeriesDto {
         val body = invokeFunction(
@@ -171,5 +183,6 @@ internal class EpisodesRemoteDataSourceImpl(
         const val RANGE_UNIT = "bytes "
         const val FUNCTION_NAME = "get-episode-access"
         const val SERIES_ACTION = "series"
+        const val CATALOG_ACTION = "catalog"
     }
 }

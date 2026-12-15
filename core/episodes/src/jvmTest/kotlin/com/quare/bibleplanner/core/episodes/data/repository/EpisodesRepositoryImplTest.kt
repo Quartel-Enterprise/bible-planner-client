@@ -13,11 +13,13 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
@@ -69,7 +71,7 @@ internal class EpisodesRepositoryImplTest {
     private lateinit var requests: MutableList<RecordedRequest>
 
     @Test
-    fun `GIVEN a published series WHEN getting it THEN asks the function for the book slug and maps the series`() =
+    fun `GIVEN a published series WHEN getting it THEN asks the function for the catalog and maps the series`() =
         runTest {
             // Given
             prepareScenario(respond = respondEpisodes())
@@ -99,7 +101,7 @@ internal class EpisodesRepositoryImplTest {
             )
             val request = functionRequests().single()
             assertEquals("/functions/v1/get-episode-access", request.path)
-            assertEquals("""{"action":"series","book":"genesis"}""", request.body)
+            assertEquals("""{"action":"catalog"}""", request.body)
         }
 
     @Test
@@ -133,24 +135,18 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN the series of one book in memory WHEN getting another book THEN asks the function for that book`() =
-        runTest {
-            // Given
-            prepareScenario(respond = respondEpisodes())
-            repository.fetchSeries(BookId.GEN)
+    fun `GIVEN the catalog in memory WHEN getting another book THEN answers it without asking again`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchSeries(BookId.GEN)
 
-            // When
-            repository.fetchSeries(BookId.SNG)
+        // When
+        val result = repository.fetchSeries(BookId.SNG)
 
-            // Then
-            assertEquals(
-                listOf(
-                    """{"action":"series","book":"genesis"}""",
-                    """{"action":"series","book":"song-of-songs"}""",
-                ),
-                functionRequests().map(RecordedRequest::body),
-            )
-        }
+        // Then
+        assertEquals(EpisodeSeriesResultModel.NotPublished, result)
+        assertEquals(listOf("""{"action":"catalog"}"""), functionRequests().map(RecordedRequest::body))
+    }
 
     @Test
     fun `GIVEN a book without a published series WHEN getting it THEN it is not published`() = runTest {
@@ -221,6 +217,12 @@ internal class EpisodesRepositoryImplTest {
                         status = HttpStatusCode.Unauthorized,
                     )
                 },
+                catalog = {
+                    respondJson(
+                        content = """{"error":"app_check_failed"}""",
+                        status = HttpStatusCode.Unauthorized,
+                    )
+                },
             ),
         )
 
@@ -250,7 +252,14 @@ internal class EpisodesRepositoryImplTest {
 
         // Then
         assertIs<EpisodeSeriesResultModel.Success>(result)
-        assertEquals(2, functionRequests().size)
+        assertEquals(
+            listOf(
+                """{"action":"catalog"}""",
+                """{"action":"series","book":"genesis"}""",
+                """{"action":"catalog"}""",
+            ),
+            functionRequests().map(RecordedRequest::body),
+        )
     }
 
     @Test
@@ -874,6 +883,12 @@ internal class EpisodesRepositoryImplTest {
                             status = HttpStatusCode.Unauthorized,
                         )
                     },
+                    catalog = {
+                        respondJson(
+                            content = """{"error":"app_check_failed"}""",
+                            status = HttpStatusCode.Unauthorized,
+                        )
+                    },
                 ),
                 offlineSource = FakeOfflineSource(
                     media = null,
@@ -906,7 +921,15 @@ internal class EpisodesRepositoryImplTest {
         repository.fetchSeries(BookId.GEN)
 
         // Then
-        assertEquals(2, functionRequests().size)
+        assertEquals(
+            listOf(
+                """{"action":"catalog"}""",
+                """{"action":"series","book":"genesis"}""",
+                """{"action":"catalog"}""",
+                """{"action":"series","book":"genesis"}""",
+            ),
+            functionRequests().map(RecordedRequest::body),
+        )
     }
 
     @Test
@@ -921,6 +944,7 @@ internal class EpisodesRepositoryImplTest {
                             status = HttpStatusCode.NotFound,
                         )
                     },
+                    catalog = { respondJson(catalogResponse()) },
                 ),
                 offlineSource = FakeOfflineSource(
                     media = null,
@@ -952,6 +976,310 @@ internal class EpisodesRepositoryImplTest {
         // Then
         assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.NO_CONNECTION), result)
     }
+
+    @Test
+    fun `GIVEN published series WHEN getting the catalog THEN asks the function for the catalog`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+
+        // When
+        repository.fetchCatalog()
+
+        // Then
+        val request = functionRequests().single()
+        assertEquals("/functions/v1/get-episode-access", request.path)
+        assertEquals("""{"action":"catalog"}""", request.body)
+    }
+
+    @Test
+    fun `GIVEN an App Check token WHEN getting the catalog THEN sends it in its header`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(),
+            appCheckToken = "app-check-token",
+        )
+
+        // When
+        repository.fetchCatalog()
+
+        // Then
+        assertEquals("app-check-token", functionRequests().single().appCheck)
+    }
+
+    @Test
+    fun `GIVEN a catalog out of Bible order WHEN getting it THEN maps each series in canonical order`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                catalog = {
+                    respondJson(
+                        catalogResponse(
+                            "john",
+                            "genesis",
+                            "exodus",
+                        ),
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+        assertEquals(
+            listOf(
+                BookId.GEN,
+                BookId.EXO,
+                BookId.JHN,
+            ),
+            series.map(EpisodeSeriesModel::bookId),
+        )
+        assertEquals(16, series.first().episodeCount)
+    }
+
+    @Test
+    fun `GIVEN a catalog with a book slug the app does not know WHEN getting it THEN skips that series`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                catalog = {
+                    respondJson(
+                        catalogResponse(
+                            "genesis",
+                            "tobit",
+                        ),
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+        assertEquals(listOf(BookId.GEN), series.map(EpisodeSeriesModel::bookId))
+    }
+
+    @Test
+    fun `GIVEN a catalog fetched WHEN getting a published series THEN answers it from memory`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        advanceClock(5.minutes - 1.seconds)
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        val series = assertIs<EpisodeSeriesResultModel.Success>(result).series
+        assertEquals(BookId.GEN, series.bookId)
+        assertEquals(16, series.episodeCount)
+        assertEquals(1, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN a catalog fetched WHEN getting a book missing from it THEN it is not published without asking`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondEpisodes())
+            repository.fetchCatalog()
+
+            // When
+            val result = repository.fetchSeries(BookId.EXO)
+
+            // Then
+            assertEquals(EpisodeSeriesResultModel.NotPublished, result)
+            assertEquals(1, functionRequests().size)
+        }
+
+    @Test
+    fun `GIVEN a catalog fetched 5 minutes ago WHEN getting a series THEN asks for the catalog again`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        advanceClock(5.minutes)
+
+        // When
+        repository.fetchSeries(BookId.GEN)
+
+        // Then
+        assertEquals(
+            listOf(
+                """{"action":"catalog"}""",
+                """{"action":"catalog"}""",
+            ),
+            functionRequests().map(RecordedRequest::body),
+        )
+    }
+
+    @Test
+    fun `GIVEN a catalog fetched less than 5 minutes ago WHEN getting it again THEN answers from memory`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        val first = repository.fetchCatalog()
+        advanceClock(5.minutes - 1.seconds)
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertEquals(first, result)
+        assertEquals(1, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN a catalog fetched 5 minutes ago WHEN getting it again THEN asks the function again`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes())
+        repository.fetchCatalog()
+        advanceClock(5.minutes)
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertIs<EpisodeCatalogResultModel.Success>(result)
+        assertEquals(2, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN an empty catalog WHEN getting it THEN succeeds with no series`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes(catalog = { respondJson(catalogResponse()) }))
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertEquals(EpisodeCatalogResultModel.Success(emptyList()), result)
+    }
+
+    @Test
+    fun `GIVEN an empty catalog fetched WHEN getting any series THEN it is not published without asking`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes(catalog = { respondJson(catalogResponse()) }))
+        repository.fetchCatalog()
+
+        // When
+        val results = listOf(
+            BookId.GEN,
+            BookId.PSA,
+            BookId.REV,
+        ).map { bookId -> repository.fetchSeries(bookId) }
+
+        // Then
+        assertTrue(results.all { result -> result == EpisodeSeriesResultModel.NotPublished }, results.toString())
+        assertEquals(1, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN no connection and a downloaded series WHEN getting the catalog THEN fails with the downloaded series`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = { throw IOException("offline") },
+                offlineSource = genesisOfflineSource(),
+            )
+
+            // When
+            val result = repository.fetchCatalog()
+
+            // Then
+            val failed = assertIs<EpisodeCatalogResultModel.Failed>(result)
+            assertEquals(EpisodeFailureModel.NO_CONNECTION, failed.failure)
+            assertEquals(listOf(BookId.GEN), failed.offlineSeries.map(EpisodeSeriesModel::bookId))
+            assertEquals(16, failed.offlineSeries.single().episodeCount)
+        }
+
+    @Test
+    fun `GIVEN a server error and a downloaded series WHEN getting the catalog THEN fails as unavailable`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                catalog = {
+                    respondJson(
+                        content = """{"error":"internal"}""",
+                        status = HttpStatusCode.InternalServerError,
+                    )
+                },
+            ),
+            offlineSource = genesisOfflineSource(),
+        )
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        val failed = assertIs<EpisodeCatalogResultModel.Failed>(result)
+        assertEquals(EpisodeFailureModel.UNAVAILABLE, failed.failure)
+        assertEquals(listOf(BookId.GEN), failed.offlineSeries.map(EpisodeSeriesModel::bookId))
+    }
+
+    @Test
+    fun `GIVEN no connection and no downloads WHEN getting the catalog THEN fails with no offline series`() = runTest {
+        // Given
+        prepareScenario(respond = { throw IOException("offline") })
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertEquals(
+            EpisodeCatalogResultModel.Failed(
+                failure = EpisodeFailureModel.NO_CONNECTION,
+                offlineSeries = emptyList(),
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a catalog that failed offline WHEN getting it again online THEN asks the function again`() = runTest {
+        // Given
+        var isOffline = true
+        val online = respondEpisodes()
+        prepareScenario(
+            respond = { request ->
+                if (isOffline) throw IOException("offline")
+                online(request)
+            },
+        )
+        repository.fetchCatalog()
+        isOffline = false
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        assertIs<EpisodeCatalogResultModel.Success>(result)
+        assertEquals(2, functionRequests().size)
+    }
+
+    @Test
+    fun `GIVEN a downloaded series that cannot be read WHEN the catalog fails THEN leaves out only that series`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = { throw IOException("offline") },
+                offlineSource = object : EpisodeOfflineSource by NoOfflineSource {
+                    override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? = when (bookSlug) {
+                        "genesis" -> storedSeries()
+                        "exodus" -> throw EpisodeStorageException(IOException("broken disk"))
+                        else -> null
+                    }
+                },
+            )
+
+            // When
+            val result = repository.fetchCatalog()
+
+            // Then
+            val failed = assertIs<EpisodeCatalogResultModel.Failed>(result)
+            assertEquals(listOf(BookId.GEN), failed.offlineSeries.map(EpisodeSeriesModel::bookId))
+        }
 
     private fun storedSeries(): SeriesDto =
         json.decodeFromString(SeriesDto.serializer(), readFixture("genesis-series.json"))
@@ -990,6 +1318,7 @@ internal class EpisodesRepositoryImplTest {
         series: MockRequestHandleScope.() -> HttpResponseData = {
             respondJson("""{"series": ${readFixture("genesis-series.json")}}""")
         },
+        catalog: MockRequestHandleScope.() -> HttpResponseData = { respondJson(catalogResponse("genesis")) },
         access: MockRequestHandleScope.() -> HttpResponseData = { respondJson(accessResponse(grant = "tok")) },
         grant: String? = null,
         timeline: String = genesisTimeline(),
@@ -1006,10 +1335,27 @@ internal class EpisodesRepositoryImplTest {
                 ?.content
             when {
                 action == "series" -> series()
+                action == "catalog" -> catalog()
                 grant != null -> respondJson(accessResponse(grant = grant))
                 else -> access()
             }
         }
+    }
+
+    private fun catalogResponse(vararg bookSlugs: String): String = bookSlugs.joinToString(
+        prefix = """{"catalog": [""",
+        separator = ",",
+        postfix = "]}",
+    ) { bookSlug ->
+        readFixture("genesis-series.json").replaceFirst(
+            """"book": "genesis"""",
+            """"book": "$bookSlug"""",
+        )
+    }
+
+    private fun genesisOfflineSource(): EpisodeOfflineSource = object : EpisodeOfflineSource by NoOfflineSource {
+        override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? =
+            storedSeries().takeIf { bookSlug == "genesis" }
     }
 
     private fun accessResponse(grant: String): String =

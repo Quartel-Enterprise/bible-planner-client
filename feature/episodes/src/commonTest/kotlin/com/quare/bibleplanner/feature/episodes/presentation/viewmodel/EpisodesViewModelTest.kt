@@ -105,8 +105,18 @@ internal class EpisodesViewModelTest {
         bookId = BookId.REV,
         episodes = listOf(episode(0)),
     )
+    private val john = seriesProgress(
+        bookId = BookId.JHN,
+        episodes = listOf(episode(0)),
+    )
     private val fullCatalog = EpisodeCatalogModel.Loaded(
         series = listOf(genesis, exodus, matthew, revelation),
+        comingSoonBookIds = emptyList(),
+        hasFailedSeries = false,
+    )
+    private val comingSoonCatalog = EpisodeCatalogModel.Loaded(
+        series = listOf(exodus, matthew),
+        comingSoonBookIds = listOf(BookId.GEN, BookId.JHN),
         hasFailedSeries = false,
     )
     private lateinit var viewModel: EpisodesViewModel
@@ -160,6 +170,7 @@ internal class EpisodesViewModelTest {
             // Given
             val catalogModel = EpisodeCatalogModel.Loaded(
                 series = listOf(revelation, matthew, exodus, genesis),
+                comingSoonBookIds = emptyList(),
                 hasFailedSeries = false,
             )
             prepareScenario(catalogModel = catalogModel)
@@ -180,6 +191,7 @@ internal class EpisodesViewModelTest {
                                 episodeCount = 2,
                                 percent = 50,
                                 isCompleted = false,
+                                isComingSoon = false,
                             ),
                             EpisodeBookUiModel(
                                 bookId = BookId.EXO,
@@ -188,6 +200,7 @@ internal class EpisodesViewModelTest {
                                 episodeCount = 1,
                                 percent = 0,
                                 isCompleted = false,
+                                isComingSoon = false,
                             ),
                         ),
                     ),
@@ -201,6 +214,7 @@ internal class EpisodesViewModelTest {
                                 episodeCount = 3,
                                 percent = 0,
                                 isCompleted = false,
+                                isComingSoon = false,
                             ),
                         ),
                     ),
@@ -214,6 +228,7 @@ internal class EpisodesViewModelTest {
                                 episodeCount = 1,
                                 percent = 0,
                                 isCompleted = false,
+                                isComingSoon = false,
                             ),
                         ),
                     ),
@@ -265,6 +280,7 @@ internal class EpisodesViewModelTest {
             prepareScenario(
                 catalogModel = EpisodeCatalogModel.Loaded(
                     series = listOf(heardInPortuguese),
+                    comingSoonBookIds = emptyList(),
                     hasFailedSeries = false,
                 ),
             )
@@ -284,6 +300,7 @@ internal class EpisodesViewModelTest {
             prepareScenario(
                 catalogModel = EpisodeCatalogModel.Loaded(
                     series = listOf(exodus),
+                    comingSoonBookIds = emptyList(),
                     hasFailedSeries = false,
                 ),
                 language = Language.PORTUGUESE_BRAZIL,
@@ -298,11 +315,12 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
-    fun `GIVEN a series that failed beside others that loaded WHEN opening the tab THEN offers to retry it`() =
+    fun `GIVEN a catalog that failed beside downloaded series WHEN opening the tab THEN offers to retry it`() =
         viewModelStore.runTest {
             // Given
             val catalogModel = EpisodeCatalogModel.Loaded(
                 series = listOf(exodus),
+                comingSoonBookIds = emptyList(),
                 hasFailedSeries = true,
             )
             prepareScenario(catalogModel = catalogModel)
@@ -321,6 +339,7 @@ internal class EpisodesViewModelTest {
             // Given
             val catalogModel = EpisodeCatalogModel.Loaded(
                 series = emptyList(),
+                comingSoonBookIds = emptyList(),
                 hasFailedSeries = false,
             )
             prepareScenario(catalogModel = catalogModel)
@@ -720,6 +739,7 @@ internal class EpisodesViewModelTest {
         // When
         catalog.value = EpisodeCatalogModel.Loaded(
             series = listOf(heardGenesis, exodus),
+            comingSoonBookIds = emptyList(),
             hasFailedSeries = false,
         )
 
@@ -732,6 +752,7 @@ internal class EpisodesViewModelTest {
                 episodeCount = 2,
                 percent = 100,
                 isCompleted = true,
+                isComingSoon = false,
             ),
             getLoadedState()
                 .groups
@@ -752,6 +773,7 @@ internal class EpisodesViewModelTest {
             prepareScenario(
                 catalogModel = EpisodeCatalogModel.Loaded(
                     series = listOf(emptyGenesis),
+                    comingSoonBookIds = emptyList(),
                     hasFailedSeries = false,
                 ),
             )
@@ -766,6 +788,228 @@ internal class EpisodesViewModelTest {
             // Then
             assertFalse(book.isCompleted)
         }
+
+    @Test
+    fun `GIVEN published and coming soon books WHEN opening the tab THEN lists both in canonical order`() =
+        viewModelStore.runTest {
+            // Given
+            val catalogModel = comingSoonCatalog
+            prepareScenario(catalogModel = catalogModel)
+
+            // When
+            val groups = getLoadedState().groups
+
+            // Then
+            assertEquals(
+                listOf(
+                    EpisodeBookGroupUiModel(
+                        group = BookGroup.Pentateuch,
+                        books = listOf(
+                            comingSoonBook(
+                                bookId = BookId.GEN,
+                                name = "Genesis",
+                            ),
+                            EpisodeBookUiModel(
+                                bookId = BookId.EXO,
+                                name = "Exodus",
+                                listenedCount = 0,
+                                episodeCount = 1,
+                                percent = 0,
+                                isCompleted = false,
+                                isComingSoon = false,
+                            ),
+                        ),
+                    ),
+                    EpisodeBookGroupUiModel(
+                        group = BookGroup.Gospels,
+                        books = listOf(
+                            EpisodeBookUiModel(
+                                bookId = BookId.MAT,
+                                name = "Matthew",
+                                listenedCount = 0,
+                                episodeCount = 3,
+                                percent = 0,
+                                isCompleted = false,
+                                isComingSoon = false,
+                            ),
+                            comingSoonBook(
+                                bookId = BookId.JHN,
+                                name = "John",
+                            ),
+                        ),
+                    ),
+                ),
+                groups,
+            )
+        }
+
+    @Test
+    fun `GIVEN a coming soon book WHEN searching its name THEN finds it as coming soon`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(catalogModel = comingSoonCatalog)
+
+        // When
+        viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("John"))
+
+        // Then
+        val state = getLoadedState()
+        assertEquals(
+            listOf(
+                EpisodeBookGroupUiModel(
+                    group = BookGroup.Gospels,
+                    books = listOf(
+                        comingSoonBook(
+                            bookId = BookId.JHN,
+                            name = "John",
+                        ),
+                    ),
+                ),
+            ),
+            state.groups,
+        )
+        assertFalse(state.isSearchEmpty)
+    }
+
+    @Test
+    fun `GIVEN coming soon books WHEN searching a name matching no book THEN shows the empty search`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(catalogModel = comingSoonCatalog)
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("zzzzzz"))
+
+            // Then
+            val state = getLoadedState()
+            assertTrue(state.isSearchEmpty)
+            assertTrue(state.groups.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a coming soon book WHEN clicking it THEN opens nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(catalogModel = comingSoonCatalog)
+
+        // When
+        viewModel.onEvent(
+            EpisodesUiEvent.OnBookClick(
+                bookId = BookId.JHN,
+                openBookId = null,
+            ),
+        )
+
+        // Then
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a series open beside the list WHEN clicking a coming soon book THEN keeps the open one`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(catalogModel = comingSoonCatalog)
+
+            // When
+            viewModel.onEvent(
+                EpisodesUiEvent.OnBookClick(
+                    bookId = BookId.GEN,
+                    openBookId = BookId.EXO,
+                ),
+            )
+
+            // Then
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN coming soon books WHEN clicking a published book THEN opens its series`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(catalogModel = comingSoonCatalog)
+
+        // When
+        viewModel.onEvent(
+            EpisodesUiEvent.OnBookClick(
+                bookId = BookId.MAT,
+                openBookId = null,
+            ),
+        )
+
+        // Then
+        assertEquals(
+            listOf<NavigationCommand>(NavigationCommand.Navigate(EpisodeSeriesNavRoute("MAT"))),
+            commands,
+        )
+    }
+
+    @Test
+    fun `GIVEN a coming soon book WHEN its series gets published THEN clicking it opens the series`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(catalogModel = comingSoonCatalog)
+            catalog.value = EpisodeCatalogModel.Loaded(
+                series = listOf(exodus, matthew, john),
+                comingSoonBookIds = listOf(BookId.GEN),
+                hasFailedSeries = false,
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodesUiEvent.OnBookClick(
+                    bookId = BookId.JHN,
+                    openBookId = null,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(EpisodeSeriesNavRoute("JHN"))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN only coming soon books WHEN opening the tab THEN shows no continue card`() = viewModelStore.runTest {
+        // Given
+        val catalogModel = EpisodeCatalogModel.Loaded(
+            series = emptyList(),
+            comingSoonBookIds = listOf(BookId.GEN, BookId.JHN),
+            hasFailedSeries = false,
+        )
+        prepareScenario(catalogModel = catalogModel)
+
+        // When
+        val state = getLoadedState()
+
+        // Then
+        assertNull(state.continueListening)
+        assertEquals(2, state.groups.sumOf { group -> group.books.size })
+    }
+
+    @Test
+    fun `GIVEN a coming soon book before a published one WHEN opening the tab THEN continues the published one`() =
+        viewModelStore.runTest {
+            // Given
+            val catalogModel = comingSoonCatalog
+            prepareScenario(catalogModel = catalogModel)
+
+            // When
+            val continueListening = getLoadedState().continueListening
+
+            // Then
+            assertEquals(BookId.EXO, continueListening?.bookId)
+        }
+
+    private fun comingSoonBook(
+        bookId: BookId,
+        name: String,
+    ): EpisodeBookUiModel = EpisodeBookUiModel(
+        bookId = bookId,
+        name = name,
+        listenedCount = 0,
+        episodeCount = 0,
+        percent = 0,
+        isCompleted = false,
+        isComingSoon = true,
+    )
 
     private fun getLoadedState(): EpisodesUiState.Loaded = viewModel.uiState.value as EpisodesUiState.Loaded
 

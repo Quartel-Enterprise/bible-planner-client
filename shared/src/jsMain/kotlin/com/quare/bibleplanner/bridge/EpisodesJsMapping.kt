@@ -67,6 +67,7 @@ private fun EpisodeBookGroupUiModel.toJs(): JsEpisodeBookGroup = JsEpisodeBookGr
                 episodeCount = book.episodeCount,
                 percent = book.percent,
                 isCompleted = book.isCompleted,
+                isComingSoon = book.isComingSoon,
             )
         }.toTypedArray(),
 )
@@ -139,6 +140,8 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
     BookEpisodesSectionUiState.Hidden -> createEmptySectionState(status = "hidden")
 
     BookEpisodesSectionUiState.Loading -> createEmptySectionState(status = "loading")
+
+    BookEpisodesSectionUiState.ComingSoon -> createEmptySectionState(status = "coming_soon")
 
     is BookEpisodesSectionUiState.Loaded -> JsBookEpisodesSectionState(
         status = "loaded",

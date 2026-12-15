@@ -40,7 +40,6 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeNotListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
-import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeBookIds
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
@@ -53,7 +52,6 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeListe
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeNotListenedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebratedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveCelebratedEpisodeCountUseCase
-import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeBookIdsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadEventsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ResumeInterruptedEpisodeDownloadsUseCase
@@ -168,7 +166,6 @@ val episodesModule = module {
     factoryOf(::MarkEpisodeListenedUseCase).bind<MarkEpisodeListened>()
     factoryOf(::MarkEpisodeNotListenedUseCase).bind<MarkEpisodeNotListened>()
     factoryOf(::EpisodeProgressRepositoryImpl).bind<EpisodeProgressRepository>()
-    factoryOf(::ObserveEpisodeBookIdsUseCase).bind<ObserveEpisodeBookIds>()
     factoryOf(::EpisodeProgressLocalStore)
     factoryOf(::EpisodeProgressRemoteStore)
     single<Synchronizer>(named("episodeProgressSync")) {

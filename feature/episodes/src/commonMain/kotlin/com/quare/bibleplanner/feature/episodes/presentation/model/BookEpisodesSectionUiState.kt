@@ -1,10 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
-// Why: Hidden where episodes can't play, or while the book has no published series.
+// Why: Hidden where episodes can't play, or when the book's series couldn't be loaded; ComingSoon while it isn't published.
 sealed interface BookEpisodesSectionUiState {
     data object Hidden : BookEpisodesSectionUiState
 
     data object Loading : BookEpisodesSectionUiState
+
+    data object ComingSoon : BookEpisodesSectionUiState
 
     data class Loaded(
         val episodeCount: Int,

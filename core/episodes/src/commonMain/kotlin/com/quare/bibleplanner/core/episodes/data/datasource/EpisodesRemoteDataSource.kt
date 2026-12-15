@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import kotlinx.io.Sink
 
 internal interface EpisodesRemoteDataSource {
+    suspend fun fetchCatalog(): List<SeriesDto>
+
     suspend fun fetchSeries(book: String): SeriesDto
 
     suspend fun fetchAccess(request: EpisodeAccessRequestDto): EpisodeAccessResponseDto

@@ -18,6 +18,13 @@ describe('BookEpisodesCard', () => {
     expect(renderCard(null).container.innerHTML).toBe('')
   })
 
+  it('says the series is coming soon, with nothing to open', () => {
+    renderCard(aSectionState({ status: 'coming_soon', continueAction: null }))
+
+    expect(screen.getByRole('region', { name: 'Coming soon' }).textContent).toContain("This book's episodes are on the way.")
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('stands in for the card while the series loads', () => {
     const { container } = renderCard(aSectionState({ status: 'loading', continueAction: null }))
 

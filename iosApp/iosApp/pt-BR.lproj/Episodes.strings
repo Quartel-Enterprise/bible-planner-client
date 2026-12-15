@@ -51,3 +51,5 @@
 "series_completed" = "Série concluída";
 "series_completed_title" = "Você concluiu %@!";
 "series_completed_ok" = "Amém";
+"coming_soon" = "Em breve";
+"coming_soon_body" = "Os episódios deste livro estão a caminho.";

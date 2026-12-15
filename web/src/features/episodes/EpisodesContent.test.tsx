@@ -6,7 +6,7 @@ import { I18nProvider } from '@/i18n/I18nProvider'
 import { EpisodesContent } from './EpisodesContent'
 import type { EpisodesState } from './model'
 import type { OpenSeries } from './openSeries'
-import { anEpisodesState, aContinue, fakeEpisodesEvents, titles } from './testData'
+import { aBook, anEpisodesState, aContinue, fakeEpisodesEvents, titles } from './testData'
 
 function renderContent(
   state: EpisodesState | null,
@@ -111,7 +111,20 @@ describe('EpisodesContent', () => {
     expect(events.handleSearchClear).toHaveBeenCalledOnce()
   })
 
-  it('offers to try again the series that failed beside the ones that loaded', () => {
+  it('lists a book whose series is coming soon with nothing to open', () => {
+    const events = renderContent(
+      anEpisodesState({
+        groups: [{ key: 'pentateuch', books: [aBook({ bookId: 'NUM', name: 'Numbers', listenedCount: 0, episodeCount: 0, percent: 0, isComingSoon: true })] }],
+      }),
+    )
+
+    expect(screen.getByText('Numbers')).not.toBeNull()
+    expect(screen.getByText('Coming soon')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Numbers' })).toBeNull()
+    expect(events.handleBookClick).not.toHaveBeenCalled()
+  })
+
+  it('offers to try again when the catalog failed and only downloaded series are listed', () => {
     const events = renderContent(anEpisodesState({ hasFailedSeries: true }))
 
     expect(screen.getByRole('status').textContent).toBe("Some series couldn't load.")

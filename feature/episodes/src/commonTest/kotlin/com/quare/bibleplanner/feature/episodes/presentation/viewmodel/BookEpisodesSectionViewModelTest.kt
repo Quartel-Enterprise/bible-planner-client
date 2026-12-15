@@ -94,21 +94,6 @@ internal class BookEpisodesSectionViewModelTest {
         }
 
     @Test
-    fun `GIVEN a book without episodes WHEN opening it THEN hides the section without fetching`() =
-        viewModelStore.runTest {
-            // Given
-            val episodeBookIds = listOf(BookId.EXO)
-            prepareScenario(episodeBookIds = episodeBookIds)
-
-            // When
-            val state = viewModel.uiState.value
-
-            // Then
-            assertEquals(BookEpisodesSectionUiState.Hidden, state)
-            assertTrue(observedBookIds.isEmpty())
-        }
-
-    @Test
     fun `GIVEN the series loading WHEN opening the book THEN shows Loading`() = viewModelStore.runTest {
         // Given
         val series = BookSeriesModel.Loading
@@ -149,7 +134,7 @@ internal class BookEpisodesSectionViewModelTest {
         }
 
     @Test
-    fun `GIVEN the series not published WHEN opening the book THEN hides the section`() = viewModelStore.runTest {
+    fun `GIVEN the series not published WHEN opening the book THEN says it is coming soon`() = viewModelStore.runTest {
         // Given
         val series = BookSeriesModel.NotPublished
         prepareScenario(series = series)
@@ -158,7 +143,7 @@ internal class BookEpisodesSectionViewModelTest {
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(BookEpisodesSectionUiState.Hidden, state)
+        assertEquals(BookEpisodesSectionUiState.ComingSoon, state)
     }
 
     @Test
@@ -347,9 +332,65 @@ internal class BookEpisodesSectionViewModelTest {
         assertTrue(controller.startedRequests.isEmpty())
     }
 
+    @Test
+    fun `GIVEN episodes available WHEN opening the book THEN observes the series of that book`() =
+        viewModelStore.runTest {
+            // Given
+            val series = BookSeriesModel.NotPublished
+            prepareScenario(series = series)
+
+            // When
+            val observed = observedBookIds.toList()
+
+            // Then
+            assertEquals(listOf(BookId.GEN), observed)
+        }
+
+    @Test
+    fun `GIVEN a coming soon series WHEN clicking continue THEN does nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = BookSeriesModel.NotPublished,
+            isPro = true,
+        )
+
+        // When
+        viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+        // Then
+        assertTrue(trackedEvents.isEmpty())
+        assertTrue(controller.startedRequests.isEmpty())
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a coming soon series WHEN clicking the card THEN opens nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = BookSeriesModel.NotPublished)
+
+        // When
+        viewModel.onEvent(BookEpisodesSectionUiEvent.OnCardClick)
+
+        // Then
+        assertTrue(trackedEvents.isEmpty())
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the series loading WHEN it turns out not published THEN says it is coming soon`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loading)
+
+            // When
+            bookSeries.value = BookSeriesModel.NotPublished
+
+            // Then
+            assertEquals(BookEpisodesSectionUiState.ComingSoon, viewModel.uiState.value)
+        }
+
     private fun TestScope.prepareScenario(
         isAvailable: Boolean = true,
-        episodeBookIds: List<BookId> = listOf(BookId.EXO, BookId.GEN),
         series: BookSeriesModel = loadedGenesis,
         isPro: Boolean = false,
     ) {
@@ -390,7 +431,6 @@ internal class BookEpisodesSectionViewModelTest {
                 navigator = navigator,
                 trackEvent = trackEvent,
                 areEpisodesAvailable = { isAvailable },
-                observeEpisodeBookIds = { MutableStateFlow(episodeBookIds) },
                 observeBookSeries = { bookId ->
                     observedBookIds += bookId
                     bookSeries

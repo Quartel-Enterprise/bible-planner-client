@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
@@ -13,6 +14,8 @@ internal class FakeEpisodesRepository(
     val requests = mutableListOf<EpisodeMediaRequest>()
     var gate: CompletableDeferred<Unit>? = null
     val discardedDownloads = mutableListOf<EpisodeMediaRequest>()
+
+    override suspend fun fetchCatalog(): EpisodeCatalogResultModel = error("unused")
 
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel = error("unused")
 

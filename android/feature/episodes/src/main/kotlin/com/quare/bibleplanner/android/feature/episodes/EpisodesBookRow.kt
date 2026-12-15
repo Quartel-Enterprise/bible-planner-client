@@ -17,16 +17,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private const val FULL_PERCENT = 100f
+private const val COMING_SOON_ALPHA = 0.5f
 private val rowMinHeight = 72.dp
 private val thumbnailWidth = 88.dp
 
@@ -37,41 +42,71 @@ internal fun EpisodesBookRow(
     shape: Shape,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        // Why: the series open in the panel beside the list is marked in it.
-        color = if (isOpen) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-    ) {
-        Row(
+    // Why: a book still coming has nothing to open, so its row isn't a button and is read as one item.
+    if (book.isComingSoon) {
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = rowMinHeight)
-                .padding(
-                    start = 12.dp,
-                    top = 10.dp,
-                    end = 8.dp,
-                    bottom = 10.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                .semantics(mergeDescendants = true) {},
+            shape = shape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            EpisodeSeriesTile(modifier = Modifier.width(thumbnailWidth))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            EpisodesBookRowContent(book = book)
+        }
+    } else {
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            // Why: the series open in the panel beside the list is marked in it.
+            color = if (isOpen) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
+        ) {
+            EpisodesBookRowContent(book = book)
+        }
+    }
+}
+
+@Composable
+private fun EpisodesBookRowContent(book: EpisodeBookUiModel) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = rowMinHeight)
+            .padding(
+                start = 12.dp,
+                top = 10.dp,
+                end = 8.dp,
+                bottom = 10.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        EpisodeSeriesTile(
+            modifier = Modifier
+                .width(thumbnailWidth)
+                .alpha(if (book.isComingSoon) COMING_SOON_ALPHA else 1f),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = book.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (book.isComingSoon) {
                 Text(
-                    text = book.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = stringResource(DesignSystemR.string.episode_series_coming_soon),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
                 Text(
                     text = episodeProgressLabel(
                         listenedCount = book.listenedCount,
@@ -90,6 +125,8 @@ internal fun EpisodesBookRow(
                         .clearAndSetSemantics {},
                 )
             }
+        }
+        if (!book.isComingSoon) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,

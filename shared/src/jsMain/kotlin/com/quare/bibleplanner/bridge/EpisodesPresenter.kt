@@ -52,6 +52,7 @@ class JsEpisodeBook internal constructor(
     val episodeCount: Int,
     val percent: Int,
     val isCompleted: Boolean,
+    val isComingSoon: Boolean,
 )
 
 /*

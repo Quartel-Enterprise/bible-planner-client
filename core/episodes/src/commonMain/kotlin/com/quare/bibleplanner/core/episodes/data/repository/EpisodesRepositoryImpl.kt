@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
@@ -58,7 +59,56 @@ internal class EpisodesRepositoryImpl(
     // Why: two screens asking for the same episode at once share one grant instead of each asking the function.
     private val grantFetchMutex = Mutex()
     private val seriesCache = mutableMapOf<BookId, CachedSeries>()
+    private var catalogCache: CachedCatalog? = null
     private val grants = mutableMapOf<EpisodeGrantKey, EpisodeGrant>()
+
+    override suspend fun fetchCatalog(): EpisodeCatalogResultModel = loadPublishedCatalog().getOrElse { throwable ->
+        EpisodeCatalogResultModel.Failed(
+            failure = failureMapper.toFailure(throwable),
+            offlineSeries = BookId.entries.mapNotNull { bookId -> findOfflineSeriesOrNull(bookId)?.series },
+        )
+    }
+
+    private suspend fun loadPublishedCatalog(): Result<EpisodeCatalogResultModel.Success> {
+        val now = currentTimestampProvider.getCurrentTimestamp()
+        mutex
+            .withLock { catalogCache }
+            ?.takeIf { cached -> now - cached.fetchedAtEpochMillis < seriesLifetime.inWholeMilliseconds }
+            ?.let { cached -> return Result.success(cached.result) }
+        return suspendRunCatching { remoteDataSource.fetchCatalog() }.map { dtos ->
+            dtos.forEach { dto ->
+                seriesFetcher.store(
+                    bookSlug = dto.book,
+                    series = dto,
+                )
+            }
+            val seriesByBookId = dtos
+                .mapNotNull { dto ->
+                    bookSlugMapper.fromSlug(dto.book)?.let { bookId ->
+                        bookId to seriesMapper.toModel(
+                            bookId = bookId,
+                            dto = dto,
+                        )
+                    }
+                }.toMap()
+            val result = EpisodeCatalogResultModel.Success(BookId.entries.mapNotNull(seriesByBookId::get))
+            // Why: a book's screen opened from the catalog reads its series, or its absence, without asking again.
+            mutex.withLock {
+                catalogCache = CachedCatalog(
+                    result = result,
+                    fetchedAtEpochMillis = now,
+                )
+                BookId.entries.forEach { bookId ->
+                    seriesCache[bookId] = CachedSeries(
+                        result = seriesByBookId[bookId]?.let(EpisodeSeriesResultModel::Success)
+                            ?: EpisodeSeriesResultModel.NotPublished,
+                        fetchedAtEpochMillis = now,
+                    )
+                }
+            }
+            result
+        }
+    }
 
     override suspend fun fetchSeries(bookId: BookId): EpisodeSeriesResultModel {
         val now = currentTimestampProvider.getCurrentTimestamp()
@@ -66,6 +116,10 @@ internal class EpisodesRepositoryImpl(
             .withLock { seriesCache[bookId] }
             ?.takeIf { cached -> now - cached.fetchedAtEpochMillis < seriesLifetime.inWholeMilliseconds }
             ?.let { cached -> return cached.result }
+        // Why: one catalog call answers every book, so browsing books doesn't ask the function once per book.
+        if (loadPublishedCatalog().isSuccess) {
+            mutex.withLock { seriesCache[bookId] }?.let { cached -> return cached.result }
+        }
         val result: EpisodeSeriesResultModel = suspendRunCatching {
             seriesMapper.toModel(
                 bookId = bookId,
@@ -212,16 +266,17 @@ internal class EpisodesRepositoryImpl(
         )
     }
 
-    private suspend fun findOfflineSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel? = suspendRunCatching {
-        offlineSource.findSeriesOrNull(bookSlugMapper.toSlug(bookId))?.let { dto ->
-            EpisodeSeriesResultModel.Success(
-                seriesMapper.toModel(
-                    bookId = bookId,
-                    dto = dto,
-                ),
-            )
-        }
-    }.getOrNull()
+    private suspend fun findOfflineSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel.Success? =
+        suspendRunCatching {
+            offlineSource.findSeriesOrNull(bookSlugMapper.toSlug(bookId))?.let { dto ->
+                EpisodeSeriesResultModel.Success(
+                    seriesMapper.toModel(
+                        bookId = bookId,
+                        dto = dto,
+                    ),
+                )
+            }
+        }.getOrNull()
 
     private suspend fun fetchGrant(key: EpisodeGrantKey): EpisodeGrant = grantFetchMutex.withLock {
         val now = currentTimestampProvider.getCurrentTimestamp()

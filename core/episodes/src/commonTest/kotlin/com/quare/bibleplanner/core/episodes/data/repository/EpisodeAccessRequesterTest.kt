@@ -91,6 +91,8 @@ private class FakeAccessRemoteDataSource(
         return response
     }
 
+    override suspend fun fetchCatalog(): List<SeriesDto> = error("unused")
+
     override suspend fun fetchSeries(book: String): SeriesDto = error("unused")
 
     override suspend fun downloadText(url: String): String = error("unused")

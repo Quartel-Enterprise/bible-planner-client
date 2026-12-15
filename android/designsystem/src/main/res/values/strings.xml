@@ -50,4 +50,6 @@
     <string name="episode_progress">%1$d / %2$d listened · %3$d%%</string>
     <string name="episode_playback_failed">Couldn\'t play this episode.</string>
     <string name="episode_series_completed">Series complete</string>
+    <string name="episode_series_coming_soon">Coming soon</string>
+    <string name="episode_series_coming_soon_body">This book\'s episodes are on the way.</string>
 </resources>
