@@ -893,6 +893,46 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a series with a repeated episode WHEN mapping THEN lists each episode once in order`() {
+        // Given
+        val input = input(
+            isPro = true,
+            bookSeries = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    progress = emptyList(),
+                    episodes = listOf(
+                        episode(
+                            number = 1,
+                            chapters = listOf(1),
+                        ),
+                        episode(
+                            number = 0,
+                            chapters = emptyList(),
+                        ),
+                        episode(
+                            number = 1,
+                            chapters = listOf(1),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            listOf(0, 1),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.map { row -> row.number },
+        )
+    }
+
+    @Test
     fun `GIVEN episodes finished in and out of the series WHEN mapping THEN counts only the published ones`() {
         // Given
         val input = input(

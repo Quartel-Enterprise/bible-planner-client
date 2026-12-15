@@ -321,8 +321,9 @@ class EpisodePlayerViewModel internal constructor(
 
     /*
      * Why: the episode that plays on by itself once this one ends: only a free one to play, so a locked one waits for
-     * the person, as every one does with "play the next one by itself" off. It follows the series and the subscription too, which may load after the episode ended, and waits
-     * for the person to close the series' celebration when this episode completed it.
+     * the person, as every one does with "play the next one by itself" off. It follows the series and the subscription
+     * too, which may load after the episode ended, and waits for the person to close the series' celebration when this
+     * episode completed it.
      */
     private fun observeCountdownTarget(): Flow<EpisodeModel?> = combine(
         ending,

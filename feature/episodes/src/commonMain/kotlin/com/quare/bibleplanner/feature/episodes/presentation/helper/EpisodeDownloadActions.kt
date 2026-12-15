@@ -10,7 +10,10 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 
-// Why: the series' rows, the player and the series' downloads list start, stop and remove downloads alike, and track them alike.
+/*
+ * Why: the series' rows, the player and the series' downloads list start, stop and remove downloads alike, and track
+ * them alike.
+ */
 internal class EpisodeDownloadActions(
     private val accessGate: EpisodeAccessGate,
     private val startEpisodeDownload: StartEpisodeDownload,
