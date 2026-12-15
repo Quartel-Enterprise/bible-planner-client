@@ -3,29 +3,33 @@ package com.quare.bibleplanner.e2e
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayNotesUseCase
 import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
+import com.quare.bibleplanner.e2e.harness.awaitGone
 import com.quare.bibleplanner.e2e.harness.awaitNode
 import com.quare.bibleplanner.e2e.harness.awaitText
 import com.quare.bibleplanner.e2e.harness.click
 import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
-import com.quare.bibleplanner.e2e.harness.e2ePlatform
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
+/**
+ * A verse note on the native root: save a note on a verse, reopen the chapter, see it again; the free-notes limit
+ * offers Pro. The note is a bottom sheet, not a dialog, so its Save is the one in the same window as the note's text
+ * field (the verse selection panel has a Save of its own), and the day lists a chapter as one "Genesis 1" headline.
+ */
 @OptIn(ExperimentalTestApi::class)
 internal class VerseNoteFlowUiTest {
-    private val app = E2eApp(e2ePlatform = e2ePlatform)
+    private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest
     fun tearDown() {
@@ -87,7 +91,8 @@ internal class VerseNoteFlowUiTest {
         clickText(VERSE)
         clickText("Note")
         awaitNode(hasSetTextAction()).performTextInput(NOTE)
-        click(hasText("Save") and hasAnyAncestor(isDialog()))
+        click(hasText("Save") and hasAnyAncestor(hasAnyDescendant(hasSetTextAction())))
+        awaitGone(hasSetTextAction() and hasText(NOTE))
         clickDescription("Close")
         clickDescription("Back")
         openTheFirstChapter()
@@ -95,7 +100,12 @@ internal class VerseNoteFlowUiTest {
     }
 
     private fun ComposeUiTest.openTheFirstChapter() {
-        click(hasText("Genesis") and hasText("1") and hasClickAction())
+        click(
+            dayChapterRow(
+                book = "Genesis",
+                chapter = 1,
+            ),
+        )
         awaitText(VERSE)
     }
 

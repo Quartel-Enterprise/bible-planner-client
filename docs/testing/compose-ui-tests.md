@@ -165,4 +165,4 @@ screen's main one:
 | Top bar titles in a shared transition | `PaywallTopBarUiTest`, `BookDetailsTopBarUiTest`, `DayScreenTopBarUiTest` |
 
 The whole app, driven from launch across several screens, is covered by the
-[end-to-end flows](end-to-end-tests.md) in `:shared`.
+[end-to-end flows](end-to-end-tests.md) in `:androidApp`.

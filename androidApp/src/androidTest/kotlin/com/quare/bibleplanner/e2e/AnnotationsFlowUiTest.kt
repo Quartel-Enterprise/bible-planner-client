@@ -3,12 +3,9 @@ package com.quare.bibleplanner.e2e
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
@@ -30,15 +27,18 @@ import com.quare.bibleplanner.e2e.harness.awaitText
 import com.quare.bibleplanner.e2e.harness.click
 import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
-import com.quare.bibleplanner.e2e.harness.e2ePlatform
 import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
+/**
+ * Annotations on the native root: marked verses show up under Profile → Annotations, opening one lands the reader on
+ * that verse, the search narrows the list and removing an item updates the Profile summary.
+ */
 @OptIn(ExperimentalTestApi::class)
 internal class AnnotationsFlowUiTest {
-    private val app = E2eApp(e2ePlatform = e2ePlatform)
+    private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
     private val otherVersionId = FakeBibles.englishAlternative.id
 
     @AfterTest
@@ -97,7 +97,7 @@ internal class AnnotationsFlowUiTest {
         openTheAnnotations()
 
         // When
-        onAllNodes(hasContentDescription("More options")).onFirst().performClick()
+        clickDescription("More options")
         clickText("Remove")
         click(hasText("Remove") and hasAnyAncestor(isDialog()))
 

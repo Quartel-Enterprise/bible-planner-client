@@ -3,11 +3,7 @@ package com.quare.bibleplanner.e2e
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasParent
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.quare.bibleplanner.e2e.harness.E2eApp
 import com.quare.bibleplanner.e2e.harness.E2eWindow
@@ -16,13 +12,16 @@ import com.quare.bibleplanner.e2e.harness.awaitText
 import com.quare.bibleplanner.e2e.harness.click
 import com.quare.bibleplanner.e2e.harness.clickDescription
 import com.quare.bibleplanner.e2e.harness.clickText
-import com.quare.bibleplanner.e2e.harness.e2ePlatform
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
+/**
+ * Plan → day → reading on the native root: read the first day's chapters, then see the day complete and the plan
+ * progress move. The day lists a chapter as one "Genesis 1" headline.
+ */
 @OptIn(ExperimentalTestApi::class)
 internal class PlanReadingFlowUiTest {
-    private val app = E2eApp(e2ePlatform = e2ePlatform)
+    private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest
     fun tearDown() {
@@ -76,10 +75,15 @@ internal class PlanReadingFlowUiTest {
         awaitText("1 of 7 days")
     }
 
-    private fun chapterRow(chapter: Int): SemanticsMatcher = hasText(BOOK) and hasText("$chapter") and hasClickAction()
+    private fun chapterRow(chapter: Int): SemanticsMatcher = dayChapterRow(
+        book = BOOK,
+        chapter = chapter,
+    )
 
-    private fun chapterCheckbox(chapter: Int): SemanticsMatcher =
-        isToggleable() and hasParent(hasText(BOOK) and hasText("$chapter"))
+    private fun chapterCheckbox(chapter: Int): SemanticsMatcher = dayChapterCheckbox(
+        book = BOOK,
+        chapter = chapter,
+    )
 
     private suspend fun ComposeUiTest.prepareScenario(window: E2eWindow) {
         with(app) {

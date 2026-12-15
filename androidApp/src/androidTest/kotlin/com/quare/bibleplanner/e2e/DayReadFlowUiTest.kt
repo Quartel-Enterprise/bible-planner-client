@@ -18,10 +18,10 @@ import kotlin.test.Test
 
 /**
  * The native day screen's own button: one tap marks every passage of the day as read, and one more takes it back.
- * NativePlanReadingFlowUiTest covers the same day read chapter by chapter.
+ * PlanReadingFlowUiTest covers the same day read chapter by chapter.
  */
 @OptIn(ExperimentalTestApi::class)
-internal class NativeDayReadFlowUiTest {
+internal class DayReadFlowUiTest {
     private val app = E2eApp(e2ePlatform = nativeE2ePlatform)
 
     @AfterTest

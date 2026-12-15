@@ -189,11 +189,11 @@ jobs:
           build-for-testing
 
   # The native macOS app (the macosApp target of iosApp/iosApp.xcodeproj), which compiles the iOS app's SwiftUI screens
-  # for the Mac and links the macOS framework. First every module's main sources compile for macosArm64, so do
-  # :shared's tests (its macosTest actual), so a macOS actual that is missing or no longer compiles fails here with
-  # Gradle's error rather than inside the Xcode build. Other modules' tests aren't compiled: some of them use JVM-only
-  # APIs (synchronized, MutableList.replaceAll) and never compiled for an Apple target. Then the app builds Debug and
-  # unsigned, for the same reasons as xcode-build. See docs/ci.md, "iOS app build".
+  # for the Mac and links the macOS framework. First every module's main sources compile for macosArm64, so a macOS
+  # actual that is missing or no longer compiles fails here with Gradle's error rather than inside the Xcode build.
+  # The modules' tests aren't compiled: some of them use JVM-only APIs (synchronized, MutableList.replaceAll) and never
+  # compiled for an Apple target. Then the app builds Debug and unsigned, for the same reasons as xcode-build. See
+  # docs/ci.md, "iOS app build".
   macos-app:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
@@ -245,7 +245,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-${{ github.event.repository.name }}-
 
       - name: Compile every module for macOS
-        run: ./gradlew compileKotlinMacosArm64 :shared:compileTestKotlinMacosArm64
+        run: ./gradlew compileKotlinMacosArm64
 
       # As for iosApp above: the Mac's real file is gitignored, and with one in the folder the "Upload Crashlytics
       # dSYMs" phase runs Crashlytics' script, which validates it. These values point at no Firebase project: this

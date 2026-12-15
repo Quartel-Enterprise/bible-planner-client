@@ -21,7 +21,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /*
  * Why: listening goes on once the reader closes, so the shared Compose root (the fallback the native roots replaced,
- * and the shared end-to-end flows) keeps the chapter playing in reach over its screens too. It steps aside while a
+ * which nothing draws anymore) keeps the chapter playing in reach over its screens too. It steps aside while a
  * reader, which draws its own, shows.
  */
 @Composable

@@ -492,8 +492,8 @@ the Android host and take about a minute.
 ## UI tests
 
 The `ui-tests` workflow runs the [Compose UI tests](testing/compose-ui-tests.md) of every module
-that has a `src/androidDeviceTest` directory, and the [end-to-end flows](testing/end-to-end-tests.md):
-`:shared`'s on the JVM and `:androidApp`'s on the device. `scripts/ui_test_shard.sh` finds those
+that has a `src/androidDeviceTest` directory, and `:androidApp`'s
+[end-to-end flows](testing/end-to-end-tests.md) on the device. `scripts/ui_test_shard.sh` finds those
 modules, so a new one joins without editing the workflow. `unit-tests` in `build-and-test` passes
 `-PuiTests=exclude` and leaves them to this workflow, so each job reports one kind of test.
 
@@ -543,10 +543,6 @@ modules, so a new one joins without editing the workflow. `unit-tests` in `build
 The device jobs run the rest of `commonTest` too, since `androidDeviceTest` and `iosTest` depend on
 all of it. Every job uploads its test reports when it fails.
 
-`:shared` has no `src/androidDeviceTest`: the script adds it to the `desktop` job alone, for its
-[end-to-end flows](testing/end-to-end-tests.md) on the JVM. Android draws its native root, whose
-flows are `:androidApp`'s, and the flows switch tabs, which on iOS are a native `UITabBar`.
-
 `:tools:baseline-profile` is in no workflow. Its tests sit in `src/main`, as a `com.android.test`
 module's do, so the script never finds it, and they are the macrobenchmarks: they run by hand on a
 physical device nothing else is using. See [Performance](performance.md).
@@ -593,10 +589,10 @@ would merge and only fail the next release.
 The same workflow's `macos-app` job builds the native macOS app (the `macosApp` target, see
 [the macOS app](architecture/native-ui-migration.md#the-macos-app)), Debug and unsigned, which compiles the SwiftUI
 screens for the Mac and links the debug `Shared` framework for `macosArm64`. Before it, `./gradlew
-compileKotlinMacosArm64 :shared:compileTestKotlinMacosArm64` compiles every module's main sources and `:shared`'s
-tests for the Mac, so a macOS actual that is missing or no longer compiles fails with Gradle's own error rather than
-inside the Xcode build. The other modules' tests stay JVM-only there: some use
-JVM-only APIs (`synchronized`, `MutableList.replaceAll`) and never compiled for an Apple target. The job keeps a
+compileKotlinMacosArm64` compiles every module's main sources for the Mac, so a macOS actual that is missing or no
+longer compiles fails with Gradle's own error rather than inside the Xcode build. The modules' tests stay JVM-only
+there: some use JVM-only APIs (`synchronized`, `MutableList.replaceAll`) and never compiled for an Apple target. The
+job keeps a
 `~/.konan` entry of its own (`konan-macos-target-…`), saved on `main` only, since the iOS jobs' entries hold
 library caches built for the simulator. It restores `xcode-build`'s Swift packages. As `xcode-build` does for
 iOS, it writes a placeholder `iosApp/macosApp/GoogleService-Info.plist` with made-up values before the Xcode

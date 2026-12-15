@@ -104,7 +104,7 @@ fun Project.configureComposeUiTests() {
 
     // The Android host has no Instrumentation to launch the test activity with, so the UI tests
     // that commonTest hands it can't run there. They run on a device instead. A module whose tests
-    // are all UI tests, like :shared with its end-to-end flows, is left with none, which is fine.
+    // are all UI tests is left with none, which is fine.
     tasks.withType<Test>().matching { task -> task.name == "testAndroidHostTest" }.configureEach {
         filter.excludeTestsMatching(UI_TEST_CLASS_PATTERN)
         filter.isFailOnNoMatchingTests = false
