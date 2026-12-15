@@ -32,6 +32,7 @@ import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
+import com.quare.bibleplanner.core.books.util.getChapterTitle
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiEvent
@@ -126,7 +127,7 @@ internal fun ListeningPlayerColumn(
 private fun ListeningPlayerHeader(player: ListeningPlayerUiModel) {
     Column(modifier = Modifier.padding(bottom = sectionSpacing)) {
         Text(
-            text = chapterTitle(player.chapter),
+            text = getChapterTitle(player.chapter),
             style = MaterialTheme.typography.titleLarge,
         )
         player.dayProgress?.let { dayProgress ->

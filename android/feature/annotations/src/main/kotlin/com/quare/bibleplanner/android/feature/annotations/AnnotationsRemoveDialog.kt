@@ -5,7 +5,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.quare.bibleplanner.android.designsystem.dialog.AppAlertDialog
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsUiEvent
 
@@ -18,7 +18,7 @@ internal fun AnnotationsRemoveDialog(
     AppAlertDialog(
         title = stringResource(
             R.string.annotations_remove_title,
-            verseReferenceLabel(
+            getVerseReferenceLabel(
                 bookId = passage.chapter.bookId,
                 chapterNumber = passage.chapter.chapterNumber,
                 verseNumbers = passage.verseNumbers,

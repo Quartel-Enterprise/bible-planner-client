@@ -1,10 +1,9 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
-import com.quare.bibleplanner.core.books.util.toBookNameResource
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,6 +22,6 @@ internal class GetListeningChapterTitleUseCaseTest {
         val title = useCase(chapter)
 
         // Then
-        assertEquals("${getString(BookId.GEN.toBookNameResource())} 3", title)
+        assertEquals("${BookId.GEN.getBookName()} 3", title)
     }
 }

@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
+import com.quare.bibleplanner.core.books.util.getChapterTitle
+import com.quare.bibleplanner.core.books.util.getVerseReference
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
@@ -68,7 +70,7 @@ internal fun CurrentVerseCard(
 ) {
     PlayerSection(verticalPadding = 14.dp) {
         Text(
-            text = verseReference(
+            text = getVerseReference(
                 chapter = player.chapter,
                 verseNumber = player.verseNumber,
             ),
@@ -237,7 +239,7 @@ internal fun ControlsRow(
     ) {
         ChapterJumpButton(
             imageVector = Icons.Rounded.KeyboardDoubleArrowLeft,
-            label = uiState.previousChapter?.let { chapterTitle(it) },
+            label = uiState.previousChapter?.let { getChapterTitle(it) },
             onClick = { onEvent(ChapterListeningPlayerUiEvent.OnPreviousChapterClick) },
         )
         IconButton(
@@ -283,7 +285,7 @@ internal fun ControlsRow(
         }
         ChapterJumpButton(
             imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
-            label = uiState.nextChapter?.let { chapterTitle(it) },
+            label = uiState.nextChapter?.let { getChapterTitle(it) },
             onClick = { onEvent(ChapterListeningPlayerUiEvent.OnNextChapterClick) },
         )
     }

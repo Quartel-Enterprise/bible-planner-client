@@ -1,6 +1,3 @@
 <resources>
-    <string name="delete_account_store_google_play">en Google Play</string>
-    <string name="delete_account_store_app_store">en la App Store</string>
-    <string name="delete_account_store_web">en el sitio donde te suscribiste</string>
     <string name="delete_account_confirmation_keyword">ELIMINAR</string>
 </resources>

@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiEvent
 import com.quare.bibleplanner.feature.verse.selectionmenu.presentation.model.VerseSelectionUiState
 
@@ -44,7 +44,7 @@ internal fun VerseSelectionPanel(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = verseReferenceLabel(
+                text = getVerseReferenceLabel(
                     bookId = uiState.chapter.bookId,
                     chapterNumber = uiState.chapter.chapterNumber,
                     verseNumbers = uiState.verseNumbers,

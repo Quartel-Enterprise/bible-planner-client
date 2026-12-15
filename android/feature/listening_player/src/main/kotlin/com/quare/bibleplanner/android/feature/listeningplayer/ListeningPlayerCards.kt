@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
 import com.quare.bibleplanner.android.designsystem.list.segmentedListOuterCorner
+import com.quare.bibleplanner.core.books.util.getChapterTitle
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiEvent
@@ -99,7 +100,7 @@ internal fun LockedCard(
                 modifier = Modifier.weight(1f),
                 text = stringResource(
                     R.string.listening_player_locked_sheet,
-                    chapterTitle(player.lockedChapter ?: player.chapter),
+                    getChapterTitle(player.lockedChapter ?: player.chapter),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -280,7 +281,7 @@ internal fun AutoNextCard(
                 )
                 Text(
                     text = if (uiState.isAutoNextEnabled && nextChapter != null) {
-                        stringResource(R.string.listening_player_auto_next_on, chapterTitle(nextChapter))
+                        stringResource(R.string.listening_player_auto_next_on, getChapterTitle(nextChapter))
                     } else {
                         stringResource(R.string.listening_player_auto_next_off)
                     },

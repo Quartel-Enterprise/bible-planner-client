@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.core.books.util.getChapterTitle
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningFinishOfferUiModel
 
 private val cardMaxWidth = 640.dp
@@ -62,13 +63,13 @@ internal fun ListeningFinishOfferCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.read_listening_finish_offer_title, chapterTitle(offer.chapter)),
+                    text = stringResource(R.string.read_listening_finish_offer_title, getChapterTitle(offer.chapter)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = offer.playingChapter?.let {
-                        stringResource(R.string.read_listening_finish_offer_continuing, chapterTitle(it))
+                        stringResource(R.string.read_listening_finish_offer_continuing, getChapterTitle(it))
                     } ?: stringResource(R.string.read_listening_finish_offer_done),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

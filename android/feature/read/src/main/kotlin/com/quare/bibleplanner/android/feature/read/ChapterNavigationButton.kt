@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 
@@ -33,7 +33,7 @@ internal fun ChapterNavigationButton(
         Spacer(modifier = modifier.size(buttonSize))
         return
     }
-    val chapterLabel = verseReferenceLabel(
+    val chapterLabel = getVerseReferenceLabel(
         bookId = suggestion.bookId,
         chapterNumber = suggestion.chapterNumber,
         verseNumbers = emptyList(),

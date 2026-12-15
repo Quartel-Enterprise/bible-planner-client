@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.study.AiDisclaimerText
 import com.quare.bibleplanner.android.designsystem.study.ExpandableText
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.CrossReferenceModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.KeyVerseModel
@@ -299,7 +299,7 @@ private fun CrossReferenceChip(
     onClick: () -> Unit,
 ) {
     StudyChip(
-        text = verseReferenceLabel(
+        text = getVerseReferenceLabel(
             bookId = reference.bookId,
             chapterNumber = reference.chapterNumber,
             verseNumbers = (reference.startVerse..reference.endVerse).toList(),
@@ -358,7 +358,7 @@ private fun KeyVerseCard(
     text: String?,
     onShareClick: () -> Unit,
 ) {
-    val reference = verseReferenceLabel(
+    val reference = getVerseReferenceLabel(
         bookId = bookId,
         chapterNumber = chapterNumber,
         verseNumbers = (keyVerse.startVerse..keyVerse.endVerse).toList(),

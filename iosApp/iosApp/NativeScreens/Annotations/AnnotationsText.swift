@@ -24,8 +24,8 @@ struct AnnotationsText: Equatable, LocalizedStringTable {
         )
     }
 
-    /// The shared `verseReferenceLabel`, for screens that name a passage by its parts; without the book until the book
-    /// names load.
+    /// The shared `getVerseReferenceLabel`, for screens that name a passage by its parts; without the book until the
+    /// book names load.
     static func reference(bookName: String, chapterNumber: Int32, verseNumbers: [KotlinInt]) -> String {
         NativeVerseReferences.shared.getReferenceLabel(
             bookName: bookName,

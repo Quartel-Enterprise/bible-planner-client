@@ -1,8 +1,0 @@
-<resources>
-
-    <string name="edit_profile_photo_synced">Photo synced from your Google account</string>
-    <string name="edit_profile_photo_removed">Photo removed</string>
-    <string name="edit_profile_photo_updated">Profile photo updated</string>
-    <string name="edit_profile_photo_too_large">That image is too large. Pick one under 15 MB.</string>
-    <string name="edit_profile_photo_unreadable">That file could not be read as an image.</string>
-</resources>

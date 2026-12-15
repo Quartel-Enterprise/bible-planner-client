@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.chat.domain.usecase.impl
 
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
-import com.quare.bibleplanner.core.books.util.toBookNameResource
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayStudyUseCase
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
@@ -18,7 +18,6 @@ import com.quare.bibleplanner.feature.chat.domain.model.ChatContextModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
-import org.jetbrains.compose.resources.getString
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -115,7 +114,7 @@ internal class GetChatContextUseCaseTest {
 
             // Then
             assertEquals(
-                expected = "${getString(BookId.GEN.toBookNameResource())} 4-5",
+                expected = "${BookId.GEN.getBookName()} 4-5",
                 actual = context?.label,
             )
             assertEquals(
@@ -161,7 +160,7 @@ internal class GetChatContextUseCaseTest {
         // Then
         assertEquals(
             expected = ChatContextModel(
-                label = "${getString(BookId.GEN.toBookNameResource())} 3",
+                label = "${BookId.GEN.getBookName()} 3",
                 passages = listOf(
                     PassageModel(
                         bookId = BookId.GEN,

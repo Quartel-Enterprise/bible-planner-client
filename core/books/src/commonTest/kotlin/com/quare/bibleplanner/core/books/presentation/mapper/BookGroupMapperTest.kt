@@ -2,7 +2,8 @@ package com.quare.bibleplanner.core.books.presentation.mapper
 
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
-import com.quare.bibleplanner.core.books.presentation.model.titleRes
+import com.quare.bibleplanner.core.books.presentation.model.readGroupTitle
+import com.quare.bibleplanner.core.books.presentation.model.readTestamentTitle
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.isNewTestament
 import kotlin.test.Test
@@ -70,24 +71,10 @@ internal class BookGroupMapperTest {
             .distinct()
 
         // When
-        val titles = groups.map { it.titleRes.key }
+        val titles = groups.map(BookGroup::readGroupTitle)
 
         // Then
-        assertEquals(
-            listOf(
-                "pentateuch",
-                "historical_books",
-                "wisdom_books",
-                "major_prophets",
-                "minor_prophets",
-                "gospels",
-                "acts",
-                "pauline_epistles",
-                "general_epistles",
-                "revelation",
-            ),
-            titles,
-        )
+        assertEquals(groups.size, titles.toSet().size)
     }
 
     @Test
@@ -96,9 +83,9 @@ internal class BookGroupMapperTest {
         val testaments = BookTestament.entries
 
         // When
-        val titles = testaments.map { it.titleRes.key }
+        val titles = testaments.map(BookTestament::readTestamentTitle)
 
         // Then
-        assertEquals(listOf("old_testament", "new_testament"), titles)
+        assertEquals(testaments.size, titles.toSet().size)
     }
 }

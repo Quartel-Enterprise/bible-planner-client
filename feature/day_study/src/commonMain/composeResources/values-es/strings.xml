@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <plurals name="ai_study_wait_for_generations">
-        <item quantity="one">Espera a que termine el análisis en curso antes de generar uno nuevo.</item>
-        <item quantity="other">Espera a que terminen los %1$d análisis en curso antes de generar uno nuevo.</item>
-    </plurals>
-</resources>

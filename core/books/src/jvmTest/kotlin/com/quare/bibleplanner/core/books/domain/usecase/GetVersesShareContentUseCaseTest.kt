@@ -1,14 +1,12 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
-import bibleplanner.core.books.generated.resources.Res
-import bibleplanner.core.books.generated.resources.book_jhn
 import com.quare.bibleplanner.core.books.domain.model.VersesShareContentModel
 import com.quare.bibleplanner.core.books.fake.FakeReadingDatabase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,7 +67,7 @@ internal class GetVersesShareContentUseCaseTest {
             assertEquals(
                 VersesShareContentModel(
                     text = "[1] Text 1\n[2] Text 2\n[3] Text 3",
-                    reference = "${getString(Res.string.book_jhn)} 3:1-3",
+                    reference = "${BookId.JHN.getBookName()} 3:1-3",
                     versionAbbreviation = "WEB",
                 ),
                 result,
@@ -87,7 +85,7 @@ internal class GetVersesShareContentUseCaseTest {
 
         // Then
         assertEquals("Text 2", result?.text)
-        assertEquals("${getString(Res.string.book_jhn)} 3:2", result?.reference)
+        assertEquals("${BookId.JHN.getBookName()} 3:2", result?.reference)
     }
 
     @Test
@@ -101,7 +99,7 @@ internal class GetVersesShareContentUseCaseTest {
             )
 
             // Then
-            assertEquals("${getString(Res.string.book_jhn)} 3:3", result?.reference)
+            assertEquals("${BookId.JHN.getBookName()} 3:3", result?.reference)
         }
 
     @Test

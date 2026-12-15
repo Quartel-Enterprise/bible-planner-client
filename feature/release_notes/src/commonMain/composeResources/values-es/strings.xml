@@ -1,7 +1,0 @@
-<resources>
-    <string name="release_notes_tab_latest">Última Actualización</string>
-    <string name="release_notes_tab_upcoming">Próximas Versiones</string>
-    <string name="release_notes_tab_past">Versiones Anteriores</string>
-    <string name="release_notes_tag_latest">RECIENTE</string>
-    <string name="release_notes_tag_upcoming">AÚN NO DISPONIBLE</string>
-</resources>
