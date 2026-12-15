@@ -358,7 +358,6 @@ internal class EpisodePlaybackRequesterTest {
                 languagePicker = EpisodeLanguagePicker(),
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 trackEvent = trackEvent,
-                linkStarts = EpisodeLinkStarts(),
             ),
             continueSelector = ContinueEpisodeSelector(),
             navigator = navigator,

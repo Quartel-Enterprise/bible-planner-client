@@ -37,6 +37,7 @@ import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.FindEpisodeBookId
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeNotListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
@@ -49,6 +50,7 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.CancelEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteAllEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteEpisodeDownloadUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.FindEpisodeBookIdUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeListenedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeNotListenedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebratedUseCase
@@ -166,6 +168,7 @@ val episodesModule = module {
     factoryOf(::EpisodeSeriesAchievementRepositoryImpl).bind<EpisodeSeriesAchievementRepository>()
     factoryOf(::ObserveCelebratedEpisodeCountUseCase).bind<ObserveCelebratedEpisodeCount>()
     factoryOf(::MarkSeriesCelebratedUseCase).bind<MarkSeriesCelebrated>()
+    factoryOf(::FindEpisodeBookIdUseCase).bind<FindEpisodeBookId>()
     factoryOf(::MarkEpisodeListenedUseCase).bind<MarkEpisodeListened>()
     factoryOf(::MarkEpisodeNotListenedUseCase).bind<MarkEpisodeNotListened>()
     factoryOf(::EpisodeProgressRepositoryImpl).bind<EpisodeProgressRepository>()

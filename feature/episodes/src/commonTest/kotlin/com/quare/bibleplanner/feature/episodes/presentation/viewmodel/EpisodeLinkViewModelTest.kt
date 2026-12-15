@@ -19,12 +19,11 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkStarts
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeStartRequestModel
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
@@ -42,7 +41,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -62,10 +60,13 @@ internal class EpisodeLinkViewModelTest {
             episodes = listOf(episode(1), episode(2)),
         ),
     )
+    private val bookIdsBySlug = mapOf(
+        "genesis" to BookId.GEN,
+        "1-samuel" to BookId.FIRST_SA,
+    )
     private lateinit var viewModel: EpisodeLinkViewModel
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
     private lateinit var isProUser: MutableStateFlow<Boolean>
-    private lateinit var linkStarts: EpisodeLinkStarts
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
@@ -226,13 +227,13 @@ internal class EpisodeLinkViewModelTest {
         }
 
     @Test
-    fun `GIVEN a Pro user WHEN the link resolves THEN opens the player and leaves the link start for it`() =
+    fun `GIVEN a Pro user WHEN the link resolves THEN starts the episode at the link start and opens its player`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
                 link = link(
                     startSeconds = 492,
-                    language = Language.SPANISH,
+                    language = Language.PORTUGUESE_BRAZIL,
                 ),
                 isPro = true,
             )
@@ -247,21 +248,25 @@ internal class EpisodeLinkViewModelTest {
                 commands,
             )
             assertEquals(
-                EpisodeStartRequestModel(
-                    bookId = BookId.GEN,
-                    episodeNumber = 1,
-                    position = 492.seconds,
-                    language = Language.SPANISH,
+                listOf(
+                    Triple(
+                        first = 1,
+                        second = Language.PORTUGUESE_BRAZIL,
+                        third = 492.seconds,
+                    ),
                 ),
-                linkStarts.takeOrNull(
-                    bookId = BookId.GEN,
-                    episodeNumber = 1,
-                ),
+                controller.startedRequests.map { request ->
+                    Triple(
+                        first = request.episode,
+                        second = request.language,
+                        third = request.startPosition,
+                    )
+                },
             )
         }
 
     @Test
-    fun `GIVEN the episode already playing WHEN the link opens it THEN moves it to the link start and leaves none`() =
+    fun `GIVEN the episode already loaded WHEN the link opens it THEN only moves it to the link start`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
@@ -275,13 +280,10 @@ internal class EpisodeLinkViewModelTest {
             )
 
             // When
-            val start = linkStarts.takeOrNull(
-                bookId = BookId.GEN,
-                episodeNumber = 1,
-            )
+            val starts = controller.startedRequests
 
             // Then
-            assertNull(start)
+            assertTrue(starts.isEmpty())
             assertEquals(listOf(492.seconds), controller.seekPositions)
             assertEquals(EpisodeLinkUiState.Opened, viewModel.uiState.value)
         }
@@ -309,7 +311,29 @@ internal class EpisodeLinkViewModelTest {
         }
 
     @Test
-    fun `GIVEN a link starting at zero WHEN it opens the player THEN leaves no start position`() =
+    fun `GIVEN the episode ended WHEN the link opens it THEN starts it again at the link start`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                link = link(startSeconds = 90),
+                isPro = true,
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.FINISHED,
+                ),
+            )
+
+            // When
+            val starts = controller.startedRequests
+
+            // Then
+            assertEquals(listOf(90.seconds), starts.map { request -> request.startPosition })
+            assertTrue(controller.seekPositions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a link starting at zero WHEN it opens the player THEN starts where the person stopped`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
@@ -318,21 +342,42 @@ internal class EpisodeLinkViewModelTest {
             )
 
             // When
-            val start = linkStarts.takeOrNull(
-                bookId = BookId.GEN,
-                episodeNumber = 1,
-            )
+            val starts = controller.startedRequests
 
             // Then
-            assertEquals(
-                EpisodeStartRequestModel(
-                    bookId = BookId.GEN,
-                    episodeNumber = 1,
-                    position = null,
-                    language = null,
-                ),
-                start,
+            assertEquals(listOf(null), starts.map { request -> request.startPosition })
+        }
+
+    @Test
+    fun `GIVEN the subscription not known yet WHEN a link to the free introduction resolves THEN opens it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                link = link(episodeNumber = 0),
+                isProFlow = emptyFlow(),
             )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodeLinkUiState.Opened, state)
+        }
+
+    @Test
+    fun `GIVEN the subscription not known yet WHEN the series fails THEN it failed rather than loading`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Failed,
+                isProFlow = emptyFlow(),
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodeLinkUiState.Failed, state)
         }
 
     @Test
@@ -525,16 +570,31 @@ internal class EpisodeLinkViewModelTest {
                 commands,
             )
             assertEquals(
-                EpisodeStartRequestModel(
-                    bookId = BookId.GEN,
-                    episodeNumber = 0,
-                    position = null,
-                    language = Language.PORTUGUESE_BRAZIL,
+                listOf(
+                    Triple(
+                        first = 0,
+                        second = Language.PORTUGUESE_BRAZIL,
+                        third = null,
+                    ),
                 ),
-                linkStarts.takeOrNull(
-                    bookId = BookId.GEN,
-                    episodeNumber = 0,
+                controller.startedRequests.map { request ->
+                    Triple(
+                        first = request.episode,
+                        second = request.language,
+                        third = request.startPosition,
+                    )
+                },
+            )
+            assertEquals<List<Pair<String, Map<String, Any>>>>(
+                listOf(
+                    AnalyticsEventNames.EPISODE_CLICKED to mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 0,
+                        "is_locked" to false,
+                        "source" to "episode_link",
+                    ),
                 ),
+                trackedEvents,
             )
         }
 
@@ -552,12 +612,7 @@ internal class EpisodeLinkViewModelTest {
 
             // Then
             assertTrue(commands.isEmpty())
-            assertNull(
-                linkStarts.takeOrNull(
-                    bookId = BookId.GEN,
-                    episodeNumber = 0,
-                ),
-            )
+            assertTrue(controller.startedRequests.isEmpty())
         }
 
     private fun playerRoute(episodeNumber: Int): EpisodePlayerNavRoute = EpisodePlayerNavRoute(
@@ -590,7 +645,6 @@ internal class EpisodeLinkViewModelTest {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         isProUser = MutableStateFlow(isPro)
-        linkStarts = EpisodeLinkStarts()
         commands = mutableListOf()
         trackedEvents = mutableListOf()
         observedBookIds = mutableListOf()
@@ -605,11 +659,16 @@ internal class EpisodeLinkViewModelTest {
                     navigator = navigator,
                     trackEvent = trackEvent,
                 ),
-                linkStarts = linkStarts,
-                languagePicker = EpisodeLanguagePicker(),
+                playbackStarter = EpisodePlaybackStarter(
+                    playbackController = controller,
+                    languagePicker = EpisodeLanguagePicker(),
+                    isPlayerScreenAvailable = { true },
+                    trackEvent = trackEvent,
+                ),
                 navigator = navigator,
                 playbackController = controller,
                 trackEvent = trackEvent,
+                findEpisodeBookId = { slug -> bookIdsBySlug[slug] },
                 observeBookSeries = { bookId ->
                     observedBookIds += bookId
                     if (observedBookIds.size == 1) bookSeries else MutableStateFlow(seriesOnRetry)

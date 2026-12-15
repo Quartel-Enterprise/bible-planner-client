@@ -9,38 +9,35 @@ import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.PORTUGUESE_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.episode
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeStartRequestModel
 import com.quare.bibleplanner.feature.episodes.session
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class EpisodePlaybackStarterTest {
     private lateinit var starter: EpisodePlaybackStarter
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
-    private lateinit var linkStarts: EpisodeLinkStarts
 
     @Test
-    fun `GIVEN a link start in Portuguese WHEN starting its episode THEN starts there in Portuguese`() {
+    fun `GIVEN a share link start WHEN starting the episode at it THEN starts there in the link language`() {
         // Given
         prepareScenario(session = null)
-        linkStarts.request(linkStart(position = 90.seconds))
 
         // When
-        starter.start(
+        val isStarted = starter.startAt(
             bookId = BookId.GEN,
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
-            preferredLanguage = Language.ENGLISH,
+            preferredLanguage = Language.PORTUGUESE_BRAZIL,
+            position = 90.seconds,
         )
 
         // Then
+        assertTrue(isStarted)
         assertEquals(
             Language.PORTUGUESE_BRAZIL to 90.seconds,
             controller.startedRequests.single().let { request -> request.language to request.startPosition },
@@ -48,26 +45,26 @@ internal class EpisodePlaybackStarterTest {
     }
 
     @Test
-    fun `GIVEN a link start past the end of its take WHEN starting the episode THEN starts where it stopped`() {
+    fun `GIVEN a start past the end of the take WHEN starting the episode at it THEN starts where it stopped`() {
         // Given
         prepareScenario(session = null)
-        linkStarts.request(linkStart(position = (PORTUGUESE_DURATION_SECONDS + 1).seconds))
 
         // When
-        starter.start(
+        starter.startAt(
             bookId = BookId.GEN,
             seriesTitle = "Genesis",
             episode = episode(2),
             appLanguage = Language.ENGLISH,
             preferredLanguage = null,
+            position = (ENGLISH_DURATION_SECONDS + 1).seconds,
         )
 
         // Then
-        assertNull(controller.startedRequests.single().startPosition)
+        assertEquals(null, controller.startedRequests.single().startPosition)
     }
 
     @Test
-    fun `GIVEN a link start WHEN its episode is only resumed THEN the start is taken and not left for later`() {
+    fun `GIVEN a paused an ended and another episode WHEN asking which is loaded THEN only the paused one is`() {
         // Given
         prepareScenario(
             session = session(
@@ -76,25 +73,30 @@ internal class EpisodePlaybackStarterTest {
                 status = EpisodePlaybackStatusModel.PAUSED,
             ),
         )
-        linkStarts.request(linkStart(position = 90.seconds))
 
         // When
-        starter.start(
+        val isPausedLoaded = starter.isLoaded(
             bookId = BookId.GEN,
-            seriesTitle = "Genesis",
             episode = episode(2),
-            appLanguage = Language.ENGLISH,
-            preferredLanguage = null,
+        )
+        val isOtherLoaded = starter.isLoaded(
+            bookId = BookId.GEN,
+            episode = episode(3),
+        )
+        controller.setSession(
+            session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.FINISHED,
+            ),
+        )
+        val isEndedLoaded = starter.isLoaded(
+            bookId = BookId.GEN,
+            episode = episode(2),
         )
 
         // Then
-        assertEquals(1, controller.toggleCount)
-        assertNull(
-            linkStarts.takeOrNull(
-                bookId = BookId.GEN,
-                episodeNumber = 2,
-            ),
-        )
+        assertEquals(listOf(true, false, false), listOf(isPausedLoaded, isOtherLoaded, isEndedLoaded))
     }
 
     @Test
@@ -499,13 +501,6 @@ internal class EpisodePlaybackStarterTest {
         assertEquals(BookId.GEN, controller.startedRequests.single().bookId)
     }
 
-    private fun linkStart(position: Duration): EpisodeStartRequestModel = EpisodeStartRequestModel(
-        bookId = BookId.GEN,
-        episodeNumber = 2,
-        position = position,
-        language = Language.PORTUGUESE_BRAZIL,
-    )
-
     private fun prepareScenario(
         session: EpisodePlaybackSessionModel?,
         isPlayerScreenAvailable: Boolean = true,
@@ -513,13 +508,11 @@ internal class EpisodePlaybackStarterTest {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         trackedEvents = mutableListOf()
-        linkStarts = EpisodeLinkStarts()
         starter = EpisodePlaybackStarter(
             playbackController = controller,
             languagePicker = EpisodeLanguagePicker(),
             isPlayerScreenAvailable = { isPlayerScreenAvailable },
             trackEvent = { name, params -> trackedEvents += name to params },
-            linkStarts = linkStarts,
         )
     }
 }

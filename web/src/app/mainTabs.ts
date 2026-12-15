@@ -25,6 +25,8 @@ const tabsByKind: ReadonlyMap<string, TabKey> = new Map([
   ['book_details', 'books'],
   ['episode_series', 'episodes'],
   ['episode_player', 'episodes'],
+  // Why: an episode's share link, drawn over the main screen while it waits to open (useEpisodeLink).
+  ['episode_link', 'episodes'],
   ['annotations', 'profile'],
   ['release_notes', 'profile'],
 ])

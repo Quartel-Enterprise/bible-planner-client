@@ -3,33 +3,36 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
-import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeBookIdOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
+import com.quare.bibleplanner.core.episodes.domain.usecase.FindEpisodeBookId
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkStarts
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeStartRequestModel
 import com.quare.bibleplanner.ui.utils.observe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -44,11 +47,11 @@ import kotlin.time.Duration.Companion.seconds
 class EpisodeLinkViewModel internal constructor(
     private val link: EpisodeLinkModel,
     private val accessGate: EpisodeAccessGate,
-    private val linkStarts: EpisodeLinkStarts,
-    private val languagePicker: EpisodeLanguagePicker,
+    private val playbackStarter: EpisodePlaybackStarter,
     private val navigator: Navigator,
     private val playbackController: EpisodePlaybackController,
     trackEvent: TrackEvent,
+    findEpisodeBookId: FindEpisodeBookId,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
@@ -59,7 +62,7 @@ class EpisodeLinkViewModel internal constructor(
     // Why: the web's bridge observes the link through this, built only when it asks for it.
     val stateWatcher: FlowWatcher<EpisodeLinkUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
 
-    private val bookId: BookId? = findEpisodeBookIdOrNull(link.bookSlug)
+    private val bookId: BookId? = findEpisodeBookId(link.bookSlug)
     private var input: EpisodeLinkInputModel? = null
     private val seriesRetryCount = MutableStateFlow(0)
 
@@ -71,7 +74,8 @@ class EpisodeLinkViewModel internal constructor(
                 combine(
                     seriesRetryCount.flatMapLatest { observeBookSeries(bookId) },
                     localeObserver.observeLocale(),
-                    observeIsProUser(),
+                    // Why: a free episode, a missing one or a failed series doesn't wait for the subscription.
+                    observeIsProUser().map<Boolean, Boolean?> { isPro -> isPro }.onStart { emit(null) },
                     ::EpisodeLinkInputModel,
                 ),
             ) { latestInput -> onInput(bookId, latestInput) }
@@ -101,7 +105,9 @@ class EpisodeLinkViewModel internal constructor(
 
             episode == null -> uiState.value = EpisodeLinkUiState.Unavailable
 
-            episode.isLocked(latestInput.isPro) -> uiState.value = toLockedState(
+            !episode.isFree && latestInput.isPro == null -> uiState.value = EpisodeLinkUiState.Loading
+
+            episode.isLocked(latestInput.isPro == true) -> uiState.value = toLockedState(
                 bookId = bookId,
                 episode = episode,
                 latestInput = latestInput,
@@ -109,7 +115,8 @@ class EpisodeLinkViewModel internal constructor(
 
             else -> openPlayer(
                 bookId = bookId,
-                episodeNumber = episode.number,
+                episode = episode,
+                latestInput = latestInput,
                 startSeconds = link.startSeconds,
             )
         }
@@ -130,15 +137,13 @@ class EpisodeLinkViewModel internal constructor(
         episode: EpisodeModel,
         latestInput: EpisodeLinkInputModel,
     ): EpisodeLinkUiState.Locked {
-        val language = languagePicker.findPlaybackLanguageOrNull(
-            episode = episode,
-            preferredLanguage = link.language,
-            appLanguage = latestInput.locale.language,
-        )
+        val details = link.language?.let(episode.languages::get)
+            ?: episode.languages[latestInput.locale.language]
+            ?: episode.languages.values.firstOrNull()
         return EpisodeLinkUiState.Locked(
             bookName = latestInput.locale.bookNames[bookId] ?: bookId.name,
             episodeNumber = episode.number,
-            title = language?.let(episode.languages::get)?.title.orEmpty(),
+            title = details?.title.orEmpty(),
             introEpisodeNumber = findIntroOrNull(latestInput)?.number,
         )
     }
@@ -156,48 +161,61 @@ class EpisodeLinkViewModel internal constructor(
             accessGate.requestAccess(
                 bookId = bookId,
                 episode = episode,
-                isPro = latestInput.isPro,
+                isPro = latestInput.isPro == true,
             )
         }
     }
 
     private fun onIntroClick() {
         val bookId = bookId ?: return
-        val intro = input?.let(::findIntroOrNull) ?: return
+        val latestInput = input ?: return
+        val intro = findIntroOrNull(latestInput) ?: return
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_CLICKED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.EPISODE_NUMBER to intro.number,
+                AnalyticsParams.IS_LOCKED to false,
+                AnalyticsParams.SOURCE to EpisodeAnalyticsSources.EPISODE_LINK,
+            ),
+        )
         openPlayer(
             bookId = bookId,
-            episodeNumber = intro.number,
+            episode = intro,
+            latestInput = latestInput,
             startSeconds = null,
         )
     }
 
+    /*
+     * Why: the link starts its episode itself, at its point and in its language, then opens the player, which finds it
+     * playing. An episode already loaded to go on (playing, paused) keeps its language and only moves to the link's
+     * point, unless that point is past the end of the take it plays (made for another one).
+     */
     private fun openPlayer(
         bookId: BookId,
-        episodeNumber: Int,
+        episode: EpisodeModel,
+        latestInput: EpisodeLinkInputModel,
         startSeconds: Int?,
     ) {
         val position = startSeconds?.takeIf { seconds -> seconds > 0 }?.seconds
         val session = playbackController.state.value.session
-        /*
-         * Why: an episode already loaded keeps playing in its language, its player doesn't start it again; it only
-         * moves to the link's point, unless that point is past the end of the take it plays (made for another one).
-         */
-        if (session?.bookId == bookId && session.episode == episodeNumber) {
+        if (session != null && playbackStarter.isLoaded(bookId, episode)) {
             position?.takeIf { linkPosition -> linkPosition < session.duration }?.let(playbackController::seekTo)
         } else {
-            linkStarts.request(
-                EpisodeStartRequestModel(
-                    bookId = bookId,
-                    episodeNumber = episodeNumber,
-                    position = position,
-                    language = link.language,
-                ),
+            playbackStarter.startAt(
+                bookId = bookId,
+                seriesTitle = latestInput.locale.bookNames[bookId] ?: bookId.name,
+                episode = episode,
+                appLanguage = latestInput.locale.language,
+                preferredLanguage = link.language,
+                position = position,
             )
         }
         navigator.navigate(
             EpisodePlayerNavRoute(
                 bookId = bookId.name,
-                episodeNumber = episodeNumber,
+                episodeNumber = episode.number,
             ),
         )
         uiState.value = EpisodeLinkUiState.Opened

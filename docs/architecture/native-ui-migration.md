@@ -721,14 +721,16 @@ starts (`takeAddressLink` in `src/features/episode-link/link.ts`): it validates 
 lowercase slug), the number (no zero padding) and the optional start and language, keeps the result in the tab's
 `sessionStorage` for half an hour (where the browser blocks it, the link still opens, it just doesn't outlive the page) and puts the address back to `/`, so the library's `./composeResources` fetches,
 the history and later reloads start from the root, and a web sign-in, whose redirect comes back to the root, finds
-the link still pending. `App` draws the link over the main screen with the Episodes tab selected until something is
-pushed: `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel`) checks the book and episode, and opens the player on
-the back stack, at the link's point and in its audio (`EpisodeLinkStarts`, which `EpisodePlaybackStarter` takes once,
-when the player starts the episode), or holds the locked state (a Pro episode for a free or signed-out person: "Conhecer o
-Pro" opens the paywall through the same access gate as a tap, "Ouvir o episódio 0" opens the free introduction) or the
+the link still pending. `App` draws the link over the main screen with the Episodes tab selected (`episode_link` in `tabsByKind`) while the
+stack holds only the main screen; the screens of the back stack stay mounted under it, and the link stays mounted under
+what is pushed over it. `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel`) finds the book by the pipeline's
+slug (`FindEpisodeBookId`) and the episode in its series, then starts it itself, at the link's point and in its audio
+(`EpisodePlaybackStarter.startAt`; one already loaded to go on only moves to that point), and opens its player, which
+finds it playing. Otherwise it holds the locked state (a Pro episode for a free or signed-out person: "Conhecer o Pro"
+opens the paywall through the same access gate as a tap, "Ouvir o episódio 0" plays the free introduction) or the
 unavailable one (no such book or episode, or not published: "Ver episódios" leaves for the Episodes tab). A series
 that couldn't load (offline) shows the Episodes tab's own failure with its retry instead, so an outage never reads as a
-missing episode. The paywall
+missing episode; only a Pro episode waits for the subscription to be known. The paywall
 it opens covers it, so closing the paywall comes back to the link, and buying Pro there opens the episode. Once the
 player is on the stack the link is done; going back from the player lands on the Episodes tab, since the frame keeps
 the tab the player belonged to. Picking any tab while the link shows, or over the paywall it opened, leaves the link
