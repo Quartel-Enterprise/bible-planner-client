@@ -156,7 +156,9 @@ internal class EpisodePlayerUiStateMapper(
         val rows = if (seriesProgress == null || context == null) {
             emptyList()
         } else {
+            // Why: a payload with a repeated episode still lists it once, as the series screen does.
             seriesProgress.series.episodes
+                .distinctBy(EpisodeModel::number)
                 .sortedBy(EpisodeModel::number)
                 .map { episode ->
                     rowMapper.toRow(

@@ -2007,6 +2007,39 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN the episode on screen ended WHEN tapping its row THEN plays it again`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 1))
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the episode on screen failed WHEN tapping its row THEN loads it again`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 1,
+                status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                failure = EpisodeFailureModel.NO_CONNECTION,
+            ),
+        )
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 1))
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
     fun `GIVEN a signed in free user WHEN tapping a locked row THEN opens the paywall and keeps the episode`() =
         viewModelStore.runTest {
             // Given
