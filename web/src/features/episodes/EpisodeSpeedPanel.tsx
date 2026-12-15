@@ -46,8 +46,12 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
   const { episodePlayer: strings } = useMessages()
   const valueNumber = useSpeedNumber(2)
   const presetNumber = useSpeedNumber(1)
-  // Why: a drag belongs to the speed it started from, so it shows until the speed it sent arrives, without flicking back.
+  /*
+   * Why: a drag belongs to the speed it started from, so it shows until the speed it sent arrives, without flicking back.
+   * Once another speed arrives it is dropped, so coming back later to the speed it started from doesn't show it again.
+   */
   const [drag, setDrag] = useState<{ from: number; speed: number } | null>(null)
+  if (drag !== null && drag.from !== player.speed) setDrag(null)
   const draggedSpeed = drag?.from === player.speed ? drag.speed : null
   const shownSpeed = draggedSpeed ?? player.speed
   const inputRef = useRef<HTMLInputElement>(null)
@@ -87,6 +91,8 @@ function SpeedControls({ player, events }: { player: EpisodePlayer; events: Epis
         <input
           ref={inputRef}
           type="range"
+          // Why: on a phone the panel is a drawer, which a thumb dragged a little downwards would pull closed.
+          data-vaul-no-drag
           aria-label={strings.speed}
           aria-valuetext={shownText}
           className="h-7 min-w-0 flex-1 accent-primary"

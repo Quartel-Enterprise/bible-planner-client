@@ -389,6 +389,18 @@ describe('EpisodePlayerContent', () => {
     expect(within(dialog).getByRole('button', { name: 'Slower' }).hasAttribute('disabled')).toBe(false)
   })
 
+  it('shows the speed it is back at after a drag, not the speed that drag sent', () => {
+    const { events, view } = renderPlayer(aPlayerState(aPlayer({ openSheet: 'speed', speed: 1 })))
+    fireEvent.change(screen.getByRole('slider', { name: 'Speed' }), { target: { value: '1.35' } })
+
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'speed', speed: 1.35 }))} events={events} />)
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'speed', speed: 1 }))} events={events} />)
+
+    const dialog = screen.getByRole('dialog', { name: 'Speed' })
+    expect(within(dialog).getByText('1.00×')).toBeTruthy()
+    expect(within(dialog).getByRole('radio', { name: '1.0×, normal' }).getAttribute('aria-checked')).toBe('true')
+  })
+
   it('picks the audio language in its sheet', () => {
     const events = renderLoaded({ openSheet: 'audio_language' })
 

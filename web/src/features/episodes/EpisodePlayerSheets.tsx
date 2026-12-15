@@ -203,8 +203,8 @@ function PhoneSheet({ title, onDismiss, children }: { title: string; onDismiss: 
 /*
  * Why: the player's sheets belong to its state rather than the back stack, so the ViewModel says which one is open: the
  * gear opens the settings, a choice there replaces them with its own sheet (the speed its own panel), picking a language
- * or timer closes it, and the X, Escape, a swipe down or a click outside send the dismiss. A phone draws them as a drawer, wider windows as a
- * dialog.
+ * or timer closes it, and the X, Escape, a swipe down or a click outside send the dismiss. A phone draws them as a
+ * drawer, wider windows as a dialog.
  */
 export function EpisodePlayerSheet({
   sheet,
