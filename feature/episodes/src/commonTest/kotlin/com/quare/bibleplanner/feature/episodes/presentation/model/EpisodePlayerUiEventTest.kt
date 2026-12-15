@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,6 +104,36 @@ internal class EpisodePlayerUiEventTest {
 
         // Then
         assertEquals(0.25, automaticParams(analytics)["speed"])
+    }
+
+    @Test
+    fun `GIVEN a link copied at the position WHEN reading its analytics THEN tracks the book the episode and how`() {
+        // Given
+        val event = EpisodePlayerUiEvent.OnLinkShare(
+            bookId = BookId.FIRST_SA,
+            episodeNumber = 2,
+            method = EpisodeLinkShareMethod.CLIPBOARD,
+            source = EpisodeLinkShareSource.CONTEXT_MENU,
+            hasStartTime = true,
+        )
+
+        // When
+        val analytics = event.analytics
+
+        // Then
+        assertEquals(
+            EventAnalytics.Track.Automatic(
+                name = "episode_link_shared",
+                params = mapOf(
+                    "book_id" to "first_sa",
+                    "episode_number" to 2,
+                    "source" to "context_menu",
+                    "type" to "copy",
+                    "has_start_time" to true,
+                ),
+            ),
+            analytics,
+        )
     }
 
     private fun automaticParams(analytics: EventAnalytics): Map<String, Any> =

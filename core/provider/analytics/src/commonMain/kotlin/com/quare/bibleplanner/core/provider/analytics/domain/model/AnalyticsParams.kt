@@ -93,6 +93,7 @@ object AnalyticsParams {
     const val IS_EXISTING = "is_existing"
     const val HAS_HIGHLIGHT = "has_highlight"
     const val HAS_NOTE = "has_note"
+    const val HAS_START_TIME = "has_start_time"
     const val FONT = "font"
     const val FONT_SIZE = "font_size"
     const val FOCUS_AID = "focus_aid"
