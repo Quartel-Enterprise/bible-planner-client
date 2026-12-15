@@ -37,7 +37,6 @@
     <string name="episode_player_subtitles">Subtítulos</string>
     <string name="episode_player_show_subtitles">Mostrar subtítulos</string>
     <string name="episode_player_show_speaker">Mostrar quién habla</string>
-    <string name="episode_player_show_speaker_description">Pone el nombre de quien habla antes de cada subtítulo.</string>
     <string name="episode_player_audio_language">Idioma del audio</string>
     <string name="episode_player_audio_language_description">Al cambiar, el episodio sigue en la misma frase.</string>
     <string name="episode_player_sleep_timer">Temporizador</string>

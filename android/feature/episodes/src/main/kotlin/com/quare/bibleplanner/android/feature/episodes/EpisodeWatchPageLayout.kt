@@ -3,7 +3,6 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,9 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -48,6 +46,7 @@ internal fun EpisodeWatchPageLayout(
     stageModifier: Modifier,
     isWide: Boolean,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -66,6 +65,7 @@ internal fun EpisodeWatchPageLayout(
             EpisodeWatchStageSlotBox(
                 state = state,
                 onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = controlsShownState,
                 onEvent = onEvent,
                 modifier = stageModifier,
             )
@@ -97,6 +97,7 @@ internal fun EpisodeWatchPageLayout(
 internal fun EpisodeWatchStageSlotBox(
     state: EpisodePlayerUiState,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     hasControls: Boolean = true,
@@ -104,7 +105,10 @@ internal fun EpisodeWatchStageSlotBox(
     when (state) {
         EpisodePlayerUiState.Loading -> StageFrameBox(modifier = modifier) {
             StageLoadingOverlay()
-            MinimizeButton(onEvent = onEvent)
+            StageMinimizeButton(
+                onEvent = onEvent,
+                modifier = Modifier.padding(6.dp),
+            )
         }
 
         is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = modifier) {
@@ -115,7 +119,10 @@ internal fun EpisodeWatchStageSlotBox(
                 ),
                 onPlayClick = { onEvent(EpisodePlayerUiEvent.OnRetryClick) },
             )
-            MinimizeButton(onEvent = onEvent)
+            StageMinimizeButton(
+                onEvent = onEvent,
+                modifier = Modifier.padding(6.dp),
+            )
         }
 
         is EpisodePlayerUiState.Loaded -> EpisodeWatchStageBox(
@@ -123,6 +130,7 @@ internal fun EpisodeWatchStageSlotBox(
             isFullScreen = false,
             hasControls = hasControls,
             onFullScreenToggle = onFullScreenToggle,
+            controlsShownState = controlsShownState,
             onPanelClick = null,
             onPanelDismiss = null,
             onEvent = onEvent,
@@ -180,16 +188,4 @@ private fun ColumnScope.WatchPageList(
             )
         }
     }
-}
-
-@Composable
-private fun BoxScope.MinimizeButton(onEvent: (EpisodePlayerUiEvent) -> Unit) {
-    StageIconButton(
-        icon = Icons.Rounded.KeyboardArrowDown,
-        label = stringResource(R.string.episode_player_minimize),
-        onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .padding(6.dp),
-    )
 }

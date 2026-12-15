@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ internal fun EpisodeWatchFullScreenLayout(
     isPanelOpen: Boolean,
     onPanelOpenChange: (Boolean) -> Unit,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Row(
@@ -57,6 +59,7 @@ internal fun EpisodeWatchFullScreenLayout(
                 isFullScreen = true,
                 hasControls = true,
                 onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = controlsShownState,
                 onPanelClick = { onPanelOpenChange(true) },
                 onPanelDismiss = if (isPanelOpen) ({ onPanelOpenChange(false) }) else null,
                 onEvent = onEvent,

@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,7 @@ private val stageShape = RoundedCornerShape(16.dp)
 internal fun EpisodeWatchExpandedLayout(
     state: EpisodePlayerUiState.Loaded,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Row(
@@ -57,6 +59,7 @@ internal fun EpisodeWatchExpandedLayout(
             state = state,
             isStageRounded = true,
             onFullScreenToggle = onFullScreenToggle,
+            controlsShownState = controlsShownState,
             onEvent = onEvent,
             modifier = Modifier.weight(1f),
         )
@@ -81,6 +84,7 @@ internal fun EpisodeWatchBookLayout(
     state: EpisodePlayerUiState.Loaded,
     split: WindowFoldPaneSplit,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Row(
@@ -92,6 +96,7 @@ internal fun EpisodeWatchBookLayout(
             state = state,
             isStageRounded = false,
             onFullScreenToggle = onFullScreenToggle,
+            controlsShownState = controlsShownState,
             onEvent = onEvent,
             modifier = Modifier.width(split.startPaneWidth),
         )
@@ -114,6 +119,7 @@ private fun StageAndDetailsColumn(
     state: EpisodePlayerUiState.Loaded,
     isStageRounded: Boolean,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -129,6 +135,7 @@ private fun StageAndDetailsColumn(
             isFullScreen = false,
             hasControls = true,
             onFullScreenToggle = onFullScreenToggle,
+            controlsShownState = controlsShownState,
             onPanelClick = null,
             onPanelDismiss = null,
             onEvent = onEvent,

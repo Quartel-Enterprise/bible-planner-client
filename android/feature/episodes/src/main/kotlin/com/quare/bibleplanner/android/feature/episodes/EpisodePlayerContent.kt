@@ -41,32 +41,47 @@ internal fun EpisodePlayerContent(
 ) {
     var isFullScreenRequested by rememberSaveable { mutableStateOf(false) }
     var isPanelOpen by rememberSaveable { mutableStateOf(false) }
+    // Why: above the full-screen switch, so the controls stay as they were when the stage moves in or out of it.
+    val stageControlsShownState = rememberSaveable { mutableStateOf(false) }
+    /*
+     * Why: full screen left while the window is on its side stays left until it isn't, so back and the button still
+     * work where the rotation request is ignored (split screen, a free-form window).
+     */
+    var isSideFullScreenDismissed by rememberSaveable { mutableStateOf(false) }
     val orientation = rememberPlayerOrientation()
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val loaded = state as? EpisodePlayerUiState.Loaded
         val isOnItsSide = maxWidth > maxHeight && maxHeight < compactHeightMaxHeight
-        val isFullScreen = loaded?.isAudioOnly == false && (isFullScreenRequested || isOnItsSide)
+        LaunchedEffect(isOnItsSide) {
+            if (!isOnItsSide) isSideFullScreenDismissed = false
+        }
+        val isFullScreen = loaded?.isAudioOnly == false &&
+            (isFullScreenRequested || (isOnItsSide && !isSideFullScreenDismissed))
         val onFullScreenToggle = {
             isPanelOpen = false
             if (isFullScreen) {
                 isFullScreenRequested = false
+                isSideFullScreenDismissed = isOnItsSide
                 orientation.exitFullScreen(isOnItsSide)
             } else {
                 isFullScreenRequested = true
                 orientation.enterFullScreen()
             }
         }
-        // Why: audio only turned on from the gear leaves full screen, and gives the phone its rotation back with it.
-        val isAudioOnly = loaded?.isAudioOnly == true
-        LaunchedEffect(isAudioOnly) {
-            if (isAudioOnly && isFullScreenRequested) {
+        /*
+         * Why: audio only turned on from the gear, or an episode that stopped, has no video to fill the screen with, so
+         * full screen is left and the phone gets its rotation back with it.
+         */
+        val canShowFullScreen = state !is EpisodePlayerUiState.Stopped && loaded?.isAudioOnly != true
+        LaunchedEffect(canShowFullScreen) {
+            if (!canShowFullScreen && isFullScreenRequested) {
                 isFullScreenRequested = false
                 orientation.exitFullScreen(isOnItsSide)
             }
         }
         // Why: back from a screen opened over full screen (the reader, the paywall), which gave the rotation back.
         LaunchedEffect(Unit) {
-            if (isFullScreenRequested && !isAudioOnly) orientation.enterFullScreen()
+            if (isFullScreenRequested && canShowFullScreen) orientation.enterFullScreen()
         }
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
@@ -89,6 +104,7 @@ internal fun EpisodePlayerContent(
                     isPanelOpen = isPanelOpen,
                     onPanelOpenChange = { isOpen -> isPanelOpen = isOpen },
                     onFullScreenToggle = onFullScreenToggle,
+                    controlsShownState = stageControlsShownState,
                     onEvent = onEvent,
                 )
             }
@@ -102,6 +118,7 @@ internal fun EpisodePlayerContent(
                 state = state,
                 fold = tabletopFold,
                 onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
             )
 
@@ -109,12 +126,14 @@ internal fun EpisodePlayerContent(
                 state = loaded,
                 split = bookSplit,
                 onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
             )
 
             loaded != null && maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
                 state = loaded,
                 onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
             )
 
@@ -128,6 +147,7 @@ internal fun EpisodePlayerContent(
                         .aspectRatio(STAGE_ASPECT_RATIO),
                     isWide = maxWidth >= mediumMinWidth,
                     onFullScreenToggle = onFullScreenToggle,
+                    controlsShownState = stageControlsShownState,
                     onEvent = onEvent,
                 )
             }

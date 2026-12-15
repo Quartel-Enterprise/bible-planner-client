@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -44,7 +43,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import kotlin.time.Duration
 
-private val playButtonBackground = Color(0xFF11131B).copy(alpha = 0.6f)
+private val playButtonBackground = stageSurface.copy(alpha = 0.6f)
 private val playButtonSize = 56.dp
 
 /*
@@ -70,6 +69,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // Why: in full screen the arrow leaves it, as on a covered stage, rather than closing the player.
         if (isFullScreen) {
             StageIconButton(
                 icon = Icons.Rounded.KeyboardArrowDown,
@@ -81,11 +81,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
                 modifier = Modifier.weight(1f),
             )
         } else {
-            StageIconButton(
-                icon = Icons.Rounded.KeyboardArrowDown,
-                label = stringResource(R.string.episode_player_minimize),
-                onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
-            )
+            StageMinimizeButton(onEvent = onEvent)
             Spacer(modifier = Modifier.weight(1f))
         }
         StageIconButton(
@@ -204,6 +200,19 @@ private fun StagePlaybackButtonsRow(
             onClick = { onEvent(EpisodePlayerUiEvent.OnSkipForwardClick) },
         )
     }
+}
+
+@Composable
+internal fun StageMinimizeButton(
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StageIconButton(
+        icon = Icons.Rounded.KeyboardArrowDown,
+        label = stringResource(R.string.episode_player_minimize),
+        onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
+        modifier = modifier,
+    )
 }
 
 @Composable

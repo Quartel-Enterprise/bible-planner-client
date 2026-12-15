@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -133,6 +134,7 @@ internal fun EpisodeWatchTabletopLayout(
     state: EpisodePlayerUiState,
     fold: WindowFold,
     onFullScreenToggle: () -> Unit,
+    controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     TabletopHalvesLayout(
@@ -146,6 +148,7 @@ internal fun EpisodeWatchTabletopLayout(
                 EpisodeWatchStageSlotBox(
                     state = state,
                     onFullScreenToggle = onFullScreenToggle,
+                    controlsShownState = controlsShownState,
                     onEvent = onEvent,
                     modifier = Modifier.aspectRatio(STAGE_ASPECT_RATIO),
                     hasControls = false,

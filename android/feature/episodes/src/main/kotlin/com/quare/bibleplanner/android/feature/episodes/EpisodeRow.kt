@@ -42,7 +42,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlay
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
 private const val STATE_SEPARATOR = ", "
-private const val META_SEPARATOR = " · "
+internal const val META_SEPARATOR = " · "
 private val thumbnailWidth = 112.dp
 private val trailingSize = 40.dp
 private val loadingIndicatorSize = 20.dp
