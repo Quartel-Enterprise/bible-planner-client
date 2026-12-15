@@ -20,12 +20,12 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.navigation.LocalListDetailPane
 import com.quare.bibleplanner.android.navigation.LocalMainEntryAnimatedContentScope
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
+import com.quare.bibleplanner.android.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.android.navigation.getMainListPane
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
-import com.quare.bibleplanner.core.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiAction
 import com.quare.bibleplanner.feature.main.presentation.navhost.NavTabState

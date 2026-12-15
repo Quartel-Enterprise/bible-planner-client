@@ -9,12 +9,11 @@ androidApp/          # Android application module
 iosApp/              # iOS and native macOS apps (Xcode project); macosApp/ holds the Mac-only Swift files
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font
-├── navigation/      # NativeEntryFactory, which each screen lists in META-INF/services for ServiceLoader, and AndroidRootNavDisplay
+├── navigation/      # NativeEntryFactory, which each screen lists in META-INF/services for ServiceLoader, RequiredNativeEntryProvider and AndroidRootNavDisplay
 └── feature/         # One module per migrated screen: <Name>Content, res strings, <Route>.toNavEntry()
 core/
 ├── books/           # Books domain + data + DI
 ├── model/           # Shared data models and nav routes
-├── navigation/      # RootAppNavDisplay
 ├── plan/            # Plan data (JSON) domain + data
 │   └── testing/     # In-memory fakes of plan's interfaces, for other modules' tests
 ├── presentation/    # Bridge that lets SwiftUI and React use the shared ViewModels (FlowWatcher, Watch, ViewModelHolder), the app snackbar queue (AppSnackbarController), SharedElementKeys, and TrackedViewModel and UiEvent, the base of every shared ViewModel and its events
@@ -44,7 +43,7 @@ ui/
 - A feature never depends on another feature. `assertModuleGraph` fails the build on the first
   `:feature:* -> :feature:*` edge in a production source set; tests may still depend on a feature
   (the Day store screenshots draw the real study card).
-- Only the composition root — `:core:navigation` and `:core:provider:koin` — depends on features.
+- Only the composition root, `:core:provider:koin` (and the apps' `:shared` and `:androidApp`), depends on features.
 - A `:testing` module (e.g. `:core:books:testing`) is only ever a test dependency: `assertModuleGraph`
   fails on a production edge to one. See [Shared fakes](../testing/fakes-and-coroutines.md#shared-fakes).
 - The native Android modules (`:android:*`) sit on top of the shared ones: nothing in `core`, `feature`,
@@ -63,8 +62,7 @@ When two features need the same thing, it goes down, never sideways:
 |---|---|---|
 | Domain or data another feature reads | A `:core:*` module holding the `domain/` and `data/` layers; the feature keeps `presentation/` | `core/day_study`, `core/chapter_study`, `core/in_app_update`, `core/preferences/{theme_selection,material_you,study_suggestion}` |
 | A string or composable another feature shows | `ui/component` | the language names, `Language.toStringResource()`, the AI study states both studies show (`AiStudyGeneratingContent`, `AiStudyErrorContent`, `AiDisclaimerText`) |
-| A feature's screen drawn inside another's | The host declares a slot interface; `:core:navigation` implements it with the other feature's composable and passes it to the host's entry | `DayStudySectionSlot` (study card in Day), `DayCompletionBannerSlot` (banner in Read), `BookEpisodesSectionSlot` (series card in a book's page) |
-| A host composing other features' entries | The host takes them as a parameter from `:core:navigation` | `MainTabEntries` (Plans, Books, Episodes and Profile tabs) |
+| A feature's screen drawn inside another's | Each native UI draws it in its own module: an `android/feature/*` module, a SwiftUI view, a React component, never a shared composable | the study card in Day, the series card in a book's page |
 
 When a feature's domain moves to core, split its Koin module the same way: the core module keeps
 the plain name (`dayStudyModule`) and the feature's presentation module takes a `feature` prefix

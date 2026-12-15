@@ -1,9 +1,10 @@
-package com.quare.bibleplanner.core.navigation.strategy
+package com.quare.bibleplanner.android.navigation.root.strategy
 
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategyScope
+import com.quare.bibleplanner.android.navigation.root.scene.VerseSelectionScene
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
@@ -12,7 +13,6 @@ import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.core.model.route.getChapterStudyPane
 import com.quare.bibleplanner.core.model.route.getReaderPane
 import com.quare.bibleplanner.core.model.route.getVerseSelectionPane
-import com.quare.bibleplanner.core.navigation.scene.VerseSelectionScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

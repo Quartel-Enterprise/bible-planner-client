@@ -12,7 +12,7 @@ Whenever the top entry of the visible Navigation 3 back stack changes — a scre
 
 Centralized, not per-destination:
 
-- Root back stack: `core/navigation/.../RootAppNavDisplay.kt`
+- Root back stack: `android/navigation/.../root/AndroidRootNavDisplay.kt` on Android, `shared/.../navigation/BackStackHost.kt` (`hostBackStack`) for SwiftUI and the web
 - Per-tab back stacks: `feature/main/.../navhost/BottomNavTabState.kt`
 
 Both call the `TrackDestination` use case (`core/provider/analytics/.../TrackDestinationUseCase.kt`), which casts the `NavKey` to the sealed `NavRoute` (`core/model/.../route/NavRoute.kt`, implemented by every route) and maps it via `NavRouteToDestinationMapper` to a stable `screen_name` and a `screen_class`, using the table in [README.md](../README.md#navkey--screen_name--screen_class-mapping). Because the mapper's `when` is exhaustive over the sealed `NavRoute`, a new route that isn't added there fails the build. `MainNavRoute` itself is not logged (it is the tab container; the active tab's key is logged instead).

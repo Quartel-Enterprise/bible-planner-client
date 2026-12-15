@@ -10,8 +10,6 @@
 - [ ] Create `FeatureContent` composable with Loading/Loaded split
 - [ ] Define a `@Serializable` route implementing `NavKey` in `core/model/.../route/`
 - [ ] Register the route in `Nav3SavedStateConfiguration` (polymorphic serializers module)
-- [ ] Create `EntryProviderScope<NavKey>.feature()` extension (Root composable)
-- [ ] Register the entry in `RootAppNavDisplay`
 - [ ] Draw the route on Android in an `android/feature/<name>` module that lists a `NativeEntryFactory` for it: Android has no shared fallback, so a route without one fails when it is opened (see [Native UI migration](native-ui-migration.md))
 - [ ] Create a Koin module in `di/` and register it in `CommonKoinUtils`
 - [ ] Add the new Gradle module to `settings.gradle.kts`

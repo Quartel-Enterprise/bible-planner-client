@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.di
 
 import com.quare.bibleplanner.NativeAppRoot
+import com.quare.bibleplanner.android.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.android.navigation.loadNativeEntryFactories
-import com.quare.bibleplanner.core.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.nativeui.AndroidAppRoot
 import com.quare.bibleplanner.nativeui.AndroidNativeEntryProvider
 import com.quare.bibleplanner.notification.AndroidNotificationStringProvider

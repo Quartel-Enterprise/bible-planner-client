@@ -33,7 +33,7 @@ debuggable) through these journeys with UiAutomator:
 
 The journeys live in [`Journeys.kt`](../tools/baseline-profile/src/main/kotlin/com/quare/bibleplanner/baselineprofile/Journeys.kt),
 shared by the generator and the benchmarks. They find every screen by a test tag, never by text, so
-they run on a device in any language. `MainActivity` sets `testTagsAsResourceId` above `AppRoot`, in
+they run on a device in any language. `MainActivity` sets `testTagsAsResourceId` above the native root, in
 every build type, so UiAutomator sees the tags as resource ids. The tags are:
 
 | Tag | Where |

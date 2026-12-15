@@ -84,11 +84,10 @@ private val bookListPaneDefaultWidth = 480.dp
 private val bookPaneMinWidth = 280.dp
 
 /*
- * Why: the native Android host of the shared back stack, which replaces RootAppNavDisplay on Android: it follows the
- * Navigator's commands, tracks each destination, keeps the stack across activity recreation, lays the entries out as
- * sheets, dialogs and the wide study and verse selection panes, and shows the app's snackbar. The screens come from
- * entryFor, the native entries, and what sits over them (the study and update cards) from the two overlay slots, drawn
- * below and above the snackbar as RootAppNavDisplay draws them.
+ * Why: the native Android host of the shared back stack: it follows the Navigator's commands, tracks each
+ * destination, keeps the stack across activity recreation, lays the entries out as sheets, dialogs and the wide study
+ * and verse selection panes, and shows the app's snackbar. The screens come from entryFor, the native entries, and
+ * what sits over them (the study and update cards) from the two overlay slots, drawn below and above the snackbar.
  */
 @Composable
 fun AndroidRootNavDisplay(

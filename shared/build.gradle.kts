@@ -199,36 +199,36 @@ kotlin {
         jsMain {
             languageSettings.optIn("kotlin.js.ExperimentalJsExport")
             dependencies {
-                // Why: the delete notes dialog the React day opens; commonMain reaches it only through :core:navigation.
+                // Why: the delete notes dialog the React day opens.
                 implementation(projects.feature.deleteNotes)
                 // Why: the reader's header keeps its Bible version abbreviation in a Loadable, which ReadJsMapping unwraps.
                 implementation(libs.quare.loadable)
-                // Why: the Profile tab and the contact support sheet it opens, which commonMain reaches the same way.
+                // Why: the Profile tab and the contact support sheet it opens.
                 implementation(projects.feature.profile)
                 implementation(projects.feature.contactSupport)
                 // Why: the signed in user the contact support state carries.
                 implementation(projects.core.user)
                 // Why: the release notes' relative dates, and the study suggestion's settings, also a Loadable (above).
                 implementation(projects.core.date)
-                // Why: the annotations route the Profile tab opens, which commonMain reaches only through :core:navigation.
+                // Why: the annotations route the Profile tab opens.
                 implementation(projects.feature.verse.annotations)
-                // Why: the verse note editor the reader and the annotations open, reached only through :core:navigation.
+                // Why: the verse note editor the reader and the annotations open.
                 implementation(projects.feature.verse.addNote)
-                // Why: the delete Bible version confirmation the React Bible version sheet opens, reached the same way.
+                // Why: the delete Bible version confirmation the React Bible version sheet opens.
                 implementation(projects.feature.deleteVersion)
-                // Why: the chapter and day study routes, which commonMain reaches only through :core:navigation.
+                // Why: the chapter and day study routes.
                 implementation(projects.feature.chapterStudy)
                 implementation(projects.feature.dayStudy)
                 implementation(projects.core.chapterStudy)
                 implementation(projects.core.dayStudy)
-                // Why: the AI chat route, which commonMain reaches only through :core:navigation.
+                // Why: the AI chat route.
                 implementation(projects.feature.chat)
-                // Why: the login warning and the login sync nudge, which commonMain reaches only through :core:navigation.
+                // Why: the login warning and the login sync nudge.
                 implementation(projects.feature.loginWarning)
                 implementation(projects.feature.loginSyncNudge)
                 // Why: the back stack a web sign-in saves before the page leaves for the provider (SignInReturnStack).
                 implementation(libs.kotlinx.serialization.json)
-                // Why: the account details and edit profile routes, which commonMain reaches only through :core:navigation.
+                // Why: the account details and edit profile routes.
                 implementation(projects.feature.accountDetails)
                 implementation(projects.feature.editProfile)
                 // Why: the browser's photo reader and cropper the crop route uses on JS (image/BrowserPhotos.kt).
@@ -283,7 +283,6 @@ kotlin {
             // Core
             api(projects.core.books)
             api(projects.core.model)
-            api(projects.core.navigation)
             api(projects.core.plan)
             api(projects.core.preferences.materialYou)
             api(projects.core.preferences.themeSelection)
@@ -308,7 +307,6 @@ kotlin {
 
             // UI
             api(projects.ui.theme)
-            api(projects.ui.utils)
 
             // Compose
             implementation(libs.compose.runtime)
@@ -317,14 +315,12 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.ui.toolingPreview)
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
-            implementation(libs.androidx.lifecycle.runtimeCompose)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.compose.viewmodel)
+            // Why: viewModelOf, for the app-wide ViewModels the native roots create, with no Compose.
+            implementation(libs.koin.core.viewmodel)
 
             // Room
             implementation(libs.androidx.room.runtime)
