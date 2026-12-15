@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -58,14 +59,20 @@ internal fun rememberPlayerOrientation(): PlayerOrientation {
     return orientation
 }
 
-// Why: the stage's black strip sits under the status bar, so its icons turn light while the player shows.
+/*
+ * Why: the stage's black strip sits under the status bar, so its icons turn light while the player shows. The root
+ * sets them from the theme in a side effect of its own, after every recreation (a rotation) too, so the player sets
+ * them in a side effect as well, which runs after the root's; leaving gives back what the root had.
+ */
 @Composable
 internal fun LightStatusBarIconsEffect() {
     val activity = LocalActivity.current
-    DisposableEffect(activity) {
-        val controller = activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
+    val controller = remember(activity) {
+        activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
+    }
+    SideEffect { controller?.isAppearanceLightStatusBars = false }
+    DisposableEffect(controller) {
         val wasLight = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
         onDispose {
             if (wasLight != null) controller.isAppearanceLightStatusBars = wasLight
         }

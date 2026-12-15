@@ -116,22 +116,33 @@ internal fun EpisodeStageProgressBar(
                 .height(if (isExpanded) expandedTrackHeight else thinTrackHeight),
         ) {
             val trackHeight = size.height
-            val top = 0f
             drawRect(
                 color = onStage.copy(alpha = TRACK_ALPHA),
-                topLeft = Offset(0f, top),
-                size = Size(size.width, trackHeight),
+                topLeft = Offset.Zero,
+                size = Size(
+                    width = size.width,
+                    height = trackHeight,
+                ),
             )
             drawRect(
                 color = stagePrimary,
-                topLeft = Offset(0f, top),
-                size = Size(size.width * fraction, trackHeight),
+                topLeft = Offset.Zero,
+                size = Size(
+                    width = size.width * fraction,
+                    height = trackHeight,
+                ),
             )
             if (isExpanded) {
                 drawRoundRect(
                     color = stagePrimary,
-                    topLeft = Offset(size.width * fraction - thumbRadius.toPx(), trackHeight / 2 - thumbRadius.toPx()),
-                    size = Size(thumbRadius.toPx() * 2, thumbRadius.toPx() * 2),
+                    topLeft = Offset(
+                        x = size.width * fraction - thumbRadius.toPx(),
+                        y = trackHeight / 2 - thumbRadius.toPx(),
+                    ),
+                    size = Size(
+                        width = thumbRadius.toPx() * 2,
+                        height = thumbRadius.toPx() * 2,
+                    ),
                     cornerRadius = CornerRadius(thumbRadius.toPx()),
                 )
             }

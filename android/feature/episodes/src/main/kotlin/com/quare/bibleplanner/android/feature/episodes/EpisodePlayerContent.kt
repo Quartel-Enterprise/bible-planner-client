@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,6 +72,14 @@ internal fun EpisodePlayerContent(
             } else {
                 isFullScreenRequested = true
                 orientation.enterFullScreen()
+            }
+        }
+        // Why: audio only turned on from the gear leaves full screen, and gives the phone its rotation back with it.
+        val isAudioOnly = loaded?.isAudioOnly == true
+        LaunchedEffect(isAudioOnly) {
+            if (isAudioOnly && isFullScreenRequested) {
+                isFullScreenRequested = false
+                orientation.exitFullScreen(isOnItsSide)
             }
         }
         NavigationBackHandler(

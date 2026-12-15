@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,6 +9,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -53,8 +58,11 @@ internal fun EpisodeWatchStageBox(
     var isScrubbing by remember { mutableStateOf(false) }
     var lastTouch by remember { mutableIntStateOf(0) }
     val isCovered = state.isShowingStatusOverlay()
+    // Why: TalkBack moves its focus without touching, so the controls it opened stay until it closes them.
+    val isTouchExploring = rememberIsTouchExploring()
     LaunchedEffect(areControlsShown, lastTouch, state.status, isScrubbing) {
-        if (areControlsShown && !isScrubbing && state.status == EpisodePlayerStatus.PLAYING) {
+        val isPlaying = state.status == EpisodePlayerStatus.PLAYING
+        if (areControlsShown && !isScrubbing && isPlaying && !isTouchExploring) {
             delay(controlsTimeout)
             areControlsShown = false
         }
@@ -118,6 +126,23 @@ internal fun EpisodeWatchStageBox(
                     state = state,
                     onEvent = onEvent,
                 )
+                // Why: the card brings its own buttons, but the way out of the player, or of full screen, stays.
+                StageIconButton(
+                    icon = Icons.Rounded.KeyboardArrowDown,
+                    label = stringResource(
+                        if (isFullScreen) {
+                            R.string.episode_player_exit_full_screen
+                        } else {
+                            R.string.episode_player_minimize
+                        },
+                    ),
+                    onClick = {
+                        if (isFullScreen) onFullScreenToggle() else onEvent(EpisodePlayerUiEvent.OnCloseClick)
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp),
+                )
             }
         } else {
             AnimatedVisibility(
@@ -164,4 +189,12 @@ internal fun StageFrameBox(
             .background(stageBackground),
         content = content,
     )
+}
+
+@Composable
+private fun rememberIsTouchExploring(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+    }
 }

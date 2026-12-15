@@ -124,13 +124,16 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
             color = onStage,
             modifier = Modifier.weight(1f),
         )
-        StageIconButton(
-            icon = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-            label = stringResource(
-                if (isFullScreen) R.string.episode_player_exit_full_screen else R.string.episode_player_full_screen,
-            ),
-            onClick = onFullScreenToggle,
-        )
+        // Why: audio only has no video to fill the screen with.
+        if (!state.isAudioOnly) {
+            StageIconButton(
+                icon = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                label = stringResource(
+                    if (isFullScreen) R.string.episode_player_exit_full_screen else R.string.episode_player_full_screen,
+                ),
+                onClick = onFullScreenToggle,
+            )
+        }
     }
 }
 
