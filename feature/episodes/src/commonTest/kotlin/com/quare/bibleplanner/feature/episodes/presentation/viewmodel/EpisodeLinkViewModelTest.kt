@@ -666,7 +666,6 @@ internal class EpisodeLinkViewModelTest {
                     trackEvent = trackEvent,
                 ),
                 navigator = navigator,
-                playbackController = controller,
                 trackEvent = trackEvent,
                 findEpisodeBookId = { slug -> bookIdsBySlug[slug] },
                 observeBookSeries = { bookId ->

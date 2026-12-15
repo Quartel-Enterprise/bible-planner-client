@@ -6,7 +6,7 @@ Captures the app opening an episode's share link (`https://www.bibleplanner.app/
 
 ## When it fires
 
-Once per link, after the app read it and decided what to do, at launch or while it runs: the episode started and its player opened (`played`), a Pro episode for a free or signed-out person opened the paywall (`locked`, with [episode_locked](episode_locked.md) too), the link names no book or episode, or one not published, and the Episodes tab shows with a message (`unavailable`), or the series couldn't load and the Episodes tab shows its failure (`failed`). The web app opens the same links on its own and sends nothing (its analytics service is silent).
+Once per link, after the app read it and decided what to do, at launch or while it runs: the episode started and its player opened (`played`), a Pro episode for a free or signed-out person opened the paywall (`locked`, with [episode_locked](episode_locked.md) too), the link names no book or episode, or one not published, and the Episodes tab shows with a message (`unavailable`), or the series couldn't load and the Episodes tab shows with a message (`failed`). A signed-in person whose Pro status arrives late, after `locked`, sends a second event with `played` once the paywall gives way to the episode (within 30 s). The web app opens the same links on its own and sends nothing (its analytics service is silent).
 
 ## Trigger source
 

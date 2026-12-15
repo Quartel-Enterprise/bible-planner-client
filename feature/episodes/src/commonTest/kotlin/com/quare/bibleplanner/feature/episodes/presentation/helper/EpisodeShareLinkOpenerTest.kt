@@ -31,6 +31,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -255,7 +256,7 @@ internal class EpisodeShareLinkOpenerTest {
         }
 
     @Test
-    fun `GIVEN a series that failed to load WHEN opening its link THEN shows the Episodes tab without a message`() =
+    fun `GIVEN a series that failed to load WHEN opening its link THEN shows the Episodes tab and says so`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(series = BookSeriesModel.Failed)
@@ -265,7 +266,7 @@ internal class EpisodeShareLinkOpenerTest {
 
             // Then
             assertEquals(listOf<MainNavRouteDestination>(MainNavRouteDestination.Episodes), tabs)
-            assertTrue(messages.isEmpty())
+            assertEquals(1, messages.size)
             assertEquals("failed", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
         }
 
@@ -293,7 +294,7 @@ internal class EpisodeShareLinkOpenerTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(
-                isPro = true,
+                isProFlow = emptyFlow(),
                 awaitSessionRestored = { awaitCancellation() },
             )
 
@@ -305,6 +306,39 @@ internal class EpisodeShareLinkOpenerTest {
 
             // Then
             assertEquals("locked", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a paywall opened by a link WHEN the person turns Pro THEN closes it and plays the episode`() =
+        runTest(testDispatcher) {
+            // Given
+            val isProFlow = MutableStateFlow(false)
+            prepareScenario(isProFlow = isProFlow)
+            opener.open("https://www.bibleplanner.app/e/genesis/1")
+
+            // When
+            isProFlow.value = true
+
+            // Then
+            val paywall = PaywallNavRoute(PaywallEntrySource.EPISODES)
+            assertEquals<List<NavigationCommand>>(
+                listOf(
+                    NavigationCommand.Navigate(paywall),
+                    NavigationCommand.NavigateBackFrom(paywall),
+                    NavigationCommand.NavigateOrPopTo(playerRoute(episodeNumber = 1)),
+                ),
+                commands,
+            )
+            assertEquals(
+                listOf("locked", "played"),
+                trackedEvents
+                    .filter { (name, _) -> name == AnalyticsEventNames.EPISODE_LINK_OPENED }
+                    .map { (_, params) -> params["result"] },
+            )
         }
 
     @Test
@@ -358,7 +392,12 @@ internal class EpisodeShareLinkOpenerTest {
         val appSnackbarController = AppSnackbarController()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
-        backgroundScope.launch { mainTabRequests.requests.collect { tab -> tabs += tab } }
+        backgroundScope.launch {
+            mainTabRequests.pending.filterNotNull().collect { tab ->
+                tabs += tab
+                mainTabRequests.markApplied(tab)
+            }
+        }
         backgroundScope.launch { appSnackbarController.messages.collect { message -> messages += message } }
         opener = EpisodeShareLinkOpener(
             parser = EpisodeShareLinkParser(findEpisodeBookId = { slug -> BookId.GEN.takeIf { slug == "genesis" } }),
@@ -381,7 +420,6 @@ internal class EpisodeShareLinkOpenerTest {
                 isPlayerScreenAvailable = { true },
                 trackEvent = trackEvent,
             ),
-            playbackController = controller,
             navigator = navigator,
             appBackStack = AppBackStack().apply {
                 openRoutes.forEach { route -> execute(NavigationCommand.Navigate(route)) }

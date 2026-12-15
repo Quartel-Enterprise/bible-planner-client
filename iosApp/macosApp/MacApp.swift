@@ -11,6 +11,7 @@ import UserNotifications
 /// desktop fallback (`initializeKoinForMacos`), and the screens hide what can't work here.
 @main
 struct MacApp: App {
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     private let nativeScreenFactory: SwiftUINativeScreenFactory
     /// The menu's language, which the window follows for it as the screens follow theirs.
     @State private var localization = NativeLocalization.current()
@@ -84,12 +85,7 @@ struct MacApp: App {
                 .frame(minWidth: 420, minHeight: 560)
                 .followingAppLanguage($localization)
                 .sizingWindowForStoreScreenshots()
-                // An episode's share link (https://www.bibleplanner.app/e/...), a universal link: Kotlin opens it.
-                .onOpenURL { url in
-                    if url.scheme?.lowercased() == "https" {
-                        _ = EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString)
-                    }
-                }
+                .reopeningForEpisodeShareLinks()
         }
         .commands {
             CommandGroup(before: .sidebar) {
@@ -134,5 +130,54 @@ private extension View {
         #else
         self
         #endif
+    }
+}
+
+/// An episode's share link (https://www.bibleplanner.app/e/...), a universal link, reaches the app here rather than through
+/// a view's `onOpenURL`, which only runs while the window is open: the app keeps running with its window closed. Kotlin
+/// opens the episode, and the window comes back to show it.
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    /// The main window's `openWindow`, kept by the window when it shows, to reopen it after it was closed.
+    static var openMainWindow: (() -> Void)?
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach { url in MacAppDelegate.openEpisodeShareLink(url) }
+    }
+
+    func application(
+        _ application: NSApplication,
+        continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+    ) -> Bool {
+        guard userActivity.activityType == NSUserActivityTypeBrowsingWeb, let url = userActivity.webpageURL else {
+            return false
+        }
+        return MacAppDelegate.openEpisodeShareLink(url)
+    }
+
+    @discardableResult
+    private static func openEpisodeShareLink(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https",
+              EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) else { return false }
+        if !NSApp.windows.contains(where: { window in window.isVisible }) { openMainWindow?() }
+        NSApp.activate(ignoringOtherApps: true)
+        return true
+    }
+}
+
+private struct EpisodeShareLinkWindowReopener: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            MacAppDelegate.openMainWindow = { openWindow(id: "main") }
+        }
+    }
+}
+
+private extension View {
+    /// Keeps the way to reopen the main window for a share link that arrives while it is closed.
+    func reopeningForEpisodeShareLinks() -> some View {
+        modifier(EpisodeShareLinkWindowReopener())
     }
 }

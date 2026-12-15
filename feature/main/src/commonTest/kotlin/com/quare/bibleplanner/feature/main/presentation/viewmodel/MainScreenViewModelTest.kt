@@ -411,6 +411,33 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
+    fun `GIVEN a tab asked for WHEN the UI applied it THEN the request is cleared`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isEpisodesAvailable = true)
+
+        // When
+        mainTabRequests.request(MainNavRouteDestination.Episodes)
+
+        // Then
+        assertEquals(null, mainTabRequests.pending.value)
+    }
+
+    @Test
+    fun `GIVEN no UI watching WHEN a tab is asked for THEN the request waits for one`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            isEpisodesAvailable = true,
+            collectInBackground = false,
+        )
+
+        // When
+        mainTabRequests.request(MainNavRouteDestination.Episodes)
+
+        // Then
+        assertEquals(MainNavRouteDestination.Episodes, mainTabRequests.pending.value)
+    }
+
+    @Test
     fun `GIVEN the UI watching WHEN a share link asks for the Episodes tab THEN switches to it`() =
         runTest(testDispatcher) {
             // Given

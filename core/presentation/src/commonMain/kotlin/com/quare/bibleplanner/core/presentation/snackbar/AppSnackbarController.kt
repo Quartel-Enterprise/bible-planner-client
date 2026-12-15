@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.core.presentation.snackbar
 
+import com.quare.bibleplanner.core.presentation.flow.emitWhenSubscribed
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.first
 
 /*
  * Why: lets a screen that may leave composition before the snackbar shows (e.g. the login sheet
@@ -18,12 +18,11 @@ class AppSnackbarController {
     }
 
     /*
-     * Why: a message raised at launch (an app link opened from cold) comes before the root scaffold watches, and
-     * show would drop it; this waits for the scaffold.
+     * Why: a message raised at launch (an app link opened from cold) comes before the root scaffold, the only one that
+     * watches these messages, and show would drop it; this waits for the scaffold.
      */
     suspend fun showWhenWatched(message: AppSnackbarMessage) {
-        messages.subscriptionCount.first { count -> count > 0 }
-        messages.emit(message)
+        messages.emitWhenSubscribed(message)
     }
 
     private companion object {

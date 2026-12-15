@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import bibleplanner.feature.episodes.generated.strings.BundledStrings
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
@@ -9,6 +8,8 @@ import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -17,6 +18,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestored
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
+import com.quare.bibleplanner.core.utils.locale.BundledString
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkModel
@@ -25,6 +27,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -45,7 +48,6 @@ class EpisodeShareLinkOpener internal constructor(
     private val localeObserver: EpisodeLocaleObserver,
     private val accessGate: EpisodeAccessGate,
     private val playbackStarter: EpisodePlaybackStarter,
-    private val playbackController: EpisodePlaybackController,
     private val navigator: Navigator,
     private val appBackStack: AppBackStack,
     private val mainTabRequests: MainTabRequests,
@@ -53,6 +55,7 @@ class EpisodeShareLinkOpener internal constructor(
     private val trackEvent: TrackEvent,
 ) {
     private val accessWait = 10.seconds
+    private val lateProWait = 30.seconds
     private var openJob: Job? = null
 
     // Why: true when the address is an episode link, which this opens, so the platform hands it to nothing else.
@@ -71,10 +74,14 @@ class EpisodeShareLinkOpener internal constructor(
     private suspend fun open(link: EpisodeShareLinkModel) {
         val bookSeries = observeBookSeries(link.bookId).first { series -> series != BookSeriesModel.Loading }
         if (bookSeries == BookSeriesModel.Failed) {
-            showEpisodesTab()
             track(
                 link = link,
                 outcome = EpisodeShareLinkOutcome.FAILED,
+            )
+            showEpisodesTab()
+            showMessage(
+                key = FAILED_MESSAGE_KEY,
+                text = BundledStrings.episode_link_failed,
             )
             return
         }
@@ -98,33 +105,23 @@ class EpisodeShareLinkOpener internal constructor(
                 link = link,
                 outcome = EpisodeShareLinkOutcome.LOCKED,
             )
-            return
+            if (!isProArrivingLate()) return
+            navigator.navigateBackFrom(PaywallNavRoute(PaywallEntrySource.EPISODES))
         }
         val position = link.startSeconds?.takeIf { seconds -> seconds > 0 }?.seconds
-        val session = playbackController.state.value.session
-        // Why: an episode already loaded to go on keeps its language and only moves to the link's point within its take.
-        if (session != null &&
-            playbackStarter.isLoaded(
-                bookId = link.bookId,
-                episode = episode,
-            )
-        ) {
-            position?.takeIf { linkPosition -> linkPosition < session.duration }?.let(playbackController::seekTo)
-        } else {
-            val locale = localeObserver.observeLocale().first()
-            val isStarted = playbackStarter.startAt(
-                bookId = link.bookId,
-                seriesTitle = locale.bookNames[link.bookId] ?: link.bookId.name,
-                episode = episode,
-                appLanguage = locale.language,
-                preferredLanguage = link.language,
-                position = position,
-            )
-            // Why: an episode with no take to play has nothing for its player to show, as one missing from the series.
-            if (!isStarted) {
-                showUnavailable(link)
-                return
-            }
+        val locale = localeObserver.observeLocale().first()
+        val isStarted = playbackStarter.startFromLink(
+            bookId = link.bookId,
+            seriesTitle = locale.bookNames[link.bookId] ?: link.bookId.name,
+            episode = episode,
+            appLanguage = locale.language,
+            preferredLanguage = link.language,
+            position = link.startSeconds?.takeIf { seconds -> seconds > 0 }?.seconds,
+        )
+        // Why: an episode with no take to play has nothing for its player to show, as one missing from the series.
+        if (!isStarted) {
+            showUnavailable(link)
+            return
         }
         /*
          * Why: a player of this book already in the back stack is shown again rather than pushed twice. It draws whichever
@@ -157,6 +154,14 @@ class EpisodeShareLinkOpener internal constructor(
     } ?: false
 
     /*
+     * Why: a signed-in person's Pro status can come after the store's first answer (the billing user still syncing), or
+     * the person buys Pro on the paywall the link opened: either way the episode then opens, as on the web, for a while.
+     */
+    private suspend fun isProArrivingLate(): Boolean = withTimeoutOrNull(lateProWait) {
+        observeIsProUser().firstOrNull { isPro -> isPro }
+    } == true
+
+    /*
      * Why: a screen opened over the main one (a player, a reader) would hide the tab switch and its message, so the
      * stack goes back to the main screen first.
      */
@@ -171,10 +176,20 @@ class EpisodeShareLinkOpener internal constructor(
             outcome = EpisodeShareLinkOutcome.UNAVAILABLE,
         )
         showEpisodesTab()
+        showMessage(
+            key = UNAVAILABLE_MESSAGE_KEY,
+            text = BundledStrings.episode_link_unavailable,
+        )
+    }
+
+    private suspend fun showMessage(
+        key: String,
+        text: BundledString,
+    ) {
         appSnackbarController.showWhenWatched(
             AppSnackbarMessage.Resource(
-                key = UNAVAILABLE_MESSAGE_KEY,
-                loadText = { BundledStrings.episode_link_unavailable.read() },
+                key = key,
+                loadText = { text.read() },
                 isDismissible = true,
             ),
         )
@@ -198,5 +213,6 @@ class EpisodeShareLinkOpener internal constructor(
 
     private companion object {
         const val UNAVAILABLE_MESSAGE_KEY = "episode_link_unavailable"
+        const val FAILED_MESSAGE_KEY = "episode_link_failed"
     }
 }

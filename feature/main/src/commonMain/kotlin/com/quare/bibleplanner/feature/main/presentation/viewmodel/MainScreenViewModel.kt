@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.presentation.flow.emitWhenSubscribed
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -66,9 +67,9 @@ class MainScreenViewModel internal constructor(
          * a player that stops its collector) waits for the next watcher instead of being lost.
          */
         viewModelScope.launch {
-            mainTabRequests.requests.collect { tab ->
-                uiAction.subscriptionCount.first { count -> count > 0 }
-                uiAction.emit(MainScreenUiAction.NavigateToBottomRoute(tab))
+            mainTabRequests.pending.filterNotNull().collect { tab ->
+                uiAction.emitWhenSubscribed(MainScreenUiAction.NavigateToBottomRoute(tab))
+                mainTabRequests.markApplied(tab)
             }
         }
     }

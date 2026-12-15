@@ -1,8 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.usecase.FindEpisodeBookId
-import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkParseResult
 
@@ -33,8 +32,7 @@ internal class EpisodeShareLinkParser(
                     prefix = SITE,
                     ignoreCase = true,
                 )
-            }
-            ?.substring(SITE.length)
+            }?.substring(SITE.length)
             ?: return EpisodeShareLinkParseResult.NotEpisodeLink
         if (!path.startsWith(EPISODE_PATH)) return EpisodeShareLinkParseResult.NotEpisodeLink
         val parts = path.removePrefix(EPISODE_PATH).removeSuffix("/").split('/')
@@ -57,9 +55,7 @@ internal class EpisodeShareLinkParser(
                 bookId = bookId,
                 episodeNumber = number.toInt(),
                 startSeconds = parameters[START_PARAMETER]?.takeIf(secondsPattern::matches)?.toInt(),
-                language = parameters[LANGUAGE_PARAMETER]?.let { tag ->
-                    Language.entries.firstOrNull { language -> language.toLocaleTag() == tag }
-                },
+                language = parameters[LANGUAGE_PARAMETER]?.toLanguageOrNull(),
             ),
         )
     }
