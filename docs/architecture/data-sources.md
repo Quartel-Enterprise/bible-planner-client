@@ -29,7 +29,8 @@ plugin. Its `generateBundledStrings` task turns every `<string>` into a `Bundled
 in the module's `bibleplanner.<module path>.generated.strings` package, holding the `values` (English),
 `values-pt-rBR` and `values-es` texts, English where a translation is missing. `BundledString.read()` gives the text
 in the language the app shows (`readAppLanguage()` in `:core:utils`, the one every `LanguageProvider` reports), and
-`get(language)` in a given one. It reads the same files Compose resources does, so the translations and their
+`get(language)` in a given one; `read(arguments)` also fills the positional placeholders (`%1$s`, `%2$d`), as
+Compose's `getString(resource, args)` did. It reads the same files Compose resources does, so the translations and their
 checks stay as they are while the Compose screens still read them through `Res`; it is what replaces Compose's
 `getString` outside a composable. A `BundledString` stays `internal` to its module: expose what the text is for
 (`BookId.getBookName()`, `BookGroup.readGroupTitle()`), not the string.

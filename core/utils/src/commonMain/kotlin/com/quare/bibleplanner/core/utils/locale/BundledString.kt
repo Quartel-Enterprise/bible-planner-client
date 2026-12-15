@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.core.utils.locale
 
+// Why: one compiled pattern for every BundledString, since each module builds one per string at first use.
+private val placeholder = Regex("""%(\d+)\$[ds]""")
+
 /*
  * Why: a text the shared code reads in the app's language, generated from a module's strings.xml by the
  * bundledStrings plugin, in place of a Compose StringResource. See docs/architecture/data-sources.md.
@@ -16,4 +19,11 @@ class BundledString(
     }
 
     fun read(): String = get(readAppLanguage())
+
+    // Why: strings.xml marks its arguments by position (%1$s, %2$d), as Compose's getString(resource, args) fills them.
+    fun read(vararg arguments: Any): String = read().toFormattedText(arguments)
+}
+
+private fun String.toFormattedText(arguments: Array<out Any>): String = placeholder.replace(this) { match ->
+    arguments.getOrNull(match.groupValues[1].toInt() - 1)?.toString() ?: match.value
 }
