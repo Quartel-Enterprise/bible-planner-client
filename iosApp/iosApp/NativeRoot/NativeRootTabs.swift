@@ -65,8 +65,9 @@ struct NativeRootText: LocalizedStringTable {
 @Observable
 final class NativeRootTabsModel {
     private(set) var selected: RootTab = .plans
-    /// The tabs the shared main screen lists, in its order: Episodes only while episodes are available.
-    private(set) var tabs: [RootTab] = [.plans, .books, .profile]
+    /// The tabs the shared main screen lists, in its order. Episodes plays on every Apple platform, so it starts listed
+    /// and the bar doesn't grow a tab once the shared list arrives.
+    private(set) var tabs: [RootTab] = [.plans, .books, .episodes, .profile]
     /// Whether a page covers the tabs on the Mac, where the tabs then leave the window's bar to it (`PageCover`).
     var isCovered = false
     /// The signed in account's photo, which the Profile tab shows instead of its symbol.

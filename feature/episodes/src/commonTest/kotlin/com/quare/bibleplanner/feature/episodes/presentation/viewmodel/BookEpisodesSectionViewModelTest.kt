@@ -61,7 +61,6 @@ internal class BookEpisodesSectionViewModelTest {
     )
     private val loadedGenesis = BookSeriesModel.Loaded(genesis)
     private lateinit var viewModel: BookEpisodesSectionViewModel
-    private lateinit var areEpisodesAvailable: MutableStateFlow<Boolean>
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var commands: MutableList<NavigationCommand>
@@ -173,18 +172,6 @@ internal class BookEpisodesSectionViewModelTest {
 
         // Then
         assertEquals(BookEpisodesSectionUiState.Hidden, state)
-    }
-
-    @Test
-    fun `GIVEN a shown section WHEN episodes become unavailable THEN hides it`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(series = loadedGenesis)
-
-        // When
-        areEpisodesAvailable.value = false
-
-        // Then
-        assertEquals(BookEpisodesSectionUiState.Hidden, viewModel.uiState.value)
     }
 
     @Test
@@ -366,7 +353,6 @@ internal class BookEpisodesSectionViewModelTest {
         series: BookSeriesModel = loadedGenesis,
         isPro: Boolean = false,
     ) {
-        areEpisodesAvailable = MutableStateFlow(isAvailable)
         bookSeries = MutableStateFlow(series)
         controller = FakeEpisodePlaybackController()
         commands = mutableListOf()
@@ -403,7 +389,7 @@ internal class BookEpisodesSectionViewModelTest {
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
                 trackEvent = trackEvent,
-                observeAreEpisodesAvailable = { areEpisodesAvailable },
+                areEpisodesAvailable = { isAvailable },
                 observeEpisodeBookIds = { MutableStateFlow(episodeBookIds) },
                 observeBookSeries = { bookId ->
                     observedBookIds += bookId

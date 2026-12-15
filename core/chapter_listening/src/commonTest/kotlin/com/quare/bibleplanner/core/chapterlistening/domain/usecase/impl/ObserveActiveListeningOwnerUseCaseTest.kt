@@ -92,14 +92,14 @@ internal class ObserveActiveListeningOwnerUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the episode owns the audio but episodes are switched off WHEN observing THEN the chapter is active`() =
+    fun `GIVEN the episode owns the audio but episodes are unavailable WHEN observing THEN the chapter is active`() =
         runTest {
             // Given
             prepareScenario(
                 focusOwner = ListeningAudioOwner.EPISODE,
                 hasChapterSession = true,
                 hasEpisodeSession = true,
-                isEpisodeEnabled = false,
+                isEpisodeAvailable = false,
             )
 
             // When
@@ -132,14 +132,14 @@ internal class ObserveActiveListeningOwnerUseCaseTest {
         hasChapterSession: Boolean,
         hasEpisodeSession: Boolean,
         isChapterEnabled: Boolean = true,
-        isEpisodeEnabled: Boolean = true,
+        isEpisodeAvailable: Boolean = true,
     ) {
         useCase = ObserveActiveListeningOwnerUseCase(
             focusOwner = flowOf(focusOwner),
             hasChapterSession = flowOf(hasChapterSession),
             hasEpisodeSession = flowOf(hasEpisodeSession),
             isChapterEnabled = flowOf(isChapterEnabled),
-            isEpisodeEnabled = flowOf(isEpisodeEnabled),
+            isEpisodeAvailable = isEpisodeAvailable,
         )
     }
 }

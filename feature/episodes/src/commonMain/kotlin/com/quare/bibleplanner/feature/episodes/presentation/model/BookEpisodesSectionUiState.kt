@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
-// Why: Hidden while episodes are off, can't play here, or the book has no published series.
+// Why: Hidden where episodes can't play, or while the book has no published series.
 sealed interface BookEpisodesSectionUiState {
     data object Hidden : BookEpisodesSectionUiState
 

@@ -25,8 +25,8 @@ class JsEpisodeMiniPlayer internal constructor(
 
 /*
  * Why: the JS analogue of NativeViewModels.createEpisodeMiniPlayer(): the mini player the app keeps over every screen
- * while an episode plays. Its player is null while nothing plays, episodes are off, the episode player shows, or a
- * chapter holds the audio.
+ * while an episode plays. Its player is null while nothing plays, the episode player shows, or a chapter holds the
+ * audio.
  */
 class EpisodeMiniPlayerPresenter {
     private val holder = ViewModelHolder(EpisodeMiniPlayerViewModel::class) {

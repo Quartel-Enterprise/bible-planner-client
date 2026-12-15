@@ -15,7 +15,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -791,39 +790,6 @@ internal class EpisodeDownloadCoordinatorImplTest {
     }
 
     @Test
-    fun `GIVEN episodes switched off WHEN resuming the stopped downloads THEN keeps them waiting`() = runTest {
-        // Given
-        prepareScenario(
-            interrupted = listOf(key),
-            isEpisodesEnabled = false,
-        )
-
-        // When
-        coordinator.resumeInterrupted()
-        runCurrent()
-
-        // Then
-        assertEquals(emptyList(), repository.downloadRequests)
-        assertEquals(listOf(key), repository.interrupted.value)
-    }
-
-    @Test
-    fun `GIVEN episodes switched off WHEN the worker runs a stopped download THEN downloads nothing`() = runTest {
-        // Given
-        prepareScenario(
-            interrupted = listOf(key),
-            isEpisodesEnabled = false,
-        )
-
-        // When
-        val isStillInterrupted = coordinator.runInterrupted(key)
-
-        // Then
-        assertEquals(emptyList(), repository.downloadRequests)
-        assertFalse(isStillInterrupted)
-    }
-
-    @Test
     fun `GIVEN a stopped download without a connection WHEN resuming it THEN reports nothing`() = runTest {
         // Given
         prepareScenario(
@@ -1034,7 +1000,6 @@ internal class EpisodeDownloadCoordinatorImplTest {
         },
         interrupted: List<EpisodeDownloadKeyModel> = emptyList(),
         fetchInterrupted: (suspend () -> List<EpisodeDownloadKeyModel>)? = null,
-        isEpisodesEnabled: Boolean = true,
     ) {
         calls = mutableListOf()
         repository = FakeEpisodeDownloadRepository(
@@ -1057,7 +1022,6 @@ internal class EpisodeDownloadCoordinatorImplTest {
                 }
             },
             keeper = keeper,
-            observeIsEpisodesEnabled = { flowOf(isEpisodesEnabled) },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         events = mutableListOf()

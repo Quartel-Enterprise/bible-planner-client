@@ -20,7 +20,7 @@ interface Props {
 /**
  * The card of a book's series of episodes on its page, between its synopsis and its chapters: the series' size, how
  * much was heard and a bar, opening the series, with a tonal button that goes on listening. It draws nothing while
- * the book has no series to show (episodes off, or none published for it).
+ * the book has no series to show (episodes can't play here, or none published for it).
  */
 export function BookEpisodesCard({ state, events }: Props) {
   const strings = useMessages()

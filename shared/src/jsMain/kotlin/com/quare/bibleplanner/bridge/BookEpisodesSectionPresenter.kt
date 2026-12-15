@@ -10,8 +10,8 @@ import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 
 /*
- * Why: TypeScript can't use the sealed BookEpisodesSectionUiState, so status is "hidden" (episodes are off, or the book
- * has no published series), "loading" or "loaded", and the counts are only filled while it is "loaded".
+ * Why: TypeScript can't use the sealed BookEpisodesSectionUiState, so status is "hidden" (episodes can't play, or the
+ * book has no published series), "loading" or "loaded", and the counts are only filled while it is "loaded".
  */
 class JsBookEpisodesSectionState internal constructor(
     val status: String,

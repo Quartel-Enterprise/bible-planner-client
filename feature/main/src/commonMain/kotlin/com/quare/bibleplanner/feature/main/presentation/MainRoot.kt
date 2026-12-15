@@ -65,7 +65,7 @@ private fun MainRootContent(
     val mainNavigationModels by mainViewModel.mainNavigationItemModels.collectAsState()
     val settledTabRoutes by mainViewModel.settledTabRoutes.collectAsState()
     LaunchedEffect(settledTabRoutes) {
-        settledTabRoutes?.let(tabState::keepSelectedIn)
+        tabState.keepSelectedIn(settledTabRoutes)
     }
     val onEvent = mainViewModel::onEvent
     val navigationTransitions = rememberNavigationTransitions()

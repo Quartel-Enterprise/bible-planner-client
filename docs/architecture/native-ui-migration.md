@@ -83,11 +83,10 @@ platform after each one.
      toward root screens with `LocalSharedTransitionScope` (`android/designsystem`) and
      `LocalMainEntryAnimatedContentScope` (`android/navigation`), the root entry's scope that the main screen provides, since the factory only gets the
      tab's key.
-   - The Episodes tab (book podcasts) sits between Books and Profile only while `ObserveAreEpisodesAvailable` holds:
-     the `episodes_enabled` Remote Config flag is on and the player can stream (`EpisodePlaybackController.isSupported`,
-     false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
+   - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
+     the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
      (`ObserveEpisodeBookIds`). Every tab keeps its back stack whether it shows or not, and
-     `NavTabState.keepSelectedIn` falls back to Plans when the selected tab leaves. Android draws the tab, the series
+     `NavTabState.keepSelectedIn` falls back to Plans when the selected tab isn't listed. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
@@ -95,7 +94,7 @@ platform after each one.
      (`feature/episodes`) with the episode's first scene, its title and series, the time left, play or pause, 15 seconds
      forward and a stop; a tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
      and plays or pauses elsewhere. It steps aside while an episode player shows (`ShownEpisodePlayers`, as
-     `ShownReaders` for a reader) and stops the episode when `episodes_enabled` turns off. A chapter and an episode
+     `ShownReaders` for a reader). A chapter and an episode
      can both keep a paused session, so `ObserveActiveListeningOwner` (`core/chapter_listening`) picks the one mini
      player that shows: the one that last took the audio, or a paused episode once neither owns it. A reader draws its
      own (`ReadListeningUiState.miniPlayer`) by the same rule, while its verse tint keeps following `player`. Android draws it
