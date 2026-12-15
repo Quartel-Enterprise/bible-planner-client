@@ -45,9 +45,10 @@ private val statusCardShape = RoundedCornerShape(16.dp)
 internal fun EpisodeWatchAudioLandscapeLayout(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(

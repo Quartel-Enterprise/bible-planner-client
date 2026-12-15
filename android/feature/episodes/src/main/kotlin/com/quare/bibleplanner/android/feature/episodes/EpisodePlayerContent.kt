@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +49,11 @@ internal fun EpisodePlayerContent(
      */
     var isSideFullScreenDismissed by rememberSaveable { mutableStateOf(false) }
     val orientation = rememberPlayerOrientation()
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .episodeMinimizeBackground(MaterialTheme.colorScheme.background),
+    ) {
         val loaded = state as? EpisodePlayerUiState.Loaded
         val isOnItsSide = maxWidth > maxHeight && maxHeight < compactHeightMaxHeight
         LaunchedEffect(isOnItsSide) {
@@ -114,6 +119,7 @@ internal fun EpisodePlayerContent(
             loaded?.isAudioOnly == true && isOnItsSide -> EpisodeWatchAudioLandscapeLayout(
                 state = loaded,
                 onEvent = onEvent,
+                modifier = Modifier.episodeMinimizeFade(),
             )
 
             tabletopFold != null -> EpisodeWatchTabletopLayout(

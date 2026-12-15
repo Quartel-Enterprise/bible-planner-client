@@ -37,6 +37,9 @@ struct EpisodeWatchStageSlot: View {
                 )
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            #if os(iOS)
+            .modifier(EpisodeMinimizeDragModifier())
+            #endif
     }
 }
 

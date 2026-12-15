@@ -111,6 +111,14 @@ struct EpisodePlayerView: View {
         let strings = EpisodePlayerText(localization: localization)
         content(strings: strings)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #if os(iOS)
+            .environment(\.episodeMinimizeDrag) { drag in model.onMinimizeDrag?(drag) ?? false }
+            .environment(\.episodeStageFrame) { frame in model.stageFrame = frame }
+            // Full screen and audio only on its side have no stage slot: their whole page shrinks instead.
+            .onChange(of: [.fullScreen, .audioLandscape].contains(layout), initial: true) { _, hasNoSlot in
+                if hasNoSlot { model.stageFrame = nil }
+            }
+            #endif
             .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)
             // Only while the player is the page on screen, so a page pushed over it keeps its own keys.

@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -18,8 +20,25 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key = this) {
-    val viewModel = koinViewModel<EpisodePlayerViewModel> { parametersOf(this) }
+internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> {
+    val minimizeState = EpisodeWatchMinimizeState()
+    return NavEntry(
+        key = this,
+        metadata = minimizeState.createMetadata(),
+    ) {
+        EpisodePlayerEntryContent(
+            route = this,
+            minimizeState = minimizeState,
+        )
+    }
+}
+
+@Composable
+private fun EpisodePlayerEntryContent(
+    route: EpisodePlayerNavRoute,
+    minimizeState: EpisodeWatchMinimizeState,
+) {
+    val viewModel = koinViewModel<EpisodePlayerViewModel> { parametersOf(route) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSnackbarController = koinInject<AppSnackbarController>()
     val context = LocalContext.current
@@ -40,11 +59,14 @@ internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
         onStopOrDispose { viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false)) }
     }
+    BindEpisodeWatchMinimizeEffect(minimizeState)
     ExpressiveTheme {
-        EpisodePlayerContent(
-            state = uiState,
-            onEvent = viewModel::onEvent,
-        )
+        CompositionLocalProvider(LocalEpisodeWatchMinimize provides minimizeState) {
+            EpisodePlayerContent(
+                state = uiState,
+                onEvent = viewModel::onEvent,
+            )
+        }
         val loaded = uiState as? EpisodePlayerUiState.Loaded
         // Why: the celebration waits for a settings sheet to close, and the next episode's countdown waits for it.
         loaded?.pendingCelebrationEpisodeCount?.takeIf { loaded.openSheet == null }?.let { episodeCount ->

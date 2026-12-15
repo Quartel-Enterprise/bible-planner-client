@@ -60,6 +60,7 @@ internal fun EpisodeWatchTabletopLayout(
                             onEvent = onEvent,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
+                                .episodeMinimizeFade()
                                 .padding(6.dp),
                         )
                     }
@@ -71,6 +72,7 @@ internal fun EpisodeWatchTabletopLayout(
             Row(
                 modifier = Modifier
                     .weight(1f)
+                    .episodeMinimizeFade()
                     .padding(
                         start = 24.dp,
                         end = 24.dp,
