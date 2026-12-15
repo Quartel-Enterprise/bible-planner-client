@@ -87,11 +87,4 @@
     <!-- Apocalypse -->
     <string name="bible_book_revelation_synopsis">Apocalipsis, mediante visiones simbólicas dadas a Juan, retrata el conflicto entre el bien y el mal, el juicio final y la renovación de todas las cosas en un nuevo cielo y una nueva tierra. Su tema central es la esperanza y la victoria definitiva de Cristo.</string>
 
-    <string name="synopsis">Sinopsis</string>
-    <string name="chapters">Capítulos</string>
-    <string name="reading_progress">Progreso de Lectura</string>
-    <string name="mark_all_as_read">Marcar todos como leídos</string>
-    <string name="mark_all_as_unread">Marcar todos como no leídos</string>
-    <string name="read_count_suffix"> leídos</string>
-
 </resources>

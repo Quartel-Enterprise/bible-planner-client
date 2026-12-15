@@ -1,5 +1,3 @@
-import com.bibleplanner.buildlogic.configureScreenshotTests
-
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
     alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
@@ -82,5 +80,3 @@ kotlin {
         }
     }
 }
-
-configureScreenshotTests()

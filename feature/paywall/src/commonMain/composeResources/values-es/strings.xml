@@ -1,12 +1,4 @@
 <resources>
-    <string name="already_subscribed">¿Ya estás suscrito?</string>
-    <string name="restore_purchase">Restaura tu compra.</string>
-    <string name="paywall_error_message">No se pudieron cargar las opciones de suscripción. Por favor, inténtalo de nuevo más tarde.</string>
-    <string name="paywall_title_part_1">Hazte</string>
-    <string name="paywall_title_part_2">Pro</string>
-    <string name="paywall_subtitle">Profundiza tu estudio sin límites.</string>
-    <string name="choose_your_plan">Elige tu plan</string>
-    <string name="what_you_unlock">LO QUE DESBLOQUEAS</string>
     <string name="feature_ai_day_study">Estudio del día ilimitado con IA</string>
     <string name="feature_ai_day_study_subtext">Visión general, contexto histórico y preguntas guiadas para cada lectura.</string>
     <string name="feature_ai_chapter_study">Estudio de capítulo ilimitado con IA</string>
@@ -31,9 +23,6 @@
     <string name="year">año</string>
     <string name="per_month">por mes</string>
     <string name="per_year">por año</string>
-    <string name="save_percent">AHORRA %1$d%</string>
-    <string name="subscribe">Suscribirse</string>
-    <string name="footer_payment_info">Pago seguro a través de %1$s. Cancela en cualquier momento.</string>
     <string name="error_restore_purchase">No se encontró ninguna suscripción en la %1$s.</string>
     <string name="error_unknown">Algo salió mal. Por favor, inténtalo de nuevo.</string>
     <string name="error_purchase_cancelled">La compra fue cancelada.</string>

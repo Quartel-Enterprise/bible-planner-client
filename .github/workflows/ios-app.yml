@@ -104,15 +104,15 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           fit-macos-runner: 'true'
 
-      # Restores the entry the ios job of ui-tests saves: the debug framework links against the same
-      # compiled library caches as the simulator test binaries, which take about 15 minutes to build
-      # cold. Restore only: actions/cache never overwrites a key, so if this shorter job saved first,
-      # its entry would lack the ui-test library caches and ui-tests would rebuild them every run.
+      # ~/.konan holds the Kotlin/Native toolchain and the compiled cache of every library the debug
+      # framework links, about 15 minutes to build cold. Main saves it after the build (below), only
+      # on a miss, since actions/cache never overwrites a key; pull requests restore it.
       - name: Read the Kotlin version
         id: kotlin
         run: echo "version=$(sed -nE 's/^kotlin = "(.*)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache the Kotlin/Native toolchain and library caches
+      - name: Restore the Kotlin/Native toolchain and library caches
+        id: konan
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
@@ -188,6 +188,13 @@ jobs:
           ARCHS=arm64
           build-for-testing
 
+      - name: Save the Kotlin/Native toolchain and library caches
+        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
   # The native macOS app (the macosApp target of iosApp/iosApp.xcodeproj), which compiles the iOS app's SwiftUI screens
   # for the Mac and links the macOS framework. First every module's main sources compile for macosArm64, so a macOS
   # actual that is missing or no longer compiles fails here with Gradle's error rather than inside the Xcode build.
@@ -222,7 +229,7 @@ jobs:
           fit-macos-runner: 'true'
 
       # An entry of its own: the iOS jobs' entries hold library caches built for the simulator, which the macOS link
-      # can't use. The key follows the version catalog, as the ios job of ui-tests does.
+      # can't use. The key follows the version catalog, as xcode-build's does.
       - name: Read the Kotlin version
         id: kotlin
         run: echo "version=$(sed -nE 's/^kotlin = "(.*)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
