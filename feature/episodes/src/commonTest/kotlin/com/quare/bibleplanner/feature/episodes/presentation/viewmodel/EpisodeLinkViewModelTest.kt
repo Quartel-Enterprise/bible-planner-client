@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
@@ -282,6 +283,28 @@ internal class EpisodeLinkViewModelTest {
             // Then
             assertNull(start)
             assertEquals(listOf(492.seconds), controller.seekPositions)
+            assertEquals(EpisodeLinkUiState.Opened, viewModel.uiState.value)
+        }
+
+    @Test
+    fun `GIVEN the episode already playing WHEN the link start is past the end of its take THEN does not move it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                link = link(startSeconds = ENGLISH_DURATION_SECONDS + 300),
+                isPro = true,
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
+
+            // When
+            val seeks = controller.seekPositions
+
+            // Then
+            assertTrue(seeks.isEmpty())
             assertEquals(EpisodeLinkUiState.Opened, viewModel.uiState.value)
         }
 

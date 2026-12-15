@@ -20,7 +20,7 @@ internal class EpisodeLinkStartsTest {
     @Test
     fun `GIVEN a pending start WHEN its episode takes it THEN gets it once`() {
         // Given
-        prepareScenario(genesisStart)
+        prepareScenario()
 
         // When
         val first = starts.takeOrNull(
@@ -41,7 +41,7 @@ internal class EpisodeLinkStartsTest {
     @Test
     fun `GIVEN a pending start WHEN another episode or book asks THEN gets nothing and the start stays`() {
         // Given
-        prepareScenario(genesisStart)
+        prepareScenario()
 
         // When
         val otherEpisode = starts.takeOrNull(
@@ -68,7 +68,7 @@ internal class EpisodeLinkStartsTest {
     @Test
     fun `GIVEN a pending start WHEN a later link asks for another THEN only the later one is left`() {
         // Given
-        prepareScenario(genesisStart)
+        prepareScenario()
         val laterStart = genesisStart.copy(episodeNumber = 2)
 
         // When
@@ -90,8 +90,8 @@ internal class EpisodeLinkStartsTest {
         )
     }
 
-    private fun prepareScenario(pending: EpisodeStartRequestModel) {
+    private fun prepareScenario() {
         starts = EpisodeLinkStarts()
-        starts.request(pending)
+        starts.request(genesisStart)
     }
 }

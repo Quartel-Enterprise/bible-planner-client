@@ -737,6 +737,7 @@ loaded in the player isn't started again: it moves to the link's point. On a pho
 who arrived through a link sees "Continue no app" with "Abrir", which goes to the public link (`ContinueInAppBanner`),
 over the link and over the player it opened, until that player leaves the back stack (`useEpisodeLink`); not over a
 link that can't open.
+
 From 768px wide and 480px tall a day is a dialog over the screen below it instead of a screen (`isDialogRoute` in `stackLayout.ts`, see
 [Wide dialogs](navigation.md#wide-dialogs)): the host draws it where it draws the screen and tells it to be a dialog,
 so a resized window keeps its presenter.

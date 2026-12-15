@@ -116,19 +116,14 @@ class EpisodeLinkViewModel internal constructor(
     }
 
     // Why: a series that isn't published has no episode to open, as one missing from it doesn't.
+    private fun findEpisodesOrNull(latestInput: EpisodeLinkInputModel): List<EpisodeModel>? =
+        (latestInput.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress?.series?.episodes
+
     private fun findEpisodeOrNull(latestInput: EpisodeLinkInputModel): EpisodeModel? =
-        (latestInput.bookSeries as? BookSeriesModel.Loaded)
-            ?.seriesProgress
-            ?.series
-            ?.episodes
-            ?.find { episode -> episode.number == link.episodeNumber }
+        findEpisodesOrNull(latestInput)?.find { episode -> episode.number == link.episodeNumber }
 
     private fun findIntroOrNull(latestInput: EpisodeLinkInputModel): EpisodeModel? =
-        (latestInput.bookSeries as? BookSeriesModel.Loaded)
-            ?.seriesProgress
-            ?.series
-            ?.episodes
-            ?.find { episode -> episode.isFree }
+        findEpisodesOrNull(latestInput)?.find { episode -> episode.isFree }
 
     private fun toLockedState(
         bookId: BookId,
@@ -185,10 +180,10 @@ class EpisodeLinkViewModel internal constructor(
         val session = playbackController.state.value.session
         /*
          * Why: an episode already loaded keeps playing in its language, its player doesn't start it again; it only
-         * moves to the link's point.
+         * moves to the link's point, unless that point is past the end of the take it plays (made for another one).
          */
         if (session?.bookId == bookId && session.episode == episodeNumber) {
-            position?.let(playbackController::seekTo)
+            position?.takeIf { linkPosition -> linkPosition < session.duration }?.let(playbackController::seekTo)
         } else {
             linkStarts.request(
                 EpisodeStartRequestModel(
