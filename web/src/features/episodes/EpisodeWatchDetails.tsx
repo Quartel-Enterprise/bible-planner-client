@@ -2,13 +2,14 @@ import { Check, TextQuote } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
+import { EpisodeSharePopover } from './EpisodeSharePopover'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
 import { watchDetails } from './playerFormat'
 
 /**
  * Under the stage: the episode's title in the serif face, where it sits in the book and the series with its length, and
- * its actions as outline buttons. On a phone Transcript is its icon alone, and Mark as completed keeps its words. The web
- * has no downloads, and sharing ships in a later part.
+ * its actions as outline buttons. On a phone Transcript and Share are their icons alone, and Mark as completed keeps its
+ * words. The web has no downloads.
  */
 export function EpisodeWatchDetails({
   player,
@@ -17,7 +18,7 @@ export function EpisodeWatchDetails({
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
-  /** A phone's width: the transcript button shows its icon alone. */
+  /** A phone's width: the transcript and share buttons show their icons alone. */
   isCompact: boolean
 }) {
   const { episodePlayer: strings, episodes } = useMessages()
@@ -42,6 +43,7 @@ export function EpisodeWatchDetails({
           <TextQuote aria-hidden />
           {!isCompact && strings.transcript}
         </Button>
+        <EpisodeSharePopover player={player} events={events} isCompact={isCompact} />
         <Button
           variant="outline"
           size="sm"

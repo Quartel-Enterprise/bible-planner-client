@@ -103,6 +103,7 @@
     <string name="episode_player_position">Posición en el episodio</string>
     <string name="episode_player_time">%1$s / %2$s</string>
     <string name="episode_player_transcript">Transcripción</string>
+    <string name="episode_player_share">Compartir</string>
     <string name="episode_player_close_transcript">Cerrar transcripción</string>
     <string name="episode_player_series_finished">%1$d / %2$d completados</string>
     <string name="episode_player_audio_only">Solo audio</string>

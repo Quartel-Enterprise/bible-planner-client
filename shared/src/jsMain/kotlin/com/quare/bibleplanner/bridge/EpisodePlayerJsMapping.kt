@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineElementModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareMethod
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareSource
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -19,6 +21,12 @@ import kotlin.time.DurationUnit
 // Why: the keys React sends back; one this app doesn't know (a newer web build) is null, and ignored.
 internal fun String.toEpisodePlayerSheetOrNull(): EpisodePlayerSheet? =
     EpisodePlayerSheet.entries.find { it.key == this }
+
+internal fun String.toLinkShareMethodOrNull(): EpisodeLinkShareMethod? =
+    EpisodeLinkShareMethod.entries.find { method -> method.analyticsValue == this }
+
+internal fun String.toLinkShareSourceOrNull(): EpisodeLinkShareSource? =
+    EpisodeLinkShareSource.entries.find { source -> source.analyticsValue == this }
 
 /*
  * Why: the state is rebuilt every tenth of a second while the transcript only changes with the timeline, and the
@@ -126,6 +134,8 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     episodes = rowsCache.toJsRows(episodes),
     isFinished = isFinished,
     countdownSeconds = countdownSeconds,
+    shareLink = shareLink,
+    shareLinkAtPosition = shareLinkAtPosition,
     pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
 )
 

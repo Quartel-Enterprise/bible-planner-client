@@ -1595,6 +1595,18 @@ export const messages: Record<Locale, Messages> = {
       closeTranscript: 'Close transcript',
       controlsShortcuts: 'Player',
       episodeActions: 'Episode',
+      linkActions: 'Link',
+      share: 'Share',
+      shareEpisode: 'Share episode',
+      episodeLink: 'Episode link',
+      copy: 'Copy',
+      copied: 'Copied',
+      shareVia: 'Share via…',
+      startAt: (time) => `Start at ${time}`,
+      copyLink: 'Copy episode link',
+      copyLinkAt: (time) => `Copy link at this moment (${time})`,
+      linkCopied: 'Link copied',
+      linkCopyFailed: "Couldn't copy the link",
     },
     bookDetails: {
       back: 'Back',
@@ -2992,6 +3004,18 @@ export const messages: Record<Locale, Messages> = {
       closeTranscript: 'Fechar transcrição',
       controlsShortcuts: 'Player',
       episodeActions: 'Episódio',
+      linkActions: 'Link',
+      share: 'Compartilhar',
+      shareEpisode: 'Compartilhar episódio',
+      episodeLink: 'Link do episódio',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      shareVia: 'Compartilhar por…',
+      startAt: (time) => `Começar em ${time}`,
+      copyLink: 'Copiar link do episódio',
+      copyLinkAt: (time) => `Copiar link neste momento (${time})`,
+      linkCopied: 'Link copiado',
+      linkCopyFailed: 'Não foi possível copiar o link',
     },
     bookDetails: {
       back: 'Voltar',
@@ -4393,6 +4417,18 @@ export const messages: Record<Locale, Messages> = {
       closeTranscript: 'Cerrar transcripción',
       controlsShortcuts: 'Reproductor',
       episodeActions: 'Episodio',
+      linkActions: 'Enlace',
+      share: 'Compartir',
+      shareEpisode: 'Compartir episodio',
+      episodeLink: 'Enlace del episodio',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      shareVia: 'Compartir por…',
+      startAt: (time) => `Empezar en ${time}`,
+      copyLink: 'Copiar enlace del episodio',
+      copyLinkAt: (time) => `Copiar enlace en este momento (${time})`,
+      linkCopied: 'Enlace copiado',
+      linkCopyFailed: 'No se pudo copiar el enlace',
     },
     bookDetails: {
       back: 'Volver',
@@ -5109,6 +5145,19 @@ export interface EpisodePlayerMessages {
   /** The stage's right-click menu's groups. */
   controlsShortcuts: string
   episodeActions: string
+  linkActions: string
+  /** Sharing the episode's link: the button, its popover and the right-click menu's items. time is "8:12". */
+  share: string
+  shareEpisode: string
+  episodeLink: string
+  copy: string
+  copied: string
+  shareVia: string
+  startAt: (time: string) => string
+  copyLink: string
+  copyLinkAt: (time: string) => string
+  linkCopied: string
+  linkCopyFailed: string
 }
 
 /*

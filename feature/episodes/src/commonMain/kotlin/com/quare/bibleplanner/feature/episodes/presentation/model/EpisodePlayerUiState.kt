@@ -25,7 +25,8 @@ sealed interface EpisodePlayerUiState {
      * episodes is empty until then; countdownSeconds counts down to the next episode once this one ends, and is null
      * when none plays on by itself (none, locked, cancelled, or "play the next one by itself" off). speakerName is the
      * corner's speaker indicator, null while isSpeakerNameShown is off. isFinished and download are the episode on
-     * screen's, as its row in episodes shows them.
+     * screen's, as its row in episodes shows them. shareLink is the episode's link in the app's language, and
+     * shareLinkAtPosition the same link starting at the position, null at the episode's start and once it ended.
      */
     data class Loaded(
         val bookId: BookId,
@@ -61,6 +62,8 @@ sealed interface EpisodePlayerUiState {
         val isFinished: Boolean,
         val download: EpisodeRowDownload,
         val countdownSeconds: Int?,
+        val shareLink: String,
+        val shareLinkAtPosition: String?,
         // Why: the episode count to celebrate once this episode completed the series, until the person closes it.
         val pendingCelebrationEpisodeCount: Int?,
     ) : EpisodePlayerUiState
