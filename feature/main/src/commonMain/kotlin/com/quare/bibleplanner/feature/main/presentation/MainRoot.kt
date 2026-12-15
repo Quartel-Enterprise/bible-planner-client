@@ -49,7 +49,7 @@ private fun MainRootContent(
     animatedContentScope: AnimatedContentScope,
 ) {
     val mainViewModel: MainScreenViewModel = koinViewModel()
-    val tabState: NavTabState = rememberNavTabState()
+    val tabState: NavTabState = rememberNavTabState(mainViewModel.tabRoutes)
     val trackDestination = koinInject<TrackDestination>()
     val selectedTab = tabState.selectedTab
     LaunchedEffect(selectedTab) {
@@ -63,10 +63,6 @@ private fun MainRootContent(
     }
     val language by mainViewModel.languageState.collectAsState()
     val mainNavigationModels by mainViewModel.mainNavigationItemModels.collectAsState()
-    val settledTabRoutes by mainViewModel.settledTabRoutes.collectAsState()
-    LaunchedEffect(settledTabRoutes) {
-        tabState.keepSelectedIn(settledTabRoutes)
-    }
     val onEvent = mainViewModel::onEvent
     val navigationTransitions = rememberNavigationTransitions()
     NavigationForwardHandler(

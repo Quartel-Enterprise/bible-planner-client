@@ -209,14 +209,11 @@ final class NativeRootTabsModel {
         connection.clear()
     }
 
-    /// Follows the shared tab list; when the selected tab leaves it, Plans shows instead, as `NavTabState.keepSelectedIn`
-    /// does for Android.
+    /// Follows the shared tab list. It is fixed per platform and lists every tab on Apple's, so the selected tab
+    /// never leaves it.
     private func showTabs(_ newTabs: [RootTab]) {
         guard !newTabs.isEmpty, newTabs != tabs else { return }
         tabs = newTabs
-        if !newTabs.contains(selected) {
-            show(.plans)
-        }
     }
 
     private func show(_ tab: RootTab) {

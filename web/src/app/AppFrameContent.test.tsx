@@ -25,7 +25,6 @@ function renderFrame(shownKind: string, ownerTab?: TabKey, stackSize = 2) {
   const frame = (kind: string, owner: TabKey | undefined, size: number) => (
     <AppFrameContent
       tabs={tabs}
-      settledTabKeys={tabs.map((tab) => tab.key)}
       shownKind={kind}
       stackSize={size}
       ownerTab={owner}
@@ -185,7 +184,7 @@ describe('AppFrameContent', () => {
     expect([aside?.hidden, bottomBar?.hidden]).toEqual([true, true])
   })
 
-  describe('a tab the shared ViewModel stops listing', () => {
+  describe('before the shared ViewModel lists the tabs', () => {
     const withEpisodes: MainTab[] = [
       { key: 'plans', profileName: null, profilePhotoUrl: null },
       { key: 'books', profileName: null, profilePhotoUrl: null },
@@ -193,12 +192,11 @@ describe('AppFrameContent', () => {
       { key: 'profile', profileName: null, profilePhotoUrl: null },
     ]
 
-    function renderTabs(listed: MainTab[], ownerTab?: TabKey, isSettled = true) {
+    function renderTabs(listed: MainTab[], ownerTab?: TabKey) {
       const onPopToMain = vi.fn<() => void>()
-      const frame = (current: MainTab[], owner: TabKey | undefined, settled: boolean) => (
+      const frame = (current: MainTab[], owner: TabKey | undefined) => (
         <AppFrameContent
           tabs={current}
-          settledTabKeys={settled ? current.map((tab) => tab.key) : null}
           shownKind="main"
           stackSize={2}
           ownerTab={owner}
@@ -207,68 +205,25 @@ describe('AppFrameContent', () => {
           <Tab onBeforeSelect={vi.fn<() => void>()} />
         </AppFrameContent>
       )
-      const view = render(frame(listed, ownerTab, isSettled))
+      const view = render(frame(listed, ownerTab))
       return {
         onPopToMain,
-        rerender: (current: MainTab[], owner?: TabKey, settled = true) => {
-          view.rerender(frame(current, owner, settled))
+        rerender: (current: MainTab[], owner?: TabKey) => {
+          view.rerender(frame(current, owner))
         },
       }
     }
 
-    it('keeps a restored Episodes screen while the list of tabs is not settled yet', () => {
-      const { onPopToMain } = renderTabs(tabs, 'episodes', false)
+    it('keeps a restored Episodes screen', () => {
+      const { onPopToMain } = renderTabs([], 'episodes')
 
       expect(screen.getByText('Tab episodes')).toBeTruthy()
       expect(onPopToMain).not.toHaveBeenCalled()
     })
 
-    it('falls back to Plans when the selected tab leaves the list', () => {
-      vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
-      const { rerender, onPopToMain } = renderTabs(withEpisodes)
-      fireEvent.click(railTab('Episodes'))
-      expect(screen.getByText('Tab episodes')).toBeTruthy()
-      onPopToMain.mockClear()
-
-      rerender(tabs)
-
-      expect(screen.getByText('Tab plans')).toBeTruthy()
-      expect(within(rail()).queryByRole('button', { name: 'Episodes', hidden: true })).toBeNull()
-      expect(onPopToMain).not.toHaveBeenCalled()
-    })
-
-    it('closes the series the tab opened along with it', () => {
-      const { rerender, onPopToMain } = renderTabs(withEpisodes)
-      rerender(withEpisodes, 'episodes')
-      expect(screen.getByText('Tab episodes')).toBeTruthy()
-
-      rerender(tabs, 'episodes')
-
-      expect(screen.getByText('Tab plans')).toBeTruthy()
-      expect(onPopToMain).toHaveBeenCalledOnce()
-    })
-
-    it('asks again to close the series of a tab that left the list until it closes', () => {
-      vi.useFakeTimers()
-      try {
-        const { rerender, onPopToMain } = renderTabs(withEpisodes, 'episodes')
-        rerender(tabs, 'episodes')
-        expect(onPopToMain).toHaveBeenCalledOnce()
-
-        vi.advanceTimersByTime(1000)
-        expect(onPopToMain).toHaveBeenCalledTimes(2)
-
-        rerender(tabs)
-        vi.advanceTimersByTime(3000)
-        expect(onPopToMain).toHaveBeenCalledTimes(2)
-      } finally {
-        vi.useRealTimers()
-      }
-    })
-
-    it('keeps a series the back stack brings back while the tabs are not listed yet', () => {
-      const { rerender, onPopToMain } = renderTabs([], undefined, false)
-      rerender([], 'episodes', false)
+    it('keeps a series the back stack brings back once the tabs arrive', () => {
+      const { rerender, onPopToMain } = renderTabs([])
+      rerender([], 'episodes')
       expect(screen.getByText('Tab episodes')).toBeTruthy()
 
       rerender(withEpisodes, 'episodes')

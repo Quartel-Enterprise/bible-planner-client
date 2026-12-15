@@ -36,14 +36,6 @@ class MainPresenter {
         return JsWatch(watch::cancel)
     }
 
-    // Why: the web falls back from a tab the list leaves out only once this reports it, not before the watch starts.
-    fun observeSettledTabKeys(onChange: (Array<String>) -> Unit): JsWatch {
-        val watch = holder.viewModel.settledTabsWatcher.observe { routes ->
-            onChange(routes.map(::toTabKey).toTypedArray())
-        }
-        return JsWatch(watch::cancel)
-    }
-
     fun dispose() {
         holder.clear()
     }

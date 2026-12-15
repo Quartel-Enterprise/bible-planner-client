@@ -31,15 +31,6 @@ public class NavTabState internal constructor(
         forwardStack.clear()
     }
 
-    // Why: a tab this platform doesn't show (Episodes where it can't play) can't stay selected, so Plans shows.
-    public fun keepSelectedIn(visibleTabs: List<MainNavRouteDestination>) {
-        // Why: going forward must not reopen a tab that isn't shown either.
-        forwardStack.removeAll { step -> step.tab !in visibleTabs }
-        if (selectedTab in visibleTabs) return
-        selectedKey = startTab.toSavedKey()
-        forwardStack.clear()
-    }
-
     public fun goBack() {
         val currentStack = backStacks.getValue(selectedTab)
         if (currentStack.size > 1) {
