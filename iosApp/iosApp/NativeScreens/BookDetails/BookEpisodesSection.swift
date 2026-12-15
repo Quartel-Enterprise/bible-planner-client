@@ -90,6 +90,7 @@ private struct BookEpisodesCard: View {
                 title: strings.seriesEpisodes(state.episodeCount),
                 progress: progress,
                 tileWidth: tileWidth,
+                imageUrl: state.coverUrl,
                 accessibilityStatus: completed,
                 action: { onEvent(BookEpisodesSectionUiEventOnCardClick.shared) },
                 footer: {

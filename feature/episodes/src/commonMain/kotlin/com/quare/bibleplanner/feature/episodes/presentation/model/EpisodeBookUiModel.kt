@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 data class EpisodeBookUiModel(
     val bookId: BookId,
     val name: String,
+    val coverUrl: String?,
     val listenedCount: Int,
     val episodeCount: Int,
     val percent: Int,

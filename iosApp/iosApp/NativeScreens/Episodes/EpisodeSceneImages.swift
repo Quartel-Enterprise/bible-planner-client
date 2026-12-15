@@ -6,16 +6,19 @@ import Shared
 /// whole URL, a renewed grant would download and fade in the same picture again.
 @MainActor
 final class EpisodeSceneImages {
-    static let shared = EpisodeSceneImages()
+    // About a dozen full-screen pictures: an episode's scenes, and the next one's first.
+    static let shared = EpisodeSceneImages(countLimit: 12)
+    /// The lists' small thumbnails, kept apart so scrolling a long list neither drops them at once nor evicts the
+    /// player's scenes.
+    static let thumbnails = EpisodeSceneImages(countLimit: 200)
 
     private let cache = NSCache<NSString, PlatformImage>()
     /// Downloads under way by their URL, so two scenes of the same picture fetch it once, while a renewed grant
     /// fetches again rather than waiting on a download of the old one, which may be failing.
     private var loads: [String: Task<PlatformImage?, Never>] = [:]
 
-    private init() {
-        // About a dozen full-screen pictures: an episode's scenes, and the next one's first.
-        cache.countLimit = 12
+    private init(countLimit: Int) {
+        cache.countLimit = countLimit
     }
 
     func cachedImage(forKey key: String) -> PlatformImage? {

@@ -1,10 +1,22 @@
 import SwiftUI
 
-/// The placeholder art every episode and series shares until they get pictures of their own: a 16:9 rounded tile
-/// washed with the accent, with `content` centered on it and `overlays` laid over the whole tile.
+/// An episode's or series' 16:9 rounded tile: its thumbnail when it has one, over a wash of the accent that stays while
+/// it loads or when it can't; `content` is centered on it only without the picture, which already carries it, and
+/// `overlays` are laid over the whole tile.
 private struct EpisodeArt<Content: View, Overlays: View>: View {
+    let imageUrl: String?
     @ViewBuilder let content: Content
     @ViewBuilder let overlays: Overlays
+
+    @State private var image: PlatformImage?
+
+    init(imageUrl: String?, @ViewBuilder content: () -> Content, @ViewBuilder overlays: () -> Overlays) {
+        self.imageUrl = imageUrl
+        self.content = content()
+        self.overlays = overlays()
+        // A picture already kept draws on the first frame, so a reused row doesn't flash the placeholder.
+        _image = State(initialValue: imageUrl.flatMap { EpisodeSceneImages.thumbnails.cachedImage(forKey: $0) })
+    }
 
     var body: some View {
         Color.clear
@@ -17,10 +29,35 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
                 )
                 .background(.fill.tertiary)
             }
+            .overlay {
+                if let image {
+                    Image(platformImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
             .overlay { overlays }
-            .overlay { content }
+            .overlay {
+                if image == nil {
+                    content
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityHidden(true)
+            // Thumbnails are public and immutable, so the URL is their cache key too.
+            .task(id: imageUrl) {
+                guard let imageUrl else {
+                    image = nil
+                    return
+                }
+                image = EpisodeSceneImages.thumbnails.cachedImage(forKey: imageUrl)
+                if image == nil {
+                    let loaded = await EpisodeSceneImages.thumbnails.image(for: imageUrl, key: imageUrl)
+                    // The download isn't cancelled with the task, so a newer URL's picture is never replaced by it.
+                    guard !Task.isCancelled else { return }
+                    image = loaded
+                }
+            }
     }
 }
 
@@ -31,9 +68,10 @@ struct EpisodeTile: View {
     let progressPercent: Int32
     let isFinished: Bool
     let isLocked: Bool
+    let imageUrl: String?
 
     var body: some View {
-        EpisodeArt {
+        EpisodeArt(imageUrl: imageUrl) {
             Text("\(episodeNumber)")
                 .font(.subheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(.primary)
@@ -86,8 +124,10 @@ private struct ProgressBar: View {
 
 /// A series' tile, decorative: the row beside it names the series.
 struct EpisodeSeriesTile: View {
+    let imageUrl: String?
+
     var body: some View {
-        EpisodeArt {
+        EpisodeArt(imageUrl: imageUrl) {
             Image(systemName: "play.tv")
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)

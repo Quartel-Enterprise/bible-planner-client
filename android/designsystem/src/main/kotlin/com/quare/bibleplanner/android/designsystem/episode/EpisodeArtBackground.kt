@@ -13,10 +13,7 @@ import androidx.compose.ui.unit.dp
 private const val EPISODE_ART_ASPECT_RATIO = 16f / 9f
 private val episodeArtShape = RoundedCornerShape(12.dp)
 
-/*
- * Why: episodes have no pictures of their own in the lists (fetching each one's grant would cost a request per row),
- * so every tile is drawn in the app's own colors instead.
- */
+// Why: the tile's own colors, under an episode's thumbnail while it loads and in its place when there is none.
 @Composable
 internal fun Modifier.episodeArtBackground(): Modifier {
     val colorScheme = MaterialTheme.colorScheme

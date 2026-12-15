@@ -14,6 +14,8 @@ export interface EpisodesContinue {
   readonly bookName: string
   readonly episodeNumber: number
   readonly title: string
+  /** The episode's thumbnail in the language it plays; absent keeps the generic tile. */
+  readonly thumbnailUrl: string | null | undefined
   readonly progressPercent: number
   readonly kind: string
   readonly isLocked: boolean
@@ -24,6 +26,8 @@ export interface EpisodesContinue {
 export interface EpisodeBook {
   readonly bookId: string
   readonly name: string
+  /** The series' cover, its first episode's thumbnail. */
+  readonly coverUrl: string | null | undefined
   readonly listenedCount: number
   readonly episodeCount: number
   readonly percent: number
@@ -74,6 +78,7 @@ export interface SeriesContinue {
 export interface EpisodeRow {
   readonly number: number
   readonly title: string
+  readonly thumbnailUrl: string | null | undefined
   readonly firstChapter: number | null | undefined
   readonly lastChapter: number | null | undefined
   readonly durationMinutes: number
@@ -98,6 +103,7 @@ export interface EpisodePart {
 export interface EpisodeSeries {
   readonly bookId: string
   readonly bookName: string
+  readonly coverUrl: string | null | undefined
   readonly listenedCount: number
   readonly episodeCount: number
   readonly percent: number
@@ -132,6 +138,7 @@ export interface EpisodeSeriesEvents {
 /** The series card of a book's page: status is "hidden", "loading", "coming_soon" or "loaded". */
 export interface BookEpisodesSectionState {
   readonly status: string
+  readonly coverUrl: string | null | undefined
   readonly episodeCount: number
   readonly listenedCount: number
   readonly percent: number

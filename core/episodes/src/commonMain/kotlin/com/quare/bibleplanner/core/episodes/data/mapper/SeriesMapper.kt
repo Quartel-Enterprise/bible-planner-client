@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.data.mapper
 
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesEpisodeDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesPartDto
@@ -11,6 +12,8 @@ import com.quare.bibleplanner.core.model.book.BookId
 
 internal class SeriesMapper(
     private val languageMapper: EpisodeLanguageMapper,
+    private val mediaOrigin: EpisodeMediaOrigin,
+    private val bookSlugMapper: BookSlugMapper,
 ) {
     fun toModel(
         bookId: BookId,
@@ -20,8 +23,13 @@ internal class SeriesMapper(
         episodeCount = dto.episodeCount,
         parts = dto.parts.mapNotNull(::toPart),
         episodes = dto.episodes
-            .map(::toEpisode)
-            .filter { episode -> episode.languages.isNotEmpty() }
+            .map { episode ->
+                toEpisode(
+                    // Why: the folder's own name, whatever case the server wrote the book in.
+                    bookSlug = bookSlugMapper.toSlug(bookId),
+                    dto = episode,
+                )
+            }.filter { episode -> episode.languages.isNotEmpty() }
             .sortedBy(EpisodeModel::number),
     )
 
@@ -37,7 +45,10 @@ internal class SeriesMapper(
     }
 
     // Why: a language this app can't show (none today) is dropped rather than offered in the picker.
-    private fun toEpisode(dto: SeriesEpisodeDto): EpisodeModel = EpisodeModel(
+    private fun toEpisode(
+        bookSlug: String,
+        dto: SeriesEpisodeDto,
+    ): EpisodeModel = EpisodeModel(
         number = dto.number,
         chapters = dto.chapters.orEmpty(),
         version = dto.version,
@@ -47,12 +58,38 @@ internal class SeriesMapper(
                     language to EpisodeLanguageDetailsModel(
                         title = details.title,
                         durationSeconds = details.seconds,
+                        thumbnailUrl = buildThumbnailUrlOrNull(
+                            bookSlug = bookSlug,
+                            path = dto.path
+                                ?.trim()
+                                ?.trim('/')
+                                ?.takeIf(String::isNotEmpty)
+                                ?: buildFallbackPath(dto),
+                            languageTag = tag,
+                        ),
                     )
                 }
             }.toMap(),
     )
 
+    // Why: the Worker serves a thumbnail with no grant at <origin>/podcasts/<book>/<NN>/v<k>/<language>/thumbnail.webp.
+    private fun buildThumbnailUrlOrNull(
+        bookSlug: String,
+        path: String,
+        languageTag: String,
+    ): String? {
+        val baseUrl = mediaOrigin.baseUrl ?: return null
+        return "$baseUrl/$PODCASTS_FOLDER/$bookSlug/$path/$languageTag/$THUMBNAIL_FILE"
+    }
+
+    // Why: a series.json without the version's folder names it "<NN>/v<k>", as the function does for its grants.
+    private fun buildFallbackPath(dto: SeriesEpisodeDto): String =
+        "${dto.number.toString().padStart(EPISODE_NUMBER_DIGITS, '0')}/v${dto.version}"
+
     private companion object {
+        const val EPISODE_NUMBER_DIGITS = 2
+        const val PODCASTS_FOLDER = "podcasts"
+        const val THUMBNAIL_FILE = "thumbnail.webp"
         const val PART_BOUNDS = 2
     }
 }

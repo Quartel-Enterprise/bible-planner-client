@@ -6,4 +6,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class SeriesResponseDto(
     @SerialName("series") val series: SeriesDto,
+    @SerialName("media_base_url") val mediaBaseUrl: String?,
 )

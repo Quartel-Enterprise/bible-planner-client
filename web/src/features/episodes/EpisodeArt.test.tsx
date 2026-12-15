@@ -1,7 +1,7 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { EpisodeTile } from './EpisodeArt'
+import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 
 function renderTile(overrides: Partial<Parameters<typeof EpisodeTile>[0]> = {}) {
   const { container } = render(
@@ -42,5 +42,27 @@ describe('EpisodeTile', () => {
 
     const listened = renderTile({ isFinished: true, progressPercent: 100 })
     expect(listened.querySelector('[style]')).toBeNull()
+  })
+})
+
+const thumbnail = 'https://media.example/podcasts/genesis/00/v1/pt-BR/thumbnail.webp'
+
+describe('EpisodeArt thumbnails', () => {
+  it('keeps the number seal until the thumbnail loads, then shows only the picture', () => {
+    const tile = renderTile({ episodeNumber: 4, imageUrl: thumbnail })
+
+    const image = tile.querySelector('img')
+    expect(image?.getAttribute('src')).toBe(thumbnail)
+    expect(tile.textContent).toBe('4')
+
+    if (image) fireEvent.load(image)
+    expect(tile.textContent).toBe('')
+  })
+
+  it('draws the generic series tile when there is no cover', () => {
+    const { container } = render(<EpisodeSeriesTile imageUrl={null} />)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('svg')).not.toBeNull()
   })
 })

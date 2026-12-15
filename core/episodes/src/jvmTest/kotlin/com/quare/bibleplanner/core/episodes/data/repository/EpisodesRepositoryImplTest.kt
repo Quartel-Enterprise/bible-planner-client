@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
@@ -1302,6 +1303,136 @@ internal class EpisodesRepositoryImplTest {
             assertEquals(listOf(BookId.GEN), failed.offlineSeries.map(EpisodeSeriesModel::bookId))
         }
 
+    @Test
+    fun `GIVEN a catalog naming the media origin WHEN getting it THEN each episode language has its thumbnail there`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    catalog = { respondJson(withMediaBaseUrl(catalogResponse("genesis"))) },
+                ),
+            )
+
+            // When
+            val result = repository.fetchCatalog()
+
+            // Then
+            val series = assertIs<EpisodeCatalogResultModel.Success>(result).series.single()
+            assertEquals(genesisThumbnailUrls(), thumbnailUrls(series))
+        }
+
+    @Test
+    fun `GIVEN a catalog naming the media origin WHEN getting a series THEN its episodes have thumbnails there`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    catalog = { respondJson(withMediaBaseUrl(catalogResponse("genesis"))) },
+                ),
+            )
+
+            // When
+            val result = repository.fetchSeries(BookId.GEN)
+
+            // Then
+            val series = assertIs<EpisodeSeriesResultModel.Success>(result).series
+            assertEquals(genesisThumbnailUrls(), thumbnailUrls(series))
+        }
+
+    @Test
+    fun `GIVEN the catalog fails and the series names the origin WHEN getting a series THEN it has thumbnails there`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    catalog = {
+                        respondJson(
+                            content = """{"error":"internal"}""",
+                            status = HttpStatusCode.InternalServerError,
+                        )
+                    },
+                    series = {
+                        respondJson(withMediaBaseUrl("""{"series": ${readFixture("genesis-series.json")}}"""))
+                    },
+                ),
+            )
+
+            // When
+            val result = repository.fetchSeries(BookId.GEN)
+
+            // Then
+            val series = assertIs<EpisodeSeriesResultModel.Success>(result).series
+            assertEquals(genesisThumbnailUrls(), thumbnailUrls(series))
+        }
+
+    @Test
+    fun `GIVEN an older backend after a catalog naming the origin WHEN getting it again THEN keeps thumbnails`() =
+        runTest {
+            // Given
+            var catalogCalls = 0
+            prepareScenario(
+                respond = respondEpisodes(
+                    catalog = {
+                        catalogCalls++
+                        val response = catalogResponse("genesis")
+                        respondJson(if (catalogCalls == 1) withMediaBaseUrl(response) else response)
+                    },
+                ),
+            )
+            repository.fetchCatalog()
+            advanceClock(5.minutes)
+
+            // When
+            val result = repository.fetchCatalog()
+
+            // Then
+            val series = assertIs<EpisodeCatalogResultModel.Success>(result).series.single()
+            assertEquals(genesisThumbnailUrls(), thumbnailUrls(series))
+            assertEquals(2, catalogCalls)
+        }
+
+    @Test
+    fun `GIVEN no connection yet and a stored series WHEN getting it THEN its episodes have no thumbnails`() = runTest {
+        // Given
+        prepareScenario(
+            respond = { throw IOException("offline") },
+            offlineSource = FakeOfflineSource(
+                media = null,
+                series = storedSeries(),
+                downloadedVersion = null,
+            ),
+        )
+
+        // When
+        val result = repository.fetchSeries(BookId.GEN)
+
+        // Then
+        val series = assertIs<EpisodeSeriesResultModel.Success>(result).series
+        assertEquals(
+            genesisThumbnailUrls().mapValues { (_, languages) -> languages.mapValues { null } },
+            thumbnailUrls(series),
+        )
+    }
+
+    private fun withMediaBaseUrl(response: String): String =
+        response.replaceFirst("{", """{"media_base_url": "$MEDIA_ORIGIN/", """)
+
+    private fun thumbnailUrls(series: EpisodeSeriesModel): Map<Int, Map<Language, String?>> =
+        series.episodes.associate { episode ->
+            episode.number to episode.languages.mapValues { (_, details) -> details.thumbnailUrl }
+        }
+
+    private fun genesisThumbnailUrls(): Map<Int, Map<Language, String?>> = mapOf(
+        0 to mapOf(
+            Language.PORTUGUESE_BRAZIL to "$MEDIA_ORIGIN/podcasts/genesis/00/v1/pt-BR/thumbnail.webp",
+            Language.ENGLISH to "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp",
+            Language.SPANISH to "$MEDIA_ORIGIN/podcasts/genesis/00/v1/es/thumbnail.webp",
+        ),
+        1 to mapOf(
+            Language.PORTUGUESE_BRAZIL to "$MEDIA_ORIGIN/podcasts/genesis/01/v1/pt-BR/thumbnail.webp",
+        ),
+    )
+
     private fun storedSeries(): SeriesDto =
         json.decodeFromString(SeriesDto.serializer(), readFixture("genesis-series.json"))
 
@@ -1435,6 +1566,7 @@ internal class EpisodesRepositoryImplTest {
         val languageMapper = EpisodeLanguageMapper()
         val bookSlugMapper = BookSlugMapper()
         val urlBuilder = EpisodeUrlBuilder()
+        val mediaOrigin = EpisodeMediaOrigin()
         val remoteDataSource = EpisodesRemoteDataSourceImpl(
             functions = client.functions,
             httpClient = HttpClient(engine),
@@ -1445,6 +1577,7 @@ internal class EpisodesRepositoryImplTest {
                 currentTimestampProvider = { now },
             ),
             json = json,
+            mediaOrigin = mediaOrigin,
         )
         repository = EpisodesRepositoryImpl(
             remoteDataSource = remoteDataSource,
@@ -1463,7 +1596,11 @@ internal class EpisodesRepositoryImplTest {
             observeIsProUser = { flowOf(isPro) },
             bookSlugMapper = bookSlugMapper,
             languageMapper = languageMapper,
-            seriesMapper = SeriesMapper(languageMapper),
+            seriesMapper = SeriesMapper(
+                languageMapper = languageMapper,
+                mediaOrigin = mediaOrigin,
+                bookSlugMapper = bookSlugMapper,
+            ),
             mediaBuilder = EpisodeMediaBuilder(
                 urlBuilder = urlBuilder,
                 timelineMapper = TimelineMapper(json),
@@ -1477,6 +1614,7 @@ internal class EpisodesRepositoryImplTest {
     private companion object {
         const val SUPABASE_HOST = "project.supabase.co"
         const val MEDIA_HOST = "media.test"
+        const val MEDIA_ORIGIN = "https://media.bibleplanner.app"
         const val BASE_URL = "https://media.test/podcasts/genesis/01/v1"
     }
 }

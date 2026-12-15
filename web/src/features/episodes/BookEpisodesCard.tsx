@@ -52,7 +52,7 @@ export function BookEpisodesCard({ state, events }: Props) {
       )}
     >
       <div className="flex items-center gap-3.5">
-        <EpisodeSeriesTile className="w-24" />
+        <EpisodeSeriesTile imageUrl={state.coverUrl} className="w-24" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 id={titleId} className="font-medium">
             {/* Why: the card opens the series through its title, stretched over it, so the continue button stays apart. */}

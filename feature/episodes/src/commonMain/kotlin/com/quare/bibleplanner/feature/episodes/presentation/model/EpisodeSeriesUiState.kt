@@ -8,6 +8,7 @@ sealed interface EpisodeSeriesUiState {
     data class Loaded(
         val bookId: BookId,
         val bookName: String,
+        val coverUrl: String?,
         val listenedCount: Int,
         val episodeCount: Int,
         val percent: Int,

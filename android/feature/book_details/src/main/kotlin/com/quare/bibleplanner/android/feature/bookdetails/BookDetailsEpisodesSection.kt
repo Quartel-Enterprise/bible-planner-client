@@ -60,7 +60,10 @@ internal fun BookDetailsEpisodesSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                EpisodeSeriesTile(modifier = Modifier.width(thumbnailWidth))
+                EpisodeSeriesTile(
+                    imageUrl = state.coverUrl,
+                    modifier = Modifier.width(thumbnailWidth),
+                )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -132,6 +135,7 @@ internal fun BookDetailsEpisodesComingSoonCard() {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             EpisodeSeriesTile(
+                imageUrl = null,
                 modifier = Modifier
                     .width(thumbnailWidth)
                     .alpha(COMING_SOON_ALPHA),

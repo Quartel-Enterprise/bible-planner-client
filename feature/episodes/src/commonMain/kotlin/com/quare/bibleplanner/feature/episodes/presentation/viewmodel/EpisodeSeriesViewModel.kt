@@ -303,6 +303,10 @@ class EpisodeSeriesViewModel internal constructor(
             EpisodeSeriesUiState.Loaded(
                 bookId = bookId,
                 bookName = input.locale.bookNames[bookId] ?: bookId.name,
+                coverUrl = languagePicker.findCoverUrlOrNull(
+                    series = seriesProgress.series,
+                    appLanguage = input.locale.language,
+                ),
                 listenedCount = summary.listenedCount,
                 episodeCount = summary.episodeCount,
                 percent = summary.percent,

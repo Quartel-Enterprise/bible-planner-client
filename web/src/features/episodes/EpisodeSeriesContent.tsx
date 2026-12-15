@@ -35,7 +35,7 @@ function SeriesHeader({ series, events }: { series: EpisodeSeries; events: Episo
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
-        <EpisodeSeriesTile className="w-32 sm:w-36" />
+        <EpisodeSeriesTile imageUrl={series.coverUrl} className="w-32 sm:w-36" />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="font-semibold">{strings.episodesCount(series.episodeCount)}</p>
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -127,6 +127,7 @@ function EpisodeRowItem({
         progressPercent={row.progressPercent}
         isFinished={row.isFinished}
         isLocked={row.isLocked}
+        imageUrl={row.thumbnailUrl}
         className="w-24 sm:w-28"
       />
       <button
