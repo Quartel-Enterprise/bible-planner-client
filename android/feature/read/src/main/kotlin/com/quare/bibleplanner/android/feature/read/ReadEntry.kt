@@ -17,7 +17,6 @@ import com.quare.bibleplanner.feature.read.presentation.ReadViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.ReadListeningViewModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiAction
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
-import com.quare.bibleplanner.feature.read.presentation.utils.ReaderShownEffect
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf

@@ -305,7 +305,7 @@ jobs:
       - name: Setup Gradle and Java
         uses: ./.github/actions/gradle
 
-      # Same entry as the ios job of ui-tests. A release link uses none of the compiled library
+      # Same entry as xcode-build in ios-app. A release link uses none of the compiled library
       # caches in it, only the toolchain and its dependencies, which are otherwise downloaded on
       # every run.
       - name: Read the Kotlin version
