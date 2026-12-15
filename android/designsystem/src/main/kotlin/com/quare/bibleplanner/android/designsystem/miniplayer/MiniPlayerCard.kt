@@ -183,10 +183,10 @@ fun MiniPlayerCloseButton(
     }
 }
 
-// Why: where the root's card starts its row, for a screen that shrinks into what the card leads with (an episode's stage).
-fun Density.getMiniPlayerRowStartPx(windowWidthPx: Float): Float {
-    val cardWidth = minOf(windowWidthPx - 2 * cardHorizontalPadding.toPx(), contentMaxWidth.toPx())
-    return (windowWidthPx - cardWidth) / 2 + contentStartPadding.toPx()
+// Why: how far from its container's start edge the root's card starts its row, for a screen shrinking into it.
+fun Density.getMiniPlayerRowStartPx(containerWidthPx: Float): Float {
+    val cardWidth = minOf(containerWidthPx - 2 * cardHorizontalPadding.toPx(), contentMaxWidth.toPx())
+    return (containerWidthPx - cardWidth) / 2 + contentStartPadding.toPx()
 }
 
 // Why: the middle of the root's card row, resting baseInsetPx above the window's bottom (RootMiniPlayerState).

@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,12 +38,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
@@ -84,6 +89,11 @@ internal class EpisodeWatchMinimizeState {
     var stageBounds by mutableStateOf(Rect.Zero)
     var rootWidthPx by mutableFloatStateOf(0f)
     var rootHeightPx by mutableFloatStateOf(0f)
+
+    // Why: the root lays its screens and the mini player out between the window's side insets (AndroidAppRoot).
+    var rootLeftInsetPx by mutableFloatStateOf(0f)
+    var rootRightInsetPx by mutableFloatStateOf(0f)
+    var isRightToLeft by mutableStateOf(false)
 
     val progress: Float
         get() = if (isPopping) transitionProgress() else 0f
@@ -135,16 +145,24 @@ internal class EpisodeWatchMinimizeState {
         density: Density,
         baseInsetPx: Float,
     ): Rect = with(density) {
-        val left = getMiniPlayerRowStartPx(windowWidthPx = rootWidthPx)
+        val contentWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx
+        val rowStartPx = getMiniPlayerRowStartPx(containerWidthPx = contentWidthPx)
         val centerY = getMiniPlayerRowCenterYPx(
             windowHeightPx = rootHeightPx,
             baseInsetPx = baseInsetPx,
         )
         val height = episodeMiniPlayerArtworkSize.toPx()
+        val width = height * STAGE_ASPECT
+        // Why: in a right-to-left language the card's row, and its artwork, start at its right edge.
+        val left = if (isRightToLeft) {
+            rootLeftInsetPx + contentWidthPx - rowStartPx - width
+        } else {
+            rootLeftInsetPx + rowStartPx
+        }
         Rect(
             left = left,
             top = centerY - height / 2,
-            right = left + height * STAGE_ASPECT,
+            right = left + width,
             bottom = centerY + height / 2,
         )
     }
@@ -234,6 +252,22 @@ internal fun Modifier.episodeMinimizeBackground(color: Color): Modifier {
 internal fun Modifier.episodeMinimizeStage(): Modifier {
     val state = LocalEpisodeWatchMinimize.current
     val baseInsetPx = rememberMiniPlayerBaseInsetPx()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val sideInsets = WindowInsets.safeDrawing
+    val leftInsetPx = sideInsets.getLeft(
+        density = density,
+        layoutDirection = layoutDirection,
+    ).toFloat()
+    val rightInsetPx = sideInsets.getRight(
+        density = density,
+        layoutDirection = layoutDirection,
+    ).toFloat()
+    SideEffect {
+        state.rootLeftInsetPx = leftInsetPx
+        state.rootRightInsetPx = rightInsetPx
+        state.isRightToLeft = layoutDirection == LayoutDirection.Rtl
+    }
     return onGloballyPositioned { coordinates ->
         /*
          * Why: these bounds include the stage's own flight below, so measuring while it flies would move the target it
@@ -241,7 +275,11 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
          */
         if (state.progress != 0f) return@onGloballyPositioned
         val rootSize = coordinates.findRootCoordinates().size
-        state.stageBounds = coordinates.boundsInRoot()
+        // Why: not boundsInRoot, which a scrolled column clips, while the layer below moves the stage's whole size.
+        state.stageBounds = Rect(
+            offset = coordinates.positionInRoot(),
+            size = coordinates.size.toSize(),
+        )
         state.rootWidthPx = rootSize.width.toFloat()
         state.rootHeightPx = rootSize.height.toFloat()
     }.graphicsLayer {
@@ -257,7 +295,10 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
             stop = target.height / stage.height,
             fraction = progress,
         )
-        transformOrigin = TransformOrigin(0f, 0f)
+        transformOrigin = TransformOrigin(
+            pivotFractionX = 0f,
+            pivotFractionY = 0f,
+        )
         scaleX = scale
         scaleY = scale
         translationX = lerp(
@@ -308,41 +349,57 @@ internal fun Modifier.episodeMinimizeDrag(): Modifier {
     ) {
         if (dispatcherOwner == null) return@pointerInput
         val velocityTracker = VelocityTracker()
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            // Why: the bar along the stage's bottom scrubs, so a drag from there is its own.
-            if (down.position.y > size.height - barZonePx) return@awaitEachGesture
-            var isSideways = false
-            val slopChange = awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
-                // Why: decided on the first move past the slop, so a drag that starts sideways or up stays ignored.
-                if (!isSideways && overSlop.y > abs(overSlop.x)) change.consume() else isSideways = true
-            } ?: return@awaitEachGesture
-            gesture.reset()
-            velocityTracker.resetTracking()
-            val onDrag = { change: PointerInputChange ->
-                val dragAmount = change.position.y - change.previousPosition.y
-                change.consume()
-                velocityTracker.addPosition(change.uptimeMillis, change.position)
-                gesture.drag(
-                    dragAmount = dragAmount,
-                    travelPx = state.getTravelPx(
-                        density = density,
-                        baseInsetPx = baseInsetPx(),
-                    ),
-                    touchX = change.position.x,
-                    touchY = change.position.y,
+        /*
+         * Why: the stage moving to another node mid-drag (the episode loading or stopping) cancels this block while
+         * the effect above stays, so the page is put back here too rather than left halfway.
+         */
+        try {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                // Why: the bar along the stage's bottom scrubs, so a drag from there is its own.
+                if (down.position.y > size.height - barZonePx) return@awaitEachGesture
+                var isSideways = false
+                val slopChange = awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
+                    // Why: decided on the first move past the slop, so a drag starting sideways or up stays ignored.
+                    if (!isSideways && overSlop.y > abs(overSlop.x)) change.consume() else isSideways = true
+                } ?: return@awaitEachGesture
+                gesture.reset()
+                velocityTracker.resetTracking()
+                // Why: once, as the target rises when the screen underneath composes, and progress must not jump.
+                val travelPx = state.getTravelPx(
+                    density = density,
+                    baseInsetPx = baseInsetPx(),
                 )
-            }
-            onDrag(slopChange)
-            val isEnded = verticalDrag(slopChange.id, onDrag)
-            if (isEnded) {
-                gesture.end(
-                    velocityY = velocityTracker.calculateVelocity().y,
-                    flingPx = flingPx,
+                val onDrag = { change: PointerInputChange ->
+                    val dragAmount = change.position.y - change.previousPosition.y
+                    change.consume()
+                    velocityTracker.addPosition(
+                        timeMillis = change.uptimeMillis,
+                        position = change.position,
+                    )
+                    gesture.drag(
+                        dragAmount = dragAmount,
+                        travelPx = travelPx,
+                        touchX = change.position.x,
+                        touchY = change.position.y,
+                    )
+                }
+                onDrag(slopChange)
+                val isEnded = verticalDrag(
+                    pointerId = slopChange.id,
+                    onDrag = onDrag,
                 )
-            } else {
-                gesture.cancel()
+                if (isEnded) {
+                    gesture.end(
+                        velocityY = velocityTracker.calculateVelocity().y,
+                        flingPx = flingPx,
+                    )
+                } else {
+                    gesture.cancel()
+                }
             }
+        } finally {
+            gesture.cancel()
         }
     }
 }
