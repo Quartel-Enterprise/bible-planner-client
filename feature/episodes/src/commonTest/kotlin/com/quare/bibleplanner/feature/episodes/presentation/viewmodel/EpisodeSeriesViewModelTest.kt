@@ -28,7 +28,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkStarts
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -1059,7 +1058,7 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN a player on screen WHEN a download of the series fails THEN leaves the failure to the player`() =
+    fun `GIVEN a player on screen WHEN a download of the series fails THEN still shows the download failure`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(series = loadedGenesis)
@@ -1074,7 +1073,7 @@ internal class EpisodeSeriesViewModelTest {
             )
 
             // Then
-            assertTrue(actions.isEmpty())
+            assertEquals(listOf<EpisodeSeriesUiAction>(EpisodeSeriesUiAction.ShowDownloadFailure(true)), actions)
         }
 
     @Test
@@ -1857,7 +1856,6 @@ internal class EpisodeSeriesViewModelTest {
                         languagePicker = languagePicker,
                         isPlayerScreenAvailable = { isPlayerScreenAvailable },
                         trackEvent = trackEvent,
-                        linkStarts = EpisodeLinkStarts(),
                     ),
                     continueSelector = continueSelector,
                     navigator = navigator,

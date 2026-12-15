@@ -10,19 +10,18 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: tapping the episode already loaded in the player resumes it; one already playing keeps playing where the tap
- * opens its player, and pauses where no player screen is drawn yet. Any other episode starts where the person stopped,
- * or where and in the language a share link asked for it (linkStarts), the first time it starts after the link.
+ * opens its player, and pauses where no player screen is drawn yet. Any other episode starts where the person stopped.
  */
 internal class EpisodePlaybackStarter(
     private val playbackController: EpisodePlaybackController,
     private val languagePicker: EpisodeLanguagePicker,
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     private val trackEvent: TrackEvent,
-    private val linkStarts: EpisodeLinkStarts,
 ) {
     private val toggledStatuses = setOf(
         EpisodePlaybackStatusModel.PREPARING,
@@ -39,13 +38,8 @@ internal class EpisodePlaybackStarter(
         appLanguage: Language,
         preferredLanguage: Language?,
     ): Boolean {
-        // Why: taken before anything else, so no start of the episode leaves a link's start behind for a later one.
-        val linkStart = linkStarts.takeOrNull(
-            bookId = bookId,
-            episodeNumber = episode.number,
-        )
         val session = playbackController.state.value.session
-        if (session != null && session.isOf(bookId, episode) && session.status in toggledStatuses) {
+        if (session != null && isLoaded(bookId, episode)) {
             if (session.isPlaying && isPlayerScreenAvailable()) return true
             playbackController.togglePlayPause()
             trackEvent(
@@ -59,9 +53,40 @@ internal class EpisodePlaybackStarter(
             // Why: resuming can fail to load (offline, expired grant), so the screen watches it as it does a new start.
             return !session.isPlaying
         }
+        return startAt(
+            bookId = bookId,
+            seriesTitle = seriesTitle,
+            episode = episode,
+            appLanguage = appLanguage,
+            preferredLanguage = preferredLanguage,
+            position = null,
+        )
+    }
+
+    // Why: whether the episode is loaded in the player to go on (playing, paused, loading), not ended or failed.
+    fun isLoaded(
+        bookId: BookId,
+        episode: EpisodeModel,
+    ): Boolean {
+        val session = playbackController.state.value.session ?: return false
+        return session.isOf(bookId, episode) && session.status in toggledStatuses
+    }
+
+    /*
+     * Why: starts the episode afresh at position (a share link's), or where the person stopped when it is null or past
+     * the end of the take that plays, which a link made from another language's take may be. True when it plays.
+     */
+    fun startAt(
+        bookId: BookId,
+        seriesTitle: String,
+        episode: EpisodeModel,
+        appLanguage: Language,
+        preferredLanguage: Language?,
+        position: Duration?,
+    ): Boolean {
         val language = languagePicker.findPlaybackLanguageOrNull(
             episode = episode,
-            preferredLanguage = linkStart?.language ?: preferredLanguage,
+            preferredLanguage = preferredLanguage,
             appLanguage = appLanguage,
         ) ?: return false
         val details = episode.languages.getValue(language)
@@ -73,8 +98,7 @@ internal class EpisodePlaybackStarter(
                 title = details.title,
                 seriesTitle = seriesTitle,
                 duration = details.durationSeconds.seconds,
-                // Why: a start past the end (a link's ?t= made for another language's take) starts where they stopped.
-                startPosition = linkStart?.position?.takeIf { position -> position < details.durationSeconds.seconds },
+                startPosition = position?.takeIf { start -> start < details.durationSeconds.seconds },
                 media = null,
                 shouldPlay = true,
             ),

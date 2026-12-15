@@ -32,8 +32,9 @@ class JsEpisodePlayerStopped internal constructor(
 /*
  * Why: the loaded player, in plain values since TypeScript can't read a Duration, a List or the episode enums. The
  * times are seconds. status is the EpisodePlayerStatus in lower case ("playing"), failure the EpisodeFailureModel in
- * lower case ("no_connection") or null, openSheet the EpisodePlayerSheet's key ("settings", "audio_language"), language and languages locale tags ("pt-BR"), and sleepTimerOption the
- * ListeningSleepTimerOption's key, with the options the episode offers in sleepTimerOptions.
+ * lower case ("no_connection") or null, openSheet the EpisodePlayerSheet's key ("settings", "audio_language"),
+ * language and languages locale tags ("pt-BR"), and sleepTimerOption the ListeningSleepTimerOption's key, with the
+ * options the episode offers in sleepTimerOptions.
  */
 class JsEpisodePlayer internal constructor(
     val bookId: String,

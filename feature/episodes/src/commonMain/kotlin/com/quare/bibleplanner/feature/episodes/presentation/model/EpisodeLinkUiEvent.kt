@@ -13,8 +13,7 @@ sealed interface EpisodeLinkUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
-    // Why: the player it opens tracks the episode it plays.
     data object OnIntroClick : EpisodeLinkUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.EPISODE_CLICKED)
     }
 }

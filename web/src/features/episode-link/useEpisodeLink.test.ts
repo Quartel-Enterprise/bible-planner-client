@@ -80,9 +80,12 @@ describe('useEpisodeLink', () => {
     expect(result.current.isShown).toBe(true)
   })
 
-  it('ends once its player is on the stack, and keeps the banner over that player until it leaves', () => {
+  it('ends once it opened its player, and keeps the banner over that player until it leaves', () => {
     const { result, storage, show } = renderLink(genesis1, [main])
 
+    act(() => {
+      result.current.onOpened()
+    })
     show([main, player])
     expect(result.current.link).toBeNull()
     expect(result.current.bannerHref).toBe(publicGenesis1)
@@ -94,9 +97,25 @@ describe('useEpisodeLink', () => {
     expect(result.current.bannerHref).toBeNull()
   })
 
+  it('waits under a player it did not open, and shows again once that player leaves', () => {
+    const { result, storage, show } = renderLink(genesis1, [main])
+
+    show([main, otherPlayer])
+    expect(result.current.isShown).toBe(false)
+    expect(result.current.bannerHref).toBeNull()
+    show([main])
+
+    expect(result.current.isShown).toBe(true)
+    expect(result.current.link).toEqual(genesis1)
+    expect(storage.removed).toEqual([])
+  })
+
   it('hides the banner over a screen pushed over its player', () => {
     const { result, show } = renderLink(genesis1, [main])
 
+    act(() => {
+      result.current.onOpened()
+    })
     show([main, player])
     show([main, player, paywall])
 

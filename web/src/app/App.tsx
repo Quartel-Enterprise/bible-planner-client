@@ -237,11 +237,12 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
     dismissLink()
     onPopToMain()
   }, [dismissLink, onPopToMain])
-  const stackOwnerTab = useMemo(() => tabOwning(stack?.map((route) => route.kind) ?? []), [stack])
-  // Why: a link belongs to the Episodes tab, so leaving it, or its player, lands there.
-  const ownerTab = isLinkShown ? 'episodes' : stackOwnerTab
   // Why: the frame draws the link as a screen of its own over the main one, so every tab leaves it, Episodes included.
   const shownKind = isLinkShown ? 'episode_link' : shownRoute?.kind
+  const ownerTab = useMemo(() => {
+    const kinds = stack?.map((route) => route.kind) ?? []
+    return tabOwning(isLinkShown ? [...kinds, 'episode_link'] : kinds)
+  }, [stack, isLinkShown])
   return (
     <AppPreferencesProvider>
       <RootSnackbarProvider>
@@ -256,14 +257,22 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
                   ownerTab={ownerTab}
                   onPopToMain={onTabPopToMain}
                 >
-                  {isLinkShown && episodeLink.link !== null ? (
-                    <EpisodeLinkScreen
-                      link={episodeLink.link.kind === 'link' ? episodeLink.link.link : null}
-                      onOpened={episodeLink.onOpened}
-                      onSeeEpisodes={dismissLink}
-                      onUnavailable={episodeLink.onUnavailable}
-                    />
-                  ) : (
+                  {/*
+                   * Why: the screens of the back stack stay mounted under a link, as every entry does, and the link
+                   * stays mounted under what is pushed over it, so its ViewModel still opens the episode once the paywall
+                   * it opened made the person Pro.
+                   */}
+                  {episodeLink.link !== null && (
+                    <div hidden={!isLinkShown}>
+                      <EpisodeLinkScreen
+                        link={episodeLink.link.kind === 'link' ? episodeLink.link.link : null}
+                        onOpened={episodeLink.onOpened}
+                        onSeeEpisodes={dismissLink}
+                        onUnavailable={episodeLink.onUnavailable}
+                      />
+                    </div>
+                  )}
+                  <div hidden={isLinkShown} className="contents">
                     <NavigationHost
                       stack={stack}
                       renderScreen={renderScreen}
@@ -271,7 +280,7 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
                       onBack={onBack}
                       isWide={isWide}
                     />
-                  )}
+                  </div>
                 </AppFrame>
                 <RootMiniPlayerSlot />
               </ScreenPathContext>
