@@ -237,16 +237,7 @@ internal fun EpisodeWatchTranscriptPanel(
 // Why: "Genesis 1–2 · Episode 1 of 16 · 14 min", the parts the series hasn't loaded yet left out.
 @Composable
 private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
-    val episodeLabel = episodeCount?.let { count ->
-        stringResource(
-            R.string.episode_player_episode_of,
-            episodeNumber,
-            count,
-        )
-    } ?: stringResource(
-        R.string.episode_player_episode,
-        episodeNumber,
-    )
+    val episodeLabel = toEpisodeLabel()
     val duration = stringResource(
         R.string.episodes_duration_minutes,
         // Why: the minutes the series' row shows for this episode, so the two agree; the audio's own until the series loads.
@@ -262,6 +253,19 @@ private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
         duration,
     ).joinToString(META_SEPARATOR)
 }
+
+// Why: "Episode 1 of 16", or "Episode 1" until the series has loaded its count.
+@Composable
+internal fun EpisodePlayerUiState.Loaded.toEpisodeLabel(): String = episodeCount?.let { count ->
+    stringResource(
+        R.string.episode_player_episode_of,
+        episodeNumber,
+        count,
+    )
+} ?: stringResource(
+    R.string.episode_player_episode,
+    episodeNumber,
+)
 
 // Why: rounded up as the series' rows round theirs, so a short episode reads "1 min" rather than "0 min".
 private fun Duration.toRoundedUpMinutes(): Int =

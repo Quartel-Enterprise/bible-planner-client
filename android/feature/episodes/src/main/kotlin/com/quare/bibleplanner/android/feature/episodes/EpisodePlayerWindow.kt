@@ -101,19 +101,19 @@ internal fun HiddenSystemBarsEffect() {
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         // Why: a cutout mode only exists from Android 9, and older phones have no cutout to reach into.
-        val previousCutoutMode = window
-            ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.P }
-            ?.attributes
-            ?.layoutInDisplayCutoutMode
-        if (previousCutoutMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val previousCutoutMode = if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val previousMode = window.attributes.layoutInDisplayCutoutMode
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
+            previousMode
+        } else {
+            null
         }
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
             previousBehavior?.let { behavior -> controller?.systemBarsBehavior = behavior }
-            if (previousCutoutMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (window != null && previousCutoutMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = previousCutoutMode }
             }
         }

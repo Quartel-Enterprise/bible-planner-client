@@ -240,16 +240,6 @@ private fun StageTitleColumn(
     state: EpisodePlayerUiState.Loaded,
     modifier: Modifier = Modifier,
 ) {
-    val episodeLabel = state.episodeCount?.let { count ->
-        stringResource(
-            R.string.episode_player_episode_of,
-            state.episodeNumber,
-            count,
-        )
-    } ?: stringResource(
-        R.string.episode_player_episode,
-        state.episodeNumber,
-    )
     Column(modifier = modifier) {
         Text(
             text = state.title,
@@ -263,7 +253,7 @@ private fun StageTitleColumn(
             text = stringResource(
                 R.string.episode_player_full_screen_subtitle,
                 state.bookName,
-                episodeLabel,
+                state.toEpisodeLabel(),
             ),
             style = MaterialTheme.typography.labelLarge,
             color = stageMuted,

@@ -57,7 +57,6 @@ internal fun EpisodePlayerContent(
         val isFullScreen = loaded?.isAudioOnly == false &&
             (isFullScreenRequested || (isOnItsSide && !isSideFullScreenDismissed))
         val onFullScreenToggle = {
-            isPanelOpen = false
             if (isFullScreen) {
                 isFullScreenRequested = false
                 isSideFullScreenDismissed = isOnItsSide
@@ -82,7 +81,7 @@ internal fun EpisodePlayerContent(
         LaunchedEffect(Unit) {
             if (isFullScreenRequested && canShowFullScreen) orientation.enterFullScreen()
         }
-        // Why: turning the phone back upright leaves full screen too, and the next turn shows the video big again.
+        // Why: however full screen is left (button, back, turning upright), the next one shows the video big again.
         LaunchedEffect(isFullScreen) {
             if (!isFullScreen) isPanelOpen = false
         }

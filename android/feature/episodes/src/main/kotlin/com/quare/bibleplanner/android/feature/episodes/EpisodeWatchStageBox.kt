@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,11 +70,15 @@ internal fun EpisodeWatchStageBox(
     overlayModifier: Modifier = Modifier,
 ) {
     var areControlsShown by controlsShownState
+    // Why: every layout shares the shown state, so a stage without controls ignores what another left in it.
+    val areControlsVisible = areControlsShown && hasControls
     // Why: the fraction a drag of the bar is at, shown as the time until the person lets go.
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
     var lastTouch by remember { mutableIntStateOf(0) }
     val isCovered = state.isShowingStatusOverlay()
     val isTouchable = hasControls && !isCovered
+    // Why: read at the tap, so a new lambda on each playback tick doesn't restart the gesture detection.
+    val currentOnPanelDismiss by rememberUpdatedState(onPanelDismiss)
     // Why: TalkBack moves its focus without touching, so the controls it opened stay until it closes them.
     val isTouchExploring = rememberIsTouchExploring()
     LaunchedEffect(areControlsShown, lastTouch, state.status, scrubFraction != null, isTouchExploring) {
@@ -91,12 +96,13 @@ internal fun EpisodeWatchStageBox(
     val hideControlsLabel = stringResource(R.string.episode_player_hide_controls)
     StageFrameBox(
         modifier = modifier
-            .pointerInput(isTouchable, onPanelDismiss) {
+            .pointerInput(isTouchable) {
                 if (isTouchable) {
                     detectTapGestures(
                         onTap = {
-                            if (onPanelDismiss != null) {
-                                onPanelDismiss()
+                            val dismissPanel = currentOnPanelDismiss
+                            if (dismissPanel != null) {
+                                dismissPanel()
                             } else {
                                 areControlsShown = !areControlsShown
                                 lastTouch++
@@ -129,10 +135,10 @@ internal fun EpisodeWatchStageBox(
                 modifier = Modifier.matchParentSize(),
                 overlayModifier = overlayModifier,
                 // Why: the controls take the picture while they show, so the subtitle and the speaker wait under them.
-                areCaptionsShown = !areControlsShown,
+                areCaptionsShown = !areControlsVisible,
                 isPictureOnly = isCovered,
             )
-        } else if (!isCovered && !areControlsShown) {
+        } else if (!isCovered && !areControlsVisible) {
             // Why: the controls and the cards draw their own buttons where "Back to video" sits.
             StageAudioOnlyContent(
                 onBackToVideoClick = { onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled = false)) },
@@ -164,7 +170,7 @@ internal fun EpisodeWatchStageBox(
             )
         } else {
             AnimatedVisibility(
-                visible = areControlsShown && hasControls,
+                visible = areControlsVisible,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.matchParentSize(),
@@ -197,7 +203,7 @@ internal fun EpisodeWatchStageBox(
             }
             EpisodeStageProgressBar(
                 state = state,
-                isExpanded = areControlsShown && hasControls,
+                isExpanded = areControlsVisible,
                 onEvent = onControlEvent,
                 onScrub = { fraction ->
                     scrubFraction = fraction

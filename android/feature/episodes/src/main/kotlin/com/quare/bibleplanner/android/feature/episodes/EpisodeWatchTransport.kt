@@ -57,7 +57,10 @@ internal fun EpisodeWatchSlider(
         .toFloat()
         .coerceAtLeast(1f)
     val positionSeconds = state.position.toDouble(DurationUnit.SECONDS).toFloat()
-    val shownSeconds = (draggedSeconds ?: positionSeconds).coerceIn(0f, durationSeconds)
+    val shownSeconds = (draggedSeconds ?: positionSeconds).coerceIn(
+        minimumValue = 0f,
+        maximumValue = durationSeconds,
+    )
     val shownPosition = shownSeconds.toDouble().seconds
     val positionLabel = stringResource(R.string.episode_player_position)
     Column(modifier = modifier.fillMaxWidth()) {

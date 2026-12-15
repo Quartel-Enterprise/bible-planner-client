@@ -164,22 +164,27 @@ internal fun EpisodeWatchTabletopLayout(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                EpisodeWatchStageSlotBox(
-                    state = state,
-                    onFullScreenToggle = onFullScreenToggle,
-                    controlsShownState = controlsShownState,
-                    onEvent = onEvent,
-                    modifier = Modifier.aspectRatio(STAGE_ASPECT_RATIO),
-                    hasControls = false,
-                )
-                // Why: the stage has no controls here, so the way out of the player stays over it.
-                if (state is EpisodePlayerUiState.Loaded) {
-                    StageMinimizeButton(
+                Box(modifier = Modifier.aspectRatio(STAGE_ASPECT_RATIO)) {
+                    EpisodeWatchStageSlotBox(
+                        state = state,
+                        onFullScreenToggle = onFullScreenToggle,
+                        controlsShownState = controlsShownState,
                         onEvent = onEvent,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(6.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        hasControls = false,
                     )
+                    /*
+                     * Why: the stage has no controls here, so the way out of the player stays over it, inside the
+                     * picture where its white arrow reads; a card over the stage draws its own.
+                     */
+                    if (state is EpisodePlayerUiState.Loaded && !state.isShowingStatusOverlay()) {
+                        StageMinimizeButton(
+                            onEvent = onEvent,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(6.dp),
+                        )
+                    }
                 }
             }
         },

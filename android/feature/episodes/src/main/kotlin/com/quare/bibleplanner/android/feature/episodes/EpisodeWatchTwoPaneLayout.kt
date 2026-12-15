@@ -63,24 +63,14 @@ internal fun EpisodeWatchExpandedLayout(
             onEvent = onEvent,
             modifier = Modifier.weight(1f),
         )
-        if (state is EpisodePlayerUiState.Loaded) {
-            EpisodeWatchTabsPanel(
-                state = state,
-                onEvent = onEvent,
-                onCloseClick = null,
-                modifier = Modifier
-                    .width(tabsColumnWidth)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-            )
-        } else {
-            Spacer(
-                modifier = Modifier
-                    .width(tabsColumnWidth)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-            )
-        }
+        TabsPanelOrSpacer(
+            state = state,
+            onEvent = onEvent,
+            modifier = Modifier
+                .width(tabsColumnWidth)
+                .fillMaxHeight()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+        )
     }
 }
 
@@ -110,28 +100,35 @@ internal fun EpisodeWatchBookLayout(
             modifier = Modifier.width(split.startPaneWidth),
         )
         Spacer(modifier = Modifier.width(split.foldWidth))
-        if (state is EpisodePlayerUiState.Loaded) {
-            EpisodeWatchTabsPanel(
-                state = state,
-                onEvent = onEvent,
-                onCloseClick = null,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
-                    ).padding(top = 16.dp),
-            )
-        } else {
-            Spacer(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
-                    ).padding(top = 16.dp),
-            )
-        }
+        TabsPanelOrSpacer(
+            state = state,
+            onEvent = onEvent,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                ).padding(top = 16.dp),
+        )
+    }
+}
+
+// Why: while the episode loads or after it stops there are no tabs yet, and their place stays empty.
+@Composable
+private fun TabsPanelOrSpacer(
+    state: EpisodePlayerUiState,
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier,
+) {
+    if (state is EpisodePlayerUiState.Loaded) {
+        EpisodeWatchTabsPanel(
+            state = state,
+            onEvent = onEvent,
+            onCloseClick = null,
+            modifier = modifier,
+        )
+    } else {
+        Spacer(modifier = modifier)
     }
 }
 
