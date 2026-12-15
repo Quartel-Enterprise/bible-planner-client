@@ -5,7 +5,9 @@ import com.bibleplanner.buildlogic.getAndroidSdkVersions
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class KotlinMultiplatformConventionPlugin : Plugin<Project> {
@@ -58,6 +60,12 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
 
             configureKotlinJvmTarget()
             configureCoverage()
+
+            // Why: a JVM test that draws with AWT (the avatar cropper's BufferedImage) would otherwise run as a macOS app,
+            // with a Dock icon that takes the keyboard focus; headless AWT never registers with the window server.
+            tasks.withType<Test>().configureEach {
+                systemProperty("java.awt.headless", true)
+            }
 
             pluginManager.withPlugin("com.codingfeline.buildkonfig") {
                 tasks.matching { it.name.contains("ArtProfile") }.configureEach {

@@ -5,7 +5,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
@@ -46,15 +45,15 @@ val appCheckDebugToken: String = providers
 /*
  * The end-to-end flows on the native root (src/androidTest) are named with backticked sentences, and D8 accepts a
  * space in a method name only from the DEX format of API 30 on. So a build that asks for the device tests raises the
- * minSdk, as build-logic does for the shared modules' device tests (ComposeUiTests.kt). Only that build: the app
- * still supports the lower minSdk everywhere else. Only this module's tasks count: the benchmarks
+ * minSdk, and only that build: the app still supports the lower minSdk everywhere else. Only this module's tasks
+ * count: the benchmarks
  * (:tools:baseline-profile:connectedBenchmarkReleaseAndroidTest) must measure the app at its shipped minSdk.
  */
 val isBuildingDeviceTests = gradle.startParameter.taskNames.any { taskName ->
     val isThisModulesTask = !taskName.startsWith(":") || taskName.startsWith("${project.path}:")
     isThisModulesTask && taskName.endsWith("AndroidTest")
 }
-// The same catalog entry build-logic raises the shared modules' device tests to.
+// The catalog's device test minSdk.
 val deviceTestMinSdk = libs.versions.android.deviceTestMinSdk
     .get()
     .toInt()
@@ -242,7 +241,6 @@ dependencies {
     implementation(project.dependencies.platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.core)
-    implementation(libs.compose.components.resources)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtimeCompose)
 
@@ -256,6 +254,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     // Why: Compose's ui-test pulls an Espresso that calls InputManager.getInstance, which Android 16 removed.
     androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(project.dependencies.platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.testJunit4Android)
     // Why: E2eTestApplication turns Crashlytics' collection off, as MainApplication does on a debug build.
     androidTestImplementation(project.dependencies.platform(libs.firebase.bom))

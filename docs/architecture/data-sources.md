@@ -18,7 +18,7 @@ every target reads them as code, with no resource library and nothing to package
 takes the path under `bundledFiles/` (`"books_by_chapter/GEN.json"`) and throws for a path it doesn't hold. A `.json`,
 `.txt`, `.md`, `.xml` or `.csv` file is kept as a string, anything else (an image) as base64. Read them on
 `Dispatchers.IO` using `async`/`awaitAll` and deserialize with `kotlinx.serialization`. See `PlanLocalDataSource` for
-reference. These used to be Compose resources (`Res.readBytes`), which leave with Compose Multiplatform (see
+reference. These used to be Compose resources (`Res.readBytes`), which left with Compose Multiplatform (see
 [the native UI migration](native-ui-migration.md)).
 
 ### Bundled strings

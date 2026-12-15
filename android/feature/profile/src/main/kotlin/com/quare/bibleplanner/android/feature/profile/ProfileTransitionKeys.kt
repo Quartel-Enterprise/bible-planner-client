@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.android.feature.profile
 
 /*
- * Why: these keys must match the paywall and release notes screens (native or Compose Multiplatform) for the
+ * Why: these keys must match the paywall and release notes screens for the
  * shared element transitions between the profile tab and them to keep running.
  */
 internal const val BECOME_PRO_PART_1_KEY = "become_pro_part_1"

@@ -3,7 +3,6 @@ import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
 }
 
 // A headless driver for coding agents: it runs the app's real ViewModels, Koin graph and Room

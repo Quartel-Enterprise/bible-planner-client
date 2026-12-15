@@ -1,7 +1,6 @@
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
 }
 
 kotlin {
@@ -37,29 +36,18 @@ kotlin {
             // Connectivity
             implementation(libs.quare.connectivity)
 
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.materialIconsExtended)
-            implementation(libs.compose.components.resources)
-
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.koin.core.viewmodel)
 
             // Logging
             implementation(libs.kermit)
         }
 
-        getByName("androidHostTest").dependencies {
-            implementation(libs.androidx.compose.ui.testManifest)
-        }
-
         commonTest.dependencies {
+            // Why: ViewModelTestStore, for the ViewModel tests.
+            implementation(projects.core.presentation.testing)
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.kotlinx.datetime)
@@ -70,11 +58,6 @@ kotlin {
             implementation(projects.core.books.testing)
             implementation(projects.core.dayStudy.testing)
             implementation(projects.core.plan.testing)
-        }
-
-        jvmTest.dependencies {
-            // Skiko native library, required by compose-resources' getString() on the JVM target
-            implementation(compose.desktop.currentOs)
         }
     }
 }

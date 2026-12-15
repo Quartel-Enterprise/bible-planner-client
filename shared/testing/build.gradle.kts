@@ -23,6 +23,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.shared)
             // Why: the flows drive the native Compose root with Compose's ui-test, wait on coroutines and own ViewModels.
+            api(project.dependencies.platform(libs.androidx.compose.bom))
             api(libs.androidx.compose.ui.testJunit4Android)
             api(libs.kotlinx.coroutines.test)
             api(libs.androidx.lifecycle.viewmodel)
@@ -51,7 +52,7 @@ kotlin {
             implementation(libs.androidx.sqlite.framework)
             implementation(libs.androidx.core.ktx)
             // Why: Compose's ui-test pulls an Espresso that calls InputManager.getInstance, which Android 16 removed;
-            // 3.7 no longer does. The device-test convention adds it only to modules with an androidDeviceTest.
+            // 3.7 no longer does.
             implementation(libs.androidx.test.espresso.core)
         }
     }

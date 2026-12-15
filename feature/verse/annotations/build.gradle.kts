@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
 }
 
 kotlin {
@@ -25,23 +24,10 @@ kotlin {
             implementation(projects.core.provider.platform)
             implementation(projects.core.verseAnnotations)
 
-            // Navigation 3
-            implementation(libs.navigation3.ui)
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
-
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.compose.viewmodel)
-
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.materialIconsExtended)
-            implementation(libs.compose.components.resources)
+            implementation(libs.koin.core.viewmodel)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)

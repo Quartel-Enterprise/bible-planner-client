@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
     alias(libs.plugins.bibleplanner.kotlin.bundledFiles)
     alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
 }
@@ -39,10 +38,6 @@ kotlin {
             implementation(libs.supabase.postgrest)
             implementation(libs.supabase.realtime)
 
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.components.resources)
-
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
 
@@ -66,11 +61,6 @@ kotlin {
 
             // Shared fakes
             implementation(projects.core.books.testing)
-        }
-
-        jvmTest.dependencies {
-            // Skiko native library, required by compose-resources' getString() on the JVM target
-            implementation(compose.desktop.currentOs)
         }
     }
 }

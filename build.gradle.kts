@@ -9,13 +9,15 @@ plugins {
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.androidx.baselineprofile) apply false
     alias(libs.plugins.compose.compiler) apply false
-    alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false
     alias(libs.plugins.jraska.module.graph.assertion)
     alias(libs.plugins.kover)
+    // Why: puts build-logic on every build script's classpath, for :tools:agent-cli, which calls its helpers
+    // (configureKotlinJvmTarget, configureCoverage) without applying one of its plugins.
+    alias(libs.plugins.bibleplanner.kotlin.multiplatform) apply false
 }
 
 // version.xcconfig is the single source of truth for the app version: iOS reads it through
@@ -78,8 +80,7 @@ moduleGraphAssert {
 
 // The root merges every module that applies Kover (configureCoverage in build-logic) into one
 // report, decides what counts as coverable code and sets the bar. It lives here and not in a
-// convention plugin because applying anything from build-logic at the root puts the convention
-// plugins on every module's classpath.
+// convention plugin, since it configures the root project alone.
 private val coverageVariant = "ci"
 private val coverageMinPercent = 80
 
@@ -95,7 +96,6 @@ kover {
                 // so far. docs/code-quality.md has the numbers for lifting this.
                 annotatedBy(
                     "androidx.compose.runtime.Composable",
-                    "org.jetbrains.compose.ui.tooling.preview.Preview",
                     "androidx.compose.ui.tooling.preview.Preview",
                 )
                 // The annotation leaves behind the top-level Dp constants of the composable-only

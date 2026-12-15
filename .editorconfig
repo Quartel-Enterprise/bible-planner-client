@@ -38,7 +38,7 @@ ktlint_quare_value-returning-function-naming = disabled
 # build-logic. Production Kotlin keeps only // Why: comments (quare:comments-say-why).
 # The test structure rules (docs/testing) run here, and only here. The 600-line limit
 # (quare:max-file-length) is for production code: a test class grows with its scenarios.
-[**/src/{commonTest,jvmTest,androidHostTest,androidDeviceTest,appleTest,iosTest,iosSimulatorArm64Test,test,androidTest}/**]
+[**/src/{commonTest,jvmTest,androidHostTest,appleTest,iosTest,iosSimulatorArm64Test,test,androidTest}/**]
 ktlint_quare_comments-say-why = disabled
 ktlint_quare_test-name-given-when-then = enabled
 ktlint_quare_test-body-sections = enabled

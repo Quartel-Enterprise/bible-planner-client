@@ -12,10 +12,10 @@ truncate: the check fails, and the difference is an image a reviewer can look at
 runs Google's [Accessibility Test Framework](https://github.com/google/Accessibility-Test-Framework-for-Android),
 the checks behind Accessibility Scanner.
 
-They complement the [Compose UI tests](compose-ui-tests.md) rather than replace them: a UI test
+They complemented the Compose UI tests rather than replacing them: a UI test
 asserts what a screen shows and the events it sends, and a screenshot test catches how it looks.
-They only see the Android rendering: SF Symbols and the iOS insets are covered by the UI tests on
-the iOS simulator, not here.
+They only saw the Android rendering: SF Symbols and the iOS insets were covered by the UI tests on
+the iOS simulator, which left too.
 
 The setup follows TuneScout's, adapted to feature isolation: no module may depend on every
 feature, so each feature keeps its screenshot tests in its own `androidHostTest`, next to the

@@ -1,11 +1,17 @@
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlinMultiplatformLibrary)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
+}
+
+// Why: MainActivity draws the native Android root with Jetpack Compose; every other target here has no composable.
+composeCompiler {
+    targetKotlinPlatforms.set(setOf(KotlinPlatformType.androidJvm))
 }
 
 // Why: the store captures' seed (docs/store-listing-screenshots.md) is compiled only into the framework of an Xcode
@@ -124,8 +130,12 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(projects.core.notification)
-            implementation(libs.compose.ui.toolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(project.dependencies.platform(libs.androidx.compose.bom))
+            implementation(libs.androidx.compose.runtime)
+            implementation(libs.androidx.compose.foundation)
+            implementation(libs.androidx.compose.material3)
+            implementation(libs.androidx.compose.ui.core)
 
             // Koin
             implementation(libs.koin.android)
@@ -304,14 +314,6 @@ kotlin {
             api(projects.core.utils)
             api(projects.core.devices)
             implementation(projects.core.installAttribution)
-
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.components.resources)
-            implementation(libs.compose.ui.toolingPreview)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))

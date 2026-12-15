@@ -767,8 +767,8 @@ the comment to the one line a reader of the production code needs.
 
 Comments stay welcome everywhere they are structure rather than narration:
 
-- **Tests** — every test source set (`commonTest`, `jvmTest`, `androidHostTest`, `androidDeviceTest`, `iosTest`,
-  `iosSimulatorArm64Test`, `test`) and the `:testing` fake modules, starting with the `// Given` / `// When` /
+- **Tests** — every test source set (`commonTest`, `jvmTest`, `androidHostTest`, `appleTest`, `iosTest`,
+  `iosSimulatorArm64Test`, `test`, `androidTest`) and the `:testing` fake modules, starting with the `// Given` / `// When` /
   `// Then` markers.
 - **The build** — Gradle scripts (`*.kts`), `build-logic` and the version catalog.
 

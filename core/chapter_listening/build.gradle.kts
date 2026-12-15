@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -70,9 +69,6 @@ kotlin {
         }
 
         jvmTest.dependencies {
-            // Skiko native library, required by compose-resources' getString() on the JVM target
-            implementation(compose.desktop.currentOs)
-
             // A Supabase client and the chapter audio downloads over a mock engine
             implementation(libs.ktor.client.mock)
         }

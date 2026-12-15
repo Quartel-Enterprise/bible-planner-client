@@ -80,14 +80,12 @@ jobs:
 
       # jvmTest stays next to the Kover tasks: the :testing modules have tests but are left out of the
       # coverage report, so the Kover tasks alone would not run them. See docs/code-quality.md.
-      # -PuiTests=exclude leaves the Compose UI tests out, so this job and the coverage report are about
-      # the unit tests alone. No shared module has one left; the flag goes with the Compose UI test setup.
       - name: Run unit tests and verify coverage
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
         run: >
           ./gradlew jvmTest :koverVerifyCi :verifyNewFilesCoverage :koverHtmlReportCi
-          -Pcoverage.baseRef="origin/$BASE_REF" -PuiTests=exclude --continue
+          -Pcoverage.baseRef="origin/$BASE_REF" --continue
 
       - name: Upload test reports
         if: failure()
