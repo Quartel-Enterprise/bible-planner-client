@@ -18,6 +18,8 @@ interface Props {
   valueText: (shown: number) => string
   onSeek: (value: number) => void
   className?: string
+  /** Classes for the range input itself, such as a thinner bar along a video's edge. */
+  inputClassName?: string
   /** What shows under the slider (the times), for the value shown. */
   children: (shown: number) => ReactNode
 }
@@ -27,7 +29,18 @@ interface Props {
  * seek is sent once it is let go (the input's change event), so playback doesn't pull the thumb back mid-drag nor seek
  * on every step. The arrow keys commit each step, so they seek right away.
  */
-export function SeekSlider({ label, value, max, isDisabled, resetKey, valueText, onSeek, className, children }: Props) {
+export function SeekSlider({
+  label,
+  value,
+  max,
+  isDisabled,
+  resetKey,
+  valueText,
+  onSeek,
+  className,
+  inputClassName,
+  children,
+}: Props) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragged, setDragged] = useState<number | null>(null)
@@ -85,7 +98,7 @@ export function SeekSlider({ label, value, max, isDisabled, resetKey, valueText,
         value={shown}
         disabled={isDisabled}
         aria-valuetext={valueText(shown)}
-        className="h-2 w-full cursor-pointer accent-primary disabled:cursor-default"
+        className={cn('h-2 w-full cursor-pointer accent-primary disabled:cursor-default', inputClassName)}
         onChange={(event) => {
           cancelRelease()
           setDragged(Number(event.target.value))

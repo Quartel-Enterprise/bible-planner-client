@@ -311,8 +311,8 @@ export interface EpisodePlayerState {
   readonly player: EpisodePlayer | null | undefined
 }
 
-/** The player's sheets, as EpisodePlayerSheet's keys; the settings root ("settings") isn't drawn on the web yet. */
-export type EpisodePlayerSheetKey = 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
+/** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
+export type EpisodePlayerSheetKey = 'settings' | 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
 
 /** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
 export interface EpisodePlayerEvents {

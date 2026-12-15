@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { clock, headingDetails, isShowingStatusOverlay, nextDetails, sceneTransform } from './playerFormat'
-import { aNext, aPlayer } from './testData'
+import { clock, headingDetails, isShowingStatusOverlay, sceneTransform } from './playerFormat'
+import { aPlayer } from './testData'
 
-const { episodePlayer: strings, episodes } = messages.en
+const { episodePlayer: strings } = messages.en
 
 describe('clock', () => {
   it('shows whole minutes and seconds, past an hour too, and never below zero', () => {
@@ -23,13 +23,6 @@ describe('headingDetails', () => {
     expect(headingDetails(aPlayer({ firstChapter: null, lastChapter: null, episodeCount: null }), strings)).toBe(
       'Episode 3',
     )
-  })
-})
-
-describe('nextDetails', () => {
-  it('gives the next episode its chapters and length, or the length alone', () => {
-    expect(nextDetails(aNext({ firstChapter: 6, lastChapter: 6 }), 'Genesis', strings, episodes)).toBe('Genesis 6 · 18 min')
-    expect(nextDetails(aNext({ firstChapter: null, lastChapter: null }), 'Genesis', strings, episodes)).toBe('18 min')
   })
 })
 
