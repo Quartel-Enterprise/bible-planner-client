@@ -48,15 +48,27 @@ describe('EpisodeTile', () => {
 const thumbnail = 'https://media.example/podcasts/genesis/00/v1/pt-BR/thumbnail.webp'
 
 describe('EpisodeArt thumbnails', () => {
-  it('keeps the number seal until the thumbnail loads, then shows only the picture', () => {
+  it('shimmers while the thumbnail loads, then shows only the picture', () => {
     const tile = renderTile({ episodeNumber: 4, imageUrl: thumbnail })
 
     const image = tile.querySelector('img')
     expect(image?.getAttribute('src')).toBe(thumbnail)
-    expect(tile.textContent).toBe('4')
+    expect(tile.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+    expect(tile.textContent).toBe('')
 
     if (image) fireEvent.load(image)
+    expect(tile.querySelector('[data-slot="skeleton"]')).toBeNull()
     expect(tile.textContent).toBe('')
+  })
+
+  it('falls back to the number seal when the thumbnail fails to load', () => {
+    const tile = renderTile({ episodeNumber: 4, imageUrl: thumbnail })
+
+    const image = tile.querySelector('img')
+    if (image) fireEvent.error(image)
+
+    expect(tile.querySelector('[data-slot="skeleton"]')).toBeNull()
+    expect(tile.textContent).toBe('4')
   })
 
   it('draws the generic series tile when there is no cover', () => {

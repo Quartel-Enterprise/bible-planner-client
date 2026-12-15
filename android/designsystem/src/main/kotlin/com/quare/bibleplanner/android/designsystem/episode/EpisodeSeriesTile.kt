@@ -23,8 +23,7 @@ fun EpisodeSeriesTile(
         modifier = modifier.episodeArtBackground(),
         contentAlignment = Alignment.Center,
     ) {
-        val isImageShown = EpisodeArtImage(imageUrl)
-        if (!isImageShown) {
+        if (EpisodeArtImage(imageUrl) == EpisodeArtImageState.ABSENT) {
             Icon(
                 imageVector = Icons.Default.SmartDisplay,
                 contentDescription = null,

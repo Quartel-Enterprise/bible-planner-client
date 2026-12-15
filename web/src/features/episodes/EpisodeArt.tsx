@@ -2,6 +2,7 @@ import { Lock, MonitorPlay } from 'lucide-react'
 import { useState } from 'react'
 
 import { CheckDot } from '@/components/CheckDot'
+import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { clamp } from '@/lib/clamp'
 import { cn } from '@/lib/utils'
 
@@ -10,40 +11,45 @@ const artClassName =
   'relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-primary/25 to-primary/5'
 
 /**
- * The episode's thumbnail over the tile while it loads, or in its place once it has; tells when it shows, so the tile
- * draws what the picture doesn't already carry. Public and immutable, so the browser caches it by its URL.
+ * The episode's thumbnail, with a pulsing skeleton over the tile while it loads; tells when there is no picture to show
+ * (none, or it failed), so only then does the tile draw its own art. Public and immutable, so the browser caches it.
  */
 function useArtImage(imageUrl: string | null | undefined) {
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const isShown = imageUrl != null && loadedUrl === imageUrl
+  const isAbsent = imageUrl == null || failedUrl === imageUrl
   // Why: keyed by the URL, so a new one mounts a fresh image whose load or failure is its own, not the last one's.
   const image =
     imageUrl == null ? null : (
-      <img
-        key={imageUrl}
-        src={imageUrl}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className={cn('absolute inset-0 size-full object-cover', !isShown && 'invisible')}
-        onLoad={() => {
-          setLoadedUrl(imageUrl)
-        }}
-        onError={() => {
-          setLoadedUrl(null)
-        }}
-      />
+      <>
+        <img
+          key={imageUrl}
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={cn('absolute inset-0 size-full object-cover', !isShown && 'invisible')}
+          onLoad={() => {
+            setLoadedUrl(imageUrl)
+          }}
+          onError={() => {
+            setFailedUrl(imageUrl)
+          }}
+        />
+        {!isShown && !isAbsent && <SkeletonBlock className="absolute inset-0 size-full rounded-none" />}
+      </>
     )
-  return { image, isShown }
+  return { image, isAbsent }
 }
 
 /** A series' tile: its cover, or the art with a video icon. Decorative: the row beside it names the series. */
 export function EpisodeSeriesTile({ imageUrl, className }: { imageUrl?: string | null; className?: string }) {
-  const { image, isShown } = useArtImage(imageUrl)
+  const { image, isAbsent } = useArtImage(imageUrl)
   return (
     <span aria-hidden className={cn(artClassName, className)}>
       {image}
-      {!isShown && <MonitorPlay className="size-6 text-primary" />}
+      {isAbsent && <MonitorPlay className="size-6 text-primary" />}
     </span>
   )
 }
@@ -70,12 +76,12 @@ export function EpisodeTile({
   className,
 }: EpisodeTileProps) {
   const percent = clamp(progressPercent, 0, 100)
-  const { image, isShown } = useArtImage(imageUrl)
+  const { image, isAbsent } = useArtImage(imageUrl)
   return (
     <span aria-hidden className={cn(artClassName, className)}>
       {image}
       {/* Why: the thumbnail already shows the episode's number, so the seal stands in only without it. */}
-      {!isShown && (
+      {isAbsent && (
         <span className="flex size-8 items-center justify-center rounded-full bg-background text-sm font-bold text-foreground tabular-nums">
           {episodeNumber}
         </span>

@@ -1,14 +1,20 @@
 import SwiftUI
 
-/// An episode's or series' 16:9 rounded tile: its thumbnail when it has one, over a wash of the accent that stays while
-/// it loads or when it can't; `content` is centered on it only without the picture, which already carries it, and
-/// `overlays` are laid over the whole tile.
+/// An episode's or series' 16:9 rounded tile: its thumbnail when it has one, pulsing as a skeleton while it loads; a
+/// wash of the accent with `content` centered on it only when there is no picture or it couldn't load (the picture
+/// already carries what `content` shows), and `overlays` laid over the whole tile.
 private struct EpisodeArt<Content: View, Overlays: View>: View {
     let imageUrl: String?
     @ViewBuilder let content: Content
     @ViewBuilder let overlays: Overlays
 
     @State private var image: PlatformImage?
+    /// The URL whose download failed, so its tile falls back to its own art instead of loading forever.
+    @State private var failedUrl: String?
+
+    private var isLoading: Bool {
+        imageUrl != nil && image == nil && failedUrl != imageUrl
+    }
 
     init(imageUrl: String?, @ViewBuilder content: () -> Content, @ViewBuilder overlays: () -> Overlays) {
         self.imageUrl = imageUrl
@@ -36,9 +42,14 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
                         .scaledToFill()
                 }
             }
+            .overlay {
+                if isLoading {
+                    SkeletonBlock(cornerRadius: 0)
+                }
+            }
             .overlay { overlays }
             .overlay {
-                if image == nil {
+                if image == nil, !isLoading {
                     content
                 }
             }
@@ -56,6 +67,9 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
                     // The download isn't cancelled with the task, so a newer URL's picture is never replaced by it.
                     guard !Task.isCancelled else { return }
                     image = loaded
+                    if loaded == nil {
+                        failedUrl = imageUrl
+                    }
                 }
             }
     }

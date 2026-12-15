@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 private const val EPISODE_ART_ASPECT_RATIO = 16f / 9f
 private val episodeArtShape = RoundedCornerShape(12.dp)
 
-// Why: the tile's own colors, under an episode's thumbnail while it loads and in its place when there is none.
+// Why: the tile's own colors, in an episode's thumbnail's place when there is none or it couldn't load.
 @Composable
 internal fun Modifier.episodeArtBackground(): Modifier {
     val colorScheme = MaterialTheme.colorScheme
