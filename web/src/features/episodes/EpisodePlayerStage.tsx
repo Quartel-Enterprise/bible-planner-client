@@ -15,7 +15,7 @@ import {
   Settings,
   TextQuote,
 } from 'lucide-react'
-import { useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import { SeekSlider } from '@/components/SeekSlider'
 import {
@@ -50,6 +50,9 @@ export interface StageActions {
   readonly fullScreen: FullScreen
   readonly onMinimize: () => void
 }
+
+/** How often a moving pointer starts the countdown over: it moves many times a frame, and each start re-renders. */
+const MOVE_RESTART_MS = 250
 
 /*
  * Why: the controls live on the stage (board F9WebWatch): a tap or the pointer shows them, and they hide again 3 s after
@@ -103,7 +106,7 @@ function StageIconButton({
       type="button"
       aria-label={label}
       className={cn(
-        'relative flex flex-none items-center justify-center rounded-full text-white outline-none hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/60',
+        'pointer-events-auto relative flex flex-none items-center justify-center rounded-full text-white outline-none hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/60',
         isLarge ? 'size-13 [&_svg]:size-7' : 'size-11 [&_svg]:size-5',
       )}
       onClick={(event) => {
@@ -214,9 +217,11 @@ function StageControls({
   // Why: a card over the stage (loading, a failure, the end) has its own buttons; the way out stays above it.
   const isCovered = isShowingStatusOverlay(player)
   const { fullScreen } = actions
+  // Why: the top and bottom rows span the stage's width, so only their buttons take a press; the rest of each row lets
+  // it through to what lies under it (a covering card's buttons on a small stage, the timeline's elements).
   return (
     <>
-      <div className="absolute inset-x-3 top-3 flex items-center gap-1">
+      <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-1">
         <StageIconButton
           label={strings.minimize}
           onClick={() => {
@@ -272,7 +277,7 @@ function StageControls({
           )}
         </div>
       )}
-      <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 pl-2">
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center gap-2 pl-2">
         <span className="flex-1" />
         {fullScreen.isSupported && (
           <StageIconButton
@@ -445,6 +450,9 @@ export function EpisodePlayerStage({
   // Why: the menu opens outside the stage, so neither the pointer leaving for it nor the countdown hides the controls.
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const controls = useStageControls(player.status === 'playing', isMenuOpen)
+  // Why: a press focuses what it lands on (the position slider keeps it after a drag), which isn't the keyboard's focus.
+  const isPressing = useRef(false)
+  const lastMoveAt = useRef(Number.NEGATIVE_INFINITY)
   const elements = player.isAudioOnly ? [] : (player.frame?.elements ?? [])
   const isSkippable = canSkip(player.status)
   return (
@@ -471,14 +479,24 @@ export function EpisodePlayerStage({
             !controls.isShown && 'cursor-none',
           )}
           onPointerMove={(event) => {
-            if (event.pointerType === 'mouse') controls.show()
+            if (event.pointerType !== 'mouse') return
+            if (controls.isShown && event.timeStamp - lastMoveAt.current < MOVE_RESTART_MS) return
+            lastMoveAt.current = event.timeStamp
+            controls.show()
           }}
           onPointerLeave={(event) => {
             if (event.pointerType === 'mouse') controls.hide()
           }}
           onPointerDown={(event) => {
+            isPressing.current = true
             // Why: a press on a control counts as a move, so the countdown doesn't hide them mid-use.
             if ((event.target as Element).closest('button, input')) controls.show()
+          }}
+          onPointerUp={() => {
+            isPressing.current = false
+          }}
+          onPointerCancel={() => {
+            isPressing.current = false
           }}
           onClick={(event) => {
             // Why: a tap anywhere but on a control or a card's button shows or hides the controls: a touch screen has no
@@ -495,7 +513,9 @@ export function EpisodePlayerStage({
             if (side === 'forward') events.handleSkipForwardClick()
           }}
           onFocus={() => {
-            controls.setHasFocus(true)
+            const isFromPress = isPressing.current
+            isPressing.current = false
+            if (!isFromPress) controls.setHasFocus(true)
           }}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) controls.setHasFocus(false)

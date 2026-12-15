@@ -19,22 +19,22 @@ import { EpisodeWatchDetails } from './EpisodeWatchDetails'
 import { EpisodeWatchSeriesSection, EpisodeWatchSideCard } from './EpisodeWatchSeries'
 import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
-import { canSkip, isSheetKey } from './playerFormat'
+import { canSkip, isSheetKey, PHONE_WIDTH_QUERY } from './playerFormat'
 
 /** From this width the series and the transcript stand in a card beside the stage, as on the desktop board. */
 const WIDE_PLAYER_QUERY = '(min-width: 1024px)'
 
-/** Below the tablet layout: the stage runs edge to edge and stays at the top while the page scrolls under it. */
-const PHONE_WIDTH_QUERY = '(max-width: 767px)'
-
 /** Where Space keeps its own meaning (pressing a button, typing), so it doesn't play or pause. */
-const SPACE_OWNERS = 'input, textarea, select, button, a[href], [role="button"], [role="option"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"], [contenteditable="true"]'
+const SPACE_OWNERS = 'input, textarea, select, button, a[href], [role="button"], [role="option"], [role="switch"], [role="radio"], [role="tab"], [contenteditable="true"]'
 
 /** Where the arrow keys keep their own meaning (the position slider, a list's focus, a segmented switch). */
-const ARROW_OWNERS = 'input, textarea, select, [role="option"], [role="radio"], [role="slider"], [role="tab"], [role="menuitem"], [contenteditable="true"]'
+const ARROW_OWNERS = 'input, textarea, select, [role="option"], [role="radio"], [role="slider"], [role="tab"], [contenteditable="true"]'
 
-/** Where a letter is typed rather than a command. */
-const TYPING_OWNERS = 'input, textarea, select, [contenteditable="true"]'
+/**
+ * Where a letter is typed rather than a command. Why: the position slider, a range input, keeps the focus after a drag
+ * and takes no letters, so F, C, T and I still work from it.
+ */
+const TYPING_OWNERS = 'input:not([type="range"]), textarea, select, [contenteditable="true"]'
 
 /** What the letter keys do on the watch page, as its menu shows them. */
 interface LetterCommands {
@@ -277,6 +277,8 @@ export function EpisodePlayerContent({ state, events }: Props) {
         <ScreenBreadcrumb groups={groups} current={current} />
       </FrameHeader>
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+        {/* Why: the loaded page's heading is the episode's title under the stage; before it loads, the page keeps one. */}
+        {!player && title !== '' && <h1 className="sr-only">{title}</h1>}
         {player ? (
           <LoadedPlayer player={player} events={events} actions={actions} fullScreenRef={fullScreenRef} />
         ) : state?.status === 'stopped' && state.stopped ? (

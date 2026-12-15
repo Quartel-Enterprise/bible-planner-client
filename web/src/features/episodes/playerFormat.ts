@@ -4,6 +4,9 @@ import type { EpisodeNext, EpisodePlayer, EpisodePlayerSheetKey, EpisodeScene } 
 /** How long the controls stay on the playing stage after the pointer last moved or the stage was tapped. */
 export const CONTROLS_HIDE_MS = 3000
 
+/** Below the tablet layout: the stage runs edge to edge and the gear's sheets rise from the bottom as a drawer. */
+export const PHONE_WIDTH_QUERY = '(max-width: 767px)'
+
 /** How much a scene zooms across its length, and how far a panning one moves, as a share of the stage. */
 const KEN_BURNS_ZOOM = 0.12
 const PAN_SHIFT = 0.04
@@ -59,18 +62,6 @@ export function watchDetails(player: EpisodePlayer, strings: EpisodePlayerMessag
   // Why: before the series or the audio say how long it is, the line leaves the length out rather than say 0 min.
   if (minutes <= 0) return headingDetails(player, strings)
   return `${headingDetails(player, strings)} · ${episodes.durationMinutes(minutes)}`
-}
-
-/** "Genesis 1–2 · 18 min", what the next episode covers. */
-export function nextDetails(
-  next: EpisodeNext,
-  bookName: string,
-  strings: EpisodePlayerMessages,
-  episodes: EpisodesMessages,
-): string {
-  const duration = episodes.durationMinutes(next.durationMinutes)
-  const chapters = chaptersText(bookName, next.firstChapter, next.lastChapter, strings)
-  return chapters ? `${chapters} · ${duration}` : duration
 }
 
 /** What the card over the ended stage says above the next episode's title. */
