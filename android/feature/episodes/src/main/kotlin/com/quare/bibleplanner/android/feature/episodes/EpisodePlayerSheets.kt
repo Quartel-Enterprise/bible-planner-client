@@ -60,8 +60,11 @@ internal fun EpisodePlayerSheetsContent(
             onDismiss = onDismiss,
         )
 
-        // Why: nothing opens the settings root on this screen; the watch page that replaces it draws it.
-        EpisodePlayerSheet.SETTINGS -> Unit
+        EpisodePlayerSheet.SETTINGS -> EpisodePlayerSettingsSheet(
+            state = state,
+            onEvent = onEvent,
+            onDismiss = onDismiss,
+        )
     }
 }
 

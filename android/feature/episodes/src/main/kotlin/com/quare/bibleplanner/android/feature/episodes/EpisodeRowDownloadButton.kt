@@ -37,12 +37,16 @@ internal fun EpisodeRowDownloadButton(
     onDownloadClick: () -> Unit,
     onCancelClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
     when (download) {
         EpisodeRowDownload.Hidden -> Unit
 
-        EpisodeRowDownload.NotDownloaded -> IconButton(onClick = onDownloadClick) {
+        EpisodeRowDownload.NotDownloaded -> IconButton(
+            modifier = modifier,
+            onClick = onDownloadClick,
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Download,
                 contentDescription = stringResource(R.string.episodes_download),
@@ -50,7 +54,10 @@ internal fun EpisodeRowDownloadButton(
             )
         }
 
-        is EpisodeRowDownload.Downloading -> IconButton(onClick = onCancelClick) {
+        is EpisodeRowDownload.Downloading -> IconButton(
+            modifier = modifier,
+            onClick = onCancelClick,
+        ) {
             Box(contentAlignment = Alignment.Center) {
                 // Why: the first moments (asking for access, the pictures) have no size to follow yet.
                 if (download.percent == 0) {
@@ -81,7 +88,7 @@ internal fun EpisodeRowDownloadButton(
             IconButton(
                 onClick = { isConfirmingDelete = true },
                 // Why: the mark says "Downloaded", so TalkBack also says that activating it removes the download.
-                modifier = Modifier.semantics {
+                modifier = modifier.semantics {
                     onClick(
                         label = removeLabel,
                         action = null,

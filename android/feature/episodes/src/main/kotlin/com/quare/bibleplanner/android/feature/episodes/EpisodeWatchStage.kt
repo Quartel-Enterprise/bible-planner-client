@@ -1,0 +1,161 @@
+package com.quare.bibleplanner.android.feature.episodes
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
+
+private const val THIRDS = 3
+private val controlsTimeout = 3.seconds
+
+/*
+ * Why: the watch page's stage, the episode's picture with its controls over it. One tap shows or hides them, and they
+ * hide by themselves a moment after the last touch while it plays; a double tap on the left or right third skips. A
+ * card over the stage (loading, a failure, the end) brings its own buttons, so the controls and the bar step aside.
+ */
+@Composable
+internal fun EpisodeWatchStage(
+    state: EpisodePlayerUiState.Loaded,
+    isFullScreen: Boolean,
+    onFullScreenToggle: () -> Unit,
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    overlayModifier: Modifier = Modifier,
+) {
+    var areControlsShown by rememberSaveable { mutableStateOf(false) }
+    var isScrubbing by remember { mutableStateOf(false) }
+    var lastTouch by remember { mutableIntStateOf(0) }
+    val isCovered = state.isShowingStatusOverlay()
+    LaunchedEffect(areControlsShown, lastTouch, state.status, isScrubbing) {
+        if (areControlsShown && !isScrubbing && state.status == EpisodePlayerStatus.PLAYING) {
+            delay(controlsTimeout)
+            areControlsShown = false
+        }
+    }
+    val onControlEvent = { event: EpisodePlayerUiEvent ->
+        lastTouch++
+        onEvent(event)
+    }
+    val showControlsLabel = stringResource(R.string.episode_player_show_controls)
+    StageFrame(
+        modifier = modifier
+            .pointerInput(isCovered) {
+                if (!isCovered) {
+                    detectTapGestures(
+                        onTap = {
+                            areControlsShown = !areControlsShown
+                            lastTouch++
+                        },
+                        onDoubleTap = { offset ->
+                            val third = size.width / THIRDS
+                            when {
+                                offset.x < third -> onControlEvent(EpisodePlayerUiEvent.OnSkipBackwardClick)
+                                offset.x > size.width - third -> onControlEvent(EpisodePlayerUiEvent.OnSkipForwardClick)
+                                else -> areControlsShown = !areControlsShown
+                            }
+                        },
+                    )
+                }
+            }.semantics {
+                // Why: a screen reader can't tap the picture, so the stage itself offers to show the controls.
+                if (!isCovered && !areControlsShown) {
+                    onClick(label = showControlsLabel) {
+                        areControlsShown = true
+                        true
+                    }
+                }
+            },
+    ) {
+        if (state.isAudioOnly) {
+            StageAudioOnlyContent(
+                onBackToVideoClick = { onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled = false)) },
+            )
+        } else {
+            EpisodeStageDisplay(
+                state = state,
+                onEvent = onEvent,
+                modifier = Modifier.matchParentSize(),
+                overlayModifier = overlayModifier,
+            )
+        }
+        if (isCovered) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .then(overlayModifier),
+            ) {
+                StageStatusOverlay(
+                    state = state,
+                    onEvent = onEvent,
+                )
+            }
+        } else {
+            AnimatedVisibility(
+                visible = areControlsShown,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.matchParentSize(),
+            ) {
+                Box(modifier = overlayModifier.fillMaxSize()) {
+                    EpisodeStageControls(
+                        state = state,
+                        isFullScreen = isFullScreen,
+                        onFullScreenToggle = {
+                            lastTouch++
+                            onFullScreenToggle()
+                        },
+                        onEvent = onControlEvent,
+                    )
+                }
+            }
+            EpisodeStageProgressBar(
+                state = state,
+                isExpanded = areControlsShown,
+                onEvent = onControlEvent,
+                onScrubbingChange = { isDragging ->
+                    isScrubbing = isDragging
+                    lastTouch++
+                },
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
+        }
+    }
+}
+
+// Why: the stage's dark frame, the same while an episode loads, plays or has stopped.
+@Composable
+internal fun StageFrame(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .background(stageBackground),
+        content = content,
+    )
+}

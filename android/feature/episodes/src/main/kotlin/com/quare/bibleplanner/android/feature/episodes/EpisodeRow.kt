@@ -232,9 +232,9 @@ private fun EpisodeRowUiModel.toMetaText(): String {
     ).joinToString(META_SEPARATOR)
 }
 
-// Why: the thumbnail and the trailing icon are pictures, so a screen reader hears their meaning here.
+// Why: the thumbnail and the trailing icon are pictures, so a screen reader hears their meaning here, in either list.
 @Composable
-private fun EpisodeRowUiModel.toStateText(): String = listOfNotNull(
+internal fun EpisodeRowUiModel.toStateText(): String = listOfNotNull(
     stringResource(R.string.episodes_state_pro).takeIf { isLocked },
     stringResource(R.string.episodes_state_listened).takeIf { isFinished },
     stringResource(R.string.episodes_state_playing).takeIf { playback == EpisodeRowPlayback.PLAYING },
