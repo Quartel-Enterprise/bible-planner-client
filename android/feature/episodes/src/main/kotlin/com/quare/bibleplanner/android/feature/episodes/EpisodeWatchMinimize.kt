@@ -235,6 +235,11 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
     val state = LocalEpisodeWatchMinimize.current
     val baseInsetPx = rememberMiniPlayerBaseInsetPx()
     return onGloballyPositioned { coordinates ->
+        /*
+         * Why: these bounds include the stage's own flight below, so measuring while it flies would move the target it
+         * flies from on every frame, without end. The place it took off from is the one kept.
+         */
+        if (state.progress != 0f) return@onGloballyPositioned
         val rootSize = coordinates.findRootCoordinates().size
         state.stageBounds = coordinates.boundsInRoot()
         state.rootWidthPx = rootSize.width.toFloat()
