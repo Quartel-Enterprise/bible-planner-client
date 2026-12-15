@@ -21,14 +21,18 @@ sealed interface EpisodePlayerUiState {
     ) : EpisodePlayerUiState
 
     /*
-     * Why: frame is null until the episode's files load, episodeCount until the series does; countdownSeconds counts
-     * down to the next episode once this one ends, and is null when none plays on by itself (none, locked, cancelled).
+     * Why: frame is null until the episode's files load, episodeCount and finishedCount until the series does, and
+     * episodes is empty until then; countdownSeconds counts down to the next episode once this one ends, and is null
+     * when none plays on by itself (none, locked, cancelled, or "play the next one by itself" off). speakerName is the
+     * corner's speaker indicator, null while isSpeakerNameShown is off. isFinished and download are the episode on
+     * screen's, as its row in episodes shows them.
      */
     data class Loaded(
         val bookId: BookId,
         val bookName: String,
         val episodeNumber: Int,
         val episodeCount: Int?,
+        val finishedCount: Int?,
         val title: String,
         val firstChapter: Int?,
         val lastChapter: Int?,
@@ -36,7 +40,8 @@ sealed interface EpisodePlayerUiState {
         val failure: EpisodeFailureModel?,
         val position: Duration,
         val duration: Duration,
-        val mode: EpisodePlayerMode,
+        val isAudioOnly: Boolean,
+        val isTranscriptOpen: Boolean,
         val frame: TimelineFrameModel?,
         val subtitle: EpisodeSubtitleUiModel?,
         val speakerName: String?,
@@ -44,6 +49,7 @@ sealed interface EpisodePlayerUiState {
         val currentLineNumber: Int?,
         val isSubtitlesEnabled: Boolean,
         val isSpeakerNameShown: Boolean,
+        val isAutoPlayNextEnabled: Boolean,
         val language: Language,
         val languages: List<Language>,
         val speed: Float,
@@ -51,6 +57,9 @@ sealed interface EpisodePlayerUiState {
         val sleepTimer: EpisodeSleepTimerUiModel,
         val openSheet: EpisodePlayerSheet?,
         val nextEpisode: EpisodeNextUiModel?,
+        val episodes: List<EpisodeRowUiModel>,
+        val isFinished: Boolean,
+        val download: EpisodeRowDownload,
         val countdownSeconds: Int?,
         // Why: the episode count to celebrate once this episode completed the series, until the person closes it.
         val pendingCelebrationEpisodeCount: Int?,

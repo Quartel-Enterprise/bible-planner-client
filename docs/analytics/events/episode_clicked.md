@@ -6,11 +6,11 @@ Captures the user tapping an episode in a series. With [episode_locked](episode_
 
 ## When it fires
 
-User taps an episode row on the series screen: it plays, toggles play and pause when it is the episode already in the player, or opens the paywall when it is locked.
+User taps an episode row on the series screen: it plays, toggles play and pause when it is the episode already in the player, or opens the paywall when it is locked. Or taps a row of the series inside the player (`source = "episode_player"`): it plays there without leaving the screen, does nothing when it is the episode already playing, or opens the paywall when it is locked.
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodeSeriesViewModel.kt` — `EpisodeSeriesUiEvent.OnEpisodeClick`
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodeSeriesViewModel.kt` — `EpisodeSeriesUiEvent.OnEpisodeClick`; `EpisodePlayerViewModel.kt` — `EpisodePlayerUiEvent.OnEpisodeRowClick`
 
 ## Parameters
 
@@ -19,4 +19,4 @@ User taps an episode row on the series screen: it plays, toggles play and pause 
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The episode tapped; `0` is a book's introduction, the only free episode |
 | `is_locked` | string | `"true"` | Whether the episode was locked (Pro, for a user without Pro) |
-| `source` | string | `episode_series` | Where the episode was tapped: `episode_series` |
+| `source` | string | `episode_series` | Where the episode was tapped: `episode_series` \| `episode_player` |

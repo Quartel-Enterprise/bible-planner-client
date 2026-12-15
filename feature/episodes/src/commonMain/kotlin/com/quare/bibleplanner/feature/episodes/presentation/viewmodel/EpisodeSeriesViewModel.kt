@@ -156,7 +156,12 @@ class EpisodeSeriesViewModel internal constructor(
                 findDownloadKeyOrNull(event.episodeNumber)?.let(downloadActions::cancel)
 
             is EpisodeSeriesUiEvent.OnDeleteDownloadClick -> findDownloadKeyOrNull(event.episodeNumber)?.let { key ->
-                viewModelScope.launch { downloadActions.deleteFromSeries(key) }
+                viewModelScope.launch {
+                    downloadActions.delete(
+                        key = key,
+                        source = EpisodeAnalyticsSources.EPISODE_SERIES,
+                    )
+                }
             }
 
             EpisodeSeriesUiEvent.OnManageDownloadsClick -> Unit
@@ -203,6 +208,7 @@ class EpisodeSeriesViewModel internal constructor(
                     bookId = bookId,
                     episodeNumber = episodeNumber,
                     language = language,
+                    source = EpisodeAnalyticsSources.EPISODE_SERIES,
                 )
             }
         } else {
@@ -216,6 +222,7 @@ class EpisodeSeriesViewModel internal constructor(
                 listenedActions.markNotListened(
                     bookId = bookId,
                     episodeNumber = episodeNumber,
+                    source = EpisodeAnalyticsSources.EPISODE_SERIES,
                 )
             }
         }

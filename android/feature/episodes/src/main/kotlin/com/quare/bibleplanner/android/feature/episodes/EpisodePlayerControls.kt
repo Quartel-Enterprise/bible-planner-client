@@ -44,7 +44,6 @@ import com.quare.bibleplanner.android.designsystem.date.toClockText
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -58,25 +57,26 @@ private val playButtonSize = 68.dp
 private val skipButtonSize = 52.dp
 
 @Composable
+// Why: until the watch page ships, the Video | Podcast switch flips "audio only" (Podcast turns it on).
 internal fun EpisodeModeToggle(
-    mode: EpisodePlayerMode,
+    isAudioOnly: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val modes = EpisodePlayerMode.entries
+    val options = listOf(false, true)
     SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        modes.forEachIndexed { index, option ->
+        options.forEachIndexed { index, option ->
             SegmentedButton(
-                selected = option == mode,
-                onClick = { if (option != mode) onEvent(EpisodePlayerUiEvent.OnModeClick(option)) },
+                selected = option == isAudioOnly,
+                onClick = { if (option != isAudioOnly) onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(option)) },
                 shape = SegmentedButtonDefaults.itemShape(
                     index = index,
-                    count = modes.size,
+                    count = options.size,
                 ),
             ) {
                 Text(
                     text = stringResource(
-                        if (option == EpisodePlayerMode.VIDEO) {
+                        if (!option) {
                             R.string.episode_player_mode_video
                         } else {
                             R.string.episode_player_mode_podcast

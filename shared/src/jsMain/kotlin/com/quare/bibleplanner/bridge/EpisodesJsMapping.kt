@@ -119,7 +119,7 @@ private fun EpisodePartUiModel.toJs(): JsEpisodePart {
     )
 }
 
-private fun EpisodeRowUiModel.toJs(): JsEpisodeRow = JsEpisodeRow(
+internal fun EpisodeRowUiModel.toJs(): JsEpisodeRow = JsEpisodeRow(
     number = number,
     title = title,
     firstChapter = firstChapter,

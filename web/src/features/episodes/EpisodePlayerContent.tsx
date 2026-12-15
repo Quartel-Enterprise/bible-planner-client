@@ -92,7 +92,7 @@ function StatusPanel({ player, events }: { player: EpisodePlayer; events: Episod
  */
 function LoadedPlayer({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
   const isWide = useMediaQuery(WIDE_PLAYER_QUERY)
-  const isVideo = player.mode === 'video'
+  const isVideo = !player.isAudioOnly
   const isCovered = isShowingStatusOverlay(player)
   const transcript = (
     <EpisodePlayerTranscript
@@ -106,7 +106,7 @@ function LoadedPlayer({ player, events }: { player: EpisodePlayer; events: Episo
     <div className="flex min-w-0 flex-col gap-5">
       {isVideo && <EpisodePlayerStage player={player} events={events} />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-        <EpisodeModeToggle mode={player.mode} events={events} />
+        <EpisodeModeToggle isAudioOnly={player.isAudioOnly} events={events} />
         <EpisodeHeading player={player} />
         {!isVideo && isCovered && <StatusPanel player={player} events={events} />}
         {!isVideo && !isCovered && !isWide && transcript}

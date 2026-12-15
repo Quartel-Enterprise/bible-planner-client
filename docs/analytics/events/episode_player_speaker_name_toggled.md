@@ -2,7 +2,7 @@
 
 **Tier:** P2 | **Domain:** Episodes
 
-The speaker's name before each subtitle was turned on or off.
+The speaker's name before each subtitle, and the speaker indicator in the corner of the video (bars and name), were turned on or off.
 
 ## When it fires
 
@@ -16,7 +16,7 @@ Tap on Show who is speaking in the subtitles sheet.
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `is_enabled` | string | `"true"` | Whether the name shows after the tap |
+| `is_enabled` | string | `"true"` | Whether the name and the indicator show after the tap |
 
 ## Notes
 

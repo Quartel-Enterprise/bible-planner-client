@@ -43,7 +43,7 @@ describe('rowMeta', () => {
 describe('rowStateText', () => {
   it('says what the pictures show', () => {
     expect(rowStateText(aRow(), strings)).toBe('')
-    expect(rowStateText(aRow({ isLocked: true, isFinished: true }), strings)).toBe('Pro episode, Listened')
+    expect(rowStateText(aRow({ isLocked: true, isFinished: true }), strings)).toBe('Pro episode, Completed')
     expect(rowStateText(aRow({ playback: 'playing' }), strings)).toBe('Playing')
     expect(rowStateText(aRow({ playback: 'paused' }), strings)).toBe('Paused')
   })

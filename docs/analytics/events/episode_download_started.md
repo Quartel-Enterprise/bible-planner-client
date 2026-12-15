@@ -6,11 +6,11 @@ Captures a Pro user starting to download an episode to listen to it offline. Dem
 
 ## When it fires
 
-The download button of an episode's row is tapped on the series screen by a Pro user. A user without Pro gets [episode_locked](episode_locked.md) with `source = "download"` instead, and the paywall opens.
+The download button of an episode's row is tapped on the series screen, or Download on the player (the episode on screen or a row of the series below it), by a Pro user. A user without Pro gets [episode_locked](episode_locked.md) with `source = "download"` instead, and the paywall opens.
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeDownloadActions.kt` — `download`, reached from `EpisodeSeriesUiEvent.OnDownloadClick`
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeDownloadActions.kt` — `download`, reached from `EpisodeSeriesUiEvent.OnDownloadClick` and `EpisodePlayerUiEvent.OnDownloadClick`
 
 ## Parameters
 

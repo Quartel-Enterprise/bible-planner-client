@@ -5,6 +5,7 @@ import type { EpisodeNext, EpisodePlayer, EpisodePlayerSheetKey } from './model'
 const KEN_BURNS_ZOOM = 0.12
 const PAN_SHIFT = 0.04
 
+// Why: the settings root has no sheet on the web yet (nothing opens it until the watch page ships), so it isn't drawn.
 const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>(['subtitles', 'audio_language', 'speed', 'sleep_timer'])
 
 export function isSheetKey(key: string | null | undefined): key is EpisodePlayerSheetKey {

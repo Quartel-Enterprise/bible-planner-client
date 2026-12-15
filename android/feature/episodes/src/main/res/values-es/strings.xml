@@ -11,9 +11,9 @@
     <string name="episodes_chapter">Capítulo %d</string>
     <string name="episodes_episode_number">Ep. %d</string>
     <string name="episodes_state_pro">Episodio Pro</string>
-    <string name="episodes_state_listened">Escuchado</string>
-    <string name="episodes_mark_listened">Marcar como escuchado</string>
-    <string name="episodes_mark_not_listened">Marcar como no escuchado</string>
+    <string name="episodes_state_listened">Completado</string>
+    <string name="episodes_mark_listened">Marcar como completado</string>
+    <string name="episodes_mark_not_listened">Marcar como no completado</string>
     <string name="episodes_row_options">Opciones del episodio</string>
     <string name="episodes_state_playing">Reproduciendo</string>
     <string name="episodes_state_paused">En pausa</string>

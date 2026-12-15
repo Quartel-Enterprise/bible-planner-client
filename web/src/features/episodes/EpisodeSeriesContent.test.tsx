@@ -30,7 +30,7 @@ describe('EpisodeSeriesContent', () => {
     const events = renderContent(aSeriesState())
 
     expect(screen.getByText('12 episodes')).toBeTruthy()
-    expect(screen.getByText('3 / 12 listened · 25%')).toBeTruthy()
+    expect(screen.getByText('3 / 12 completed · 25%')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Continue · Ep. 4' }))
 
     expect(events.handleContinueClick).toHaveBeenCalledOnce()
@@ -65,9 +65,9 @@ describe('EpisodeSeriesContent', () => {
   it('says which episode is Pro, listened or playing', () => {
     renderContent(aSeriesState())
 
-    expect(rowButton('Creation').textContent).toContain(', Listened')
+    expect(rowButton('Creation').textContent).toContain(', Completed')
     expect(rowButton('The fall').textContent).toContain(', Playing')
-    expect(rowButton('The flood').textContent).toContain(', Pro episode, Listened')
+    expect(rowButton('The flood').textContent).toContain(', Pro episode, Completed')
   })
 
   it('shows a lock rather than a play button on a Pro episode, and that the one playing plays rather than a pause', () => {
@@ -139,9 +139,9 @@ describe('EpisodeSeriesContent', () => {
     const events = renderContent(aSeriesState())
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'More options, Ep. 3' }), { key: 'Enter' })
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mark as listened' }))
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mark as completed' }))
     fireEvent.keyDown(screen.getByRole('button', { name: 'More options, Ep. 2' }), { key: 'Enter' })
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mark as not listened' }))
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Mark as not completed' }))
 
     expect(events.handleListenedToggle.mock.calls).toEqual([
       [3, true],

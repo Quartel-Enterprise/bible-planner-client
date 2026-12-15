@@ -218,11 +218,11 @@ describe('EpisodePlayerContent', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Podcast' }))
 
-    expect(events.handleModeClick).toHaveBeenCalledWith('podcast')
+    expect(events.handleAudioOnlyToggle).toHaveBeenCalledWith(true)
   })
 
   it('shows the transcript in podcast mode, marks the line being spoken and jumps to a clicked one', () => {
-    const events = renderLoaded({ mode: 'podcast' })
+    const events = renderLoaded({ isAudioOnly: true })
 
     const transcript = screen.getByRole('region', { name: 'Transcript' })
     expect(within(transcript).getByText('Select a line to jump to it')).toBeTruthy()
@@ -247,7 +247,7 @@ describe('EpisodePlayerContent', () => {
   })
 
   it('says any other failure in its place in podcast mode', () => {
-    renderLoaded({ status: 'failed', failure: 'unavailable', mode: 'podcast' })
+    renderLoaded({ status: 'failed', failure: 'unavailable', isAudioOnly: true })
 
     expect(within(screen.getByRole('alert')).getByText("Couldn't load this episode")).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Transcript' })).toBeNull()
@@ -388,7 +388,7 @@ describe('EpisodePlayerContent', () => {
   })
 
   it('scrolls the transcript to the line before the spoken one, by its offset within the list', () => {
-    const { events, view } = renderPlayer(aPlayerState(aPlayer({ mode: 'podcast', currentLineNumber: 1 })))
+    const { events, view } = renderPlayer(aPlayerState(aPlayer({ isAudioOnly: true, currentLineNumber: 1 })))
     const list = screen.getByRole('list')
     Object.defineProperty(list, 'offsetTop', { value: 300 })
     const scrollTo = vi.fn()
@@ -397,7 +397,7 @@ describe('EpisodePlayerContent', () => {
     if (!previous) throw new Error('No line 2')
     Object.defineProperty(previous, 'offsetTop', { value: 80 })
 
-    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ mode: 'podcast', currentLineNumber: 3 }))} events={events} />)
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ isAudioOnly: true, currentLineNumber: 3 }))} events={events} />)
 
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 80, behavior: 'smooth' })
   })

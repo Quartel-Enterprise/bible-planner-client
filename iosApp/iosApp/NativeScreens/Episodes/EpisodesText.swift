@@ -66,7 +66,7 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         }
     }
 
-    /// "3 / 12 listened · 25%", the progress of a series wherever it shows.
+    /// "3 / 12 completed · 25%", the progress of a series wherever it shows.
     func progress(listened: Int32, total: Int32, percent: Int32) -> String {
         format("progress", Int(listened), Int(total), Int(percent))
     }

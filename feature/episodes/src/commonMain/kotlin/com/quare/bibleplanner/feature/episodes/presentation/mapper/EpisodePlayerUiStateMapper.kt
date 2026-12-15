@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
@@ -22,6 +23,9 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
@@ -33,6 +37,8 @@ import kotlin.time.DurationUnit
 internal class EpisodePlayerUiStateMapper(
     private val timelineResolver: TimelineResolver,
     private val languagePicker: EpisodeLanguagePicker,
+    private val rowMapper: EpisodeRowMapper,
+    private val progressSummarizer: SeriesProgressSummarizer,
 ) {
     private val sleepTimerOptions: List<ListeningSleepTimerOption> = ListeningSleepTimerOption.entries
 
@@ -41,6 +47,9 @@ internal class EpisodePlayerUiStateMapper(
 
     // Why: the languages and the next episode only change with the series, the episode or its language, not each tick.
     private var detailsCache: EpisodeDetails? = null
+
+    // Why: the series' rows follow the saved progress, downloads and the session, never the position of each tick.
+    private var seriesCache: EpisodePlayerSeriesRows? = null
 
     fun toUiState(
         bookId: BookId,
@@ -72,11 +81,18 @@ internal class EpisodePlayerUiStateMapper(
             )
         }
         val speakers = timeline?.speakers.orEmpty()
+        val seriesRows = getSeriesRows(
+            bookId = bookId,
+            input = input,
+            session = session,
+        )
+        val currentRow = seriesRows.rows.find { row -> row.number == session.episode }
         return EpisodePlayerUiState.Loaded(
             bookId = bookId,
             bookName = session.seriesTitle,
             episodeNumber = session.episode,
             episodeCount = series?.episodeCount,
+            finishedCount = seriesRows.finishedCount,
             title = session.title,
             firstChapter = episode?.chapters?.minOrNull(),
             lastChapter = episode?.chapters?.maxOrNull(),
@@ -84,18 +100,20 @@ internal class EpisodePlayerUiStateMapper(
             failure = session.failure,
             position = position,
             duration = session.duration,
-            mode = local.mode,
+            isAudioOnly = local.isAudioOnly,
+            isTranscriptOpen = local.isTranscriptOpen,
             frame = frame,
             subtitle = toSubtitleOrNull(
                 frame = frame,
                 speakers = speakers,
                 local = local,
             ),
-            speakerName = frame?.speakerId?.let(speakers::get),
+            speakerName = frame?.speakerId?.takeIf { local.isSpeakerNameShown }?.let(speakers::get),
             transcript = timeline?.let(::toTranscript).orEmpty(),
             currentLineNumber = frame?.lineNumber,
             isSubtitlesEnabled = local.isSubtitlesEnabled,
             isSpeakerNameShown = local.isSpeakerNameShown,
+            isAutoPlayNextEnabled = local.isAutoPlayNextEnabled,
             language = session.language,
             languages = details.languages,
             speed = playback.speed,
@@ -107,9 +125,54 @@ internal class EpisodePlayerUiStateMapper(
             ),
             openSheet = local.openSheet,
             nextEpisode = details.nextEpisode,
+            episodes = seriesRows.rows,
+            isFinished = currentRow?.isFinished ?: false,
+            download = currentRow?.download ?: EpisodeRowDownload.Hidden,
             countdownSeconds = local.countdownSeconds,
             pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
         )
+    }
+
+    private fun getSeriesRows(
+        bookId: BookId,
+        input: EpisodePlayerInputModel?,
+        session: EpisodePlaybackSessionModel,
+    ): EpisodePlayerSeriesRows {
+        val sessionWithoutPosition = session.copy(position = Duration.ZERO)
+        seriesCache
+            ?.takeIf { cached -> cached.input === input && cached.session == sessionWithoutPosition }
+            ?.let { cached -> return cached }
+        val seriesProgress = (input?.bookSeries as? BookSeriesModel.Loaded)?.seriesProgress
+        val context = input?.let { safeInput ->
+            EpisodeRowContextModel(
+                bookId = bookId,
+                progress = seriesProgress?.progress.orEmpty(),
+                appLanguage = safeInput.locale.language,
+                isPro = safeInput.isPro,
+                session = sessionWithoutPosition,
+                downloads = safeInput.downloads,
+            )
+        }
+        val rows = if (seriesProgress == null || context == null) {
+            emptyList()
+        } else {
+            seriesProgress.series.episodes
+                .sortedBy(EpisodeModel::number)
+                .map { episode ->
+                    rowMapper.toRow(
+                        episode = episode,
+                        context = context,
+                    )
+                }
+        }
+        val seriesRows = EpisodePlayerSeriesRows(
+            input = input,
+            session = sessionWithoutPosition,
+            rows = rows,
+            finishedCount = seriesProgress?.let(progressSummarizer::calculateSummary)?.listenedCount,
+        )
+        seriesCache = seriesRows
+        return seriesRows
     }
 
     private fun getEpisodeDetails(
@@ -218,6 +281,13 @@ internal class EpisodePlayerUiStateMapper(
         )
     }
 }
+
+private class EpisodePlayerSeriesRows(
+    val input: EpisodePlayerInputModel?,
+    val session: EpisodePlaybackSessionModel,
+    val rows: List<EpisodeRowUiModel>,
+    val finishedCount: Int?,
+)
 
 private class EpisodeDetails(
     val input: EpisodePlayerInputModel?,
