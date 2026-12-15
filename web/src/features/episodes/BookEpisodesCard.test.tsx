@@ -36,7 +36,7 @@ describe('BookEpisodesCard', () => {
     const { events } = renderCard(aSectionState())
 
     const card = screen.getByRole('region', { name: 'Series · 12 episodes' })
-    expect(card.textContent).toContain('3 / 12 listened · 25%')
+    expect(card.textContent).toContain('3 / 12 completed · 25%')
     fireEvent.click(screen.getByRole('button', { name: 'Series · 12 episodes' }))
 
     expect(events.handleCardClick).toHaveBeenCalledOnce()
@@ -67,7 +67,7 @@ describe('BookEpisodesCard', () => {
 
     expect(screen.getByRole('button', { name: 'Serie · 12 episodios' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Empezar · Ep. 1' })).toBeTruthy()
-    expect(screen.getByText('3 / 12 escuchados · 25%')).toBeTruthy()
+    expect(screen.getByText('3 / 12 completados · 25%')).toBeTruthy()
   })
 
   it('marks a series heard to the end', () => {

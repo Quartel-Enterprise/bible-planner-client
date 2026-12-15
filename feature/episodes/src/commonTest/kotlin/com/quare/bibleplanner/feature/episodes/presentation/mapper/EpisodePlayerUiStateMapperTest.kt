@@ -5,8 +5,12 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -19,17 +23,21 @@ import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
+import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.feature.episodes.timeline
@@ -38,6 +46,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -93,6 +102,8 @@ internal class EpisodePlayerUiStateMapperTest {
         mapper = EpisodePlayerUiStateMapper(
             timelineResolver = resolver,
             languagePicker = EpisodeLanguagePicker(),
+            rowMapper = EpisodeRowMapper(EpisodeLanguagePicker()),
+            progressSummarizer = SeriesProgressSummarizer(),
         )
     }
 
@@ -253,6 +264,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 bookName = BookId.GEN.name,
                 episodeNumber = 1,
                 episodeCount = null,
+                finishedCount = null,
                 title = "Episode 1",
                 firstChapter = null,
                 lastChapter = null,
@@ -260,7 +272,8 @@ internal class EpisodePlayerUiStateMapperTest {
                 failure = null,
                 position = 42.seconds,
                 duration = ENGLISH_DURATION_SECONDS.seconds,
-                mode = EpisodePlayerMode.VIDEO,
+                isAudioOnly = false,
+                isTranscriptOpen = false,
                 frame = null,
                 subtitle = null,
                 speakerName = null,
@@ -268,6 +281,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 currentLineNumber = null,
                 isSubtitlesEnabled = true,
                 isSpeakerNameShown = false,
+                isAutoPlayNextEnabled = true,
                 language = Language.ENGLISH,
                 languages = listOf(Language.ENGLISH),
                 speed = 1f,
@@ -279,6 +293,9 @@ internal class EpisodePlayerUiStateMapperTest {
                 ),
                 openSheet = null,
                 nextEpisode = null,
+                episodes = emptyList(),
+                isFinished = false,
+                download = EpisodeRowDownload.Hidden,
                 countdownSeconds = null,
                 pendingCelebrationEpisodeCount = null,
             ),
@@ -458,7 +475,7 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
-    fun `GIVEN the episode files loaded WHEN mapping THEN shows the frame at the position with its speaker and line`() {
+    fun `GIVEN the files loaded and the speaker shown WHEN mapping THEN shows the frame with its speaker and line`() {
         // Given
         val playback = playback(session = genesisSession())
 
@@ -466,6 +483,7 @@ internal class EpisodePlayerUiStateMapperTest {
         val state = map(
             playback = playback,
             position = 6.seconds,
+            local = local(isSpeakerNameShown = true),
         )
 
         // Then
@@ -604,10 +622,12 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
-    fun `GIVEN the screen local state WHEN mapping THEN shows its mode open sheet and countdown`() {
+    fun `GIVEN the screen local state WHEN mapping THEN shows its audio only transcript open sheet and countdown`() {
         // Given
         val local = local(
-            mode = EpisodePlayerMode.PODCAST,
+            isAudioOnly = true,
+            isTranscriptOpen = true,
+            isAutoPlayNextEnabled = false,
             openSheet = EpisodePlayerSheet.SPEED,
             countdownSeconds = 3,
         )
@@ -620,7 +640,9 @@ internal class EpisodePlayerUiStateMapperTest {
 
         // Then
         val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
-        assertEquals(EpisodePlayerMode.PODCAST, loaded.mode)
+        assertTrue(loaded.isAudioOnly)
+        assertTrue(loaded.isTranscriptOpen)
+        assertEquals(false, loaded.isAutoPlayNextEnabled)
         assertEquals(EpisodePlayerSheet.SPEED, loaded.openSheet)
         assertEquals(3, loaded.countdownSeconds)
     }
@@ -741,6 +763,455 @@ internal class EpisodePlayerUiStateMapperTest {
         assertNull(assertIs<EpisodePlayerUiState.Loaded>(state).nextEpisode)
     }
 
+    @Test
+    fun `GIVEN a series listed out of order WHEN mapping THEN shows every episode of it as a row by number`() {
+        // Given
+        val input = input(
+            isPro = true,
+            bookSeries = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(
+                        episode(3),
+                        episode(0),
+                        episode(1),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            listOf(0, 1, 3),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.map { row -> row.number },
+        )
+    }
+
+    @Test
+    fun `GIVEN the app in Portuguese and the episode playing WHEN mapping THEN its row shows it as the series does`() {
+        // Given
+        val input = input(
+            isPro = true,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+            progress = listOf(
+                progress(
+                    episode = 1,
+                    language = Language.PORTUGUESE_BRAZIL,
+                    positionSeconds = PORTUGUESE_DURATION_SECONDS / 2.0,
+                ),
+            ),
+            downloads = supportedDownloads(
+                downloaded = listOf(
+                    downloadKey(
+                        episode = 1,
+                        language = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            EpisodeRowUiModel(
+                number = 1,
+                title = "Episodio 1",
+                thumbnailUrl = null,
+                firstChapter = 1,
+                lastChapter = 3,
+                durationMinutes = 20,
+                progressPercent = 50,
+                isFinished = false,
+                isLocked = false,
+                playback = EpisodeRowPlayback.PLAYING,
+                download = EpisodeRowDownload.Downloaded,
+            ),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.single { row -> row.number == 1 },
+        )
+    }
+
+    @Test
+    fun `GIVEN the episode playing WHEN mapping THEN only its row shows the playback`() {
+        // Given
+        val playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED))
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        assertEquals(
+            listOf(EpisodeRowPlayback.NONE, EpisodeRowPlayback.PAUSED, EpisodeRowPlayback.NONE),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.map { row -> row.playback },
+        )
+    }
+
+    @Test
+    fun `GIVEN a free user WHEN mapping THEN locks every row but the introduction`() {
+        // Given
+        val input = input(isPro = false)
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            listOf(false, true, true),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.map { row -> row.isLocked },
+        )
+    }
+
+    @Test
+    fun `GIVEN a Pro user WHEN mapping THEN locks no row`() {
+        // Given
+        val input = input(isPro = true)
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            listOf(false, false, false),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.map { row -> row.isLocked },
+        )
+    }
+
+    @Test
+    fun `GIVEN a series with a repeated episode WHEN mapping THEN lists each episode once in order`() {
+        // Given
+        val input = input(
+            isPro = true,
+            bookSeries = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    progress = emptyList(),
+                    episodes = listOf(
+                        episode(
+                            number = 1,
+                            chapters = listOf(1),
+                        ),
+                        episode(
+                            number = 0,
+                            chapters = emptyList(),
+                        ),
+                        episode(
+                            number = 1,
+                            chapters = listOf(1),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            listOf(0, 1),
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.map { row -> row.number },
+        )
+    }
+
+    @Test
+    fun `GIVEN episodes finished in and out of the series WHEN mapping THEN counts only the published ones`() {
+        // Given
+        val input = input(
+            isPro = true,
+            progress = listOf(
+                progress(
+                    episode = 0,
+                    isFinished = true,
+                ),
+                progress(
+                    episode = 3,
+                    language = Language.PORTUGUESE_BRAZIL,
+                    isFinished = true,
+                ),
+                progress(
+                    episode = 7,
+                    isFinished = true,
+                ),
+                progress(
+                    episode = 1,
+                    positionSeconds = 30.0,
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(2, assertIs<EpisodePlayerUiState.Loaded>(state).finishedCount)
+    }
+
+    @Test
+    fun `GIVEN the series loaded with nothing finished WHEN mapping THEN counts no finished episode`() {
+        // Given
+        val playback = playback(session = genesisSession())
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        assertEquals(0, assertIs<EpisodePlayerUiState.Loaded>(state).finishedCount)
+    }
+
+    @Test
+    fun `GIVEN the series failed WHEN mapping the playing episode THEN shows no rows and no finished count`() {
+        // Given
+        val input = input(
+            isPro = true,
+            bookSeries = BookSeriesModel.Failed,
+            downloads = supportedDownloads(),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertTrue(loaded.episodes.isEmpty())
+        assertNull(loaded.finishedCount)
+        assertEquals(false, loaded.isFinished)
+        assertEquals(EpisodeRowDownload.Hidden, loaded.download)
+    }
+
+    @Test
+    fun `GIVEN the episode on screen heard to the end WHEN mapping THEN shows it finished`() {
+        // Given
+        val input = input(
+            isPro = true,
+            progress = listOf(
+                progress(
+                    episode = 1,
+                    language = Language.PORTUGUESE_BRAZIL,
+                    isFinished = true,
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertTrue(assertIs<EpisodePlayerUiState.Loaded>(state).isFinished)
+    }
+
+    @Test
+    fun `GIVEN another episode heard to the end WHEN mapping THEN shows the one on screen not finished`() {
+        // Given
+        val input = input(
+            isPro = true,
+            progress = listOf(
+                progress(
+                    episode = 3,
+                    isFinished = true,
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(false, assertIs<EpisodePlayerUiState.Loaded>(state).isFinished)
+    }
+
+    @Test
+    fun `GIVEN the episode on screen downloading in the row language WHEN mapping THEN shows its percent`() {
+        // Given
+        val input = input(
+            isPro = true,
+            downloads = supportedDownloads(
+                progressByKey = mapOf(
+                    downloadKey(
+                        episode = 1,
+                        language = Language.ENGLISH,
+                    ) to 0.42f,
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.Downloading(42), assertIs<EpisodePlayerUiState.Loaded>(state).download)
+    }
+
+    @Test
+    fun `GIVEN the episode on screen downloaded in another language WHEN mapping THEN shows it not downloaded`() {
+        // Given
+        val input = input(
+            isPro = true,
+            downloads = supportedDownloads(
+                downloaded = listOf(
+                    downloadKey(
+                        episode = 1,
+                        language = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        assertEquals(EpisodeRowDownload.NotDownloaded, assertIs<EpisodePlayerUiState.Loaded>(state).download)
+    }
+
+    @Test
+    fun `GIVEN a platform that keeps no downloads WHEN mapping THEN hides the download of the episode and rows`() {
+        // Given
+        val input = input(isPro = true)
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = input,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals(EpisodeRowDownload.Hidden, loaded.download)
+        assertTrue(loaded.episodes.all { row -> row.download == EpisodeRowDownload.Hidden })
+    }
+
+    @Test
+    fun `GIVEN the rows shown WHEN only the position moves THEN keeps the same rows`() {
+        // Given
+        val input = input(isPro = true)
+        val first = map(
+            playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)),
+            position = 5.seconds,
+            input = input,
+        )
+
+        // When
+        val next = map(
+            playback = playback(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING).copy(position = 6.seconds),
+            ),
+            position = 6.seconds,
+            input = input,
+        )
+
+        // Then
+        assertSame(
+            assertIs<EpisodePlayerUiState.Loaded>(first).episodes,
+            assertIs<EpisodePlayerUiState.Loaded>(next).episodes,
+        )
+    }
+
+    @Test
+    fun `GIVEN the rows shown WHEN the episode pauses THEN its row shows it paused`() {
+        // Given
+        val input = input(isPro = true)
+        map(
+            playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)),
+            input = input,
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED)),
+            input = input,
+        )
+
+        // Then
+        assertEquals(
+            EpisodeRowPlayback.PAUSED,
+            assertIs<EpisodePlayerUiState.Loaded>(state).episodes.single { row -> row.number == 1 }.playback,
+        )
+    }
+
+    @Test
+    fun `GIVEN the rows shown WHEN the saved progress changes THEN shows the episode finished`() {
+        // Given
+        map(
+            playback = playback(session = genesisSession()),
+            input = input(isPro = true),
+        )
+        val finishedInput = input(
+            isPro = true,
+            progress = listOf(
+                progress(
+                    episode = 1,
+                    isFinished = true,
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(session = genesisSession()),
+            input = finishedInput,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertTrue(loaded.isFinished)
+        assertEquals(1, loaded.finishedCount)
+    }
+
+    @Test
+    fun `GIVEN the speaker name hidden WHEN a frame has a speaker THEN shows no speaker indicator`() {
+        // Given
+        val playback = playback(session = genesisSession())
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 6.seconds,
+            local = local(isSpeakerNameShown = false),
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals(2, loaded.currentLineNumber)
+        assertNull(loaded.speakerName)
+    }
+
     private fun map(
         playback: EpisodePlaybackStateModel,
         position: Duration = Duration.ZERO,
@@ -779,19 +1250,48 @@ private fun playback(
     sleepTimer = sleepTimer,
 )
 
+private fun downloadKey(
+    episode: Int,
+    language: Language,
+): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
+    bookId = BookId.GEN,
+    episode = episode,
+    language = language,
+)
+
+private fun supportedDownloads(
+    downloaded: List<EpisodeDownloadKeyModel> = emptyList(),
+    progressByKey: Map<EpisodeDownloadKeyModel, Float> = emptyMap(),
+): EpisodeDownloadsModel = EpisodeDownloadsModel(
+    isSupported = true,
+    downloads = downloaded.map { key ->
+        EpisodeDownloadModel(
+            key = key,
+            version = 1,
+            sizeBytes = 1,
+            downloadedAtEpochMillis = 0,
+        )
+    },
+    progressByKey = progressByKey,
+)
+
 private fun local(
     episodeNumber: Int = 1,
-    mode: EpisodePlayerMode = EpisodePlayerMode.VIDEO,
+    isAudioOnly: Boolean = false,
+    isTranscriptOpen: Boolean = false,
     isSubtitlesEnabled: Boolean = true,
     isSpeakerNameShown: Boolean = false,
+    isAutoPlayNextEnabled: Boolean = true,
     openSheet: EpisodePlayerSheet? = null,
     countdownSeconds: Int? = null,
     hasCheckedPlayback: Boolean = false,
 ): EpisodePlayerLocalStateModel = EpisodePlayerLocalStateModel(
     episodeNumber = episodeNumber,
-    mode = mode,
+    isAudioOnly = isAudioOnly,
+    isTranscriptOpen = isTranscriptOpen,
     isSubtitlesEnabled = isSubtitlesEnabled,
     isSpeakerNameShown = isSpeakerNameShown,
+    isAutoPlayNextEnabled = isAutoPlayNextEnabled,
     openSheet = openSheet,
     countdownSeconds = countdownSeconds,
     hasCheckedPlayback = hasCheckedPlayback,
@@ -802,10 +1302,17 @@ private fun input(
     isPro: Boolean,
     bookSeries: BookSeriesModel? = null,
     appLanguage: Language = Language.ENGLISH,
+    progress: List<EpisodeProgressModel> = emptyList(),
+    downloads: EpisodeDownloadsModel = EpisodeDownloadsModel(
+        isSupported = false,
+        downloads = emptyList(),
+        progressByKey = emptyMap(),
+    ),
 ): EpisodePlayerInputModel = EpisodePlayerInputModel(
     bookSeries = bookSeries ?: BookSeriesModel.Loaded(
         seriesProgress(
             bookId = BookId.GEN,
+            progress = progress,
             episodes = listOf(
                 episode(
                     number = 0,
@@ -842,4 +1349,5 @@ private fun input(
     ),
     isPro = isPro,
     celebratedEpisodeCount = null,
+    downloads = downloads,
 )

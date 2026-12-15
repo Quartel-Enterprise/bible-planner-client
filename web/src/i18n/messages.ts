@@ -1465,7 +1465,7 @@ export const messages: Record<Locale, Messages> = {
       chapter: (chapter) => `Chapter ${String(chapter)}`,
       episodeNumber: (episode) => `Ep. ${String(episode)}`,
       statePro: 'Pro episode',
-      stateListened: 'Listened',
+      stateListened: 'Completed',
       statePlaying: 'Playing',
       statePaused: 'Paused',
       emptySearch: 'No series found',
@@ -1484,11 +1484,11 @@ export const messages: Record<Locale, Messages> = {
       startEpisode: (episode) => `Start · Ep. ${String(episode)}`,
       listenAgain: 'Listen again',
       progress: (listened, total, percent) =>
-        `${String(listened)} / ${String(total)} listened · ${String(percent)}%`,
+        `${String(listened)} / ${String(total)} completed · ${String(percent)}%`,
       playbackFailed: "Couldn't play this episode.",
       moreOptions: 'More options',
-      markListened: 'Mark as listened',
-      markNotListened: 'Mark as not listened',
+      markListened: 'Mark as completed',
+      markNotListened: 'Mark as not completed',
       comingSoon: 'Coming soon',
       comingSoonBody: 'This book\'s episodes are on the way.',
       seriesCompleted: 'Series complete',
@@ -2840,7 +2840,7 @@ export const messages: Record<Locale, Messages> = {
       chapter: (chapter) => `Capítulo ${String(chapter)}`,
       episodeNumber: (episode) => `Ep. ${String(episode)}`,
       statePro: 'Episódio Pro',
-      stateListened: 'Ouvido',
+      stateListened: 'Concluído',
       statePlaying: 'Tocando',
       statePaused: 'Pausado',
       emptySearch: 'Nenhuma série encontrada',
@@ -2859,11 +2859,11 @@ export const messages: Record<Locale, Messages> = {
       startEpisode: (episode) => `Começar · Ep. ${String(episode)}`,
       listenAgain: 'Ouvir de novo',
       progress: (listened, total, percent) =>
-        `${String(listened)} / ${String(total)} ouvidos · ${String(percent)}%`,
+        `${String(listened)} / ${String(total)} concluídos · ${String(percent)}%`,
       playbackFailed: 'Não foi possível tocar este episódio.',
       moreOptions: 'Mais opções',
-      markListened: 'Marcar como ouvido',
-      markNotListened: 'Marcar como não ouvido',
+      markListened: 'Marcar como concluído',
+      markNotListened: 'Marcar como não concluído',
       comingSoon: 'Em breve',
       comingSoonBody: 'Os episódios deste livro estão a caminho.',
       seriesCompleted: 'Série concluída',
@@ -4219,7 +4219,7 @@ export const messages: Record<Locale, Messages> = {
       chapter: (chapter) => `Capítulo ${String(chapter)}`,
       episodeNumber: (episode) => `Ep. ${String(episode)}`,
       statePro: 'Episodio Pro',
-      stateListened: 'Escuchado',
+      stateListened: 'Completado',
       statePlaying: 'Reproduciendo',
       statePaused: 'En pausa',
       emptySearch: 'No se encontró ninguna serie',
@@ -4238,11 +4238,11 @@ export const messages: Record<Locale, Messages> = {
       startEpisode: (episode) => `Empezar · Ep. ${String(episode)}`,
       listenAgain: 'Escuchar de nuevo',
       progress: (listened, total, percent) =>
-        `${String(listened)} / ${String(total)} escuchados · ${String(percent)}%`,
+        `${String(listened)} / ${String(total)} completados · ${String(percent)}%`,
       playbackFailed: 'No se pudo reproducir este episodio.',
       moreOptions: 'Más opciones',
-      markListened: 'Marcar como escuchado',
-      markNotListened: 'Marcar como no escuchado',
+      markListened: 'Marcar como completado',
+      markNotListened: 'Marcar como no completado',
       comingSoon: 'Próximamente',
       comingSoonBody: 'Los episodios de este libro están en camino.',
       seriesCompleted: 'Serie completada',
@@ -4897,7 +4897,7 @@ export interface BookDetailsMessages {
 /**
  * The Episodes tab, a book's series and the series card of a book's page, from android/feature/episodes' strings.xml,
  * with the continue button, the progress and the playback failure from android/designsystem's. progress is "3 / 12
- * listened · 25%".
+ * completed · 25%".
  */
 export interface EpisodesMessages {
   search: string

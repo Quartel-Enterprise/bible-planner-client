@@ -11,9 +11,9 @@
 "chapter" = "Chapter %ld";
 "episode_number" = "Ep. %ld";
 "state_pro" = "Pro episode";
-"state_listened" = "Listened";
-"mark_listened" = "Mark as listened";
-"mark_not_listened" = "Mark as not listened";
+"state_listened" = "Completed";
+"mark_listened" = "Mark as completed";
+"mark_not_listened" = "Mark as not completed";
 "state_playing" = "Playing";
 "state_paused" = "Paused";
 "empty_search" = "No series found";
@@ -26,7 +26,7 @@
 "continue_episode" = "Continue · Ep. %ld";
 "start_episode" = "Start · Ep. %ld";
 "listen_again" = "Listen again";
-"progress" = "%1$ld / %2$ld listened · %3$ld%%";
+"progress" = "%1$ld / %2$ld completed · %3$ld%%";
 "playback_failed" = "Couldn't play this episode.";
 "ok" = "OK";
 "download" = "Download episode";

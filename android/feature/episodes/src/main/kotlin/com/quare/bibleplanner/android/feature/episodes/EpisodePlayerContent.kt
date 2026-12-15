@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -72,7 +71,7 @@ internal fun EpisodePlayerContent(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val loaded = state as? EpisodePlayerUiState.Loaded
         // Why: a phone on its side shows only the video, as a full screen player does.
-        val isFullScreen = loaded?.mode == EpisodePlayerMode.VIDEO &&
+        val isFullScreen = loaded?.isAudioOnly == false &&
             maxWidth > maxHeight &&
             maxHeight < compactHeightMaxHeight
         if (loaded != null && isFullScreen) {
@@ -216,7 +215,7 @@ private fun NarrowPlayerLayout(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter,
     ) {
-        if (state.mode == EpisodePlayerMode.VIDEO) {
+        if (!state.isAudioOnly) {
             Column(
                 modifier = Modifier
                     .widthIn(max = columnMaxWidth)
@@ -243,7 +242,7 @@ private fun NarrowPlayerLayout(
             ) {
                 EpisodeHeading(state = state)
                 EpisodeModeToggle(
-                    mode = state.mode,
+                    isAudioOnly = state.isAudioOnly,
                     onEvent = onEvent,
                 )
                 PodcastStatusCard(
@@ -294,7 +293,7 @@ private fun WidePlayerLayout(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.mode == EpisodePlayerMode.VIDEO) {
+            if (!state.isAudioOnly) {
                 RoundedStageDisplay(
                     state = state,
                     onEvent = onEvent,
@@ -325,7 +324,7 @@ private fun PlayerControlsSection(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     EpisodeModeToggle(
-        mode = state.mode,
+        isAudioOnly = state.isAudioOnly,
         onEvent = onEvent,
     )
     EpisodeHeading(state = state)

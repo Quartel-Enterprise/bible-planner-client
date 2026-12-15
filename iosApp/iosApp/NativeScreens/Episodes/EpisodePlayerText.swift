@@ -17,22 +17,21 @@ enum EpisodePlayerStatusKind: String {
     }
 }
 
-enum EpisodePlayerModeKind: String, CaseIterable {
-    case video = "VIDEO"
-    case podcast = "PODCAST"
+/// Until the watch page ships, the Video | Podcast switch flips "audio only": podcast is audio only.
+enum EpisodePlayerModeKind: CaseIterable {
+    case video
+    case podcast
 
-    init(_ mode: EpisodePlayerMode) {
-        self = EpisodePlayerModeKind(rawValue: mode.name) ?? .video
+    init(isAudioOnly: Bool) {
+        self = isAudioOnly ? .podcast : .video
     }
 
-    var mode: EpisodePlayerMode {
-        switch self {
-        case .video: .video
-        case .podcast: .podcast
-        }
+    var isAudioOnly: Bool {
+        self == .podcast
     }
 }
 
+/// The settings root (SETTINGS) has no case: nothing opens it on this screen, so it draws no sheet.
 enum EpisodePlayerSheetKind: String, Identifiable {
     case subtitles = "SUBTITLES"
     case audioLanguage = "AUDIO_LANGUAGE"
@@ -74,7 +73,7 @@ extension EpisodePlayerUiStateLoaded {
     }
 
     var modeKind: EpisodePlayerModeKind {
-        EpisodePlayerModeKind(mode)
+        EpisodePlayerModeKind(isAudioOnly: isAudioOnly)
     }
 
     var positionSeconds: Double {

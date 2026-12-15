@@ -7,9 +7,9 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineElementModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerMode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -17,8 +17,6 @@ import kotlin.time.DurationUnit
 // Why: the episode player presenter's mapping, in a file that isn't @JsExport so its helpers stay out of the exports.
 
 // Why: the keys React sends back; one this app doesn't know (a newer web build) is null, and ignored.
-internal fun String.toEpisodePlayerModeOrNull(): EpisodePlayerMode? = EpisodePlayerMode.entries.find { it.key == this }
-
 internal fun String.toEpisodePlayerSheetOrNull(): EpisodePlayerSheet? =
     EpisodePlayerSheet.entries.find { it.key == this }
 
@@ -38,7 +36,22 @@ internal class TranscriptJsCache {
     }
 }
 
-internal fun EpisodePlayerUiState.toJs(transcriptCache: TranscriptJsCache): JsEpisodePlayerState = when (this) {
+// Why: the series' rows change only with the progress, the session or the downloads; the ViewModel keeps the list.
+internal class EpisodeRowsJsCache {
+    private var cache: Pair<List<EpisodeRowUiModel>, Array<JsEpisodeRow>>? = null
+
+    fun toJsRows(rows: List<EpisodeRowUiModel>): Array<JsEpisodeRow> {
+        cache?.let { (cachedRows, jsRows) -> if (cachedRows === rows) return jsRows }
+        val jsRows = rows.map { it.toJs() }.toTypedArray()
+        cache = rows to jsRows
+        return jsRows
+    }
+}
+
+internal fun EpisodePlayerUiState.toJs(
+    transcriptCache: TranscriptJsCache,
+    rowsCache: EpisodeRowsJsCache,
+): JsEpisodePlayerState = when (this) {
     EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
         status = "loading",
         stopped = null,
@@ -58,48 +71,58 @@ internal fun EpisodePlayerUiState.toJs(transcriptCache: TranscriptJsCache): JsEp
     is EpisodePlayerUiState.Loaded -> JsEpisodePlayerState(
         status = "loaded",
         stopped = null,
-        player = toJsPlayer(transcriptCache),
+        player = toJsPlayer(
+            transcriptCache = transcriptCache,
+            rowsCache = rowsCache,
+        ),
     )
 }
 
-private fun EpisodePlayerUiState.Loaded.toJsPlayer(transcriptCache: TranscriptJsCache): JsEpisodePlayer =
-    JsEpisodePlayer(
-        bookId = bookId.name,
-        bookName = bookName,
-        episodeNumber = episodeNumber,
-        episodeCount = episodeCount,
-        title = title,
-        firstChapter = firstChapter,
-        lastChapter = lastChapter,
-        status = status.name.lowercase(),
-        failure = failure?.name?.lowercase(),
-        positionSeconds = position.toSeconds(),
-        durationSeconds = duration.toSeconds(),
-        mode = mode.key,
-        frame = frame?.toJs(),
-        subtitle = subtitle?.let {
-            JsEpisodeSubtitle(
-                text = it.text,
-                speakerName = it.speakerName,
-            )
-        },
-        speakerName = speakerName,
-        transcript = transcriptCache.toJsLines(transcript),
-        currentLineNumber = currentLineNumber,
-        isSubtitlesEnabled = isSubtitlesEnabled,
-        isSpeakerNameShown = isSpeakerNameShown,
-        language = language.toLocaleTag(),
-        languages = languages.map { it.toLocaleTag() }.toTypedArray(),
-        speed = speed.toDouble(),
-        speedOptions = speedOptions.map(Float::toDouble).toTypedArray(),
-        sleepTimerOption = sleepTimer.selectedOption.key,
-        sleepTimerOptions = sleepTimer.options.map(ListeningSleepTimerOption::key).toTypedArray(),
-        sleepTimerRemainingSeconds = sleepTimer.remaining?.toSeconds(),
-        openSheet = openSheet?.key,
-        nextEpisode = nextEpisode?.toJs(),
-        countdownSeconds = countdownSeconds,
-        pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
-    )
+private fun EpisodePlayerUiState.Loaded.toJsPlayer(
+    transcriptCache: TranscriptJsCache,
+    rowsCache: EpisodeRowsJsCache,
+): JsEpisodePlayer = JsEpisodePlayer(
+    bookId = bookId.name,
+    bookName = bookName,
+    episodeNumber = episodeNumber,
+    episodeCount = episodeCount,
+    finishedCount = finishedCount,
+    title = title,
+    firstChapter = firstChapter,
+    lastChapter = lastChapter,
+    status = status.name.lowercase(),
+    failure = failure?.name?.lowercase(),
+    positionSeconds = position.toSeconds(),
+    durationSeconds = duration.toSeconds(),
+    isAudioOnly = isAudioOnly,
+    isTranscriptOpen = isTranscriptOpen,
+    frame = frame?.toJs(),
+    subtitle = subtitle?.let {
+        JsEpisodeSubtitle(
+            text = it.text,
+            speakerName = it.speakerName,
+        )
+    },
+    speakerName = speakerName,
+    transcript = transcriptCache.toJsLines(transcript),
+    currentLineNumber = currentLineNumber,
+    isSubtitlesEnabled = isSubtitlesEnabled,
+    isSpeakerNameShown = isSpeakerNameShown,
+    isAutoPlayNextEnabled = isAutoPlayNextEnabled,
+    language = language.toLocaleTag(),
+    languages = languages.map { it.toLocaleTag() }.toTypedArray(),
+    speed = speed.toDouble(),
+    speedOptions = speedOptions.map(Float::toDouble).toTypedArray(),
+    sleepTimerOption = sleepTimer.selectedOption.key,
+    sleepTimerOptions = sleepTimer.options.map(ListeningSleepTimerOption::key).toTypedArray(),
+    sleepTimerRemainingSeconds = sleepTimer.remaining?.toSeconds(),
+    openSheet = openSheet?.key,
+    nextEpisode = nextEpisode?.toJs(),
+    episodes = rowsCache.toJsRows(episodes),
+    isFinished = isFinished,
+    countdownSeconds = countdownSeconds,
+    pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
+)
 
 private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)
 

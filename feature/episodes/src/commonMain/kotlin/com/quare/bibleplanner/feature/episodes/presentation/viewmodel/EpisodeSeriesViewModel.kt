@@ -3,7 +3,6 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
@@ -31,6 +30,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesComplet
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
+import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFailures
+import com.quare.bibleplanner.feature.episodes.presentation.helper.restartIfLoaded
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
@@ -51,8 +52,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -125,11 +124,9 @@ class EpisodeSeriesViewModel internal constructor(
             uiState.value = toUiState(latestInput)
         }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodeSeriesUiAction.ShowPlaybackFailure) }
-        observe(
-            observeEpisodeDownloadEvents()
-                .filterIsInstance<EpisodeDownloadEventModel.Failed>()
-                .filter { event -> event.key.bookId == bookId },
-        ) { event -> uiAction.emit(EpisodeSeriesUiAction.ShowDownloadFailure(event.isNoStorage)) }
+        observe(observeEpisodeDownloadEvents.observeFailures(bookId)) { event ->
+            uiAction.emit(EpisodeSeriesUiAction.ShowDownloadFailure(event.isNoStorage))
+        }
     }
 
     override fun handleEvent(event: EpisodeSeriesUiEvent) {
@@ -156,7 +153,12 @@ class EpisodeSeriesViewModel internal constructor(
                 findDownloadKeyOrNull(event.episodeNumber)?.let(downloadActions::cancel)
 
             is EpisodeSeriesUiEvent.OnDeleteDownloadClick -> findDownloadKeyOrNull(event.episodeNumber)?.let { key ->
-                viewModelScope.launch { downloadActions.deleteFromSeries(key) }
+                viewModelScope.launch {
+                    downloadActions.delete(
+                        key = key,
+                        source = EpisodeAnalyticsSources.EPISODE_SERIES,
+                    )
+                }
             }
 
             EpisodeSeriesUiEvent.OnManageDownloadsClick -> Unit
@@ -203,6 +205,7 @@ class EpisodeSeriesViewModel internal constructor(
                     bookId = bookId,
                     episodeNumber = episodeNumber,
                     language = language,
+                    source = EpisodeAnalyticsSources.EPISODE_SERIES,
                 )
             }
         } else {
@@ -211,21 +214,18 @@ class EpisodeSeriesViewModel internal constructor(
                 input = currentInput,
                 episodeNumber = episodeNumber,
             ) ?: return
-            restartIfLoaded(episodeNumber)
+            playbackController.restartIfLoaded(
+                bookId = bookId,
+                episodeNumber = episodeNumber,
+            )
             viewModelScope.launch {
                 listenedActions.markNotListened(
                     bookId = bookId,
                     episodeNumber = episodeNumber,
+                    source = EpisodeAnalyticsSources.EPISODE_SERIES,
                 )
             }
         }
-    }
-
-    // Why: the player would otherwise go on from, and save again, the position the episode was just sent back from.
-    private fun restartIfLoaded(episodeNumber: Int) {
-        val session = playbackController.state.value.session ?: return
-        // Why: an ended session too, or a later save of it (on stop) would mark the episode as listened again.
-        if (session.bookId == bookId && session.episode == episodeNumber) playbackController.seekTo(Duration.ZERO)
     }
 
     private fun onDownloadClick(episodeNumber: Int) {
@@ -239,21 +239,16 @@ class EpisodeSeriesViewModel internal constructor(
         }
     }
 
-    // Why: the same language the row's title and download state are shown in.
     private fun findDownloadKeyOrNull(episodeNumber: Int): EpisodeDownloadKeyModel? {
         val currentInput = input ?: return null
         val episode = findEpisodeOrNull(
             input = currentInput,
             episodeNumber = episodeNumber,
         ) ?: return null
-        val language = languagePicker.findLanguageOrNull(
+        return languagePicker.findDownloadKeyOrNull(
+            bookId = bookId,
             episode = episode,
             appLanguage = currentInput.locale.language,
-        ) ?: return null
-        return EpisodeDownloadKeyModel(
-            bookId = bookId,
-            episode = episodeNumber,
-            language = language,
         )
     }
 

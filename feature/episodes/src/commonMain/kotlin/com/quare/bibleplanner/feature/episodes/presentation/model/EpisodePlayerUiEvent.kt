@@ -45,12 +45,91 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.REPLAY)
     }
 
-    data class OnModeClick(
-        val mode: EpisodePlayerMode,
+    // Why: "Só áudio" in the settings; the transcript opens and closes on its own, whichever this is.
+    data class OnAudioOnlyToggle(
+        val isEnabled: Boolean,
     ) : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.EPISODE_PLAYER_MODE_CHANGED,
-            params = mapOf(AnalyticsParams.MODE to mode.key),
+            name = AnalyticsEventNames.EPISODE_PLAYER_AUDIO_ONLY_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
+        )
+    }
+
+    data object OnTranscriptOpen : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_TRANSCRIPT_OPENED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnTranscriptClose : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_TRANSCRIPT_CLOSED,
+            params = emptyMap(),
+        )
+    }
+
+    // Why: off, an episode that ends shows the next one without counting down to it.
+    data class OnAutoPlayNextToggle(
+        val isEnabled: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_AUTOPLAY_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
+        )
+    }
+
+    // Why: a row of the series in the player; whether it is locked, and so opens the paywall, is only known here.
+    data class OnEpisodeRowClick(
+        val episodeNumber: Int,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.EPISODE_CLICKED,
+                AnalyticsEventNames.EPISODE_LOCKED,
+            ),
+        )
+    }
+
+    /*
+     * Why: the episode on screen or a row's; whether it downloads or opens the paywall, and in which language, is only
+     * known to the ViewModel.
+     */
+    data class OnDownloadClick(
+        override val episodeNumber: Int,
+    ) : EpisodePlayerSeriesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED,
+                AnalyticsEventNames.EPISODE_LOCKED,
+            ),
+        )
+    }
+
+    data class OnCancelDownloadClick(
+        override val episodeNumber: Int,
+    ) : EpisodePlayerSeriesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
+        )
+    }
+
+    // Why: sent once the person confirms; the download's language is only known to the ViewModel.
+    data class OnDeleteDownloadClick(
+        override val episodeNumber: Int,
+    ) : EpisodePlayerSeriesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_DOWNLOAD_DELETED,
+        )
+    }
+
+    // Why: isFinished is what the episode is marked as; it is only tracked once the mark is saved.
+    data class OnFinishedToggle(
+        override val episodeNumber: Int,
+        val isFinished: Boolean,
+    ) : EpisodePlayerSeriesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
         )
     }
 

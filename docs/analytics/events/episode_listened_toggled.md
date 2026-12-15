@@ -2,16 +2,17 @@
 
 **Tier:** P2 | **Domain:** Episodes
 
-Captures the person marking an episode as listened, or as not listened, by hand instead of hearing it to the end.
+Captures the person marking an episode as completed, or as not completed, by hand instead of hearing it to the end.
 
 ## When it fires
 
-- On the series screen, an episode row's "Mark as listened" or "Mark as not listened" action is chosen (long-press on
+- On the series screen, an episode row's "Mark as completed" or "Mark as not completed" action is chosen (long-press on
   Android, the context menu on iOS and macOS, the row menu on the web).
+- In the player, "Mark as completed" on the episode on screen, or on a row of the series below it.
 
 ## Trigger source
 
-- `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeListenedActions.kt` — reached from `EpisodeSeriesUiEvent.OnListenedToggle`, `Track.Manual` (the book comes from the route)
+- `feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodeListenedActions.kt` — reached from `EpisodeSeriesUiEvent.OnListenedToggle` and `EpisodePlayerUiEvent.OnFinishedToggle` (through `EpisodePlayerSeriesActions.kt`), `Track.Manual` (the book comes from the route)
 
 ## Parameters
 
@@ -19,9 +20,11 @@ Captures the person marking an episode as listened, or as not listened, by hand 
 |---|---|---|---|
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The episode marked |
-| `is_listened` | string | `"true"` | `"true"` marked as listened, `"false"` marked as not listened |
+| `is_listened` | string | `"true"` | `"true"` marked as completed, `"false"` marked as not completed |
+| `source` | string | `episode_player` | Where it was marked: `episode_series` \| `episode_player` |
 
 ## Notes
 
-- Marking the last unheard episode completes the series, which then sends [episode_series_completed](episode_series_completed.md) once the celebration is shown, as when the last episode ends.
-- Marking as not listened clears the episode in every language and sends it back to the start; a series celebrated before is not celebrated again.
+- Marking the last unheard episode completes the series, which then sends [episode_series_completed](episode_series_completed.md) once the celebration is shown, as when the last episode ends. Marked from the player, the celebration waits for the series screen: the player only celebrates an episode it saw end.
+- The name keeps "listened" from before the copy said "completed"; it is the same action.
+- Marking as not completed clears the episode in every language and sends it back to the start; a series celebrated before is not celebrated again.

@@ -246,14 +246,16 @@ export interface EpisodeNext {
 
 /**
  * The loaded player. status is "loading", "playing", "paused", "ended" or "failed", failure the reason of a failure in
- * lower case ("no_connection"), mode "video" or "podcast", openSheet "subtitles", "audio_language", "speed" or
- * "sleep_timer", language and languages locale tags, and the times are seconds.
+ * lower case ("no_connection"), openSheet "settings", "subtitles", "audio_language", "speed" or "sleep_timer",
+ * language and languages locale tags, and the times are seconds.
  */
 export interface EpisodePlayer {
   readonly bookId: string
   readonly bookName: string
   readonly episodeNumber: number
   readonly episodeCount: number | null | undefined
+  /** How many of the series' episodes are completed; null until the series loads. */
+  readonly finishedCount: number | null | undefined
   readonly title: string
   readonly firstChapter: number | null | undefined
   readonly lastChapter: number | null | undefined
@@ -261,15 +263,20 @@ export interface EpisodePlayer {
   readonly failure: string | null | undefined
   readonly positionSeconds: number
   readonly durationSeconds: number
-  readonly mode: string
+  /** "Audio only": the episode plays without its video stage. */
+  readonly isAudioOnly: boolean
+  readonly isTranscriptOpen: boolean
   /** null until the episode's files load. */
   readonly frame: EpisodeFrame | null | undefined
   readonly subtitle: EpisodeSubtitle | null | undefined
+  /** The speaker indicator in the corner of the video; null while isSpeakerNameShown is off. */
   readonly speakerName: string | null | undefined
   readonly transcript: readonly EpisodeTranscriptLine[]
   readonly currentLineNumber: number | null | undefined
   readonly isSubtitlesEnabled: boolean
   readonly isSpeakerNameShown: boolean
+  /** "Play the next one by itself"; off, an episode that ends shows the next one without the countdown. */
+  readonly isAutoPlayNextEnabled: boolean
   readonly language: string
   readonly languages: readonly string[]
   readonly speed: number
@@ -280,6 +287,10 @@ export interface EpisodePlayer {
   readonly sleepTimerRemainingSeconds: number | null | undefined
   readonly openSheet: string | null | undefined
   readonly nextEpisode: EpisodeNext | null | undefined
+  /** The whole series, empty until it loads; the row whose number is episodeNumber is the episode on screen. */
+  readonly episodes: readonly EpisodeRow[]
+  /** Whether the episode on screen is completed. */
+  readonly isFinished: boolean
   /** Counts down to the next episode once this one ends; null when none plays on by itself. */
   readonly countdownSeconds: number | null | undefined
   /** The episode count to celebrate once this episode completed the series, until the person closes it. */
@@ -300,7 +311,7 @@ export interface EpisodePlayerState {
   readonly player: EpisodePlayer | null | undefined
 }
 
-/** The player's sheets, as EpisodePlayerSheet's keys. */
+/** The player's sheets, as EpisodePlayerSheet's keys; the settings root ("settings") isn't drawn on the web yet. */
 export type EpisodePlayerSheetKey = 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
 
 /** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
@@ -312,7 +323,14 @@ export interface EpisodePlayerEvents {
   handleTranscriptLineClick(lineNumber: number): void
   handleRetryClick(): void
   handleReplayClick(): void
-  handleModeClick(mode: string): void
+  handleAudioOnlyToggle(isEnabled: boolean): void
+  handleTranscriptOpen(): void
+  handleTranscriptClose(): void
+  handleAutoPlayNextToggle(isEnabled: boolean): void
+  /** A row of the series in the player: it plays there, or opens the paywall when locked. */
+  handleEpisodeRowClick(episodeNumber: number): void
+  /** isFinished is what the episode is marked as. */
+  handleFinishedToggle(episodeNumber: number, isFinished: boolean): void
   handleSheetOpen(sheet: EpisodePlayerSheetKey): void
   handleSheetDismiss(): void
   handleSubtitlesToggle(isEnabled: boolean): void

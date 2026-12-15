@@ -19,7 +19,7 @@ struct EpisodeModeToggle: View {
         Binding(
             get: { mode },
             set: { picked in
-                if picked != mode { onEvent(EpisodePlayerUiEventOnModeClick(mode: picked.mode)) }
+                if picked != mode { onEvent(EpisodePlayerUiEventOnAudioOnlyToggle(isEnabled: picked.isAudioOnly)) }
             }
         )
     }

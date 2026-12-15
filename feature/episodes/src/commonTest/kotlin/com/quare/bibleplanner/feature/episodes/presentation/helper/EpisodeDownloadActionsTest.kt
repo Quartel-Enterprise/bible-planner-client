@@ -152,7 +152,10 @@ internal class EpisodeDownloadActionsTest {
             prepareScenario()
 
             // When
-            actions.deleteFromSeries(portugueseGenesisKey)
+            actions.delete(
+                key = portugueseGenesisKey,
+                source = "episode_series",
+            )
 
             // Then
             assertEquals(listOf(portugueseGenesisKey), deletedDownloads)

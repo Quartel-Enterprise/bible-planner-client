@@ -11,9 +11,9 @@
 "chapter" = "Capítulo %ld";
 "episode_number" = "Ep. %ld";
 "state_pro" = "Episódio Pro";
-"state_listened" = "Ouvido";
-"mark_listened" = "Marcar como ouvido";
-"mark_not_listened" = "Marcar como não ouvido";
+"state_listened" = "Concluído";
+"mark_listened" = "Marcar como concluído";
+"mark_not_listened" = "Marcar como não concluído";
 "state_playing" = "Tocando";
 "state_paused" = "Pausado";
 "empty_search" = "Nenhuma série encontrada";
@@ -26,7 +26,7 @@
 "continue_episode" = "Continuar · Ep. %ld";
 "start_episode" = "Começar · Ep. %ld";
 "listen_again" = "Ouvir de novo";
-"progress" = "%1$ld / %2$ld ouvidos · %3$ld%%";
+"progress" = "%1$ld / %2$ld concluídos · %3$ld%%";
 "playback_failed" = "Não foi possível tocar este episódio.";
 "ok" = "OK";
 "download" = "Baixar episódio";

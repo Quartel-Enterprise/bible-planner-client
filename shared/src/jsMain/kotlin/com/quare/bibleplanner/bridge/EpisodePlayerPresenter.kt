@@ -12,7 +12,7 @@ import org.koin.mp.KoinPlatform
  * Why: the JS analogue of NativeViewModels.createEpisodePlayer(): the episode player screen. React reaches its
  * ViewModel through this presenter, which maps its state to exported types and clears its ViewModelHolder on dispose().
  * The ViewModel navigates through the shared back stack itself (closing, the paywall of a locked next episode, a
- * reference opening the reader). The keys React sends (mode, sheet, language, sleep timer) map back to their enums,
+ * reference opening the reader). The keys React sends (sheet, language, sleep timer) map back to their enums,
  * and one this app doesn't know (a newer web build) is ignored.
  */
 class EpisodePlayerPresenter(
@@ -24,8 +24,17 @@ class EpisodePlayerPresenter(
 
     private val transcriptCache = TranscriptJsCache()
 
+    private val rowsCache = EpisodeRowsJsCache()
+
     fun observeState(onChange: (JsEpisodePlayerState) -> Unit): JsWatch {
-        val watch = holder.viewModel.stateWatcher.observe { state -> onChange(state.toJs(transcriptCache)) }
+        val watch = holder.viewModel.stateWatcher.observe { state ->
+            onChange(
+                state.toJs(
+                    transcriptCache = transcriptCache,
+                    rowsCache = rowsCache,
+                ),
+            )
+        }
         return JsWatch(watch::cancel)
     }
 
@@ -57,9 +66,38 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnReplayClick)
     }
 
-    fun handleModeClick(mode: String) {
-        val selected = mode.toEpisodePlayerModeOrNull() ?: return
-        send(EpisodePlayerUiEvent.OnModeClick(selected))
+    fun handleAudioOnlyToggle(isEnabled: Boolean) {
+        send(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled))
+    }
+
+    fun handleTranscriptOpen() {
+        send(EpisodePlayerUiEvent.OnTranscriptOpen)
+    }
+
+    fun handleTranscriptClose() {
+        send(EpisodePlayerUiEvent.OnTranscriptClose)
+    }
+
+    fun handleAutoPlayNextToggle(isEnabled: Boolean) {
+        send(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled))
+    }
+
+    // Why: a row of the series in the player; it plays there, or opens the paywall when locked.
+    fun handleEpisodeRowClick(episodeNumber: Int) {
+        send(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber))
+    }
+
+    // Why: isFinished is what the episode is marked as. The web keeps no downloads, so it sends no download event.
+    fun handleFinishedToggle(
+        episodeNumber: Int,
+        isFinished: Boolean,
+    ) {
+        send(
+            EpisodePlayerUiEvent.OnFinishedToggle(
+                episodeNumber = episodeNumber,
+                isFinished = isFinished,
+            ),
+        )
     }
 
     fun handleSheetOpen(sheet: String) {

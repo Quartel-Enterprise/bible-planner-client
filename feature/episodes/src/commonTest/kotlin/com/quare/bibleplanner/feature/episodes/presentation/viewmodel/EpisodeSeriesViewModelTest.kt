@@ -1058,6 +1058,25 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
+    fun `GIVEN a player on screen WHEN a download of the series fails THEN still shows the download failure`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = loadedGenesis)
+            shownEpisodePlayers.show()
+
+            // When
+            downloadEvents.emit(
+                EpisodeDownloadEventModel.Failed(
+                    key = genesisKey(1),
+                    isNoStorage = true,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf<EpisodeSeriesUiAction>(EpisodeSeriesUiAction.ShowDownloadFailure(true)), actions)
+        }
+
+    @Test
     fun `GIVEN a loaded series WHEN a download of another book fails THEN shows no download failure`() =
         viewModelStore.runTest {
             // Given
@@ -1216,6 +1235,7 @@ internal class EpisodeSeriesViewModelTest {
                         "book_id" to "gen",
                         "episode_number" to 1,
                         "is_listened" to true,
+                        "source" to "episode_series",
                     ),
                 ),
                 trackedEvents,
@@ -1493,6 +1513,7 @@ internal class EpisodeSeriesViewModelTest {
                         "book_id" to "gen",
                         "episode_number" to 1,
                         "is_listened" to false,
+                        "source" to "episode_series",
                     ),
                 ),
                 trackedEvents,

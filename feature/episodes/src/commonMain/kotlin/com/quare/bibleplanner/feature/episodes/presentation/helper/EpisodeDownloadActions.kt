@@ -9,9 +9,11 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 
-// Why: the series' rows and its downloads list start, stop and remove downloads alike, and track them alike.
+/*
+ * Why: the series' rows, the player and the series' downloads list start, stop and remove downloads alike, and track
+ * them alike.
+ */
 internal class EpisodeDownloadActions(
     private val accessGate: EpisodeAccessGate,
     private val startEpisodeDownload: StartEpisodeDownload,
@@ -45,10 +47,14 @@ internal class EpisodeDownloadActions(
         cancelEpisodeDownload(key)
     }
 
-    suspend fun deleteFromSeries(key: EpisodeDownloadKeyModel) {
+    // Why: source is the screen whose row or player removed it: the series or the player.
+    suspend fun delete(
+        key: EpisodeDownloadKeyModel,
+        source: String,
+    ) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_DELETED,
-            params = key.toParams() + (AnalyticsParams.SOURCE to EpisodeAnalyticsSources.EPISODE_SERIES),
+            params = key.toParams() + (AnalyticsParams.SOURCE to source),
         )
         deleteEpisodeDownload(key)
     }

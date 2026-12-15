@@ -23,6 +23,7 @@ internal class EpisodeListenedActions(
         bookId: BookId,
         episodeNumber: Int,
         language: Language,
+        source: String,
     ) {
         suspendRunCatching {
             markEpisodeListened(
@@ -35,6 +36,7 @@ internal class EpisodeListenedActions(
                 bookId = bookId,
                 episodeNumber = episodeNumber,
                 isListened = true,
+                source = source,
             )
         }.onFailure { throwable ->
             Logger.e { "Could not mark episode $episodeNumber as listened: ${throwable.message}" }
@@ -44,6 +46,7 @@ internal class EpisodeListenedActions(
     suspend fun markNotListened(
         bookId: BookId,
         episodeNumber: Int,
+        source: String,
     ) {
         suspendRunCatching {
             markEpisodeNotListened(
@@ -55,6 +58,7 @@ internal class EpisodeListenedActions(
                 bookId = bookId,
                 episodeNumber = episodeNumber,
                 isListened = false,
+                source = source,
             )
         }.onFailure { throwable ->
             Logger.e { "Could not mark episode $episodeNumber as not listened: ${throwable.message}" }
@@ -65,6 +69,7 @@ internal class EpisodeListenedActions(
         bookId: BookId,
         episodeNumber: Int,
         isListened: Boolean,
+        source: String,
     ) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
@@ -72,6 +77,7 @@ internal class EpisodeListenedActions(
                 AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
                 AnalyticsParams.EPISODE_NUMBER to episodeNumber,
                 AnalyticsParams.IS_LISTENED to isListened,
+                AnalyticsParams.SOURCE to source,
             ),
         )
     }

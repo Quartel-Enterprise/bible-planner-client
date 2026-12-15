@@ -21,18 +21,19 @@ import type { EpisodeNext, EpisodePlayer, EpisodePlayerEvents, EpisodePlayerShee
 import { canSkip, clock, headingDetails, nextDetails } from './playerFormat'
 import { useLanguageName, useSpeedText } from './usePlayerText'
 
-export function EpisodeModeToggle({ mode, events }: { mode: string; events: EpisodePlayerEvents }) {
+/** Until the watch page ships, the Video | Podcast switch flips "audio only" (Podcast turns it on). */
+export function EpisodeModeToggle({ isAudioOnly, events }: { isAudioOnly: boolean; events: EpisodePlayerEvents }) {
   const { episodePlayer: strings } = useMessages()
   return (
     <SegmentedSwitch
       label={strings.mode}
-      value={mode}
+      value={isAudioOnly ? 'podcast' : 'video'}
       options={[
         { value: 'video', label: strings.modeVideo },
         { value: 'podcast', label: strings.modePodcast },
       ]}
       onChange={(value) => {
-        events.handleModeClick(value)
+        events.handleAudioOnlyToggle(value === 'podcast')
       }}
     />
   )

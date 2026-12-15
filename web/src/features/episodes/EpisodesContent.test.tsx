@@ -51,8 +51,8 @@ describe('EpisodesContent', () => {
     expect(sectionTitles()).toEqual(['Continue listening', 'Pentateuch', 'Gospels'])
     const pentateuch = screen.getByRole('region', { name: 'Pentateuch' })
     expect(within(pentateuch).getAllByRole('button').map((button) => button.textContent)).toEqual(['Genesis', 'Exodus'])
-    expect(pentateuch.textContent).toContain('3 / 12 listened · 25%')
-    expect(screen.getByRole('region', { name: 'Gospels' }).textContent).toContain('10 / 10 listened · 100%')
+    expect(pentateuch.textContent).toContain('3 / 12 completed · 25%')
+    expect(screen.getByRole('region', { name: 'Gospels' }).textContent).toContain('10 / 10 completed · 100%')
   })
 
   it('opens a series with the one open beside the list, which its own row leaves open', () => {
@@ -141,7 +141,7 @@ describe('EpisodesContent', () => {
 
     expect(screen.getByRole('searchbox', { name: 'Pesquisar série…' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Continue ouvindo' })).toBeTruthy()
-    expect(screen.getByText('3 / 12 ouvidos · 25%')).toBeTruthy()
+    expect(screen.getByText('3 / 12 concluídos · 25%')).toBeTruthy()
   })
 
   it('marks only the series heard to the end', () => {

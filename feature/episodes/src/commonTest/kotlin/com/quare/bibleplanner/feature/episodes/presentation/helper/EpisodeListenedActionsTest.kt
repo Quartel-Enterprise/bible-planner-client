@@ -41,6 +41,7 @@ internal class EpisodeListenedActionsTest {
                 bookId = BookId.EXO,
                 episodeNumber = 3,
                 language = Language.PORTUGUESE_BRAZIL,
+                source = "episode_series",
             )
 
             // Then
@@ -61,6 +62,7 @@ internal class EpisodeListenedActionsTest {
                         "book_id" to "exo",
                         "episode_number" to 3,
                         "is_listened" to true,
+                        "source" to "episode_series",
                     ),
                 ),
                 trackedEvents,
@@ -73,6 +75,7 @@ internal class EpisodeListenedActionsTest {
         actions.markNotListened(
             bookId = BookId.GEN,
             episodeNumber = 2,
+            source = "episode_player",
         )
 
         // Then
@@ -84,6 +87,7 @@ internal class EpisodeListenedActionsTest {
                     "book_id" to "gen",
                     "episode_number" to 2,
                     "is_listened" to false,
+                    "source" to "episode_player",
                 ),
             ),
             trackedEvents,
@@ -104,10 +108,12 @@ internal class EpisodeListenedActionsTest {
             bookId = BookId.GEN,
             episodeNumber = 1,
             language = Language.ENGLISH,
+            source = "episode_series",
         )
         failing.markNotListened(
             bookId = BookId.GEN,
             episodeNumber = 1,
+            source = "episode_series",
         )
 
         // Then

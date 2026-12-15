@@ -17,6 +17,9 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
@@ -60,6 +63,9 @@ val featureEpisodesModule = module {
     factoryOf(::SeriesCompletionCelebrator)
     factoryOf(::EpisodePlayerCelebration)
     factoryOf(::EpisodeReferenceRouteFinder)
+    factoryOf(::EpisodePlayerReferenceOpener)
+    factoryOf(::EpisodePlayerLanguageSwitcher)
+    factoryOf(::EpisodePlayerSeriesActions)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     // Why: one count for every player screen and the root's mini player, which reads it.
@@ -75,10 +81,11 @@ val featureEpisodesModule = module {
             route = get(),
             playbackController = get(),
             timelineResolver = get(),
-            episodesRepository = get(),
+            languageSwitcher = get(),
+            seriesActions = get(),
             accessGate = get(),
             playbackStarter = get(),
-            referenceRouteFinder = get(),
+            referenceOpener = get(),
             navigator = get(),
             savedStateHandle = getSavedStateHandleOrEmpty(),
             shownEpisodePlayers = get(),
@@ -88,6 +95,8 @@ val featureEpisodesModule = module {
             observeBookSeries = get(),
             localeObserver = get(),
             observeIsProUser = get(),
+            observeEpisodeDownloads = get(),
+            observeEpisodeDownloadEvents = get(),
         )
     }
 }
