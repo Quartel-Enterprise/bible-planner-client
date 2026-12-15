@@ -70,6 +70,7 @@ import bibleplanner.core.books.generated.resources.book_zep
 import bibleplanner.core.books.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.BundledString
+import com.quare.bibleplanner.core.utils.locale.readAppLanguage
 import org.jetbrains.compose.resources.StringResource
 
 fun BookId.toBookNameResource(): StringResource = when (this) {
@@ -144,8 +145,11 @@ fun BookId.toBookNameResource(): StringResource = when (this) {
 // Why: the shared code and every native screen read the name here, in the app's language, with no Compose resource.
 fun BookId.getBookName(): String = toBookName().read()
 
-// Why: the SwiftUI and React screens read every book name from here.
-suspend fun getBookNames(): Map<BookId, String> = BookId.entries.associateWith { bookId -> bookId.getBookName() }
+// Why: the SwiftUI and React screens read every book name from here, all 66 in the one language read up front.
+suspend fun getBookNames(): Map<BookId, String> {
+    val language = readAppLanguage()
+    return BookId.entries.associateWith { bookId -> bookId.toBookName().get(language) }
+}
 
 private fun BookId.toBookName(): BundledString = when (this) {
     BookId.GEN -> BundledStrings.book_gen

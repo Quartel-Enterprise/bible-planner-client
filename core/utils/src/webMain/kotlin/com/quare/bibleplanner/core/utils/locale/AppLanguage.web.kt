@@ -5,7 +5,7 @@ private const val SPANISH_PREFIX = "es"
 
 actual fun readAppLanguage(): Language = readNavigatorLanguage().toWebLanguage()
 
-fun String.toWebLanguage(): Language = when {
+private fun String.toWebLanguage(): Language = when {
     equals(PORTUGUESE_BRAZIL_TAG, ignoreCase = true) -> Language.PORTUGUESE_BRAZIL
     startsWith(SPANISH_PREFIX) -> Language.SPANISH
     else -> Language.ENGLISH
