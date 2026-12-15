@@ -35,7 +35,7 @@ kotlin {
             implementation(libs.koin.android)
             implementation(libs.play.review)
             implementation(libs.play.review.ktx)
-            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.activity.ktx)
         }
     }
 }

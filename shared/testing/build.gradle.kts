@@ -23,6 +23,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.shared)
             // Why: the flows drive the native Compose root with Compose's ui-test, wait on coroutines and own ViewModels.
+            api(project.dependencies.platform(libs.androidx.compose.bom))
             api(libs.androidx.compose.ui.testJunit4Android)
             api(libs.kotlinx.coroutines.test)
             api(libs.androidx.lifecycle.viewmodel)

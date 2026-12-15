@@ -41,7 +41,7 @@ concurrency:
 jobs:
   # :androidApp's end-to-end flows on the native root, on an emulator. Every screen module's Compose UI
   # test left with the shared Compose UI, so the flows are the whole job, in one shard.
-  # scripts/ui_test_shard.sh runs Gradle, as shard 0 of 1.
+  # scripts/ui_test_shard.sh runs Gradle.
   android:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ui-tests')
     runs-on: ubuntu-latest
@@ -73,7 +73,7 @@ jobs:
       # Compiling before the emulator exists gives Gradle all four cores, and a compilation error
       # fails the job without paying for the SDK download and the boot.
       - name: Assemble the test APKs
-        run: ./scripts/ui_test_shard.sh assemble 0 1
+        run: ./scripts/ui_test_shard.sh assemble
 
       # The emulator runner downloads these two packages on every run and fails the job the first
       # time a download comes back corrupt ("Error on ZipFile unknown archive"), as it did on
@@ -129,14 +129,13 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          # One module at a time: the shard has a single emulator, and Gradle's parallel execution
-          # otherwise installs and drives several test APKs on it at once, which interleaves the
-          # log past the point of telling which module is stuck.
+          # One worker: the job has a single emulator, and the runner's memory goes to it rather than
+          # to parallel Gradle work.
           # The output also goes to a file, for the next step's summary. The runner runs each script
           # line with sh, which has no pipefail, hence bash. The connected run's daemons get small
           # heaps: every task is up to date by then, and the emulator needs the memory.
           script: >-
-            bash -o pipefail -c "./scripts/ui_test_shard.sh connected 0 1
+            bash -o pipefail -c "./scripts/ui_test_shard.sh connected
             --continue --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8'
             -Pkotlin.daemon.jvmargs=-Xmx1g 2>&1 | tee ui-tests-connected.log"
 

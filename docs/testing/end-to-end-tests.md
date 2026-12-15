@@ -116,5 +116,5 @@ and `androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest
 `com.quare.bibleplanner.test/com.quare.bibleplanner.e2e.E2eTestRunner`, as
 [task-emulator.md](../../.claude/skills/task-emulator.md) describes.
 
-`scripts/ui_test_shard.sh` runs them in the `android` job of `ui-tests`, its only shard (see
+`scripts/ui_test_shard.sh` runs them in the `android` job of `ui-tests` (see
 [CI](../ci.md#ui-tests)).

@@ -70,9 +70,7 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
 - **`androidx-lifecycle`** points only at JetBrains' multiplatform `org.jetbrains.androidx.lifecycle`
   artifacts, which ship after Google's `androidx.lifecycle`: the script already reads the JetBrains
   group, so trust its answer over Google's release notes.
-- **`androidx-compose-bom`** and **`androidx-compose-ui`** move together: the Android modules take
-  Compose and Material 3 from the BOM, and `androidx-compose-ui` (the Compose test artifacts, which
-  `:shared:testing` uses without the BOM) follows the BOM's Compose. Compare
+- **`androidx-compose-bom`** sets every androidx Compose artifact, the test ones included. Compare
   `./gradlew :androidApp:dependencies --configuration releaseRuntimeClasspath` before and after.
 - **`android-compileSdk`** follows Compose: a new Compose release can require a newer `compileSdk`
   (Compose 1.13 asked for 37.1: the catalog keeps the level in `android-compileSdk`, `"37"`, and the

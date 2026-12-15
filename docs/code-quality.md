@@ -103,7 +103,7 @@ Only what a JVM test can reach. Left out:
 
 | Excluded | How | Why |
 | --- | --- | --- |
-| `@Composable` and `@Preview` functions | annotation filter | only the main screens have Compose UI tests yet, see below |
+| `@Composable` and `@Preview` functions | annotation filter | no composable has a UI test the JVM runs, see below |
 | `*.presentation.content`, `*.presentation.component`, `*.presentation.screen.content`, `*.presentation.screen.component` | package filter | composable-only packages (the reader keeps its screen under `presentation/screen`); the annotation filter leaves their top-level `Dp` constants behind |
 | `*.di` | package filter | Koin modules: wiring, no behaviour of their own |
 | `*.presentation.*Root`, `*.presentation.*Navigation` | class filter | the `EntryProviderScope` extensions that hand a route to a screen |
@@ -123,9 +123,9 @@ No Compose UI test is left in the report: the shared screens they covered are go
 so is the `desktop` job of `ui-tests` that ran them. That loses nothing, since what they exercised is the composables
 the filters leave out. Measuring the composables would take both back: UI tests in the coverage run and the two
 filters gone.
-With both, the merged report drops from 95% to 67% (September 2026): the seven screens with UI tests
-sit between 70% and 84%, and about thirty modules whose UI has no tests yet pull the total down.
-Chat, the paywall, the verse actions and the profile editor are the largest of them. Revisit it once
+With both, the merged report dropped from 95% to 67% (September 2026): the seven screens that had UI tests
+sat between 70% and 84%, and about thirty modules whose UI had no tests pulled the total down.
+Chat, the paywall, the verse actions and the profile editor were the largest of them. Revisit it once
 enough of that UI is covered to clear the bar.
 
 Branch coverage is reported but not gated: `@Serializable` classes carry generated branches
