@@ -31,7 +31,7 @@ class JsShareCardBackground internal constructor(
 )
 
 /*
- * Why: TypeScript can't use the sealed ShareCardBackgroundUiModel, and its photo holds a Compose ImageBitmap, so the
+ * Why: TypeScript can't use the sealed ShareCardBackgroundUiModel, and its photo holds an EncodedImage, so the
  * card crosses as plain values the web draws itself: background is a preset's name ("VIOLET"), "custom" (customHue
  * and customLightness, at customSaturation) or "photo", and font the ShareCardFont name ("LORA"). backgrounds and
  * fonts list every preset and font in the order to show them. shareText (empty until the passage loads) and

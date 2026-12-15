@@ -61,6 +61,7 @@ internal class AppleImageSizeReaderTest {
         // Why: an uncompressed TIFF carries the same orientation tag a camera JPEG does (6, a quarter turn).
         const val TIFF_3_BY_2_TURNED_90 =
             "SUkqAAgAAAAKAAABAwABAAAAAwAAAAEBAwABAAAAAgAAAAIBAwABAAAACAAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAAB" +
-                "AAAAhgAAABIBAwABAAAABgAAABUBAwABAAAAAwAAABYBAwABAAAAAgAAABcBBAABAAAAEgAAAAAAAAD/AAD/AAD/AAD/AAD/AAD/AAA="
+                "AAAAhgAAABIBAwABAAAABgAAABUBAwABAAAAAwAAABYBAwABAAAAAgAAABcBBAAB" +
+                "AAAAEgAAAAAAAAD/AAD/AAD/AAD/AAD/AAD/AAA="
     }
 }

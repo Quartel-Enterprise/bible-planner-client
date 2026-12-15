@@ -29,8 +29,8 @@ import kotlin.math.min
 
 /*
  * Why: the shared photo reader and cropper read and draw pixels with each platform's own decoder, which the React
- * app's JS library doesn't have, so a picked photo would always fail as unreadable. On JS the browser decodes it instead. Reading decodes the
- * photo once (its natural size is the upright one, EXIF orientation applied, as the browser draws it), and the
+ * app's JS library doesn't have, so a picked photo would always fail as unreadable. On JS the browser decodes it
+ * instead. Reading decodes the photo once (its natural size is the upright one, EXIF orientation applied, as the browser draws it), and the
  * decoded image stays here for the crop, since a canvas can only draw a decoded image and the cropper is synchronous.
  * Each crop screen makes its own, hands it to its reader and cropper, and clears it as it closes, so nothing else
  * reads into it; the screen shows the photo from the same object URL instead of copying the bytes again.
