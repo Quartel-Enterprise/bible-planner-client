@@ -249,19 +249,21 @@ struct EpisodePlayerView: View {
                     onEvent: model.send
                 )
             case .duoPortrait:
-                EpisodeWatchDuoPortrait(
+                EpisodeWatchDuoColumn(
                     state: loaded,
                     strings: strings,
                     fold: fold,
+                    isHalfFolded: false,
                     onFullScreenToggle: toggleFullScreen,
                     onMinimize: model.close,
                     onEvent: model.send
                 )
             case .duoHalfFolded:
-                EpisodeWatchDuoHalfFolded(
+                EpisodeWatchDuoColumn(
                     state: loaded,
                     strings: strings,
                     fold: fold,
+                    isHalfFolded: true,
                     onFullScreenToggle: toggleFullScreen,
                     onMinimize: model.close,
                     onEvent: model.send
