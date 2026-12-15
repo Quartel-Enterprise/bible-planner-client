@@ -12,6 +12,4 @@ dependencies {
     implementation(libs.compose.shimmer)
     implementation(libs.kotlinx.datetime)
     implementation(libs.quare.loadable)
-    // Book names stay in the shared Compose resources instead of being duplicated.
-    implementation(libs.compose.components.resources)
 }

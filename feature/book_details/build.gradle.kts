@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
     alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -20,6 +21,7 @@ kotlin {
             // Core
             implementation(projects.core.books)
             implementation(projects.core.model)
+            implementation(projects.core.utils)
             api(projects.core.presentation)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)

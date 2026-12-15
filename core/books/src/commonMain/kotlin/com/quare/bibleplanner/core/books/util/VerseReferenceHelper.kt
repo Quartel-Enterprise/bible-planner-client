@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.books.util
 
 import androidx.compose.runtime.Composable
 import com.quare.bibleplanner.core.model.book.BookId
-import org.jetbrains.compose.resources.getString
 
 fun List<Int>.toVerseNumbersLabel(): String = sorted()
     .distinct()
@@ -34,7 +33,7 @@ suspend fun getVerseReferenceLabel(
     chapterNumber: Int,
     verseNumbers: List<Int>,
 ): String = buildVerseReferenceLabel(
-    bookName = getString(bookId.toBookNameResource()),
+    bookName = bookId.getBookName(),
     chapterNumber = chapterNumber,
     verseNumbers = verseNumbers,
 )

@@ -13,6 +13,4 @@ dependencies {
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.coil.compose)
-    // Book names and group titles stay in the shared Compose resources instead of being duplicated.
-    implementation(libs.compose.components.resources)
 }

@@ -21,6 +21,19 @@ takes the path under `bundledFiles/` (`"books_by_chapter/GEN.json"`) and throws 
 reference. These used to be Compose resources (`Res.readBytes`), which leave with Compose Multiplatform (see
 [the native UI migration](native-ui-migration.md)).
 
+### Bundled strings
+
+A text the shared code reads in the app's language (a book's name, a synopsis, a message it builds) comes from the
+module's `src/commonMain/composeResources/values*/strings.xml`, through the `bibleplanner.kotlin.bundledStrings`
+plugin. Its `generateBundledStrings` task turns every `<string>` into a `BundledString` property of `BundledStrings`,
+in the module's `bibleplanner.<module path>.generated.strings` package, holding the `values` (English),
+`values-pt-rBR` and `values-es` texts, English where a translation is missing. `BundledString.read()` gives the text
+in the language the app shows (`readAppLanguage()` in `:core:utils`, the one every `LanguageProvider` reports), and
+`get(language)` in a given one. It reads the same files Compose resources does, so the translations and their
+checks stay as they are while the Compose screens still read them through `Res`; it is what replaces Compose's
+`getString` outside a composable. A `BundledString` stays `internal` to its module: expose what the text is for
+(`BookId.getBookName()`, `BookGroup.readGroupTitle()`), not the string.
+
 ### DataStore Preferences
 
 Expose `Flow<T>` from `dataStore.data.map { preferences -> ... }`. See `ReadingPlanRepositoryImpl` for reference.

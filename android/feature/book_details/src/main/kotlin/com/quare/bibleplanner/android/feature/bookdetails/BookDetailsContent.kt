@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.dialog.AppAlertDialog
@@ -39,15 +40,13 @@ import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.transition.SharedTransitionModifierFactory
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
-import com.quare.bibleplanner.core.books.presentation.model.titleRes
-import com.quare.bibleplanner.core.books.util.toBookNameResource
+import com.quare.bibleplanner.core.books.presentation.model.readGroupTitle
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
-import com.quare.bibleplanner.feature.bookdetails.presentation.utils.toSynopsisResource
+import com.quare.bibleplanner.feature.bookdetails.presentation.utils.readSynopsis
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
-import androidx.compose.ui.res.stringResource as androidStringResource
-import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
 // Why: the same breakpoint and width cap as the shared screen's ResponsiveColumn.
 internal val twoColumnsMinWidth = 600.dp
@@ -120,7 +119,7 @@ private fun BookDetailsTopBar(
     CenterAlignedTopAppBar(
         title = {
             if (state is BookDetailsUiState.Success) {
-                val bookName = sharedStringResource(state.id.toBookNameResource())
+                val bookName = state.id.getBookName()
                 Text(
                     text = bookName,
                     modifier = if (transitionScopes == null) {
@@ -140,7 +139,7 @@ private fun BookDetailsTopBar(
                 // Why: a panel beside the list is closed, not gone back from: the list never left.
                 Icon(
                     imageVector = if (isInSidePanel) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = androidStringResource(
+                    contentDescription = stringResource(
                         if (isInSidePanel) R.string.book_details_close else R.string.book_details_back,
                     ),
                 )
@@ -154,7 +153,7 @@ private fun BookDetailsTopBar(
                 ) {
                     Icon(
                         imageVector = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = androidStringResource(R.string.book_details_favorite),
+                        contentDescription = stringResource(R.string.book_details_favorite),
                         tint = if (state.isFavorite) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -198,9 +197,9 @@ private fun BookDetailsLoadedContent(
             )
         }
     }
-    val bookName = sharedStringResource(state.id.toBookNameResource())
-    val synopsis = sharedStringResource(state.id.toSynopsisResource())
-    val bookGroupName = sharedStringResource(state.bookGroup.titleRes)
+    val bookName = state.id.getBookName()
+    val synopsis = state.id.readSynopsis()
+    val bookGroupName = state.bookGroup.readGroupTitle()
     val progressCard: @Composable () -> Unit = {
         BookDetailsProgressCard(
             progress = state.progress,
@@ -233,16 +232,16 @@ private fun BookDetailsLoadedContent(
     }
     if (state.isConfirmingUnmarkAll) {
         AppAlertDialog(
-            title = androidStringResource(R.string.book_details_unmark_all_title),
+            title = stringResource(R.string.book_details_unmark_all_title),
             text = pluralStringResource(
                 R.plurals.book_details_unmark_all_message,
                 state.totalChaptersCount,
                 state.totalChaptersCount,
                 bookName,
             ),
-            confirmText = androidStringResource(R.string.book_details_unmark_all_confirm),
+            confirmText = stringResource(R.string.book_details_unmark_all_confirm),
             onConfirm = { onEvent(BookDetailsUiEvent.OnUnmarkAllConfirm) },
-            dismissText = androidStringResource(R.string.book_details_unmark_all_cancel),
+            dismissText = stringResource(R.string.book_details_unmark_all_cancel),
             onDismiss = { onEvent(BookDetailsUiEvent.OnUnmarkAllDismiss) },
             isDestructive = true,
         )

@@ -143,23 +143,5 @@ abstract class GenerateBundledFilesTask : DefaultTask() {
             }
             return chunks
         }
-
-        fun String.toKotlinLiteral(): String = buildString {
-            append('"')
-            this@toKotlinLiteral.forEach { char ->
-                when (char) {
-                    '\\' -> append("\\\\")
-                    '"' -> append("\\\"")
-                    '$' -> append("\\$")
-                    '\n' -> append("\\n")
-                    '\r' -> append("\\r")
-                    '\t' -> append("\\t")
-                    else -> if (char.code < SPACE_CODE) append("\\u%04x".format(char.code)) else append(char)
-                }
-            }
-            append('"')
-        }
-
-        const val SPACE_CODE = 0x20
     }
 }
