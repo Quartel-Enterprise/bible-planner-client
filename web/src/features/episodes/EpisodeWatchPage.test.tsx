@@ -220,6 +220,32 @@ describe('the watch page', () => {
     expect(events.handleCloseClick).not.toHaveBeenCalled()
   })
 
+  it('keeps the controls under the open menu, past the pointer leaving and the countdown', () => {
+    vi.useFakeTimers()
+    renderLoaded()
+    const stage = stageOf()
+
+    fireEvent.contextMenu(stage)
+    fireEvent.pointerLeave(stage, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(CONTROLS_HIDE_MS)
+    })
+
+    // Why: the open menu is modal, so the page under it is hidden from the accessibility tree.
+    expect(screen.getByRole('button', { name: 'Pause', hidden: true }).closest('[inert]')).toBeNull()
+  })
+
+  it('leaves the controls as they were on the clicks of a double click', () => {
+    renderLoaded()
+    const surface = stageOf()
+
+    fireEvent.click(surface, { detail: 1 })
+    fireEvent.click(surface, { detail: 2 })
+
+    // Why: the first click hides them; the second, part of the double click, doesn't bring them back.
+    expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).not.toBeNull()
+  })
+
   it('says the sleep timer stops at the end of the episode in the settings', () => {
     renderLoaded({ openSheet: 'settings', sleepTimerOption: 'end_of_chapter', sleepTimerRemainingSeconds: null })
 

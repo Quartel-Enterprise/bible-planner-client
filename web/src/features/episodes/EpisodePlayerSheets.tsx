@@ -43,22 +43,11 @@ function ChoiceRow({ icon: Icon, title, value, onClick }: { icon: LucideIcon; ti
   )
 }
 
-/** The gear's settings: the choices it opens, and what turns on and off in place. */
-function SettingsContent({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+/** The subtitles and who speaks: in the gear's settings, and in the subtitles sheet the shared player can still open. */
+function SubtitleSwitches({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
   const { episodePlayer: strings } = useMessages()
-  const speedText = useSpeedText()
-  const languageName = useLanguageName()
-  const remaining = player.sleepTimerRemainingSeconds
   return (
-    <div className="flex flex-col gap-2">
-      <ChoiceRow
-        icon={Gauge}
-        title={strings.speed}
-        value={speedText(player.speed)}
-        onClick={() => {
-          events.handleSheetOpen('speed')
-        }}
-      />
+    <>
       <SwitchCard
         icon={<Captions aria-hidden />}
         title={strings.subtitles}
@@ -76,6 +65,27 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
           events.handleSpeakerNameToggle(checked)
         }}
       />
+    </>
+  )
+}
+
+/** The gear's settings: the choices it opens, and what turns on and off in place. */
+function SettingsContent({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+  const { episodePlayer: strings } = useMessages()
+  const speedText = useSpeedText()
+  const languageName = useLanguageName()
+  const remaining = player.sleepTimerRemainingSeconds
+  return (
+    <div className="flex flex-col gap-2">
+      <ChoiceRow
+        icon={Gauge}
+        title={strings.speed}
+        value={speedText(player.speed)}
+        onClick={() => {
+          events.handleSheetOpen('speed')
+        }}
+      />
+      <SubtitleSwitches player={player} events={events} />
       <ChoiceRow
         icon={Globe}
         title={strings.audioLanguage}
@@ -134,23 +144,7 @@ function SheetContent({
   if (sheet === 'subtitles') {
     return (
       <div className="flex flex-col gap-2">
-        <SwitchCard
-          icon={<Captions aria-hidden />}
-          title={strings.showSubtitles}
-          checked={player.isSubtitlesEnabled}
-          onCheckedChange={(checked) => {
-            events.handleSubtitlesToggle(checked)
-          }}
-        />
-        <SwitchCard
-          icon={<UserRound aria-hidden />}
-          title={strings.showSpeaker}
-          description={strings.showSpeakerDescription}
-          checked={player.isSpeakerNameShown}
-          onCheckedChange={(checked) => {
-            events.handleSpeakerNameToggle(checked)
-          }}
-        />
+        <SubtitleSwitches player={player} events={events} />
       </div>
     )
   }

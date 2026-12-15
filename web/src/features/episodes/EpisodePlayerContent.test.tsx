@@ -394,7 +394,7 @@ describe('EpisodePlayerContent', () => {
     const events = renderLoaded({ openSheet: 'subtitles' })
 
     const dialog = screen.getByRole('dialog', { name: 'Subtitles' })
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Show subtitles' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Subtitles' }))
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Show who is speaking' }))
 
     expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)

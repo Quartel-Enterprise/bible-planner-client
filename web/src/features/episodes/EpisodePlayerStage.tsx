@@ -56,7 +56,7 @@ export interface StageActions {
  * the last move while the episode plays. Paused, loading or covered by a card, they stay. Focus inside the stage, from the
  * keyboard, keeps them as long as it does.
  */
-function useStageControls(isPlaying: boolean) {
+function useStageControls(isPlaying: boolean, isHeld: boolean) {
   const [isHidden, setIsHidden] = useState(false)
   const [hasFocus, setHasFocus] = useState(false)
   // Why: each move or tap counts, so the countdown that hides the controls starts over from it.
@@ -84,7 +84,7 @@ function useStageControls(isPlaying: boolean) {
   const hide = useCallback(() => {
     if (isPlaying) setIsHidden(true)
   }, [isPlaying])
-  return { isShown: !isHidden || !isPlaying || hasFocus, show, hide, setHasFocus }
+  return { isShown: !isHidden || !isPlaying || hasFocus || isHeld, show, hide, setHasFocus }
 }
 
 function StageIconButton({
@@ -293,17 +293,19 @@ function StageMenu({
   events,
   actions,
   children,
+  onOpenChange,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   actions: StageActions
   children: ReactNode
+  onOpenChange: (isOpen: boolean) => void
 }) {
   const { episodePlayer: strings, episodes } = useMessages()
   const firstChapter = player.firstChapter
   const reference = firstChapter == null ? null : chaptersText(player.bookName, firstChapter, firstChapter, strings)
   return (
-    <ContextMenu>
+    <ContextMenu onOpenChange={onOpenChange}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       {/* Why: in the full screen only the stage is drawn, so the menu opens inside it. */}
       <ContextMenuContent
@@ -440,7 +442,9 @@ export function EpisodePlayerStage({
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const { fullScreen } = actions
   const isCovered = isShowingStatusOverlay(player)
-  const controls = useStageControls(player.status === 'playing')
+  // Why: the menu opens outside the stage, so neither the pointer leaving for it nor the countdown hides the controls.
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const controls = useStageControls(player.status === 'playing', isMenuOpen)
   const elements = player.isAudioOnly ? [] : (player.frame?.elements ?? [])
   const isSkippable = canSkip(player.status)
   return (
@@ -448,7 +452,16 @@ export function EpisodePlayerStage({
       ref={fullScreenRef}
       className={cn(fullScreen.isFullScreen && 'flex items-center justify-center bg-black', className)}
     >
-      <StageMenu player={player} events={events} actions={actions}>
+      <StageMenu
+        player={player}
+        events={events}
+        actions={actions}
+        onOpenChange={(isOpen) => {
+          setIsMenuOpen(isOpen)
+          // Why: once it closes, the controls stay for their 3 s rather than staying hidden until the next move.
+          controls.show()
+        }}
+      >
         <div
           role="region"
           aria-label={player.title}
@@ -470,7 +483,8 @@ export function EpisodePlayerStage({
           onClick={(event) => {
             // Why: a tap anywhere but on a control or a card's button shows or hides the controls: a touch screen has no
             // hover, and the timeline's elements cover most of the picture.
-            if (isCovered || (event.target as Element).closest('button, input, a')) return
+            // Why: the clicks of a double click skip 15 s; toggling on each would hide and show the controls around it.
+            if (event.detail > 1 || isCovered || (event.target as Element).closest('button, input, a')) return
             if (controls.isShown && player.status === 'playing') controls.hide()
             else controls.show()
           }}

@@ -66,8 +66,6 @@ function usePlayerShortcuts(
     if (!isActive) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isInDialog(event.target)) return
-      // Why: an open menu (the stage's right click) keeps its keys: Space and the arrows move in it, letters search it.
-      if (document.querySelector('[role="menu"]') !== null) return
       const target = event.target instanceof Element ? event.target : null
       const commands = lettersRef.current
       const letter = event.key.length === 1 ? event.key.toLowerCase() : null
