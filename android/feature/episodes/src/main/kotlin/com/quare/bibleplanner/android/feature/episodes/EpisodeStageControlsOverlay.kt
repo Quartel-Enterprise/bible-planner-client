@@ -2,7 +2,6 @@ package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,8 +42,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerS
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import kotlin.time.Duration
 
-private val controlsScrim = Color.Black.copy(alpha = 0.5f)
 private val playButtonBackground = Color(0xFF11131B).copy(alpha = 0.6f)
 private val playButtonSize = 56.dp
 
@@ -58,15 +57,11 @@ private val playButtonSize = 56.dp
 internal fun BoxScope.EpisodeStageControlsOverlay(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
+    shownPosition: Duration,
     onFullScreenToggle: () -> Unit,
     onPanelClick: (() -> Unit)?,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .matchParentSize()
-            .background(controlsScrim),
-    )
     Row(
         modifier = Modifier
             .align(Alignment.TopStart)
@@ -128,7 +123,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
     ) {
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(state.position.toClockText()) }
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(shownPosition.toClockText()) }
                 withStyle(SpanStyle(color = stageMuted)) { append(" / ${state.duration.toClockText()}") }
             },
             style = MaterialTheme.typography.labelLarge,
@@ -142,13 +137,16 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
                 onClick = onClick,
             )
         }
-        StageIconButton(
-            icon = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-            label = stringResource(
-                if (isFullScreen) R.string.episode_player_exit_full_screen else R.string.episode_player_full_screen,
-            ),
-            onClick = onFullScreenToggle,
-        )
+        // Why: audio only has no video to fill the screen with.
+        if (!state.isAudioOnly) {
+            StageIconButton(
+                icon = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                label = stringResource(
+                    if (isFullScreen) R.string.episode_player_exit_full_screen else R.string.episode_player_full_screen,
+                ),
+                onClick = onFullScreenToggle,
+            )
+        }
     }
 }
 

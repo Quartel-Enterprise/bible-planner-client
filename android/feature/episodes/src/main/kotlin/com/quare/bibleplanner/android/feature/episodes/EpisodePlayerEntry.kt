@@ -10,7 +10,6 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
-import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -26,17 +25,9 @@ internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key
     val context = LocalContext.current
     ActionCollector(viewModel.uiAction) { action ->
         when (action) {
-            is EpisodePlayerUiAction.ShowDownloadFailure -> appSnackbarController.show(
-                AppSnackbarMessage.Text(
-                    text = context.getString(
-                        if (action.isNoStorage) {
-                            R.string.episodes_download_no_storage
-                        } else {
-                            R.string.episodes_download_failed
-                        },
-                    ),
-                    isDismissible = true,
-                ),
+            is EpisodePlayerUiAction.ShowDownloadFailure -> appSnackbarController.showEpisodeDownloadFailure(
+                context = context,
+                isNoStorage = action.isNoStorage,
             )
         }
     }

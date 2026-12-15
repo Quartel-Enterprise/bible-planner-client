@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +55,18 @@ internal fun EpisodePlayerContent(
                 isFullScreenRequested = true
                 orientation.enterFullScreen()
             }
+        }
+        // Why: audio only turned on from the gear leaves full screen, and gives the phone its rotation back with it.
+        val isAudioOnly = loaded?.isAudioOnly == true
+        LaunchedEffect(isAudioOnly) {
+            if (isAudioOnly && isFullScreenRequested) {
+                isFullScreenRequested = false
+                orientation.exitFullScreen(isOnItsSide)
+            }
+        }
+        // Why: back from a screen opened over full screen (the reader, the paywall), which gave the rotation back.
+        LaunchedEffect(Unit) {
+            if (isFullScreenRequested && !isAudioOnly) orientation.enterFullScreen()
         }
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
