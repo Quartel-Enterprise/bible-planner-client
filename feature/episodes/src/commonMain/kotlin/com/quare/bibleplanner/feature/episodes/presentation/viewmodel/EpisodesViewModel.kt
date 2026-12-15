@@ -146,7 +146,12 @@ class EpisodesViewModel internal constructor(
             comingSoonBookIds = catalog.comingSoonBookIds.toSet()
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
             val books = filterBySearch(
-                books = catalog.series.map { seriesProgress -> toBookUiModel(seriesProgress, locale) } +
+                books = catalog.series.map { seriesProgress ->
+                    toBookUiModel(
+                        seriesProgress = seriesProgress,
+                        locale = locale,
+                    )
+                } +
                     catalog.comingSoonBookIds.map { bookId -> toComingSoonBookUiModel(bookId, locale.bookNames) },
                 bookNames = locale.bookNames,
                 query = query,
@@ -242,6 +247,7 @@ class EpisodesViewModel internal constructor(
             preferredLanguage = continueEpisode.language,
             appLanguage = locale.language,
         )
+        val details = language?.let(episode.languages::get)
         val progress = series
             .find { seriesProgress -> seriesProgress.series.bookId == continueEpisode.bookId }
             ?.progress
@@ -250,8 +256,8 @@ class EpisodesViewModel internal constructor(
             bookId = continueEpisode.bookId,
             bookName = locale.bookNames[continueEpisode.bookId] ?: continueEpisode.bookId.name,
             episodeNumber = episode.number,
-            title = language?.let(episode.languages::get)?.title.orEmpty(),
-            thumbnailUrl = language?.let(episode.languages::get)?.thumbnailUrl,
+            title = details?.title.orEmpty(),
+            thumbnailUrl = details?.thumbnailUrl,
             progressPercent = rowMapper.calculateProgressPercent(
                 episode = episode,
                 progress = progress,

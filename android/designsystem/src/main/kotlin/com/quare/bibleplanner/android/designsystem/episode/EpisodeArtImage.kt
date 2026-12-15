@@ -12,11 +12,14 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
 /*
- * Why: the episode's thumbnail over the tile's own colors, which stay while it loads or when it can't; returns whether
- * it is shown, so the tile only draws what the picture doesn't already carry.
+ * Why: the episode's thumbnail over the tile's own colors, which stay while it loads or when it can't; the fallback
+ * draws only without the picture, which already carries what it shows.
  */
 @Composable
-internal fun BoxScope.EpisodeArtImage(imageUrl: String?): Boolean {
+internal fun BoxScope.EpisodeArtImage(
+    imageUrl: String?,
+    fallback: @Composable () -> Unit,
+) {
     var isShown by remember(imageUrl) { mutableStateOf(false) }
     if (imageUrl != null) {
         AsyncImage(
@@ -27,5 +30,5 @@ internal fun BoxScope.EpisodeArtImage(imageUrl: String?): Boolean {
             modifier = Modifier.matchParentSize(),
         )
     }
-    return isShown
+    if (!isShown) fallback()
 }
