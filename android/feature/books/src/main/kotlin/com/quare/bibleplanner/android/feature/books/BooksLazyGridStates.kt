@@ -30,5 +30,5 @@ internal class BooksLazyGridStates(
 internal fun rememberBooksLazyGridStates(): BooksLazyGridStates {
     // Why: key() gives each list its own saved-state key; in a plain loop they would share one and restore each other.
     val states = BooksListKey.entries.associateWith { listKey -> key(listKey) { rememberLazyGridState() } }
-    return remember(states) { BooksLazyGridStates(states) }
+    return remember { BooksLazyGridStates(states) }
 }

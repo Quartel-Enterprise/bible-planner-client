@@ -64,7 +64,6 @@ kotlin {
             dependencies {
                 implementation(libs.ktor.client.okhttp)
                 // Why: only Android signs in with compose-auth's native Google and Apple sheets (installNativeSignIn).
-                implementation(project.dependencies.platform(libs.supabase.bom))
                 implementation(libs.supabase.compose.auth)
             }
         }

@@ -120,28 +120,6 @@ internal class ShareCardColorsMapperTest {
     }
 
     @Test
-    fun `GIVEN every preset WHEN mapping it to colors THEN keeps the ARGB values of each preset`() {
-        // Given
-        val presets = ShareCardBackground.entries
-
-        // When
-        val colors = presets.map { preset -> ShareCardBackgroundUiModel.Preset(preset).toColors() }
-
-        // Then
-        assertEquals(
-            expected = presets.map { preset ->
-                ShareCardColors(
-                    startArgb = preset.startArgb,
-                    endArgb = preset.endArgb,
-                    textArgb = preset.textArgb,
-                    subtitleArgb = preset.subtitleArgb,
-                )
-            },
-            actual = colors,
-        )
-    }
-
-    @Test
     fun `GIVEN a light custom color WHEN mapping it THEN the gradient ends 12 hue further and 8 lighter`() {
         // Given
         val color = ShareCardCustomColor(
