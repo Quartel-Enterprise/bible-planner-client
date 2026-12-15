@@ -21,6 +21,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
@@ -69,6 +71,9 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlayerSeriesActions)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
+    factoryOf(::EpisodeShareLinkParser)
+    // Why: one opener for the app, so a newer link cancels what an older one still waits for.
+    singleOf(::EpisodeShareLinkOpener)
     // Why: one count for every player screen and the root's mini player, which reads it.
     singleOf(::ShownEpisodePlayers)
     // Why: the celebrations closed on one screen, read by every other until their synced save lands.

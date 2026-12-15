@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.episodes.domain.usecase.FindEpisodeBookId
@@ -49,7 +48,6 @@ class EpisodeLinkViewModel internal constructor(
     private val accessGate: EpisodeAccessGate,
     private val playbackStarter: EpisodePlaybackStarter,
     private val navigator: Navigator,
-    private val playbackController: EpisodePlaybackController,
     trackEvent: TrackEvent,
     findEpisodeBookId: FindEpisodeBookId,
     observeBookSeries: ObserveBookSeries,
@@ -198,20 +196,14 @@ class EpisodeLinkViewModel internal constructor(
         latestInput: EpisodeLinkInputModel,
         startSeconds: Int?,
     ) {
-        val position = startSeconds?.takeIf { seconds -> seconds > 0 }?.seconds
-        val session = playbackController.state.value.session
-        if (session != null && playbackStarter.isLoaded(bookId, episode)) {
-            position?.takeIf { linkPosition -> linkPosition < session.duration }?.let(playbackController::seekTo)
-        } else {
-            playbackStarter.startAt(
-                bookId = bookId,
-                seriesTitle = latestInput.locale.bookNames[bookId] ?: bookId.name,
-                episode = episode,
-                appLanguage = latestInput.locale.language,
-                preferredLanguage = link.language,
-                position = position,
-            )
-        }
+        playbackStarter.startFromLink(
+            bookId = bookId,
+            seriesTitle = latestInput.locale.bookNames[bookId] ?: bookId.name,
+            episode = episode,
+            appLanguage = latestInput.locale.language,
+            preferredLanguage = link.language,
+            position = startSeconds?.takeIf { seconds -> seconds > 0 }?.seconds,
+        )
         navigator.navigate(
             EpisodePlayerNavRoute(
                 bookId = bookId.name,
