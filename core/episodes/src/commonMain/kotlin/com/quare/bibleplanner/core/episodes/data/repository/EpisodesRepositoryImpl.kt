@@ -58,6 +58,7 @@ internal class EpisodesRepositoryImpl(
 
     // Why: two screens asking for the same episode at once share one grant instead of each asking the function.
     private val grantFetchMutex = Mutex()
+    private val catalogFetchMutex = Mutex()
     private val seriesCache = mutableMapOf<BookId, CachedSeries>()
     private var catalogCache: CachedCatalog? = null
     private val grants = mutableMapOf<EpisodeGrantKey, EpisodeGrant>()
@@ -69,28 +70,41 @@ internal class EpisodesRepositoryImpl(
         )
     }
 
+    // Why: the tab, a book's page and the player asking at once share one catalog call instead of each making one.
     private suspend fun loadPublishedCatalog(): Result<EpisodeCatalogResultModel.Success> {
+        findFreshCatalogOrNull()?.let { cached -> return Result.success(cached) }
+        return catalogFetchMutex.withLock { fetchPublishedCatalog() }
+    }
+
+    private suspend fun findFreshCatalogOrNull(): EpisodeCatalogResultModel.Success? {
         val now = currentTimestampProvider.getCurrentTimestamp()
-        mutex
+        return mutex
             .withLock { catalogCache }
             ?.takeIf { cached -> now - cached.fetchedAtEpochMillis < seriesLifetime.inWholeMilliseconds }
-            ?.let { cached -> return Result.success(cached.result) }
+            ?.result
+    }
+
+    private suspend fun fetchPublishedCatalog(): Result<EpisodeCatalogResultModel.Success> {
+        // Why: a caller that waited for another's call reads the catalog it brought instead of asking again.
+        findFreshCatalogOrNull()?.let { cached -> return Result.success(cached) }
+        val now = currentTimestampProvider.getCurrentTimestamp()
         return suspendRunCatching { remoteDataSource.fetchCatalog() }.map { dtos ->
-            dtos.forEach { dto ->
+            val dtosByBookId = dtos
+                .mapNotNull { dto -> bookSlugMapper.fromSlug(dto.book)?.let { bookId -> bookId to dto } }
+                .toMap()
+            // Why: stored under the slug playing and downloading look it up by, whatever case the server wrote.
+            dtosByBookId.forEach { (bookId, dto) ->
                 seriesFetcher.store(
-                    bookSlug = dto.book,
+                    bookSlug = bookSlugMapper.toSlug(bookId),
                     series = dto,
                 )
             }
-            val seriesByBookId = dtos
-                .mapNotNull { dto ->
-                    bookSlugMapper.fromSlug(dto.book)?.let { bookId ->
-                        bookId to seriesMapper.toModel(
-                            bookId = bookId,
-                            dto = dto,
-                        )
-                    }
-                }.toMap()
+            val seriesByBookId = dtosByBookId.mapValues { (bookId, dto) ->
+                seriesMapper.toModel(
+                    bookId = bookId,
+                    dto = dto,
+                )
+            }
             val result = EpisodeCatalogResultModel.Success(BookId.entries.mapNotNull(seriesByBookId::get))
             // Why: a book's screen opened from the catalog reads its series, or its absence, without asking again.
             mutex.withLock {

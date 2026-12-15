@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
@@ -118,7 +119,10 @@ internal fun BookDetailsEpisodesSection(
 @Composable
 internal fun BookDetailsEpisodesComingSoonCard() {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        // Why: with nothing to open, the card is read as one item, as the coming-soon row of the Episodes tab.
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
