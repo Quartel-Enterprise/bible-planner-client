@@ -1,6 +1,9 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.utils
 
+import bibleplanner.feature.book_details.generated.strings.BundledStrings
+import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.BundledString
 import com.quare.bibleplanner.core.utils.locale.Language
 import java.util.Locale
 import kotlin.test.AfterTest
@@ -105,4 +108,25 @@ internal class BookSynopsisReadTest {
         // Then
         assertEquals(english, french)
     }
+
+    @Test
+    fun `GIVEN every book WHEN reading its synopsis in each language THEN reads the synopsis named after the book`() {
+        // Given
+        Locale.setDefault(Locale.ENGLISH)
+        val englishNames = getBookNames(Language.ENGLISH)
+
+        // When
+        val mismatches = BookId.entries.filter { book ->
+            val bundled = englishNames.getValue(book).bundledSynopsis()
+            Language.entries.any { language -> book.readSynopsis(language) != bundled.get(language) }
+        }
+
+        // Then
+        assertEquals(emptyList(), mismatches)
+    }
+
+    // Why: the generated synopses are named after the English book names, so a swapped pair shows up here.
+    private fun String.bundledSynopsis(): BundledString = BundledStrings::class.java
+        .getMethod("getBible_book_${lowercase().replace(' ', '_')}_synopsis")
+        .invoke(BundledStrings) as BundledString
 }

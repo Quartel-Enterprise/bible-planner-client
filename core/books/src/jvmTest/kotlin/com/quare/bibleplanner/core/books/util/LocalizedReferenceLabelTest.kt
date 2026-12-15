@@ -1,13 +1,9 @@
 package com.quare.bibleplanner.core.books.util
 
-import bibleplanner.core.books.generated.resources.Res
-import bibleplanner.core.books.generated.resources.book_gen
-import bibleplanner.core.books.generated.resources.book_oba
-import bibleplanner.core.books.generated.resources.book_psa
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,7 +22,7 @@ internal class LocalizedReferenceLabelTest {
             )
 
             // Then
-            assertEquals("${getString(Res.string.book_gen)} 3:1-3, 7", label)
+            assertEquals("${BookId.GEN.getBookName()} 3:1-3, 7", label)
         }
 
     @Test
@@ -42,7 +38,7 @@ internal class LocalizedReferenceLabelTest {
         )
 
         // Then
-        assertEquals("${getString(Res.string.book_gen)} 3", label)
+        assertEquals("${BookId.GEN.getBookName()} 3", label)
     }
 
     @Test
@@ -69,8 +65,8 @@ internal class LocalizedReferenceLabelTest {
 
             // Then
             assertEquals(
-                "${getString(Res.string.book_psa)} 32, 122, ${getString(Res.string.book_oba)}, " +
-                    getString(Res.string.book_gen),
+                "${BookId.PSA.getBookName()} 32, 122, ${BookId.OBA.getBookName()}, " +
+                    BookId.GEN.getBookName(),
                 label,
             )
         }
@@ -84,4 +80,37 @@ internal class LocalizedReferenceLabelTest {
         isRead = false,
         chapterRanges = chapterRanges,
     )
+
+    @Test
+    fun `GIVEN a chapter WHEN getting its title THEN names the book and chapter`() {
+        // Given
+        val chapter = ChapterLocationModel(
+            bookId = BookId.GEN,
+            chapterNumber = 3,
+        )
+
+        // When
+        val title = getChapterTitle(chapter)
+
+        // Then
+        assertEquals("${BookId.GEN.getBookName()} 3", title)
+    }
+
+    @Test
+    fun `GIVEN a verse of a chapter WHEN getting its reference THEN adds the verse number`() {
+        // Given
+        val chapter = ChapterLocationModel(
+            bookId = BookId.GEN,
+            chapterNumber = 3,
+        )
+
+        // When
+        val reference = getVerseReference(
+            chapter = chapter,
+            verseNumber = 7,
+        )
+
+        // Then
+        assertEquals("${BookId.GEN.getBookName()} 3:7", reference)
+    }
 }

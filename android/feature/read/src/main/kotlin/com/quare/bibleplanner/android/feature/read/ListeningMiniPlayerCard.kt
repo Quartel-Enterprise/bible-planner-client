@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerCard
 import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerCloseButton
 import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerTitleColumn
+import com.quare.bibleplanner.core.books.util.getChapterTitle
+import com.quare.bibleplanner.core.books.util.getVerseReference
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel

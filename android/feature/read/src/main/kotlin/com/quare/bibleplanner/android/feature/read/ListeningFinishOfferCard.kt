@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.core.books.util.getChapterTitle
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningFinishOfferUiModel
 
 private val cardMaxWidth = 640.dp

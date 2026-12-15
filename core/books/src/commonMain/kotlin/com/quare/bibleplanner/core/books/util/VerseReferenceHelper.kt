@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.books.util
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 
 fun List<Int>.toVerseNumbersLabel(): String = sorted()
     .distinct()
@@ -24,6 +25,20 @@ fun getVerseReferenceLabel(
     bookName = bookId.getBookName(),
     chapterNumber = chapterNumber,
     verseNumbers = verseNumbers,
+)
+
+fun getChapterTitle(chapter: ChapterLocationModel): String = getVerseReference(
+    chapter = chapter,
+    verseNumber = null,
+)
+
+fun getVerseReference(
+    chapter: ChapterLocationModel,
+    verseNumber: Int?,
+): String = getVerseReferenceLabel(
+    bookId = chapter.bookId,
+    chapterNumber = chapter.chapterNumber,
+    verseNumbers = listOfNotNull(verseNumber),
 )
 
 fun buildVerseReferenceLabel(

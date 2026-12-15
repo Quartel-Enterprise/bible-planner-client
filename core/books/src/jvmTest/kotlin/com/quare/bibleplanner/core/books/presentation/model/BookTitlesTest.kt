@@ -1,15 +1,8 @@
 package com.quare.bibleplanner.core.books.presentation.model
 
-import bibleplanner.core.books.generated.resources.Res
-import bibleplanner.core.books.generated.resources.gospels
-import bibleplanner.core.books.generated.resources.new_testament
-import bibleplanner.core.books.generated.resources.old_testament
-import bibleplanner.core.books.generated.resources.pentateuch
-import bibleplanner.core.books.generated.resources.revelation
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -46,6 +39,7 @@ internal class BookTitlesTest {
     @Test
     fun `GIVEN the group resources WHEN getting the group titles THEN titles every group in order`() = runTest {
         // Given
+        Locale.setDefault(Locale.ENGLISH)
         val expectedGroups = listOf(
             BookGroup.Pentateuch,
             BookGroup.HistoricalBooks,
@@ -59,9 +53,9 @@ internal class BookTitlesTest {
             BookGroup.Revelation,
         )
         val expectedTitles = mapOf(
-            BookGroup.Pentateuch to getString(Res.string.pentateuch),
-            BookGroup.Gospels to getString(Res.string.gospels),
-            BookGroup.Revelation to getString(Res.string.revelation),
+            BookGroup.Pentateuch to "Pentateuch",
+            BookGroup.Gospels to "Gospels",
+            BookGroup.Revelation to "Revelation",
         )
 
         // When
@@ -75,9 +69,10 @@ internal class BookTitlesTest {
     @Test
     fun `GIVEN the testament resources WHEN getting the testament titles THEN titles both testaments`() = runTest {
         // Given
+        Locale.setDefault(Locale.ENGLISH)
         val expectedTitles = mapOf(
-            BookTestament.OldTestament to getString(Res.string.old_testament),
-            BookTestament.NewTestament to getString(Res.string.new_testament),
+            BookTestament.OldTestament to "Old Testament",
+            BookTestament.NewTestament to "New Testament",
         )
 
         // When

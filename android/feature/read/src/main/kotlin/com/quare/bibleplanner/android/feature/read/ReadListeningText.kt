@@ -4,22 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
-import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-
-internal fun getChapterTitle(chapter: ChapterLocationModel): String = getVerseReference(
-    chapter = chapter,
-    verseNumber = null,
-)
-
-internal fun getVerseReference(
-    chapter: ChapterLocationModel,
-    verseNumber: Int?,
-): String = getVerseReferenceLabel(
-    bookId = chapter.bookId,
-    chapterNumber = chapter.chapterNumber,
-    verseNumbers = listOfNotNull(verseNumber),
-)
 
 @Composable
 internal fun listeningWordStyle(): SpanStyle = SpanStyle(
