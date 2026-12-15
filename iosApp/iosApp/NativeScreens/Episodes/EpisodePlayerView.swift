@@ -62,11 +62,7 @@ struct EpisodePlayerView: View {
 
     /// An iPad or the Mac, whose pages keep their bar and whose video has a menu for the pointer.
     private var isRegularDevice: Bool {
-        #if os(macOS)
-        true
-        #else
-        UIDevice.current.userInterfaceIdiom == .pad
-        #endif
+        !isPhone
     }
 
     private var loaded: EpisodePlayerUiStateLoaded? {

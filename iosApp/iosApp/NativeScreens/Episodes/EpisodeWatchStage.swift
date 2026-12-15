@@ -17,6 +17,8 @@ struct EpisodeWatchStage: View {
     let onFullScreenToggle: () -> Void
     var onPanelClick: (() -> Void)? = nil
     var hasControls = true
+    /// The video's menu, opened by a right-click or a long press anywhere on the stage but its progress bar.
+    var menu: AnyView? = nil
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -34,6 +36,59 @@ struct EpisodeWatchStage: View {
     }
 
     var body: some View {
+        ZStack {
+            withMenu(layers)
+            if !isCovered, hasControls {
+                StageProgressBar(
+                    state: state,
+                    strings: strings,
+                    isExpanded: areControlsShown,
+                    onScrub: { fraction in
+                        scrubFraction = fraction
+                        lastTouch += 1
+                    },
+                    onEvent: onEvent
+                )
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        }
+        .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
+        .gesture(stageTaps, isEnabled: !isCovered && hasControls)
+        .accessibilityActions {
+            if hasControls {
+                Button(strings.text(areControlsShown ? "hide_controls" : "show_controls")) {
+                    areControlsShown.toggle()
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: areControlsShown)
+        .environment(\.colorScheme, .dark)
+        // VoiceOver can't find hidden controls, and the page has no bar to leave from, so they show while it runs.
+        .onChange(of: isVoiceOverEnabled, initial: true) { _, isEnabled in
+            if isEnabled, hasControls { areControlsShown = true }
+        }
+        // A drag cut short by a card, which takes the bar away, would otherwise keep the controls up.
+        .onChange(of: isCovered) { _, isCovered in
+            if isCovered { scrubFraction = nil }
+        }
+        .task(id: HideKey(
+            isShown: areControlsShown,
+            touch: lastTouch,
+            status: state.statusKind,
+            isScrubbing: scrubFraction != nil,
+            isVoiceOverEnabled: isVoiceOverEnabled
+        )) {
+            guard areControlsShown, scrubFraction == nil, !isVoiceOverEnabled, state.statusKind == .playing else { return }
+            try? await Task.sleep(for: Self.controlsTimeout)
+            guard !Task.isCancelled else { return }
+            areControlsShown = false
+        }
+    
+    }
+
+    /// The video, its cards and its controls: everything on the stage but the progress bar.
+    private var layers: some View {
         ZStack {
             if !state.isAudioOnly {
                 EpisodeStageView(
@@ -88,50 +143,17 @@ struct EpisodeWatchStage: View {
                     )
                     .transition(.opacity)
                 }
-                StageProgressBar(
-                    state: state,
-                    strings: strings,
-                    isExpanded: areControlsShown,
-                    onScrub: { fraction in
-                        scrubFraction = fraction
-                        lastTouch += 1
-                    },
-                    onEvent: onEvent
-                )
-                .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
-        .contentShape(Rectangle())
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
-        .gesture(stageTaps, isEnabled: !isCovered && hasControls)
-        .accessibilityActions {
-            if hasControls {
-                Button(strings.text(areControlsShown ? "hide_controls" : "show_controls")) {
-                    areControlsShown.toggle()
-                }
-            }
-        }
-        .animation(.easeInOut(duration: 0.25), value: areControlsShown)
-        .environment(\.colorScheme, .dark)
-        // VoiceOver can't find hidden controls, and the page has no bar to leave from, so they show while it runs.
-        .onChange(of: isVoiceOverEnabled, initial: true) { _, isEnabled in
-            if isEnabled, hasControls { areControlsShown = true }
-        }
-        // A drag cut short by a card, which takes the bar away, would otherwise keep the controls up.
-        .onChange(of: isCovered) { _, isCovered in
-            if isCovered { scrubFraction = nil }
-        }
-        .task(id: HideKey(
-            isShown: areControlsShown,
-            touch: lastTouch,
-            status: state.statusKind,
-            isScrubbing: scrubFraction != nil,
-            isVoiceOverEnabled: isVoiceOverEnabled
-        )) {
-            guard areControlsShown, scrubFraction == nil, !isVoiceOverEnabled, state.statusKind == .playing else { return }
-            try? await Task.sleep(for: Self.controlsTimeout)
-            guard !Task.isCancelled else { return }
-            areControlsShown = false
+    }
+
+    /// Why: a finger resting on the progress bar before it drags would open the menu and cancel the scrub.
+    @ViewBuilder
+    private func withMenu(_ content: some View) -> some View {
+        if let menu {
+            content.contextMenu { menu }
+        } else {
+            content
         }
     }
 

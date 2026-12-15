@@ -14,7 +14,7 @@ struct EpisodeWatchStageSlot: View {
     var hasMenu = false
 
     var body: some View {
-        let stage = Color.clear
+        Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .overlay {
                 EpisodeWatchStage(
@@ -23,25 +23,20 @@ struct EpisodeWatchStageSlot: View {
                     isFullScreen: false,
                     onFullScreenToggle: onFullScreenToggle,
                     hasControls: hasControls,
+                    // Why: without a menu there is no menu interaction at all, so a phone's long press and drags stay
+                    // the stage's own.
+                    menu: hasMenu ? AnyView(EpisodeStageMenu(
+                        state: state,
+                        strings: strings,
+                        onFullScreenToggle: onFullScreenToggle,
+                        onMinimize: onMinimize,
+                        onEvent: onEvent
+                    )) : nil,
                     onMinimize: onMinimize,
                     onEvent: onEvent
                 )
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        if hasMenu {
-            stage.contextMenu {
-                EpisodeStageMenu(
-                    state: state,
-                    strings: strings,
-                    onFullScreenToggle: onFullScreenToggle,
-                    onMinimize: onMinimize,
-                    onEvent: onEvent
-                )
-            }
-        } else {
-            // No menu interaction at all, so a phone's long press and drags stay the stage's own.
-            stage
-        }
     }
 }
 
@@ -206,7 +201,7 @@ struct EpisodeWatchColumnPage: View {
     }
 }
 
-/// The keys a video player answers to: space plays and pauses, and the left and right arrows skip 15 seconds, on the
+/// The keys a video player answers to: space plays and pauses (not under a status card), and the left and right arrows skip 15 seconds, on the
 /// Mac and on an iPad with a keyboard. The page takes keyboard focus for them, and a control focused inside it (a
 /// capsule, a row, the segmented control) answers its own space and arrows first.
 private struct EpisodeWatchKeys: ViewModifier {
@@ -227,7 +222,9 @@ private struct EpisodeWatchKeys: ViewModifier {
                 if canFocus { isFocused = true }
             }
             .onKeyPress(.space) {
-                guard isEnabled, state != nil else { return .ignored }
+                // Why: a status card (loading, a failure, the end) has its own buttons, and the stage's play button
+                // hides under it.
+                guard isEnabled, let state, !state.isShowingStatusOverlay else { return .ignored }
                 onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)
                 return .handled
             }
