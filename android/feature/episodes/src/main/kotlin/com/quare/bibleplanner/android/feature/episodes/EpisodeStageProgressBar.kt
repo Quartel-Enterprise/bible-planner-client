@@ -82,11 +82,19 @@ internal fun EpisodeStageProgressBar(
     val gestures = if (isExpanded) {
         Modifier
             .pointerInput(state.bookId, state.episodeNumber) {
-                detectTapGestures { offset -> fractionOf(offset.x, size.width)?.let(seekTo) }
+                detectTapGestures { offset ->
+                    fractionOf(
+                        x = offset.x,
+                        width = size.width,
+                    )?.let(seekTo)
+                }
             }.pointerInput(state.bookId, state.episodeNumber) {
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
-                        draggedFraction = fractionOf(offset.x, size.width)
+                        draggedFraction = fractionOf(
+                            x = offset.x,
+                            width = size.width,
+                        )
                         currentOnScrub(draggedFraction)
                     },
                     onDragEnd = {
@@ -100,7 +108,10 @@ internal fun EpisodeStageProgressBar(
                     },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
-                        draggedFraction = fractionOf(change.position.x, size.width)
+                        draggedFraction = fractionOf(
+                            x = change.position.x,
+                            width = size.width,
+                        )
                         currentOnScrub(draggedFraction)
                     },
                 )

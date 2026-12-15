@@ -88,8 +88,12 @@ internal fun HiddenSystemBarsEffect() {
     val activity = LocalActivity.current
     DisposableEffect(activity) {
         val controller = activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
+        val previousBehavior = controller?.systemBarsBehavior
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            previousBehavior?.let { behavior -> controller?.systemBarsBehavior = behavior }
+        }
     }
 }

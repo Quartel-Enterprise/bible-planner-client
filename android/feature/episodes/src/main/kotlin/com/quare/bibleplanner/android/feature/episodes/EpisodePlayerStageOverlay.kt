@@ -51,7 +51,6 @@ private const val LOADING_SCRIM_ALPHA = 0.7f
 private const val GRADIENT_SOLID_STOP = 0.3f
 private const val GRADIENT_END_ALPHA = 0.4f
 private const val OUTLINE_ALPHA = 0.4f
-private val stageSurface = Color(0xFF11131B)
 private val kickerIconSize = 16.dp
 
 // Why: loading before the first frame, a failure and the end of the episode cover the stage with a card of their own.

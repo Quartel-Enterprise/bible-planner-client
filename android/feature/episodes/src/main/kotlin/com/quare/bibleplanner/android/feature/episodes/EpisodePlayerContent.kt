@@ -9,21 +9,23 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,31 +62,44 @@ internal fun EpisodePlayerContent(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     var isFullScreenRequested by rememberSaveable { mutableStateOf(false) }
+    /*
+     * Why: full screen left while the window is on its side stays left until it isn't, so back and the button still
+     * work where the rotation request is ignored (split screen, a free-form window).
+     */
+    var isSideFullScreenDismissed by rememberSaveable { mutableStateOf(false) }
     val orientation = rememberPlayerOrientation()
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val loaded = state as? EpisodePlayerUiState.Loaded
         val isOnItsSide = maxWidth > maxHeight && maxHeight < compactHeightMaxHeight
-        val isFullScreen = loaded?.isAudioOnly == false && (isFullScreenRequested || isOnItsSide)
+        LaunchedEffect(isOnItsSide) {
+            if (!isOnItsSide) isSideFullScreenDismissed = false
+        }
+        val isFullScreen = loaded?.isAudioOnly == false &&
+            (isFullScreenRequested || (isOnItsSide && !isSideFullScreenDismissed))
         val onFullScreenToggle = {
             if (isFullScreen) {
                 isFullScreenRequested = false
+                isSideFullScreenDismissed = isOnItsSide
                 orientation.exitFullScreen(isOnItsSide)
             } else {
                 isFullScreenRequested = true
                 orientation.enterFullScreen()
             }
         }
-        // Why: audio only turned on from the gear leaves full screen, and gives the phone its rotation back with it.
-        val isAudioOnly = loaded?.isAudioOnly == true
-        LaunchedEffect(isAudioOnly) {
-            if (isAudioOnly && isFullScreenRequested) {
+        /*
+         * Why: audio only turned on from the gear, or an episode that stopped, has no video to fill the screen with, so
+         * full screen is left and the phone gets its rotation back with it.
+         */
+        val canShowFullScreen = state !is EpisodePlayerUiState.Stopped && loaded?.isAudioOnly != true
+        LaunchedEffect(canShowFullScreen) {
+            if (!canShowFullScreen && isFullScreenRequested) {
                 isFullScreenRequested = false
                 orientation.exitFullScreen(isOnItsSide)
             }
         }
         // Why: back from a screen opened over full screen (the reader, the paywall), which gave the rotation back.
         LaunchedEffect(Unit) {
-            if (isFullScreenRequested && !isAudioOnly) orientation.enterFullScreen()
+            if (isFullScreenRequested && canShowFullScreen) orientation.enterFullScreen()
         }
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
@@ -149,7 +164,10 @@ private fun WatchPageLayout(
             when (state) {
                 EpisodePlayerUiState.Loading -> StageFrameBox(modifier = stageModifier) {
                     StageLoadingOverlay()
-                    MinimizeButton(onEvent = onEvent)
+                    StageMinimizeButton(
+                        onEvent = onEvent,
+                        modifier = Modifier.padding(6.dp),
+                    )
                 }
 
                 is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = stageModifier) {
@@ -160,7 +178,10 @@ private fun WatchPageLayout(
                         ),
                         onPlayClick = { onEvent(EpisodePlayerUiEvent.OnRetryClick) },
                     )
-                    MinimizeButton(onEvent = onEvent)
+                    StageMinimizeButton(
+                        onEvent = onEvent,
+                        modifier = Modifier.padding(6.dp),
+                    )
                 }
 
                 is EpisodePlayerUiState.Loaded -> EpisodeWatchStageBox(
@@ -182,6 +203,7 @@ private fun WatchPageLayout(
                 onEvent = onEvent,
                 modifier = Modifier
                     .weight(1f)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .navigationBarsPadding(),
             )
 
@@ -208,7 +230,9 @@ private fun ColumnScope.WatchPageList(
     LazyColumn(
         modifier = Modifier
             .weight(1f)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            // Why: a phone on its side with audio only keeps the list clear of a side navigation bar and the cutout.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
         contentPadding = PaddingValues(
@@ -244,14 +268,4 @@ private fun ColumnScope.WatchPageList(
             )
         }
     }
-}
-
-@Composable
-private fun MinimizeButton(onEvent: (EpisodePlayerUiEvent) -> Unit) {
-    StageIconButton(
-        icon = Icons.Rounded.KeyboardArrowDown,
-        label = stringResource(R.string.episode_player_minimize),
-        onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
-        modifier = Modifier.padding(6.dp),
-    )
 }

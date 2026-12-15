@@ -54,6 +54,7 @@ internal val stagePrimary = Color(0xFFB8C3FF)
 internal val onStagePrimary = Color(0xFF002388)
 internal val stagePro = Color(0xFFFFB68E)
 internal val stageMuted = Color(0xFFC4C5D7)
+internal val stageSurface = Color(0xFF11131B)
 private val subtitleBackground = Color.Black.copy(alpha = 0.62f)
 private val chipBackground = Color.Black.copy(alpha = 0.45f)
 private const val KEN_BURNS_ZOOM = 0.12f

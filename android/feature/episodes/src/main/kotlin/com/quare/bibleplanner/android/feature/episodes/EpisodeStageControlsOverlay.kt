@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -48,7 +47,7 @@ import kotlin.time.Duration
 
 private const val DISABLED_ALPHA = 0.38f
 private const val SKIP_SECONDS_LABEL = "15"
-private val playButtonBackground = Color(0xFF11131B).copy(alpha = 0.6f)
+private val playButtonBackground = stageSurface.copy(alpha = 0.6f)
 private val playButtonSize = 56.dp
 private val skipIconSize = 27.dp
 
@@ -72,11 +71,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        StageIconButton(
-            icon = Icons.Rounded.KeyboardArrowDown,
-            label = stringResource(R.string.episode_player_minimize),
-            onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
-        )
+        StageMinimizeButton(onEvent = onEvent)
         Spacer(modifier = Modifier.weight(1f))
         StageIconButton(
             icon = if (state.isSubtitlesEnabled) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled,
@@ -223,6 +218,19 @@ private fun SkipButton(
             )
         }
     }
+}
+
+@Composable
+internal fun StageMinimizeButton(
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StageIconButton(
+        icon = Icons.Rounded.KeyboardArrowDown,
+        label = stringResource(R.string.episode_player_minimize),
+        onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
+        modifier = modifier,
+    )
 }
 
 @Composable
