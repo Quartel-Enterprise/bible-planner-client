@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.contactsupport.presentation.factory.impl
 
-import bibleplanner.feature.contact_support.generated.resources.Res
-import bibleplanner.feature.contact_support.generated.resources.contact_support_email_subject
+import bibleplanner.feature.contact_support.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -9,7 +8,6 @@ import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccount
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportContact
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,7 +28,7 @@ internal class ContactSupportMailtoFactoryImplTest {
             val mailto = mailtoFactory.create(someState())
 
             // Then
-            val expectedSubject = getString(Res.string.contact_support_email_subject).replace(" ", "_")
+            val expectedSubject = BundledStrings.contact_support_email_subject.read().replace(" ", "_")
             assertEquals(
                 "mailto:${SupportContact.EMAIL}?subject=$expectedSubject&body=line_one|line_two",
                 mailto,

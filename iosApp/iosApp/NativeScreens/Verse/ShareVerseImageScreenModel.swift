@@ -147,10 +147,10 @@ final class ShareVerseImageScreenModel {
         }
     }
 
-    /// Saves through the same FileKit gallery save as the Compose composer, with the ViewModel's file name.
+    /// Saves through FileKit's gallery save (`ShareImageGallery`), with the ViewModel's file name.
     private func saveToPhotos(_ save: ShareVerseUiActionSaveImage) {
         #if os(macOS)
-        // `ShareImageGallery` is iOS-only Kotlin; the macOS image saver reports a failure too (`ImageSaver.macos`).
+        // `ShareImageGallery` is iOS-only Kotlin, so a Mac has no gallery to save to and reports a failure.
         show(.saveFailed)
         #else
         Task { @MainActor [weak self] in

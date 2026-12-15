@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
     alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.bundledFiles)
 }
 
 kotlin {
@@ -45,7 +46,12 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
 
             // FileKit
-            implementation(libs.filekit.dialogs.compose)
+            implementation(libs.filekit.core)
+        }
+
+        iosMain.dependencies {
+            // Why: ShareImageGallery saves the share card to the photo library.
+            implementation(libs.filekit.dialogs)
         }
 
         commonTest.dependencies {

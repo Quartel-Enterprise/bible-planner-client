@@ -86,12 +86,10 @@ Every command answers one JSON object:
   downloads) and `log` (every Kermit warning and error).
 - A failure answers `{"ok": false, "error": "..."}`; the session keeps going.
 
-In `state`, a data class is an object, a sealed subtype adds `"@type"`, an object is its name, a
-`StringResource` is `{"@string": key, "text": ...}` resolved in the app language, and lambdas show as
-`"<function>"`.
-A `snackbar` entry from a shared Compose screen is a `Resource` logged the same way,
-`{"@type": "Resource", "@string": key, "text": ..., "isDismissible": ...}`, its text read as it shows; one from a
-native screen is a `Text` with the text it already resolved.
+In `state`, a data class is an object, a sealed subtype adds `"@type"`, an object is its name, and lambdas show as
+`"<function>"`. A `snackbar` entry that carries its string key is a `Resource`, logged as
+`{"@type": "Resource", "@string": key, "text": ..., "isDismissible": ...}` with its text read as it shows; one with the
+text already resolved is a `Text`.
 
 ## What is real and what is not
 

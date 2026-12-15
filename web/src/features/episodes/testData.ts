@@ -17,6 +17,8 @@ import type {
   EpisodeNext,
   EpisodePlayer,
   EpisodePlayerEvents,
+  EpisodeLinkShareMethod,
+  EpisodeLinkShareSource,
   EpisodePlayerSheetKey,
   EpisodeSpeedChangeSource,
   EpisodePlayerState,
@@ -215,6 +217,12 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
       { number: 3, speakerId: 'guide', speakerName: 'Ana', startSeconds: 20, text: 'In the garden.' },
     ],
     currentLineNumber: 2,
+    timelineParts: [
+      { lineNumber: 1, title: 'Where to begin', startSeconds: 0 },
+      { lineNumber: 2, title: 'The garden', startSeconds: 12 },
+      { lineNumber: 3, title: 'What it means today', startSeconds: 20 },
+    ],
+    currentTimelinePartIndex: 1,
     isSubtitlesEnabled: true,
     isSpeakerNameShown: false,
     isAutoPlayNextEnabled: true,
@@ -235,6 +243,8 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
     episodes: [],
     isFinished: false,
     countdownSeconds: null,
+    shareLink: 'https://www.bibleplanner.app/e/genesis/1?lang=en',
+    shareLinkAtPosition: 'https://www.bibleplanner.app/e/genesis/1?t=65&lang=en',
     pendingCelebrationEpisodeCount: null,
     ...overrides,
   }
@@ -251,6 +261,8 @@ export function fakePlayerEvents() {
     handleSkipBackwardClick: vi.fn<() => void>(),
     handleSeek: vi.fn<(positionSeconds: number) => void>(),
     handleTranscriptLineClick: vi.fn<(lineNumber: number) => void>(),
+    handleTimelinePartClick: vi.fn<(lineNumber: number) => void>(),
+    handleTimelinePartsToggle: vi.fn<(isExpanded: boolean) => void>(),
     handleRetryClick: vi.fn<() => void>(),
     handleReplayClick: vi.fn<() => void>(),
     handleAudioOnlyToggle: vi.fn<(isEnabled: boolean) => void>(),
@@ -259,6 +271,15 @@ export function fakePlayerEvents() {
     handleAutoPlayNextToggle: vi.fn<(isEnabled: boolean) => void>(),
     handleEpisodeRowClick: vi.fn<(episodeNumber: number) => void>(),
     handleFinishedToggle: vi.fn<(episodeNumber: number, isFinished: boolean) => void>(),
+    handleLinkShare:
+      vi.fn<
+        (
+          episodeNumber: number,
+          method: EpisodeLinkShareMethod,
+          source: EpisodeLinkShareSource,
+          hasStartTime: boolean,
+        ) => void
+      >(),
     handleSheetOpen: vi.fn<(sheet: EpisodePlayerSheetKey) => void>(),
     handleSheetDismiss: vi.fn<() => void>(),
     handleSubtitlesToggle: vi.fn<(isEnabled: boolean) => void>(),

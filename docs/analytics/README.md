@@ -367,12 +367,14 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_started](events/episode_started.md) | P1 | Episodes |
 | [episode_milestone_reached](events/episode_milestone_reached.md) | P1 | Episodes |
 | [episode_link_opened](events/episode_link_opened.md) | P1 | Episodes |
+| [episode_link_shared](events/episode_link_shared.md) | P1 | Episodes |
 | [episode_locked](events/episode_locked.md) | P1 | Episodes |
 | [episode_playback_toggled](events/episode_playback_toggled.md) | P2 | Episodes |
 | [episode_player_control_clicked](events/episode_player_control_clicked.md) | P2 | Episodes |
 | [episode_player_audio_only_toggled](events/episode_player_audio_only_toggled.md) | P2 | Episodes |
 | [episode_player_transcript_opened](events/episode_player_transcript_opened.md) | P2 | Episodes |
 | [episode_player_transcript_closed](events/episode_player_transcript_closed.md) | P2 | Episodes |
+| [episode_player_parts_toggled](events/episode_player_parts_toggled.md) | P2 | Episodes |
 | [episode_player_autoplay_toggled](events/episode_player_autoplay_toggled.md) | P2 | Episodes |
 | [episode_player_sheet_opened](events/episode_player_sheet_opened.md) | P2 | Episodes |
 | [episode_player_sheet_dismissed](events/episode_player_sheet_dismissed.md) | P2 | Episodes |

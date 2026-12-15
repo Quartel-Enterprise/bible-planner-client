@@ -78,3 +78,10 @@
 "introduction" = "Introducción";
 "hide_subtitles" = "Ocultar subtítulos";
 "open_transcript" = "Abrir transcripción";
+"parts" = "En este episodio";
+"parts_expanded" = "Abierto";
+"parts_collapsed" = "Cerrado";
+"part_current" = "Reproduciendo ahora";
+"share" = "Compartir";
+"copy_link" = "Copiar enlace del episodio";
+"copy_link_at" = "Copiar enlace en este momento (%@)";

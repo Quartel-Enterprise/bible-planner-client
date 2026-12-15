@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Share an episode with its link, right from the episode's page.",
+        "pt": "Compartilhe um episódio pelo link, direto da página do episódio.",
+        "es": "Comparte un episodio con su enlace, directamente desde la página del episodio."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": ["ios", "mac", "web"],
+      "text": {
+        "en": "Right-click the video (on the web, the iPad and the Mac) to copy the episode's link, or the link that starts at the moment you are watching.",
+        "pt": "Clique com o botão direito no vídeo (na web, no iPad e no Mac) para copiar o link do episódio, ou o link que começa no momento em que você está assistindo.",
+        "es": "Haz clic derecho en el video (en la web, el iPad y el Mac) para copiar el enlace del episodio, o el enlace que empieza en el momento que estás viendo."
+      }
+    }
+  ]
+}

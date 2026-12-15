@@ -5,7 +5,6 @@ import com.quare.bibleplanner.feature.verse.share.presentation.mapper.toColors
 import com.quare.bibleplanner.feature.verse.share.presentation.mapper.toSwatchArgb
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBackgroundUiModel
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardCustomColor
-import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardPalette
 
 // Why: the shared ARGB mapping draws the card on every platform, so the Android card only turns it into colors.
 internal fun ShareCardBackgroundUiModel.toPalette(): ShareCardPalette {

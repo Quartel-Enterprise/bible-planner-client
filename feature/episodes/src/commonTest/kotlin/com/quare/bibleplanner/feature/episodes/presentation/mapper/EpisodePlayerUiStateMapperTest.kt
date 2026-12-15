@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -23,6 +24,7 @@ import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
@@ -37,6 +39,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiMo
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedControlUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
@@ -95,6 +98,20 @@ internal class EpisodePlayerUiStateMapperTest {
             ),
         ),
     )
+    private val partedTimeline = stageTimeline.copy(
+        parts = listOf(
+            TimelinePartModel(
+                title = "The call",
+                lineNumber = 2,
+                startSeconds = 5.0,
+            ),
+            TimelinePartModel(
+                title = "The promise",
+                lineNumber = 3,
+                startSeconds = 10.0,
+            ),
+        ),
+    )
     private val genesisInput = input(isPro = false)
     private lateinit var mapper: EpisodePlayerUiStateMapper
 
@@ -105,6 +122,7 @@ internal class EpisodePlayerUiStateMapperTest {
             languagePicker = EpisodeLanguagePicker(),
             rowMapper = EpisodeRowMapper(EpisodeLanguagePicker()),
             progressSummarizer = SeriesProgressSummarizer(),
+            shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
         )
     }
 
@@ -280,6 +298,8 @@ internal class EpisodePlayerUiStateMapperTest {
                 speakerName = null,
                 transcript = emptyList(),
                 currentLineNumber = null,
+                timelineParts = emptyList(),
+                currentTimelinePartIndex = null,
                 isSubtitlesEnabled = true,
                 isSpeakerNameShown = false,
                 isAutoPlayNextEnabled = true,
@@ -305,6 +325,8 @@ internal class EpisodePlayerUiStateMapperTest {
                 isFinished = false,
                 download = EpisodeRowDownload.Hidden,
                 countdownSeconds = null,
+                shareLink = "https://www.bibleplanner.app/e/gen/1?lang=en",
+                shareLinkAtPosition = "https://www.bibleplanner.app/e/gen/1?t=42&lang=en",
                 pendingCelebrationEpisodeCount = null,
             ),
             state,
@@ -375,6 +397,23 @@ internal class EpisodePlayerUiStateMapperTest {
             ),
             playerStatuses,
         )
+    }
+
+    @Test
+    fun `GIVEN an ended episode WHEN mapping THEN offers no link at its position`() {
+        // Given
+        val playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 42.seconds,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals("https://www.bibleplanner.app/e/gen/1?lang=en", loaded.shareLink)
+        assertNull(loaded.shareLinkAtPosition)
     }
 
     @Test
@@ -1272,6 +1311,202 @@ internal class EpisodePlayerUiStateMapperTest {
         val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
         assertEquals(2, loaded.currentLineNumber)
         assertNull(loaded.speakerName)
+    }
+
+    @Test
+    fun `GIVEN a timeline with parts WHEN mapping THEN lists each part with its line title and start`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(partedTimeline)))
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        assertEquals(
+            listOf(
+                EpisodeTimelinePartUiModel(
+                    lineNumber = 2,
+                    title = "The call",
+                    start = 5.seconds,
+                ),
+                EpisodeTimelinePartUiModel(
+                    lineNumber = 3,
+                    title = "The promise",
+                    start = 10.seconds,
+                ),
+            ),
+            assertIs<EpisodePlayerUiState.Loaded>(state).timelineParts,
+        )
+    }
+
+    @Test
+    fun `GIVEN a timeline without parts WHEN mapping THEN lists no part and none is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(stageTimeline)))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 12.seconds,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertTrue(loaded.timelineParts.isEmpty())
+        assertNull(loaded.currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN the episode files not loaded yet WHEN mapping THEN lists no part and none is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = null))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 12.seconds,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertTrue(loaded.timelineParts.isEmpty())
+        assertNull(loaded.currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN a first part starting after 0 WHEN the position is before it THEN no part is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(partedTimeline)))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 2.seconds,
+        )
+
+        // Then
+        assertNull(assertIs<EpisodePlayerUiState.Loaded>(state).currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN a timeline with parts WHEN the position is exactly at the first part start THEN it is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(partedTimeline)))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 5.seconds,
+        )
+
+        // Then
+        assertEquals(0, assertIs<EpisodePlayerUiState.Loaded>(state).currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN a timeline with parts WHEN the position is between two parts THEN the earlier one is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(partedTimeline)))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 9.5.seconds,
+        )
+
+        // Then
+        assertEquals(0, assertIs<EpisodePlayerUiState.Loaded>(state).currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN a timeline with parts WHEN the position is exactly at the second part start THEN it is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(partedTimeline)))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 10.seconds,
+        )
+
+        // Then
+        assertEquals(1, assertIs<EpisodePlayerUiState.Loaded>(state).currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN a timeline with parts WHEN the position is past the last part start THEN the last one is current`() {
+        // Given
+        val playback = playback(session = genesisSession(media = media(partedTimeline)))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 13.seconds,
+        )
+
+        // Then
+        assertEquals(1, assertIs<EpisodePlayerUiState.Loaded>(state).currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN the parts shown WHEN only the position moves THEN keeps the same parts list`() {
+        // Given
+        val media = media(partedTimeline)
+        val first = map(
+            playback = playback(session = genesisSession(media = media)),
+            position = 5.seconds,
+        )
+
+        // When
+        val next = map(
+            playback = playback(session = genesisSession(media = media)),
+            position = 11.seconds,
+        )
+
+        // Then
+        val firstLoaded = assertIs<EpisodePlayerUiState.Loaded>(first)
+        val nextLoaded = assertIs<EpisodePlayerUiState.Loaded>(next)
+        assertSame(firstLoaded.timelineParts, nextLoaded.timelineParts)
+        assertEquals(1, nextLoaded.currentTimelinePartIndex)
+    }
+
+    @Test
+    fun `GIVEN the parts shown WHEN the timeline changes THEN lists the parts of the new timeline`() {
+        // Given
+        map(playback = playback(session = genesisSession(media = media(partedTimeline))))
+        val portugueseTimeline = stageTimeline.copy(
+            parts = listOf(
+                TimelinePartModel(
+                    title = "O chamado",
+                    lineNumber = 1,
+                    startSeconds = 0.0,
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback(
+                session = genesisSession(
+                    language = Language.PORTUGUESE_BRAZIL,
+                    media = media(portugueseTimeline),
+                ),
+            ),
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals(
+            listOf(
+                EpisodeTimelinePartUiModel(
+                    lineNumber = 1,
+                    title = "O chamado",
+                    start = Duration.ZERO,
+                ),
+            ),
+            loaded.timelineParts,
+        )
+        assertEquals(0, loaded.currentTimelinePartIndex)
     }
 
     private fun map(

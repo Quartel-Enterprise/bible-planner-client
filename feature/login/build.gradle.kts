@@ -1,5 +1,3 @@
-import com.bibleplanner.buildlogic.dependJsMainOnWebMain
-
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
     alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
@@ -14,48 +12,6 @@ kotlin {
     jvm()
 
     sourceSets {
-        // Why: compose-auth's native Google and Apple sign-in only exists on Android and iOS (NativeSignInEffect).
-        val mobileMain = create("mobileMain") {
-            dependsOn(commonMain.get())
-            dependencies {
-                implementation(project.dependencies.platform(libs.supabase.bom))
-                implementation(libs.supabase.compose.auth)
-            }
-        }
-        val nonMobileMain = create("nonMobileMain") {
-            dependsOn(commonMain.get())
-        }
-        androidMain {
-            dependsOn(mobileMain)
-        }
-        // Why: iOS and macOS sign in with the ID token SwiftUI gets from Apple or Google (IdTokenSignIn).
-        appleMain {
-            dependsOn(commonMain.get())
-        }
-        iosMain {
-            dependsOn(mobileMain)
-            dependsOn(appleMain.get())
-        }
-        iosArm64Main {
-            dependsOn(iosMain.get())
-        }
-        iosSimulatorArm64Main {
-            dependsOn(iosMain.get())
-        }
-        jvmMain {
-            dependsOn(nonMobileMain)
-        }
-        macosMain {
-            dependsOn(nonMobileMain)
-            dependsOn(appleMain.get())
-        }
-        macosArm64Main {
-            dependsOn(macosMain.get())
-        }
-        webMain {
-            dependsOn(nonMobileMain)
-        }
-
         androidMain.dependencies {
             // NoCredentialException, which AndroidIsGoogleCredentialUnavailable reads to tell a Google
             // credential the platform could not provide from any other sign-in failure.
@@ -108,7 +64,4 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
         }
     }
-
-    // Why: the dependsOn edges above turn off the default hierarchy.
-    dependJsMainOnWebMain()
 }

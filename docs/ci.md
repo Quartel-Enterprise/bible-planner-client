@@ -660,9 +660,9 @@ artifact. wrangler is pinned to an exact version, since it runs with the token, 
 queues a second run rather than cancelling one that is deploying. `web/public/_headers`, which Vite
 copies into `web/dist`, gives Pages the response headers: COOP and COEP (`credentialless`) so the
 SQLite worker's fallback OPFS VFS gets `SharedArrayBuffer`, and an immutable cache for `assets/`.
-`index.html` loads the hashed bundles in `assets/`, which a host can cache for good, and the library
-fetches its `composeResources/` files with relative URLs, so the site is served from the domain's
-root. The app never changes the URL, so it needs no rewrite of other paths to `index.html`. Its job
+`index.html` loads the hashed bundles in `assets/`, which a host can cache for good, and the app
+fetches the files of `web/public` (the fonts) with relative URLs, so the site is served from the
+domain's root. The app never changes the URL, so it needs no rewrite of other paths to `index.html`. Its job
 is named `react` like `web.yml`'s, since the Gradle cache is keyed by the job id: it restores that
 job's entry on `main`, which holds the same js targets, and reads `GRADLE_CACHE_READ_ONLY` so it
 never writes over it.

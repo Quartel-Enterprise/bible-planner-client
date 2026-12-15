@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Builds the public website: the React app in web/ over the shared JS library, ready to upload to
-# any static host. The output is web/dist: index.html, the hashed bundles in assets/ and
-# the shared Compose resources in composeResources/.
+# any static host. The output is web/dist: index.html, the hashed bundles in assets/ and the
+# files of web/public.
 #
 # The keys the app reaches (Supabase, RevenueCat, analytics...) come from local.properties, which
 # BuildKonfig bakes into the library as plain strings: anyone can read them in the published

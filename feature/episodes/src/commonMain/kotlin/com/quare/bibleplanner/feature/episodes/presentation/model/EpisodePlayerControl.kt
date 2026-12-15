@@ -8,6 +8,7 @@ internal object EpisodePlayerControl {
     const val SKIP_BACKWARD = "skip_backward"
     const val SEEK = "seek"
     const val TRANSCRIPT_LINE = "transcript_line"
+    const val TIMELINE_PART = "timeline_part"
     const val RETRY = "retry"
     const val REPLAY = "replay"
 }

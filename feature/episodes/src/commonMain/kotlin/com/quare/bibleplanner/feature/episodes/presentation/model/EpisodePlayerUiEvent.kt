@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -33,9 +34,26 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     }
 
     data class OnTranscriptLineClick(
-        val lineNumber: Int,
-    ) : EpisodePlayerUiEvent {
+        override val lineNumber: Int,
+    ) : EpisodePlayerLineSeekUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.TRANSCRIPT_LINE)
+    }
+
+    // Why: a part starts where its line starts, so the tap seeks as a transcript line's does.
+    data class OnTimelinePartClick(
+        override val lineNumber: Int,
+    ) : EpisodePlayerLineSeekUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.TIMELINE_PART)
+    }
+
+    // Why: "In this episode" opens and closes on each platform's own, so the ViewModel only tracks it.
+    data class OnTimelinePartsToggle(
+        val isExpanded: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_PARTS_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_EXPANDED to isExpanded),
+        )
     }
 
     data object OnRetryClick : EpisodePlayerUiEvent {
@@ -131,6 +149,26 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     ) : EpisodePlayerSeriesUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
+        )
+    }
+
+    // Why: the platform shares or copies the link itself (the system sheet, the clipboard), so this only reports it.
+    data class OnLinkShare(
+        val bookId: BookId,
+        val episodeNumber: Int,
+        val method: EpisodeLinkShareMethod,
+        val source: EpisodeLinkShareSource,
+        val hasStartTime: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_LINK_SHARED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.EPISODE_NUMBER to episodeNumber,
+                AnalyticsParams.SOURCE to source.analyticsValue,
+                AnalyticsParams.TYPE to method.analyticsValue,
+                AnalyticsParams.HAS_START_TIME to hasStartTime,
+            ),
         )
     }
 

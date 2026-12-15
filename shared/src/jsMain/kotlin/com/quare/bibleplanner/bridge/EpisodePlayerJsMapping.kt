@@ -6,10 +6,13 @@ import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineElementModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareMethod
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareSource
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -19,6 +22,12 @@ import kotlin.time.DurationUnit
 // Why: the keys React sends back; one this app doesn't know (a newer web build) is null, and ignored.
 internal fun String.toEpisodePlayerSheetOrNull(): EpisodePlayerSheet? =
     EpisodePlayerSheet.entries.find { it.key == this }
+
+internal fun String.toLinkShareMethodOrNull(): EpisodeLinkShareMethod? =
+    EpisodeLinkShareMethod.entries.find { method -> method.analyticsValue == this }
+
+internal fun String.toLinkShareSourceOrNull(): EpisodeLinkShareSource? =
+    EpisodeLinkShareSource.entries.find { source -> source.analyticsValue == this }
 
 /*
  * Why: the state is rebuilt every tenth of a second while the transcript only changes with the timeline, and the
@@ -36,6 +45,18 @@ internal class TranscriptJsCache {
     }
 }
 
+// Why: the parts, like the transcript, only change with the timeline, and the ViewModel keeps the same list until then.
+internal class TimelinePartsJsCache {
+    private var cache: Pair<List<EpisodeTimelinePartUiModel>, Array<JsEpisodeTimelinePart>>? = null
+
+    fun toJsParts(parts: List<EpisodeTimelinePartUiModel>): Array<JsEpisodeTimelinePart> {
+        cache?.let { (cachedParts, jsParts) -> if (cachedParts === parts) return jsParts }
+        val jsParts = parts.map { it.toJs() }.toTypedArray()
+        cache = parts to jsParts
+        return jsParts
+    }
+}
+
 // Why: the series' rows change only with the progress, the session or the downloads; the ViewModel keeps the list.
 internal class EpisodeRowsJsCache {
     private var cache: Pair<List<EpisodeRowUiModel>, Array<JsEpisodeRow>>? = null
@@ -50,6 +71,7 @@ internal class EpisodeRowsJsCache {
 
 internal fun EpisodePlayerUiState.toJs(
     transcriptCache: TranscriptJsCache,
+    partsCache: TimelinePartsJsCache,
     rowsCache: EpisodeRowsJsCache,
 ): JsEpisodePlayerState = when (this) {
     EpisodePlayerUiState.Loading -> JsEpisodePlayerState(
@@ -73,6 +95,7 @@ internal fun EpisodePlayerUiState.toJs(
         stopped = null,
         player = toJsPlayer(
             transcriptCache = transcriptCache,
+            partsCache = partsCache,
             rowsCache = rowsCache,
         ),
     )
@@ -80,6 +103,7 @@ internal fun EpisodePlayerUiState.toJs(
 
 private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     transcriptCache: TranscriptJsCache,
+    partsCache: TimelinePartsJsCache,
     rowsCache: EpisodeRowsJsCache,
 ): JsEpisodePlayer = JsEpisodePlayer(
     bookId = bookId.name,
@@ -106,6 +130,8 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     speakerName = speakerName,
     transcript = transcriptCache.toJsLines(transcript),
     currentLineNumber = currentLineNumber,
+    timelineParts = partsCache.toJsParts(timelineParts),
+    currentTimelinePartIndex = currentTimelinePartIndex,
     isSubtitlesEnabled = isSubtitlesEnabled,
     isSpeakerNameShown = isSpeakerNameShown,
     isAutoPlayNextEnabled = isAutoPlayNextEnabled,
@@ -126,10 +152,18 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     episodes = rowsCache.toJsRows(episodes),
     isFinished = isFinished,
     countdownSeconds = countdownSeconds,
+    shareLink = shareLink,
+    shareLinkAtPosition = shareLinkAtPosition,
     pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
 )
 
 private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)
+
+private fun EpisodeTimelinePartUiModel.toJs(): JsEpisodeTimelinePart = JsEpisodeTimelinePart(
+    lineNumber = lineNumber,
+    title = title,
+    startSeconds = start.toSeconds(),
+)
 
 private fun EpisodeTranscriptLineUiModel.toJs(): JsEpisodeTranscriptLine = JsEpisodeTranscriptLine(
     number = number,

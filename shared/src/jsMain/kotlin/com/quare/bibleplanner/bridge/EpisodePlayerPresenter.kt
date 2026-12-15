@@ -18,13 +18,15 @@ import org.koin.mp.KoinPlatform
  * and one this app doesn't know (a newer web build) is ignored.
  */
 class EpisodePlayerPresenter(
-    route: JsEpisodePlayerRoute,
+    private val route: JsEpisodePlayerRoute,
 ) {
     private val holder = ViewModelHolder(EpisodePlayerViewModel::class) {
         KoinPlatform.getKoin().get { parametersOf(route.route) }
     }
 
     private val transcriptCache = TranscriptJsCache()
+
+    private val partsCache = TimelinePartsJsCache()
 
     private val rowsCache = EpisodeRowsJsCache()
 
@@ -33,6 +35,7 @@ class EpisodePlayerPresenter(
             onChange(
                 state.toJs(
                     transcriptCache = transcriptCache,
+                    partsCache = partsCache,
                     rowsCache = rowsCache,
                 ),
             )
@@ -58,6 +61,14 @@ class EpisodePlayerPresenter(
 
     fun handleTranscriptLineClick(lineNumber: Int) {
         send(EpisodePlayerUiEvent.OnTranscriptLineClick(lineNumber))
+    }
+
+    fun handleTimelinePartClick(lineNumber: Int) {
+        send(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber))
+    }
+
+    fun handleTimelinePartsToggle(isExpanded: Boolean) {
+        send(EpisodePlayerUiEvent.OnTimelinePartsToggle(isExpanded))
     }
 
     fun handleRetryClick() {
@@ -98,6 +109,24 @@ class EpisodePlayerPresenter(
             EpisodePlayerUiEvent.OnFinishedToggle(
                 episodeNumber = episodeNumber,
                 isFinished = isFinished,
+            ),
+        )
+    }
+
+    // Why: method and source are their analytics values ("copy", "share_popover"); the page shares the link itself.
+    fun handleLinkShare(
+        episodeNumber: Int,
+        method: String,
+        source: String,
+        hasStartTime: Boolean,
+    ) {
+        send(
+            EpisodePlayerUiEvent.OnLinkShare(
+                bookId = route.bookId.toBookIdOrNull() ?: return,
+                episodeNumber = episodeNumber,
+                method = method.toLinkShareMethodOrNull() ?: return,
+                source = source.toLinkShareSourceOrNull() ?: return,
+                hasStartTime = hasStartTime,
             ),
         )
     }

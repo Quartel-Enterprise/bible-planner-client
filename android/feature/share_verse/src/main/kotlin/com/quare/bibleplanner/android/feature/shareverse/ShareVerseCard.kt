@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.theme.toFontFamily
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBackgroundUiModel
-import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardPalette
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiState
 
 private const val CARD_ASPECT_RATIO = 0.59f

@@ -27,7 +27,6 @@ import com.quare.bibleplanner.tools.agentcli.storage.isolateStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import org.jetbrains.compose.resources.getString
 import org.koin.core.context.GlobalContext
 import java.io.File
 import java.io.FileDescriptor
@@ -66,7 +65,7 @@ fun main(arguments: Array<String>) {
         serializersModule = navigationSavedStateConfiguration.serializersModule
         isLenient = true
     }
-    val encoder = StateEncoder { resource -> runBlocking { getString(resource) } }
+    val encoder = StateEncoder()
     val decoder = ArgumentDecoder(json)
     val routeCatalog = RouteCatalog(
         serializersModule = navigationSavedStateConfiguration.serializersModule,

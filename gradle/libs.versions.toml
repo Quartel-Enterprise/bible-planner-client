@@ -241,6 +241,7 @@ crashkios-crashlytics = { module = "co.touchlab.crashkios:crashlytics", version.
 
 # FileKit
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
+filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 
 # JLayer, the pure-Java MP3 decoder behind chapter listening on the JVM

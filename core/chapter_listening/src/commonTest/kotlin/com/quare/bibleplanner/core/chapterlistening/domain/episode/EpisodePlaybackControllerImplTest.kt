@@ -2532,6 +2532,7 @@ internal class EpisodePlaybackControllerImplTest {
             cues = emptyList(),
             scenes = scenes,
             elements = emptyList(),
+            parts = emptyList(),
         ),
         audioUrl = audioUrl,
         audioFilePath = null,

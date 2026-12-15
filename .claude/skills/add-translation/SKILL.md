@@ -1,12 +1,12 @@
 ---
 name: add-translation
-description: "Add a new language to the app: register it in the translations check, translate every module's composeResources strings.xml and the release notes, wire it into the Language enum and the platform locale code, verify the build and update the docs."
+description: "Add a new language to the app: register it in the translations check, translate every module's bundledStrings strings.xml and the release notes, wire it into the Language enum and the platform locale code, verify the build and update the docs."
 ---
 
 # Add Translation
 
 This skill adds a whole new language to Bible Planner. English in
-`src/commonMain/composeResources/values/strings.xml` is the source of truth; every other language
+`src/commonMain/bundledStrings/values/strings.xml` (and each Android module's `res/values/strings.xml`) is the source of truth; every other language
 lives in a `values-<qualifier>/strings.xml` next to it, in every module that has strings.
 
 The `translations` workflow runs [`scripts/check_translations.py`](../../../scripts/check_translations.py)
@@ -18,10 +18,6 @@ translating it into this language too.
 The same workflow also runs [`scripts/check_unused_strings.py`](../../../scripts/check_unused_strings.py),
 which fails when an English string isn't referenced by any code. It only reads the English files,
 so a new language never needs a change there.
-
-It runs [`scripts/check_compose_apostrophes.py`](../../../scripts/check_compose_apostrophes.py) too,
-which fails when a Compose Resources `strings.xml` escapes an apostrophe as `\'`: Compose Resources
-shows the backslash on screen, so translations write `doesn't` (or `l'année`) unescaped.
 
 Strings are only half of it here: the app has its own language picker, reading content and store
 listings keyed by language, so the language also has to be wired into code (step 5).
@@ -42,7 +38,7 @@ Ask the user which language only if the request doesn't name it. Then choose the
 Check the qualifier isn't already present:
 
 ```bash
-find . -type d -name 'values-<qualifier>' -path '*composeResources*' -not -path '*/build/*' -not -path './.claude/*'
+find . -type d -name 'values-<qualifier>' \( -path '*bundledStrings*' -o -path '*/res/*' \) -not -path '*/build/*' -not -path './.claude/*'
 ```
 
 ### 2. Register the locale in the check first
@@ -80,8 +76,8 @@ Rules:
   Portuguese and Spanish files handle them).
 - **Keep format arguments exactly**: `%1$s`, `%1$d` stay, with the same index and type. Reorder
   them inside the sentence if the grammar needs to, but never drop one.
-- **Write apostrophes literally** (`doesn't`, `l'app`). Never escape them as `\'`: Compose Resources
-  renders the backslash. Quotes too are written literally; `&` needs `&amp;` and `<` needs `&lt;`.
+- **Write apostrophes literally** (`doesn't`, `l'app`) in `bundledStrings`; an Android `res/` string escapes
+  them as `\'`, as Android requires. Quotes too are written literally; `&` needs `&amp;` and `<` needs `&lt;`.
 - **Plurals**: translate every `<plurals>` and give each quantity the language needs. Two
   (`one`, `other`) cover English, Portuguese and Spanish; languages like Russian or Polish also need
   `few`/`many`. Look up the language's CLDR plural rules when unsure.
@@ -121,6 +117,11 @@ Add the value to the `Language` enum in `core/utils/.../locale/Language.kt`, the
 ```bash
 ./scripts/heavy-check.sh ./gradlew compileKotlinJvm
 ```
+
+The shared strings are generated into Kotlin, so the generator has to know the folder too: map the qualifier to a
+new parameter in `languageParameters` of `build-logic/.../GenerateBundledStringsTask.kt` (it fails on a `values-*`
+folder it doesn't know) and add that parameter to `BundledString` in `core/utils/.../locale/BundledString.kt`, with its
+branch in `get(language)`.
 
 Every exhaustive `when` over `Language` fails until it handles the new value — the language
 provider of each platform, the app-language picker and its analytics, the Bible version, Day Study

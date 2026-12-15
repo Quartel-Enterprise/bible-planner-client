@@ -103,6 +103,7 @@
     <string name="episode_player_position">Position in the episode</string>
     <string name="episode_player_time">%1$s / %2$s</string>
     <string name="episode_player_transcript">Transcript</string>
+    <string name="episode_player_share">Share</string>
     <string name="episode_player_close_transcript">Close transcript</string>
     <string name="episode_player_series_finished">%1$d / %2$d completed</string>
     <string name="episode_player_audio_only">Audio only</string>
@@ -124,4 +125,8 @@
         <item quantity="one">You heard the series\' only episode to the end.</item>
         <item quantity="other">You heard all %d episodes of the series to the end.</item>
     </plurals>
+    <string name="episode_player_parts">In this episode</string>
+    <string name="episode_player_parts_expanded">Open</string>
+    <string name="episode_player_parts_collapsed">Closed</string>
+    <string name="episode_player_part_current">Playing now</string>
 </resources>
