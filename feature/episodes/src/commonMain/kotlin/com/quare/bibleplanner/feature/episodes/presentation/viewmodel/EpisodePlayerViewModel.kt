@@ -233,10 +233,7 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnSeek -> playbackController.seekTo(event.positionSeconds.seconds)
 
-            is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(
-                session = currentSessionOrNull(),
-                lineNumber = event.lineNumber,
-            )
+            is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(event.lineNumber)
 
             is EpisodePlayerUiEvent.OnTimelinePartsToggle -> Unit
 

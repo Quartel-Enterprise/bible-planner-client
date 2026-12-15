@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import kotlin.time.Duration.Companion.seconds
 
@@ -10,11 +9,10 @@ internal class EpisodePlayerLineSeeker(
     private val playbackController: EpisodePlaybackController,
     private val timelineResolver: TimelineResolver,
 ) {
-    fun seekToLine(
-        session: EpisodePlaybackSessionModel?,
-        lineNumber: Int,
-    ) {
-        val timeline = session?.media?.timeline ?: return
+    fun seekToLine(lineNumber: Int) {
+        val timeline = playbackController.state.value.session
+            ?.media
+            ?.timeline ?: return
         val start = timelineResolver.startOfLine(
             timeline = timeline,
             lineNumber = lineNumber,

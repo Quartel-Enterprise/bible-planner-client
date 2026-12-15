@@ -650,6 +650,22 @@ internal class TimelineMapperTest {
     }
 
     @Test
+    fun `GIVEN parts that are not a list WHEN mapping THEN it has no parts and keeps the timeline`() {
+        // Given
+        val dto = timeline(
+            elements = """{"type": "quote", "text": "In the beginning", "from": {"line": 1}, "to": {"line": 2}}""",
+            partsValue = """{"title": "First", "from": {"line": 1}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(emptyList(), timeline.parts)
+        assertEquals(1, timeline.elements.size)
+    }
+
+    @Test
     fun `GIVEN a part with a blank title WHEN mapping THEN skips that part`() {
         // Given
         val dto = timeline(
@@ -703,6 +719,8 @@ internal class TimelineMapperTest {
         scenes: String = "",
         elements: String = "",
         parts: String? = null,
+        // Why: the "parts" value as written, for a file whose "parts" isn't a list at all.
+        partsValue: String? = parts?.let { list -> "[$list]" },
     ): TimelineDto = dtoJson.decodeFromString(
         TimelineDto.serializer(),
         """
@@ -712,7 +730,7 @@ internal class TimelineMapperTest {
           "lines": [$lines],
           "cues": [],
           "scenes": [$scenes],
-          ${parts?.let { "\"parts\": [$it]," }.orEmpty()}
+          ${partsValue?.let { value -> "\"parts\": $value," }.orEmpty()}
           "elements": [$elements]
         }
         """.trimIndent(),

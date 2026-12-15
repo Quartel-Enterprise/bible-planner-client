@@ -4,17 +4,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -45,8 +44,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelin
 private val cardShape = RoundedCornerShape(20.dp)
 private val rowShape = RoundedCornerShape(16.dp)
 private val timeWidth = 48.dp
-private val playingBarWidth = 3.dp
-private val playingBarHeights = listOf(7.dp, 12.dp, 9.dp)
+private val playingIconSize = 16.dp
 
 /*
  * Why: "In this episode", the episode's named parts under its actions; closed until opened, so the series stays in
@@ -129,7 +127,7 @@ private fun PartsHeaderRow(
     }
 }
 
-// Why: the current part is filled, as the transcript's current line is, with bars that say it is the one playing.
+// Why: the current part is filled, as the transcript's current line is, with the bars the series' playing row shows.
 @Composable
 private fun PartRow(
     part: EpisodeTimelinePartUiModel,
@@ -174,24 +172,12 @@ private fun PartRow(
                 .weight(1f)
                 .padding(vertical = 10.dp),
         )
-        if (isCurrent) PlayingBarsRow(color = contentColor)
-    }
-}
-
-@Composable
-private fun PlayingBarsRow(color: Color) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.Bottom,
-        modifier = Modifier.height(playingBarHeights.max()),
-    ) {
-        playingBarHeights.forEach { height ->
-            Box(
-                modifier = Modifier
-                    .width(playingBarWidth)
-                    .height(height)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(color),
+        if (isCurrent) {
+            Icon(
+                imageVector = Icons.Rounded.GraphicEq,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(playingIconSize),
             )
         }
     }

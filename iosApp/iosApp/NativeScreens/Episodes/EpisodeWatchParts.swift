@@ -8,33 +8,36 @@ struct EpisodeWatchParts: View {
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
-    @State private var isExpanded = false
+    /// The episode whose parts are open, so another episode starts with the section closed, as on the other platforms,
+    /// even when it shows no parts until its files load (an `onChange` on the hidden section would never fire then).
+    @State private var expandedEpisodeNumber: Int32?
+
+    private var isExpanded: Bool {
+        expandedEpisodeNumber == state.episodeNumber
+    }
 
     var body: some View {
-        Group {
-            if !state.timelineParts.isEmpty {
-                VStack(spacing: 0) {
-                    header
-                    if isExpanded {
-                        rows
-                            .padding(EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
-                            .transition(.opacity)
-                    }
+        if !state.timelineParts.isEmpty {
+            VStack(spacing: 0) {
+                header
+                if isExpanded {
+                    rows
+                        .padding(EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
+                        .transition(.opacity)
                 }
-                .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
-                .clipShape(RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
             }
-        }
-        // Another episode starts with the section closed, as on the other platforms.
-        .onChange(of: state.episodeNumber) { _, _ in
-            isExpanded = false
+            .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
         }
     }
 
     private var header: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
-            onEvent(EpisodePlayerUiEventOnTimelinePartsToggle(isExpanded: isExpanded))
+            let isExpanding = !isExpanded
+            withAnimation(.easeInOut(duration: 0.25)) {
+                expandedEpisodeNumber = isExpanding ? state.episodeNumber : nil
+            }
+            onEvent(EpisodePlayerUiEventOnTimelinePartsToggle(isExpanded: isExpanding))
         } label: {
             HStack(spacing: 10) {
                 Text(strings.text("parts"))

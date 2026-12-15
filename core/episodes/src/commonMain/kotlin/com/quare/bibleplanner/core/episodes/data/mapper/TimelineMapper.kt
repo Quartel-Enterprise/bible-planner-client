@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineListItemModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -68,7 +69,7 @@ internal class TimelineMapper(
                 )
             },
             parts = toParts(
-                parts = dto.parts.orEmpty(),
+                parts = (dto.parts as? JsonArray).orEmpty(),
                 lines = lines,
             ),
         )

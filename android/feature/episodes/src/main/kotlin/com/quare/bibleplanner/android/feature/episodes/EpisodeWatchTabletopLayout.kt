@@ -82,7 +82,8 @@ internal fun EpisodeWatchTabletopLayout(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     EpisodeWatchHeadingColumn(state = loaded)
@@ -101,12 +102,10 @@ internal fun EpisodeWatchTabletopLayout(
                     EpisodeWatchActionsRow(
                         state = loaded,
                         onEvent = onEvent,
-                        modifier = Modifier.padding(bottom = if (loaded.timelineParts.isEmpty()) 16.dp else 0.dp),
                     )
                     EpisodeWatchPartsCard(
                         state = loaded,
                         onEvent = onEvent,
-                        modifier = Modifier.padding(bottom = 16.dp),
                     )
                 }
                 EpisodeWatchTabsPanel(

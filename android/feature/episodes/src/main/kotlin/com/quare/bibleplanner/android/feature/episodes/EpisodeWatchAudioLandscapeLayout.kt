@@ -61,7 +61,8 @@ internal fun EpisodeWatchAudioLandscapeLayout(
             modifier = Modifier
                 .weight(AUDIO_COLUMN_WEIGHT)
                 .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AudioOnlyHeaderRow(onEvent = onEvent)
@@ -94,12 +95,10 @@ internal fun EpisodeWatchAudioLandscapeLayout(
             EpisodeWatchActionsRow(
                 state = state,
                 onEvent = onEvent,
-                modifier = Modifier.padding(bottom = if (state.timelineParts.isEmpty()) 16.dp else 0.dp),
             )
             EpisodeWatchPartsCard(
                 state = state,
                 onEvent = onEvent,
-                modifier = Modifier.padding(bottom = 16.dp),
             )
         }
         EpisodeWatchTabsPanel(
