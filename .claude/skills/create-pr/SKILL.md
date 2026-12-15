@@ -241,9 +241,7 @@ its completion call you back. Never wait on it in the foreground with a `sleep` 
 queue with `--no-daemon` or `--max-workers`, and never run `./gradlew --stop`: it stops every daemon
 of the machine, and the other sessions' builds with them.
 
-It runs every module's `commonTest` and `jvmTest` on the JVM target, Compose UI tests included (CI
-splits them between `unit-tests` and the `desktop` job of `ui-tests`; the coverage is the same
-either way), and the two coverage rules the `build-and-test` workflow enforces: 80% of the lines for the merged report and for each file the
+It runs every module's `commonTest` and `jvmTest` on the JVM target, and the two coverage rules the `build-and-test` workflow enforces: 80% of the lines for the merged report and for each file the
 branch adds (see [docs/code-quality.md](../../../docs/code-quality.md#test-coverage)). If tests fail
 or a rule fails, stop and report it: write the missing tests rather than pushing a red branch, through
 the `write-tests` skill when the "Who writes the unit tests" table of
@@ -354,18 +352,10 @@ gh pr create \
 Take the label from the table in [`branch-types.md`](../branch-types.md). `chore` has no label:
 drop the `--label` flag for it.
 
-Also pass `--label record-screenshots` when the branch changes what a screen with
-[screenshot tests](../../../docs/testing/screenshot-tests.md) draws, or adds, renames or removes a
-`*ScreenshotTest`: a module with a `src/androidHostTest/screenshots` directory, or `:ui:theme` and
-`:ui:component`, which every screen draws through. The `record-screenshots` workflow then renders the
-new references on Linux and commits them to the branch. The references can't be recorded locally.
-When unsure, add it: a branch that changes nothing on screen gets no commit.
-
 Also pass `--label run-ui-tests` when the branch changes a screen, the navigation, the end-to-end
-flows or the UI test infrastructure. The UI tests and the screenshot tests don't run on every pull
-request (see [docs/ci.md](../../../docs/ci.md#tests-off-the-pull-request-path)): with the label they
-run on every push, the recording commit of `record-screenshots` included, and `merge-when-green`
-waits for them.
+flows or the UI test infrastructure. The UI tests don't run on every pull request (see
+[docs/ci.md](../../../docs/ci.md#tests-off-the-pull-request-path)): with the label they run on every
+push, and `merge-when-green` waits for them.
 
 If `gh` is not installed, ask the user before installing it (`brew install gh`, then
 `gh auth status || gh auth login`).
@@ -509,9 +499,7 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
     locally on the failing module or task alone, through `heavy-check.sh` (`:<module>:jvmTest`, the
     failing `compileKotlin*` or `lintDebug` task, a UI test on the task's emulator as
     [`task-emulator.md`](../task-emulator.md) says), and fix it as above; the label stays on, so the
-    green checks of the fix commit merge the pull request. A `screenshot-tests` failure on a change
-    the branch meant to make needs new references: add the `record-screenshots` label instead of
-    recording them locally. When the failure isn't the branch's (the runner, the network, an
+    green checks of the fix commit merge the pull request. When the failure isn't the branch's (the runner, the network, an
     emulator that didn't boot, a cancelled run), re-run it once (`gh run rerun <run> --failed`) and
     wait again instead. Report it and stop, with the label still on, when it can't be reproduced,
     needs a product choice nobody wrote down yet, or the same check still fails after two fixes.
@@ -555,10 +543,9 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
 Resolving a conflict with `main`, whether `<ci-monitor-event>`, `mergeable` or a failed
 `merge-when-green` run reported it: merge `origin/main` into the branch (a merge commit, never a
 rebase), resolve the conflicts keeping what both sides meant, then push as above, and add the label
-again only if it was removed. The README's two images and the screenshot references can't be merged:
-when they conflict, take `main`'s copies (`git checkout --theirs` during the merge), finish the
-merge, and capture them again (`generate.sh` for the README, the `record-screenshots` label for the
-references). Ask the user only when a conflict needs a product choice nobody wrote down yet.
+again only if it was removed. The README's two images can't be merged: when they conflict, take
+`main`'s copies (`git checkout --theirs` during the merge), finish the merge, and capture them again
+(`generate.sh`). Ask the user only when a conflict needs a product choice nobody wrote down yet.
 
 To merge directly, first wait for the opening `ai-review` run: it may push a commit of its fixes to
 the branch (see [docs/ci.md](../../../docs/ci.md#fixes-and-the-review-gate)), and a merge before it

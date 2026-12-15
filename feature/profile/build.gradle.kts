@@ -1,4 +1,3 @@
-import com.bibleplanner.buildlogic.configureScreenshotTests
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 
 plugins {
@@ -10,9 +9,7 @@ plugins {
 kotlin {
     android {
         namespace = "com.quare.bibleplanner.feature.profile"
-        withHostTest {
-            isIncludeAndroidResources = true
-        }
+        withHostTest {}
     }
 
     jvm()
@@ -104,5 +101,3 @@ buildkonfig {
         buildConfigField(FieldSpec.Type.STRING, "APP_VERSION", project.property("versionName").toString())
     }
 }
-
-configureScreenshotTests()

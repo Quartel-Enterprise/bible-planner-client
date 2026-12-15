@@ -7,7 +7,7 @@
 - [ ] Define use cases in `domain/usecase/` (use `fun interface` + `impl/` pattern)
 - [ ] Group use cases in a `FeatureUseCases` data class if there are more than 2
 - [ ] Implement `FeatureViewModel` extending `TrackedViewModel<FeatureUiEvent>` (implement `handleEvent`), with `StateFlow<UiState>` and `SharedFlow<UiAction>`
-- [ ] Create `FeatureContent` composable with Loading/Loaded split
+- [ ] Draw the screen natively on each platform, never as a shared composable: an `android/feature/<name>` module with its `<Name>Content`, a SwiftUI view and a React component
 - [ ] Define a `@Serializable` route implementing `NavKey` in `core/model/.../route/`
 - [ ] Register the route in `Nav3SavedStateConfiguration` (polymorphic serializers module)
 - [ ] Draw the route on Android in an `android/feature/<name>` module that lists a `NativeEntryFactory` for it: Android has no shared fallback, so a route without one fails when it is opened (see [Native UI migration](native-ui-migration.md))

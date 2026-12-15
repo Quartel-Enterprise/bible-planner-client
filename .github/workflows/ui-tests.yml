@@ -39,63 +39,9 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # The Compose UI tests on the JVM. unit-tests in build-and-test runs jvmTest without them
-  # (-PuiTests=exclude), so each job reports one kind of test. Only the modules with UI tests
-  # compile here, and -PuiTests=only leaves their unit tests to unit-tests.
-  desktop:
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ui-tests')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
-
-      - name: Setup Gradle
-        uses: ./.github/actions/gradle
-        with:
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-
-      # On 2026-12-02 this job's Gradle home entry on main started saying that jars Maven Central
-      # serves (runtime-desktop, kermit-jvm, supabase-kt-jvm...) were missing, after a run in which
-      # Maven Central answered 404. Gradle trusted that cached result, so every run failed with
-      # "Could not find <jar>" without downloading anything, and saved the same home again, since
-      # setup-gradle saves a failed job's cache too. When a run fails with "Could not find" for a
-      # dependency (a jar, a POM or any other artifact of a group:name:version), it runs once more
-      # with --refresh-dependencies, which checks the repositories again and heals the home the job
-      # then saves. Any other failure is not retried, nor a run where a test failed too, and a run
-      # that resolves fine pays nothing.
-      - name: Run the tests on the JVM
-        run: |
-          set -o pipefail
-          args=(desktop 0 1 -PuiTests=only --continue)
-          if ./scripts/ui_test_shard.sh "${args[@]}" 2>&1 | tee desktop.log; then
-            exit 0
-          fi
-          # A test that failed keeps the step red: a retry could pass a flaky test and hide it.
-          if ! grep -qE 'Could not find .*[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[0-9]' desktop.log \
-            || grep -qE 'There were failing tests|tests completed, [0-9]+ failed' desktop.log; then
-            exit 1
-          fi
-          echo "::warning::Gradle trusted a cached missing artifact; retrying with --refresh-dependencies."
-          ./scripts/ui_test_shard.sh "${args[@]}" --refresh-dependencies
-
-      - name: Upload the test reports
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-test-reports
-          path: '**/build/reports/tests/jvmTest/**'
-
-  # The device runs one module's tests at a time, so that phase grows with every module and is the
-  # longest part of this job. Each shard boots its own emulator. Shard 0 runs :androidApp's
-  # end-to-end flows on the native root with no screen module: they are by far the longest module
-  # on the device, so no layout finishes sooner than they alone take; the other shards deal the
-  # screen modules between them, which together take longer than the flows, so three shards is the
-  # minimum that pays. scripts/ui_test_shard.sh does the dealing and runs Gradle, so nothing here
-  # needs editing when a module is added. To add a shard, add the next index to matrix.shard:
-  # SHARD_COUNT is strategy.job-total, the size of the matrix as long as shard stays its only axis.
+  # :androidApp's end-to-end flows on the native root, on an emulator. Every screen module's Compose UI
+  # test left with the shared Compose UI, so the flows are the whole job, in one shard.
+  # scripts/ui_test_shard.sh runs Gradle; SHARD_COUNT is strategy.job-total, the size of the matrix.
   android:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ui-tests')
     runs-on: ubuntu-latest
@@ -103,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0]
     env:
       SHARD_COUNT: ${{ strategy.job-total }}
     steps:
@@ -249,66 +195,3 @@ jobs:
           path: |
             **/build/reports/androidTests/**
             ui-tests-connected.log
-
-  # The same modules on the iOS simulator. The runner is free on a public repository, and the
-  # simulator is the only place where the Compose UI runs on Kotlin/Native and Skia as the iOS app does.
-  ios:
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ui-tests')
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
-
-      - name: Select the latest stable Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-
-      - name: Setup Gradle
-        uses: ./.github/actions/gradle
-        with:
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          fit-macos-runner: 'true'
-
-      # ~/.konan holds the Kotlin/Native toolchain and, more expensive, the compiled cache of every
-      # library the test binaries link. A cold run spends about 15 minutes building that cache on
-      # its first link, so setup-gradle's cache, which leaves ~/.konan out, is not enough. The key
-      # follows the version catalog, since a library bump adds entries the next runs would
-      # otherwise rebuild forever, and falls back to the last entry for the same Kotlin version,
-      # which still holds everything that did not change.
-      - name: Read the Kotlin version
-        id: kotlin
-        run: echo "version=$(sed -nE 's/^kotlin = "(.*)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
-
-      # Only main saves it: an entry a pull request saves is readable by that pull request alone,
-      # and its half a gigabyte pushed main's entries out of the cache budget.
-      - name: Restore the Kotlin/Native toolchain and library caches
-        id: konan
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
-
-      - name: Run the tests on the iOS simulator
-        run: ./scripts/ui_test_shard.sh ios 0 1 --continue
-
-      # After the links, which compiled what the restored entry lacked, and only when it did: a key
-      # that already exists is never overwritten.
-      - name: Save the Kotlin/Native toolchain and library caches
-        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
-
-      - name: Upload the test reports
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-test-reports
-          path: '**/build/reports/tests/iosSimulatorArm64Test/**'

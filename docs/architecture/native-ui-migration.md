@@ -89,7 +89,7 @@ platform after each one.
      listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
-    app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
+    app (see [The React web app](#the-react-web-app)).
    - An episode playing keeps a mini player over every screen, as a chapter does: `EpisodeMiniPlayerViewModel`
      (`feature/episodes`) with the episode's first scene, its title and series, the time left, play or pause, 15 seconds
      forward and a stop; a tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
@@ -171,7 +171,11 @@ platform after each one.
    Then the shared Compose root left: `AppRoot`, `RootAppNavDisplay` and the whole `:core:navigation` module (its
    scenes, slots and `RootEntryProvider`), since no platform drew them. `RequiredNativeEntryProvider` moved to
    `android/navigation`, the only one that reads it. The comparisons with `RootAppNavDisplay` above and below describe what each
-   native root took over from it.
+   native root took over from it. Then the shared screens left the `feature/*` modules: their composables, `*Root` and
+   `*Navigation` entries, Compose UI and screenshot tests and the strings only they read, along with the `desktop` and
+   `ios` jobs of `ui-tests` and the screenshot workflows. What the native screens still import from there (pure helpers,
+   and a few composables such as `VerseFlash` and `DayStudyBackgroundCardLayout`) stays until it moves to the
+   Android modules with the Compose plugin.
 
 Shared repositories for what Bible Planner and Blitz Split have in common come after step 4.
 

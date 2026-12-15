@@ -87,11 +87,4 @@
     <!-- Revelation -->
     <string name="bible_book_revelation_synopsis">Apocalipse, por meio de visões simbólicas dadas a João, retrata o conflito entre o bem e o mal, o juízo final e a renovação de todas as coisas em um novo céu e uma nova terra. Seu tema central é a esperança e a vitória definitiva de Cristo.</string>
 
-    <string name="synopsis">Sinopse</string>
-    <string name="chapters">Capítulos</string>
-    <string name="reading_progress">Progresso de Leitura</string>
-    <string name="mark_all_as_read">Marcar todos como lidos</string>
-    <string name="mark_all_as_unread">Marcar todos como não lidos</string>
-    <string name="read_count_suffix"> lidos</string>
-
 </resources>

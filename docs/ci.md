@@ -52,10 +52,11 @@ reads a key.
 
 A bump clears the bad homes only once. setup-gradle saves a job's home even when the job failed, so
 a job that fails with "Could not find" keeps saving the home that makes it fail: the `desktop` job of
-`ui-tests` did from the run of #781 on, after Maven Central answered 404 for `kotlin-stdlib:2.4.10`.
-That job now retries once with `--refresh-dependencies` when its run fails with "Could not find" and
-no test failed, which makes Gradle ask the repositories again and saves a healthy home. Copy that
-step before bumping the prefix again if another job gets stuck the same way.
+`ui-tests` (since removed, with the shared Compose UI tests it ran) did from the run of #781 on, after
+Maven Central answered 404 for `kotlin-stdlib:2.4.10`. It got out by retrying once with
+`--refresh-dependencies` when its run failed with "Could not find" and no test failed, which makes
+Gradle ask the repositories again and saves a healthy home. Add such a retry before bumping the prefix
+again if another job gets stuck the same way.
 
 The `GRADLE_ENCRYPTION_KEY` secret encrypts the configuration cache. Without it the configuration
 cache is dropped between runs and every job configures the build from scratch.
@@ -74,8 +75,8 @@ the ruleset jar, each keyed by its own version.
 A job downloads whatever its restored home lacks, and on a pull request many jobs restore a home
 that lacks a lot. `main`'s pushes save about 5 GB per merge (`build`, `unit-tests`, `react`,
 `xcode-build`, `macos-app`, the konan and SwiftPM caches) into the 10 GB budget, which evicts the
-least recently used entries first: the homes of `verify` (`screenshot-tests`, and `record`, which
-shares its key) and of the `ui-tests` jobs, which `main` only saves from the nightly schedule, are
+least recently used entries first: the homes of the `ui-tests` jobs (and, before they were removed, the
+screenshot workflows'), which `main` only saves from the nightly schedule, are
 gone by the next merges. Those jobs then start from no home at all, or from the nightly's home of an
 older `main` commit: the morning after the Gradle 9.9.3 bump (#965), `verify` on #964 restored the
 home of 832b0fa, from before it, and downloaded the Gradle distribution, `kotlin-dsl` 6.7.13 and its
@@ -114,10 +115,10 @@ was a 429 or a 5xx.
 
 ### Concurrency on main
 
-The workflows that write a Gradle cache on `main` (`build-and-test`, `ui-tests`, `ios-app`,
-`screenshot-tests` and `web`) each have one `concurrency` group per ref, which cancels a run in
+The workflows that write a Gradle cache on `main` (`build-and-test`, `ui-tests`, `ios-app` and
+`web`) each have one `concurrency` group per ref, which cancels a run in
 progress only on a pull request (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`).
-`ui-tests` and `screenshot-tests` also run from `schedule` and `workflow_dispatch`, so they cancel on
+`ui-tests` also runs from `schedule` and `workflow_dispatch`, so it cancels on
 any ref but `main` (`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`), and group a run
 `run-ui-tests` dispatched with the pull request's own runs through its `pr` input.
 On `main` a run always finishes: pull requests restore `main`'s entries, and a cancelled run saves
@@ -148,8 +149,8 @@ framework linked with the macOS 26 SDK of `macos-latest` fails on the symbols th
 the SDK again, move the label of the jobs whose links fail.
 
 A hosted macOS runner has 3 cores and 7 GB of memory, less than `gradle.properties`' 8 GB Gradle heap
-plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build`, `macos-app`
-and the `ios` job of `ui-tests`), `./.github/actions/gradle` appends
+plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build` and
+`macos-app`), `./.github/actions/gradle` appends
 `org.gradle.jvmargs=-Xmx4608M`, `kotlin.daemon.jvmargs=-Xmx1024M` and `org.gradle.workers.max=2` to
 `~/.gradle/gradle.properties`, which wins over the project's and which the Gradle run of Xcode's
 `Compile Kotlin Framework` build phase reads too. Kotlin/Native compiles and links inside the Gradle
@@ -170,8 +171,8 @@ module starts depending on a library already in it, whose cache the links then c
 Adding the `merge-when-green` label to a pull request makes the `merge-when-green` workflow squash
 merge it once every check on its head commit has passed, then remove the label. GitHub's own
 auto-merge is not enough here: it waits only for the required checks, and most checks are not
-required. On a pull request labeled `run-ui-tests` it also requires `ui-tests` and
-`screenshot-tests` to have run on the head commit (not only the skipped checks of a push before the
+required. On a pull request labeled `run-ui-tests` it also requires `ui-tests` to have
+run on the head commit (not only the skipped checks of a push before the
 label), so it waits for the run the label dispatched, and that run's completion starts it like a
 pull request workflow's.
 
@@ -194,8 +195,7 @@ The merge uses the `MERGE_WHEN_GREEN_TOKEN` secret, not `GITHUB_TOKEN`: a merge 
 `GITHUB_TOKEN` triggers no other workflow, so the push to `main` would run no checks and
 `cleanup-pr-caches` would not delete the pull request's caches. The secret is a fine-grained
 personal access token restricted to this repository, with Contents and Pull requests set to Read and
-write. The merge shows up as made by the token's owner. The `record-screenshots` workflow (see
-[Screenshot tests](#screenshot-tests)) pushes with the same token. When the token expires, the
+write. The merge shows up as made by the token's owner. When the token expires, the
 workflow fails with an error that names the secret.
 
 When a workflow is added to or renamed in the pull request checks, update the `workflow_run` list in
@@ -462,22 +462,21 @@ bypass, so this applies to admins too.
 The slow tests stay out of every pull request's checks, as in Blitz Split: a pull request runs the
 unit tests, the ViewModel tests, the coverage rules, lint and the builds (`build-and-test`,
 `static-analysis`, `duplication`, `module-graph`, `translations`, `ios-app` and `web`). The
-[UI tests](#ui-tests) (with the end-to-end flows) and the [screenshot tests](#screenshot-tests)
+[UI tests](#ui-tests) (with the end-to-end flows) and the screenshot tests (since removed)
 took the longest of any check, the emulator and the iOS simulator failed most often for reasons
 that had nothing to do with the change (a corrupt SDK download, a lost runner, no macOS runner at
 all), and none of them is a required check, so they held merges without finding bugs. They are
 not deleted, and run:
 
 - **Every night on `main`**, at 06:00 UTC (03:00 in Brasília), from a `schedule` trigger on
-  `ui-tests.yml` and `screenshot-tests.yml`. A red night run means a merged change broke a screen,
-  a flow or a reference: fix it, or record the references, in a pull request of its own. These
-  runs also keep `main`'s Gradle and `~/.konan` entries for those jobs warm, which `ios-app`'s
-  `xcode-build` and `record-screenshots` restore.
+  `ui-tests.yml`. A red night run means a merged change broke a flow: fix it in a pull request of
+  its own. It also keeps `main`'s Gradle entry for that job warm. `ios-app`'s `xcode-build` saves its
+  own `~/.konan` entry on `main`.
 - **On a pull request labeled `run-ui-tests`**. The label stays on: every push to the pull request
-  (an `ai-review` fix commit or a `record-screenshots` commit included) runs both workflows on its
+  (an `ai-review` fix commit included) runs the workflow on its
   merge commit, as before, while on an unlabeled pull request their jobs are skipped. Adding the
   label starts no run of these workflows itself, since each other label would leave skipped checks
-  of the same names that hide the real ones; the `run-ui-tests` workflow instead dispatches both
+  of the same names that hide the real ones; the `run-ui-tests` workflow instead dispatches it
   for the current head with the pull request's number, and their jobs check out
   `refs/pull/<number>/merge`. Add it when the change touches a screen, the navigation, the
   end-to-end flows or the test infrastructure itself; remove it to stop. A fork's pull request gets
@@ -491,57 +490,27 @@ the Android host and take about a minute.
 
 ## UI tests
 
-The `ui-tests` workflow runs the [Compose UI tests](testing/compose-ui-tests.md) of every module
-that has a `src/androidDeviceTest` directory, and `:androidApp`'s
-[end-to-end flows](testing/end-to-end-tests.md) on the device. `scripts/ui_test_shard.sh` finds those
-modules, so a new one joins without editing the workflow. `unit-tests` in `build-and-test` passes
-`-PuiTests=exclude` and leaves them to this workflow, so each job reports one kind of test.
+The `ui-tests` workflow runs `:androidApp`'s [end-to-end flows](testing/end-to-end-tests.md) on an
+emulator, in its `android` job. The shared modules' Compose UI tests left with the shared Compose UI,
+so the flows are all it runs: one shard, the matrix's only index, which `scripts/ui_test_shard.sh`
+gets as its count (`strategy.job-total`). The script runs Gradle itself and fails on a shard with no
+task: `./gradlew` with no task would run `help` and pass without a test.
 
-- **`desktop`** runs them on the JVM with `-PuiTests=only`, which leaves the unit tests of the same
-  modules to `unit-tests`. Only the modules with UI tests and what they depend on compile here.
-  A run that fails with "Could not find" and no failed test is retried once with
-  `--refresh-dependencies` (see [Gradle cache](#gradle-cache)).
-
-- **`android`** runs in shards, three today, and each boots its own API 35 `x86_64` emulator with
-  KVM. Shard 0 runs `:androidApp`'s end-to-end flows on the native root with no screen module (its
-  `androidTest`, which needs the placeholder `google-services.json` the job writes), and the
-  script deals the screen modules round-robin to the
-  other shards; to add one, add the next index to `matrix.shard`, since the workflow passes the
-  size of the matrix (`strategy.job-total`) to the script as the count. The flows are on their own
-  because they drive the whole app from launch and are by far the longest module on the device,
-  several times any screen module, so no layout can make the job finish sooner than they alone
-  take. The screen modules together take longer than the flows, so the layout needs at least
-  three shards to pay: measured in October 2026, when the flows were `:shared`'s, they took 3 to 4
-  minutes, the nine screen modules about 6 together, and the shard that held the flows with four
-  of them ran 2 to 3 minutes longer than the other one on every run. The
-  script runs Gradle itself and fails on a shard with no module: `./gradlew` with no task would
-  run `help` and pass without a test. A shard assembles its test APKs before the emulator boots:
-  that gives Gradle all four cores, and a compile error fails the job before the SDK download and
-  the boot. The emulator and its system image are installed in their own step, with three
-  attempts, because the emulator runner fails the job on the first corrupt download. Then the job
-  stops the Gradle and Kotlin daemons the assemble left behind (up to 12 GB of heap between them):
-  with them resident, the emulator on the 16 GB runner died within a minute of starting in
-  December 2026, and the runner hung until the job timed out, which uploads no log. The connected
-  run starts fresh daemons with their heaps capped (3 GB for Gradle, 1 GB for Kotlin), since every
-  task is up to date by then. A step after the emulator's, which runs unless the run was
-  cancelled, writes the free memory, the kernel's
-  out-of-memory kills and the end of the connected run to the job's summary, which a hung job
-  still keeps, and kills any emulator left behind; the run's whole output is also uploaded with
-  the reports when the job fails, and each failed test's name and stack trace go to the job log, since
-  the connected run itself only says that tests failed. The tests run with `--max-workers=1`, so one
-  module at a time drives the emulator and the log stays readable. The step has a 25-minute
-  timeout, under the job's 45: a hung run then still uploads its reports.
-- **`ios`** runs the same modules on the iOS simulator of a `macos-latest` runner, which costs
-  nothing on a public repository. Besides setup-gradle it caches `~/.konan` (saved on `main` only,
-  see [macOS runners](#macos-runners)), which setup-gradle
-  leaves out: the Kotlin/Native toolchain and, more expensive, the compiled cache of every library
-  the test binaries link. Building that cache is about 15 minutes of a cold run, on its first link.
-  The key follows the Kotlin version and the version catalog and falls back to the last entry for
-  the same Kotlin version, so a library bump rebuilds only what changed. The night run on `main`
-  saves it.
-
-The device jobs run the rest of `commonTest` too, since `androidDeviceTest` and `iosTest` depend on
-all of it. Every job uploads its test reports when it fails.
+The job boots an API 35 `x86_64` emulator with KVM and writes the placeholder `google-services.json`
+`:androidApp` needs. It assembles the test APKs before the emulator boots: that gives Gradle all four
+cores, and a compile error fails the job before the SDK download and the boot. The emulator and its
+system image are installed in their own step, with three attempts, because the emulator runner fails
+the job on the first corrupt download. Then the job stops the Gradle and Kotlin daemons the assemble
+left behind (up to 12 GB of heap between them): with them resident, the emulator on the 16 GB runner
+died within a minute of starting in December 2026, and the runner hung until the job timed out,
+which uploads no log. The connected run starts fresh daemons with their heaps capped (3 GB for
+Gradle, 1 GB for Kotlin), since every task is up to date by then. A step after the emulator's, which
+runs unless the run was cancelled, writes the free memory, the kernel's out-of-memory kills and the
+end of the connected run to the job's summary, which a hung job still keeps, and kills any emulator
+left behind; the run's whole output is also uploaded with the reports when the job fails, and each
+failed test's name and stack trace go to the job log, since the connected run itself only says that
+tests failed. The step has a 25-minute timeout, under the job's 45: a hung run then still uploads its
+reports.
 
 `:tools:baseline-profile` is in no workflow. Its tests sit in `src/main`, as a `com.android.test`
 module's do, so the script never finds it, and they are the macrobenchmarks: they run by hand on a
@@ -562,10 +531,11 @@ would merge and only fail the next release.
   `./gradlew :shared:embedAndSignAppleFrameworkForXcode`, in Debug with `-Pbibleplanner.storeScreenshots=true`,
   which links the debug `Shared` framework
   for `iosSimulatorArm64`. It inherits the job's environment, so it uses the JDK and Gradle cache
-  `./.github/actions/gradle` set up, and restores, without ever saving, the `~/.konan` entry of the
-  `ios` job of `ui-tests` (see [UI tests](#ui-tests)): the debug framework links against the same
-  compiled library caches as the simulator test binaries, and an entry saved by this shorter job
-  would lack the ui-test caches, which `actions/cache` never overwrites. A debug link skips the link-time optimization that makes the
+  `./.github/actions/gradle` set up, and a `~/.konan` cache of its own, which setup-gradle leaves
+  out: the Kotlin/Native toolchain and the compiled cache of every library the framework links, about
+  15 minutes of a cold link. The key follows the Kotlin version and the version catalog and falls back
+  to the last entry for the same Kotlin version; `main` saves it after the build, on a miss only, since
+  `actions/cache` never overwrites a key. A debug link skips the link-time optimization that makes the
   release link take up to 26 minutes (see [iOS release link](#ios-release-link)). The job is a
   default reader of the Gradle cache: it restores `main`'s entry on a pull request and writes on
   `main`.
@@ -605,24 +575,8 @@ it skips is not held; `merge-when-green` waits for it when it runs.
 
 ## Screenshot tests
 
-The `screenshot-tests` workflow runs the [screenshot tests](testing/screenshot-tests.md) of every
-module that calls `configureScreenshotTests()`, through their `screenshotTests` task. Its `verify`
-job compares each render with its reference and uploads the differences as
-`screenshot-differences` when one fails. It runs off the pull request path (see
-[Tests off the pull request path](#tests-off-the-pull-request-path)): every night on `main`, and on
-every push to a pull request labeled `run-ui-tests`.
-
-The `record-screenshots` workflow records the references when a pull request gets the
-`record-screenshots` label. It is a workflow of its own, like `ai-review-on-request`, because
-every label starts it: the skipped `record` check other labels leave never stands in for `verify`.
-It renders the references on the pull request's branch, commits them and only then drops the label,
-so a failed run or a rejected push keeps it on for a retry. The push uses `MERGE_WHEN_GREEN_TOKEN`
-(see [Merge when green](#merge-when-green)), handed only to that step: a push made with
-`GITHUB_TOKEN` starts no workflow, and `main`'s ruleset waits for `check-translations` and
-`duplication` on the head commit. Pull requests from forks get no secrets, so they can't record.
-
-`screenshot-tests` is not a required check. `merge-when-green` waits for it on a pull request
-labeled `run-ui-tests`.
+The `screenshot-tests` and `record-screenshots` workflows left with the shared screens they checked
+(see [Screenshot tests](testing/screenshot-tests.md)): no native screen has screenshot tests yet.
 
 ## iOS release link
 
