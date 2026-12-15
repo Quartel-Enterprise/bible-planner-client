@@ -34,7 +34,6 @@ import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private const val STAGE_ASPECT_RATIO = 16f / 9f
 private const val AUDIO_COLUMN_WEIGHT = 1.15f
 private val audioPlayButtonSize = 60.dp
 private val tabletopPlayButtonSize = 72.dp

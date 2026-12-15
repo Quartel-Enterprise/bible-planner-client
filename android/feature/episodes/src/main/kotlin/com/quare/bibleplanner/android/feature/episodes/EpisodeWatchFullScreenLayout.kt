@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private const val STAGE_ASPECT_RATIO = 16f / 9f
 private const val STAGE_WIDTH_WITH_PANEL = 0.6f
 private const val PANEL_WIDTH = 0.4f
 

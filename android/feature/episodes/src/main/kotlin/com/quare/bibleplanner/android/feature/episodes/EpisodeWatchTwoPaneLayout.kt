@@ -28,7 +28,6 @@ import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private const val STAGE_ASPECT_RATIO = 16f / 9f
 private val tabsColumnWidth = 400.dp
 private val paneSpacing = 24.dp
 private val stageShape = RoundedCornerShape(16.dp)
@@ -39,7 +38,7 @@ private val stageShape = RoundedCornerShape(16.dp)
  */
 @Composable
 internal fun EpisodeWatchExpandedLayout(
-    state: EpisodePlayerUiState.Loaded,
+    state: EpisodePlayerUiState,
     onFullScreenToggle: () -> Unit,
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
@@ -63,15 +62,24 @@ internal fun EpisodeWatchExpandedLayout(
             onEvent = onEvent,
             modifier = Modifier.weight(1f),
         )
-        EpisodeWatchTabsPanel(
-            state = state,
-            onEvent = onEvent,
-            onCloseClick = null,
-            modifier = Modifier
-                .width(tabsColumnWidth)
-                .fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
-        )
+        if (state is EpisodePlayerUiState.Loaded) {
+            EpisodeWatchTabsPanel(
+                state = state,
+                onEvent = onEvent,
+                onCloseClick = null,
+                modifier = Modifier
+                    .width(tabsColumnWidth)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+            )
+        } else {
+            Spacer(
+                modifier = Modifier
+                    .width(tabsColumnWidth)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+            )
+        }
     }
 }
 
@@ -81,7 +89,7 @@ internal fun EpisodeWatchExpandedLayout(
  */
 @Composable
 internal fun EpisodeWatchBookLayout(
-    state: EpisodePlayerUiState.Loaded,
+    state: EpisodePlayerUiState,
     split: WindowFoldPaneSplit,
     onFullScreenToggle: () -> Unit,
     controlsShownState: MutableState<Boolean>,
@@ -101,22 +109,34 @@ internal fun EpisodeWatchBookLayout(
             modifier = Modifier.width(split.startPaneWidth),
         )
         Spacer(modifier = Modifier.width(split.foldWidth))
-        EpisodeWatchTabsPanel(
-            state = state,
-            onEvent = onEvent,
-            onCloseClick = null,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
-                .padding(top = 16.dp),
-        )
+        if (state is EpisodePlayerUiState.Loaded) {
+            EpisodeWatchTabsPanel(
+                state = state,
+                onEvent = onEvent,
+                onCloseClick = null,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                    ).padding(top = 16.dp),
+            )
+        } else {
+            Spacer(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End),
+                    ).padding(top = 16.dp),
+            )
+        }
     }
 }
 
 @Composable
 private fun StageAndDetailsColumn(
-    state: EpisodePlayerUiState.Loaded,
+    state: EpisodePlayerUiState,
     isStageRounded: Boolean,
     onFullScreenToggle: () -> Unit,
     controlsShownState: MutableState<Boolean>,
@@ -130,32 +150,30 @@ private fun StageAndDetailsColumn(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        EpisodeWatchStageBox(
+        EpisodeWatchStageSlotBox(
             state = state,
-            isFullScreen = false,
-            hasControls = true,
             onFullScreenToggle = onFullScreenToggle,
             controlsShownState = controlsShownState,
-            onPanelClick = null,
-            onPanelDismiss = null,
             onEvent = onEvent,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(STAGE_ASPECT_RATIO)
                 .then(if (isStageRounded) Modifier.clip(stageShape) else Modifier),
         )
-        EpisodeWatchHeadingColumn(
-            state = state,
-            modifier = Modifier.padding(horizontal = detailsPadding),
-        )
-        EpisodeWatchActionsRow(
-            state = state,
-            onEvent = onEvent,
-            modifier = Modifier.padding(
-                start = detailsPadding,
-                end = detailsPadding,
-                bottom = 24.dp,
-            ),
-        )
+        if (state is EpisodePlayerUiState.Loaded) {
+            EpisodeWatchHeadingColumn(
+                state = state,
+                modifier = Modifier.padding(horizontal = detailsPadding),
+            )
+            EpisodeWatchActionsRow(
+                state = state,
+                onEvent = onEvent,
+                modifier = Modifier.padding(
+                    start = detailsPadding,
+                    end = detailsPadding,
+                    bottom = 24.dp,
+                ),
+            )
+        }
     }
 }

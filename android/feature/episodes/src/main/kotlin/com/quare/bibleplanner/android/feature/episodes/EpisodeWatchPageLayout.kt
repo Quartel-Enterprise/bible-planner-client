@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
@@ -28,10 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
 private const val DETAILS_KEY = "details"
-private const val SERIES_HEADER_KEY = "series_header"
 private val detailsMaxWidth = 680.dp
 
 /*
@@ -167,25 +164,12 @@ private fun ColumnScope.WatchPageList(
                 modifier = itemModifier.padding(bottom = 20.dp),
             )
         }
-        item(key = SERIES_HEADER_KEY) {
-            EpisodeWatchSeriesHeader(
-                bookName = state.bookName,
-                finishedCount = state.finishedCount,
-                episodeCount = state.episodeCount,
-                modifier = itemModifier.padding(bottom = 6.dp),
-            )
-        }
-        items(
-            items = state.episodes,
-            key = EpisodeRowUiModel::number,
-        ) { row ->
-            EpisodeWatchRow(
-                row = row,
-                bookName = state.bookName,
-                isCurrent = row.number == state.episodeNumber,
-                onClick = { onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(row.number)) },
-                modifier = itemModifier.padding(horizontal = 12.dp),
-            )
-        }
+        episodeWatchSeriesItems(
+            state = state,
+            isHeaderShown = true,
+            itemModifier = itemModifier,
+            rowModifier = itemModifier.padding(horizontal = 12.dp),
+            onEvent = onEvent,
+        )
     }
 }

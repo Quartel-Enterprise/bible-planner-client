@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -107,34 +108,50 @@ internal fun EpisodeWatchEpisodesList(
     isHeaderShown: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = 16.dp),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
-        if (isHeaderShown) {
-            item(key = SERIES_HEADER_KEY) {
-                EpisodeWatchSeriesHeader(
-                    bookName = state.bookName,
-                    finishedCount = state.finishedCount,
-                    episodeCount = state.episodeCount,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
-            }
-        }
-        items(
-            items = state.episodes,
-            key = EpisodeRowUiModel::number,
-        ) { row ->
-            EpisodeWatchRow(
-                row = row,
+        episodeWatchSeriesItems(
+            state = state,
+            isHeaderShown = isHeaderShown,
+            itemModifier = Modifier,
+            rowModifier = Modifier.padding(horizontal = 8.dp),
+            onEvent = onEvent,
+        )
+    }
+}
+
+// Why: the series' header and rows, for the page's list and the tabs' alike.
+internal fun LazyListScope.episodeWatchSeriesItems(
+    state: EpisodePlayerUiState.Loaded,
+    isHeaderShown: Boolean,
+    itemModifier: Modifier,
+    rowModifier: Modifier,
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+) {
+    if (isHeaderShown) {
+        item(key = SERIES_HEADER_KEY) {
+            EpisodeWatchSeriesHeader(
                 bookName = state.bookName,
-                isCurrent = row.number == state.episodeNumber,
-                onClick = { onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(row.number)) },
-                modifier = Modifier.padding(horizontal = 8.dp),
+                finishedCount = state.finishedCount,
+                episodeCount = state.episodeCount,
+                modifier = itemModifier.padding(bottom = 6.dp),
             )
         }
+    }
+    items(
+        items = state.episodes,
+        key = EpisodeRowUiModel::number,
+    ) { row ->
+        EpisodeWatchRow(
+            row = row,
+            bookName = state.bookName,
+            isCurrent = row.number == state.episodeNumber,
+            onClick = { onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(row.number)) },
+            modifier = rowModifier,
+        )
     }
 }

@@ -22,7 +22,6 @@ import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private const val STAGE_ASPECT_RATIO = 16f / 9f
 private const val STAGE_MAX_HEIGHT_FRACTION = 0.6f
 private val compactHeightMaxHeight = 480.dp
 private val mediumMinWidth = 600.dp
@@ -83,6 +82,10 @@ internal fun EpisodePlayerContent(
         LaunchedEffect(Unit) {
             if (isFullScreenRequested && canShowFullScreen) orientation.enterFullScreen()
         }
+        // Why: turning the phone back upright leaves full screen too, and the next turn shows the video big again.
+        LaunchedEffect(isFullScreen) {
+            if (!isFullScreen) isPanelOpen = false
+        }
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = isFullScreen,
@@ -109,7 +112,7 @@ internal fun EpisodePlayerContent(
                 )
             }
 
-            loaded != null && isOnItsSide -> EpisodeWatchAudioLandscapeLayout(
+            loaded?.isAudioOnly == true && isOnItsSide -> EpisodeWatchAudioLandscapeLayout(
                 state = loaded,
                 onEvent = onEvent,
             )
@@ -122,16 +125,16 @@ internal fun EpisodePlayerContent(
                 onEvent = onEvent,
             )
 
-            loaded != null && bookSplit != null -> EpisodeWatchBookLayout(
-                state = loaded,
+            bookSplit != null -> EpisodeWatchBookLayout(
+                state = state,
                 split = bookSplit,
                 onFullScreenToggle = onFullScreenToggle,
                 controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
             )
 
-            loaded != null && maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
-                state = loaded,
+            maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
+                state = state,
                 onFullScreenToggle = onFullScreenToggle,
                 controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
