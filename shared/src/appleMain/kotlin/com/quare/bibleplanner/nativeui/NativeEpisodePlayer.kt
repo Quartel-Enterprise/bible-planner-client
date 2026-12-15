@@ -2,6 +2,7 @@ package com.quare.bibleplanner.nativeui
 
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.DurationUnit
 
@@ -12,6 +13,8 @@ object NativeEpisodePlayer {
     fun getDurationSeconds(state: EpisodePlayerUiState.Loaded): Double = state.duration.toDouble(DurationUnit.SECONDS)
 
     fun getStartSeconds(line: EpisodeTranscriptLineUiModel): Double = line.start.toDouble(DurationUnit.SECONDS)
+
+    fun getPartStartSeconds(part: EpisodeTimelinePartUiModel): Double = part.start.toDouble(DurationUnit.SECONDS)
 
     fun getRemainingSeconds(sleepTimer: EpisodeSleepTimerUiModel): Double? =
         sleepTimer.remaining?.toDouble(DurationUnit.SECONDS)

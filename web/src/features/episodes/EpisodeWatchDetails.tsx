@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { EpisodeSharePopover } from './EpisodeSharePopover'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
+import { EpisodeWatchParts } from './EpisodeWatchParts'
 import { watchDetails } from './playerFormat'
 
 /**
- * Under the stage: the episode's title in the serif face, where it sits in the book and the series with its length, and
- * its actions as outline buttons. On a phone Transcript and Share are their icons alone, and Mark as completed keeps its
- * words. The web has no downloads.
+ * Under the stage: the episode's title in the serif face, where it sits in the book and the series with its length, its
+ * actions as outline buttons, and the episode's named parts under them. On a phone Transcript and Share are their icons
+ * alone, and Mark as completed keeps its words. The web has no downloads.
  */
 export function EpisodeWatchDetails({
   player,
@@ -56,6 +57,7 @@ export function EpisodeWatchDetails({
           {player.isFinished ? episodes.markNotListened : episodes.markListened}
         </Button>
       </div>
+      <EpisodeWatchParts player={player} events={events} />
     </div>
   )
 }

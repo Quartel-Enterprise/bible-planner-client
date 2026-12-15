@@ -7,4 +7,6 @@ data class EpisodeTimelineModel(
     val cues: List<TimelineCueModel>,
     val scenes: List<TimelineSceneModel>,
     val elements: List<TimelineElementModel>,
+    // Why: empty when the file names no parts, so the platforms hide "In this episode".
+    val parts: List<TimelinePartModel>,
 )

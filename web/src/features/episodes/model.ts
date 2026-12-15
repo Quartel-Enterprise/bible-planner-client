@@ -226,6 +226,13 @@ export interface EpisodeSubtitle {
   readonly speakerName: string | null | undefined
 }
 
+/** A row of "In this episode": a named part of the episode, from its line's start until the next part starts. */
+export interface EpisodeTimelinePart {
+  readonly lineNumber: number
+  readonly title: string
+  readonly startSeconds: number
+}
+
 export interface EpisodeTranscriptLine {
   readonly number: number
   readonly speakerId: string
@@ -273,6 +280,10 @@ export interface EpisodePlayer {
   readonly speakerName: string | null | undefined
   readonly transcript: readonly EpisodeTranscriptLine[]
   readonly currentLineNumber: number | null | undefined
+  /** The episode's named parts, empty when its file names none. */
+  readonly timelineParts: readonly EpisodeTimelinePart[]
+  /** The part playing, an index into timelineParts; null before the first one starts. */
+  readonly currentTimelinePartIndex: number | null | undefined
   readonly isSubtitlesEnabled: boolean
   readonly isSpeakerNameShown: boolean
   /** "Play the next one by itself"; off, an episode that ends shows the next one without the countdown. */
@@ -337,6 +348,10 @@ export interface EpisodePlayerEvents {
   handleSkipBackwardClick(): void
   handleSeek(positionSeconds: number): void
   handleTranscriptLineClick(lineNumber: number): void
+  /** A part of "In this episode": it plays from the start of its line. */
+  handleTimelinePartClick(lineNumber: number): void
+  /** "In this episode" was opened or closed; it only counts the tap. */
+  handleTimelinePartsToggle(isExpanded: boolean): void
   handleRetryClick(): void
   handleReplayClick(): void
   handleAudioOnlyToggle(isEnabled: boolean): void

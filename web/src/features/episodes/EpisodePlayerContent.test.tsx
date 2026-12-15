@@ -239,6 +239,25 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleTranscriptClose).toHaveBeenCalledOnce()
   })
 
+  it('opens "In this episode", marks the part playing and jumps to a clicked one', () => {
+    const events = renderLoaded()
+
+    fireEvent.click(screen.getByRole('button', { name: 'In this episode' }))
+
+    expect(events.handleTimelinePartsToggle).toHaveBeenCalledWith(true)
+    const current = screen.getByRole('button', { current: true, name: /The garden/ })
+    expect(current.textContent).toContain('0:12')
+    expect(current.textContent).toContain('Playing now')
+    fireEvent.click(screen.getByRole('button', { name: /What it means today/ }))
+    expect(events.handleTimelinePartClick).toHaveBeenCalledWith(3)
+  })
+
+  it('leaves "In this episode" out for an episode whose file names no parts', () => {
+    renderLoaded({ timelineParts: [], currentTimelinePartIndex: null })
+
+    expect(screen.queryByRole('button', { name: 'In this episode' })).toBeNull()
+  })
+
   it('says a failure without a connection and retries it', () => {
     const events = renderLoaded({ status: 'failed', failure: 'no_connection' })
 

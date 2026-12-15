@@ -34,9 +34,26 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     }
 
     data class OnTranscriptLineClick(
-        val lineNumber: Int,
-    ) : EpisodePlayerUiEvent {
+        override val lineNumber: Int,
+    ) : EpisodePlayerLineSeekUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.TRANSCRIPT_LINE)
+    }
+
+    // Why: a part starts where its line starts, so the tap seeks as a transcript line's does.
+    data class OnTimelinePartClick(
+        override val lineNumber: Int,
+    ) : EpisodePlayerLineSeekUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics(EpisodePlayerControl.TIMELINE_PART)
+    }
+
+    // Why: "In this episode" opens and closes on each platform's own, so the ViewModel only tracks it.
+    data class OnTimelinePartsToggle(
+        val isExpanded: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_PLAYER_PARTS_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_EXPANDED to isExpanded),
+        )
     }
 
     data object OnRetryClick : EpisodePlayerUiEvent {

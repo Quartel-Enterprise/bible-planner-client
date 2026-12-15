@@ -78,6 +78,10 @@
 "introduction" = "Introduction";
 "hide_subtitles" = "Hide subtitles";
 "open_transcript" = "Open transcript";
+"parts" = "In this episode";
+"parts_expanded" = "Open";
+"parts_collapsed" = "Closed";
+"part_current" = "Playing now";
 "share" = "Share";
 "copy_link" = "Copy episode link";
 "copy_link_at" = "Copy link at this moment (%@)";

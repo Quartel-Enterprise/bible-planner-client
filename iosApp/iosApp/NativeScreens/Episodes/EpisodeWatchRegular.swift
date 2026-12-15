@@ -156,6 +156,7 @@ struct EpisodeWatchTwoPanePage: View {
                     )
                     EpisodeWatchDetails(state: state, strings: strings)
                     EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)
+                    EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
                 }
                 .padding(.bottom, 16)
             }
@@ -213,6 +214,7 @@ struct EpisodeWatchColumnPage: View {
                     VStack(alignment: .leading, spacing: 16) {
                         EpisodeWatchDetails(state: state, strings: strings)
                         EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)
+                        EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
                         EpisodeWatchSeriesCard(state: state, strings: strings, onEvent: onEvent)
                     }
                     .padding(16)
