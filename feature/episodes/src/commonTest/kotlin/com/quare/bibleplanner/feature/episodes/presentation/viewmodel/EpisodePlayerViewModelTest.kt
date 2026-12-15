@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -42,6 +43,7 @@ import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
@@ -2904,6 +2906,7 @@ internal class EpisodePlayerViewModelTest {
                     progressSummarizer = SeriesProgressSummarizer(),
                     shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
                 ),
+                linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
                 trackEvent = trackEvent,
                 observeBookSeries = {
                     seriesObservations++

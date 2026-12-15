@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -74,6 +75,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     factoryOf(::EpisodeShareLinkParser)
     factoryOf(::EpisodeShareLinkBuilder)
+    factoryOf(::EpisodeLinkShareFeedback)
     // Why: one opener for the app, so a newer link cancels what an older one still waits for.
     singleOf(::EpisodeShareLinkOpener)
     // Why: one count for every player screen and the root's mini player, which reads it.
@@ -100,6 +102,7 @@ val featureEpisodesModule = module {
             shownEpisodePlayers = get(),
             celebration = get(),
             uiStateMapper = get(),
+            linkShareFeedback = get(),
             trackEvent = get(),
             observeBookSeries = get(),
             localeObserver = get(),

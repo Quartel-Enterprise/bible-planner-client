@@ -56,6 +56,8 @@ internal class EpisodePlayerUiStateMapper(
     // Why: the series' rows follow the saved progress, downloads and the session, never the position of each tick.
     private var seriesCache: EpisodePlayerSeriesRows? = null
 
+    private var shareLinkAtCache: ShareLinkAt? = null
+
     fun toUiState(
         bookId: BookId,
         playback: EpisodePlaybackStateModel,
@@ -74,6 +76,7 @@ internal class EpisodePlayerUiStateMapper(
         val series = input?.loadedSeries
         val episode = input?.findEpisodeOrNull(session.episode)
         val details = getEpisodeDetails(
+            bookId = bookId,
             input = input,
             session = session,
             episode = episode,
@@ -92,8 +95,6 @@ internal class EpisodePlayerUiStateMapper(
             session = session,
         )
         val currentRow = seriesRows.rows.find { row -> row.number == session.episode }
-        // Why: the sharer's app language, which the link's preview is drawn in; the audio's until the locale loads.
-        val shareLanguage = input?.locale?.language ?: session.language
         return EpisodePlayerUiState.Loaded(
             bookId = bookId,
             bookName = session.seriesTitle,
@@ -136,23 +137,18 @@ internal class EpisodePlayerUiStateMapper(
             isFinished = currentRow?.isFinished ?: false,
             download = currentRow?.download ?: EpisodeRowDownload.Hidden,
             countdownSeconds = local.countdownSeconds,
-            shareLink = shareLinkBuilder.build(
-                bookId = bookId,
-                episodeNumber = session.episode,
-                language = shareLanguage,
-                position = null,
-            ),
+            shareLink = details.shareLink,
             // Why: an ended episode's position is its end, where a shared link would open on the ended stage.
-            shareLinkAtPosition = position.takeIf { shown ->
-                shown.inWholeSeconds > 0 && session.status != EpisodePlaybackStatusModel.FINISHED
-            }?.let { start ->
-                shareLinkBuilder.build(
-                    bookId = bookId,
-                    episodeNumber = session.episode,
-                    language = shareLanguage,
-                    position = start,
-                )
-            },
+            shareLinkAtPosition = position
+                .takeIf { shown ->
+                    shown.inWholeSeconds > 0 && session.status != EpisodePlaybackStatusModel.FINISHED
+                }?.let { start ->
+                    getShareLinkAt(
+                        bookId = bookId,
+                        details = details,
+                        startSeconds = start.inWholeSeconds,
+                    )
+                },
             pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
         )
     }
@@ -202,6 +198,7 @@ internal class EpisodePlayerUiStateMapper(
     }
 
     private fun getEpisodeDetails(
+        bookId: BookId,
         input: EpisodePlayerInputModel?,
         session: EpisodePlaybackSessionModel,
         episode: EpisodeModel?,
@@ -209,11 +206,20 @@ internal class EpisodePlayerUiStateMapper(
         detailsCache
             ?.takeIf { cached -> cached.isFor(input, session) }
             ?.let { cached -> return cached }
+        // Why: the sharer's app language, which the link's preview is drawn in; the audio's until the locale loads.
+        val shareLanguage = input?.locale?.language ?: session.language
         val details = EpisodeDetails(
             input = input,
             episodeNumber = session.episode,
             language = session.language,
             languages = episode?.languages?.keys?.sortedBy(Language::ordinal) ?: listOf(session.language),
+            shareLanguage = shareLanguage,
+            shareLink = shareLinkBuilder.build(
+                bookId = bookId,
+                episodeNumber = session.episode,
+                language = shareLanguage,
+                position = null,
+            ),
             nextEpisode = input?.let { safeInput ->
                 safeInput.findNextEpisodeOrNull(session.episode)?.let { next ->
                     toNextUiModel(
@@ -226,6 +232,29 @@ internal class EpisodePlayerUiStateMapper(
         )
         detailsCache = details
         return details
+    }
+
+    // Why: the position changes ten times a second, while the link starting at it changes once a second.
+    private fun getShareLinkAt(
+        bookId: BookId,
+        details: EpisodeDetails,
+        startSeconds: Long,
+    ): String {
+        shareLinkAtCache
+            ?.takeIf { cached -> cached.shareLink == details.shareLink && cached.startSeconds == startSeconds }
+            ?.let { cached -> return cached.link }
+        val link = shareLinkBuilder.build(
+            bookId = bookId,
+            episodeNumber = details.episodeNumber,
+            language = details.shareLanguage,
+            position = startSeconds.seconds,
+        )
+        shareLinkAtCache = ShareLinkAt(
+            shareLink = details.shareLink,
+            startSeconds = startSeconds,
+            link = link,
+        )
+        return link
     }
 
     private fun toWaitingState(
@@ -329,6 +358,8 @@ private class EpisodeDetails(
     val episodeNumber: Int,
     val language: Language,
     val languages: List<Language>,
+    val shareLanguage: Language,
+    val shareLink: String,
     val nextEpisode: EpisodeNextUiModel?,
 ) {
     fun isFor(
@@ -336,3 +367,9 @@ private class EpisodeDetails(
         session: EpisodePlaybackSessionModel,
     ): Boolean = this.input === input && episodeNumber == session.episode && language == session.language
 }
+
+private class ShareLinkAt(
+    val shareLink: String,
+    val startSeconds: Long,
+    val link: String,
+)

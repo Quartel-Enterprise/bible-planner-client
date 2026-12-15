@@ -24,6 +24,7 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeEndingTracker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
@@ -87,6 +88,7 @@ class EpisodePlayerViewModel internal constructor(
     private val shownEpisodePlayers: ShownEpisodePlayers,
     private val celebration: EpisodePlayerCelebration,
     private val uiStateMapper: EpisodePlayerUiStateMapper,
+    private val linkShareFeedback: EpisodeLinkShareFeedback,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
@@ -291,7 +293,7 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnSeriesCompletedShown -> onSeriesCompletedShown(event.episodeCount)
 
-            is EpisodePlayerUiEvent.OnLinkShare -> Unit
+            is EpisodePlayerUiEvent.OnLinkShare -> linkShareFeedback.onShared(event.method)
         }
     }
 
@@ -397,7 +399,10 @@ class EpisodePlayerViewModel internal constructor(
         }
     }
 
-    // Why: only a failed load is retried (a tap while loading doesn't pause); a stopped episode or series starts again.
+    /*
+     * Why: only an episode that failed to load is loaded again, so a second tap while it loads doesn't pause it; a
+     * stopped episode is started again, and a series that couldn't load is asked for again first.
+     */
     private fun retry() {
         val session = currentSessionOrNull()
         if (session != null) {

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useMessages } from '@/i18n/I18nProvider'
 import { copyText } from '@/lib/links'
-import { canShareLink, shareLink } from './episodeShare'
+import { canWebShare, webShare } from '@/lib/webShare'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
 import { clock } from './playerFormat'
 
@@ -138,14 +138,14 @@ function SharePanel({
           {isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
           <span aria-live="polite">{isCopied ? strings.copied : strings.copy}</span>
         </Button>
-        {canShareLink() && (
+        {canWebShare() && (
           <Button
             variant="outline"
             size="icon"
             aria-label={strings.shareVia}
             onClick={() => {
               events.handleLinkShare(player.episodeNumber, 'share_sheet', 'share_popover', hasStartTime)
-              void shareLink(player.title, link)
+              void webShare({ title: player.title, url: link }, 'the episode link')
             }}
           >
             <Share aria-hidden />

@@ -317,7 +317,8 @@ function StageMenu({
   const firstChapter = player.firstChapter
   const reference = firstChapter == null ? null : chaptersText(player.bookName, firstChapter, firstChapter, strings)
   const showMessage = useRootSnackbar()
-  const linkAtPosition = player.shareLinkAtPosition
+  // Why: the moment the menu opened on, so its label and the link it copies don't move on while the person reads it.
+  const [moment, setMoment] = useState<{ link: string; seconds: number } | null>(null)
   // Why: the menu closes as it copies, so the snackbar says whether the link reached the clipboard.
   const copyLink = (link: string, hasStartTime: boolean) => {
     void copyText(link).then((isDone) => {
@@ -326,7 +327,13 @@ function StageMenu({
     })
   }
   return (
-    <ContextMenu onOpenChange={onOpenChange}>
+    <ContextMenu
+      onOpenChange={(isOpen) => {
+        const link = player.shareLinkAtPosition
+        setMoment(isOpen && link != null ? { link, seconds: player.positionSeconds } : null)
+        onOpenChange(isOpen)
+      }}
+    >
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       {/* Why: in the full screen only the stage is drawn, so the menu opens inside it. */}
       <ContextMenuContent
@@ -343,14 +350,14 @@ function StageMenu({
             <Link aria-hidden />
             {strings.copyLink}
           </ContextMenuItem>
-          {linkAtPosition != null && (
+          {moment !== null && (
             <ContextMenuItem
               onSelect={() => {
-                copyLink(linkAtPosition, true)
+                copyLink(moment.link, true)
               }}
             >
               <Clock aria-hidden />
-              {strings.copyLinkAt(clock(player.positionSeconds))}
+              {strings.copyLinkAt(clock(moment.seconds))}
             </ContextMenuItem>
           )}
         </ContextMenuGroup>
