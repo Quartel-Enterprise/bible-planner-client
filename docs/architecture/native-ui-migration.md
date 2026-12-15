@@ -912,7 +912,7 @@ pops right after, and the free notes warning (`src/features/add-notes-free-warni
 day's notes removal.
 
 The book details screen follows the SwiftUI one: its synopsis comes from the shared code's bundled strings through
-`BookDetailsPresenter.loadSynopsis`, and its name and group title through `loadBookNames()` and `loadBookTitles()`.
+`loadBookSynopsis()`, and its name and group title through `loadBookNames()` and `loadBookTitles()`.
 Unlike it, the web draws the shared "Mark all as unread" question: the button sends `OnToggleAllChapters`, the alert
 shows while `isConfirmingUnmarkAll`, and its answer is `OnUnmarkAllConfirm` or `OnUnmarkAllDismiss`.
 The day reading complete sheet (`src/features/day-reading-complete`), the pending Bible updates prompt, the delete Bible

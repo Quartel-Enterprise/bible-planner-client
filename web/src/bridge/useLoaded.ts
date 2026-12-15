@@ -58,8 +58,8 @@ function deliveredValue<T>(load: Loader<T>, locale: Locale): T | null {
 /**
  * The value a shared loader delivers once per app language (null until it does). The first screen that asks starts
  * the read, and every later one reuses it; a new language starts a new read, in that language whatever the shared code
- * applied meanwhile, and the value stays the old language's until it arrives. A screen passes the shared library's loader, which this module doesn't import, so its tests never
- * load the library.
+ * applied meanwhile, and the value stays the old language's until it arrives. A screen passes the shared library's
+ * loader, which this module doesn't import, so its tests never load the library.
  */
 export function useLoaded<T>(load: Loader<T>): T | null {
   const locale = useLocale()

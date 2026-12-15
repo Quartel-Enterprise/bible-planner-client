@@ -36,7 +36,10 @@ class AppPreferencesPresenter {
     private val scope = MainScope()
     private val applyLocale = koin.get<ApplyLocale>()
 
-    // Why: applied before React hears of it, so the book names it then reads again come in the new language.
+    /*
+     * Why: applied before React hears of it, so the bundled strings its screens then read come in the new language;
+     * ObserveAppLocale applies it too, but only once the app's content has initialized the books.
+     */
     private val appLanguage = koin.get<GetAppLanguageFlow>()().onEach(applyLocale::invoke)
     private val preferences = combine(
         koin.get<GetThemeOptionFlow>()(),

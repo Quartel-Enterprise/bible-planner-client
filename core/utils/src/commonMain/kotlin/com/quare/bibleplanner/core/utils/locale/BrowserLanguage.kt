@@ -8,10 +8,8 @@ private const val TAG_SEPARATOR = '-'
  * es-MX Spanish), and English otherwise.
  */
 internal fun resolveBrowserLanguage(tags: List<String>): Language = tags.firstNotNullOfOrNull { tag ->
-    when (tag.substringBefore(TAG_SEPARATOR).lowercase()) {
-        "en" -> Language.ENGLISH
-        "pt" -> Language.PORTUGUESE_BRAZIL
-        "es" -> Language.SPANISH
-        else -> null
-    }
+    val baseLanguage = tag.toBaseLanguage()
+    Language.entries.find { language -> language.toLocaleTag().toBaseLanguage() == baseLanguage }
 } ?: Language.ENGLISH
+
+private fun String.toBaseLanguage(): String = substringBefore(TAG_SEPARATOR).lowercase()

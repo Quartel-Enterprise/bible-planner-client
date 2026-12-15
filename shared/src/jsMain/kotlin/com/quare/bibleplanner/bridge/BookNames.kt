@@ -70,15 +70,16 @@ fun loadBookTitles(
 ): JsWatch = loadOnce(
     what = "book titles",
     read = {
+        val language = locale.toReadLanguage()
         JsBookTitles(
-            groups = getBookGroupTitles(locale.toReadLanguage())
+            groups = getBookGroupTitles(language)
                 .map { (group, title) ->
                     JsBookTitle(
                         key = group.key,
                         title = title,
                     )
                 }.toTypedArray(),
-            testaments = getBookTestamentTitles(locale.toReadLanguage())
+            testaments = getBookTestamentTitles(language)
                 .map { (testament, title) ->
                     JsBookTitle(
                         key = testament.toJsKey(),
@@ -111,7 +112,7 @@ fun loadBookSynopsis(
 // Why: React only passes its own locales; an unknown tag reads the app language rather than failing the read.
 private fun String.toReadLanguage(): Language = toLanguageOrNull() ?: readAppLanguage()
 
-// Why: internal, so a presenter reading one resource (a synopsis, the PIX QR code) shares this read and fallback.
+// Why: internal, so a presenter reading one resource (the PIX QR code, a study label) shares this read and fallback.
 internal fun <T> loadOnce(
     what: String,
     read: suspend () -> T,
