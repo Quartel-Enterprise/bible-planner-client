@@ -20,11 +20,11 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,12 +57,13 @@ private val controlsScrim = Color.Black.copy(alpha = 0.5f)
 internal fun EpisodeWatchStageBox(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
+    controlsShownState: MutableState<Boolean>,
     onFullScreenToggle: () -> Unit,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     overlayModifier: Modifier = Modifier,
 ) {
-    var areControlsShown by rememberSaveable { mutableStateOf(false) }
+    var areControlsShown by controlsShownState
     // Why: the fraction a drag of the bar is at, shown as the time until the person lets go.
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
     var lastTouch by remember { mutableIntStateOf(0) }

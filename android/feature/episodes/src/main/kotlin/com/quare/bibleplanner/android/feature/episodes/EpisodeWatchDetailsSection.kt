@@ -42,7 +42,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDown
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration
 
-private const val META_SEPARATOR = " · "
 private const val SECONDS_PER_MINUTE = 60
 private val pillShape = RoundedCornerShape(20.dp)
 private val pillHeight = 40.dp
@@ -235,7 +234,8 @@ private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
     )
     val duration = stringResource(
         R.string.episodes_duration_minutes,
-        duration.toRoundedUpMinutes(),
+        // Why: the minutes the series' row shows for this episode, so the two agree; the audio's own until the series loads.
+        episodes.firstOrNull { row -> row.number == episodeNumber }?.durationMinutes ?: duration.toRoundedUpMinutes(),
     )
     return listOfNotNull(
         chaptersText(

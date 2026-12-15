@@ -71,7 +71,16 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        StageMinimizeButton(onEvent = onEvent)
+        // Why: in full screen the arrow leaves it, as on a covered stage, rather than closing the player.
+        if (isFullScreen) {
+            StageIconButton(
+                icon = Icons.Rounded.KeyboardArrowDown,
+                label = stringResource(R.string.episode_player_exit_full_screen),
+                onClick = onFullScreenToggle,
+            )
+        } else {
+            StageMinimizeButton(onEvent = onEvent)
+        }
         Spacer(modifier = Modifier.weight(1f))
         StageIconButton(
             icon = if (state.isSubtitlesEnabled) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled,

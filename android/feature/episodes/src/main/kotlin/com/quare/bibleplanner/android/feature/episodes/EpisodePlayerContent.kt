@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +63,8 @@ internal fun EpisodePlayerContent(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     var isFullScreenRequested by rememberSaveable { mutableStateOf(false) }
+    // Why: above the full-screen switch, so the controls stay as they were when the stage moves in or out of it.
+    val stageControlsShownState = rememberSaveable { mutableStateOf(false) }
     /*
      * Why: full screen left while the window is on its side stays left until it isn't, so back and the button still
      * work where the rotation request is ignored (split screen, a free-form window).
@@ -111,6 +114,7 @@ internal fun EpisodePlayerContent(
             EpisodeWatchStageBox(
                 state = loaded,
                 isFullScreen = true,
+                controlsShownState = stageControlsShownState,
                 onFullScreenToggle = onFullScreenToggle,
                 onEvent = onEvent,
                 modifier = Modifier.fillMaxSize(),
@@ -122,6 +126,7 @@ internal fun EpisodePlayerContent(
                 state = state,
                 stageMaxWidth = maxHeight * STAGE_MAX_HEIGHT_FRACTION * STAGE_ASPECT_RATIO,
                 isWide = maxWidth >= wideLayoutMinWidth,
+                controlsShownState = stageControlsShownState,
                 onFullScreenToggle = onFullScreenToggle,
                 onEvent = onEvent,
             )
@@ -141,6 +146,7 @@ private fun WatchPageLayout(
     state: EpisodePlayerUiState,
     stageMaxWidth: Dp,
     isWide: Boolean,
+    controlsShownState: MutableState<Boolean>,
     onFullScreenToggle: () -> Unit,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
@@ -187,6 +193,7 @@ private fun WatchPageLayout(
                 is EpisodePlayerUiState.Loaded -> EpisodeWatchStageBox(
                     state = state,
                     isFullScreen = false,
+                    controlsShownState = controlsShownState,
                     onFullScreenToggle = onFullScreenToggle,
                     onEvent = onEvent,
                     modifier = stageModifier,

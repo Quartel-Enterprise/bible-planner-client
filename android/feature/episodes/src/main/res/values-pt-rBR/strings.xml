@@ -37,7 +37,6 @@
     <string name="episode_player_subtitles">Legenda</string>
     <string name="episode_player_show_subtitles">Mostrar legenda</string>
     <string name="episode_player_show_speaker">Mostrar quem está falando</string>
-    <string name="episode_player_show_speaker_description">Põe o nome de quem fala antes de cada legenda.</string>
     <string name="episode_player_audio_language">Idioma do áudio</string>
     <string name="episode_player_audio_language_description">Ao trocar, o episódio continua na mesma fala.</string>
     <string name="episode_player_sleep_timer">Timer para dormir</string>
