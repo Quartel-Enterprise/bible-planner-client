@@ -51,7 +51,6 @@ fun Project.configureComposeUiTests() {
         systemProperty(AWT_HEADLESS_PROPERTY, true)
     }
 
-    if (path == VIEWMODEL_TESTING_MODULE) return
     extensions.configure<KotlinMultiplatformExtension> {
         sourceSets.named("commonTest") {
             dependencies {

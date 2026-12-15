@@ -8,6 +8,8 @@ import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBa
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardColors
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardCustomColor
 import com.quare.bibleplanner.feature.verse.share.presentation.nativecard.ShareCardLogo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSData
 
 /*
@@ -31,7 +33,8 @@ object NativeShareCard {
     @Throws(Exception::class)
     suspend fun loadFont(fontName: String): NSData? {
         val font = ShareCardFont.entries.find { entry -> entry.name == fontName } ?: return null
-        return readBundledFont(font.bundledFile)
+        // Why: Swift calls this from the main actor, so the file is read off it.
+        return withContext(Dispatchers.Default) { readBundledFont(font.bundledFile) }
     }
 
     @Throws(Exception::class)

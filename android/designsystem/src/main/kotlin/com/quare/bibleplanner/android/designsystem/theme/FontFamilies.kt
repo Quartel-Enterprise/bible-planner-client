@@ -8,7 +8,8 @@ import com.quare.bibleplanner.core.model.font.ReaderFont
 import com.quare.bibleplanner.core.model.font.ShareCardFont
 
 /*
- * Why: the reader and share card fonts, in Android res, as the Apple bundle and the web ship their own copies. Each family ships a single Regular file; bold and italic are synthesised, which is all the
+ * Why: the reader and share card fonts, in Android res, as the Apple bundle and the web ship their own copies.
+ * Each family ships a single Regular file; bold and italic are synthesised, which is all the
  * reader and the share card need.
  */
 val displaySerifFontFamily: FontFamily = FontFamily(Font(R.font.lora))

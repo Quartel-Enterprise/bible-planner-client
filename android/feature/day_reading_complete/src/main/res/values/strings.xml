@@ -33,5 +33,4 @@
         <item quantity="other">Your %1$d free analyses are used up</item>
     </plurals>
     <string name="day_reading_complete_never_show">Don\'t show again</string>
-    <string name="day_reading_complete_cta_unlock">Unlock</string>
 </resources>

@@ -424,7 +424,7 @@ private fun ctaText(
     isToday: Boolean,
 ): String = when (ctaState) {
     is StudyCtaState.FreeExhausted -> if (ctaState.isRewardedUnlockOffered) {
-        stringResource(R.string.day_reading_complete_cta_unlock)
+        stringResource(DesignSystemR.string.study_unlock)
     } else {
         stringResource(R.string.day_reading_complete_cta_subscribe)
     }

@@ -33,5 +33,4 @@
         <item quantity="other">Ya usaste tus %1$d análisis gratis</item>
     </plurals>
     <string name="day_reading_complete_never_show">No mostrar de nuevo</string>
-    <string name="day_reading_complete_cta_unlock">Desbloquear</string>
 </resources>
