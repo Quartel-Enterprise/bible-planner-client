@@ -492,8 +492,7 @@ the Android host and take about a minute.
 
 The `ui-tests` workflow runs `:androidApp`'s [end-to-end flows](testing/end-to-end-tests.md) on an
 emulator, in its `android` job. The shared modules' Compose UI tests left with the shared Compose UI,
-so the flows are all it runs: one shard, the matrix's only index, which `scripts/ui_test_shard.sh`
-gets as its count (`strategy.job-total`). The script runs Gradle itself and fails on a shard with no
+so the flows are all it runs, as `scripts/ui_test_shard.sh`'s shard 0 of 1. The script runs Gradle itself and fails on a shard with no
 task: `./gradlew` with no task would run `help` and pass without a test.
 
 The job boots an API 35 `x86_64` emulator with KVM and writes the placeholder `google-services.json`
