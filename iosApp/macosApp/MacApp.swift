@@ -84,6 +84,12 @@ struct MacApp: App {
                 .frame(minWidth: 420, minHeight: 560)
                 .followingAppLanguage($localization)
                 .sizingWindowForStoreScreenshots()
+                // An episode's share link (https://www.bibleplanner.app/e/...), a universal link: Kotlin opens it.
+                .onOpenURL { url in
+                    if url.scheme == "https" {
+                        _ = EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString)
+                    }
+                }
         }
         .commands {
             CommandGroup(before: .sidebar) {

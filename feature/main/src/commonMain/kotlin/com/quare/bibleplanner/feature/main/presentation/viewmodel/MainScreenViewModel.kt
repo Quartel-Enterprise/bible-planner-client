@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.main.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
+import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -28,6 +30,7 @@ class MainScreenViewModel internal constructor(
     getAppLanguageFlow: GetAppLanguageFlow,
     observeUserProfile: ObserveUserProfile,
     areEpisodesAvailable: AreEpisodesAvailable,
+    mainTabRequests: MainTabRequests,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<MainScreenUiEvent>(trackEvent) {
     val languageState: StateFlow<Language> = getAppLanguageFlow().stateIn(
@@ -56,6 +59,14 @@ class MainScreenViewModel internal constructor(
     }
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
+
+    init {
+        // Why: a tab asked for before the UI watches the actions (a share link at launch) waits for it, not lost.
+        viewModelScope.launch {
+            uiAction.subscriptionCount.first { count -> count > 0 }
+            mainTabRequests.requests.collect { tab -> uiAction.emit(MainScreenUiAction.NavigateToBottomRoute(tab)) }
+        }
+    }
 
     override fun handleEvent(event: MainScreenUiEvent) {
         when (event) {

@@ -10,6 +10,7 @@ import bibleplanner.feature.main.generated.resources.books
 import bibleplanner.feature.main.generated.resources.episodes
 import bibleplanner.feature.main.generated.resources.plans
 import bibleplanner.feature.main.generated.resources.profile
+import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
@@ -54,6 +55,7 @@ internal class MainScreenViewModelTest {
     private lateinit var profileFlow: MutableStateFlow<UserProfile?>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var actions: List<MainScreenUiAction>
+    private lateinit var mainTabRequests: MainTabRequests
     private lateinit var navigationItems: List<List<MainNavigationItemModel<MainNavRouteDestination>>>
 
     @BeforeTest
@@ -389,18 +391,57 @@ internal class MainScreenViewModelTest {
         assertEquals("episodes", trackedEvents.single().second.getValue(AnalyticsParams.TAB))
     }
 
+    @Test
+    fun `GIVEN a tab asked for before the UI watched WHEN the UI watches the actions THEN switches to it once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isEpisodesAvailable = true,
+                pendingTab = MainNavRouteDestination.Episodes,
+            )
+
+            // When
+            val switches = actions
+
+            // Then
+            assertEquals(
+                listOf<MainScreenUiAction>(MainScreenUiAction.NavigateToBottomRoute(MainNavRouteDestination.Episodes)),
+                switches,
+            )
+        }
+
+    @Test
+    fun `GIVEN the UI watching WHEN a share link asks for the Episodes tab THEN switches to it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isEpisodesAvailable = true)
+
+            // When
+            mainTabRequests.request(MainNavRouteDestination.Episodes)
+
+            // Then
+            assertEquals(
+                listOf<MainScreenUiAction>(MainScreenUiAction.NavigateToBottomRoute(MainNavRouteDestination.Episodes)),
+                actions,
+            )
+        }
+
     private fun TestScope.prepareScenario(
         language: Language = Language.ENGLISH,
         profile: UserProfile? = null,
         isEpisodesAvailable: Boolean = false,
         collectInBackground: Boolean = true,
+        pendingTab: MainNavRouteDestination? = null,
     ) {
         profileFlow = MutableStateFlow(profile)
         trackedEvents = mutableListOf()
+        mainTabRequests = MainTabRequests()
+        pendingTab?.let(mainTabRequests::request)
         viewModel = MainScreenViewModel(
             getAppLanguageFlow = { MutableStateFlow(language) },
             observeUserProfile = { profileFlow },
             areEpisodesAvailable = { isEpisodesAvailable },
+            mainTabRequests = mainTabRequests,
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         actions = mutableListOf()

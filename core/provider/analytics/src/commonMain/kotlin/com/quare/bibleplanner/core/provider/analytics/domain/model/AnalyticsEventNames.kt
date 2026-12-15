@@ -349,6 +349,7 @@ object AnalyticsEventNames {
     const val EPISODE_SERIES_BACK_CLICKED = "episode_series_back_clicked"
     const val EPISODE_CLICKED = "episode_clicked"
     const val EPISODE_LOCKED = "episode_locked"
+    const val EPISODE_LINK_OPENED = "episode_link_opened"
     const val EPISODE_PLAYBACK_TOGGLED = "episode_playback_toggled"
     const val EPISODE_PLAYER_CONTROL_CLICKED = "episode_player_control_clicked"
     const val EPISODE_PLAYER_AUDIO_ONLY_TOGGLED = "episode_player_audio_only_toggled"

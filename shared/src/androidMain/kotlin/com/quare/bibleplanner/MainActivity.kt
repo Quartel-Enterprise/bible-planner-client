@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.CurrentActivityProvider
 import com.quare.bibleplanner.core.provider.supabase.SupabaseDeeplinkHandler
 import com.quare.bibleplanner.core.utils.orFalse
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.notification.AndroidBibleVersionDownloadNotifier
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
 import org.koin.android.ext.android.inject
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private val trackEvent: TrackEvent by inject()
     private val currentActivityProvider: CurrentActivityProvider by inject()
     private val nativeAppRoot: NativeAppRoot by inject()
+    private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
 
     override fun attachBaseContext(newBase: Context) {
         val localeTag = newBase
@@ -59,6 +61,8 @@ class MainActivity : ComponentActivity() {
         currentActivityProvider.activity = this
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
+        // Why: an activity recreated (rotation, process restored) keeps its intent, whose link was opened already.
+        if (savedInstanceState == null) handleEpisodeShareLink(intent)
 
         setContent {
             val isDynamicColorsOn by viewModel.isDynamicColorsEnabled.collectAsState()
@@ -84,6 +88,13 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
+        handleEpisodeShareLink(intent)
+    }
+
+    // Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running.
+    private fun handleEpisodeShareLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        intent.dataString?.let(episodeShareLinkOpener::open)
     }
 
     private fun handleNotificationIntent(intent: Intent?) {
