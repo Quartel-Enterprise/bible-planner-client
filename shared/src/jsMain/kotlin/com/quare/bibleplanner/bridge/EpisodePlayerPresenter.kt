@@ -101,6 +101,23 @@ class EpisodePlayerPresenter(
         )
     }
 
+    // Why: method and source are their analytics values ("copy", "share_popover"); the page shares the link itself.
+    fun handleLinkShare(
+        episodeNumber: Int,
+        method: String,
+        source: String,
+        hasStartTime: Boolean,
+    ) {
+        send(
+            EpisodePlayerUiEvent.OnLinkShare(
+                episodeNumber = episodeNumber,
+                method = method.toLinkShareMethodOrNull() ?: return,
+                source = source.toLinkShareSourceOrNull() ?: return,
+                hasStartTime = hasStartTime,
+            ),
+        )
+    }
+
     fun handleSheetOpen(sheet: String) {
         val selected = sheet.toEpisodePlayerSheetOrNull() ?: return
         send(EpisodePlayerUiEvent.OnSheetOpen(selected))

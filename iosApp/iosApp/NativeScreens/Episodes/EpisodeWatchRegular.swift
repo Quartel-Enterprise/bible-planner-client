@@ -40,8 +40,8 @@ struct EpisodeWatchStageSlot: View {
     }
 }
 
-/// The video's menu: the player (minimize, full screen, audio only, subtitles, transcript) and then the episode
-/// (completed, its chapter in the reader, its download). Copying the episode's link comes with sharing, later.
+/// The video's menu: the episode's link (as it is, or at this moment), the player (minimize, full screen, audio only,
+/// subtitles, transcript) and then the episode (completed, its chapter in the reader, its download).
 struct EpisodeStageMenu: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
@@ -51,6 +51,19 @@ struct EpisodeStageMenu: View {
 
     var body: some View {
         let episodesText = EpisodesText(localization: strings.localization)
+        Section {
+            Button(strings.text("copy_link"), systemImage: "link") {
+                copyLink(state.shareLink, hasStartTime: false)
+            }
+            if let linkAtPosition = state.shareLinkAtPosition {
+                Button(
+                    strings.format("copy_link_at", strings.clock(Double(Int(state.positionSeconds)))),
+                    systemImage: "clock"
+                ) {
+                    copyLink(linkAtPosition, hasStartTime: true)
+                }
+            }
+        }
         Section {
             Button(strings.text("minimize"), systemImage: "chevron.down", action: onMinimize)
             if !state.isAudioOnly {
@@ -101,6 +114,18 @@ struct EpisodeStageMenu: View {
                 }
             }
         }
+    }
+
+    private func copyLink(_ link: String, hasStartTime: Bool) {
+        PlatformActions.copy(link)
+        onEvent(
+            EpisodePlayerUiEventOnLinkShare(
+                episodeNumber: state.episodeNumber,
+                method: .copy,
+                source: .contextMenu,
+                hasStartTime: hasStartTime
+            )
+        )
     }
 }
 

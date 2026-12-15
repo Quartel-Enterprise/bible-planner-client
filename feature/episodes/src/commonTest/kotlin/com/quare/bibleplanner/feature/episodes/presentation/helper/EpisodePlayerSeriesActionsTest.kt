@@ -12,11 +12,14 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareMethod
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareSource
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -78,6 +81,39 @@ internal class EpisodePlayerSeriesActionsTest {
                     ),
                 ),
                 paramsOf(AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED),
+            )
+        }
+
+    @Test
+    fun `GIVEN a link copied at the position WHEN reporting it THEN tracks the book the episode and how`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            actions.handle(
+                event = EpisodePlayerUiEvent.OnLinkShare(
+                    episodeNumber = 2,
+                    method = EpisodeLinkShareMethod.COPY,
+                    source = EpisodeLinkShareSource.CONTEXT_MENU,
+                    hasStartTime = true,
+                ),
+                input = input(appLanguage = Language.ENGLISH),
+                bookId = BookId.GEN,
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    mapOf(
+                        AnalyticsParams.BOOK_ID to "gen",
+                        AnalyticsParams.EPISODE_NUMBER to 2,
+                        AnalyticsParams.SOURCE to "context_menu",
+                        AnalyticsParams.TYPE to "copy",
+                        AnalyticsParams.HAS_START_TIME to true,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_LINK_SHARED),
             )
         }
 
@@ -618,6 +654,7 @@ internal class EpisodePlayerSeriesActionsTest {
                 trackEvent = trackEvent,
             ),
             playbackController = controller,
+            trackEvent = trackEvent,
         )
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
     }

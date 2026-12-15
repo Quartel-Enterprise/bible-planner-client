@@ -293,6 +293,9 @@ export interface EpisodePlayer {
   readonly isFinished: boolean
   /** Counts down to the next episode once this one ends; null when none plays on by itself. */
   readonly countdownSeconds: number | null | undefined
+  /** The episode's link in the app's language, and the same link starting at the position (null at the start). */
+  readonly shareLink: string
+  readonly shareLinkAtPosition: string | null | undefined
   /** The episode count to celebrate once this episode completed the series, until the person closes it. */
   readonly pendingCelebrationEpisodeCount: number | null | undefined
 }
@@ -314,6 +317,10 @@ export interface EpisodePlayerState {
 /** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
 export type EpisodePlayerSheetKey = 'settings' | 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
 
+/** How a link left the page and where from, as EpisodeLinkShareMethod's and EpisodeLinkShareSource's values. */
+export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'
+export type EpisodeLinkShareSource = 'share_button' | 'share_popover' | 'context_menu'
+
 /** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
 export interface EpisodePlayerEvents {
   handlePlayPauseClick(): void
@@ -331,6 +338,8 @@ export interface EpisodePlayerEvents {
   handleEpisodeRowClick(episodeNumber: number): void
   /** isFinished is what the episode is marked as. */
   handleFinishedToggle(episodeNumber: number, isFinished: boolean): void
+  /** Reports a share the page did itself: method "share_sheet" or "copy", source where it was shared from. */
+  handleLinkShare(episodeNumber: number, method: EpisodeLinkShareMethod, source: EpisodeLinkShareSource, hasStartTime: boolean): void
   handleSheetOpen(sheet: EpisodePlayerSheetKey): void
   handleSheetDismiss(): void
   handleSubtitlesToggle(isEnabled: boolean): void

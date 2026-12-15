@@ -133,6 +133,21 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         )
     }
 
+    /*
+     * Why: the platform shares or copies the link itself (the system sheet, the clipboard), so this only reports it once
+     * the sheet is asked for or the link is copied; the book is the ViewModel's.
+     */
+    data class OnLinkShare(
+        override val episodeNumber: Int,
+        val method: EpisodeLinkShareMethod,
+        val source: EpisodeLinkShareSource,
+        val hasStartTime: Boolean,
+    ) : EpisodePlayerSeriesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_LINK_SHARED,
+        )
+    }
+
     data class OnSheetOpen(
         val sheet: EpisodePlayerSheet,
     ) : EpisodePlayerUiEvent {

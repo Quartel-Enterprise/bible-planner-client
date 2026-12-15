@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Share an episode with its link from the watch page. On the web and the Mac you can also copy the link that starts at the moment you are watching.",
+        "pt": "Compartilhe um episódio pelo link, direto da página do episódio. Na web e no Mac você também pode copiar o link que começa no momento em que está assistindo.",
+        "es": "Comparte un episodio con su enlace desde la página del episodio. En la web y en el Mac también puedes copiar el enlace que empieza en el momento que estás viendo."
+      }
+    }
+  ]
+}

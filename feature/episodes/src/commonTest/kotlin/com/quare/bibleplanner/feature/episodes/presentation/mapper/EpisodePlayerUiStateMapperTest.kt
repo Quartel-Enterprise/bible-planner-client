@@ -23,6 +23,7 @@ import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
@@ -104,6 +105,7 @@ internal class EpisodePlayerUiStateMapperTest {
             languagePicker = EpisodeLanguagePicker(),
             rowMapper = EpisodeRowMapper(EpisodeLanguagePicker()),
             progressSummarizer = SeriesProgressSummarizer(),
+            shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
         )
     }
 
@@ -297,6 +299,8 @@ internal class EpisodePlayerUiStateMapperTest {
                 isFinished = false,
                 download = EpisodeRowDownload.Hidden,
                 countdownSeconds = null,
+                shareLink = "https://www.bibleplanner.app/e/gen/1?lang=en",
+                shareLinkAtPosition = "https://www.bibleplanner.app/e/gen/1?t=42&lang=en",
                 pendingCelebrationEpisodeCount = null,
             ),
             state,

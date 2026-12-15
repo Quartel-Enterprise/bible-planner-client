@@ -21,6 +21,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
@@ -72,6 +73,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     factoryOf(::EpisodeShareLinkParser)
+    factoryOf(::EpisodeShareLinkBuilder)
     // Why: one opener for the app, so a newer link cancels what an older one still waits for.
     singleOf(::EpisodeShareLinkOpener)
     // Why: one count for every player screen and the root's mini player, which reads it.

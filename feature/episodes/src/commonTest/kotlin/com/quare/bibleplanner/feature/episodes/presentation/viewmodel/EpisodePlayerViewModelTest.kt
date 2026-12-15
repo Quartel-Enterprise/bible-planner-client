@@ -50,6 +50,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
@@ -2745,6 +2746,7 @@ internal class EpisodePlayerViewModelTest {
                         trackEvent = trackEvent,
                     ),
                     playbackController = controller,
+                    trackEvent = trackEvent,
                 ),
                 accessGate = accessGate,
                 playbackStarter = EpisodePlaybackStarter(
@@ -2788,6 +2790,7 @@ internal class EpisodePlayerViewModelTest {
                     languagePicker = languagePicker,
                     rowMapper = EpisodeRowMapper(languagePicker),
                     progressSummarizer = SeriesProgressSummarizer(),
+                    shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
                 ),
                 trackEvent = trackEvent,
                 observeBookSeries = {

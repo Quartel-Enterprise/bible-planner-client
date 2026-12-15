@@ -19,8 +19,9 @@ struct EpisodeWatchDetails: View {
     }
 }
 
-/// The episode's actions as capsules: the download and the transcript as symbols, as the design draws them on a phone,
-/// and marking it completed in words. They wrap onto a second line rather than shrink when the text is large.
+/// The episode's actions as capsules: the download, the transcript and sharing as symbols, as the design draws them on
+/// a phone, and marking it completed in words. Sharing hands the episode's link, Pro or not, to the system's share sheet
+/// (the Mac's share picker), without the position: the stage's menu copies the link at this moment. They wrap onto a second line rather than shrink when the text is large.
 struct EpisodeWatchActions: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
@@ -58,6 +59,7 @@ struct EpisodeWatchActions: View {
                     )
                 }
             }
+            shareCapsule
             WatchCapsule(
                 title: episodesText.text(state.isFinished ? "state_listened" : "mark_listened"),
                 systemImage: state.isFinished ? "checkmark.circle.fill" : "checkmark.circle",
@@ -86,6 +88,38 @@ struct EpisodeWatchActions: View {
         }
         .onDisappear {
             if isConfirmingRemoval { isRowDialogShown.wrappedValue = false }
+        }
+    }
+
+    @ViewBuilder
+    private var shareCapsule: some View {
+        if let link = URL(string: state.shareLink) {
+            ShareLink(
+                item: link,
+                subject: Text(state.title),
+                preview: SharePreview(state.title)
+            ) {
+                WatchCapsuleLabel(
+                    title: strings.text("share"),
+                    systemImage: "square.and.arrow.up",
+                    isSelected: false,
+                    isIconOnly: isCompact
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(strings.text("share"))
+            .help(strings.text("share"))
+            // ShareLink reports no tap of its own; the sheet it opens is what the event counts.
+            .simultaneousGesture(TapGesture().onEnded {
+                onEvent(
+                    EpisodePlayerUiEventOnLinkShare(
+                        episodeNumber: state.episodeNumber,
+                        method: .shareSheet,
+                        source: .shareButton,
+                        hasStartTime: false
+                    )
+                )
+            })
         }
     }
 
@@ -141,29 +175,41 @@ struct WatchCapsule: View {
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if isIconOnly {
-                    Image(systemName: systemImage)
-                        .frame(width: 44)
-                } else {
-                    Label(title, systemImage: systemImage)
-                        .padding(.horizontal, 14)
-                }
-            }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .frame(minHeight: 36)
-            .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.16) : Color(uiColor: .tertiarySystemFill),
-                in: Capsule()
-            )
-            .contentShape(Capsule())
+            WatchCapsuleLabel(title: title, systemImage: systemImage, isSelected: isSelected, isIconOnly: isIconOnly)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenTitle ?? title)
         .help(spokenTitle ?? title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// What a capsule draws: its symbol alone, or with its title, filled while its setting is on.
+struct WatchCapsuleLabel: View {
+    let title: String
+    let systemImage: String
+    let isSelected: Bool
+    let isIconOnly: Bool
+
+    var body: some View {
+        Group {
+            if isIconOnly {
+                Image(systemName: systemImage)
+                    .frame(width: 44)
+            } else {
+                Label(title, systemImage: systemImage)
+                    .padding(.horizontal, 14)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .lineLimit(1)
+        .frame(minHeight: 36)
+        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+        .background(
+            isSelected ? Color.accentColor.opacity(0.16) : Color(uiColor: .tertiarySystemFill),
+            in: Capsule()
+        )
+        .contentShape(Capsule())
     }
 }
 

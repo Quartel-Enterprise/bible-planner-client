@@ -5,6 +5,8 @@ import {
   CaptionsOff,
   Check,
   ChevronDown,
+  Clock,
+  Link,
   LoaderCircle,
   Maximize,
   Minimize,
@@ -17,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { useRootSnackbar } from '@/components/RootSnackbar'
 import { SeekSlider } from '@/components/SeekSlider'
 import {
   ContextMenu,
@@ -29,6 +32,7 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { useMessages } from '@/i18n/I18nProvider'
+import { copyText } from '@/lib/links'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { EpisodeStageElements } from './EpisodeStageElements'
@@ -292,7 +296,10 @@ function StageControls({
   )
 }
 
-/** The right-click menu of the stage (board desktopMenu): the player's commands with their keys, then the episode's. */
+/**
+ * The right-click menu of the stage (board desktopMenu): copying the episode's link, as it is or at this moment, then the
+ * player's commands with their keys, then the episode's. Outside the stage the browser keeps its own menu.
+ */
 function StageMenu({
   player,
   events,
@@ -309,6 +316,15 @@ function StageMenu({
   const { episodePlayer: strings, episodes } = useMessages()
   const firstChapter = player.firstChapter
   const reference = firstChapter == null ? null : chaptersText(player.bookName, firstChapter, firstChapter, strings)
+  const showMessage = useRootSnackbar()
+  const linkAtPosition = player.shareLinkAtPosition
+  // Why: the menu closes as it copies, so the snackbar says whether the link reached the clipboard.
+  const copyLink = (link: string, hasStartTime: boolean) => {
+    void copyText(link).then((isDone) => {
+      showMessage(isDone ? strings.linkCopied : strings.linkCopyFailed)
+      if (isDone) events.handleLinkShare(player.episodeNumber, 'copy', 'context_menu', hasStartTime)
+    })
+  }
   return (
     <ContextMenu onOpenChange={onOpenChange}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
@@ -317,6 +333,28 @@ function StageMenu({
         className="w-64"
         container={actions.fullScreen.isFullScreen ? document.fullscreenElement : undefined}
       >
+        <ContextMenuGroup>
+          <ContextMenuLabel className="sr-only">{strings.linkActions}</ContextMenuLabel>
+          <ContextMenuItem
+            onSelect={() => {
+              copyLink(player.shareLink, false)
+            }}
+          >
+            <Link aria-hidden />
+            {strings.copyLink}
+          </ContextMenuItem>
+          {linkAtPosition != null && (
+            <ContextMenuItem
+              onSelect={() => {
+                copyLink(linkAtPosition, true)
+              }}
+            >
+              <Clock aria-hidden />
+              {strings.copyLinkAt(clock(Math.floor(player.positionSeconds)))}
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+        <ContextMenuSeparator />
         <ContextMenuGroup>
           <ContextMenuLabel className="sr-only">{strings.controlsShortcuts}</ContextMenuLabel>
           <ContextMenuItem

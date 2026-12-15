@@ -29,13 +29,13 @@ internal class EpisodeShareLinkParser(
         val path = address
             .takeIf { candidate ->
                 candidate.startsWith(
-                    prefix = SITE,
+                    prefix = EpisodeShareLinkFormat.SITE,
                     ignoreCase = true,
                 )
-            }?.substring(SITE.length)
+            }?.substring(EpisodeShareLinkFormat.SITE.length)
             ?: return EpisodeShareLinkParseResult.NotEpisodeLink
-        if (!path.startsWith(EPISODE_PATH)) return EpisodeShareLinkParseResult.NotEpisodeLink
-        val parts = path.removePrefix(EPISODE_PATH).removeSuffix("/").split('/')
+        if (!path.startsWith(EpisodeShareLinkFormat.EPISODE_PATH)) return EpisodeShareLinkParseResult.NotEpisodeLink
+        val parts = path.removePrefix(EpisodeShareLinkFormat.EPISODE_PATH).removeSuffix("/").split('/')
         val slug = parts.getOrNull(0)
         val number = parts.getOrNull(1)
         val bookId = slug?.let(findEpisodeBookId::invoke)
@@ -54,16 +54,11 @@ internal class EpisodeShareLinkParser(
             EpisodeShareLinkModel(
                 bookId = bookId,
                 episodeNumber = number.toInt(),
-                startSeconds = parameters[START_PARAMETER]?.takeIf(secondsPattern::matches)?.toInt(),
-                language = parameters[LANGUAGE_PARAMETER]?.toLanguageOrNull(),
+                startSeconds = parameters[EpisodeShareLinkFormat.START_PARAMETER]
+                    ?.takeIf(secondsPattern::matches)
+                    ?.toInt(),
+                language = parameters[EpisodeShareLinkFormat.LANGUAGE_PARAMETER]?.toLanguageOrNull(),
             ),
         )
-    }
-
-    private companion object {
-        const val SITE = "https://www.bibleplanner.app"
-        const val EPISODE_PATH = "/e/"
-        const val START_PARAMETER = "t"
-        const val LANGUAGE_PARAMETER = "lang"
     }
 }

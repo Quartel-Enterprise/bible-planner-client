@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
@@ -39,6 +40,7 @@ internal class EpisodePlayerUiStateMapper(
     private val languagePicker: EpisodeLanguagePicker,
     private val rowMapper: EpisodeRowMapper,
     private val progressSummarizer: SeriesProgressSummarizer,
+    private val shareLinkBuilder: EpisodeShareLinkBuilder,
 ) {
     private val sleepTimerOptions: List<ListeningSleepTimerOption> = ListeningSleepTimerOption.entries
 
@@ -87,6 +89,8 @@ internal class EpisodePlayerUiStateMapper(
             session = session,
         )
         val currentRow = seriesRows.rows.find { row -> row.number == session.episode }
+        // Why: the sharer's app language, which the link's preview is drawn in; the audio's until the locale loads.
+        val shareLanguage = input?.locale?.language ?: session.language
         return EpisodePlayerUiState.Loaded(
             bookId = bookId,
             bookName = session.seriesTitle,
@@ -129,6 +133,20 @@ internal class EpisodePlayerUiStateMapper(
             isFinished = currentRow?.isFinished ?: false,
             download = currentRow?.download ?: EpisodeRowDownload.Hidden,
             countdownSeconds = local.countdownSeconds,
+            shareLink = shareLinkBuilder.build(
+                bookId = bookId,
+                episodeNumber = session.episode,
+                language = shareLanguage,
+                position = null,
+            ),
+            shareLinkAtPosition = position.takeIf { shown -> shown.inWholeSeconds > 0 }?.let { start ->
+                shareLinkBuilder.build(
+                    bookId = bookId,
+                    episodeNumber = session.episode,
+                    language = shareLanguage,
+                    position = start,
+                )
+            },
             pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
         )
     }
