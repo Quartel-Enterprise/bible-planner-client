@@ -9,8 +9,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-internal class ResourceBundledReleaseNotesDataSourceTest {
-    private lateinit var dataSource: ResourceBundledReleaseNotesDataSource
+internal class FileBundledReleaseNotesDataSourceTest {
+    private lateinit var dataSource: FileBundledReleaseNotesDataSource
 
     @Test
     fun `GIVEN the english files WHEN reading the bundled notes THEN reads the english notes without dates`() =
@@ -85,7 +85,7 @@ internal class ResourceBundledReleaseNotesDataSourceTest {
     }
 
     private fun prepareScenario(platform: Platform) {
-        dataSource = ResourceBundledReleaseNotesDataSource(
+        dataSource = FileBundledReleaseNotesDataSource(
             jsonResourceReader = JsonResourceReader(),
             platformReleaseNotesMapper = PlatformReleaseNotesMapper(platform),
         )

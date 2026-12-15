@@ -35,7 +35,7 @@ export const PLATFORMS = ["android", "ios", "mac", "web"];
 export const KINDS = ["new", "improved", "fixed"];
 export const FRAGMENTS_DIR = "release-notes/unreleased";
 /** The files the apps bundle, one per language: each version's notes in buckets, newest version first. */
-export const BUNDLED_DIR = "feature/release_notes/src/commonMain/composeResources/files/release_notes";
+export const BUNDLED_DIR = "feature/release_notes/src/commonMain/bundledFiles/release_notes";
 /** The file every platform reads its version from; its versionName is the last stable version. */
 export const VERSION_FILE = "version.xcconfig";
 /**

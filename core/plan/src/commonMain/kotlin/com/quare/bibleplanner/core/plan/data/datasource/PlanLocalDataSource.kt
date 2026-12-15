@@ -6,7 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import bibleplanner.core.plan.generated.resources.Res
+import bibleplanner.core.plan.generated.files.BundledFiles
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.datastore.read
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -68,11 +68,10 @@ class PlanLocalDataSource(
         weekNumber: Int,
     ): WeekPlanDto? {
         val fileName = "week_${weekNumber.toString().padStart(2, '0')}.json"
-        val resourcePath = "files/$directory/$fileName"
+        val resourcePath = "$directory/$fileName"
 
         return try {
-            val jsonBytes: ByteArray = Res.readBytes(resourcePath)
-            val jsonContent = jsonBytes.decodeToString()
+            val jsonContent = BundledFiles.readText(resourcePath)
             json.decodeFromString<WeekPlanDto>(jsonContent)
         } catch (e: Exception) {
             Logger.e(e) { "Failed to parse reading-plan week $weekNumber from $resourcePath" }

@@ -1058,7 +1058,7 @@ The paywall's dialog routes take this path too, as a sheet, or as a system alert
 `NativeSheetPresenter(viewController:)`, which presents a controller as it is). `NativeScreenModel` keeps
 the ViewModel of a screen that only has a state, actions and events. Subscription details closes through
 `SubscriptionDetailsUiEvent.Dismiss` (or `OnNothingToShow` when there is no subscription to describe), like every
-other sheet. The PIX QR code comes from the shared Compose resources through `PixQrCode`, which `NativePixQrImage`
+other sheet. The PIX QR code is a bundled file of `:feature:donation:pix_qr` (see [Bundled files](data-sources.md#bundled-files)), read through `PixQrCode`, which `NativePixQrImage`
 hands to Swift as `Data`; the PIX sheet (`PixQrImage`) decodes it once and shares that same image through the iOS
 `shareContent(message:image:)`, which presents from the topmost presented controller.
 

@@ -9,9 +9,17 @@ Never store serialized JSON in a column. Model a parent entity plus one child en
 with `@Relation` POJOs from a `@Transaction` query, and replace them in a `@Transaction` DAO method that upserts the
 parent and deletes and reinserts the children.
 
-### Bundled JSON (ComposeResources)
+### Bundled files
 
-Place files in `src/commonMain/composeResources/files/`. Read asynchronously on `Dispatchers.IO` using `async`/`awaitAll`, deserialize with `kotlinx.serialization`. See `PlanLocalDataSource` for reference.
+Place files in `src/commonMain/bundledFiles/` and apply the `bibleplanner.kotlin.bundledFiles` plugin. Its
+`generateBundledFiles` task turns them into Kotlin source, `BundledFiles` in the module's
+`bibleplanner.<module path>.generated.files` package (`:core:books` gets `bibleplanner.core.books.generated.files`), so
+every target reads them as code, with no resource library and nothing to package per platform. `BundledFiles.readBytes`
+takes the path under `bundledFiles/` (`"books_by_chapter/GEN.json"`) and throws for a path it doesn't hold. A `.json`,
+`.txt`, `.md`, `.xml` or `.csv` file is kept as a string, anything else (an image) as base64. Read them on
+`Dispatchers.IO` using `async`/`awaitAll` and deserialize with `kotlinx.serialization`. See `PlanLocalDataSource` for
+reference. These used to be Compose resources (`Res.readBytes`), which leave with Compose Multiplatform (see
+[the native UI migration](native-ui-migration.md)).
 
 ### DataStore Preferences
 

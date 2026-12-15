@@ -95,7 +95,7 @@ Rules:
 ### 4. Translate the release notes
 
 The release notes shown in the app and in the stores are JSON per language in
-`feature/release_notes/src/commonMain/composeResources/files/release_notes/`. Create
+`feature/release_notes/src/commonMain/bundledFiles/release_notes/`. Create
 `<language>.json` with every version, bucket and item of `en.json`, translated with the tone rules of
 the `release-notes-updater` skill, and add the language code to `LANGUAGES` in
 `scripts/check_release_notes.py`.

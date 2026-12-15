@@ -80,7 +80,7 @@ no visible effect, or code no screen reaches yet: a pull request with none of th
 
 ## The platforms and the bundled files
 
-The apps bundle `feature/release_notes/src/commonMain/composeResources/files/release_notes/{en,pt,es}.json`, each
+The apps bundle `feature/release_notes/src/commonMain/bundledFiles/release_notes/{en,pt,es}.json`, each
 keyed by version, newest first, with a version's notes in **buckets**. Every platform shows `common` followed by its
 own bucket (`PlatformReleaseNotesMapper`), so a note never reaches someone who can't see the change. A fragment's
 `platforms` name the buckets its note goes into:

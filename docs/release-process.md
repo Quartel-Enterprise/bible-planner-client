@@ -207,7 +207,7 @@ The apps, the stores and the GitHub release read three JSON files, keyed by vers
 into platform buckets:
 
 ```
-feature/release_notes/src/commonMain/composeResources/files/release_notes/{en,pt,es}.json
+feature/release_notes/src/commonMain/bundledFiles/release_notes/{en,pt,es}.json
 ```
 
 ```json

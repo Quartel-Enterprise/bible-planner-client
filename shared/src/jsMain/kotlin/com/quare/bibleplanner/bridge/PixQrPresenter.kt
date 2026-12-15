@@ -11,7 +11,7 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: the PIX QR code, a dialog route the donation sheet opens. React reaches its ViewModel through this presenter,
  * which clears its ViewModelHolder on dispose(). The code is the same image the other UIs draw and share, from the
- * shared Compose resources, and the web shares it itself, with the ViewModel's message read beforehand. Share still
+ * module's bundled files, and the web shares it itself, with the ViewModel's message read beforehand. Share still
  * goes to the ViewModel, which tracks it; its share action is left unwatched here.
  */
 class PixQrPresenter {

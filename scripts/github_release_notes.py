@@ -18,7 +18,7 @@ import re
 import sys
 from pathlib import Path
 
-RELEASE_NOTES_FILE = Path('feature/release_notes/src/commonMain/composeResources/files/release_notes/en.json')
+RELEASE_NOTES_FILE = Path('feature/release_notes/src/commonMain/bundledFiles/release_notes/en.json')
 SECTIONS = (
     ('common', 'All platforms'),
     ('android', 'Android'),
