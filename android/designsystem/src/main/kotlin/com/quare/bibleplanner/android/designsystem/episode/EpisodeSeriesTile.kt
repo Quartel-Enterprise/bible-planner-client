@@ -23,13 +23,16 @@ fun EpisodeSeriesTile(
         modifier = modifier.episodeArtBackground(),
         contentAlignment = Alignment.Center,
     ) {
-        if (EpisodeArtImage(imageUrl) == EpisodeArtImageState.ABSENT) {
-            Icon(
-                imageVector = Icons.Default.SmartDisplay,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(seriesIconSize),
-            )
-        }
+        EpisodeArtImage(
+            imageUrl = imageUrl,
+            fallback = {
+                Icon(
+                    imageVector = Icons.Default.SmartDisplay,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(seriesIconSize),
+                )
+            },
+        )
     }
 }

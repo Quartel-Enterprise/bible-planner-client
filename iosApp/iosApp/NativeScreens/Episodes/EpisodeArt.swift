@@ -55,6 +55,10 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityHidden(true)
+            // A reused tile swaps its picture at once, so it never shows the previous episode's for a frame.
+            .onChange(of: imageUrl) { _, newUrl in
+                image = newUrl.flatMap { EpisodeSceneImages.thumbnails.cachedImage(forKey: $0) }
+            }
             // Thumbnails are public and immutable, so the URL is their cache key too.
             .task(id: imageUrl) {
                 guard let imageUrl else {
@@ -62,6 +66,10 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
                     return
                 }
                 image = EpisodeSceneImages.thumbnails.cachedImage(forKey: imageUrl)
+                if image == nil, EpisodeSceneImages.thumbnails.hasFailed(imageUrl) {
+                    failedUrl = imageUrl
+                    return
+                }
                 if image == nil {
                     let loaded = await EpisodeSceneImages.thumbnails.image(for: imageUrl, key: imageUrl)
                     // The download isn't cancelled with the task, so a newer URL's picture is never replaced by it.

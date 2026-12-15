@@ -52,7 +52,10 @@ fun EpisodeTile(
         contentAlignment = Alignment.Center,
     ) {
         // Why: the thumbnail already shows the episode's number, so the badge stands in only without it.
-        if (EpisodeArtImage(imageUrl) == EpisodeArtImageState.ABSENT) EpisodeNumberBadge(episodeNumber)
+        EpisodeArtImage(
+            imageUrl = imageUrl,
+            fallback = { EpisodeNumberBadge(episodeNumber) },
+        )
         // Why: both badges share a corner, so a locked episode shows its lock even if it was heard before.
         if (isLocked) {
             LockOverlay()
