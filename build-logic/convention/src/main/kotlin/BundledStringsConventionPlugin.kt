@@ -15,7 +15,6 @@ class BundledStringsConventionPlugin : Plugin<Project> {
         with(target) {
             val sourceDirectory = layout.projectDirectory.dir(SOURCE_DIRECTORY)
             val generate = tasks.register<GenerateBundledStringsTask>("generateBundledStrings") {
-                // Why: only the values files are an input, so a changed image or font regenerates nothing.
                 sourceFiles.from(fileTree(sourceDirectory) { include(VALUES_FILES) })
                 packageName.set(buildGeneratedPackageName(kind = "strings"))
                 outputDirectory.set(layout.buildDirectory.dir(OUTPUT_DIRECTORY))
@@ -31,7 +30,7 @@ class BundledStringsConventionPlugin : Plugin<Project> {
     }
 
     private companion object {
-        const val SOURCE_DIRECTORY = "src/commonMain/composeResources"
+        const val SOURCE_DIRECTORY = "src/commonMain/bundledStrings"
         const val VALUES_FILES = "values*/*.xml"
         const val OUTPUT_DIRECTORY = "generated/bundledStrings/commonMain/kotlin"
         const val CORE_UTILS = ":core:utils"

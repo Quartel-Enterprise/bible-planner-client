@@ -180,13 +180,12 @@ full Gradle configuration it needs.
 
 ## String resources
 
-Three scripts guard the `strings.xml` files, and the `translations` workflow runs all of them on every
+Two scripts guard the `strings.xml` files, and the `translations` workflow runs both of them on every
 pull request — and on every push to `main`:
 
 ```bash
-python3 scripts/check_translations.py        # every string exists in values-pt-rBR and values-es
-python3 scripts/check_unused_strings.py      # every string is referenced by the code
-python3 scripts/check_compose_apostrophes.py # no Compose Resources string escapes an apostrophe as \'
+python3 scripts/check_translations.py   # every string exists in values-pt-rBR and values-es
+python3 scripts/check_unused_strings.py # every string is referenced by the code
 ```
 
 The same workflow runs `python3 scripts/check_ios_translations.py` for the SwiftUI screens' tables: every
@@ -195,14 +194,10 @@ The same workflow runs `python3 scripts/check_ios_translations.py` for the Swift
 format specifiers in every language.
 
 `check_unused_strings.py` reports a string no code references anymore, so a leftover of a removed
-feature doesn't keep being translated. A Compose Resources string counts as used when some Kotlin
-file imports its accessor (`import bibleplanner.feature.day.generated.resources.day_title`); an
+feature doesn't keep being translated. A shared string (`bundledStrings/values/strings.xml`) counts as used
+when some Kotlin file that imports its module's `BundledStrings` reads `BundledStrings.<name>`; an
 Android `res/` string when some code references `R.string.<name>` or some XML `@string/<name>`.
-Android Lint's `UnusedResources` can't do this: it doesn't see Compose Resources accessors.
+Android Lint's `UnusedResources` can't do this: it doesn't see the `BundledStrings` reads.
 
 When it fails, delete the reported strings from `values/strings.xml` and from every translation next
 to it.
-
-`check_compose_apostrophes.py` exists because Compose Resources does not process the Android-style
-`\'` escape: the backslash reaches the screen and the user reads `doesn\'t`. Under `composeResources`,
-write the apostrophe as it is (`doesn't`), in every locale.

@@ -1,13 +1,10 @@
 package com.quare.bibleplanner.tools.agentcli.json
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.jetbrains.compose.resources.Resource
-import org.jetbrains.compose.resources.StringResource
 import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.reflect.KClass
@@ -19,12 +16,10 @@ import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.isAccessible
 
 /*
- * Why: screen state is plain Kotlin (data classes, sealed hierarchies, resources) that is not
+ * Why: screen state is plain Kotlin (data classes, sealed hierarchies) that is not
  * @Serializable, so it is walked with reflection instead of asking every UiState to opt in.
  */
-class StateEncoder(
-    private val stringResourceResolver: StringResourceResolver,
-) {
+class StateEncoder {
     fun encode(
         value: Any?,
         maxItems: Int,
@@ -77,12 +72,6 @@ class StateEncoder(
             value: Any,
             depth: Int,
         ): JsonElement = when (value) {
-            is StringResource -> encodeStringResource(value)
-
-            is Resource -> JsonPrimitive("@${value.getKindName()}/${value.getKeyOrId()}")
-
-            is ImageVector -> JsonPrimitive("@icon/${value.name}")
-
             is Function<*> -> JsonPrimitive(FUNCTION)
 
             is Throwable -> JsonObject(
@@ -137,16 +126,6 @@ class StateEncoder(
                     depth = depth,
                 )
             }.getOrElse { JsonPrimitive(value.toString()) }
-        }
-
-        private fun encodeStringResource(resource: StringResource): JsonElement {
-            val text = runCatching { stringResourceResolver.resolve(resource) }.getOrNull()
-            return JsonObject(
-                mapOf(
-                    "@string" to JsonPrimitive(resource.key),
-                    "text" to JsonPrimitive(text),
-                ),
-            )
         }
 
         private fun encodeMap(
@@ -239,18 +218,6 @@ class StateEncoder(
     private fun KProperty1<out Any, *>.read(receiver: Any): Any? {
         isAccessible = true
         return (this as KProperty1<Any, *>).get(receiver)
-    }
-
-    private fun Resource.getKindName(): String = this::class
-        .simpleName
-        .orEmpty()
-        .removeSuffix("Resource")
-        .lowercase()
-
-    private fun Resource.getKeyOrId(): String {
-        val properties = this::class.memberProperties
-        val property = properties.firstOrNull { it.name == "key" } ?: properties.firstOrNull { it.name == "id" }
-        return property?.read(this)?.toString()?.substringAfter(':') ?: toString()
     }
 
     private companion object {

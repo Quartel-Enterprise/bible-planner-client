@@ -51,9 +51,6 @@ kotlin {
             // DataStore
             implementation(libs.datastore.preferences)
 
-            // Compose Resources, for the book names the system player shows
-            implementation(libs.compose.components.resources)
-
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)

@@ -75,7 +75,7 @@ A fake used by a single module stays a `private class` in that module's tests.
   ```
 
 - **ViewModels whose collaborators leave the test dispatcher** (a use case with
-  `flowOn(Dispatchers.Default)`, a Compose Resources string): a worker thread resumes the ViewModel
+  `flowOn(Dispatchers.Default)`): a worker thread resumes the ViewModel
   through `Dispatchers.Main`. If the `ViewModelStore` is cleared in `@AfterTest`, outside `runTest`,
   nothing waits for that work, and the worker can still be inside `Dispatchers.Main` when
   `resetMain()` runs. That fails at random under load with `Dispatchers.Main is used concurrently with

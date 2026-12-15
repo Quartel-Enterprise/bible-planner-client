@@ -148,7 +148,7 @@ internal class HeadlessViewModelTest {
             viewModel = genericViewModel,
             scope = backgroundScope,
             log = SessionLog(testTimeSource),
-            encoder = StateEncoder { null },
+            encoder = StateEncoder(),
         )
 
         // When
@@ -256,7 +256,7 @@ internal class HeadlessViewModelTest {
             viewModel = viewModel,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
             log = log,
-            encoder = StateEncoder { null },
+            encoder = StateEncoder(),
         )
     }
 }

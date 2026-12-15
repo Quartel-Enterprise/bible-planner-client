@@ -42,7 +42,7 @@ class ViewModelTestStore(
     }
 
     /*
-     * Why: a ViewModel whose collaborators run on another dispatcher (flowOn(Dispatchers.Default), Compose Resources)
+     * Why: a ViewModel whose collaborators run on another dispatcher (flowOn(Dispatchers.Default))
      * is resumed by a worker thread through Dispatchers.Main. Cleared after runTest, nothing waits for that work, and a
      * worker still inside Dispatchers.Main while @AfterTest calls resetMain() fails the test at random. The test's own
      * failure, cancellation by the timeout included, is caught only to run this teardown first, then rethrown.

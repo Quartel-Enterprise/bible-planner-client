@@ -194,8 +194,8 @@ class AgentSession(
     }
 
     /*
-     * Why: a shared screen's message carries its resource key and reads its copy only as it shows, so it is logged
-     * like a StringResource in a state: its key and the text it resolves to.
+     * Why: a shared screen's message carries its string key and reads its copy only as it shows, so it is logged with
+     * its key and the text it resolves to.
      */
     private suspend fun encodeSnackbar(message: AppSnackbarMessage): JsonElement = when (message) {
         is AppSnackbarMessage.Resource -> buildJsonObject {

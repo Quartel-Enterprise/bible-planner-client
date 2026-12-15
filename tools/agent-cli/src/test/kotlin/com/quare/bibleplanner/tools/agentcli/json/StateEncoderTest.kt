@@ -1,7 +1,5 @@
 package com.quare.bibleplanner.tools.agentcli.json
 
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.tools.agentcli.fake.SampleContent
 import com.quare.bibleplanner.tools.agentcli.fake.SampleHolder
 import com.quare.bibleplanner.tools.agentcli.fake.SampleId
@@ -10,15 +8,12 @@ import com.quare.bibleplanner.tools.agentcli.fake.SampleTone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.InternalResourceApi
-import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 internal class StateEncoderTest {
-    private val encoder = StateEncoder { resource -> "text of ${resource.key}" }
+    private val encoder = StateEncoder()
 
     @Test
     fun `GIVEN a screen state WHEN encoding THEN writes it as JSON`() {
@@ -153,45 +148,6 @@ internal class StateEncoderTest {
         // Then
         assertEquals(
             expected = JsonPrimitive("built"),
-            actual = json,
-        )
-    }
-
-    @OptIn(InternalResourceApi::class)
-    @Test
-    fun `GIVEN resources WHEN encoding THEN writes their keys and the text of strings`() {
-        // Given
-        val resources = listOf(
-            StringResource(
-                id = "string:plans",
-                key = "plans",
-                items = emptySet(),
-            ),
-            DrawableResource(
-                id = "drawable:logo",
-                items = emptySet(),
-            ),
-            ImageVector
-                .Builder(
-                    name = "Filled.DateRange",
-                    defaultWidth = 1.dp,
-                    defaultHeight = 1.dp,
-                    viewportWidth = 1f,
-                    viewportHeight = 1f,
-                ).build(),
-        )
-
-        // When
-        val json = encoder.encode(
-            value = resources,
-            maxItems = 0,
-        )
-
-        // Then
-        assertEquals(
-            expected = Json.parseToJsonElement(
-                """[{"@string": "plans", "text": "text of plans"}, "@drawable/logo", "@icon/Filled.DateRange"]""",
-            ),
             actual = json,
         )
     }
