@@ -31,8 +31,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findCountdownTargetOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
-import com.quare.bibleplanner.feature.episodes.presentation.helper.hasEnded
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFailures
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFrameTicks
@@ -319,12 +319,6 @@ class EpisodePlayerViewModel internal constructor(
         playback.session?.isOf(episodeNumber) == true
     }.distinctUntilChanged()
 
-    /*
-     * Why: the episode that plays on by itself once this one ends: only a free one to play, so a locked one waits for
-     * the person, as every one does with "play the next one by itself" off. It follows the series and the subscription
-     * too, which may load after the episode ended, and waits for the person to close the series' celebration when this
-     * episode completed it.
-     */
     private fun observeCountdownTarget(): Flow<EpisodeModel?> = combine(
         ending,
         localState.distinctUntilChanged { old, new ->
@@ -334,24 +328,12 @@ class EpisodePlayerViewModel internal constructor(
         },
         input,
     ) { latestEnding, local, latestInput ->
-        val session = latestEnding.playback.session
-        val episodeNumber = local.episodeNumber
-        val hasEnded = session.hasEnded(
-            bookId = bookId,
-            episodeNumber = episodeNumber,
-        ) &&
-            session?.hasEndedBySleepTimer == false
-        val isHeld = celebration.isCountdownHeld(
+        celebration.findCountdownTargetOrNull(
             ending = latestEnding,
+            local = local,
             input = latestInput,
             bookId = bookId,
-            episodeNumber = episodeNumber,
-            celebratedHereEpisodeCount = local.celebratedHereEpisodeCount,
         )
-        latestInput
-            ?.takeIf { hasEnded && !isHeld && local.isAutoPlayNextEnabled }
-            ?.findNextEpisodeOrNull(episodeNumber)
-            ?.takeUnless { next -> next.isLocked(latestInput.isPro) }
     }.distinctUntilChanged()
 
     // Why: a dialog closed by its button and then by the system reports twice; the celebration is saved once.
@@ -516,10 +498,7 @@ class EpisodePlayerViewModel internal constructor(
         )
     }
 
-    /*
-     * Why: a row of the series switches the episode without leaving the screen, in the language this one plays; the
-     * episode already playing goes on, and a locked one opens the paywall through the access gate.
-     */
+    // Why: a row of the series switches the episode without leaving the screen, in the language this one plays.
     private fun onEpisodeRowClick(episodeNumber: Int) {
         val latestInput = input.value ?: return
         val episode = latestInput.findEpisodeOrNull(episodeNumber) ?: return
@@ -532,7 +511,16 @@ class EpisodePlayerViewModel internal constructor(
                 AnalyticsParams.SOURCE to EpisodeAnalyticsSources.EPISODE_PLAYER,
             ),
         )
-        if (currentSessionOrNull()?.episode == episodeNumber) return
+        val session = currentSessionOrNull()
+        if (session?.episode == episodeNumber) {
+            // Why: the episode on screen goes on as it is, unless it ended or failed, which a tap plays again.
+            when (session.status) {
+                EpisodePlaybackStatusModel.FINISHED -> replay()
+                EpisodePlaybackStatusModel.UNAVAILABLE -> retry()
+                else -> Unit
+            }
+            return
+        }
         playInPlace(
             episode = episode,
             latestInput = latestInput,
@@ -543,6 +531,17 @@ class EpisodePlayerViewModel internal constructor(
         episode: EpisodeModel,
         latestInput: EpisodePlayerInputModel,
     ) {
+        // Why: a locked episode only opens the paywall, so a countdown or a language switch under way goes on.
+        if (episode.isLocked(latestInput.isPro)) {
+            viewModelScope.launch {
+                accessGate.requestAccess(
+                    bookId = bookId,
+                    episode = episode,
+                    isPro = latestInput.isPro,
+                )
+            }
+            return
+        }
         cancelCountdown()
         val language = currentSessionOrNull()?.language
         viewModelScope.launch {
