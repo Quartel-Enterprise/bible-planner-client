@@ -41,8 +41,9 @@ const SeriesRow = memo(function SeriesRow({
   events: EpisodePlayerEvents
 }) {
   const { episodePlayer: strings, episodes } = useMessages()
-  // Why: the row that plays says so in its kicker, so its state doesn't say it twice.
-  const state = rowStateText(isCurrent ? { ...row, playback: 'none' } : row, episodes)
+  // Why: the current row says how it plays in its kicker (playing or paused), so its state doesn't say it twice.
+  const kicker = !isCurrent ? null : row.playback === 'playing' ? episodes.statePlaying : row.playback === 'paused' ? episodes.statePaused : null
+  const state = rowStateText(kicker === null ? row : { ...row, playback: 'none' }, episodes)
   return (
     <li>
       <button
@@ -59,7 +60,7 @@ const SeriesRow = memo(function SeriesRow({
         <span className="relative flex-none">
           <EpisodeTile
             episodeNumber={row.number}
-            progressPercent={row.progressPercent}
+            progressPercent={row.isFinished ? 0 : row.progressPercent}
             isFinished={false}
             isLocked={row.isLocked}
             imageUrl={row.thumbnailUrl}
@@ -70,10 +71,10 @@ const SeriesRow = memo(function SeriesRow({
           </span>
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {isCurrent && (
+          {kicker !== null && (
             <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase">
-              <PlayingBars />
-              {episodes.statePlaying}
+              {row.playback === 'playing' && <PlayingBars />}
+              {kicker}
             </span>
           )}
           <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{`${String(row.number)}. ${row.title}`}</span>

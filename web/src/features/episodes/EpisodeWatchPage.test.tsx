@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EpisodePlayerContent } from './EpisodePlayerContent'
 import type { EpisodePlayer } from './model'
 import { CONTROLS_HIDE_MS } from './playerFormat'
-import { aPlayer, aPlayerState, aRow, fakePlayerEvents } from './testData'
+import { anElement, aPlayer, aPlayerState, aRow, fakePlayerEvents } from './testData'
 
 /** Makes the window match the queries this returns true for, as a desktop or a phone would. */
 function matchQueries(matches: (query: string) => boolean) {
@@ -168,5 +168,80 @@ describe('the watch page', () => {
     expect(drawer.getAttribute('data-slot')).toBe('drawer-content')
     fireEvent.click(within(drawer).getByRole('switch', { name: 'Audio only' }))
     expect(events.handleAudioOnlyToggle).toHaveBeenCalledWith(true)
+  })
+
+  it('says a paused current row is paused, and draws no progress bar on a completed one', () => {
+    renderLoaded({
+      status: 'paused',
+      episodes: [
+        aRow({ number: 2, title: 'The garden', isFinished: true, progressPercent: 100, thumbnailUrl: null }),
+        aRow({ number: 3, title: 'The fall', playback: 'paused' }),
+      ],
+    })
+
+    const current = screen.getByRole('button', { current: true })
+    expect(current.textContent).toContain('Paused')
+    expect(current.textContent).not.toContain('Playing')
+    const finished = screen.getByRole('button', { name: /2\. The garden/ })
+    expect(finished.querySelector('[style*="width: 100%"]')).toBeNull()
+  })
+
+  it('shows the hidden controls on a tap over the timeline elements, as on a phone', () => {
+    vi.useFakeTimers()
+    renderLoaded({
+      frame: { scenes: [], elements: [anElement({ kind: 'title', title: 'In the beginning' })] },
+    })
+    act(() => {
+      vi.advanceTimersByTime(CONTROLS_HIDE_MS)
+    })
+    expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).not.toBeNull()
+
+    fireEvent.click(screen.getByText('In the beginning'))
+
+    expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).toBeNull()
+  })
+
+  it('keeps the way out above the card that covers an ended stage', () => {
+    renderLoaded({ status: 'ended', nextEpisode: null })
+
+    expect(screen.getByRole('button', { name: 'Minimize player' }).closest('[inert]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Player settings' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Back 15 seconds' })).toBeNull()
+  })
+
+  it('leaves the keys to an open menu', () => {
+    const { events } = renderLoaded()
+
+    fireEvent.contextMenu(stageOf())
+    fireEvent.keyDown(document.body, { key: ' ' })
+    fireEvent.keyDown(document.body, { key: 'i' })
+
+    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+    expect(events.handleCloseClick).not.toHaveBeenCalled()
+  })
+
+  it('says the sleep timer stops at the end of the episode in the settings', () => {
+    renderLoaded({ openSheet: 'settings', sleepTimerOption: 'end_of_chapter', sleepTimerRemainingSeconds: null })
+
+    expect(screen.getByRole('button', { name: /Sleep timer/ }).textContent).toContain('End of episode')
+  })
+
+  it('leaves the length out of the details until it is known', () => {
+    renderLoaded({ episodes: [], durationSeconds: 0 })
+
+    expect(screen.getByText('Genesis 3 · Episode 3 of 12')).toBeTruthy()
+  })
+
+  it('names a stopped episode by its number, not its book again, in the breadcrumb', () => {
+    render(
+      <EpisodePlayerContent
+        state={{ status: 'stopped', stopped: { bookName: 'Genesis', episodeNumber: 3, title: null }, player: null }}
+        events={fakePlayerEvents()}
+      />,
+    )
+
+    const crumbs = screen.getByRole('navigation', { name: 'You are here' }).textContent
+    expect(crumbs).toContain('Episode 3')
+    expect(crumbs).not.toContain('Genesis · Episode 3')
   })
 })

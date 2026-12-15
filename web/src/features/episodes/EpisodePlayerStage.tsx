@@ -61,6 +61,13 @@ function useStageControls(isPlaying: boolean) {
   const [hasFocus, setHasFocus] = useState(false)
   // Why: each move or tap counts, so the countdown that hides the controls starts over from it.
   const [moves, setMoves] = useState(0)
+  // Why: playing again, by a key or the menu with no move, shows the controls for their 3 s rather than none.
+  const [wasPlaying, setWasPlaying] = useState(isPlaying)
+  if (wasPlaying !== isPlaying) {
+    setWasPlaying(isPlaying)
+    setIsHidden(false)
+    setMoves((count) => count + 1)
+  }
   useEffect(() => {
     if (!isPlaying || isHidden) return
     const timer = window.setTimeout(() => {
@@ -148,8 +155,19 @@ function PlayPauseButton({ status, events }: { status: string; events: EpisodePl
   )
 }
 
-/** The position along the stage's bottom edge, always in view, which seeks where it is let go. */
-function StageProgress({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+/**
+ * The position along the stage's bottom edge, always in view, which seeks where it is let go, with the time above it
+ * while the controls show: the dragged time while dragging.
+ */
+function StageProgress({
+  player,
+  events,
+  isTimeShown,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  isTimeShown: boolean
+}) {
   const { episodePlayer: strings } = useMessages()
   const duration = Math.max(Math.round(player.durationSeconds), 1)
   return (
@@ -164,9 +182,19 @@ function StageProgress({ player, events }: { player: EpisodePlayer; events: Epis
         events.handleSeek(seconds)
       }}
       className="absolute inset-x-0 bottom-0 gap-0"
-      inputClassName="block h-1 accent-episode-stage-accent hover:h-2"
+      inputClassName="block h-1.5 accent-episode-stage-accent hover:h-2"
     >
-      {() => null}
+      {(shown) => (
+        <p
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute bottom-6 left-5 text-sm font-semibold text-white tabular-nums transition-opacity duration-200',
+            isTimeShown ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          {clock(shown)} <span className="font-normal text-episode-stage-muted">/ {clock(player.durationSeconds)}</span>
+        </p>
+      )}
     </SeekSlider>
   )
 }
@@ -183,6 +211,8 @@ function StageControls({
 }) {
   const { episodePlayer: strings } = useMessages()
   const isSkippable = canSkip(player.status)
+  // Why: a card over the stage (loading, a failure, the end) has its own buttons; the way out stays above it.
+  const isCovered = isShowingStatusOverlay(player)
   const { fullScreen } = actions
   return (
     <>
@@ -215,36 +245,34 @@ function StageControls({
           <Settings aria-hidden />
         </StageIconButton>
       </div>
-      <div className="absolute inset-0 m-auto flex h-fit w-fit items-center gap-10 sm:gap-14">
-        {isSkippable && (
-          <StageIconButton
-            isLarge
-            label={strings.skipBackward}
-            onClick={() => {
-              events.handleSkipBackwardClick()
-            }}
-          >
-            <SkipIcon isForward={false} />
-          </StageIconButton>
-        )}
-        <PlayPauseButton status={player.status} events={events} />
-        {isSkippable && (
-          <StageIconButton
-            isLarge
-            label={strings.skipForward}
-            onClick={() => {
-              events.handleSkipForwardClick()
-            }}
-          >
-            <SkipIcon isForward />
-          </StageIconButton>
-        )}
-      </div>
+      {!isCovered && (
+        <div className="absolute inset-0 m-auto flex h-fit w-fit items-center gap-10 sm:gap-14">
+          {isSkippable && (
+            <StageIconButton
+              isLarge
+              label={strings.skipBackward}
+              onClick={() => {
+                events.handleSkipBackwardClick()
+              }}
+            >
+              <SkipIcon isForward={false} />
+            </StageIconButton>
+          )}
+          <PlayPauseButton status={player.status} events={events} />
+          {isSkippable && (
+            <StageIconButton
+              isLarge
+              label={strings.skipForward}
+              onClick={() => {
+                events.handleSkipForwardClick()
+              }}
+            >
+              <SkipIcon isForward />
+            </StageIconButton>
+          )}
+        </div>
+      )}
       <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 pl-2">
-        <p className="text-sm font-semibold text-white tabular-nums">
-          {clock(player.positionSeconds)}{' '}
-          <span className="font-normal text-episode-stage-muted">/ {clock(player.durationSeconds)}</span>
-        </p>
         <span className="flex-1" />
         {fullScreen.isSupported && (
           <StageIconButton
@@ -277,7 +305,11 @@ function StageMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent className="w-64">
+      {/* Why: in the full screen only the stage is drawn, so the menu opens inside it. */}
+      <ContextMenuContent
+        className="w-64"
+        container={actions.fullScreen.isFullScreen ? document.fullscreenElement : undefined}
+      >
         <ContextMenuGroup>
           <ContextMenuLabel className="sr-only">{strings.controlsShortcuts}</ContextMenuLabel>
           <ContextMenuItem
@@ -431,9 +463,14 @@ export function EpisodePlayerStage({
           onPointerLeave={(event) => {
             if (event.pointerType === 'mouse') controls.hide()
           }}
+          onPointerDown={(event) => {
+            // Why: a press on a control counts as a move, so the countdown doesn't hide them mid-use.
+            if ((event.target as Element).closest('button, input')) controls.show()
+          }}
           onClick={(event) => {
-            // Why: a tap on the picture itself shows or hides the controls, as a touch screen has no hover.
-            if (event.target !== event.currentTarget && !(event.target as Element).closest('[data-stage-surface]')) return
+            // Why: a tap anywhere but on a control or a card's button shows or hides the controls: a touch screen has no
+            // hover, and the timeline's elements cover most of the picture.
+            if (isCovered || (event.target as Element).closest('button, input, a')) return
             if (controls.isShown && player.status === 'playing') controls.hide()
             else controls.show()
           }}
@@ -471,8 +508,14 @@ export function EpisodePlayerStage({
               />
             </StageFit>
           )}
-          {player.speakerName && (
-            <p className="absolute top-[1.6cqw] left-[1.6cqw] flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
+          {player.speakerName && !player.isAudioOnly && (
+            <p
+              className={cn(
+                'absolute left-[1.6cqw] transition-[top] duration-200',
+                controls.isShown && !isCovered ? 'top-16' : 'top-[1.6cqw]',
+                'flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-medium text-white',
+              )}
+            >
               <AudioLines aria-hidden className="size-3.5 text-episode-stage-accent" />
               {strings.speaking(player.speakerName)}
             </p>
@@ -497,24 +540,23 @@ export function EpisodePlayerStage({
               <StageSubtitle subtitle={player.subtitle} />
             </div>
           )}
-          {isCovered ? (
+          {isCovered && (
             <div className="absolute inset-0 bg-black/62 animate-in fade-in duration-300">
               <StageFit className="inset-0">
                 <EpisodeStatusCard player={player} events={events} onBeforeLeave={exitFullScreen} />
               </StageFit>
             </div>
-          ) : (
-            <div
-              className={cn(
-                'transition-opacity duration-200',
-                controls.isShown ? 'opacity-100' : 'pointer-events-none opacity-0',
-              )}
-              inert={!controls.isShown}
-            >
-              <StageControls player={player} events={events} actions={actions} />
-            </div>
           )}
-          <StageProgress player={player} events={events} />
+          <div
+            className={cn(
+              'transition-opacity duration-200',
+              controls.isShown || isCovered ? 'opacity-100' : 'pointer-events-none opacity-0',
+            )}
+            inert={!controls.isShown && !isCovered}
+          >
+            <StageControls player={player} events={events} actions={actions} />
+          </div>
+          <StageProgress player={player} events={events} isTimeShown={controls.isShown && !isCovered} />
         </div>
       </StageMenu>
     </div>

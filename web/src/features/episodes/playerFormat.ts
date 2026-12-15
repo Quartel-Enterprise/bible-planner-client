@@ -55,7 +55,10 @@ export function episodeMinutes(player: EpisodePlayer): number {
 
 /** "Genesis 1–2 · Episode 1 of 16 · 14 min", the line under the watch page's title. */
 export function watchDetails(player: EpisodePlayer, strings: EpisodePlayerMessages, episodes: EpisodesMessages): string {
-  return `${headingDetails(player, strings)} · ${episodes.durationMinutes(episodeMinutes(player))}`
+  const minutes = episodeMinutes(player)
+  // Why: before the series or the audio say how long it is, the line leaves the length out rather than say 0 min.
+  if (minutes <= 0) return headingDetails(player, strings)
+  return `${headingDetails(player, strings)} · ${episodes.durationMinutes(minutes)}`
 }
 
 /** "Genesis 1–2 · 18 min", what the next episode covers. */

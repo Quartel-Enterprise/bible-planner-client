@@ -87,7 +87,13 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
       <ChoiceRow
         icon={MoonStar}
         title={strings.sleepTimer}
-        value={remaining == null ? strings.sleepTimerOptions.off : clock(remaining)}
+        value={
+          remaining != null
+            ? clock(remaining)
+            : isSleepTimerOption(player.sleepTimerOption)
+              ? strings.sleepTimerOptions[player.sleepTimerOption]
+              : strings.sleepTimerOptions.off
+        }
         onClick={() => {
           events.handleSheetOpen('sleep_timer')
         }}
@@ -206,7 +212,7 @@ function PhoneSheet({ title, onDismiss, children }: { title: string; onDismiss: 
       }}
     >
       <DrawerContent aria-describedby={undefined}>
-        <DrawerHeader className="text-left">
+        <DrawerHeader className="group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
           <DrawerTitle>{title}</DrawerTitle>
         </DrawerHeader>
         <div className="flex flex-col gap-6 overflow-y-auto px-4 pb-6">{children}</div>

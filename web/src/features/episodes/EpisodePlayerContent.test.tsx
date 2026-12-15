@@ -295,7 +295,7 @@ describe('EpisodePlayerContent', () => {
     const events = renderLoaded({
       episodes: [
         aRow({ number: 2, title: 'The garden', isFinished: true, firstChapter: 2, lastChapter: 2 }),
-        aRow({ number: 3, title: 'The fall', firstChapter: 3, lastChapter: 3 }),
+        aRow({ number: 3, title: 'The fall', firstChapter: 3, lastChapter: 3, playback: 'playing' }),
         aRow({ number: 4, title: 'The flood', isLocked: true, firstChapter: 6, lastChapter: 9 }),
       ],
     })

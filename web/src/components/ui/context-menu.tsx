@@ -11,9 +11,16 @@ function ContextMenuTrigger({ ...props }: React.ComponentProps<typeof ContextMen
   return <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
 }
 
-function ContextMenuContent({ className, ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
+function ContextMenuContent({
+  className,
+  container,
+  ...props
+}: React.ComponentProps<typeof ContextMenuPrimitive.Content> & {
+  /** Where the menu is drawn, document.body by default: the element in the browser's full screen, while one is. */
+  container?: React.ComponentProps<typeof ContextMenuPrimitive.Portal>['container']
+}) {
   return (
-    <ContextMenuPrimitive.Portal>
+    <ContextMenuPrimitive.Portal container={container}>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
         className={cn(

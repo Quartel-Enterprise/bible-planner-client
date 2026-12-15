@@ -10,7 +10,7 @@ import { isInDialog } from '@/lib/isInDialog'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
-import { useScreenLabel } from '@/navigation/screenPath'
+import { useScreenLabel, useScreenParents } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { EpisodePlayerSheet } from './EpisodePlayerSheets'
 import { EpisodePlayerStage, type FullScreen, type StageActions } from './EpisodePlayerStage'
@@ -66,6 +66,8 @@ function usePlayerShortcuts(
     if (!isActive) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isInDialog(event.target)) return
+      // Why: an open menu (the stage's right click) keeps its keys: Space and the arrows move in it, letters search it.
+      if (document.querySelector('[role="menu"]') !== null) return
       const target = event.target instanceof Element ? event.target : null
       const commands = lettersRef.current
       const letter = event.key.length === 1 ? event.key.toLowerCase() : null
@@ -148,24 +150,18 @@ function LoadedPlayer({
     />
   )
   const details = <EpisodeWatchDetails player={player} events={events} isCompact={isPhone} />
-  if (isWide) {
-    return (
-      <div className="grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-6">
-        <div className="flex min-w-0 flex-col gap-5">
-          {stage}
-          {details}
-        </div>
-        <EpisodeWatchSideCard player={player} events={events} />
-      </div>
-    )
-  }
+  // Why: one tree at every width, so the stage, the full screen's element, isn't remounted (which leaves the full screen)
+  // when going full screen widens the window past 1024 px.
   return (
-    <div className="flex flex-col gap-5">
-      {stage}
-      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5">
-        {details}
-        <EpisodeWatchSeriesSection player={player} events={events} />
+    <div className={cn(isWide ? 'grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-6' : 'flex flex-col')}>
+      <div className="flex min-w-0 flex-col gap-5">
+        {stage}
+        <div className={cn('flex w-full flex-col gap-5', !isWide && 'mx-auto max-w-[680px]')}>
+          {details}
+          {!isWide && <EpisodeWatchSeriesSection player={player} events={events} />}
+        </div>
       </div>
+      {isWide && <EpisodeWatchSideCard player={player} events={events} />}
     </div>
   )
 }
@@ -272,11 +268,15 @@ export function EpisodePlayerContent({ state, events }: Props) {
     if (celebrationCount != null) exitFullScreen()
   }, [celebrationCount])
   const bookName = player?.bookName ?? state?.stopped?.bookName
-  const current = player?.title ?? state?.stopped?.title ?? title
+  const stoppedEpisode = state?.stopped ? strings.episodePlayer.episode(state.stopped.episodeNumber) : null
+  const current = player?.title ?? state?.stopped?.title ?? stoppedEpisode ?? title
+  // Why: opened from the book's series or its page, the book already names a way back, so it isn't a group again.
+  const parents = useScreenParents()
+  const groups = bookName && !parents.some((parent) => parent.label === bookName) ? [bookName] : []
   return (
     <div className="flex min-h-full flex-col">
       <FrameHeader>
-        <ScreenBreadcrumb groups={bookName ? [bookName] : []} current={current} />
+        <ScreenBreadcrumb groups={groups} current={current} />
       </FrameHeader>
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
         {player ? (
