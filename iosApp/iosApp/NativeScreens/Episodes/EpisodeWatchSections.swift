@@ -29,6 +29,8 @@ struct EpisodeWatchActions: View {
     var isTranscriptBeside = false
     /// The audio only landscape, which has no stage to offer the video back on.
     var isBackToVideoShown = false
+    /// A phone's capsules, the download and the transcript as symbols; a wide window has room for their words.
+    var isCompact = true
 
     @State private var isConfirmingRemoval = false
     @Environment(\.isEpisodeRowDialogShown) private var isRowDialogShown
@@ -47,7 +49,7 @@ struct EpisodeWatchActions: View {
                     title: strings.text("transcript"),
                     systemImage: "text.quote",
                     isSelected: state.isTranscriptOpen,
-                    isIconOnly: true
+                    isIconOnly: isCompact
                 ) {
                     onEvent(
                         state.isTranscriptOpen
@@ -98,7 +100,7 @@ struct EpisodeWatchActions: View {
                 title: episodesText.text("download"),
                 systemImage: "arrow.down.circle",
                 isSelected: false,
-                isIconOnly: true
+                isIconOnly: isCompact
             ) {
                 onEvent(EpisodePlayerUiEventOnDownloadClick(episodeNumber: number))
             }
@@ -113,7 +115,7 @@ struct EpisodeWatchActions: View {
                 title: episodesText.text("download_downloaded"),
                 systemImage: "arrow.down.circle.fill",
                 isSelected: true,
-                isIconOnly: true
+                isIconOnly: isCompact
             ) {
                 isConfirmingRemoval = true
             }

@@ -167,7 +167,7 @@ private struct WindowSizeReader: UIViewRepresentable {
 /// the device stands half open.
 struct ReaderFold: Equatable {
     /// The fold's height in points, which nothing to read or touch rests on.
-    private static let height: CGFloat = 24
+    static let height: CGFloat = 24
 
     /// Whether the device has a hinge that is not closed.
     var isOpen = false

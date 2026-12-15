@@ -6,7 +6,8 @@ import SwiftUI
 /// a double tap on the left or right third skips. A card over the stage (loading, a failure, the end) brings its own
 /// buttons, so the controls and the bar step aside, while the way out of the player, or of full screen, stays.
 ///
-/// `onPanelClick` adds the episodes and transcript button over a full screen stage.
+/// `onPanelClick` adds the episodes and transcript button over a full screen stage. Without `hasControls` (the top half of
+/// a half folded iPhone Duo, whose controls are real buttons on the bottom half) the stage only shows the episode.
 struct EpisodeWatchStage: View {
     private static let controlsTimeout: Swift.Duration = .seconds(3)
 
@@ -15,6 +16,7 @@ struct EpisodeWatchStage: View {
     let isFullScreen: Bool
     let onFullScreenToggle: () -> Void
     var onPanelClick: (() -> Void)? = nil
+    var hasControls = true
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -63,7 +65,7 @@ struct EpisodeWatchStage: View {
                 )
                 .padding(6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else {
+            } else if hasControls {
                 if areControlsShown {
                     StageControls(
                         state: state,
@@ -100,9 +102,9 @@ struct EpisodeWatchStage: View {
         }
         .contentShape(Rectangle())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
-        .gesture(stageTaps, isEnabled: !isCovered)
+        .gesture(stageTaps, isEnabled: !isCovered && hasControls)
         .accessibilityAction(named: strings.text(areControlsShown ? "hide_controls" : "show_controls")) {
-            areControlsShown.toggle()
+            if hasControls { areControlsShown.toggle() }
         }
         .animation(.easeInOut(duration: 0.25), value: areControlsShown)
         .environment(\.colorScheme, .dark)

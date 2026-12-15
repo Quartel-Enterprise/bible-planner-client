@@ -165,7 +165,7 @@ struct EpisodeWatchAudioLandscape: View {
                             .environment(\.colorScheme, .dark)
                     } else {
                         EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
-                        transport
+                        EpisodeWatchTransport(state: state, strings: strings, onEvent: onEvent)
                     }
                     EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isTranscriptBeside: true, isBackToVideoShown: true)
                 }
@@ -189,10 +189,16 @@ struct EpisodeWatchAudioLandscape: View {
         .frame(width: 128)
         .accessibilityHidden(true)
     }
+}
 
-    /// The board's transport: subtitles, back, play in the tint, forward and the settings, small enough for half a phone
-    /// on its side with large text too.
-    private var transport: some View {
+/// The transport as real buttons, where the stage carries none: subtitles, back, play in the tint, forward and the
+/// settings, small enough for half a phone on its side with large text too.
+struct EpisodeWatchTransport: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
         let isPlaying = state.statusKind == .playing
         let canSkip = state.statusKind != .failed && state.statusKind != .loading
         return HStack(spacing: 4) {

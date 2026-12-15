@@ -74,3 +74,5 @@
 "close_panel" = "Close panel";
 "full_screen_subtitle" = "%1$@ · %2$@";
 "introduction" = "Introduction";
+"hide_subtitles" = "Hide subtitles";
+"open_transcript" = "Open transcript";
