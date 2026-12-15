@@ -67,10 +67,10 @@ platform after each one.
      them, and the module lists its `NativeEntryFactory` (`android/navigation`, the class that turns its route into
      `toNavEntry()`) in `src/main/resources/META-INF/services/com.quare.bibleplanner.android.navigation.NativeEntryFactory`.
      The convention plugin fails the build when that file is missing or lists no factory from the module's own package.
-   - `:androidApp` binds a `RequiredNativeEntryProvider` (`:core:navigation`) that asks the factories
+   - `:androidApp` binds a `RequiredNativeEntryProvider` (`android/navigation`) that asks the factories
      `ServiceLoader` finds and fails for a key none of them draws. Every route and main tab has a native screen, so
      the native root (see step 4) draws only these entries and never builds the shared ones on Android. iOS and macOS
-     draw their own SwiftUI root instead, so no platform draws the shared entries through `RootAppNavDisplay`
+     draw their own SwiftUI root instead, so no platform drew the shared entries through `RootAppNavDisplay`
      anymore. The shared ViewModel becomes `public` with an `internal` constructor so the Android module can name it.
    - The tabs follow the same rule one level down: `android/feature/main` draws the tab bar or rail and runs the
      inner `NavDisplay`, which asks the `RequiredNativeEntryProvider` for each tab key. Each tab draws only its
@@ -124,12 +124,12 @@ platform after each one.
    builds one), so the shared screens keep their own Compose strings and the root still reads them only as the
    message shows.
    Android then gets its own root: `:androidApp` binds `NativeAppRoot` (`:shared` `androidMain`), which
-   `MainActivity` draws in place of `AppRoot` (`:androidApp`'s device flows bind it, see [End-to-end flows](../testing/end-to-end-tests.md#on-the-native-android-root)).
-   `AndroidAppRoot` follows the theme, language and foreground through `AppViewModel` as `AppRoot` does, and draws
+   `MainActivity` drew in place of `AppRoot` (`:androidApp`'s device flows bind it, see [End-to-end flows](../testing/end-to-end-tests.md#on-the-native-android-root)).
+   `AndroidAppRoot` follows the theme, language and foreground through `AppViewModel` as `AppRoot` did, and draws
    the native entries through `AndroidRootNavDisplay` (`android/navigation`), the native take on
    `RootAppNavDisplay`: it follows the `Navigator`, tracks destinations, keeps the stack across recreation, lays the
    entries out with its own sheet, study panel and verse selection scenes, shows `AppSnackbarController`'s messages,
-   and provides the locals the screens read. Its scenes are copies of `:core:navigation`'s, which leave with the
+   and provides the locals the screens read. Its scenes were copies of `:core:navigation`'s, which left with the
    Compose root. The day study background card
    (`android/feature/day_study`), the in-app update download card (`android/feature/in_app_update`) and the pending
    Bible updates prompt (`android/feature/bible_version`) are native, reusing the shared ViewModels, and the root
@@ -168,6 +168,10 @@ platform after each one.
    workflow builds `web/` with the production keys (`scripts/build_web_site.sh`) and deploys it to Cloudflare Pages, in place of
    `:webApp`'s wasm build (see [CI](../ci.md#react-web-app)). Once the React site was live, `webApp/`, the
    `wasmJs` target and its `kotlin-js-store/wasm` lock left; `webMain` now feeds the js target alone.
+   Then the shared Compose root left: `AppRoot`, `RootAppNavDisplay` and the whole `:core:navigation` module (its
+   scenes, slots and `RootEntryProvider`), since no platform drew them. `RequiredNativeEntryProvider` moved to
+   `android/navigation`, the only one that reads it. The comparisons with `RootAppNavDisplay` above and below describe what each
+   native root took over from it.
 
 Shared repositories for what Bible Planner and Blitz Split have in common come after step 4.
 
@@ -481,7 +485,7 @@ name:
 `ContentView` draws the app on iOS with the SwiftUI root (`NativeRootView`). It draws the shared `AppBackStack`
 with the SwiftUI screens, without Compose:
 
-- `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `RootAppNavDisplay` and the
+- `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `AndroidRootNavDisplay` and the
   web's `NavigationPresenter`: it has `AppBackStack` follow the commands and tracks each destination through the same
   `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points as in
   Compose, so a reader opened wide gets its study companion and a narrowed window drops it; wide and at least 480
@@ -512,10 +516,10 @@ with the SwiftUI screens, without Compose:
   sit in the window's sidebar (`.sidebarAdaptable`) instead of segments in the toolbar. Inside the `TabView` a
   `UINavigationController` gets neither the screen's title nor its toolbar, so on iOS `SwiftUITabScreen` hosts each
   tab in a SwiftUI `NavigationStack`.
-- `NativeAppSession` does what `AppRoot` does besides drawing: `AppViewModel` starts the app's content, follows the
+- `NativeAppSession` does what `AndroidAppRoot` does besides drawing: `AppViewModel` starts the app's content, follows the
   foreground and background, and gives the theme the window follows.
 
-- `NativeRootOverlays` gives the SwiftUI root what `RootAppNavDisplay` draws over the screens: the messages of
+- `NativeRootOverlays` gives the SwiftUI root what `AndroidRootNavDisplay` draws over the screens: the messages of
   `AppSnackbarController` (`snackbarWatcher`, a string resource of a shared Compose screen read as it shows) and the
   background day study card with its `NativeOverlayCardHost`. `NativeRootController` draws them over the pages and
   under the sheets: the snackbar (`NativeRootSnackbar`, one message at a time, a few seconds each, announced to
@@ -597,7 +601,7 @@ with the SwiftUI screens, without Compose:
   (`ReadingRulerKeys`), while the keys go to the reader and not to a control or a field. On an iPhone Duo held open upright the band never rests on the fold, and standing half
   open it stays above it (`ReaderFold`, from `onHingeChange` on iOS 27.1 and later).
 
-What the SwiftUI root doesn't do yet that the shared Compose root (`RootAppNavDisplay`) does:
+What the SwiftUI root doesn't do yet that the shared Compose root (`RootAppNavDisplay`, now removed) did:
 
 - The profile tab shows the system symbol, not the user's photo or initials (`MainNavigationIcon.Profile`).
 - Going back to the first tab with the forward history `NavTabState` keeps, and the pointer's back and forward
@@ -683,7 +687,7 @@ string reads `readAppLanguage()`, which on the web is the language `AppPreferenc
 a blank page when a presenter throws (Koin failing to build its ViewModel, say).
 
 The app draws the shared back stack (`src/navigation`). `NavigationPresenter` is the web's host of `AppBackStack`, the
-JS analogue of `RootAppNavDisplay`: it has the stack follow the `Navigator`'s commands (one per page, so `App` keeps
+JS analogue of `AndroidRootNavDisplay`: it has the stack follow the `Navigator`'s commands (one per page, so `App` keeps
 exactly one), tracks the destination on top, and reports the entries as `JsRoute`s: an `id` (a number each route keeps
 while it is on the stack, since a plain `object` route has no readable `toString()` on JS), a `kind` (`"main"`, `"day"`,
 `"delete_notes"`, `"theme"`, `"app_language"`, `"contact_support"`, `"read"`, `"release_notes"`, `"bible_version"`,

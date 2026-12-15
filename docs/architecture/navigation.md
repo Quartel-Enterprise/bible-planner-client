@@ -3,7 +3,7 @@
 The app uses Navigation 3 (`org.jetbrains.androidx.navigation3:navigation3-ui`). The back stack lives
 outside any UI toolkit in `AppBackStack` (`core/model/.../navigation/`), a Koin single that follows the
 `Navigator` commands through `BackStackController` and publishes its `entries` as a `StateFlow`. Compose's
-`RootAppNavDisplay` draws those entries, reports its width with `updateLayout`, and mirrors them into a
+`AndroidRootNavDisplay` (on Android) draws those entries, reports its width with `updateLayout`, and mirrors them into a
 saved `NavBackStack`; each new composition starts from that saved stack (`MainNavRoute` on a fresh start),
 so a new activity in a process that is still alive doesn't reopen the previous session. Because it lives outside Compose,
 a SwiftUI or React UI can read the same `AppBackStack`: the React web app hosts it through `NavigationPresenter`
@@ -19,7 +19,7 @@ short; the Mac asks for its sheet's 640 points): wider than 700dp on Android (`D
 points on iPad and the Mac (`NativeRootScreens.isOverlay`) and from 768px on the web (`WIDE_LAYOUT_QUERY`). The back stack is the same either way, so only the drawing changes when the window is resized: each
 host keeps the screen's ViewModel. A route pushed over the dialog (the reader, the chat, the day study) is an ordinary
 page, and going back shows the dialog again. A foldable standing like a laptop keeps the full screen day, split at the
-hinge. The legacy Compose root (`RootAppNavDisplay`) still draws the day as a page.
+hinge.
 
 ### 1. Define a type-safe route in `core/model/src/.../route/`
 
@@ -83,7 +83,7 @@ internal class SomeFeatureViewModel(
 }
 ```
 
-Each call sends a `NavigationCommand` over a buffered channel; `RootAppNavDisplay` has `AppBackStack`
+Each call sends a `NavigationCommand` over a buffered channel; each host (`AndroidRootNavDisplay`, or `hostBackStack` for SwiftUI and the web) has `AppBackStack`
 follow the commands from a `LaunchedEffect`, so the back stack is only ever mutated on the main thread.
 
 **Navigation never belongs in a `UiAction`.** `UiAction` is for effects the UI layer has to perform
@@ -150,16 +150,12 @@ Close a sheet by navigating back only, never by hiding it first and waiting.
 
 For shared-element transitions, the entry's animation scope is `LocalNavAnimatedContentScope.current`.
 
-### 4. Register in `RootEntryProvider`
+### 4. Register the native screens
 
-```kotlin
-// core/navigation/src/.../RootEntryProvider.kt
-internal fun SharedTransitionScope.toEntryProvider(): (NavKey) -> NavEntry<NavKey> = entryProvider {
-    mainScreen(sharedTransitionScope)
-    day(sharedTransitionScope)
-    someFeature()
-}
-```
+No shared Compose root draws the routes anymore: each platform's root draws them. On Android an
+`android/feature/*` module lists its `NativeEntryFactory` (see
+[the native UI migration](native-ui-migration.md)), the SwiftUI root maps the route in Swift, and the
+React app in `web/`.
 
 Bottom-tab navigation lives in `feature/main`: `BottomNavTabState` keeps one `NavBackStack` per tab
 and merges the decorated entries of the active tabs into a nested `NavDisplay`.

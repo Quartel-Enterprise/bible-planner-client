@@ -5,7 +5,6 @@ plugins {
 dependencies {
     implementation(projects.feature.main)
     implementation(projects.core.model)
-    implementation(projects.core.navigation)
     implementation(projects.core.profile)
     implementation(projects.core.provider.analytics)
     implementation(libs.androidx.compose.materialIconsExtended)

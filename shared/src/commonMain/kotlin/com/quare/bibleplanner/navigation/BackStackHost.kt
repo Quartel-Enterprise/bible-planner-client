@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 /*
  * Why: every host that draws AppBackStack outside Compose (the web's NavigationPresenter, the SwiftUI root's
- * NativeRootNavigation) follows the Navigator's commands and tracks each new top entry, as RootAppNavDisplay does,
+ * NativeRootNavigation) follows the Navigator's commands and tracks each new top entry, as AndroidRootNavDisplay does,
  * so a change to either lands in both. onNewTop runs after the tracking, for what the host does on a new top.
  */
 internal fun CoroutineScope.hostBackStack(

@@ -7,7 +7,7 @@ import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 
 /*
  * Why: a host that draws the back stack without Navigation 3's scenes (the SwiftUI root) lays the entries out as
- * RootAppNavDisplay's scene strategies do: pages pushed one over another, overlays (sheets and dialogs) over them,
+ * Android's scene strategies do: pages pushed one over another, overlays (sheets and dialogs) over them,
  * the chapter study beside its reader on wide windows, and the verse selection panel over (or beside) its reader. T is
  * whatever the host keeps per entry, so an entry pushed twice stays two entries.
  */

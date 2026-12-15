@@ -210,7 +210,6 @@ dependencies {
     // Core
     implementation(projects.core.books)
     implementation(projects.core.model)
-    implementation(projects.core.navigation)
     implementation(projects.core.provider.koin)
     implementation(projects.core.provider.language)
     implementation(projects.core.provider.room)

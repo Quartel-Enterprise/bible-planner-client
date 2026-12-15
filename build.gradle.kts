@@ -57,15 +57,15 @@ moduleGraphAssert {
         "webMainImplementation",
         "jsMainImplementation",
     )
-    // :core:navigation and :core:provider:koin are the composition root: they wire every feature,
-    // so they are the only core modules allowed to see features, and nothing below may see them.
-    // Features never see each other: what two of them share lives in core, and a feature drawn
-    // inside another is handed to it by the composition root.
+    // :core:provider:koin is the composition root: it wires every feature, so it is the only core
+    // module allowed to see features, and nothing below may see it.
+    // Features never see each other: what two of them share lives in core, and a screen drawn inside
+    // another's is put together by each native UI, not by a shared module.
     restricted = arrayOf(
         ":feature:.* -X> :feature:.*",
-        ":core:(?!(navigation|provider:koin) ).* -X> :(feature|ui):.*",
-        ":(feature|ui):.* -X> :core:(navigation|provider:koin)",
-        ":core:(?!(navigation|provider:koin) ).* -X> :core:(navigation|provider:koin)",
+        ":core:(?!provider:koin ).* -X> :(feature|ui):.*",
+        ":(feature|ui):.* -X> :core:provider:koin",
+        ":core:(?!provider:koin ).* -X> :core:provider:koin",
         ":ui:.* -X> :feature:.*",
         // The :testing modules hold fakes for tests, so production code never depends on them.
         ":(?!\\S*:testing ).* -X> :.*:testing",

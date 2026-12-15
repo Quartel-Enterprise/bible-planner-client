@@ -148,9 +148,9 @@ variant R8 runs on, so a missing keep rule fails there instead of on a device. I
 The dependencies between Gradle modules are checked by
 [modules-graph-assert](https://github.com/jraska/modules-graph-assert), configured in the
 `moduleGraphAssert` block of the root `build.gradle.kts`. It only looks at production source sets
-(test-only dependencies are ignored) and enforces the layering: `:core:navigation` and
-`:core:provider:koin` are the composition root and the only core modules allowed to depend on
-`:feature:*` or `:ui:*`. No feature, UI or other core module may depend on them, `:ui:*` never
+(test-only dependencies are ignored) and enforces the layering: `:core:provider:koin` is the composition
+root and the only core module allowed to depend on `:feature:*` or `:ui:*`. No feature, UI or other
+core module may depend on it, `:ui:*` never
 depends on `:feature:*`, a feature never depends on another feature, and no production code depends
 on a `:testing` module (they hold the fakes tests share) — see
 [Module structure](architecture/module-structure.md#dependency-rules) for where shared code goes

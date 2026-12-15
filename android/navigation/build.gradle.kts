@@ -14,4 +14,8 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodelNavigation3)
+
+    // Why: the scene and strategy tests, which moved here with the only copies of those scenes still drawn.
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
