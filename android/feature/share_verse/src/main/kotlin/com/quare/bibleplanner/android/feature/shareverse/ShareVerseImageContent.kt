@@ -36,17 +36,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.image.DecodedImage
+import com.quare.bibleplanner.android.designsystem.image.rememberDecodedImage
 import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
 import com.quare.bibleplanner.android.designsystem.theme.toFontFamily
-import com.quare.bibleplanner.core.image.DecodedImage
 import com.quare.bibleplanner.core.image.encodeToPng
-import com.quare.bibleplanner.core.image.rememberDecodedImage
 import com.quare.bibleplanner.core.model.font.ShareCardFont
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBackgroundUiModel
@@ -393,7 +394,7 @@ internal fun ShareSectionLabel(text: String) {
 
 private suspend fun GraphicsLayer.createPng(): Result<ByteArray> = suspendRunCatching {
     val imageBitmap = toImageBitmap()
-    withContext(Dispatchers.Default) { imageBitmap.encodeToPng() }
+    withContext(Dispatchers.Default) { imageBitmap.asAndroidBitmap().encodeToPng() }
 }
 
 // Why: one decode per screen, shared by the card and its swatch; a photo that fails to decode is reported back.

@@ -6,6 +6,8 @@ dependencies {
     // Why: AppTheme takes the app's Theme and ContrastType, and the font families map its ReaderFont and ShareCardFont.
     api(projects.core.model)
     implementation(projects.core.utils)
+    // Why: the photo screens draw the encoded photos their ViewModels hold.
+    api(projects.core.image)
     implementation(projects.core.presentation)
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(projects.core.date)

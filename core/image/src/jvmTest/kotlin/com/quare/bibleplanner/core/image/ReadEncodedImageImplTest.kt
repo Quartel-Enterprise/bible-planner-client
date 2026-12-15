@@ -1,7 +1,5 @@
 package com.quare.bibleplanner.core.image
 
-import androidx.compose.ui.InternalComposeUiApi
-import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalCoroutinesApi::class, InternalComposeUiApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadEncodedImageImplTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var imageFile: File
@@ -25,8 +23,6 @@ internal class ReadEncodedImageImplTest {
 
     @BeforeTest
     fun setUp() {
-        // Why: since Compose 1.13 a Compose window registers Skia's ImageBitmap; a unit test has none.
-        registerSkikoComposeImplementation()
         imageFile = File.createTempFile("decode", ".png").apply { deleteOnExit() }
         readEncodedImage = ReadEncodedImageImpl(dispatcher = testDispatcher)
     }
@@ -90,38 +86,6 @@ internal class ReadEncodedImageImplTest {
 
         // Then
         assertTrue(result.isFailure)
-    }
-
-    @Test
-    fun `GIVEN an image larger than the cap WHEN decoding it for Compose THEN scales it down keeping the ratio`() {
-        // Given
-        writePng(
-            width = 4096,
-            height = 3072,
-        )
-
-        // When
-        val bitmap = imageFile.readBytes().decodeCappedImageBitmap()
-
-        // Then
-        assertEquals(2048, bitmap.width)
-        assertEquals(1536, bitmap.height)
-    }
-
-    @Test
-    fun `GIVEN an image within the cap WHEN decoding it for Compose THEN keeps its size`() {
-        // Given
-        writePng(
-            width = 30,
-            height = 20,
-        )
-
-        // When
-        val bitmap = imageFile.readBytes().decodeCappedImageBitmap()
-
-        // Then
-        assertEquals(30, bitmap.width)
-        assertEquals(20, bitmap.height)
     }
 
     @Test
