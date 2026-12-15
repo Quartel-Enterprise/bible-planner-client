@@ -99,7 +99,8 @@ final class NativeRootController: PlatformViewController {
         stack.delegate = self
         // Every page draws its own navigation bar, so the stack's is hidden, which also turns its back swipe off.
         stack.interactivePopGestureRecognizer?.delegate = self
-        minimizeEdgePan.edges = .left
+        // From the leading edge, as the system's back swipe: the right one in a right-to-left language.
+        minimizeEdgePan.edges = view.isRightToLeft ? .right : .left
         minimizeEdgePan.delegate = self
         addChild(stack)
         stack.view.frame = view.bounds
@@ -1019,7 +1020,9 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
     }
 
     @objc private func handleMinimizeEdgePan(_ pan: UIScreenEdgePanGestureRecognizer) {
-        let translation = pan.translation(in: view).x
+        // Away from the leading edge, which travels left in a right-to-left language.
+        let direction: CGFloat = view.isRightToLeft ? -1 : 1
+        let translation = pan.translation(in: view).x * direction
         switch pan.state {
         case .began:
             guard let page = stack.topViewController as? NativeRootPageController else { return }
@@ -1029,7 +1032,7 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
             minimizeInteraction?.update(translation: translation)
         case .ended:
             // A quarter of a second of the swipe's speed carried on, as `DragGesture` predicts its end.
-            let predicted = translation + pan.velocity(in: view).x / 4
+            let predicted = translation + pan.velocity(in: view).x * direction / 4
             minimizeInteraction?.end(translation: translation, predictedTranslation: predicted)
             minimizeInteraction = nil
         default:
