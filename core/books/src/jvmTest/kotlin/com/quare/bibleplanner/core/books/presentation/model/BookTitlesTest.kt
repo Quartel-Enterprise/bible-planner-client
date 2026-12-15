@@ -7,12 +7,42 @@ import bibleplanner.core.books.generated.resources.old_testament
 import bibleplanner.core.books.generated.resources.pentateuch
 import bibleplanner.core.books.generated.resources.revelation
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.getString
+import java.util.Locale
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 internal class BookTitlesTest {
+    private val originalLocale: Locale = Locale.getDefault()
+
+    @AfterTest
+    fun tearDown() {
+        Locale.setDefault(originalLocale)
+    }
+
+    @Test
+    fun `GIVEN an English app locale WHEN getting the titles in Spanish THEN titles groups and testaments in it`() =
+        runTest {
+            // Given
+            Locale.setDefault(Locale.forLanguageTag("es"))
+            val spanishGroupTitles = getBookGroupTitles()
+            val spanishTestamentTitles = getBookTestamentTitles()
+            Locale.setDefault(Locale.forLanguageTag("en-US"))
+
+            // When
+            val groupTitles = getBookGroupTitles(Language.SPANISH)
+            val testamentTitles = getBookTestamentTitles(Language.SPANISH)
+
+            // Then
+            assertEquals(spanishGroupTitles, groupTitles)
+            assertEquals(spanishTestamentTitles, testamentTitles)
+            assertNotEquals(getBookGroupTitles(), groupTitles)
+        }
+
     @Test
     fun `GIVEN the group resources WHEN getting the group titles THEN titles every group in order`() = runTest {
         // Given

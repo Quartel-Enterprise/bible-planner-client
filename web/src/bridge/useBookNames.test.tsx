@@ -9,10 +9,10 @@ import { useBookNames, type BookNamesLoader } from './useBookNames'
 
 /** Stands in for the shared library's loadBookNames: it keeps the callback until the test delivers the names. */
 function fakeLoader() {
-  let deliver: Parameters<BookNamesLoader>[0] | null = null
+  let deliver: Parameters<BookNamesLoader>[1] | null = null
   const reads = vi.fn()
-  const load: BookNamesLoader = (onLoaded) => {
-    reads()
+  const load: BookNamesLoader = (locale, onLoaded) => {
+    reads(locale)
     deliver = onLoaded
     return { cancel: () => undefined }
   }
@@ -68,7 +68,7 @@ describe('useBookNames', () => {
   })
 
   it('takes names a loader delivers at once', async () => {
-    const load: BookNamesLoader = (onLoaded) => {
+    const load: BookNamesLoader = (_locale, onLoaded) => {
       onLoaded([{ id: 'RUT', name: 'Ruth' }])
       return { cancel: () => undefined }
     }
@@ -90,7 +90,7 @@ describe('useBookNames', () => {
     app.locale = 'pt-BR'
     rerender()
 
-    expect(loader.reads).toHaveBeenCalledTimes(2)
+    expect(loader.reads).toHaveBeenLastCalledWith('pt-BR')
     expect(result.current.get('GEN')).toBe('Genesis')
     await loader.deliver([{ id: 'GEN', name: 'Gênesis' }])
     expect(result.current.get('GEN')).toBe('Gênesis')

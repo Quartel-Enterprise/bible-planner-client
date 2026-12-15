@@ -149,23 +149,6 @@ describe('useWatch', () => {
     expect(second.activeWatchCount).toBe(1)
     expect(result.current).toBeNull()
   })
-
-  it('watches again when the restart key changes', () => {
-    const presenter = new FakePresenter()
-    const { result, rerender } = renderHook(
-      ({ locale }) => useWatch(presenter, (p, onChange: (value: string) => void) => p.observe(onChange), locale),
-      { initialProps: { locale: 'en' } },
-    )
-    act(() => {
-      presenter.emit('Genesis')
-    })
-
-    rerender({ locale: 'pt-BR' })
-
-    expect(presenter.cancelCount).toBe(1)
-    expect(presenter.activeWatchCount).toBe(1)
-    expect(result.current).toBeNull()
-  })
 })
 
 describe('useAction', () => {

@@ -4,8 +4,11 @@ import { useLocale } from '@/i18n/I18nProvider'
 import type { Locale } from '@/i18n/messages'
 import type { Watch } from './usePresenter'
 
-/** Reads something once from the shared library, calling back with it; a loader such as loadBookNames, or a fake. */
-export type Loader<T> = (onLoaded: (value: T) => void) => Watch
+/**
+ * Reads something once from the shared library in a locale's language, calling back with it; a loader such as
+ * loadBookNames, or a fake.
+ */
+export type Loader<T> = (locale: Locale, onLoaded: (value: T) => void) => Watch
 
 interface Read<T> {
   readonly promise: Promise<T>
@@ -40,7 +43,7 @@ function readOnce<T>(load: Loader<T>, locale: Locale): Read<T> {
   }
   byLocale.set(locale, read)
   // Why: outside the Promise executor, so a loader that delivers at once finds the record already there.
-  load((value) => {
+  load(locale, (value) => {
     read.delivered = { value }
     resolve(value)
   })
@@ -54,8 +57,8 @@ function deliveredValue<T>(load: Loader<T>, locale: Locale): T | null {
 
 /**
  * The value a shared loader delivers once per app language (null until it does). The first screen that asks starts
- * the read, and every later one reuses it; a new language starts a new read, and the value stays the old language's
- * until it arrives. A screen passes the shared library's loader, which this module doesn't import, so its tests never
+ * the read, and every later one reuses it; a new language starts a new read, in that language whatever the shared code
+ * applied meanwhile, and the value stays the old language's until it arrives. A screen passes the shared library's loader, which this module doesn't import, so its tests never
  * load the library.
  */
 export function useLoaded<T>(load: Loader<T>): T | null {

@@ -1,15 +1,17 @@
 import {
   BookDetailsPresenter,
   loadBookNames,
+  loadBookSynopsis,
   loadBookTitles,
   type JsBookDetailsRoute,
   type JsBookDetailsState,
 } from 'bibleplanner-shared'
+import { useCallback } from 'react'
 
 import { useBookNames } from '@/bridge/useBookNames'
 import { useBookTitles } from '@/bridge/useBookTitles'
+import { useLoaded, type Loader } from '@/bridge/useLoaded'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
-import { useLocale } from '@/i18n/I18nProvider'
 import { BookEpisodesSection } from '@/features/episodes/BookEpisodesSection'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { BookDetailsContent } from './BookDetailsContent'
@@ -20,12 +22,11 @@ export function BookDetailsScreen({ route }: { route: JsBookDetailsRoute }) {
   const state = useWatch(presenter, (p, onChange: (state: JsBookDetailsState | null | undefined) => void) =>
     p.observeState(onChange),
   )
-  // Why: the synopsis is a text in the app language, so a new language reads it again.
-  const synopsis = useWatch(
-    presenter,
-    (p, onLoaded: (synopsis: string) => void) => p.loadSynopsis(onLoaded),
-    useLocale(),
+  const loadSynopsis = useCallback<Loader<string>>(
+    (locale, onLoaded) => loadBookSynopsis(route.bookId, locale, onLoaded),
+    [route.bookId],
   )
+  const synopsis = useLoaded(loadSynopsis)
   const bookNames = useBookNames(loadBookNames)
   const titles = useBookTitles(loadBookTitles)
   const bookName = bookNames.get(route.bookId) ?? ''
