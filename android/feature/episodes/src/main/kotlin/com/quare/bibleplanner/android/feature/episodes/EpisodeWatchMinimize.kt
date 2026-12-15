@@ -1,11 +1,10 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import android.provider.Settings
+import android.animation.ValueAnimator
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -35,7 +34,6 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -50,24 +48,9 @@ import com.quare.bibleplanner.android.designsystem.layout.RootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.rememberNavigationBarBottomPx
 
 private const val MINIMIZE_DURATION_MILLIS = 350
-private const val EXPAND_DURATION_MILLIS = 300
-private const val CONTENT_FADE_SPEED = 2.5f
 private const val STAGE_FADE_START = 0.8f
-private const val COMPLETE_PROGRESS = 0.35f
-private const val EXPAND_OFFSET_DIVISOR = 4
-private const val STAGE_ASPECT = 16f / 9f
-
-// Why: where MiniPlayerCard draws the episode's artwork, which the stage lands on.
-private val miniCardSidePadding = 16.dp
-private val miniCardMaxWidth = 640.dp
-private val miniCardOuterBottomPadding = 8.dp
-private val miniCardContentStart = 12.dp
-private val miniCardContentBottom = 8.dp
-private val miniRowHalfHeight = 24.dp
-private val miniArtworkHeight = 44.dp
 private val miniArtworkCorner = 8.dp
 private val flingVelocityPerSecond = 1000.dp
-private val minimumTravel = 160.dp
 
 /*
  * Why: the watch page shrinks into the mini player the same way whether its stage is dragged down, the system back
@@ -78,6 +61,16 @@ private val minimumTravel = 160.dp
  * system settings, the page only fades.
  */
 internal class EpisodeWatchMinimizeState {
+    // Why: where MiniPlayerCard draws the episode's artwork, which the stage lands on.
+    private val miniCardSidePadding = 16.dp
+    private val miniCardMaxWidth = 640.dp
+    private val miniCardOuterBottomPadding = 8.dp
+    private val miniCardContentStart = 12.dp
+    private val miniCardContentBottom = 8.dp
+    private val miniRowHalfHeight = 24.dp
+    private val miniArtworkHeight = 44.dp
+    private val minimumTravel = 160.dp
+
     var isPopping by mutableStateOf(false)
     var isReducedMotion by mutableStateOf(false)
     var transitionProgress: () -> Float = { 0f }
@@ -130,18 +123,18 @@ internal class EpisodeWatchMinimizeState {
         )
     }
 
-    fun travelPx(
+    fun getTravelPx(
         density: Density,
         baseInsetPx: Float,
     ): Float {
-        val target = miniArtworkRect(
+        val target = getMiniArtworkRect(
             density = density,
             baseInsetPx = baseInsetPx,
         )
         return maxOf(target.top - stageBounds.top, with(density) { minimumTravel.toPx() })
     }
 
-    fun miniArtworkRect(
+    fun getMiniArtworkRect(
         density: Density,
         baseInsetPx: Float,
     ): Rect = with(density) {
@@ -157,15 +150,20 @@ internal class EpisodeWatchMinimizeState {
             bottom = artworkCenterY + height / 2,
         )
     }
+
+    private companion object {
+        const val EXPAND_DURATION_MILLIS = 300
+        const val CONTENT_FADE_SPEED = 2.5f
+        const val EXPAND_OFFSET_DIVISOR = 4
+        const val STAGE_ASPECT = 16f / 9f
+    }
 }
 
 // Why: the leaving page stays drawn for the whole transition, as its own content animates; it goes at the end.
-private val holdUntilEndEasing = Easing { fraction -> if (fraction < 1f) 0f else 1f }
-
 private fun createHoldExit(durationMillis: Int): ExitTransition = fadeOut(
     animationSpec = tween(
         durationMillis = durationMillis,
-        easing = holdUntilEndEasing,
+        easing = { fraction -> if (fraction < 1f) 0f else 1f },
     ),
 )
 
@@ -203,7 +201,12 @@ internal fun Modifier.episodeMinimizeFade(): Modifier {
 @Composable
 internal fun Modifier.episodeMinimizeBackground(color: Color): Modifier {
     val state = LocalEpisodeWatchMinimize.current
-    return drawBehind { drawRect(color = color, alpha = state.contentAlpha) }
+    return drawBehind {
+        drawRect(
+            color = color,
+            alpha = state.contentAlpha,
+        )
+    }
 }
 
 @Composable
@@ -219,16 +222,28 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
         val progress = state.progress
         val stage = state.stageBounds
         if (progress == 0f || stage.height == 0f) return@graphicsLayer
-        val target = state.miniArtworkRect(
+        val target = state.getMiniArtworkRect(
             density = this,
             baseInsetPx = baseInsetPx(),
         )
-        val scale = lerp(1f, target.height / stage.height, progress)
+        val scale = lerp(
+            start = 1f,
+            stop = target.height / stage.height,
+            fraction = progress,
+        )
         transformOrigin = TransformOrigin(0f, 0f)
         scaleX = scale
         scaleY = scale
-        translationX = lerp(0f, target.left - stage.left, progress)
-        translationY = lerp(0f, target.top - stage.top, progress)
+        translationX = lerp(
+            start = 0f,
+            stop = target.left - stage.left,
+            fraction = progress,
+        )
+        translationY = lerp(
+            start = 0f,
+            stop = target.top - stage.top,
+            fraction = progress,
+        )
         alpha = 1f - ((progress - STAGE_FADE_START) / (1f - STAGE_FADE_START)).coerceIn(0f, 1f)
         // Why: divided by the scale, so the corners reach the artwork's once the stage is its size.
         shape = RoundedCornerShape(miniArtworkCorner.toPx() * progress / scale)
@@ -268,7 +283,7 @@ internal fun Modifier.episodeMinimizeDrag(): Modifier {
                 velocityTracker.addPosition(change.uptimeMillis, change.position)
                 gesture.drag(
                     dragAmount = dragAmount,
-                    travelPx = state.travelPx(
+                    travelPx = state.getTravelPx(
                         density = density,
                         baseInsetPx = baseInsetPx(),
                     ),
@@ -276,7 +291,12 @@ internal fun Modifier.episodeMinimizeDrag(): Modifier {
                     touchY = change.position.y,
                 )
             },
-            onDragEnd = { gesture.end(velocityY = velocityTracker.calculateVelocity().y, flingPx = flingPx) },
+            onDragEnd = {
+                gesture.end(
+                    velocityY = velocityTracker.calculateVelocity().y,
+                    flingPx = flingPx,
+                )
+            },
             onDragCancel = gesture::cancel,
         )
     }
@@ -327,13 +347,23 @@ private class MinimizeDragGesture(
         if (!isStarted) return
         val isFlungDown = velocityY > flingPx
         val isFlungUp = velocityY < -flingPx
-        if (isFlungDown || (!isFlungUp && progress > COMPLETE_PROGRESS)) input.backCompleted() else input.backCancelled()
+        if (isFlungDown ||
+            (!isFlungUp && progress > COMPLETE_PROGRESS)
+        ) {
+            input.backCompleted()
+        } else {
+            input.backCancelled()
+        }
         isStarted = false
     }
 
     fun cancel() {
         if (isStarted) input.backCancelled()
         isStarted = false
+    }
+
+    private companion object {
+        const val COMPLETE_PROGRESS = 0.35f
     }
 }
 
@@ -347,11 +377,6 @@ private fun rememberMiniPlayerBaseInsetPx(): () -> Float {
     }
 }
 
-// Why: "Remove animations" in the accessibility settings zeroes the animator scale; the page then only fades.
+// Why: "Remove animations" in the accessibility settings turns the animators off; the page then only fades.
 @Composable
-private fun rememberIsReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-}
+private fun rememberIsReducedMotion(): Boolean = remember { !ValueAnimator.areAnimatorsEnabled() }
