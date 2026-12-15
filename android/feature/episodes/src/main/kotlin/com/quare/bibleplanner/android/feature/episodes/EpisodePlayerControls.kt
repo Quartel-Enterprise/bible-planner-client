@@ -56,8 +56,8 @@ private const val DISABLED_ALPHA = 0.38f
 private val playButtonSize = 68.dp
 private val skipButtonSize = 52.dp
 
-@Composable
 // Why: until the watch page ships, the Video | Podcast switch flips "audio only" (Podcast turns it on).
+@Composable
 internal fun EpisodeModeToggle(
     isAudioOnly: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,

@@ -1059,7 +1059,7 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN a player on screen WHEN a download of the series fails THEN leaves the failure to the player`() =
+    fun `GIVEN a player on screen WHEN a download of the series fails THEN still shows the download failure`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(series = loadedGenesis)
@@ -1074,7 +1074,7 @@ internal class EpisodeSeriesViewModelTest {
             )
 
             // Then
-            assertTrue(actions.isEmpty())
+            assertEquals(listOf<EpisodeSeriesUiAction>(EpisodeSeriesUiAction.ShowDownloadFailure(true)), actions)
         }
 
     @Test

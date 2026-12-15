@@ -36,7 +36,7 @@ internal class TranscriptJsCache {
     }
 }
 
-// Why: the series' rows only change with the progress, the session or the downloads, and the ViewModel keeps the same list.
+// Why: the series' rows change only with the progress, the session or the downloads; the ViewModel keeps the list.
 internal class EpisodeRowsJsCache {
     private var cache: Pair<List<EpisodeRowUiModel>, Array<JsEpisodeRow>>? = null
 

@@ -52,7 +52,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -125,12 +124,9 @@ class EpisodeSeriesViewModel internal constructor(
             uiState.value = toUiState(latestInput)
         }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodeSeriesUiAction.ShowPlaybackFailure) }
-        // Why: a player on screen says it itself, so the two never both show it.
-        observe(
-            observeEpisodeDownloadEvents
-                .observeFailures(bookId)
-                .filter { input?.isPlayerShown != true },
-        ) { event -> uiAction.emit(EpisodeSeriesUiAction.ShowDownloadFailure(event.isNoStorage)) }
+        observe(observeEpisodeDownloadEvents.observeFailures(bookId)) { event ->
+            uiAction.emit(EpisodeSeriesUiAction.ShowDownloadFailure(event.isNoStorage))
+        }
     }
 
     override fun handleEvent(event: EpisodeSeriesUiEvent) {
