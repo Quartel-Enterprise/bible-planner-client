@@ -786,19 +786,32 @@ of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book
 own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
 episode that fails to play says so in the root snackbar.
 
-An episode opens its player (`src/features/episodes/EpisodePlayerScreen.tsx`, over `EpisodePlayerPresenter`): the
-`episode_player` route, a screen that fills the page with a bar to close it, owned by the Episodes tab (`tabOfKind`) or
-by Books when it was opened over a book. The presenter maps the state to plain values (times in seconds, enums as lower
-case keys, languages as locale tags) and takes keys back for the mode, the sheets, the language and the sleep timer,
-ignoring one it doesn't know. The 16:9 stage letterboxes in the window's height and goes full screen through the
-browser's Fullscreen API where it allows it; its text scales with the stage, a size container. Each scene's picture is
-keyed by its `imageCacheKey` (the URL without its short-lived grant), so a renewed grant keeps the picture it shows, and
-one that failed, or a remembered URL that no longer loads, tries the scene's current URL. The position slider is the
-shared `SeekSlider` (`src/components`), which the chapter listening player uses too: a drag keeps its value and seeks
-once it is let go. Space plays or pauses and the arrows skip 15 seconds, except where a control uses those keys or a
-settings sheet is open; the sheets belong to the player's state, so Escape, the X and a click outside send the dismiss
-event. From 1024 pixels wide the transcript stands beside the player in both modes; below it, only the podcast mode
-shows it, between the heading and the controls.
+An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`, over `EpisodePlayerPresenter`, board
+`F9WebWatch`): the `episode_player` route, a framed screen under its breadcrumb (the tab, the book, the episode), owned
+by the Episodes tab (`tabOfKind`) or by Books when it was opened over a book. The presenter maps the state to plain
+values (times in seconds, enums as lower case keys, languages as locale tags) and takes keys back for the sheets, the
+language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls (minimize, subtitles,
+the gear, play or pause with 15 seconds back and forward, the position and length, full screen): the pointer or a tap
+shows them, and they hide 3 seconds after the last move while the episode plays. A double click on either side skips
+15 seconds, and a right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys
+and the episode's (mark as completed, open its first chapter in the reader). The position runs along the stage's bottom
+edge (the shared `SeekSlider`, which the chapter listening player uses too: a drag keeps its value and seeks once it is
+let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text scales with
+it, a size container. Each scene's picture is keyed by its `imageCacheKey` (the URL without its short-lived grant), so a
+renewed grant keeps the picture it shows, and one that failed, or a remembered URL that no longer loads, tries the
+scene's current URL. "Audio only" shows the episode's cover in place of the scenes; loading, a failure, the end with
+the next episode's countdown and a Pro next episode cover the stage with today's texts. Under it the title in the serif
+face, the book, episode and length, and the actions as outline buttons: Transcript (its icon alone on a phone) and
+Mark as completed. From 1024 pixels wide a card beside the stage holds the Episodes | Transcript tabs, whose choice is
+the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
+the transcript as a panel over it, and on a phone the stage runs edge to edge and stays at the top while the page
+scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the
+spoken line, and a click on a line seeks. Space plays or pauses, the arrows skip 15 seconds, and F, C, T and I toggle
+the full screen, the subtitles and the transcript and minimize, except where a control uses those keys, a field is
+being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is speaking, audio language,
+sleep timer, audio only, play the next one by itself) as the app's dialog, or shadcn/ui's `Drawer` on a phone; a choice
+there replaces them with its own sheet. The sheets belong to the player's state, so Escape, the X, a swipe down and a
+click outside send the dismiss event.
 
 The Day screen is drawn as the v2 design: its title under its week, with asking the AI and marking the day as outlined
 buttons, and cards for the passages (a checkbox, then a row ending in a chevron that opens the passage), the daily study, whose button is

@@ -1,332 +1,522 @@
-import { AudioLines, LoaderCircle, Maximize, Minimize } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  AudioLines,
+  BookOpen,
+  Captions,
+  CaptionsOff,
+  Check,
+  ChevronDown,
+  LoaderCircle,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Settings,
+  TextQuote,
+} from 'lucide-react'
+import { useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { SeekSlider } from '@/components/SeekSlider'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useMediaQuery } from '@/lib/useMediaQuery'
-import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { cn } from '@/lib/utils'
 import { EpisodeStageElements } from './EpisodeStageElements'
-import type { EpisodePlayer, EpisodePlayerEvents, EpisodeScene, EpisodeSubtitle } from './model'
-import { isShowingStatusOverlay, nextKicker, sceneTransform } from './playerFormat'
+import { SceneImage, StageFit, StageSubtitle } from './EpisodeStagePicture'
+import { EpisodeStatusCard } from './EpisodeStageStatus'
 import { exitFullScreen } from './fullScreen'
+import type { EpisodePlayer, EpisodePlayerEvents } from './model'
+import { canSkip, chaptersText, clock, CONTROLS_HIDE_MS, isShowingStatusOverlay, sceneKey } from './playerFormat'
 
-/*
- * Why: the URL each scene's picture last loaded from, by its cache key. A scene drawn again (back to the video from the
- * podcast) asks for the bytes the browser already holds, rather than the renewed grant's URL, which it would fetch anew.
- */
-const loadedSceneUrls = new Map<string, string>()
-
-// Why: enough for a few episodes' scenes, so a long session in one tab doesn't keep every picture it has shown.
-const MAX_REMEMBERED_SCENES = 200
-
-function rememberSceneUrl(cacheKey: string, url: string) {
-  loadedSceneUrls.delete(cacheKey)
-  loadedSceneUrls.set(cacheKey, url)
-  const oldest = loadedSceneUrls.keys().next()
-  if (loadedSceneUrls.size > MAX_REMEMBERED_SCENES && oldest.done !== true) loadedSceneUrls.delete(oldest.value)
+/** The browser's full screen of the stage, where the browser allows it. */
+export interface FullScreen {
+  readonly isFullScreen: boolean
+  readonly isSupported: boolean
+  readonly toggle: () => void
 }
 
-/** A scene's identity: its picture without the grant and when it starts, so a renewed grant keeps its image. */
-function sceneKey(scene: EpisodeScene): string {
-  return `${scene.imageCacheKey}@${String(scene.fromSeconds)}`
+/** What the stage offers beyond the player's own events: leaving it for the mini player and the full screen. */
+export interface StageActions {
+  readonly fullScreen: FullScreen
+  readonly onMinimize: () => void
 }
 
 /*
- * Why: a scene's picture, which fades in over the one before it (the timeline keeps that one on for a moment, so the two
- * cross-fade) once it has loaded, and zooms or pans slowly with the scene's progress. A picture that loaded keeps its
- * URL when the grant is renewed; one still loading or that failed tries the new URL, a remembered one included.
+ * Why: the controls live on the stage (board F9WebWatch): a tap or the pointer shows them, and they hide again 3 s after
+ * the last move while the episode plays. Paused, loading or covered by a card, they stay. Focus inside the stage, from the
+ * keyboard, keeps them as long as it does.
  */
-function SceneImage({ scene, isMotionReduced }: { scene: EpisodeScene; isMotionReduced: boolean }) {
-  const [source, setSource] = useState(() => loadedSceneUrls.get(scene.imageCacheKey) ?? scene.imageUrl)
-  const [isLoaded, setIsLoaded] = useState(false)
-  if (!isLoaded && source !== scene.imageUrl && !loadedSceneUrls.has(scene.imageCacheKey)) setSource(scene.imageUrl)
-  return (
-    <img
-      src={source}
-      alt=""
-      draggable={false}
-      className={cn(
-        'absolute inset-0 size-full object-cover transition-[opacity,transform] ease-linear [transition-duration:600ms,100ms]',
-        isLoaded ? 'opacity-100' : 'opacity-0',
-      )}
-      style={{ transform: isMotionReduced ? undefined : sceneTransform(scene.motion, scene.progress) }}
-      onLoad={() => {
-        rememberSceneUrl(scene.imageCacheKey, source)
-        setIsLoaded(true)
-      }}
-      onError={() => {
-        // Why: a remembered URL may not load again (its grant expired, the cache dropped it), so the scene's own does.
-        loadedSceneUrls.delete(scene.imageCacheKey)
-        if (source !== scene.imageUrl) setSource(scene.imageUrl)
-      }}
-    />
-  )
-}
-
-/** Scales its content down to fit the box when it is taller, as a grid of many rows on a small stage is. */
-function StageFit({ className, children }: { className?: string; children: ReactNode }) {
-  const boxRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(1)
-  useLayoutEffect(() => {
-    const box = boxRef.current
-    const content = contentRef.current
-    if (!box || !content || typeof ResizeObserver === 'undefined') return
-    const measure = () => {
-      const height = content.offsetHeight
-      setScale(height > box.clientHeight && height > 0 ? box.clientHeight / height : 1)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(box)
-    observer.observe(content)
+function useStageControls(isPlaying: boolean) {
+  const [isHidden, setIsHidden] = useState(false)
+  const [hasFocus, setHasFocus] = useState(false)
+  // Why: each move or tap counts, so the countdown that hides the controls starts over from it.
+  const [moves, setMoves] = useState(0)
+  useEffect(() => {
+    if (!isPlaying || isHidden) return
+    const timer = window.setTimeout(() => {
+      setIsHidden(true)
+    }, CONTROLS_HIDE_MS)
     return () => {
-      observer.disconnect()
+      window.clearTimeout(timer)
     }
+  }, [isPlaying, isHidden, moves])
+  const show = useCallback(() => {
+    setIsHidden(false)
+    setMoves((count) => count + 1)
   }, [])
-  return (
-    <div ref={boxRef} className={cn('absolute flex items-center justify-center', className)}>
-      <div ref={contentRef} className="w-full origin-center" style={{ transform: scale < 1 ? `scale(${String(scale)})` : undefined }}>
-        {children}
-      </div>
-    </div>
-  )
+  const hide = useCallback(() => {
+    if (isPlaying) setIsHidden(true)
+  }, [isPlaying])
+  return { isShown: !isHidden || !isPlaying || hasFocus, show, hide, setHasFocus }
 }
 
-function StageSubtitle({ subtitle }: { subtitle: EpisodeSubtitle }) {
-  const { episodePlayer: strings } = useMessages()
+function StageIconButton({
+  label,
+  onClick,
+  isLarge = false,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  isLarge?: boolean
+  children: ReactNode
+}) {
   return (
-    <p className="mx-auto max-w-[90%] rounded-md bg-black/62 px-[1cqw] py-[0.4cqw] text-center text-[1.9cqw] text-white">
-      {subtitle.speakerName && <strong>{strings.subtitleSpeaker(subtitle.speakerName)} </strong>}
-      {subtitle.text}
-    </p>
-  )
-}
-
-function StageButton({ isPrimary, onClick, children }: { isPrimary: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button
-      variant={isPrimary ? 'default' : 'outline'}
+    <button
+      type="button"
+      aria-label={label}
       className={cn(
-        'rounded-full',
-        !isPrimary && 'border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white dark:bg-transparent',
+        'relative flex flex-none items-center justify-center rounded-full text-white outline-none hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-white/60',
+        isLarge ? 'size-13 [&_svg]:size-7' : 'size-11 [&_svg]:size-5',
       )}
-      onClick={onClick}
+      onClick={(event) => {
+        // Why: a clicked button keeps the focus, and Space on it would press it again instead of playing or pausing.
+        if (event.detail > 0) event.currentTarget.blur()
+        onClick()
+      }}
     >
       {children}
-    </Button>
+    </button>
   )
 }
 
-interface StatusProps {
-  player: EpisodePlayer
-  events: EpisodePlayerEvents
-  /** Runs before a button that may open another screen (the paywall of a locked next episode). */
-  onBeforeLeave?: () => void
-}
-
-/*
- * Why: a free next episode plays on after a countdown the person can cancel; a locked one offers Pro and listening
- * again instead, and the last episode of the series only offers listening again.
- */
-function EndedCard({ player, events, onBeforeLeave }: StatusProps) {
-  const { episodePlayer: strings } = useMessages()
-  const next = player.nextEpisode
-  const replay = () => {
-    events.handleReplayClick()
-  }
-  const playNext = () => {
-    // Why: only a locked next episode leaves the player (for its paywall); a free one plays on in the full screen.
-    if (next?.isLocked) onBeforeLeave?.()
-    events.handleNextEpisodeClick()
-  }
-  if (!next) {
-    return (
-      <>
-        <h2 className="font-serif text-xl font-semibold text-white">{strings.finished}</h2>
-        <StageButton isPrimary onClick={replay}>
-          {strings.listenAgain}
-        </StageButton>
-      </>
-    )
-  }
-  const hasCountdown = player.countdownSeconds != null
+/** Back or forward 15 seconds: the arrow with the 15 inside it, as the other players draw it. */
+function SkipIcon({ isForward }: { isForward: boolean }) {
+  const Icon = isForward ? RotateCw : RotateCcw
   return (
     <>
-      <p aria-live="polite" className="text-xs font-semibold tracking-wide text-episode-stage-accent uppercase tabular-nums">
-        {nextKicker(next, player.countdownSeconds, strings)}
-      </p>
-      <h2 className="font-serif text-xl font-semibold text-white">{strings.nextTitle(next.title)}</h2>
-      <div className="flex flex-wrap justify-center gap-2.5">
-        <StageButton isPrimary onClick={playNext}>
-          {next.isLocked ? strings.seePro : strings.listenNow}
-        </StageButton>
-        {!next.isLocked && hasCountdown ? (
-          <StageButton
-            isPrimary={false}
+      <Icon aria-hidden />
+      <span aria-hidden className="absolute inset-0 flex items-center justify-center pt-0.5 text-[10px] font-bold">
+        15
+      </span>
+    </>
+  )
+}
+
+function PlayPauseButton({ status, events }: { status: string; events: EpisodePlayerEvents }) {
+  const { episodePlayer: strings } = useMessages()
+  const isPlaying = status === 'playing'
+  return (
+    <button
+      type="button"
+      aria-label={isPlaying ? strings.pause : strings.play}
+      aria-busy={status === 'loading'}
+      className="flex size-18 items-center justify-center rounded-full bg-episode-stage/60 text-white outline-none hover:bg-episode-stage/75 focus-visible:ring-[3px] focus-visible:ring-white/60 [&_svg]:size-8"
+      onClick={(event) => {
+        if (event.detail > 0) event.currentTarget.blur()
+        events.handlePlayPauseClick()
+      }}
+    >
+      {status === 'loading' ? (
+        <LoaderCircle aria-hidden className="animate-spin" />
+      ) : isPlaying ? (
+        <Pause aria-hidden className="fill-current" />
+      ) : (
+        <Play aria-hidden className="fill-current" />
+      )}
+    </button>
+  )
+}
+
+/** The position along the stage's bottom edge, always in view, which seeks where it is let go. */
+function StageProgress({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+  const { episodePlayer: strings } = useMessages()
+  const duration = Math.max(Math.round(player.durationSeconds), 1)
+  return (
+    <SeekSlider
+      label={strings.position}
+      value={Math.min(Math.round(player.positionSeconds), duration)}
+      max={duration}
+      isDisabled={player.status === 'failed' || player.durationSeconds <= 0}
+      resetKey={String(player.episodeNumber)}
+      valueText={(shown) => strings.positionValue(clock(shown), clock(player.durationSeconds - shown))}
+      onSeek={(seconds) => {
+        events.handleSeek(seconds)
+      }}
+      className="absolute inset-x-0 bottom-0 gap-0"
+      inputClassName="block h-1 accent-episode-stage-accent hover:h-2"
+    >
+      {() => null}
+    </SeekSlider>
+  )
+}
+
+/** The stage's controls: leave, subtitles and settings at the top, playback in the middle, time and full screen below. */
+function StageControls({
+  player,
+  events,
+  actions,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  actions: StageActions
+}) {
+  const { episodePlayer: strings } = useMessages()
+  const isSkippable = canSkip(player.status)
+  const { fullScreen } = actions
+  return (
+    <>
+      <div className="absolute inset-x-3 top-3 flex items-center gap-1">
+        <StageIconButton
+          label={strings.minimize}
+          onClick={() => {
+            exitFullScreen()
+            actions.onMinimize()
+          }}
+        >
+          <ChevronDown aria-hidden />
+        </StageIconButton>
+        <span className="flex-1" />
+        <StageIconButton
+          label={player.isSubtitlesEnabled ? strings.subtitlesOn : strings.subtitlesOff}
+          onClick={() => {
+            events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
+          }}
+        >
+          {player.isSubtitlesEnabled ? <Captions aria-hidden /> : <CaptionsOff aria-hidden />}
+        </StageIconButton>
+        <StageIconButton
+          label={strings.settings}
+          onClick={() => {
+            exitFullScreen()
+            events.handleSheetOpen('settings')
+          }}
+        >
+          <Settings aria-hidden />
+        </StageIconButton>
+      </div>
+      <div className="absolute inset-0 m-auto flex h-fit w-fit items-center gap-10 sm:gap-14">
+        {isSkippable && (
+          <StageIconButton
+            isLarge
+            label={strings.skipBackward}
             onClick={() => {
-              events.handleCountdownCancelClick()
+              events.handleSkipBackwardClick()
             }}
           >
-            {strings.cancel}
-          </StageButton>
-        ) : (
-          <StageButton isPrimary={false} onClick={replay}>
-            {strings.listenAgain}
-          </StageButton>
+            <SkipIcon isForward={false} />
+          </StageIconButton>
+        )}
+        <PlayPauseButton status={player.status} events={events} />
+        {isSkippable && (
+          <StageIconButton
+            isLarge
+            label={strings.skipForward}
+            onClick={() => {
+              events.handleSkipForwardClick()
+            }}
+          >
+            <SkipIcon isForward />
+          </StageIconButton>
+        )}
+      </div>
+      <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 pl-2">
+        <p className="text-sm font-semibold text-white tabular-nums">
+          {clock(player.positionSeconds)}{' '}
+          <span className="font-normal text-episode-stage-muted">/ {clock(player.durationSeconds)}</span>
+        </p>
+        <span className="flex-1" />
+        {fullScreen.isSupported && (
+          <StageIconButton
+            label={fullScreen.isFullScreen ? strings.exitFullScreen : strings.fullScreen}
+            onClick={fullScreen.toggle}
+          >
+            {fullScreen.isFullScreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+          </StageIconButton>
         )}
       </div>
     </>
   )
 }
 
-function StatusContent({ player, events, onBeforeLeave }: StatusProps) {
-  const { episodePlayer: strings } = useMessages()
-  if (player.status === 'loading') {
-    return (
-      <div role="status" className="flex flex-col items-center gap-2.5">
-        <LoaderCircle aria-hidden className="size-8 animate-spin text-white" />
-        <p className="text-sm text-episode-stage-muted">{strings.loading}</p>
-      </div>
-    )
-  }
-  if (player.status === 'failed') {
-    const isOffline = player.failure === 'no_connection'
-    return (
-      <div role="alert" className="flex flex-col items-center gap-2.5">
-        <h2 className="font-serif text-xl font-semibold text-white">
-          {isOffline ? strings.offlineTitle : strings.failedTitle}
-        </h2>
-        <p className="text-sm text-episode-stage-muted">{isOffline ? strings.offlineBody : strings.failedBody}</p>
-        <StageButton
-          isPrimary
-          onClick={() => {
-            events.handleRetryClick()
-          }}
-        >
-          {strings.retry}
-        </StageButton>
-      </div>
-    )
-  }
-  if (player.status === 'ended') return <EndedCard player={player} events={events} onBeforeLeave={onBeforeLeave} />
-  return null
-}
-
-/** Loading before the first frame, a failure and the end of the episode, as a card over the stage or in its place. */
-export function EpisodeStatusCard({
+/** The right-click menu of the stage (board desktopMenu): the player's commands with their keys, then the episode's. */
+function StageMenu({
   player,
   events,
-  onBeforeLeave,
-  className,
-}: StatusProps & { className?: string }) {
+  actions,
+  children,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  actions: StageActions
+  children: ReactNode
+}) {
+  const { episodePlayer: strings, episodes } = useMessages()
+  const firstChapter = player.firstChapter
+  const reference = firstChapter == null ? null : chaptersText(player.bookName, firstChapter, firstChapter, strings)
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-2.5 p-5 text-center', className)}>
-      <StatusContent player={player} events={events} onBeforeLeave={onBeforeLeave} />
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent className="w-64">
+        <ContextMenuGroup>
+          <ContextMenuLabel className="sr-only">{strings.controlsShortcuts}</ContextMenuLabel>
+          <ContextMenuItem
+            onSelect={() => {
+              exitFullScreen()
+              actions.onMinimize()
+            }}
+          >
+            <ChevronDown aria-hidden />
+            {strings.minimize}
+            <ContextMenuShortcut>I</ContextMenuShortcut>
+          </ContextMenuItem>
+          {actions.fullScreen.isSupported && (
+            <ContextMenuItem onSelect={actions.fullScreen.toggle}>
+              {actions.fullScreen.isFullScreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+              {actions.fullScreen.isFullScreen ? strings.exitFullScreen : strings.fullScreen}
+              <ContextMenuShortcut>F</ContextMenuShortcut>
+            </ContextMenuItem>
+          )}
+          <ContextMenuItem
+            onSelect={() => {
+              events.handleAudioOnlyToggle(!player.isAudioOnly)
+            }}
+          >
+            <AudioLines aria-hidden />
+            {strings.audioOnly}
+            {player.isAudioOnly && (
+              <ContextMenuShortcut>
+                <Check aria-hidden className="size-4" />
+              </ContextMenuShortcut>
+            )}
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => {
+              events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
+            }}
+          >
+            {player.isSubtitlesEnabled ? <CaptionsOff aria-hidden /> : <Captions aria-hidden />}
+            {player.isSubtitlesEnabled ? strings.hideSubtitles : strings.showSubtitles}
+            <ContextMenuShortcut>C</ContextMenuShortcut>
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => {
+              exitFullScreen()
+              if (player.isTranscriptOpen) events.handleTranscriptClose()
+              else events.handleTranscriptOpen()
+            }}
+          >
+            <TextQuote aria-hidden />
+            {player.isTranscriptOpen ? strings.closeTranscript : strings.openTranscript}
+            <ContextMenuShortcut>T</ContextMenuShortcut>
+          </ContextMenuItem>
+        </ContextMenuGroup>
+        <ContextMenuSeparator />
+        <ContextMenuGroup>
+          <ContextMenuLabel className="sr-only">{strings.episodeActions}</ContextMenuLabel>
+          <ContextMenuItem
+            onSelect={() => {
+              events.handleFinishedToggle(player.episodeNumber, !player.isFinished)
+            }}
+          >
+            <Check aria-hidden />
+            {player.isFinished ? episodes.markNotListened : episodes.markListened}
+          </ContextMenuItem>
+          {reference !== null && (
+            <ContextMenuItem
+              onSelect={() => {
+                exitFullScreen()
+                events.handleReferenceClick(reference)
+              }}
+            >
+              <BookOpen aria-hidden />
+              {strings.openReference(reference)}
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
+/** What the stage shows with "Audio only" on: the episode's cover, dimmed, and the words saying so. */
+function AudioOnlyCover({ player }: { player: EpisodePlayer }) {
+  const { episodePlayer: strings } = useMessages()
+  const cover = player.episodes.find((row) => row.number === player.episodeNumber)?.thumbnailUrl
+  return (
+    <div className="absolute inset-0">
+      {cover && <img src={cover} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-40" />}
+      <p className="absolute top-[22%] inset-x-0 flex items-center justify-center gap-2 text-sm font-semibold text-white">
+        <AudioLines aria-hidden className="size-4 text-episode-stage-accent" />
+        {strings.audioOnly}
+      </p>
     </div>
   )
 }
 
-/** The browser's full screen for the stage, where the browser allows it. */
-function useFullScreen() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [isFullScreen, setIsFullScreen] = useState(false)
-  useEffect(() => {
-    const onChange = () => {
-      setIsFullScreen(ref.current !== null && document.fullscreenElement === ref.current)
-    }
-    document.addEventListener('fullscreenchange', onChange)
-    return () => {
-      document.removeEventListener('fullscreenchange', onChange)
-    }
-  }, [])
-  // Why: the screens and dialogs the player opens draw under a full screen element, so it leaves it first.
-  const isTop = useIsTopScreen()
-  useEffect(() => {
-    if (!isTop) exitFullScreen()
-  }, [isTop])
-  const isSupported = typeof document.fullscreenEnabled === 'boolean' && document.fullscreenEnabled
-  const toggle = () => {
-    const request = document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen()
-    request?.catch(() => undefined)
-  }
-  return { ref, isFullScreen, isSupported, toggle }
+/** Which third of the stage a double click landed in: the left goes back, the right forward, the middle nothing. */
+function skipSide(event: React.MouseEvent<HTMLElement>): 'back' | 'forward' | null {
+  const box = event.currentTarget.getBoundingClientRect()
+  if (box.width <= 0) return null
+  const share = (event.clientX - box.left) / box.width
+  if (share < 1 / 3) return 'back'
+  if (share > 2 / 3) return 'forward'
+  return null
 }
 
 /**
- * The 16:9 stage of an episode: its scenes with their slow zoom or pan, the elements the timeline shows over them, who
- * speaks, the subtitle, and the card that covers it while it loads, after a failure and at the end. It letterboxes in
- * the window's height, and the browser's full screen shows it alone.
+ * The 16:9 stage of the watch page: the episode's scenes and the elements the timeline shows over them, who speaks, the
+ * subtitle, the controls over them all and the position along the bottom edge. A card covers it while it loads, after a
+ * failure and at the end; "Audio only" shows the cover instead of the scenes. A double click on either side skips 15
+ * seconds; the right click opens the stage's menu. The browser's full screen shows it alone.
  */
-export function EpisodePlayerStage({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+export function EpisodePlayerStage({
+  player,
+  events,
+  actions,
+  fullScreenRef,
+  className,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  actions: StageActions
+  /** The element the browser's full screen shows: the stage. */
+  fullScreenRef: RefObject<HTMLDivElement | null>
+  className?: string
+}) {
   const { episodePlayer: strings } = useMessages()
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const { ref: stageRef, isFullScreen, isSupported: isFullScreenSupported, toggle: toggleFullScreen } = useFullScreen()
-  const elements = player.frame?.elements ?? []
+  const { fullScreen } = actions
   const isCovered = isShowingStatusOverlay(player)
+  const controls = useStageControls(player.status === 'playing')
+  const elements = player.isAudioOnly ? [] : (player.frame?.elements ?? [])
+  const isSkippable = canSkip(player.status)
   return (
     <div
-      ref={stageRef}
-      className={cn(isFullScreen ? 'flex items-center justify-center bg-black' : 'mx-auto w-full max-w-[calc(65svh*16/9)]')}
+      ref={fullScreenRef}
+      className={cn(fullScreen.isFullScreen && 'flex items-center justify-center bg-black', className)}
     >
-      <div
-        className={cn(
-          '@container relative aspect-video w-full overflow-hidden bg-episode-stage',
-          isFullScreen ? 'max-w-[calc(100vh*16/9)]' : 'rounded-2xl',
-        )}
-      >
-        <div aria-hidden className="absolute inset-0 overflow-hidden">
-          {player.frame?.scenes.map((scene) => (
-            <SceneImage key={sceneKey(scene)} scene={scene} isMotionReduced={isMotionReduced} />
-          ))}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(0_0_0/0.55)_100%)]" />
-        </div>
-        {elements.length > 0 && (
-          <StageFit className="inset-[3cqw]">
-            <EpisodeStageElements
-              elements={elements}
-              onReferenceClick={(reference) => {
-                exitFullScreen()
-                events.handleReferenceClick(reference)
-              }}
-            />
-          </StageFit>
-        )}
-        {player.speakerName && (
-          <p className="absolute top-[1.6cqw] left-[1.6cqw] flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
-            <AudioLines aria-hidden className="size-3.5 text-episode-stage-accent" />
-            {strings.speaking(player.speakerName)}
-          </p>
-        )}
-        {player.subtitle && (
-          <div className="absolute inset-x-[2cqw] bottom-[2cqw]">
-            <StageSubtitle subtitle={player.subtitle} />
+      <StageMenu player={player} events={events} actions={actions}>
+        <div
+          role="region"
+          aria-label={player.title}
+          className={cn(
+            '@container relative aspect-video w-full overflow-hidden bg-episode-stage select-none',
+            fullScreen.isFullScreen ? 'max-w-[calc(100vh*16/9)]' : 'md:rounded-xl',
+            !controls.isShown && 'cursor-none',
+          )}
+          onPointerMove={(event) => {
+            if (event.pointerType === 'mouse') controls.show()
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse') controls.hide()
+          }}
+          onClick={(event) => {
+            // Why: a tap on the picture itself shows or hides the controls, as a touch screen has no hover.
+            if (event.target !== event.currentTarget && !(event.target as Element).closest('[data-stage-surface]')) return
+            if (controls.isShown && player.status === 'playing') controls.hide()
+            else controls.show()
+          }}
+          onDoubleClick={(event) => {
+            if (!isSkippable || (event.target as Element).closest('button, input')) return
+            const side = skipSide(event)
+            if (side === 'back') events.handleSkipBackwardClick()
+            if (side === 'forward') events.handleSkipForwardClick()
+          }}
+          onFocus={() => {
+            controls.setHasFocus(true)
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) controls.setHasFocus(false)
+          }}
+        >
+          <div aria-hidden data-stage-surface className="absolute inset-0 overflow-hidden">
+            {player.isAudioOnly ? (
+              <AudioOnlyCover player={player} />
+            ) : (
+              player.frame?.scenes.map((scene) => (
+                <SceneImage key={sceneKey(scene)} scene={scene} isMotionReduced={isMotionReduced} />
+              ))
+            )}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(0_0_0/0.55)_100%)]" />
           </div>
-        )}
-        {isCovered && (
-          <div className="absolute inset-0 bg-black/62 animate-in fade-in duration-300">
-            <StageFit className="inset-0">
-              <EpisodeStatusCard player={player} events={events} onBeforeLeave={exitFullScreen} />
+          {elements.length > 0 && (
+            <StageFit className="inset-[3cqw]">
+              <EpisodeStageElements
+                elements={elements}
+                onReferenceClick={(reference) => {
+                  exitFullScreen()
+                  events.handleReferenceClick(reference)
+                }}
+              />
             </StageFit>
-          </div>
-        )}
-        {isFullScreenSupported && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={isFullScreen ? strings.exitFullScreen : strings.fullScreen}
-            className="absolute top-2 right-2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white"
-            onClick={(event) => {
-              // Why: a clicked button keeps the focus, and Space on it would leave the full screen, not play or pause.
-              if (event.detail > 0) event.currentTarget.blur()
-              toggleFullScreen()
-            }}
-          >
-            {isFullScreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
-          </Button>
-        )}
-      </div>
+          )}
+          {player.speakerName && (
+            <p className="absolute top-[1.6cqw] left-[1.6cqw] flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
+              <AudioLines aria-hidden className="size-3.5 text-episode-stage-accent" />
+              {strings.speaking(player.speakerName)}
+            </p>
+          )}
+          {/* Why: the controls dim the picture, not the subtitle, which moves up out of their way instead. */}
+          {!isCovered && (
+            <div
+              aria-hidden
+              className={cn(
+                'pointer-events-none absolute inset-0 bg-black/45 transition-opacity duration-200',
+                controls.isShown ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+          )}
+          {player.subtitle && !player.isAudioOnly && (
+            <div
+              className={cn(
+                'pointer-events-none absolute inset-x-[2cqw] transition-[bottom] duration-200',
+                controls.isShown && !isCovered ? 'bottom-14' : 'bottom-[3cqw]',
+              )}
+            >
+              <StageSubtitle subtitle={player.subtitle} />
+            </div>
+          )}
+          {isCovered ? (
+            <div className="absolute inset-0 bg-black/62 animate-in fade-in duration-300">
+              <StageFit className="inset-0">
+                <EpisodeStatusCard player={player} events={events} onBeforeLeave={exitFullScreen} />
+              </StageFit>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                'transition-opacity duration-200',
+                controls.isShown ? 'opacity-100' : 'pointer-events-none opacity-0',
+              )}
+              inert={!controls.isShown}
+            >
+              <StageControls player={player} events={events} actions={actions} />
+            </div>
+          )}
+          <StageProgress player={player} events={events} />
+        </div>
+      </StageMenu>
     </div>
   )
 }

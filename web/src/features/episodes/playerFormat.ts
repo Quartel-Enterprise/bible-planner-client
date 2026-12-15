@@ -1,12 +1,20 @@
 import type { EpisodePlayerMessages, EpisodesMessages } from '@/i18n/messages'
-import type { EpisodeNext, EpisodePlayer, EpisodePlayerSheetKey } from './model'
+import type { EpisodeNext, EpisodePlayer, EpisodePlayerSheetKey, EpisodeScene } from './model'
+
+/** How long the controls stay on the playing stage after the pointer last moved or the stage was tapped. */
+export const CONTROLS_HIDE_MS = 3000
 
 /** How much a scene zooms across its length, and how far a panning one moves, as a share of the stage. */
 const KEN_BURNS_ZOOM = 0.12
 const PAN_SHIFT = 0.04
 
-// Why: the settings root has no sheet on the web yet (nothing opens it until the watch page ships), so it isn't drawn.
-const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>(['subtitles', 'audio_language', 'speed', 'sleep_timer'])
+const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>([
+  'settings',
+  'subtitles',
+  'audio_language',
+  'speed',
+  'sleep_timer',
+])
 
 export function isSheetKey(key: string | null | undefined): key is EpisodePlayerSheetKey {
   return typeof key === 'string' && sheetKeys.has(key)
@@ -37,6 +45,17 @@ export function headingDetails(player: EpisodePlayer, strings: EpisodePlayerMess
       : strings.episodeOf(player.episodeNumber, player.episodeCount)
   const chapters = chaptersText(player.bookName, player.firstChapter, player.lastChapter, strings)
   return chapters ? `${chapters} · ${episode}` : episode
+}
+
+/** The episode's length in whole minutes, rounded up as the series lists it; the row's, once the series loaded. */
+export function episodeMinutes(player: EpisodePlayer): number {
+  const row = player.episodes.find((episode) => episode.number === player.episodeNumber)
+  return row?.durationMinutes ?? Math.ceil(player.durationSeconds / 60)
+}
+
+/** "Genesis 1–2 · Episode 1 of 16 · 14 min", the line under the watch page's title. */
+export function watchDetails(player: EpisodePlayer, strings: EpisodePlayerMessages, episodes: EpisodesMessages): string {
+  return `${headingDetails(player, strings)} · ${episodes.durationMinutes(episodeMinutes(player))}`
 }
 
 /** "Genesis 1–2 · 18 min", what the next episode covers. */
@@ -81,4 +100,9 @@ export function sceneTransform(motion: string, progress: number): string {
   }
   const zoom = motion === 'zoom_out' ? 1 + KEN_BURNS_ZOOM * (1 - progress) : 1 + KEN_BURNS_ZOOM * progress
   return `scale(${String(zoom)})`
+}
+
+/** A scene's identity: its picture without the grant and when it starts, so a renewed grant keeps its image. */
+export function sceneKey(scene: EpisodeScene): string {
+  return `${scene.imageCacheKey}@${String(scene.fromSeconds)}`
 }

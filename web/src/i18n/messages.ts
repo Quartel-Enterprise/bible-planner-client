@@ -1528,17 +1528,12 @@ export const messages: Record<Locale, Messages> = {
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episode ${String(episode)}`,
-      close: 'Close player',
-      mode: 'Video or podcast',
-      modeVideo: 'Video',
-      modePodcast: 'Podcast',
       episode: (episode) => `Episode ${String(episode)}`,
       episodeOf: (episode, count) => `Episode ${String(episode)} of ${String(count)}`,
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Position',
       positionValue: (elapsed, remaining) => `${elapsed}, ${remaining} left`,
-      remaining: (time) => `−${time}`,
       play: 'Play',
       pause: 'Pause',
       skipBackward: 'Back 15 seconds',
@@ -1578,11 +1573,24 @@ export const messages: Record<Locale, Messages> = {
       listenAgain: 'Listen again',
       cancel: 'Cancel',
       seePro: 'See Pro',
-      upNext: 'Up next',
       transcript: 'Transcript',
       transcriptHint: 'Select a line to jump to it',
       fullScreen: 'Full screen',
       exitFullScreen: 'Exit full screen',
+      minimize: 'Minimize player',
+      settings: 'Player settings',
+      subtitlesOn: 'Subtitles: on',
+      subtitlesOff: 'Subtitles: off',
+      hideSubtitles: 'Hide subtitles',
+      audioOnly: 'Audio only',
+      autoPlayNext: 'Play the next one by itself',
+      episodes: 'Episodes',
+      episodesOf: (book) => `Episodes of ${book}`,
+      finishedCount: (finished, total) => `${String(finished)} / ${String(total)} completed`,
+      openTranscript: 'Open transcript',
+      closeTranscript: 'Close transcript',
+      controlsShortcuts: 'Player',
+      episodeActions: 'Episode',
     },
     bookDetails: {
       back: 'Back',
@@ -2913,17 +2921,12 @@ export const messages: Record<Locale, Messages> = {
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episódio ${String(episode)}`,
-      close: 'Fechar player',
-      mode: 'Vídeo ou podcast',
-      modeVideo: 'Vídeo',
-      modePodcast: 'Podcast',
       episode: (episode) => `Episódio ${String(episode)}`,
       episodeOf: (episode, count) => `Episódio ${String(episode)} de ${String(count)}`,
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Posição',
       positionValue: (elapsed, remaining) => `${elapsed}, faltam ${remaining}`,
-      remaining: (time) => `−${time}`,
       play: 'Tocar',
       pause: 'Pausar',
       skipBackward: 'Voltar 15 segundos',
@@ -2963,11 +2966,24 @@ export const messages: Record<Locale, Messages> = {
       listenAgain: 'Ouvir de novo',
       cancel: 'Cancelar',
       seePro: 'Conhecer o Pro',
-      upNext: 'A seguir',
       transcript: 'Transcrição',
       transcriptHint: 'Selecione uma frase para ir até ela',
       fullScreen: 'Tela cheia',
       exitFullScreen: 'Sair da tela cheia',
+      minimize: 'Minimizar player',
+      settings: 'Ajustes do player',
+      subtitlesOn: 'Legenda: ligada',
+      subtitlesOff: 'Legenda: desligada',
+      hideSubtitles: 'Ocultar legenda',
+      audioOnly: 'Só áudio',
+      autoPlayNext: 'Tocar o próximo sozinho',
+      episodes: 'Episódios',
+      episodesOf: (book) => `Episódios de ${book}`,
+      finishedCount: (finished, total) => `${String(finished)} / ${String(total)} concluídos`,
+      openTranscript: 'Abrir transcrição',
+      closeTranscript: 'Fechar transcrição',
+      controlsShortcuts: 'Player',
+      episodeActions: 'Episódio',
     },
     bookDetails: {
       back: 'Voltar',
@@ -4302,17 +4318,12 @@ export const messages: Record<Locale, Messages> = {
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episodio ${String(episode)}`,
-      close: 'Cerrar reproductor',
-      mode: 'Video o pódcast',
-      modeVideo: 'Video',
-      modePodcast: 'Pódcast',
       episode: (episode) => `Episodio ${String(episode)}`,
       episodeOf: (episode, count) => `Episodio ${String(episode)} de ${String(count)}`,
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Posición',
       positionValue: (elapsed, remaining) => `${elapsed}, quedan ${remaining}`,
-      remaining: (time) => `−${time}`,
       play: 'Reproducir',
       pause: 'Pausar',
       skipBackward: 'Retroceder 15 segundos',
@@ -4352,11 +4363,24 @@ export const messages: Record<Locale, Messages> = {
       listenAgain: 'Escuchar de nuevo',
       cancel: 'Cancelar',
       seePro: 'Conocer Pro',
-      upNext: 'A continuación',
       transcript: 'Transcripción',
       transcriptHint: 'Selecciona una frase para ir a ella',
       fullScreen: 'Pantalla completa',
       exitFullScreen: 'Salir de pantalla completa',
+      minimize: 'Minimizar reproductor',
+      settings: 'Ajustes del reproductor',
+      subtitlesOn: 'Subtítulos: activados',
+      subtitlesOff: 'Subtítulos: desactivados',
+      hideSubtitles: 'Ocultar subtítulos',
+      audioOnly: 'Solo audio',
+      autoPlayNext: 'Reproducir el siguiente solo',
+      episodes: 'Episodios',
+      episodesOf: (book) => `Episodios de ${book}`,
+      finishedCount: (finished, total) => `${String(finished)} / ${String(total)} completados`,
+      openTranscript: 'Abrir transcripción',
+      closeTranscript: 'Cerrar transcripción',
+      controlsShortcuts: 'Reproductor',
+      episodeActions: 'Episodio',
     },
     bookDetails: {
       back: 'Volver',
@@ -5007,17 +5031,12 @@ export interface EpisodeMiniPlayerMessages {
  */
 export interface EpisodePlayerMessages {
   title: (book: string, episode: number) => string
-  close: string
-  mode: string
-  modeVideo: string
-  modePodcast: string
   episode: (episode: number) => string
   episodeOf: (episode: number, count: number) => string
   chapter: (book: string, chapter: number) => string
   chapters: (book: string, first: number, last: number) => string
   position: string
   positionValue: (elapsed: string, remaining: string) => string
-  remaining: (time: string) => string
   play: string
   pause: string
   skipBackward: string
@@ -5053,11 +5072,26 @@ export interface EpisodePlayerMessages {
   listenAgain: string
   cancel: string
   seePro: string
-  upNext: string
   transcript: string
   transcriptHint: string
   fullScreen: string
   exitFullScreen: string
+  minimize: string
+  settings: string
+  /** The stage's subtitles button, saying whether they show. */
+  subtitlesOn: string
+  subtitlesOff: string
+  hideSubtitles: string
+  audioOnly: string
+  autoPlayNext: string
+  episodes: string
+  episodesOf: (book: string) => string
+  finishedCount: (finished: number, total: number) => string
+  openTranscript: string
+  closeTranscript: string
+  /** The stage's right-click menu's groups. */
+  controlsShortcuts: string
+  episodeActions: string
 }
 
 /*
