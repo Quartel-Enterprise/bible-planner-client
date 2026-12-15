@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -58,7 +59,8 @@ internal fun EpisodeWatchPartsCard(
     modifier: Modifier = Modifier,
 ) {
     if (state.timelineParts.isEmpty()) return
-    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    // Why: another episode starts with the section closed.
+    var isExpanded by rememberSaveable(state.episodeNumber) { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -156,7 +158,10 @@ private fun PartRow(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = if (isCurrent) contentColor else colorScheme.primary,
-            modifier = Modifier.width(timeWidth),
+            maxLines = 1,
+            softWrap = false,
+            // Why: at a large font size the time widens its column rather than wrapping "12:34" in two.
+            modifier = Modifier.widthIn(min = timeWidth),
         )
         Text(
             text = part.title,

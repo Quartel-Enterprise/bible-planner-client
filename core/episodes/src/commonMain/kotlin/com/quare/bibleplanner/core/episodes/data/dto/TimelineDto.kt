@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.episodes.data.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
@@ -15,5 +16,5 @@ internal data class TimelineDto(
     @SerialName("elements") val elements: List<JsonObject>,
     @SerialName("media") val media: TimelineMediaDto?,
     // Why: absent from files published before parts existed; each part is decoded on its own, so a broken one is skipped.
-    @SerialName("parts") val parts: List<JsonObject>?,
+    @SerialName("parts") val parts: List<JsonElement>?,
 )

@@ -628,6 +628,7 @@ internal class TimelineMapperTest {
                 """{"title": "Line as text", "from": {"line": "one"}}, """ +
                 """{"title": "Until the end", "from": "end"}, """ +
                 """{"title": "Odd anchor", "from": "start"}, """ +
+                """"Not an object", 3, null, ["A list"], """ +
                 """{"title": "Kept", "from": {"line": 2}}""",
         )
 

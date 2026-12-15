@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineListItemModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /*
@@ -75,7 +76,7 @@ internal class TimelineMapper(
 
     // Why: a part that can't be read, has no title, points at a missing line or comes out of order is skipped.
     private fun toParts(
-        parts: List<JsonObject>,
+        parts: List<JsonElement>,
         lines: Map<Int, TimelineLineDto>,
     ): List<TimelinePartModel> {
         val result = mutableListOf<TimelinePartModel>()
@@ -91,9 +92,10 @@ internal class TimelineMapper(
     }
 
     private fun toPartOrNull(
-        json: JsonObject,
+        json: JsonElement,
         lines: Map<Int, TimelineLineDto>,
     ): TimelinePartModel? {
+        if (json !is JsonObject) return null
         // Why: a SerializationException is an IllegalArgumentException, as is a missing or malformed field.
         val dto = try {
             this.json.decodeFromJsonElement(TimelinePartDto.serializer(), json)

@@ -142,8 +142,8 @@ struct EpisodeWatchDuoColumn: View {
                 EpisodeWatchDetails(state: state, strings: strings)
                 EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
                 EpisodeWatchTransport(state: state, strings: strings, onEvent: onEvent)
+                // "In this episode" is left out: the tabs panel below fills what is left, and an open list would crush it.
                 EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isTranscriptBeside: true)
-                EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
             }
             .padding(.horizontal, 16)
             EpisodeWatchTabsPanel(state: state, strings: strings, onEvent: onEvent)

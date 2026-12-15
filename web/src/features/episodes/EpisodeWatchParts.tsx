@@ -16,6 +16,8 @@ export function EpisodeWatchParts({ player, events }: { player: EpisodePlayer; e
   if (player.timelineParts.length === 0) return null
   return (
     <Collapsible
+      // Why: another episode starts with the section closed.
+      key={player.episodeNumber}
       className="rounded-xl border bg-card"
       onOpenChange={(isOpen) => {
         events.handleTimelinePartsToggle(isOpen)
@@ -45,7 +47,7 @@ export function EpisodeWatchParts({ player, events }: { player: EpisodePlayer; e
                     events.handleTimelinePartClick(part.lineNumber)
                   }}
                 >
-                  <span className={cn('w-12 shrink-0 font-semibold tabular-nums', !isCurrent && 'text-primary')}>
+                  <span className={cn('min-w-12 shrink-0 font-semibold whitespace-nowrap tabular-nums', !isCurrent && 'text-primary')}>
                     {clock(part.startSeconds)}
                   </span>
                   <span className="flex-1">
