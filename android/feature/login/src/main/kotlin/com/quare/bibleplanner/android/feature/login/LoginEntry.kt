@@ -17,7 +17,6 @@ import com.quare.bibleplanner.feature.login.presentation.LoginViewModel
 import com.quare.bibleplanner.feature.login.presentation.model.LoginResultMessage
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiAction
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
-import com.quare.bibleplanner.feature.login.presentation.rememberNativeSignInLauncher
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 

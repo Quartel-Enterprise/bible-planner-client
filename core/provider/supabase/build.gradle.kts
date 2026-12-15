@@ -60,19 +60,18 @@ kotlin {
             implementation(projects.core.provider.supabase.testing)
         }
 
-        // Why: compose-auth's native Google and Apple sign-in only exists on Android and iOS (installNativeSignIn).
-        val mobileMain = create("mobileMain") {
-            dependsOn(commonMain.get())
+        androidMain {
             dependencies {
+                implementation(libs.ktor.client.okhttp)
+                // Why: only Android signs in with compose-auth's native Google and Apple sheets (installNativeSignIn).
                 implementation(project.dependencies.platform(libs.supabase.bom))
                 implementation(libs.supabase.compose.auth)
             }
         }
-        androidMain {
-            dependsOn(mobileMain)
-            dependencies {
-                implementation(libs.ktor.client.okhttp)
-            }
+        // Why: iOS and macOS sign in with SwiftUI's ID token, the desktop and the web through the browser, so none of
+        // them installs a native sign-in.
+        val nonAndroidMain = create("nonAndroidMain") {
+            dependsOn(commonMain.get())
         }
         // Why: iOS and macOS share the Darwin HTTP engine and the session storage.
         appleMain {
@@ -82,7 +81,7 @@ kotlin {
             }
         }
         iosMain {
-            dependsOn(mobileMain)
+            dependsOn(nonAndroidMain)
             dependsOn(appleMain.get())
         }
         iosArm64Main {
@@ -91,25 +90,21 @@ kotlin {
         iosSimulatorArm64Main {
             dependsOn(iosMain.get())
         }
-        val nonMobileMain = create("nonMobileMain") {
-            dependsOn(commonMain.get())
-        }
         webMain {
-            dependsOn(nonMobileMain)
+            dependsOn(nonAndroidMain)
             dependencies {
                 implementation(libs.ktor.client.js)
             }
         }
-        // Why: compose-auth's native sign-in has no macOS artifact, so macOS takes the non-mobile fallback.
         macosMain {
-            dependsOn(nonMobileMain)
+            dependsOn(nonAndroidMain)
             dependsOn(appleMain.get())
         }
         macosArm64Main {
             dependsOn(macosMain.get())
         }
         jvmMain {
-            dependsOn(nonMobileMain)
+            dependsOn(nonAndroidMain)
             dependencies {
                 implementation(libs.ktor.client.cio)
             }

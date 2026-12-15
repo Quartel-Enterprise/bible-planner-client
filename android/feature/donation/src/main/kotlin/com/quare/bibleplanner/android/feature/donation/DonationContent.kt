@@ -62,7 +62,6 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
-import com.quare.bibleplanner.feature.donation.presentation.DonationIcons
 import com.quare.bibleplanner.feature.donation.presentation.DonationSection
 import com.quare.bibleplanner.feature.donation.presentation.DonationType
 import com.quare.bibleplanner.feature.donation.presentation.DonationUiEvent

@@ -24,7 +24,6 @@ import com.quare.bibleplanner.feature.verse.share.presentation.ShareVerseViewMod
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ImageSaveResult
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiAction
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiEvent
-import com.quare.bibleplanner.feature.verse.share.presentation.utils.rememberImageSaver
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.launch

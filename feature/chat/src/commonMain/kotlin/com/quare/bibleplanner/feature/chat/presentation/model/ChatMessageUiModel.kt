@@ -1,8 +1,5 @@
 package com.quare.bibleplanner.feature.chat.presentation.model
 
-import androidx.compose.runtime.Immutable
-
-@Immutable
 data class ChatMessageUiModel(
     val id: String,
     val text: String,
