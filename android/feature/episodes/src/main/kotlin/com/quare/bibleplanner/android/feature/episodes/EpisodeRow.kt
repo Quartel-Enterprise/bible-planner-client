@@ -42,7 +42,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlay
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
 private const val STATE_SEPARATOR = ", "
-private const val META_SEPARATOR = " · "
+internal const val META_SEPARATOR = " · "
 private val thumbnailWidth = 112.dp
 private val trailingSize = 40.dp
 private val loadingIndicatorSize = 20.dp
@@ -232,9 +232,9 @@ private fun EpisodeRowUiModel.toMetaText(): String {
     ).joinToString(META_SEPARATOR)
 }
 
-// Why: the thumbnail and the trailing icon are pictures, so a screen reader hears their meaning here.
+// Why: the thumbnail and the trailing icon are pictures, so a screen reader hears their meaning here, in either list.
 @Composable
-private fun EpisodeRowUiModel.toStateText(): String = listOfNotNull(
+internal fun EpisodeRowUiModel.toStateText(): String = listOfNotNull(
     stringResource(R.string.episodes_state_pro).takeIf { isLocked },
     stringResource(R.string.episodes_state_listened).takeIf { isFinished },
     stringResource(R.string.episodes_state_playing).takeIf { playback == EpisodeRowPlayback.PLAYING },

@@ -1,90 +1,133 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
 private const val STAGE_ASPECT_RATIO = 16f / 9f
-private val wideLayoutMinWidth = 840.dp
+private const val STAGE_MAX_HEIGHT_FRACTION = 0.6f
 private val compactHeightMaxHeight = 480.dp
-private val columnMaxWidth = 560.dp
-private val transcriptPanelWidth = 380.dp
-private val contentPadding = 16.dp
-private val fullScreenControlsTimeout = 3.seconds
-private val fullScreenControlsScrim = Color.Black.copy(alpha = 0.35f)
+private val wideLayoutMinWidth = 600.dp
+private val detailsMaxWidth = 680.dp
+private const val DETAILS_KEY = "details"
+private const val SERIES_HEADER_KEY = "series_header"
 
+/*
+ * Why: the watch page, the stage pinned under the status bar and the episode and its series scrolling beneath it. A
+ * phone on its side, or the full screen button, shows only the stage; audio only has no video to fill the screen with.
+ */
 @Composable
 internal fun EpisodePlayerContent(
     state: EpisodePlayerUiState,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
+    var isFullScreenRequested by rememberSaveable { mutableStateOf(false) }
+    // Why: above the full-screen switch, so the controls stay as they were when the stage moves in or out of it.
+    val stageControlsShownState = rememberSaveable { mutableStateOf(false) }
+    /*
+     * Why: full screen left while the window is on its side stays left until it isn't, so back and the button still
+     * work where the rotation request is ignored (split screen, a free-form window).
+     */
+    var isSideFullScreenDismissed by rememberSaveable { mutableStateOf(false) }
+    val orientation = rememberPlayerOrientation()
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val loaded = state as? EpisodePlayerUiState.Loaded
-        // Why: a phone on its side shows only the video, as a full screen player does.
+        val isOnItsSide = maxWidth > maxHeight && maxHeight < compactHeightMaxHeight
+        LaunchedEffect(isOnItsSide) {
+            if (!isOnItsSide) isSideFullScreenDismissed = false
+        }
         val isFullScreen = loaded?.isAudioOnly == false &&
-            maxWidth > maxHeight &&
-            maxHeight < compactHeightMaxHeight
+            (isFullScreenRequested || (isOnItsSide && !isSideFullScreenDismissed))
+        val onFullScreenToggle = {
+            if (isFullScreen) {
+                isFullScreenRequested = false
+                isSideFullScreenDismissed = isOnItsSide
+                orientation.exitFullScreen(isOnItsSide)
+            } else {
+                isFullScreenRequested = true
+                orientation.enterFullScreen()
+            }
+        }
+        /*
+         * Why: audio only turned on from the gear, or an episode that stopped, has no video to fill the screen with, so
+         * full screen is left and the phone gets its rotation back with it.
+         */
+        val canShowFullScreen = state !is EpisodePlayerUiState.Stopped && loaded?.isAudioOnly != true
+        LaunchedEffect(canShowFullScreen) {
+            if (!canShowFullScreen && isFullScreenRequested) {
+                isFullScreenRequested = false
+                orientation.exitFullScreen(isOnItsSide)
+            }
+        }
+        // Why: back from a screen opened over full screen (the reader, the paywall), which gave the rotation back.
+        LaunchedEffect(Unit) {
+            if (isFullScreenRequested && canShowFullScreen) orientation.enterFullScreen()
+        }
+        NavigationBackHandler(
+            state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+            isBackEnabled = isFullScreen,
+            onBackCompleted = onFullScreenToggle,
+        )
         if (loaded != null && isFullScreen) {
-            FullScreenPlayerLayout(
+            HiddenSystemBarsEffect()
+            EpisodeWatchStageBox(
                 state = loaded,
+                isFullScreen = true,
+                controlsShownState = stageControlsShownState,
+                onFullScreenToggle = onFullScreenToggle,
                 onEvent = onEvent,
+                modifier = Modifier.fillMaxSize(),
+                overlayModifier = Modifier.safeDrawingPadding(),
             )
         } else {
-            // Why: a short window on its side puts the transcript beside the controls, which then never clip.
-            val isCompactLandscape = maxWidth > maxHeight && maxHeight < compactHeightMaxHeight
-            PlayerScaffold(
+            LightStatusBarIconsEffect()
+            WatchPageLayout(
                 state = state,
-                isWide = maxWidth >= wideLayoutMinWidth || isCompactLandscape,
+                stageMaxWidth = maxHeight * STAGE_MAX_HEIGHT_FRACTION * STAGE_ASPECT_RATIO,
+                isWide = maxWidth >= wideLayoutMinWidth,
+                controlsShownState = stageControlsShownState,
+                onFullScreenToggle = onFullScreenToggle,
                 onEvent = onEvent,
             )
         }
@@ -97,384 +140,139 @@ internal fun EpisodePlayerContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Why: the stage keeps at most part of the height, so a short window (a tablet on its side) still shows the episode.
 @Composable
-private fun PlayerScaffold(
+private fun WatchPageLayout(
     state: EpisodePlayerUiState,
+    stageMaxWidth: Dp,
     isWide: Boolean,
+    controlsShownState: MutableState<Boolean>,
+    onFullScreenToggle: () -> Unit,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    (state as? EpisodePlayerUiState.Loaded)?.let { loaded ->
-                        Text(
-                            text = stringResource(
-                                R.string.episode_player_title,
-                                loaded.bookName,
-                                loaded.episodeNumber,
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-                },
-                navigationIcon = { CloseButton(onEvent = onEvent) },
-            )
-        },
-    ) { innerPadding ->
-        val bodyModifier = Modifier
-            .padding(innerPadding)
-            .fillMaxSize()
-        when (state) {
-            EpisodePlayerUiState.Loading -> Box(
-                modifier = bodyModifier,
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-
-            is EpisodePlayerUiState.Stopped -> StoppedEpisodeContent(
-                state = state,
-                onPlayClick = { onEvent(EpisodePlayerUiEvent.OnRetryClick) },
-                modifier = bodyModifier,
-            )
-
-            is EpisodePlayerUiState.Loaded -> if (isWide) {
-                WidePlayerLayout(
-                    state = state,
-                    onEvent = onEvent,
-                    modifier = bodyModifier,
-                )
-            } else {
-                NarrowPlayerLayout(
-                    state = state,
-                    onEvent = onEvent,
-                    modifier = bodyModifier,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StoppedEpisodeContent(
-    state: EpisodePlayerUiState.Stopped,
-    onPlayClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(contentPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(
-            space = 12.dp,
-            alignment = Alignment.CenterVertically,
-        ),
-    ) {
-        Text(
-            text = state.title ?: stringResource(
-                R.string.episode_player_episode,
-                state.episodeNumber,
-            ),
-            style = MaterialTheme.typography.headlineSmall,
-            fontFamily = displaySerifFontFamily,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.episode_player_stopped),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Button(onClick = onPlayClick) { Text(text = stringResource(R.string.episode_player_play)) }
-    }
-}
-
-@Composable
-private fun CloseButton(
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    IconButton(onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) }) {
-        Icon(
-            imageVector = Icons.Rounded.KeyboardArrowDown,
-            contentDescription = stringResource(R.string.episode_player_close),
-            tint = tint,
-        )
-    }
-}
-
-// Why: the video scrolls with its controls, while the transcript keeps the controls pinned below it.
-@Composable
-private fun NarrowPlayerLayout(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        if (!state.isAudioOnly) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = columnMaxWidth)
-                    .verticalScroll(rememberScrollState())
-                    .padding(contentPadding),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                RoundedStageDisplay(
-                    state = state,
-                    onEvent = onEvent,
-                )
-                PlayerControlsSection(
-                    state = state,
-                    onEvent = onEvent,
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = columnMaxWidth)
-                    .fillMaxHeight()
-                    .padding(contentPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                EpisodeHeading(state = state)
-                EpisodeModeToggle(
-                    isAudioOnly = state.isAudioOnly,
-                    onEvent = onEvent,
-                )
-                PodcastStatusCard(
-                    state = state,
-                    onEvent = onEvent,
-                )
-                EpisodeTranscriptList(
-                    lines = state.transcript,
-                    currentLineNumber = state.currentLineNumber,
-                    onEvent = onEvent,
-                    modifier = Modifier.weight(1f),
-                )
-                EpisodeProgressSlider(
-                    state = state,
-                    onEvent = onEvent,
-                )
-                EpisodePlaybackButtonsRow(
-                    status = state.status,
-                    onEvent = onEvent,
-                )
-                EpisodeSecondaryActionsRow(
-                    state = state,
-                    onEvent = onEvent,
-                )
-                UpNextCard(
-                    state = state,
-                    onEvent = onEvent,
-                )
-            }
-        }
-    }
-}
-
-// Why: on a wide window the player sits on the left and the transcript stays beside it in both modes.
-@Composable
-private fun WidePlayerLayout(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Column(
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
             modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .fillMaxWidth()
+                .background(stageBackground)
+                .windowInsetsTopHeight(WindowInsets.statusBars),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(stageBackground),
+            contentAlignment = Alignment.Center,
         ) {
-            if (!state.isAudioOnly) {
-                RoundedStageDisplay(
+            val stageModifier = Modifier
+                .widthIn(max = stageMaxWidth)
+                .fillMaxWidth()
+                .aspectRatio(STAGE_ASPECT_RATIO)
+            when (state) {
+                EpisodePlayerUiState.Loading -> StageFrameBox(modifier = stageModifier) {
+                    StageLoadingOverlay()
+                    StageMinimizeButton(
+                        onEvent = onEvent,
+                        modifier = Modifier.padding(6.dp),
+                    )
+                }
+
+                is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = stageModifier) {
+                    StageStoppedOverlay(
+                        title = state.title ?: stringResource(
+                            R.string.episode_player_episode,
+                            state.episodeNumber,
+                        ),
+                        onPlayClick = { onEvent(EpisodePlayerUiEvent.OnRetryClick) },
+                    )
+                    StageMinimizeButton(
+                        onEvent = onEvent,
+                        modifier = Modifier.padding(6.dp),
+                    )
+                }
+
+                is EpisodePlayerUiState.Loaded -> EpisodeWatchStageBox(
                     state = state,
+                    isFullScreen = false,
+                    controlsShownState = controlsShownState,
+                    onFullScreenToggle = onFullScreenToggle,
                     onEvent = onEvent,
-                )
-            } else {
-                PodcastStatusCard(
-                    state = state,
-                    onEvent = onEvent,
+                    modifier = stageModifier,
                 )
             }
-            PlayerControlsSection(
-                state = state,
+        }
+        val loaded = state as? EpisodePlayerUiState.Loaded
+        when {
+            loaded == null -> Spacer(modifier = Modifier.weight(1f))
+
+            loaded.isTranscriptOpen -> EpisodeWatchTranscriptPanel(
+                lines = loaded.transcript,
+                currentLineNumber = loaded.currentLineNumber,
+                onEvent = onEvent,
+                modifier = Modifier
+                    .weight(1f)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .navigationBarsPadding(),
+            )
+
+            else -> WatchPageList(
+                state = loaded,
+                isWide = isWide,
                 onEvent = onEvent,
             )
         }
-        EpisodeTranscriptList(
-            lines = state.transcript,
-            currentLineNumber = state.currentLineNumber,
-            onEvent = onEvent,
-            modifier = Modifier.widthIn(max = transcriptPanelWidth),
-        )
     }
 }
 
 @Composable
-private fun PlayerControlsSection(
+private fun ColumnScope.WatchPageList(
     state: EpisodePlayerUiState.Loaded,
+    isWide: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
-    EpisodeModeToggle(
-        isAudioOnly = state.isAudioOnly,
-        onEvent = onEvent,
-    )
-    EpisodeHeading(state = state)
-    EpisodeProgressSlider(
-        state = state,
-        onEvent = onEvent,
-    )
-    EpisodePlaybackButtonsRow(
-        status = state.status,
-        onEvent = onEvent,
-    )
-    EpisodeSecondaryActionsRow(
-        state = state,
-        onEvent = onEvent,
-    )
-    UpNextCard(
-        state = state,
-        onEvent = onEvent,
-    )
-}
-
-@Composable
-private fun UpNextCard(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-) {
-    state.nextEpisode?.let { next ->
-        EpisodeNextCard(
-            next = next,
-            bookName = state.bookName,
-            onEvent = onEvent,
-        )
-    }
-}
-
-@Composable
-private fun RoundedStageDisplay(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-) {
-    EpisodeStageDisplay(
-        state = state,
-        onEvent = onEvent,
+    val navigationBarsPadding = WindowInsets.navigationBars.asPaddingValues()
+    // Why: a wide window keeps the text to a readable width under the stage, as a tablet held upright does.
+    val itemModifier = Modifier
+        .widthIn(max = if (isWide) detailsMaxWidth else Dp.Unspecified)
+        .fillMaxWidth()
+    LazyColumn(
         modifier = Modifier
+            .weight(1f)
             .fillMaxWidth()
-            .aspectRatio(STAGE_ASPECT_RATIO)
-            .clip(RoundedCornerShape(16.dp)),
-    )
-}
-
-// Why: without the video, loading, a failure and the end of the episode still need the stage's card to show.
-@Composable
-private fun PodcastStatusCard(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-) {
-    if (!state.isShowingStatusOverlay()) return
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 200.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(stageBackground),
+            // Why: a phone on its side with audio only keeps the list clear of a side navigation bar and the cutout.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(
+            top = 16.dp,
+            bottom = navigationBarsPadding.calculateBottomPadding() + 16.dp,
+        ),
     ) {
-        StageStatusOverlay(
-            state = state,
-            onEvent = onEvent,
-        )
-    }
-}
-
-/*
- * Why: the controls cover the video only for a moment after a tap, so the scene stays in view while it plays; a card
- * over the stage (loading, failure, end) brings its own buttons, so only the close button stays beside it.
- */
-@Composable
-private fun FullScreenPlayerLayout(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-) {
-    var areControlsShown by remember { mutableStateOf(true) }
-    var isScrubbing by remember { mutableStateOf(false) }
-    var lastTouch by remember { mutableIntStateOf(0) }
-    val isShowingStatusOverlay = state.isShowingStatusOverlay()
-    LaunchedEffect(areControlsShown, lastTouch, state.status, isScrubbing) {
-        if (areControlsShown && !isScrubbing && state.status == EpisodePlayerStatus.PLAYING) {
-            delay(fullScreenControlsTimeout)
-            areControlsShown = false
+        item(key = DETAILS_KEY) {
+            EpisodeWatchDetailsSection(
+                state = state,
+                onEvent = onEvent,
+                modifier = itemModifier.padding(bottom = 20.dp),
+            )
         }
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(stageBackground)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                areControlsShown = !areControlsShown
-                lastTouch++
-            },
-    ) {
-        EpisodeStageDisplay(
-            state = state,
-            onEvent = onEvent,
-            modifier = Modifier.fillMaxSize(),
-            overlayModifier = Modifier.safeDrawingPadding(),
-        )
-        AnimatedVisibility(
-            visible = areControlsShown || isShowingStatusOverlay,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .then(if (isShowingStatusOverlay) Modifier else Modifier.background(fullScreenControlsScrim))
-                    .safeDrawingPadding(),
-            ) {
-                CloseButton(
-                    onEvent = onEvent,
-                    tint = onStage,
-                )
-                if (!isShowingStatusOverlay) {
-                    EpisodePlaybackButtonsRow(
-                        status = state.status,
-                        onEvent = { event ->
-                            lastTouch++
-                            onEvent(event)
-                        },
-                        contentColor = onStage,
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                    EpisodeProgressSlider(
-                        state = state,
-                        onEvent = onEvent,
-                        contentColor = onStage,
-                        onScrubbingChange = { isDragging ->
-                            isScrubbing = isDragging
-                            lastTouch++
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(
-                                horizontal = 24.dp,
-                                vertical = 8.dp,
-                            ),
-                    )
-                }
-            }
+        item(key = SERIES_HEADER_KEY) {
+            EpisodeWatchSeriesHeader(
+                bookName = state.bookName,
+                finishedCount = state.finishedCount,
+                episodeCount = state.episodeCount,
+                modifier = itemModifier.padding(bottom = 6.dp),
+            )
+        }
+        items(
+            items = state.episodes,
+            key = EpisodeRowUiModel::number,
+        ) { row ->
+            EpisodeWatchRow(
+                row = row,
+                bookName = state.bookName,
+                isCurrent = row.number == state.episodeNumber,
+                onClick = { onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(row.number)) },
+                modifier = itemModifier.padding(horizontal = 12.dp),
+            )
         }
     }
 }

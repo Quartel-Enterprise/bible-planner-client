@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,7 +39,12 @@ internal fun EpisodeRowDownloadButton(
     onCancelClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
-    var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var isConfirmingDelete by rememberSaveable(episodeNumber) { mutableStateOf(false) }
+    // Why: a download removed elsewhere drops the question, so it doesn't come back once the episode downloads again.
+    val isDownloaded = download == EpisodeRowDownload.Downloaded
+    LaunchedEffect(isDownloaded) {
+        if (!isDownloaded) isConfirmingDelete = false
+    }
     when (download) {
         EpisodeRowDownload.Hidden -> Unit
 
@@ -96,7 +102,7 @@ internal fun EpisodeRowDownloadButton(
             }
         }
     }
-    if (isConfirmingDelete) {
+    if (isConfirmingDelete && isDownloaded) {
         AlertDialog(
             onDismissRequest = { isConfirmingDelete = false },
             title = { Text(text = stringResource(R.string.episodes_download_remove_title)) },
