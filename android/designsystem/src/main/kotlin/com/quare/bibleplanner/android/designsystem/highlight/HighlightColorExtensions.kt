@@ -4,10 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 
-/*
- * Why: keep in sync with ui/component/.../highlight/HighlightColorExtensions.kt, which this copies for the
- * native screens, until :ui:component is deleted.
- */
+// Why: keep in sync with web/src/lib/highlightColors.ts and the SwiftUI swatches, so a highlight looks the same everywhere.
 
 private const val CUSTOM_BACKGROUND_ALPHA = 0.35f
 private const val PERCENT = 100f

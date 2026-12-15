@@ -16,7 +16,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 // that have a src/androidDeviceTest directory. scripts/ui_test_shard.sh finds those modules by
 // the same directory, so the build and the CI workflow never disagree on which ones they are.
 private const val UI_TEST_CLASS_PATTERN = "*UiTest"
-private const val UI_TESTING_MODULE = ":ui:testing"
+private const val VIEWMODEL_TESTING_MODULE = ":core:presentation:testing"
 private const val DEVICE_TEST_SOURCE_SET = "androidDeviceTest"
 private const val INSTRUMENTATION_RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 private const val DEVICE_TEST_TASK_SUFFIX = "AndroidDeviceTest"
@@ -51,13 +51,12 @@ fun Project.configureComposeUiTests() {
         systemProperty(AWT_HEADLESS_PROPERTY, true)
     }
 
-    if (path == UI_TESTING_MODULE) return
+    if (path == VIEWMODEL_TESTING_MODULE) return
     extensions.configure<KotlinMultiplatformExtension> {
         sourceSets.named("commonTest") {
             dependencies {
-                // The ui-test API, and setUiTestContent, which fills in what each platform's test
-                // host leaves out.
-                implementation(project(UI_TESTING_MODULE))
+                // ViewModelTestStore, which the ViewModel tests of these modules use.
+                implementation(project(VIEWMODEL_TESTING_MODULE))
             }
         }
         // Skiko's native library for the machine running the tests: the jvm target renders

@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.date.rememberPlanDayLabel
 import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
 import com.quare.bibleplanner.android.designsystem.icon.SheetIconTile
 import com.quare.bibleplanner.android.designsystem.icon.sheetIconTileShape
@@ -52,7 +52,6 @@ import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffec
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.core.books.util.toReadingLabel
-import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.DayTimingState
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.model.StudyCtaState
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
@@ -60,11 +59,8 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayR
 import com.valentinilk.shimmer.ShimmerBounds
 import com.valentinilk.shimmer.rememberShimmer
 import com.valentinilk.shimmer.shimmer
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalDate
 import software.quare.loadable.valueOrNull
-import java.time.format.TextStyle
-import java.util.Locale
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private val cardIconSize = 22.dp
 private val hintIconSize = 14.dp
@@ -79,8 +75,6 @@ private val cardSkeletonHeight = 72.dp
 private val hintSkeletonWidth = 210.dp
 private val hintSkeletonHeight = 12.dp
 private val bodySkeletonWidthFractions = listOf(1f, 0.94f, 0.62f)
-private const val PORTUGUESE_BRAZIL_TAG = "pt-BR"
-private const val SPANISH_TAG = "es"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -217,7 +211,7 @@ private fun LoadedContent(
 ) {
     val isToday = state.timing == DayTimingState.ON_TIME
     val dayLabel = state.plannedReadDate?.takeIf { !isToday }?.let { date ->
-        dayLabelText(
+        rememberPlanDayLabel(
             date = date,
             language = state.language,
         )
@@ -368,35 +362,6 @@ private fun QuotaHintRow(hint: String) {
 }
 
 @Composable
-private fun dayLabelText(
-    date: LocalDate,
-    language: Language,
-): String {
-    val monthName = remember(date, language) { date.toMonthName(language) }
-    return stringResource(R.string.day_reading_complete_day_label, date.day, monthName)
-}
-
-/*
- * Why: a device in a language the app doesn't translate (French, pt-PT) shows the English strings, so the month
- * must follow the app's Language rather than the configuration locale, or it reads "Janvier 5".
- */
-private fun LocalDate.toMonthName(language: Language): String {
-    val locale = language.toLocale()
-    val rawMonthName = toJavaLocalDate().month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-    return if (language == Language.ENGLISH) {
-        rawMonthName.replaceFirstChar { char -> char.titlecase(locale) }
-    } else {
-        rawMonthName.lowercase(locale)
-    }
-}
-
-private fun Language.toLocale(): Locale = when (this) {
-    Language.ENGLISH -> Locale.ENGLISH
-    Language.PORTUGUESE_BRAZIL -> Locale.forLanguageTag(PORTUGUESE_BRAZIL_TAG)
-    Language.SPANISH -> Locale.forLanguageTag(SPANISH_TAG)
-}
-
-@Composable
 private fun kickerText(
     timing: DayTimingState,
     dayLabel: String?,
@@ -465,15 +430,15 @@ private fun ctaText(
     }
 
     is StudyCtaState.FreeWithQuota -> if (isToday) {
-        stringResource(R.string.day_reading_complete_cta_generate_today)
+        stringResource(DesignSystemR.string.day_reading_complete_cta_generate_today)
     } else {
-        stringResource(R.string.day_reading_complete_cta_generate_other_day)
+        stringResource(DesignSystemR.string.day_reading_complete_cta_generate_other_day)
     }
 
     StudyCtaState.Pro -> if (isToday) {
-        stringResource(R.string.day_reading_complete_cta_view_today)
+        stringResource(DesignSystemR.string.day_reading_complete_cta_view_today)
     } else {
-        stringResource(R.string.day_reading_complete_cta_view_other_day)
+        stringResource(DesignSystemR.string.day_reading_complete_cta_view_other_day)
     }
 }
 

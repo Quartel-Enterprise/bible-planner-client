@@ -12,7 +12,7 @@ import java.io.File
 import java.time.Duration
 
 // The Google Play art of a native Android screen: the module's unit tests draw its android/* screen under
-// Robolectric as a bare PNG per device and language (*PlayArtCaptures, from :ui:screenshots:testing), which
+// Robolectric as a bare PNG per device and language (*PlayArtCaptures, from :android:screenshots:testing), which
 // scripts/store-screenshots/listing-art/compose.mjs lays out, and the README's opening image (scripts/readme-hero)
 // takes the English phone's plan from (-PreadmeHero, the phone in English alone). Nothing is framed here. See docs/store-listing-screenshots.md.
 // One module's captures fit in a 2 GB heap, since CI's build job shares its 16 GB runner with the Gradle (8 GB) and
@@ -31,7 +31,7 @@ private const val ART_LOCALES_VARIABLE = "ART_LOCALES"
 private const val LOCALES_TABLE = "scripts/store-screenshots/locales.tsv"
 private const val TEST_HEAP = "2g"
 private const val RENDER_TIMEOUT_MINUTES = 15L
-private const val SCREENSHOT_TESTING_MODULE = ":ui:screenshots:testing"
+private const val SCREENSHOT_TESTING_MODULE = ":android:screenshots:testing"
 private const val RENDER_SLOT_SERVICE = "playStoreScreenshotRenderSlot"
 
 // Why: each generator forks a Robolectric JVM. Several at once, next to the Gradle and Kotlin daemons

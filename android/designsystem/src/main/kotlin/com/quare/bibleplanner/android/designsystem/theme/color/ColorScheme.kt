@@ -3,8 +3,6 @@ package com.quare.bibleplanner.android.designsystem.theme.color
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
-// Why: keep in sync with ui/theme/.../color/ColorScheme.kt, which this copies for the native screens, until :ui:theme is deleted.
-
 val lightScheme = lightColorScheme(
     primary = primaryLight,
     onPrimary = onPrimaryLight,

@@ -21,11 +21,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/*
- * Why: keep in sync with ui/component/.../colorpicker/ColorPickerSlider.kt, which this copies for the native
- * screens, until :ui:component is deleted.
- */
-
 private const val THUMB_BORDER_ALPHA = 0.18f
 private val trackHeight = 14.dp
 private val thumbSize = 22.dp

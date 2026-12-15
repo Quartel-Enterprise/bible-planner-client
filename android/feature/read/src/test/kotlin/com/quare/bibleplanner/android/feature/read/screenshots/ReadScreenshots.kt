@@ -1,9 +1,9 @@
 package com.quare.bibleplanner.android.feature.read.screenshots
 
-import com.quare.bibleplanner.ui.screenshots.testing.PlayArtCaptures
-import com.quare.bibleplanner.ui.screenshots.testing.PlayArtCase
-import com.quare.bibleplanner.ui.screenshots.testing.PlayArtScreen
-import com.quare.bibleplanner.ui.screenshots.testing.playArtCases
+import com.quare.bibleplanner.android.screenshots.testing.PlayArtCaptures
+import com.quare.bibleplanner.android.screenshots.testing.PlayArtCase
+import com.quare.bibleplanner.android.screenshots.testing.PlayArtScreen
+import com.quare.bibleplanner.android.screenshots.testing.playArtCases
 import org.robolectric.ParameterizedRobolectricTestRunner
 
 /**

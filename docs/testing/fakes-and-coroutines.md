@@ -82,7 +82,7 @@ A fake used by a single module stays a `private class` in that module's tests.
   setting it`. Two things prevent it:
   - Pass the test dispatcher to collaborators that take one (`GetPlansByWeekUseCase(scoringDispatcher =
     testDispatcher)`), so their work stays on the test scheduler.
-  - Create the ViewModel through `ViewModelTestStore` (`:ui:testing`, on every Compose module's test
+  - Create the ViewModel through `ViewModelTestStore` (`:core:presentation:testing`, on every Compose module's test
     classpath) and run the test with its `runTest`. At the end of the test, failed or not, it clears the
     ViewModels and waits for their work, which covers what can't be injected:
 

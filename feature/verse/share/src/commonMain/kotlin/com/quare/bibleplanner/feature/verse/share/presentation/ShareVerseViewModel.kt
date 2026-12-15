@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.ShareVerseNavRoute
 import com.quare.bibleplanner.core.plan.domain.usecase.GetReadingStreak
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.presentation.observe
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -28,7 +29,6 @@ import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareProOpt
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiAction
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiEvent
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareVerseUiState
-import com.quare.bibleplanner.ui.utils.observe
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

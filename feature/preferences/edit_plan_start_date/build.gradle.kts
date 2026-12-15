@@ -23,10 +23,6 @@ kotlin {
             implementation(projects.core.date)
             implementation(projects.core.loginNudge)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

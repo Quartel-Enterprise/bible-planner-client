@@ -24,10 +24,6 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.utils)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             // Navigation 3
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelCompose)

@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.presentation.observe
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -20,7 +21,6 @@ import com.quare.bibleplanner.feature.read.presentation.listening.ListeningPlayb
 import com.quare.bibleplanner.feature.read.presentation.listening.mapper.ListeningPlayerUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningControl
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSurface
-import com.quare.bibleplanner.ui.utils.observe
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

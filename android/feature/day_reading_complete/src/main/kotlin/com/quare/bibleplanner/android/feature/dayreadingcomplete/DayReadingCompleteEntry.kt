@@ -19,6 +19,7 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.viewmodel.
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 internal fun DayReadingCompleteNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
@@ -51,6 +52,8 @@ private fun Context.createSnackbarMessage(message: DayReadingCompleteMessage): A
 
 @StringRes
 private fun DayReadingCompleteMessage.toStringRes(): Int = when (this) {
-    DayReadingCompleteMessage.OFFLINE -> R.string.day_reading_complete_offline_message
-    DayReadingCompleteMessage.NEVER_SHOW_CONFIRMATION -> R.string.day_reading_complete_never_show_confirmation
+    DayReadingCompleteMessage.OFFLINE -> DesignSystemR.string.day_reading_complete_offline_message
+
+    DayReadingCompleteMessage.NEVER_SHOW_CONFIRMATION ->
+        DesignSystemR.string.day_reading_complete_never_show_confirmation
 }

@@ -23,10 +23,6 @@
         <item quantity="one">%1$s · summary, context and reflection for the chapter</item>
         <item quantity="other">%1$s · summary, context and reflections for the %2$d chapters</item>
     </plurals>
-    <string name="day_reading_complete_cta_generate_today">Generate today\'s study</string>
-    <string name="day_reading_complete_cta_generate_other_day">Generate that day\'s study</string>
-    <string name="day_reading_complete_cta_view_today">View today\'s study</string>
-    <string name="day_reading_complete_cta_view_other_day">View that day\'s study</string>
     <string name="day_reading_complete_cta_subscribe">Subscribe to Pro</string>
     <plurals name="day_reading_complete_quota_hint">
         <item quantity="one">%1$d of %2$d free analysis left · generating uses 1</item>
@@ -36,9 +32,6 @@
         <item quantity="one">Your %1$d free analysis is used up</item>
         <item quantity="other">Your %1$d free analyses are used up</item>
     </plurals>
-    <string name="day_reading_complete_day_label">%2$s %1$d</string>
-    <string name="day_reading_complete_offline_message">You\'re offline right now, so the study can\'t be generated.</string>
     <string name="day_reading_complete_never_show">Don\'t show again</string>
-    <string name="day_reading_complete_never_show_confirmation">You won\'t see this suggestion anymore. You can turn it back on in Profile › Preferences.</string>
     <string name="day_reading_complete_cta_unlock">Unlock</string>
 </resources>

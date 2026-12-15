@@ -78,8 +78,8 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: git fetch --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
 
-      # jvmTest stays next to the Kover tasks: :ui:* has tests but is left out of the coverage
-      # report, so the Kover tasks alone would not run them. See docs/code-quality.md.
+      # jvmTest stays next to the Kover tasks: the :testing modules have tests but are left out of the
+      # coverage report, so the Kover tasks alone would not run them. See docs/code-quality.md.
       # -PuiTests=exclude leaves the Compose UI tests out, so this job and the coverage report are about
       # the unit tests alone. No shared module has one left; the flag goes with the Compose UI test setup.
       - name: Run unit tests and verify coverage

@@ -29,10 +29,6 @@ kotlin {
             implementation(projects.core.network)
             implementation(projects.core.utils)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
             implementation(libs.compose.materialIconsExtended)
 
             // Compose

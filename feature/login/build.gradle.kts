@@ -66,7 +66,6 @@ kotlin {
             // page using the user's selected theme and language instead of the browser's.
             implementation(projects.core.provider.language)
             implementation(projects.core.preferences.themeSelection)
-            implementation(projects.ui.theme)
         }
         webMain.dependencies {
             implementation(libs.kotlinx.browser)
@@ -83,11 +82,6 @@ kotlin {
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)
-
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
 
             // Compose
             implementation(libs.compose.runtime)

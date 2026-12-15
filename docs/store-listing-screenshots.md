@@ -212,7 +212,7 @@ android/feature/<module>/src/test/kotlin/.../screenshots/
     <Screen>Screenshots.kt              # <Screen>PlayArtCaptures, naming its screens
 ```
 
-`<Screen>PlayArtCaptures` extends `PlayArtCaptures` from `:ui:screenshots:testing`, a parameterized Robolectric test
+`<Screen>PlayArtCaptures` extends `PlayArtCaptures` from `:android:screenshots:testing`, a parameterized Robolectric test
 (native graphics, SDK 35, since Robolectric has no SDK 37) whose companion's `@Parameters` function returns
 `playArtCases(PlayArtScreen(fileName) { content }, …)`: one case per Play device (`PlayArtDevice`: a 412dp phone at
 xxhdpi, a 600dp 7" and an 800dp 10" tablet at xhdpi), language of `locales.tsv` and screen. Each case sets
@@ -285,7 +285,7 @@ context shot.
 | The Mac window's size | `StoreScreenshotsRun.windowSize`, with `mac` in `DEVICES` |
 | An App Store screen's tab or theme | its row of `scripts/store-screenshots/screens.tsv`, and `StoreScreenshotsUITests` for a new tab |
 | What a Play screen shows | the native module's `<Screen>StoreScreenshotContent` and sample data |
-| A Play device's size or density | `PlayArtDevice` in `:ui:screenshots:testing`, with its canvas in `DEVICES` |
+| A Play device's size or density | `PlayArtDevice` in `:android:screenshots:testing`, with its canvas in `DEVICES` |
 | The README image's layout, captions or bezels | `scripts/readme-hero/hero.html`, then `READMEHERO_CAPTURES=none ./scripts/readme-hero/generate.sh` |
 
 Things that bite:

@@ -41,9 +41,7 @@ secret — they ship inside every build — so they live in the code, not in `lo
 **Debug builds always request Google's test ad units**, so the AdMob account is never flagged for
 invalid traffic.
 
-The device tests run without `androidApp`, so its App ID never reaches them. `:ui:testing` declares
-Google's sample App ID for them instead (see
-[Compose UI tests](testing/compose-ui-tests.md#on-an-android-device)).
+The device tests are `:androidApp`'s own end-to-end flows, so they run with the app's manifest and its App ID.
 
 ## 3. Remote Config
 

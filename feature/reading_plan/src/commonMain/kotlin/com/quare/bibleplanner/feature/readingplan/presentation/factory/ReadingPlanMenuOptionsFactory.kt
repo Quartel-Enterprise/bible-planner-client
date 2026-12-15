@@ -3,9 +3,9 @@ package com.quare.bibleplanner.feature.readingplan.presentation.factory
 import bibleplanner.feature.reading_plan.generated.resources.Res
 import bibleplanner.feature.reading_plan.generated.resources.delete_progress_option
 import bibleplanner.feature.reading_plan.generated.resources.edit_plan_start_day
+import com.quare.bibleplanner.core.presentation.icon.AppIcon
 import com.quare.bibleplanner.feature.readingplan.presentation.model.OverflowOption
 import com.quare.bibleplanner.feature.readingplan.presentation.model.OverflowOptionPresentationModel
-import com.quare.bibleplanner.ui.icons.AppIcon
 
 internal object ReadingPlanMenuOptionsFactory {
     val options = listOf(

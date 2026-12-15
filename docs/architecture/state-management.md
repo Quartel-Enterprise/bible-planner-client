@@ -105,7 +105,7 @@ class DayViewModel(
     private fun observeSomething() {
         useCases.getSomethingFlow()
             .onEach { data -> uiState.value = DayUiState.Loaded(data) }
-            .launchIn(viewModelScope) // use observe() extension from ui/utils
+            .launchIn(viewModelScope) // use the observe() extension from core/presentation
     }
 
     private fun emitAction(action: DayUiAction) {
@@ -121,4 +121,4 @@ it the field is inferred from the initial value (`MutableStateFlow<DayUiState.Lo
 compiling. The `quare:explicit-backing-field` ktlint rule flags the old pattern. A `Channel` exposed through
 `receiveAsFlow()` is not a subtype of its public type, so it keeps a private backing property.
 
-Use the `observe()` extension from `ui/utils` instead of `.onEach { }.launchIn(viewModelScope)` when available.
+Use the `observe()` extension from `core/presentation` instead of `.onEach { }.launchIn(viewModelScope)` when available.

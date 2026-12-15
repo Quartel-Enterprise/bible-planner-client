@@ -2,8 +2,6 @@ package com.quare.bibleplanner.android.designsystem.theme.color
 
 import androidx.compose.ui.graphics.Color
 
-// Why: keep in sync with ui/theme/.../color/Color.kt, which this copies for the native screens, until :ui:theme is deleted.
-
 /*
  * Why: every role is generated, never hand-picked: material-color-utilities, seed #4A6CF7 (the logo),
  * SchemeFidelity, contrast levels 0 / 0.5 / 1.0. Only the tertiary roles still hold the previous palette,

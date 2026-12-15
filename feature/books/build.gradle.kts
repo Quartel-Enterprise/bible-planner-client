@@ -25,12 +25,6 @@ kotlin {
             implementation(projects.core.provider.language)
             implementation(projects.core.utils)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.icons)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
-
             // Navigation 3
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
@@ -50,7 +44,6 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
-            implementation(projects.ui.theme)
 
             // Shared fakes
             implementation(projects.core.books.testing)

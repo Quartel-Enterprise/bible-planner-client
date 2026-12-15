@@ -18,10 +18,10 @@ import bibleplanner.feature.profile.generated.resources.release_notes_subtitle
 import bibleplanner.feature.profile.generated.resources.start_date
 import bibleplanner.feature.profile.generated.resources.study_suggestion_option
 import bibleplanner.feature.profile.generated.resources.theme_option
+import com.quare.bibleplanner.core.presentation.icon.AppIcon
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileIcon
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileMenuItemPresentationModel
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionItemType
-import com.quare.bibleplanner.ui.icons.AppIcon
 
 internal object ProfileMenuOptionsFactory {
     val pro = ProfileMenuItemPresentationModel(

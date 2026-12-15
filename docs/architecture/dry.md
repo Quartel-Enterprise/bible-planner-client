@@ -270,7 +270,7 @@ the line here (Dependabot proposes it).
 same code in three files, which pairs jscpd reports depends on the order it reads them, and an edit inside a long clone
 can split it in two. A file with more lines than the baseline lists fails the check: extract the copied code into one
 place the callers share, following the sections above (a use case or coordinator under the ViewModels, a mapper, a
-component of `:ui:component`). A file with fewer fails too, until `--update-baseline` writes the new numbers, so the
+component). A file with fewer fails too, until `--update-baseline` writes the new numbers, so the
 baseline only shrinks and removed copies can't come back unnoticed. Without `--allow-new` it refuses any file whose
 copied lines grew, even when copies removed elsewhere keep the total down, and only takes a moved file: a new path with
 the name (the part before the first dot plus the extension, so `Foo.android.kt` moved to `Foo.nonIos.kt` counts and

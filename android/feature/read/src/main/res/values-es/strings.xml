@@ -81,4 +81,7 @@
     <string name="read_more_option_annotations">Anotaciones</string>
     <string name="read_more_option_vertical_reading">Lectura vertical</string>
     <string name="read_more_option_reading_ruler">Regla de lectura</string>
+    <string name="day_reading_complete_banner_title_today">Lectura de hoy completada · %1$s</string>
+    <string name="day_reading_complete_banner_title_other_day">Lectura del %1$s completada</string>
+    <string name="day_reading_complete_banner_cta_subscribe">El estudio del día es Pro · suscribirse</string>
 </resources>

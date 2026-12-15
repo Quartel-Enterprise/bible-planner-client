@@ -34,7 +34,6 @@ import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.core.books.util.verseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.DayReadingCompleteBanner
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningEntrySource
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent

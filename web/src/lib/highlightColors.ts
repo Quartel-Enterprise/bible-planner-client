@@ -1,6 +1,6 @@
 import type { HighlightPresetKey } from '@/i18n/messages'
 
-// Why: the swatches and background opacities of :ui:component's HighlightColorExtensions, so highlights match the apps.
+// Why: the swatches and background opacities of android/designsystem's HighlightColorExtensions, so highlights match the apps.
 const presetHighlights: Record<HighlightPresetKey, { swatch: string; alpha: number }> = {
   teal: { swatch: '#26C6DA', alpha: 0.3 },
   green: { swatch: '#66BB6A', alpha: 0.3 },

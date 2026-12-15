@@ -8,14 +8,11 @@ import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardBa
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardColors
 import com.quare.bibleplanner.feature.verse.share.presentation.model.ShareCardCustomColor
 import com.quare.bibleplanner.feature.verse.share.presentation.nativecard.ShareCardLogo
-import com.quare.bibleplanner.ui.theme.font.fontResource
-import org.jetbrains.compose.resources.getFontResourceBytes
-import org.jetbrains.compose.resources.getSystemResourceEnvironment
 import platform.Foundation.NSData
 
 /*
  * Why: the SwiftUI share card draws what the Compose one does from the same sources: the palette from the shared
- * mapping, and the fonts and the logo from the shared Compose resources, registered with Core Text by Swift.
+ * mapping, the fonts from the app bundle, registered with Core Text by Swift, and the logo from the shared resources.
  */
 object NativeShareCard {
     // Why: ShareCardFont's module isn't exported, so the composer lists its choices from here.
@@ -34,10 +31,7 @@ object NativeShareCard {
     @Throws(Exception::class)
     suspend fun loadFont(fontName: String): NSData? {
         val font = ShareCardFont.entries.find { entry -> entry.name == fontName } ?: return null
-        return getFontResourceBytes(
-            environment = getSystemResourceEnvironment(),
-            resource = font.fontResource,
-        ).toNSData()
+        return readBundledFont(font.bundledFile)
     }
 
     @Throws(Exception::class)

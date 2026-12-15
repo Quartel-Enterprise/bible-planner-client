@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.feature.profile.presentation.model
 
-import com.quare.bibleplanner.ui.icons.AppIcon
+import com.quare.bibleplanner.core.presentation.icon.AppIcon
 import org.jetbrains.compose.resources.DrawableResource
 
 internal sealed interface ProfileIcon {

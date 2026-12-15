@@ -1,9 +1,9 @@
 package com.quare.bibleplanner.feature.books.presentation.mapper
 
 import com.quare.bibleplanner.core.model.book.BookDataModel
+import com.quare.bibleplanner.core.utils.removeAccents
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
-import com.quare.bibleplanner.ui.utils.removeAccents
 
 internal class BookPresentationMapper {
     fun map(
