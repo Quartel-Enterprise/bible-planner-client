@@ -57,11 +57,13 @@ export function usePresenter<P extends Disposable>(create: () => P, options?: Pr
 
 /**
  * Mirrors one of a presenter's flows into React state: null until its first value. The watch is cancelled when the
- * presenter changes or the screen goes away.
+ * presenter changes or the screen goes away, and started again when restartKey changes (the app language, for a read
+ * of a text in it).
  */
 export function useWatch<P, S>(
   presenter: P | null,
   observe: (presenter: P, onChange: (value: S) => void) => Watch,
+  restartKey?: unknown,
 ): S | null {
   const [value, setValue] = useState<S | null>(null)
   // Why: observe only picks which flow to watch, so an inline arrow function doesn't restart the watch each render.
@@ -75,7 +77,7 @@ export function useWatch<P, S>(
       watch.cancel()
       setValue(null)
     }
-  }, [presenter])
+  }, [presenter, restartKey])
   return value
 }
 

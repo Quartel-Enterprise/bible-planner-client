@@ -673,9 +673,10 @@ store the user's choice, as on the other platforms, where the app root applies i
 watches `AppPreferencesPresenter` (the theme, the contrast and the app language's locale tag), gives the screens their
 locale, and sets `<html data-theme>` (the light or dark scheme, the system's for the system theme) and
 `<html data-contrast>`, which pick the tokens in `index.css`; an inline script in `index.html` paints the first frame
-in the system's scheme. Book names and titles are bundled strings of the shared code, which on the web still follow the
-browser's language, not the in-app one: `readAppLanguage()` reads `navigator.language` there, and the React loaders
-read them once per page. `RootErrorBoundary` shows a translated error with a retry instead of
+in the system's scheme. Book names, titles and synopses are bundled strings of the shared code: the presenter applies
+the app language to them (the web's `ApplyLocale`, which `readAppLanguage()` then reads, the browser's language until
+it loads) before React hears of it, and `useLoaded` reads them once per locale, so a new language reads them again.
+`RootErrorBoundary` shows a translated error with a retry instead of
 a blank page when a presenter throws (Koin failing to build its ViewModel, say).
 
 The app draws the shared back stack (`src/navigation`). `NavigationPresenter` is the web's host of `AppBackStack`, the

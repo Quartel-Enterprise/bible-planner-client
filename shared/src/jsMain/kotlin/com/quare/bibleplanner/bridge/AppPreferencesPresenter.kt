@@ -7,11 +7,13 @@ import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.Get
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.applanguage.domain.ApplyLocale
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import org.koin.mp.KoinPlatform
 
 /*
@@ -32,10 +34,14 @@ class JsAppPreferences internal constructor(
 class AppPreferencesPresenter {
     private val koin = KoinPlatform.getKoin()
     private val scope = MainScope()
+    private val applyLocale = koin.get<ApplyLocale>()
+
+    // Why: applied before React hears of it, so the book names it then reads again come in the new language.
+    private val appLanguage = koin.get<GetAppLanguageFlow>()().onEach(applyLocale::invoke)
     private val preferences = combine(
         koin.get<GetThemeOptionFlow>()(),
         koin.get<GetContrastTypeFlow>()(),
-        koin.get<GetAppLanguageFlow>()(),
+        appLanguage,
     ) { theme, contrast, language ->
         Triple(
             first = theme.toKey(),

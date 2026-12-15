@@ -36,8 +36,8 @@ class JsBookTitles internal constructor(
 )
 
 /*
- * Why: a suspend function can't cross into TypeScript, so the names arrive through a callback, in the language
- * Compose resolves resources in. A failed read logs and delivers no names, so a screen falls back instead of
+ * Why: a suspend function can't cross into TypeScript, so the names arrive through a callback, in the app language
+ * AppPreferencesPresenter last applied. A failed read logs and delivers no names, so a screen falls back instead of
  * waiting forever; cancel() stops a read the screen no longer needs.
  */
 fun loadBookNames(onLoaded: (Array<JsBookName>) -> Unit): JsWatch = loadOnce(

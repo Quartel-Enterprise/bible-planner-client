@@ -1,5 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { I18nProvider } from '@/i18n/I18nProvider'
+import type { Locale } from '@/i18n/messages'
 
 import { useBookNames, type BookNamesLoader } from './useBookNames'
 
@@ -76,4 +80,47 @@ describe('useBookNames', () => {
 
     expect(result.current.get('RUT')).toBe('Ruth')
   })
+
+  it('reads the names again in the language the user picks, and keeps the old ones until they arrive', async () => {
+    const loader = fakeLoader()
+    const app = localeWrapper('en')
+    const { result, rerender } = renderHook(() => useBookNames(loader.load), { wrapper: app.wrapper })
+    await loader.deliver([{ id: 'GEN', name: 'Genesis' }])
+
+    app.locale = 'pt-BR'
+    rerender()
+
+    expect(loader.reads).toHaveBeenCalledTimes(2)
+    expect(result.current.get('GEN')).toBe('Genesis')
+    await loader.deliver([{ id: 'GEN', name: 'Gênesis' }])
+    expect(result.current.get('GEN')).toBe('Gênesis')
+  })
+
+  it('reads each language once, so going back to one reuses its names', async () => {
+    const loader = fakeLoader()
+    const app = localeWrapper('en')
+    const { result, rerender } = renderHook(() => useBookNames(loader.load), { wrapper: app.wrapper })
+    await loader.deliver([{ id: 'GEN', name: 'Genesis' }])
+    app.locale = 'es'
+    rerender()
+    await loader.deliver([{ id: 'GEN', name: 'Génesis' }])
+
+    app.locale = 'en'
+    rerender()
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(result.current.get('GEN')).toBe('Genesis')
+    expect(loader.reads).toHaveBeenCalledTimes(2)
+  })
 })
+
+/** Gives the hook the app language the test sets, which a rerender then hands it. */
+function localeWrapper(initial: Locale) {
+  const app = {
+    locale: initial,
+    wrapper: ({ children }: { children: ReactNode }) => <I18nProvider locale={app.locale}>{children}</I18nProvider>,
+  }
+  return app
+}
