@@ -45,7 +45,7 @@ internal fun MainNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
 @Composable
 private fun MainEntryContent(animatedContentScope: AnimatedContentScope) {
     val viewModel = koinViewModel<MainScreenViewModel>()
-    val tabState = rememberNavTabState()
+    val tabState = rememberNavTabState(viewModel.tabRoutes)
     val trackDestination = koinInject<TrackDestination>()
     val selectedTab = tabState.selectedTab
     LaunchedEffect(selectedTab) {

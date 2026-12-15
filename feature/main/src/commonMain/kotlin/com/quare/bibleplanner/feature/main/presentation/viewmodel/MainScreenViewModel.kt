@@ -39,7 +39,8 @@ class MainScreenViewModel internal constructor(
     val uiAction: SharedFlow<MainScreenUiAction>
         field = MutableSharedFlow<MainScreenUiAction>()
 
-    private val tabRoutes: List<MainNavRouteDestination> = toTabRoutes(areEpisodesAvailable())
+    // Why: fixed for the platform, so the tab host builds its back stacks from it once.
+    val tabRoutes: List<MainNavRouteDestination> = toTabRoutes(areEpisodesAvailable())
 
     // Why: the tabs are known from the start, so only the profile's photo on the Profile tab waits for the profile.
     val mainNavigationItemModels: StateFlow<List<MainNavigationItemModel<MainNavRouteDestination>>> =

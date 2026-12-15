@@ -283,6 +283,30 @@ internal class MainScreenViewModelTest {
         }
 
     @Test
+    fun `GIVEN episodes unavailable WHEN reading the tab routes THEN they match the listed tabs without episodes`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(collectInBackground = false)
+
+            // When
+            val tabRoutes = viewModel.tabRoutes
+
+            // Then
+            assertEquals(
+                listOf(
+                    MainNavRouteDestination.Plans,
+                    MainNavRouteDestination.Books,
+                    MainNavRouteDestination.Profile,
+                ),
+                tabRoutes,
+            )
+            assertEquals(
+                viewModel.mainNavigationItemModels.value.map(MainNavigationItemModel<MainNavRouteDestination>::route),
+                tabRoutes,
+            )
+        }
+
+    @Test
     fun `GIVEN episodes available and no subscriber WHEN reading the tabs THEN already lists episodes`() =
         runTest(testDispatcher) {
             // Given

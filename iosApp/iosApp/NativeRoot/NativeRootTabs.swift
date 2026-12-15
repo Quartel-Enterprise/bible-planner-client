@@ -209,13 +209,11 @@ final class NativeRootTabsModel {
         connection.clear()
     }
 
-    /// Follows the shared tab list, the same from its first value; Plans shows if it lacks the selected one.
+    /// Follows the shared tab list. It is fixed per platform and lists every tab on Apple's, so the selected tab
+    /// never leaves it.
     private func showTabs(_ newTabs: [RootTab]) {
         guard !newTabs.isEmpty, newTabs != tabs else { return }
         tabs = newTabs
-        if !newTabs.contains(selected) {
-            show(.plans)
-        }
     }
 
     private func show(_ tab: RootTab) {

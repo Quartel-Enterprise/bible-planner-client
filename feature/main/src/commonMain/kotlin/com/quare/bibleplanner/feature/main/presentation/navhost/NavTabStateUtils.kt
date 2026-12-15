@@ -10,15 +10,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.navigationSavedStateConfiguration
 
-// Why: every tab keeps its back stack, even one hidden now, so it comes back as it was when it shows again.
+// Why: built from the tabs the platform lists, so a saved tab it doesn't list restores the start tab instead.
 @Composable
-public fun rememberNavTabState(): NavTabState {
-    val tabs: List<MainNavRouteDestination> = listOf(
-        MainNavRouteDestination.Plans,
-        MainNavRouteDestination.Books,
-        MainNavRouteDestination.Episodes,
-        MainNavRouteDestination.Profile,
-    )
+public fun rememberNavTabState(tabs: List<MainNavRouteDestination>): NavTabState {
     val backStacks: Map<MainNavRouteDestination, NavBackStack<NavKey>> = tabs.associateWith { tab ->
         rememberNavBackStack(navigationSavedStateConfiguration, tab)
     }

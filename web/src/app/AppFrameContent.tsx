@@ -29,7 +29,8 @@ export function AppFrameContent({ tabs, shownKind, stackSize, ownerTab, onPopToM
   const [currentKey, setCurrentKey] = useState<TabKey>(ownerTab ?? 'plans')
   /*
    * Why: a screen the stack brings back on its own (the browser's Forward after a tab switch left it) belongs to the
-   * tab that opened it, so the tab follows it instead of the frame marking the tab that was picked meanwhile.
+   * tab that opened it, so the tab follows it instead of the frame marking the tab that was picked meanwhile. The
+   * shared tab list is fixed per platform and the browser lists every tab, so the tab it follows is always drawn.
    */
   const [seenOwnerTab, setSeenOwnerTab] = useState(ownerTab)
   if (ownerTab !== seenOwnerTab) {

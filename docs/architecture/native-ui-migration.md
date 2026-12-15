@@ -86,8 +86,8 @@ platform after each one.
    - The Episodes tab (book podcasts) sits between Books and Profile only where `AreEpisodesAvailable` holds:
      the player can stream (`EpisodePlaybackController.isSupported`, false on the JVM); the books it lists come from the `episodes_books` Remote Config list of slugs
      (`ObserveEpisodeBookIds`). The tab list is fixed per platform from the first value of
-     `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` still keeps a back stack for
-     every tab, shown or not. Android draws the tab, the series
+     `mainNavigationItemModels`, so every UI reads its routes directly; `NavTabState` keeps a back stack for each
+     listed tab (`MainScreenViewModel.tabRoutes`), and a saved tab the platform doesn't list restores Plans. Android draws the tab, the series
      screen and the series card of a book's page (`android/feature/episodes`, and `android/feature/book_details` for the
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)); the shared Compose entries are empty frames.
@@ -539,8 +539,8 @@ with the SwiftUI screens, without Compose:
   the Mac it leaves the window's title and toolbar to the list (no scene bridging) and draws its own header. One
   book at a time: the list pops the open book before it opens another (`ListSidePane.closeOpenItem`), and a tab
   switch or the Mac's Back command pops it too. A page pushed from the book (the reader) covers both.
-- The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` only while `MainScreenViewModel`'s tab list holds
-  it (`NativeRootTabsModel.tabs`), and Plans shows when the selected tab leaves the list. A series opened from it is a
+- The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` where `MainScreenViewModel`'s tab list holds
+  it (`NativeRootTabsModel.tabs`), which is every Apple platform. A series opened from it is a
   `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
   `EpisodesUiEvent.OnBookClick` the series open there (`ListSidePane.openItemId`), and the ViewModel pops it before
   it opens the next one. The book's page draws its series card between the synopsis and the chapters over its own
