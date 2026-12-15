@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.episodes.data.repository
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeFilesDownloader
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
@@ -1834,6 +1835,7 @@ internal class EpisodeDownloadRepositoryImplTest {
                 currentTimestampProvider = { NOW },
             ),
             json = json,
+            mediaOrigin = EpisodeMediaOrigin(),
         )
         val realStore = EpisodeDownloadFileStoreImpl(
             directory = EpisodeDownloadDirectory(if (hasDirectory) Path(root.absolutePath) else null),

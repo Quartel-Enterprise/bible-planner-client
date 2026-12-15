@@ -86,6 +86,7 @@ private fun EpisodesBookRowContent(book: EpisodeBookUiModel) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         EpisodeSeriesTile(
+            imageUrl = book.coverUrl,
             modifier = Modifier
                 .width(thumbnailWidth)
                 .alpha(if (book.isComingSoon) COMING_SOON_ALPHA else 1f),

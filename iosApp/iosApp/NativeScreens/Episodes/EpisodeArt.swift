@@ -1,26 +1,88 @@
 import SwiftUI
 
-/// The placeholder art every episode and series shares until they get pictures of their own: a 16:9 rounded tile
-/// washed with the accent, with `content` centered on it and `overlays` laid over the whole tile.
+/// An episode's or series' 16:9 rounded tile: its thumbnail when it has one, pulsing as a skeleton while it loads; a
+/// wash of the accent with `content` centered on it only when there is no picture or it couldn't load (the picture
+/// already carries what `content` shows), and `overlays` laid over the whole tile.
 private struct EpisodeArt<Content: View, Overlays: View>: View {
+    let imageUrl: String?
     @ViewBuilder let content: Content
     @ViewBuilder let overlays: Overlays
+
+    @State private var image: PlatformImage?
+    /// The URL whose download failed, so its tile falls back to its own art instead of loading forever.
+    @State private var failedUrl: String?
+
+    private var isLoading: Bool {
+        imageUrl != nil && image == nil && failedUrl != imageUrl
+    }
+
+    init(imageUrl: String?, @ViewBuilder content: () -> Content, @ViewBuilder overlays: () -> Overlays) {
+        self.imageUrl = imageUrl
+        self.content = content()
+        self.overlays = overlays()
+        // A picture already kept draws on the first frame, so a reused row doesn't flash the placeholder.
+        _image = State(initialValue: imageUrl.flatMap { EpisodeSceneImages.thumbnails.cachedImage(forKey: $0) })
+    }
 
     var body: some View {
         Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .background {
-                LinearGradient(
-                    colors: [Color.accentColor.opacity(0.32), Color.accentColor.opacity(0.12)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .background(.fill.tertiary)
+                // The tile's own wash only where there is no picture, so the loading skeleton never shows it.
+                if image == nil, !isLoading {
+                    LinearGradient(
+                        colors: [Color.accentColor.opacity(0.32), Color.accentColor.opacity(0.12)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .background(.fill.tertiary)
+                }
+            }
+            .overlay {
+                if let image {
+                    Image(platformImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+            .overlay {
+                if isLoading {
+                    SkeletonBlock(cornerRadius: 0)
+                }
             }
             .overlay { overlays }
-            .overlay { content }
+            .overlay {
+                if image == nil, !isLoading {
+                    content
+                }
+            }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityHidden(true)
+            // A reused tile swaps its picture at once, so it never shows the previous episode's for a frame.
+            .onChange(of: imageUrl) { _, newUrl in
+                image = newUrl.flatMap { EpisodeSceneImages.thumbnails.cachedImage(forKey: $0) }
+            }
+            // Thumbnails are public and immutable, so the URL is their cache key too.
+            .task(id: imageUrl) {
+                guard let imageUrl else {
+                    image = nil
+                    return
+                }
+                image = EpisodeSceneImages.thumbnails.cachedImage(forKey: imageUrl)
+                if image == nil, EpisodeSceneImages.thumbnails.hasFailed(imageUrl) {
+                    failedUrl = imageUrl
+                    return
+                }
+                if image == nil {
+                    let loaded = await EpisodeSceneImages.thumbnails.image(for: imageUrl, key: imageUrl)
+                    // The download isn't cancelled with the task, so a newer URL's picture is never replaced by it.
+                    guard !Task.isCancelled else { return }
+                    image = loaded
+                    if loaded == nil {
+                        failedUrl = imageUrl
+                    }
+                }
+            }
     }
 }
 
@@ -31,9 +93,10 @@ struct EpisodeTile: View {
     let progressPercent: Int32
     let isFinished: Bool
     let isLocked: Bool
+    let imageUrl: String?
 
     var body: some View {
-        EpisodeArt {
+        EpisodeArt(imageUrl: imageUrl) {
             Text("\(episodeNumber)")
                 .font(.subheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(.primary)
@@ -86,8 +149,10 @@ private struct ProgressBar: View {
 
 /// A series' tile, decorative: the row beside it names the series.
 struct EpisodeSeriesTile: View {
+    let imageUrl: String?
+
     var body: some View {
-        EpisodeArt {
+        EpisodeArt(imageUrl: imageUrl) {
             Image(systemName: "play.tv")
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)

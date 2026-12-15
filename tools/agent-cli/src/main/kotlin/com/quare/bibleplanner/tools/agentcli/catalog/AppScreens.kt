@@ -39,7 +39,7 @@ object AppScreens {
         },
     )
 
-    // Why: the ViewModels RootAppNavDisplay and AppRoot keep alive above every screen.
+    // Why: the ViewModels every native root keeps alive above every screen.
     val appViewModels: List<String> = listOf(
         "AppViewModel",
         "DayStudyPanelViewModel",

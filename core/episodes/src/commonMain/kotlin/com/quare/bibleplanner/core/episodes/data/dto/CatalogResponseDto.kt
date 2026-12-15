@@ -8,4 +8,5 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 internal data class CatalogResponseDto(
     @SerialName("catalog") val catalog: List<JsonElement>,
+    @SerialName("media_base_url") val mediaBaseUrl: String?,
 )

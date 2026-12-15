@@ -110,7 +110,8 @@ Neither path reverses a refund, so GA4 revenue runs high by whatever was refunde
 
 Firebase's automatic screen tracking is useless in a Compose Multiplatform single-activity app — it reports `MainActivity` as the `screen_class` and never sets `screen_name` at all — so it is **disabled** on Android, iOS and the Mac (`google_analytics_automatic_screen_reporting_enabled=false` in the Android manifest, `FirebaseAutomaticScreenReportingEnabled=false` in the iOS and Mac `Info.plist`). `screen_view` is emitted manually instead, centrally, by observing the Navigation 3 back stacks:
 
-- the **root** back stack in `core/navigation/.../RootAppNavDisplay.kt`, and
+- the **root** back stack in `android/navigation/.../root/AndroidRootNavDisplay.kt` on Android and
+  `shared/.../navigation/BackStackHost.kt` (`hostBackStack`) for SwiftUI and the web, and
 - the **per-tab** back stacks in `feature/main/.../navhost/BottomNavTabState.kt` (each bottom tab owns its own stack).
 
 Whenever the top entry of the visible stack changes, log `screen_view` with the `screen_name` and `screen_class` mapped from the NavKey below. Route arguments become event parameters. Tab clicks are covered by this mechanism, so there is no separate tab-selection event.

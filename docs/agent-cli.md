@@ -2,7 +2,7 @@
 
 `:tools:agent-cli` runs the app without a window, simulator or emulator. It starts the real Koin
 graph, Room database, DataStore and ViewModels on the JVM, keeps a back stack the way
-`RootAppNavDisplay` does, and takes commands: open a route, send a `UiEvent`, read every flow a
+the native roots do, and takes commands: open a route, send a `UiEvent`, read every flow a
 ViewModel exposes as JSON, and see what each step navigated to, emitted and tracked.
 
 It exists so a coding agent can check a change to a ViewModel, use case or repository in the
@@ -141,4 +141,4 @@ to the ViewModels of the JVM Koin graph:
 conventions or gets a line in `AppScreens`. The mapping lives here and not next to each entry on
 purpose: the features carry no code for a tool that never ships. `AppScreens.routeParameters` covers
 an entry that hands its ViewModel another route built from its own (the share image sheet). `AppScreens.appViewModels` lists the ViewModels that
-`AppRoot` and `RootAppNavDisplay` keep alive above every screen; `state --app` shows them.
+every native root keeps alive above every screen; `state --app` shows them.

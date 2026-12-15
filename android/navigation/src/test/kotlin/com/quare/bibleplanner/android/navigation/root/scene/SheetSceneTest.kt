@@ -1,10 +1,10 @@
-package com.quare.bibleplanner.core.navigation.scene
+package com.quare.bibleplanner.android.navigation.root.scene
 
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimation
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
-import com.quare.bibleplanner.ui.utils.sheet.SheetExitAnimation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest

@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 /*
  * Why: every host that draws AppBackStack outside Compose (the web's NavigationPresenter, the SwiftUI root's
- * NativeRootNavigation) follows the Navigator's commands and tracks each new top entry, as RootAppNavDisplay does,
+ * NativeRootNavigation) follows the Navigator's commands and tracks each new top entry, as AndroidRootNavDisplay does,
  * so a change to either lands in both. onNewTop runs after the tracking, for what the host does on a new top.
  */
 internal fun CoroutineScope.hostBackStack(
@@ -35,7 +35,7 @@ internal fun CoroutineScope.hostBackStack(
 }
 
 /*
- * Why: what PendingBibleUpdatesPromptOverlay does in the Compose root, for the hosts outside Compose: once per host,
+ * Why: what PendingBibleUpdatesPromptEffect does on Android, for the hosts outside Compose: once per host,
  * it opens the pending Bible updates prompt when there are new revisions to offer.
  */
 internal fun CoroutineScope.promptPendingBibleUpdates(

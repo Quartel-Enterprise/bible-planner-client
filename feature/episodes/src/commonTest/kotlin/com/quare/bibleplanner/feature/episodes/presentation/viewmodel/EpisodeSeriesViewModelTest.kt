@@ -21,6 +21,7 @@ import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.part
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
@@ -53,6 +54,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinue
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
+import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -115,6 +117,12 @@ internal class EpisodeSeriesViewModelTest {
         ),
     )
     private val loadedGenesis = BookSeriesModel.Loaded(genesis)
+    private val illustratedGenesis = BookSeriesModel.Loaded(
+        seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(illustratedEpisode(0), illustratedEpisode(1)),
+        ),
+    )
     private val completedGenesis = genesis.copy(
         progress = (0..2).map { number ->
             progress(
@@ -140,6 +148,7 @@ internal class EpisodeSeriesViewModelTest {
     private lateinit var deletedDownloads: MutableList<EpisodeDownloadKeyModel>
     private lateinit var listenedMarks: MutableList<Triple<BookId, Int, Language>>
     private lateinit var notListenedMarks: MutableList<Pair<BookId, Int>>
+    private lateinit var appLanguageFlow: MutableStateFlow<Language>
     private var deletedAllCount = 0
 
     @BeforeTest
@@ -207,6 +216,7 @@ internal class EpisodeSeriesViewModelTest {
                 EpisodeSeriesUiState.Loaded(
                     bookId = BookId.GEN,
                     bookName = "Genesis",
+                    coverUrl = null,
                     listenedCount = 1,
                     episodeCount = 3,
                     percent = 33,
@@ -223,6 +233,7 @@ internal class EpisodeSeriesViewModelTest {
                                 EpisodeRowUiModel(
                                     number = 0,
                                     title = "Episode 0",
+                                    thumbnailUrl = null,
                                     firstChapter = null,
                                     lastChapter = null,
                                     durationMinutes = 10,
@@ -243,6 +254,7 @@ internal class EpisodeSeriesViewModelTest {
                                 EpisodeRowUiModel(
                                     number = 1,
                                     title = "Episode 1",
+                                    thumbnailUrl = null,
                                     firstChapter = 1,
                                     lastChapter = 2,
                                     durationMinutes = 10,
@@ -255,6 +267,7 @@ internal class EpisodeSeriesViewModelTest {
                                 EpisodeRowUiModel(
                                     number = 2,
                                     title = "Episode 2",
+                                    thumbnailUrl = null,
                                     firstChapter = 3,
                                     lastChapter = 3,
                                     durationMinutes = 10,
@@ -1650,6 +1663,67 @@ internal class EpisodeSeriesViewModelTest {
             assertNull(getLoadedState().pendingCelebrationEpisodeCount)
         }
 
+    @Test
+    fun `GIVEN a series in Portuguese WHEN opening it THEN covers it with the introduction and shows each thumbnail`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = illustratedGenesis,
+                appLanguage = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            val state = getLoadedState()
+
+            // Then
+            assertEquals(
+                thumbnailUrl(
+                    episode = 0,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                state.coverUrl,
+            )
+            assertEquals(
+                listOf(
+                    thumbnailUrl(
+                        episode = 0,
+                        language = Language.PORTUGUESE_BRAZIL,
+                    ),
+                    thumbnailUrl(
+                        episode = 1,
+                        language = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+                state.parts.flatMap(EpisodePartUiModel::rows).map(EpisodeRowUiModel::thumbnailUrl),
+            )
+        }
+
+    @Test
+    fun `GIVEN a series in English WHEN the app language changes THEN shows the cover and thumbnails of the new one`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = illustratedGenesis)
+
+            // When
+            appLanguageFlow.value = Language.PORTUGUESE_BRAZIL
+
+            // Then
+            assertEquals(
+                thumbnailUrl(
+                    episode = 0,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                getLoadedState().coverUrl,
+            )
+            assertEquals(
+                thumbnailUrl(
+                    episode = 1,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                findRow(1).thumbnailUrl,
+            )
+        }
+
     private fun genesisKey(episode: Int): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
         bookId = BookId.GEN,
         episode = episode,
@@ -1723,6 +1797,7 @@ internal class EpisodeSeriesViewModelTest {
     ) {
         bookSeries = MutableStateFlow(series)
         isProUser = MutableStateFlow(isPro)
+        appLanguageFlow = MutableStateFlow(appLanguage)
         controller = FakeEpisodePlaybackController()
         commands = mutableListOf()
         actions = mutableListOf()
@@ -1810,7 +1885,7 @@ internal class EpisodeSeriesViewModelTest {
                     bookSeries
                 },
                 localeObserver = EpisodeLocaleObserver(
-                    getAppLanguageFlow = { MutableStateFlow(appLanguage) },
+                    getAppLanguageFlow = { appLanguageFlow },
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
                 observeIsProUser = { isProUser },

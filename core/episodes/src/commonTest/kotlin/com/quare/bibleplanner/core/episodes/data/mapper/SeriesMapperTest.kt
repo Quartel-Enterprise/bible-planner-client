@@ -1,11 +1,13 @@
 package com.quare.bibleplanner.core.episodes.data.mapper
 
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesEpisodeDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesEpisodeLanguageDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesPartDto
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeLanguageDetailsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -13,7 +15,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class SeriesMapperTest {
-    private val mapper = SeriesMapper(EpisodeLanguageMapper())
+    private val mediaOrigin = EpisodeMediaOrigin()
+    private val mapper = SeriesMapper(
+        languageMapper = EpisodeLanguageMapper(),
+        mediaOrigin = mediaOrigin,
+        bookSlugMapper = BookSlugMapper(),
+    )
 
     @Test
     fun `GIVEN a published series WHEN mapping THEN keeps the book the count and each episode with its languages`() {
@@ -66,14 +73,17 @@ internal class SeriesMapperTest {
                         Language.PORTUGUESE_BRAZIL to EpisodeLanguageDetailsModel(
                             title = "No princípio",
                             durationSeconds = 800,
+                            thumbnailUrl = null,
                         ),
                         Language.ENGLISH to EpisodeLanguageDetailsModel(
                             title = "In the beginning",
                             durationSeconds = 790,
+                            thumbnailUrl = null,
                         ),
                         Language.SPANISH to EpisodeLanguageDetailsModel(
                             title = "En el principio",
                             durationSeconds = 795,
+                            thumbnailUrl = null,
                         ),
                     ),
                 ),
@@ -276,6 +286,253 @@ internal class SeriesMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN a known origin and an episode path WHEN mapping THEN each language has its thumbnail there`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 1,
+                    chapters = null,
+                    version = 1,
+                    path = "01/v3",
+                    languages = mapOf(
+                        "pt-BR" to language(
+                            title = "No princípio",
+                            seconds = 800,
+                        ),
+                        "en" to language(
+                            title = "In the beginning",
+                            seconds = 790,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.PORTUGUESE_BRAZIL to "$MEDIA_ORIGIN/podcasts/genesis/01/v3/pt-BR/thumbnail.webp",
+                Language.ENGLISH to "$MEDIA_ORIGIN/podcasts/genesis/01/v3/en/thumbnail.webp",
+            ),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN a series naming its book in another case WHEN mapping THEN the thumbnail uses the book folder`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 0,
+                    chapters = null,
+                    version = 1,
+                    path = "00/v1",
+                    languages = mapOf(
+                        "en" to language(
+                            title = "Before we begin",
+                            seconds = 300,
+                        ),
+                    ),
+                ),
+            ),
+        ).copy(book = " Genesis")
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(Language.ENGLISH to "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp"),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN no episode path WHEN mapping THEN the thumbnail folder is the padded number and version`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 3,
+                    chapters = null,
+                    version = 2,
+                    languages = mapOf(
+                        "es" to language(
+                            title = "Episodio 3",
+                            seconds = 600,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(Language.SPANISH to "$MEDIA_ORIGIN/podcasts/genesis/03/v2/es/thumbnail.webp"),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN a blank episode path WHEN mapping THEN the thumbnail folder is the padded number and version`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 3,
+                    chapters = null,
+                    version = 2,
+                    path = " / ",
+                    languages = mapOf(
+                        "es" to language(
+                            title = "Episodio 3",
+                            seconds = 600,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(Language.SPANISH to "$MEDIA_ORIGIN/podcasts/genesis/03/v2/es/thumbnail.webp"),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN no path and episode 12 WHEN mapping THEN the thumbnail folder is 12 and its version`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 12,
+                    chapters = null,
+                    version = 1,
+                    languages = mapOf(
+                        "en" to language(
+                            title = "Episode 12",
+                            seconds = 600,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(Language.ENGLISH to "$MEDIA_ORIGIN/podcasts/genesis/12/v1/en/thumbnail.webp"),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN an origin sent with a trailing slash WHEN mapping THEN the thumbnail has no double slash`() {
+        // Given
+        mediaOrigin.update("$MEDIA_ORIGIN/")
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 0,
+                    chapters = null,
+                    path = "00/v1",
+                    languages = mapOf(
+                        "en" to language(
+                            title = "Before we begin",
+                            seconds = 275,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(Language.ENGLISH to "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp"),
+            thumbnailUrls(model),
+        )
+    }
+
+    @Test
+    fun `GIVEN no known origin WHEN mapping an episode with its path THEN it has no thumbnail`() {
+        // Given
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 1,
+                    chapters = null,
+                    path = "01/v1",
+                    languages = mapOf(
+                        "pt-BR" to language(
+                            title = "No princípio",
+                            seconds = 800,
+                        ),
+                        "en" to language(
+                            title = "In the beginning",
+                            seconds = 790,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(
+            mapOf(
+                Language.PORTUGUESE_BRAZIL to null,
+                Language.ENGLISH to null,
+            ),
+            thumbnailUrls(model),
+        )
+    }
+
     private fun series(
         parts: List<SeriesPartDto> = emptyList(),
         episodes: List<SeriesEpisodeDto>,
@@ -290,12 +547,20 @@ internal class SeriesMapperTest {
         number: Int,
         chapters: List<Int>?,
         languages: Map<String, SeriesEpisodeLanguageDto>,
+        version: Int = 1,
+        path: String? = null,
     ): SeriesEpisodeDto = SeriesEpisodeDto(
         number = number,
         chapters = chapters,
-        version = 1,
+        version = version,
+        path = path,
         languages = languages,
     )
+
+    private fun thumbnailUrls(model: EpisodeSeriesModel): Map<Language, String?> = model.episodes
+        .single()
+        .languages
+        .mapValues { (_, details) -> details.thumbnailUrl }
 
     private fun language(
         title: String,
@@ -304,4 +569,8 @@ internal class SeriesMapperTest {
         title = title,
         seconds = seconds,
     )
+
+    private companion object {
+        const val MEDIA_ORIGIN = "https://media.bibleplanner.app"
+    }
 }

@@ -33,17 +33,17 @@ import com.quare.bibleplanner.android.feature.daystudy.background.DayStudyBackgr
 import com.quare.bibleplanner.android.feature.episodes.EpisodeMiniPlayerOverlay
 import com.quare.bibleplanner.android.feature.inappupdate.InAppUpdateDownloadOverlay
 import com.quare.bibleplanner.android.feature.read.ListeningMiniPlayerOverlay
+import com.quare.bibleplanner.android.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.android.navigation.root.AndroidRootNavDisplay
-import com.quare.bibleplanner.core.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.feature.applanguage.presentation.ApplyAppLocaleEffect
 import com.quare.bibleplanner.feature.daystudy.domain.model.DayStudyPanelRatio
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPanelViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /*
- * Why: Android's root, in place of the shared AppRoot: it follows the app's theme, language and foreground as AppRoot
- * does, and draws the native entries through AndroidRootNavDisplay in android/designsystem's AppTheme. Each native
- * entry applies ExpressiveTheme itself.
+ * Why: Android's root: it follows the app's theme, language and foreground through AppViewModel, and draws the
+ * native entries through AndroidRootNavDisplay in android/designsystem's AppTheme. Each native entry applies
+ * ExpressiveTheme itself.
  */
 internal class AndroidAppRoot(
     private val nativeEntries: RequiredNativeEntryProvider,

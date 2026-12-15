@@ -154,7 +154,7 @@ final class NativeRootController: PlatformViewController {
     #endif
 
     private func didLayout() {
-        // RootAppNavDisplay's rule: wider than 700 points once the horizontal safe area is left out, and on the Mac the
+        // AndroidRootNavDisplay's rule: wider than 700 points once the horizontal safe area is left out, and on the Mac the
         // tabs' sidebar beside the pages.
         var width = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
         #if os(macOS)
@@ -814,7 +814,7 @@ final class NativeRootController: PlatformViewController {
         view.window?.overrideUserInterfaceStyle = style
     }
 
-    /// The app's foreground and background, which `AppRoot` follows through the Compose lifecycle.
+    /// The app's foreground and background, which `AndroidAppRoot` follows through the Android lifecycle.
     private func observeLifecycle() {
         let center = NotificationCenter.default
         lifecycleObservers = [
@@ -845,7 +845,7 @@ final class NativeRootController: PlatformViewController {
         }
     }
 
-    /// The app becoming active or not, which `AppRoot` follows through the Compose lifecycle, and the Back command.
+    /// The app becoming active or not, which `AndroidAppRoot` follows through the Android lifecycle, and the Back command.
     private func observeLifecycle() {
         let center = NotificationCenter.default
         lifecycleObservers = [

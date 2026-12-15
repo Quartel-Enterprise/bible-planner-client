@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.utils.locale.Language
 
 // Why: an episode not recorded in the app's language plays in English, the language every series is made in first.
@@ -12,6 +13,19 @@ internal class EpisodeLanguagePicker {
         appLanguage in episode.languages -> appLanguage
         Language.ENGLISH in episode.languages -> Language.ENGLISH
         else -> episode.languages.keys.firstOrNull()
+    }
+
+    // Why: a series' cover is its first episode's thumbnail (the introduction, when it has one) in the row's language.
+    fun findCoverUrlOrNull(
+        series: EpisodeSeriesModel,
+        appLanguage: Language,
+    ): String? {
+        val episode = series.episodes.firstOrNull() ?: return null
+        val language = findLanguageOrNull(
+            episode = episode,
+            appLanguage = appLanguage,
+        ) ?: return null
+        return episode.languages[language]?.thumbnailUrl
     }
 
     // Why: an episode heard partway resumes in the language it was heard in, while it is still recorded in it.

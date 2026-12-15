@@ -31,6 +31,7 @@ internal class EpisodeRowMapper(
         return EpisodeRowUiModel(
             number = episode.number,
             title = details?.title.orEmpty(),
+            thumbnailUrl = details?.thumbnailUrl,
             firstChapter = episode.chapters.minOrNull(),
             lastChapter = episode.chapters.maxOrNull(),
             durationMinutes = details?.durationSeconds?.let(::toMinutes) ?: 0,

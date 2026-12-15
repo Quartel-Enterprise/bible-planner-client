@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.model.PODCASTS_FOLDER
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
@@ -557,7 +558,6 @@ internal class EpisodeDownloadRepositoryImpl(
         const val TIMELINE_FILE = "timeline.json"
         const val SERIES_DIRECTORY = "series"
         const val SERIES_EXTENSION = ".json"
-        const val PODCASTS_FOLDER = "podcasts"
         const val NOT_FOUND_STATUS = 404
     }
 }

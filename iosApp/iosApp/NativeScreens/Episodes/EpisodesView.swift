@@ -156,7 +156,8 @@ private struct EpisodesContinueCard: View {
                     episodeNumber: continueListening.episodeNumber,
                     progressPercent: continueListening.progressPercent,
                     isFinished: continueListening.isFinished,
-                    isLocked: continueListening.isLocked
+                    isLocked: continueListening.isLocked,
+                    imageUrl: continueListening.thumbnailUrl
                 )
                 .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 2) {
@@ -213,6 +214,7 @@ private struct EpisodesBookRow: View {
             title: book.name,
             progress: strings.progress(listened: book.listenedCount, total: book.episodeCount, percent: book.percent),
             tileWidth: tileWidth,
+            imageUrl: book.coverUrl,
             accessibilityStatus: completed,
             action: action
         ) {

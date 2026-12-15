@@ -21,11 +21,11 @@ import kotlinx.coroutines.flow.combine
 import org.koin.mp.KoinPlatform
 
 /*
- * Why: the SwiftUI root's host of the shared back stack, the iOS analogue of RootAppNavDisplay and of the web's
- * NavigationPresenter: it has AppBackStack follow the Navigator's commands, tracks each destination, reports the
- * root's width so the day shows as a dialog and the chapter study opens beside the reader, and lays the entries out as the scene
- * strategies do. It also opens the pending Bible updates prompt when there are new revisions to offer, as the
- * Compose root's PendingBibleUpdatesPromptOverlay does. Only one host per process follows the commands, so Swift keeps
+ * Why: the SwiftUI root's host of the shared back stack, the iOS analogue of AndroidRootNavDisplay and of the
+ * web's NavigationPresenter: it has AppBackStack follow the Navigator's commands, tracks each destination, reports the
+ * root's width so the day shows as a dialog and the chapter study opens beside the reader, and lays the entries out as
+ * the scene strategies do. It also opens the pending Bible updates prompt when there are new revisions to offer, as
+ * Android's PendingBibleUpdatesPromptEffect does. Only one host per process follows the commands, so Swift keeps
  * exactly one of these; dispose() stops it.
  */
 class NativeRootNavigation(
@@ -70,7 +70,7 @@ class NativeRootNavigation(
             backStack = backStack,
             navigator = navigator,
             trackDestination = trackDestination,
-            // Why: as RootAppNavDisplay does on each new top, so a reader opened wide gets its study.
+            // Why: as AndroidRootNavDisplay does on each new top, so a reader opened wide gets its study.
             onNewTop = {
                 backStack.updateLayout(
                     isWide = size.value.isWide,
@@ -85,8 +85,8 @@ class NativeRootNavigation(
     }
 
     /*
-     * Why: the width rule is RootAppNavDisplay's (wider than 700 points); a narrowed window drops the companion study.
-     * A window that is wide and tall enough also draws the day as a dialog.
+     * Why: the width rule is AndroidRootNavDisplay's (wider than 700 points); a narrowed window drops the companion
+     * study. A window that is wide and tall enough also draws the day as a dialog.
      */
     fun onLayoutChange(
         isWide: Boolean,

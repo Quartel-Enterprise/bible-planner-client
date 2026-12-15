@@ -34,6 +34,7 @@ class JsEpisodeSeriesState internal constructor(
 class JsEpisodeSeries internal constructor(
     val bookId: String,
     val bookName: String,
+    val coverUrl: String?,
     val listenedCount: Int,
     val episodeCount: Int,
     val percent: Int,
@@ -68,6 +69,7 @@ class JsEpisodePart internal constructor(
 class JsEpisodeRow internal constructor(
     val number: Int,
     val title: String,
+    val thumbnailUrl: String?,
     val firstChapter: Int?,
     val lastChapter: Int?,
     val durationMinutes: Int,

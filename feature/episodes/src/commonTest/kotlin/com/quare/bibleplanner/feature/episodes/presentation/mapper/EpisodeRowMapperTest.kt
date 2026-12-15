@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
@@ -17,9 +18,11 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlay
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.session
+import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class EpisodeRowMapperTest {
@@ -50,6 +53,7 @@ internal class EpisodeRowMapperTest {
             EpisodeRowUiModel(
                 number = 3,
                 title = "The flood",
+                thumbnailUrl = null,
                 firstChapter = 2,
                 lastChapter = 5,
                 durationMinutes = 2,
@@ -100,6 +104,79 @@ internal class EpisodeRowMapperTest {
         // Then
         assertEquals("Episodio 1", row.title)
         assertEquals(20, row.durationMinutes)
+    }
+
+    @Test
+    fun `GIVEN an episode in the app language WHEN mapping THEN shows its thumbnail in the app language`() {
+        // Given
+        val episode = illustratedEpisode(1)
+
+        // When
+        val row = mapper.toRow(
+            episode = episode,
+            context = createContext(appLanguage = Language.PORTUGUESE_BRAZIL),
+        )
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+            ),
+            row.thumbnailUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN an episode not in the app language WHEN mapping THEN shows its English thumbnail`() {
+        // Given
+        val episode = illustratedEpisode(1)
+
+        // When
+        val row = mapper.toRow(
+            episode = episode,
+            context = createContext(appLanguage = Language.SPANISH),
+        )
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 1,
+                language = Language.ENGLISH,
+            ),
+            row.thumbnailUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN no thumbnail in the language of the row WHEN mapping THEN shows no thumbnail`() {
+        // Given
+        val episode = episode(
+            number = 1,
+            languages = mapOf(
+                Language.ENGLISH to languageDetails(
+                    title = "Episode 1",
+                    durationSeconds = 600,
+                    thumbnailUrl = thumbnailUrl(
+                        episode = 1,
+                        language = Language.ENGLISH,
+                    ),
+                ),
+                Language.PORTUGUESE_BRAZIL to languageDetails(
+                    title = "Episodio 1",
+                    durationSeconds = 1200,
+                ),
+            ),
+        )
+
+        // When
+        val row = mapper.toRow(
+            episode = episode,
+            context = createContext(appLanguage = Language.PORTUGUESE_BRAZIL),
+        )
+
+        // Then
+        assertNull(row.thumbnailUrl)
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.clear.domain.ClearEpisodeDownloadsLocalData
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeFilesDownloader
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
@@ -90,11 +91,13 @@ val episodesModule = module {
             appCheckTokenProvider = get(),
             freshSessionRunner = get(),
             json = get(named(EPISODES_JSON)),
+            mediaOrigin = get(),
         )
     }
     // Why: one instance keeps the series and the grants it already got for the whole session.
     // Why: one copy of each published plan for the session, which playing and downloading share.
     singleOf(::EpisodeSeriesFetcher)
+    singleOf(::EpisodeMediaOrigin)
     single<EpisodesRepository> {
         EpisodesRepositoryImpl(
             remoteDataSource = get(),

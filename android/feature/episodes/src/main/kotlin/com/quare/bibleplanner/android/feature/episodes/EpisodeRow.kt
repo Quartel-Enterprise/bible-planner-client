@@ -90,6 +90,7 @@ internal fun EpisodeRow(
                 progressPercent = row.progressPercent,
                 isFinished = row.isFinished,
                 isLocked = row.isLocked,
+                imageUrl = row.thumbnailUrl,
                 modifier = Modifier.width(thumbnailWidth),
             )
             Column(

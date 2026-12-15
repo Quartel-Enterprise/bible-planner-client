@@ -50,6 +50,7 @@ private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesConti
     bookName = bookName,
     episodeNumber = episodeNumber,
     title = title,
+    thumbnailUrl = thumbnailUrl,
     progressPercent = progressPercent,
     kind = kind.toJsKey(),
     isLocked = isLocked,
@@ -63,6 +64,7 @@ private fun EpisodeBookGroupUiModel.toJs(): JsEpisodeBookGroup = JsEpisodeBookGr
             JsEpisodeBook(
                 bookId = book.bookId.name,
                 name = book.name,
+                coverUrl = book.coverUrl,
                 listenedCount = book.listenedCount,
                 episodeCount = book.episodeCount,
                 percent = book.percent,
@@ -93,6 +95,7 @@ internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
         series = JsEpisodeSeries(
             bookId = bookId.name,
             bookName = bookName,
+            coverUrl = coverUrl,
             listenedCount = listenedCount,
             episodeCount = episodeCount,
             percent = percent,
@@ -122,6 +125,7 @@ private fun EpisodePartUiModel.toJs(): JsEpisodePart {
 internal fun EpisodeRowUiModel.toJs(): JsEpisodeRow = JsEpisodeRow(
     number = number,
     title = title,
+    thumbnailUrl = thumbnailUrl,
     firstChapter = firstChapter,
     lastChapter = lastChapter,
     durationMinutes = durationMinutes,
@@ -145,6 +149,7 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
 
     is BookEpisodesSectionUiState.Loaded -> JsBookEpisodesSectionState(
         status = "loaded",
+        coverUrl = coverUrl,
         episodeCount = episodeCount,
         listenedCount = listenedCount,
         percent = percent,
@@ -155,6 +160,7 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
 
 private fun createEmptySectionState(status: String): JsBookEpisodesSectionState = JsBookEpisodesSectionState(
     status = status,
+    coverUrl = null,
     episodeCount = 0,
     listenedCount = 0,
     percent = 0,

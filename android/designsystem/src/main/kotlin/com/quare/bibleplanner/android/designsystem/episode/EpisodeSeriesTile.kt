@@ -15,16 +15,24 @@ private val seriesIconSize = 24.dp
 
 // Why: decorative, so it says nothing to a screen reader; the row beside it names the series.
 @Composable
-fun EpisodeSeriesTile(modifier: Modifier = Modifier) {
+fun EpisodeSeriesTile(
+    imageUrl: String?,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = modifier.episodeArtBackground(),
+        modifier = modifier.episodeArtFrame(),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Default.SmartDisplay,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(seriesIconSize),
+        EpisodeArtImage(
+            imageUrl = imageUrl,
+            fallback = {
+                Icon(
+                    imageVector = Icons.Default.SmartDisplay,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(seriesIconSize),
+                )
+            },
         )
     }
 }

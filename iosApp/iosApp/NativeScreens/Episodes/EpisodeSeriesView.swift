@@ -203,7 +203,7 @@ private struct EpisodeSeriesHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 16) {
-                EpisodeSeriesTile()
+                EpisodeSeriesTile(imageUrl: state.coverUrl)
                     .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(strings.episodesCount(state.episodeCount))
@@ -282,7 +282,8 @@ private struct EpisodeRow: View {
                     episodeNumber: row.number,
                     progressPercent: row.progressPercent,
                     isFinished: row.isFinished,
-                    isLocked: row.isLocked
+                    isLocked: row.isLocked,
+                    imageUrl: row.thumbnailUrl
                 )
                 .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 2) {
