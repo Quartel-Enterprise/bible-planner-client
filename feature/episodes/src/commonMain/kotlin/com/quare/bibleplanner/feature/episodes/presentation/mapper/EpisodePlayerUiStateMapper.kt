@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
@@ -141,7 +142,10 @@ internal class EpisodePlayerUiStateMapper(
                 language = shareLanguage,
                 position = null,
             ),
-            shareLinkAtPosition = position.takeIf { shown -> shown.inWholeSeconds > 0 }?.let { start ->
+            // Why: an ended episode's position is its end, where a shared link would open on the ended stage.
+            shareLinkAtPosition = position.takeIf { shown ->
+                shown.inWholeSeconds > 0 && session.status != EpisodePlaybackStatusModel.FINISHED
+            }?.let { start ->
                 shareLinkBuilder.build(
                     bookId = bookId,
                     episodeNumber = session.episode,

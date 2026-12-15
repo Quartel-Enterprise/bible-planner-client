@@ -2,7 +2,6 @@
 
 package com.quare.bibleplanner.bridge
 
-import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -112,7 +111,7 @@ class EpisodePlayerPresenter(
     ) {
         send(
             EpisodePlayerUiEvent.OnLinkShare(
-                bookId = BookId.entries.find { book -> book.name == route.route.bookId } ?: return,
+                bookId = route.bookId.toBookIdOrNull() ?: return,
                 episodeNumber = episodeNumber,
                 method = method.toLinkShareMethodOrNull() ?: return,
                 source = source.toLinkShareSourceOrNull() ?: return,

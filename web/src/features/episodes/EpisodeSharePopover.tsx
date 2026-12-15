@@ -38,8 +38,13 @@ export function EpisodeSharePopover({
   const { episodePlayer: strings } = useMessages()
   const titleId = useId()
   const [moment, setMoment] = useState<ShareMoment | null>(null)
-  // Why: another episode coming on (the next one playing by itself) closes the popover rather than share the last one.
-  const openMoment = moment?.episodeNumber === player.episodeNumber ? moment : null
+  /*
+   * Why: another episode coming on (the next one playing by itself) closes the popover rather than share the last one,
+   * and forgets it, so coming back to that episode later doesn't open it again by itself.
+   */
+  const isStale = moment !== null && moment.episodeNumber !== player.episodeNumber
+  if (isStale) setMoment(null)
+  const openMoment = isStale ? null : moment
   return (
     <Popover
       open={openMoment !== null}

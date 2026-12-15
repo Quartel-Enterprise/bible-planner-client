@@ -382,6 +382,23 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN an ended episode WHEN mapping THEN offers no link at its position`() {
+        // Given
+        val playback = playback(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // When
+        val state = map(
+            playback = playback,
+            position = 42.seconds,
+        )
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals("https://www.bibleplanner.app/e/gen/1?lang=en", loaded.shareLink)
+        assertNull(loaded.shareLinkAtPosition)
+    }
+
+    @Test
     fun `GIVEN a failed session WHEN mapping THEN shows its failure`() {
         // Given
         val playback = playback(

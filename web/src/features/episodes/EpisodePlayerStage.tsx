@@ -350,7 +350,7 @@ function StageMenu({
               }}
             >
               <Clock aria-hidden />
-              {strings.copyLinkAt(clock(Math.floor(player.positionSeconds)))}
+              {strings.copyLinkAt(clock(player.positionSeconds))}
             </ContextMenuItem>
           )}
         </ContextMenuGroup>

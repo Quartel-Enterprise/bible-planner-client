@@ -57,7 +57,7 @@ struct EpisodeStageMenu: View {
             }
             if let linkAtPosition = state.shareLinkAtPosition {
                 Button(
-                    strings.format("copy_link_at", strings.clock(Double(Int(state.positionSeconds)))),
+                    strings.format("copy_link_at", strings.clock(state.positionSeconds)),
                     systemImage: "clock"
                 ) {
                     copyLink(linkAtPosition, hasStartTime: true)

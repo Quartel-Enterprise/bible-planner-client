@@ -123,6 +123,23 @@ describe('sharing the episode', () => {
     expect(screen.queryByRole('dialog', { name: 'Share episode' })).toBeNull()
   })
 
+  it('keeps the popover closed when the episode it was opened on comes back', () => {
+    const events = fakePlayerEvents()
+    const player = aPlayer({ shareLink: LINK, shareLinkAtPosition: LINK_AT_POSITION })
+    const view = render(<EpisodePlayerContent state={aPlayerState(player)} events={events} />)
+    openPopover()
+
+    view.rerender(
+      <EpisodePlayerContent
+        state={aPlayerState({ ...player, episodeNumber: 4, title: 'The flood' })}
+        events={events}
+      />,
+    )
+    view.rerender(<EpisodePlayerContent state={aPlayerState(player)} events={events} />)
+
+    expect(screen.queryByRole('dialog', { name: 'Share episode' })).toBeNull()
+  })
+
   it("copies the link, or the link at this moment, from the stage's menu", async () => {
     const writeText = stubClipboard()
     const events = renderLoaded()
