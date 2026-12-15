@@ -11,6 +11,7 @@ struct EpisodeSpeedPanel: View {
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     @State private var draggedSpeed: Float?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     #if os(macOS)
     private let stepButtonSize: CGFloat = 28
@@ -53,7 +54,8 @@ struct EpisodeSpeedPanel: View {
         .frame(width: 300)
         #else
         .frame(idealWidth: 380)
-        .presentationDetents([.height(240)])
+        // An accessibility text size needs more than the short sheet, so it opens full height.
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(240), .large])
         .presentationDragIndicator(.visible)
         .presentationCompactAdaptation(.sheet)
         #endif
@@ -133,7 +135,7 @@ struct EpisodeSpeedPanel: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isNormal ? "\(strings.speed(preset)), \(strings.text("speed_normal"))" : strings.speed(preset))
+            .accessibilityLabel(isNormal ? strings.format("speed_normal_value", strings.speed(preset), strings.text("speed_normal")) : strings.speed(preset))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             Text(isNormal ? strings.text("speed_normal") : " ")
                 .font(.caption)

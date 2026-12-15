@@ -208,6 +208,8 @@ struct EpisodePlayerView: View {
                     EpisodeSpeedPanel(state: loaded, strings: strings, onEvent: model.send)
                 }
             }
+            // A view built while the speed is already open (the model outlives it) shows the panel too.
+            .onAppear(perform: showSpeedPanelIfOpen)
             .onChange(of: openSheetKind) { previous, sheet in
                 if sheet != .speed {
                     isSpeedPanelShown = false

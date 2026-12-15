@@ -258,7 +258,7 @@ internal class ListeningSpeedTest {
     }
 
     @Test
-    fun `GIVEN speeds that a Float can't hold exactly WHEN reading them as a Double THEN gives the exact step`() {
+    fun `GIVEN speeds that a Float cannot hold exactly WHEN reading them as a Double THEN gives the exact step`() {
         // Given
         val speeds = listOf(1.35f, 0.3f, 1.33f, 3f)
 

@@ -37,6 +37,7 @@
     <string name="episode_player_speed_slower">Más lento</string>
     <string name="episode_player_speed_faster">Más rápido</string>
     <string name="episode_player_speed_normal">Normal</string>
+    <string name="episode_player_speed_normal_value">%1$s, %2$s</string>
     <string name="episode_player_subtitles">Subtítulos</string>
     <string name="episode_player_show_subtitles">Mostrar subtítulos</string>
     <string name="episode_player_show_speaker">Mostrar quién habla</string>

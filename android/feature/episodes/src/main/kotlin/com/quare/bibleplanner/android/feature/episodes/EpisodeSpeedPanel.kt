@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -81,12 +82,16 @@ internal fun EpisodeSpeedPanel(
             sheetCloseGuard = rememberSheetCloseGuard(),
             onDismiss = onDismiss,
         ) {
+            // Why: the board draws the sheet without a title, so TalkBack gets the panel's name from its pane title.
+            val title = stringResource(R.string.episode_player_speed)
             Column(
-                modifier = Modifier.padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = 20.dp,
-                ),
+                modifier = Modifier
+                    .semantics { paneTitle = title }
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 20.dp,
+                    ),
             ) {
                 EpisodeSpeedControlsColumn(
                     state = state,
@@ -259,6 +264,7 @@ private fun SpeedPresetPill(
     )
     val speedLabel = stringResource(R.string.episode_player_speed_value, number)
     val normalLabel = stringResource(R.string.episode_player_speed_normal)
+    val normalSpeedLabel = stringResource(R.string.episode_player_speed_normal_value, speedLabel, normalLabel)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -279,7 +285,7 @@ private fun SpeedPresetPill(
                 .height(presetHeight)
                 .semantics {
                     role = Role.RadioButton
-                    contentDescription = if (isNormal) "$speedLabel, $normalLabel" else speedLabel
+                    contentDescription = if (isNormal) normalSpeedLabel else speedLabel
                 },
             shape = CircleShape,
             color = if (isSelected) {
