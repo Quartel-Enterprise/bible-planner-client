@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.books.BooksContent
+import com.quare.bibleplanner.android.feature.books.rememberBooksLazyGridStates
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.model.book.BookId
@@ -20,7 +21,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationM
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
-import com.quare.bibleplanner.feature.books.presentation.utils.rememberBooksLazyGridStates
 import kotlin.math.roundToInt
 
 // Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).

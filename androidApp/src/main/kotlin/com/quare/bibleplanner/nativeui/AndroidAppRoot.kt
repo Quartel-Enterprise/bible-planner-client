@@ -35,7 +35,6 @@ import com.quare.bibleplanner.android.feature.inappupdate.InAppUpdateDownloadOve
 import com.quare.bibleplanner.android.feature.read.ListeningMiniPlayerOverlay
 import com.quare.bibleplanner.android.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.android.navigation.root.AndroidRootNavDisplay
-import com.quare.bibleplanner.feature.applanguage.presentation.ApplyAppLocaleEffect
 import com.quare.bibleplanner.feature.daystudy.domain.model.DayStudyPanelRatio
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPanelViewModel
 import org.koin.compose.viewmodel.koinViewModel

@@ -14,4 +14,8 @@ dependencies {
     implementation(libs.kermit)
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 configurePlayStoreScreenshots()

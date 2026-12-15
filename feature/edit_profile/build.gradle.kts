@@ -40,7 +40,7 @@ kotlin {
             implementation(libs.navigation3.ui)
 
             // File picker
-            implementation(libs.filekit.dialogs.compose)
+            implementation(libs.filekit.core)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
