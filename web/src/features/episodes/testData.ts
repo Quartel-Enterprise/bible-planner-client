@@ -25,13 +25,14 @@ import type {
 /** Builders of the presenters' plain values, so each test states only what it is about. */
 
 export function aBook(overrides: Partial<EpisodeBook> = {}): EpisodeBook {
-  return { bookId: 'GEN', name: 'Genesis', listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, isComingSoon: false, ...overrides }
+  return { bookId: 'GEN', name: 'Genesis', coverUrl: null, listenedCount: 3, episodeCount: 12, percent: 25, isCompleted: false, isComingSoon: false, ...overrides }
 }
 
 export function aContinue(overrides: Partial<EpisodesContinue> = {}): EpisodesContinue {
   return {
     bookId: 'GEN',
     bookName: 'Genesis',
+    thumbnailUrl: null,
     episodeNumber: 4,
     title: 'The flood',
     progressPercent: 40,
@@ -79,6 +80,7 @@ export function aRow(overrides: Partial<EpisodeRow> = {}): EpisodeRow {
   return {
     number: 1,
     title: 'In the beginning',
+    thumbnailUrl: null,
     firstChapter: 1,
     lastChapter: 2,
     durationMinutes: 12,
@@ -98,6 +100,7 @@ export function aSeries(overrides: Partial<EpisodeSeries> = {}): EpisodeSeries {
   return {
     bookId: 'GEN',
     bookName: 'Genesis',
+    coverUrl: null,
     listenedCount: 3,
     episodeCount: 12,
     percent: 25,
@@ -137,6 +140,7 @@ export function fakeSeriesEvents() {
 export function aSectionState(overrides: Partial<BookEpisodesSectionState> = {}): BookEpisodesSectionState {
   return {
     status: 'loaded',
+    coverUrl: null,
     episodeCount: 12,
     listenedCount: 3,
     percent: 25,

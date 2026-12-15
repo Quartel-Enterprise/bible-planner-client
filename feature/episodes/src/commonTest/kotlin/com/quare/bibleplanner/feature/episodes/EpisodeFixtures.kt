@@ -28,9 +28,11 @@ private const val VERSE_COUNT = 31
 internal fun languageDetails(
     title: String,
     durationSeconds: Int,
+    thumbnailUrl: String? = null,
 ): EpisodeLanguageDetailsModel = EpisodeLanguageDetailsModel(
     title = title,
     durationSeconds = durationSeconds,
+    thumbnailUrl = thumbnailUrl,
 )
 
 internal fun episode(
@@ -51,6 +53,33 @@ internal fun episode(
     chapters = chapters,
     version = 1,
     languages = languages,
+)
+
+internal fun thumbnailUrl(
+    episode: Int,
+    language: Language,
+): String = "https://media.example.test/$episode/${language.name}/thumbnail.webp"
+
+internal fun illustratedEpisode(number: Int): EpisodeModel = episode(
+    number = number,
+    languages = mapOf(
+        Language.ENGLISH to languageDetails(
+            title = "Episode $number",
+            durationSeconds = ENGLISH_DURATION_SECONDS,
+            thumbnailUrl = thumbnailUrl(
+                episode = number,
+                language = Language.ENGLISH,
+            ),
+        ),
+        Language.PORTUGUESE_BRAZIL to languageDetails(
+            title = "Episodio $number",
+            durationSeconds = PORTUGUESE_DURATION_SECONDS,
+            thumbnailUrl = thumbnailUrl(
+                episode = number,
+                language = Language.PORTUGUESE_BRAZIL,
+            ),
+        ),
+    ),
 )
 
 internal fun progress(

@@ -46,6 +46,7 @@ internal class EpisodesRemoteDataSourceImpl(
     private val appCheckTokenProvider: AppCheckTokenProvider,
     private val freshSessionRunner: FreshSessionRunner,
     private val json: Json,
+    private val mediaOrigin: EpisodeMediaOrigin,
 ) : EpisodesRemoteDataSource {
     // Why: a stuck attestation (old Play services, a first App Attest) sends the request without a token instead.
     private val appCheckTimeout: Duration = 10.seconds
@@ -59,7 +60,9 @@ internal class EpisodesRemoteDataSourceImpl(
                 CatalogRequestDto(action = CATALOG_ACTION),
             ),
         )
-        return json.decodeFromString(CatalogResponseDto.serializer(), body).catalog.mapNotNull(::decodeSeriesOrNull)
+        val response = json.decodeFromString(CatalogResponseDto.serializer(), body)
+        mediaOrigin.update(response.mediaBaseUrl)
+        return response.catalog.mapNotNull(::decodeSeriesOrNull)
     }
 
     private fun decodeSeriesOrNull(element: JsonElement): SeriesDto? = try {
@@ -79,7 +82,9 @@ internal class EpisodesRemoteDataSourceImpl(
                 ),
             ),
         )
-        return json.decodeFromString(SeriesResponseDto.serializer(), body).series
+        val response = json.decodeFromString(SeriesResponseDto.serializer(), body)
+        mediaOrigin.update(response.mediaBaseUrl)
+        return response.series
     }
 
     override suspend fun fetchAccess(request: EpisodeAccessRequestDto): EpisodeAccessResponseDto {

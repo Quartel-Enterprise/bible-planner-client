@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
@@ -30,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinue
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
+import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +62,12 @@ internal class BookEpisodesSectionViewModelTest {
         ),
     )
     private val loadedGenesis = BookSeriesModel.Loaded(genesis)
+    private val illustratedGenesis = BookSeriesModel.Loaded(
+        seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(illustratedEpisode(0), illustratedEpisode(1)),
+        ),
+    )
     private lateinit var viewModel: BookEpisodesSectionViewModel
     private lateinit var bookSeries: MutableStateFlow<BookSeriesModel>
     private lateinit var controller: FakeEpisodePlaybackController
@@ -67,6 +75,7 @@ internal class BookEpisodesSectionViewModelTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var observedBookIds: MutableList<BookId>
     private lateinit var actions: MutableList<BookEpisodesSectionUiAction>
+    private lateinit var appLanguage: MutableStateFlow<Language>
 
     @BeforeTest
     fun setUp() {
@@ -120,6 +129,7 @@ internal class BookEpisodesSectionViewModelTest {
             // Then
             assertEquals(
                 BookEpisodesSectionUiState.Loaded(
+                    coverUrl = null,
                     episodeCount = 4,
                     listenedCount = 1,
                     percent = 25,
@@ -389,12 +399,56 @@ internal class BookEpisodesSectionViewModelTest {
             assertEquals(BookEpisodesSectionUiState.ComingSoon, viewModel.uiState.value)
         }
 
+    @Test
+    fun `GIVEN a series in Portuguese WHEN opening the book THEN covers the card with the Portuguese introduction`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = illustratedGenesis,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            val state = viewModel.uiState.value as BookEpisodesSectionUiState.Loaded
+
+            // Then
+            assertEquals(
+                thumbnailUrl(
+                    episode = 0,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                state.coverUrl,
+            )
+        }
+
+    @Test
+    fun `GIVEN a shown section in English WHEN the app language changes THEN covers the card in the new language`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = illustratedGenesis)
+
+            // When
+            appLanguage.value = Language.PORTUGUESE_BRAZIL
+
+            // Then
+            val state = viewModel.uiState.value as BookEpisodesSectionUiState.Loaded
+            assertEquals(
+                thumbnailUrl(
+                    episode = 0,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                state.coverUrl,
+            )
+        }
+
     private fun TestScope.prepareScenario(
         isAvailable: Boolean = true,
         series: BookSeriesModel = loadedGenesis,
         isPro: Boolean = false,
+        language: Language = Language.ENGLISH,
     ) {
         bookSeries = MutableStateFlow(series)
+        appLanguage = MutableStateFlow(language)
         controller = FakeEpisodePlaybackController()
         commands = mutableListOf()
         trackedEvents = mutableListOf()
@@ -429,6 +483,7 @@ internal class BookEpisodesSectionViewModelTest {
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
+                languagePicker = languagePicker,
                 trackEvent = trackEvent,
                 areEpisodesAvailable = { isAvailable },
                 observeBookSeries = { bookId ->
@@ -436,7 +491,7 @@ internal class BookEpisodesSectionViewModelTest {
                     bookSeries
                 },
                 localeObserver = EpisodeLocaleObserver(
-                    getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
+                    getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
                 observeIsProUser = { MutableStateFlow(isPro) },

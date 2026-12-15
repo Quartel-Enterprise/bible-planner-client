@@ -15,7 +15,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
@@ -35,6 +37,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiStat
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
+import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -108,6 +111,15 @@ internal class EpisodesViewModelTest {
     private val john = seriesProgress(
         bookId = BookId.JHN,
         episodes = listOf(episode(0)),
+    )
+    private val illustratedGenesis = seriesProgress(
+        bookId = BookId.GEN,
+        episodes = listOf(illustratedEpisode(0), illustratedEpisode(1)),
+        progress = genesis.progress,
+    )
+    private val illustratedExodus = seriesProgress(
+        bookId = BookId.EXO,
+        episodes = listOf(illustratedEpisode(0)),
     )
     private val fullCatalog = EpisodeCatalogModel.Loaded(
         series = listOf(genesis, exodus, matthew, revelation),
@@ -187,6 +199,7 @@ internal class EpisodesViewModelTest {
                             EpisodeBookUiModel(
                                 bookId = BookId.GEN,
                                 name = "Genesis",
+                                coverUrl = null,
                                 listenedCount = 1,
                                 episodeCount = 2,
                                 percent = 50,
@@ -196,6 +209,7 @@ internal class EpisodesViewModelTest {
                             EpisodeBookUiModel(
                                 bookId = BookId.EXO,
                                 name = "Exodus",
+                                coverUrl = null,
                                 listenedCount = 0,
                                 episodeCount = 1,
                                 percent = 0,
@@ -210,6 +224,7 @@ internal class EpisodesViewModelTest {
                             EpisodeBookUiModel(
                                 bookId = BookId.MAT,
                                 name = "Matthew",
+                                coverUrl = null,
                                 listenedCount = 0,
                                 episodeCount = 3,
                                 percent = 0,
@@ -224,6 +239,7 @@ internal class EpisodesViewModelTest {
                             EpisodeBookUiModel(
                                 bookId = BookId.REV,
                                 name = "Revelation",
+                                coverUrl = null,
                                 listenedCount = 0,
                                 episodeCount = 1,
                                 percent = 0,
@@ -254,6 +270,7 @@ internal class EpisodesViewModelTest {
                     bookName = "Gênesis",
                     episodeNumber = 1,
                     title = "Episode 1",
+                    thumbnailUrl = null,
                     progressPercent = 50,
                     kind = ContinueEpisodeKind.CONTINUE,
                     isLocked = true,
@@ -748,6 +765,7 @@ internal class EpisodesViewModelTest {
             EpisodeBookUiModel(
                 bookId = BookId.GEN,
                 name = "Genesis",
+                coverUrl = null,
                 listenedCount = 2,
                 episodeCount = 2,
                 percent = 100,
@@ -812,6 +830,7 @@ internal class EpisodesViewModelTest {
                             EpisodeBookUiModel(
                                 bookId = BookId.EXO,
                                 name = "Exodus",
+                                coverUrl = null,
                                 listenedCount = 0,
                                 episodeCount = 1,
                                 percent = 0,
@@ -826,6 +845,7 @@ internal class EpisodesViewModelTest {
                             EpisodeBookUiModel(
                                 bookId = BookId.MAT,
                                 name = "Matthew",
+                                coverUrl = null,
                                 listenedCount = 0,
                                 episodeCount = 3,
                                 percent = 0,
@@ -998,12 +1018,116 @@ internal class EpisodesViewModelTest {
             assertEquals(BookId.EXO, continueListening?.bookId)
         }
 
+    @Test
+    fun `GIVEN a series WHEN opening the tab in Portuguese THEN covers the book with its Portuguese introduction`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                catalogModel = createCatalog(illustratedGenesis),
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            val book = getLoadedState()
+                .groups
+                .single()
+                .books
+                .single()
+
+            // Then
+            assertEquals(
+                thumbnailUrl(
+                    episode = 0,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                book.coverUrl,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode heard in English WHEN opening the tab in Portuguese THEN shows its English thumbnail`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                catalogModel = createCatalog(illustratedGenesis),
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            val continueListening = getLoadedState().continueListening
+
+            // Then
+            assertEquals(
+                thumbnailUrl(
+                    episode = 1,
+                    language = Language.ENGLISH,
+                ),
+                continueListening?.thumbnailUrl,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode not heard yet WHEN opening the tab in Portuguese THEN shows its Portuguese thumbnail`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                catalogModel = createCatalog(illustratedExodus),
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // When
+            val continueListening = getLoadedState().continueListening
+
+            // Then
+            assertEquals(
+                thumbnailUrl(
+                    episode = 0,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+                continueListening?.thumbnailUrl,
+            )
+        }
+
+    @Test
+    fun `GIVEN the tab in English WHEN the app language changes THEN shows the covers of the new language`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(catalogModel = createCatalog(illustratedExodus))
+
+            // When
+            appLanguage.value = Language.PORTUGUESE_BRAZIL
+
+            // Then
+            val state = getLoadedState()
+            val portugueseThumbnail = thumbnailUrl(
+                episode = 0,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+            assertEquals(
+                portugueseThumbnail,
+                state.groups
+                    .single()
+                    .books
+                    .single()
+                    .coverUrl,
+            )
+            assertEquals(portugueseThumbnail, state.continueListening?.thumbnailUrl)
+        }
+
+    private fun createCatalog(seriesProgress: EpisodeSeriesProgressModel): EpisodeCatalogModel =
+        EpisodeCatalogModel.Loaded(
+            series = listOf(seriesProgress),
+            comingSoonBookIds = emptyList(),
+            hasFailedSeries = false,
+        )
+
     private fun comingSoonBook(
         bookId: BookId,
         name: String,
     ): EpisodeBookUiModel = EpisodeBookUiModel(
         bookId = bookId,
         name = name,
+        coverUrl = null,
         listenedCount = 0,
         episodeCount = 0,
         percent = 0,

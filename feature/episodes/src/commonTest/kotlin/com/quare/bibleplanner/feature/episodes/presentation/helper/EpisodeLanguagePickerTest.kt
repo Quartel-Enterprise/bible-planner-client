@@ -1,8 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.languageDetails
+import com.quare.bibleplanner.feature.episodes.series
+import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -127,5 +131,161 @@ internal class EpisodeLanguagePickerTest {
 
         // Then
         assertEquals(Language.PORTUGUESE_BRAZIL, language)
+    }
+
+    @Test
+    fun `GIVEN a series with an introduction WHEN finding its cover THEN uses the introduction in the app language`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(illustratedEpisode(0), illustratedEpisode(1)),
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 0,
+                language = Language.PORTUGUESE_BRAZIL,
+            ),
+            coverUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN a series without an introduction WHEN finding its cover THEN uses its lowest numbered episode`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(illustratedEpisode(1), illustratedEpisode(2)),
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.ENGLISH,
+        )
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 1,
+                language = Language.ENGLISH,
+            ),
+            coverUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN a first episode not in the app language WHEN finding the cover THEN uses the English thumbnail`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(illustratedEpisode(0)),
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.SPANISH,
+        )
+
+        // Then
+        assertEquals(
+            thumbnailUrl(
+                episode = 0,
+                language = Language.ENGLISH,
+            ),
+            coverUrl,
+        )
+    }
+
+    @Test
+    fun `GIVEN a first episode in neither app language nor English WHEN finding the cover THEN uses its first one`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(
+                    number = 0,
+                    languages = mapOf(
+                        Language.SPANISH to languageDetails(
+                            title = "Episodio 0",
+                            durationSeconds = 600,
+                            thumbnailUrl = "https://media.example.test/0/es/thumbnail.webp",
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals("https://media.example.test/0/es/thumbnail.webp", coverUrl)
+    }
+
+    @Test
+    fun `GIVEN a series without episodes WHEN finding its cover THEN returns null`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = emptyList(),
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.ENGLISH,
+        )
+
+        // Then
+        assertNull(coverUrl)
+    }
+
+    @Test
+    fun `GIVEN a first episode with no thumbnail in the app language WHEN finding the cover THEN returns null`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(
+                    number = 0,
+                    languages = mapOf(
+                        Language.ENGLISH to languageDetails(
+                            title = "Episode 0",
+                            durationSeconds = 600,
+                            thumbnailUrl = thumbnailUrl(
+                                episode = 0,
+                                language = Language.ENGLISH,
+                            ),
+                        ),
+                        Language.PORTUGUESE_BRAZIL to languageDetails(
+                            title = "Episodio 0",
+                            durationSeconds = 1200,
+                        ),
+                    ),
+                ),
+                illustratedEpisode(1),
+            ),
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertNull(coverUrl)
     }
 }

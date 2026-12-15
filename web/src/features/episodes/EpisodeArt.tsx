@@ -1,21 +1,56 @@
 import { Lock, MonitorPlay } from 'lucide-react'
+import { useState } from 'react'
 
 import { CheckDot } from '@/components/CheckDot'
+import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { clamp } from '@/lib/clamp'
 import { cn } from '@/lib/utils'
 
-/*
- * Why: episodes have no pictures of their own in the lists (fetching each one's grant would cost a request per row),
- * so every tile is drawn in the app's own colors, 16:9 with rounded corners, as on the other UIs.
- */
-const artClassName =
-  'relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-primary/25 to-primary/5'
+// Why: the tile's own colors, 16:9 with rounded corners as on the other UIs, under the episode's thumbnail.
+const artClassName = 'relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl'
+// Why: the tile's own wash only where there is no picture, so the loading skeleton never shows it.
+const artWashClassName = 'bg-linear-to-br from-primary/25 to-primary/5'
 
-/** A series' tile: the art with a video icon. Decorative: the row beside it names the series. */
-export function EpisodeSeriesTile({ className }: { className?: string }) {
+/**
+ * The episode's thumbnail, with a pulsing skeleton over the tile while it loads; tells when there is no picture to show
+ * (none, or it failed), so only then does the tile draw its own art. Public and immutable, so the browser caches it.
+ */
+function useArtImage(imageUrl: string | null | undefined) {
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const isShown = imageUrl != null && loadedUrl === imageUrl
+  const isAbsent = imageUrl == null || failedUrl === imageUrl
+  // Why: keyed by the URL, so a new one mounts a fresh image whose load or failure is its own, not the last one's.
+  const image =
+    imageUrl == null ? null : (
+      <>
+        <img
+          key={imageUrl}
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={cn('absolute inset-0 size-full object-cover', !isShown && 'invisible')}
+          onLoad={() => {
+            setLoadedUrl(imageUrl)
+          }}
+          onError={() => {
+            setFailedUrl(imageUrl)
+          }}
+        />
+        {!isShown && !isAbsent && <SkeletonBlock className="absolute inset-0 size-full rounded-none" />}
+      </>
+    )
+  return { image, isAbsent }
+}
+
+/** A series' tile: its cover, or the art with a video icon. Decorative: the row beside it names the series. */
+export function EpisodeSeriesTile({ imageUrl, className }: { imageUrl?: string | null; className?: string }) {
+  const { image, isAbsent } = useArtImage(imageUrl)
   return (
-    <span aria-hidden className={cn(artClassName, className)}>
-      <MonitorPlay className="size-6 text-primary" />
+    <span aria-hidden className={cn(artClassName, isAbsent && artWashClassName, className)}>
+      {image}
+      {isAbsent && <MonitorPlay className="size-6 text-primary" />}
     </span>
   )
 }
@@ -25,6 +60,7 @@ interface EpisodeTileProps {
   progressPercent: number
   isFinished: boolean
   isLocked: boolean
+  imageUrl?: string | null
   className?: string
 }
 
@@ -32,13 +68,25 @@ interface EpisodeTileProps {
  * An episode's tile: its number on a seal, a lock over a dimmed art for a Pro one or a check for one listened, and a
  * bar of how much was heard. Decorative: the row beside it says the number and whether it is Pro, listened or playing.
  */
-export function EpisodeTile({ episodeNumber, progressPercent, isFinished, isLocked, className }: EpisodeTileProps) {
+export function EpisodeTile({
+  episodeNumber,
+  progressPercent,
+  isFinished,
+  isLocked,
+  imageUrl,
+  className,
+}: EpisodeTileProps) {
   const percent = clamp(progressPercent, 0, 100)
+  const { image, isAbsent } = useArtImage(imageUrl)
   return (
-    <span aria-hidden className={cn(artClassName, className)}>
-      <span className="flex size-8 items-center justify-center rounded-full bg-background text-sm font-bold text-foreground tabular-nums">
-        {episodeNumber}
-      </span>
+    <span aria-hidden className={cn(artClassName, isAbsent && artWashClassName, className)}>
+      {image}
+      {/* Why: the thumbnail already shows the episode's number, so the seal stands in only without it. */}
+      {isAbsent && (
+        <span className="flex size-8 items-center justify-center rounded-full bg-background text-sm font-bold text-foreground tabular-nums">
+          {episodeNumber}
+        </span>
+      )}
       {/* Why: both marks share a corner, so a locked episode shows its lock even if it was heard before. */}
       {isLocked ? (
         <>

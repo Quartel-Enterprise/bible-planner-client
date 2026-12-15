@@ -32,6 +32,7 @@ class JsEpisodesContinue internal constructor(
     val bookName: String,
     val episodeNumber: Int,
     val title: String,
+    val thumbnailUrl: String?,
     val progressPercent: Int,
     val kind: String,
     val isLocked: Boolean,
@@ -48,6 +49,7 @@ class JsEpisodeBookGroup internal constructor(
 class JsEpisodeBook internal constructor(
     val bookId: String,
     val name: String,
+    val coverUrl: String?,
     val listenedCount: Int,
     val episodeCount: Int,
     val percent: Int,

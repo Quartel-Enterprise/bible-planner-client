@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.episodes.data.datasource
 
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
+import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
+import com.quare.bibleplanner.core.provider.supabase.testing.respondJson
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
 import io.github.jan.supabase.auth.Auth
@@ -38,6 +40,7 @@ internal class EpisodesRemoteDataSourceImplTest {
     private lateinit var dataSource: EpisodesRemoteDataSourceImpl
     private lateinit var requestedUrls: MutableList<String>
     private lateinit var requestedRanges: MutableList<String?>
+    private lateinit var mediaOrigin: EpisodeMediaOrigin
 
     @Test
     fun `GIVEN a file WHEN downloading it THEN writes its whole body to the destination`() = runTest {
@@ -435,6 +438,97 @@ internal class EpisodesRemoteDataSourceImplTest {
             assertEquals(emptyList(), opened)
         }
 
+    @Test
+    fun `GIVEN a catalog naming the media origin WHEN fetching it THEN keeps that origin without its trailing slash`() =
+        runTest {
+            // Given
+            prepareScenario(respond = { respondJson(catalogBody(mediaBaseUrl = "$MEDIA_ORIGIN/")) })
+
+            // When
+            dataSource.fetchCatalog()
+
+            // Then
+            assertEquals(MEDIA_ORIGIN, mediaOrigin.baseUrl)
+        }
+
+    @Test
+    fun `GIVEN a known origin and a catalog naming another WHEN fetching it THEN keeps the newer origin`() = runTest {
+        // Given
+        prepareScenario(respond = { respondJson(catalogBody(mediaBaseUrl = OTHER_MEDIA_ORIGIN)) })
+        mediaOrigin.update(MEDIA_ORIGIN)
+
+        // When
+        dataSource.fetchCatalog()
+
+        // Then
+        assertEquals(OTHER_MEDIA_ORIGIN, mediaOrigin.baseUrl)
+    }
+
+    @Test
+    fun `GIVEN a known origin and a catalog from an older backend WHEN fetching it THEN keeps the known origin`() =
+        runTest {
+            // Given
+            prepareScenario(respond = { respondJson(catalogBody(mediaBaseUrl = null)) })
+            mediaOrigin.update(MEDIA_ORIGIN)
+
+            // When
+            dataSource.fetchCatalog()
+
+            // Then
+            assertEquals(MEDIA_ORIGIN, mediaOrigin.baseUrl)
+        }
+
+    @Test
+    fun `GIVEN a catalog from an older backend WHEN fetching it first THEN the origin stays unknown`() = runTest {
+        // Given
+        prepareScenario(respond = { respondJson(catalogBody(mediaBaseUrl = null)) })
+
+        // When
+        dataSource.fetchCatalog()
+
+        // Then
+        assertNull(mediaOrigin.baseUrl)
+    }
+
+    @Test
+    fun `GIVEN a series naming the media origin WHEN fetching it THEN keeps that origin without its trailing slash`() =
+        runTest {
+            // Given
+            prepareScenario(respond = { respondJson(seriesBody(mediaBaseUrl = "$MEDIA_ORIGIN/")) })
+
+            // When
+            dataSource.fetchSeries("genesis")
+
+            // Then
+            assertEquals(MEDIA_ORIGIN, mediaOrigin.baseUrl)
+        }
+
+    @Test
+    fun `GIVEN a known origin and a series from an older backend WHEN fetching it THEN keeps the known origin`() =
+        runTest {
+            // Given
+            prepareScenario(respond = { respondJson(seriesBody(mediaBaseUrl = null)) })
+            mediaOrigin.update(MEDIA_ORIGIN)
+
+            // When
+            dataSource.fetchSeries("genesis")
+
+            // Then
+            assertEquals(MEDIA_ORIGIN, mediaOrigin.baseUrl)
+        }
+
+    private fun catalogBody(mediaBaseUrl: String?): String =
+        """{"catalog": [${readGenesisSeries()}]${mediaBaseUrlField(mediaBaseUrl)}}"""
+
+    private fun seriesBody(mediaBaseUrl: String?): String =
+        """{"series": ${readGenesisSeries()}${mediaBaseUrlField(mediaBaseUrl)}}"""
+
+    private fun mediaBaseUrlField(mediaBaseUrl: String?): String =
+        mediaBaseUrl?.let { url -> """, "media_base_url": "$url"""" }.orEmpty()
+
+    private fun readGenesisSeries(): String =
+        requireNotNull(javaClass.getResource("/fixtures/genesis-series.json")).readText()
+
     private fun MockRequestHandleScope.respondPartialAudio(start: Long = KEPT_BYTES): HttpResponseData {
         val rest = audio.copyOfRange(start.toInt(), audio.size)
         return respond(
@@ -460,6 +554,7 @@ internal class EpisodesRemoteDataSourceImplTest {
         val recorded = requestedUrls
         requestedRanges = mutableListOf()
         val recordedRanges = requestedRanges
+        mediaOrigin = EpisodeMediaOrigin()
         val engine = MockEngine(
             MockEngineConfig().apply {
                 dispatcher = Dispatchers.Unconfined
@@ -495,12 +590,15 @@ internal class EpisodesRemoteDataSourceImplTest {
                 checkRemoteSessionState = { RemoteSessionState.ACTIVE },
                 currentTimestampProvider = { 0L },
             ),
-            json = Json { ignoreUnknownKeys = true },
+            json = createEpisodesJson(Json { ignoreUnknownKeys = true }),
+            mediaOrigin = mediaOrigin,
         )
     }
 
     private companion object {
         const val KEPT_BYTES = 50L * 1024
+        const val MEDIA_ORIGIN = "https://media.bibleplanner.app"
+        const val OTHER_MEDIA_ORIGIN = "https://media2.bibleplanner.app"
         const val AUDIO_URL = "https://media.test/podcasts/genesis/01/v1/en/audio.m4a?grant=tok"
     }
 }

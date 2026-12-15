@@ -40,6 +40,7 @@ function ContinueCard({ episode, onClick }: { episode: EpisodesContinue; onClick
           progressPercent={episode.progressPercent}
           isFinished={episode.isFinished}
           isLocked={episode.isLocked}
+          imageUrl={episode.thumbnailUrl}
           className="w-28 sm:w-32"
         />
         <button type="button" className={cn(stretchedButton, 'min-w-0 flex-1')} onClick={onClick}>
@@ -101,7 +102,7 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
         isOpen ? itemOpenTint : itemHoverTint,
       )}
     >
-      <EpisodeSeriesTile className="w-20 sm:w-22" />
+      <EpisodeSeriesTile imageUrl={book.coverUrl} className="w-20 sm:w-22" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="font-semibold">
           <button

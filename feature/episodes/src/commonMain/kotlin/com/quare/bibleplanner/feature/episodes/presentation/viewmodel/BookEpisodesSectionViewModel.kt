@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProU
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
@@ -42,6 +43,7 @@ class BookEpisodesSectionViewModel internal constructor(
     private val playbackRequester: EpisodePlaybackRequester,
     private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val navigator: Navigator,
+    private val languagePicker: EpisodeLanguagePicker,
     route: BookDetailsNavRoute,
     trackEvent: TrackEvent,
     areEpisodesAvailable: AreEpisodesAvailable,
@@ -126,6 +128,10 @@ class BookEpisodesSectionViewModel internal constructor(
             is BookSeriesModel.Loaded -> {
                 val summary = progressSummarizer.calculateSummary(bookSeries.seriesProgress)
                 BookEpisodesSectionUiState.Loaded(
+                    coverUrl = languagePicker.findCoverUrlOrNull(
+                        series = bookSeries.seriesProgress.series,
+                        appLanguage = input.locale.language,
+                    ),
                     episodeCount = summary.episodeCount,
                     listenedCount = summary.listenedCount,
                     percent = summary.percent,

@@ -44,7 +44,10 @@ internal fun EpisodeSeriesHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            EpisodeSeriesTile(modifier = Modifier.width(thumbnailWidth))
+            EpisodeSeriesTile(
+                imageUrl = state.coverUrl,
+                modifier = Modifier.width(thumbnailWidth),
+            )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = pluralStringResource(

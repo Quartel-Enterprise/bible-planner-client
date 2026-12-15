@@ -9,6 +9,7 @@ sealed interface BookEpisodesSectionUiState {
     data object ComingSoon : BookEpisodesSectionUiState
 
     data class Loaded(
+        val coverUrl: String?,
         val episodeCount: Int,
         val listenedCount: Int,
         val percent: Int,

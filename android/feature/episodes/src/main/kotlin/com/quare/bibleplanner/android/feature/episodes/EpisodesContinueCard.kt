@@ -52,6 +52,7 @@ internal fun EpisodesContinueCard(
                 progressPercent = continueListening.progressPercent,
                 isFinished = continueListening.isFinished,
                 isLocked = continueListening.isLocked,
+                imageUrl = continueListening.thumbnailUrl,
                 modifier = Modifier.width(thumbnailWidth),
             )
             Column(

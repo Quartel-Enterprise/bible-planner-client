@@ -15,6 +15,7 @@ import org.koin.mp.KoinPlatform
  */
 class JsBookEpisodesSectionState internal constructor(
     val status: String,
+    val coverUrl: String?,
     val episodeCount: Int,
     val listenedCount: Int,
     val percent: Int,
