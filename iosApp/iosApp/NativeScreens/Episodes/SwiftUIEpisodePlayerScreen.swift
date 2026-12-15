@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Keeps the episode player's ViewModel for the screen's lifetime and follows its state.
+/// Keeps the episode player's ViewModel for the screen's lifetime and follows its state and actions.
 @Observable
 final class EpisodePlayerScreenModel {
     private(set) var state: (any EpisodePlayerUiState)? = nil
@@ -20,7 +20,14 @@ final class EpisodePlayerScreenModel {
         self.route = route
         connection = ViewModelConnection { try NativeViewModels.shared.createEpisodePlayer(route: route) }
         connection.watch { viewModel in
-            [viewModel.stateWatcher.observe { [weak self] state in self?.state = state }]
+            [
+                viewModel.stateWatcher.observe { [weak self] state in self?.state = state },
+                viewModel.actionWatcher.observe { action in
+                    if let failure = action as? EpisodePlayerUiActionShowDownloadFailure {
+                        EpisodesNotice.showDownloadFailure(isNoStorage: failure.isNoStorage)
+                    }
+                },
+            ]
         }
     }
 

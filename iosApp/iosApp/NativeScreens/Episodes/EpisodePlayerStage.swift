@@ -8,16 +8,22 @@ enum EpisodeStageColors {
     static let mutedText = Color.white.opacity(0.72)
     static let accent = Color(red: 1, green: 215 / 255, blue: 0)
     static let scrim = Color.black.opacity(0.62)
+    /// The played part of the stage's bar and the audio only mark: state is drawn in the tint, its dark value here since
+    /// the stage is always dark.
+    static let progress = Color.accentColor
 }
 
 /// The 16:9 stage of an episode: its scenes with their slow zoom or pan, the elements the timeline shows over them,
 /// who speaks, the subtitle, and the card that covers it while it loads, after a failure and at the end.
 ///
-/// Full screen, the picture runs under the bars and the notch while what sits over it keeps to the safe area.
+/// Full screen, the picture runs under the bars and the notch while what sits over it keeps to the safe area. While the
+/// watch page's controls show, the speaker and the subtitle wait under them (`areCaptionsShown`), and a card over the
+/// stage reads alone, without the scene's words behind it.
 struct EpisodeStageView: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let isFullScreen: Bool
+    var areCaptionsShown = true
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     var body: some View {
@@ -51,7 +57,7 @@ struct EpisodeStageView: View {
 
     private var overlays: some View {
         ZStack {
-            if let elements = state.frame?.elements, !elements.isEmpty {
+            if let elements = state.frame?.elements, !elements.isEmpty, !state.isShowingStatusOverlay {
                 StageFit {
                     EpisodeStageElements(elements: elements, strings: strings) { reference in
                         onEvent(EpisodePlayerUiEventOnReferenceClick(reference: reference))
@@ -60,12 +66,12 @@ struct EpisodeStageView: View {
                 .padding(20)
                 .transition(.opacity)
             }
-            if let speakerName = state.speakerName {
+            if let speakerName = state.speakerName, areCaptionsShown, !state.isShowingStatusOverlay {
                 StageSpeakerChip(name: speakerName, strings: strings)
                     .padding(12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            if let subtitle = state.subtitle {
+            if let subtitle = state.subtitle, areCaptionsShown, !state.isShowingStatusOverlay {
                 StageSubtitle(subtitle: subtitle, strings: strings)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)

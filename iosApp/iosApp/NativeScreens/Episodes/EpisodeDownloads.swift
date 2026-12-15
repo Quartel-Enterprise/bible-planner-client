@@ -2,12 +2,15 @@ import Shared
 import SwiftUI
 
 /// A row's download control: download, the progress ring that cancels it, or the downloaded mark that removes it once
-/// confirmed. Nothing where the platform keeps no downloads.
+/// confirmed. Nothing where the platform keeps no downloads. The series screen and the player each send their own
+/// events, so it takes what each step does.
 struct EpisodeRowDownloadControl: View {
     let episodeNumber: Int32
     let download: any EpisodeRowDownload
     let strings: EpisodesText
-    let onEvent: (any EpisodeSeriesUiEvent) -> Void
+    let onDownload: () -> Void
+    let onCancel: () -> Void
+    let onRemove: () -> Void
 
     @State private var isConfirmingRemoval = false
     @Environment(\.isEpisodeRowDialogShown) private var isRowDialogShown
@@ -19,13 +22,11 @@ struct EpisodeRowDownloadControl: View {
             case .hidden:
                 EmptyView()
             case .notDownloaded:
-                symbolButton("arrow.down.circle", label: strings.text("download")) {
-                    onEvent(EpisodeSeriesUiEventOnDownloadClick(episodeNumber: episodeNumber))
-                }
+                symbolButton("arrow.down.circle", label: strings.text("download"), action: onDownload)
             case let .downloading(percent):
                 DownloadIconButton(
                     label: strings.format("download_cancel", percent),
-                    action: { onEvent(EpisodeSeriesUiEventOnCancelDownloadClick(episodeNumber: episodeNumber)) }
+                    action: onCancel
                 ) {
                     DownloadProgressRing(percent: percent)
                         .frame(width: ringSize, height: ringSize)
@@ -41,10 +42,9 @@ struct EpisodeRowDownloadControl: View {
             title: strings.text("download_remove_title"),
             message: strings.format("download_remove_message", Int(episodeNumber)),
             isPresented: $isConfirmingRemoval,
-            strings: strings
-        ) {
-            onEvent(EpisodeSeriesUiEventOnDeleteDownloadClick(episodeNumber: episodeNumber))
-        }
+            strings: strings,
+            onRemove: onRemove
+        )
         .onChange(of: isConfirmingRemoval) { _, isShown in
             isRowDialogShown.wrappedValue = isShown
         }
@@ -210,7 +210,7 @@ private extension EpisodeDownloadItemUiModel {
     }
 }
 
-private extension View {
+extension View {
     /// Asks before a download goes, since the episode then needs a connection again: Remove, or Keep.
     func removalConfirmation(
         title: String,

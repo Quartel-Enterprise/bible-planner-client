@@ -260,7 +260,9 @@ private struct EpisodeRow: View {
                 episodeNumber: row.number,
                 download: row.download,
                 strings: strings,
-                onEvent: onEvent
+                onDownload: { onEvent(EpisodeSeriesUiEventOnDownloadClick(episodeNumber: row.number)) },
+                onCancel: { onEvent(EpisodeSeriesUiEventOnCancelDownloadClick(episodeNumber: row.number)) },
+                onRemove: { onEvent(EpisodeSeriesUiEventOnDeleteDownloadClick(episodeNumber: row.number)) }
             )
         }
         // The episode on the player is marked in the list, playing or paused.

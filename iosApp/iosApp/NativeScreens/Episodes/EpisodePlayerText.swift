@@ -17,22 +17,9 @@ enum EpisodePlayerStatusKind: String {
     }
 }
 
-/// Until the watch page ships, the Video | Podcast switch flips "audio only": podcast is audio only.
-enum EpisodePlayerModeKind: CaseIterable {
-    case video
-    case podcast
-
-    init(isAudioOnly: Bool) {
-        self = isAudioOnly ? .podcast : .video
-    }
-
-    var isAudioOnly: Bool {
-        self == .podcast
-    }
-}
-
-/// The settings root (SETTINGS) has no case: nothing opens it on this screen, so it draws no sheet.
+/// The gear's sheet (SETTINGS) and the ones its settings with a value open.
 enum EpisodePlayerSheetKind: String, Identifiable {
+    case settings = "SETTINGS"
     case subtitles = "SUBTITLES"
     case audioLanguage = "AUDIO_LANGUAGE"
     case speed = "SPEED"
@@ -49,6 +36,7 @@ enum EpisodePlayerSheetKind: String, Identifiable {
 
     var sheet: EpisodePlayerSheet {
         switch self {
+        case .settings: .settings
         case .subtitles: .subtitles
         case .audioLanguage: .audioLanguage
         case .speed: .speed
@@ -72,16 +60,17 @@ extension EpisodePlayerUiStateLoaded {
         EpisodePlayerStatusKind(status)
     }
 
-    var modeKind: EpisodePlayerModeKind {
-        EpisodePlayerModeKind(isAudioOnly: isAudioOnly)
-    }
-
     var positionSeconds: Double {
         NativeEpisodePlayer.shared.getPositionSeconds(state: self)
     }
 
     var durationSeconds: Double {
         NativeEpisodePlayer.shared.getDurationSeconds(state: self)
+    }
+
+    /// Nothing to skip in while the episode loads or after it failed.
+    var canSkip: Bool {
+        statusKind != .failed && statusKind != .loading
     }
 
     /// Loading before the first frame, a failure and the end of the episode cover the stage with a card of their own.
@@ -116,18 +105,34 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
 
     /// "Genesis 1–2 · Episode 3 of 12", or only the episode for an introduction that covers no chapter.
     func headingDetails(_ state: EpisodePlayerUiStateLoaded) -> String {
-        let episodeLabel = state.episodeCount.map { count in
-            format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
-        } ?? episode(state.episodeNumber)
         let chapters = chapters(bookName: state.bookName, first: state.firstChapter, last: state.lastChapter)
-        return [chapters, episodeLabel].compactMap { $0 }.joined(separator: " · ")
+        return [chapters, episodeLabel(state)].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// "Genesis 1–2 · 18 min", what the next episode covers.
-    func nextDetails(_ next: EpisodeNextUiModel, bookName: String) -> String {
-        let chapters = chapters(bookName: bookName, first: next.firstChapter, last: next.lastChapter)
-        return [chapters, format("duration_minutes", Int(next.durationMinutes))].compactMap { $0 }
+    /// "Genesis 1–2 · Episode 1 of 16 · 14 min", under the title of the watch page. The length is the audio's, rounded
+    /// up, once it is known, the series' until then, and left out while neither knows it.
+    func watchDetails(_ state: EpisodePlayerUiStateLoaded) -> String {
+        let seriesMinutes = state.episodes.first { $0.number == state.episodeNumber }.map { Int($0.durationMinutes) }
+        let minutes = state.durationSeconds > 0 ? Int((state.durationSeconds / 60).rounded(.up)) : seriesMinutes
+        return [headingDetails(state), minutes.map { format("duration_minutes", $0) }].compactMap { $0 }
             .joined(separator: " · ")
+    }
+
+    /// "Genesis · Episode 1 of 16", under the title over a full screen stage.
+    func fullScreenSubtitle(_ state: EpisodePlayerUiStateLoaded) -> String {
+        format("full_screen_subtitle", state.bookName, episodeLabel(state))
+    }
+
+    /// "Episode 3 of 12", or only the episode until the series' length is known.
+    private func episodeLabel(_ state: EpisodePlayerUiStateLoaded) -> String {
+        state.episodeCount.map { count in
+            format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
+        } ?? episode(state.episodeNumber)
+    }
+
+    /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction covers none.
+    func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
+        chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
     }
 
     /// "Genesis 1–2", or "Genesis 1" for an episode of one chapter; nil for one that covers none.
