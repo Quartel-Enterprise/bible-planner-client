@@ -39,7 +39,7 @@ internal fun EpisodeRowDownloadButton(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var isConfirmingDelete by rememberSaveable(episodeNumber) { mutableStateOf(false) }
     when (download) {
         EpisodeRowDownload.Hidden -> Unit
 
@@ -103,7 +103,7 @@ internal fun EpisodeRowDownloadButton(
             }
         }
     }
-    if (isConfirmingDelete) {
+    if (isConfirmingDelete && download == EpisodeRowDownload.Downloaded) {
         AlertDialog(
             onDismissRequest = { isConfirmingDelete = false },
             title = { Text(text = stringResource(R.string.episodes_download_remove_title)) },

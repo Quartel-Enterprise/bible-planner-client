@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
@@ -63,18 +64,21 @@ internal fun EpisodePlayerUiState.Loaded.isShowingStatusOverlay(): Boolean = sta
 internal fun BoxScope.StageStatusOverlay(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
+    contentModifier: Modifier,
 ) {
     when (state.status) {
         EpisodePlayerStatus.LOADING -> if (state.frame == null) StageLoadingOverlay()
 
         EpisodePlayerStatus.FAILED -> FailureOverlay(
             failure = state.failure,
+            contentModifier = contentModifier,
             onRetryClick = { onEvent(EpisodePlayerUiEvent.OnRetryClick) },
         )
 
         EpisodePlayerStatus.ENDED -> EndedOverlay(
             next = state.nextEpisode,
             countdownSeconds = state.countdownSeconds,
+            contentModifier = contentModifier,
             onEvent = onEvent,
         )
 
@@ -153,10 +157,11 @@ internal fun BoxScope.StageAudioOnlyContent(onBackToVideoClick: () -> Unit) {
 @Composable
 private fun BoxScope.FailureOverlay(
     failure: EpisodeFailureModel?,
+    contentModifier: Modifier,
     onRetryClick: () -> Unit,
 ) {
     val isOffline = failure == EpisodeFailureModel.NO_CONNECTION
-    StartOverlayColumn {
+    StartOverlayColumn(contentModifier = contentModifier) {
         OverlayKickerRow(
             text = stringResource(
                 if (isOffline) R.string.episode_player_offline_title else R.string.episode_player_failed_title,
@@ -187,11 +192,12 @@ private fun BoxScope.FailureOverlay(
 private fun BoxScope.EndedOverlay(
     next: EpisodeNextUiModel?,
     countdownSeconds: Int?,
+    contentModifier: Modifier,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     val onReplayClick = { onEvent(EpisodePlayerUiEvent.OnReplayClick) }
     val onNextClick = { onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick) }
-    StartOverlayColumn {
+    StartOverlayColumn(contentModifier = contentModifier) {
         if (next == null) {
             OverlayKickerRow(
                 text = stringResource(R.string.episode_player_finished),
@@ -292,7 +298,10 @@ private fun BoxScope.CenteredOverlayColumn(content: @Composable ColumnScope.() -
 
 // Why: the end and failure cards read from the left, over a gradient that keeps the scene visible on the right.
 @Composable
-private fun BoxScope.StartOverlayColumn(content: @Composable ColumnScope.() -> Unit) {
+private fun BoxScope.StartOverlayColumn(
+    contentModifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(
         modifier = Modifier
             .matchParentSize()
@@ -306,10 +315,13 @@ private fun BoxScope.StartOverlayColumn(content: @Composable ColumnScope.() -> U
     Column(
         modifier = Modifier
             .align(Alignment.CenterStart)
+            .then(contentModifier)
             .fillMaxHeight()
             .padding(
                 start = 20.dp,
                 end = 16.dp,
+                // Why: the way out of the player sits at the top start of the stage, above the card.
+                top = 40.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(
             space = 10.dp,
@@ -356,6 +368,8 @@ private fun OverlayTitle(
         fontWeight = FontWeight.SemiBold,
         color = onStage,
         textAlign = textAlign,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

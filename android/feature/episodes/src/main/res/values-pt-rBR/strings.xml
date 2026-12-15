@@ -91,6 +91,7 @@
     <string name="episode_mini_player_replay">Ouvir de novo</string>
     <string name="episode_player_minimize">Minimizar player</string>
     <string name="episode_player_show_controls">Mostrar os controles do player</string>
+    <string name="episode_player_hide_controls">Esconder os controles do player</string>
     <string name="episode_player_subtitles_on">Legenda: ligada</string>
     <string name="episode_player_subtitles_off">Legenda: desligada</string>
     <string name="episode_player_settings">Ajustes do player</string>

@@ -3,13 +3,17 @@ package com.quare.bibleplanner.android.feature.episodes
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.quare.bibleplanner.android.designsystem.theme.isDark
 
 /*
  * Why: the full screen button turns the phone on its side, as a video player does, and leaving it turns it back; the
@@ -62,7 +66,8 @@ internal fun rememberPlayerOrientation(): PlayerOrientation {
 /*
  * Why: the stage's black strip sits under the status bar, so its icons turn light while the player shows. The root
  * sets them from the theme in a side effect of its own, after every recreation (a rotation) too, so the player sets
- * them in a side effect as well, which runs after the root's; leaving gives back what the root had.
+ * them in a side effect as well, which runs after the root's. Leaving gives back what the theme asks for, not what the
+ * window had: right after a recreation the root hasn't set its own yet.
  */
 @Composable
 internal fun LightStatusBarIconsEffect() {
@@ -70,12 +75,10 @@ internal fun LightStatusBarIconsEffect() {
     val controller = remember(activity) {
         activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
     }
+    val isThemeLight by rememberUpdatedState(!MaterialTheme.colorScheme.isDark())
     SideEffect { controller?.isAppearanceLightStatusBars = false }
     DisposableEffect(controller) {
-        val wasLight = controller?.isAppearanceLightStatusBars
-        onDispose {
-            if (wasLight != null) controller.isAppearanceLightStatusBars = wasLight
-        }
+        onDispose { controller?.isAppearanceLightStatusBars = isThemeLight }
     }
 }
 

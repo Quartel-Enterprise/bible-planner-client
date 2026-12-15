@@ -82,6 +82,10 @@ internal fun EpisodePlayerContent(
                 orientation.exitFullScreen(isOnItsSide)
             }
         }
+        // Why: back from a screen opened over full screen (the reader, the paywall), which gave the rotation back.
+        LaunchedEffect(Unit) {
+            if (isFullScreenRequested && !isAudioOnly) orientation.enterFullScreen()
+        }
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = isFullScreen,

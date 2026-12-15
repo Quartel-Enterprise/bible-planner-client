@@ -73,6 +73,7 @@ internal fun EpisodeStageDisplay(
     modifier: Modifier = Modifier,
     overlayModifier: Modifier = Modifier,
     subtitleBottomPadding: Dp = 14.dp,
+    isSpeakerShown: Boolean = true,
     isPictureOnly: Boolean = false,
 ) {
     Box(
@@ -101,7 +102,7 @@ internal fun EpisodeStageDisplay(
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            state.speakerName?.let { name ->
+            state.speakerName?.takeIf { isSpeakerShown }?.let { name ->
                 SpeakerChip(
                     name = name,
                     modifier = Modifier

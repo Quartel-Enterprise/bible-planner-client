@@ -91,6 +91,7 @@
     <string name="episode_mini_player_replay">Escuchar de nuevo</string>
     <string name="episode_player_minimize">Minimizar reproductor</string>
     <string name="episode_player_show_controls">Mostrar los controles del reproductor</string>
+    <string name="episode_player_hide_controls">Ocultar los controles del reproductor</string>
     <string name="episode_player_subtitles_on">Subtítulos: activados</string>
     <string name="episode_player_subtitles_off">Subtítulos: desactivados</string>
     <string name="episode_player_settings">Ajustes del reproductor</string>

@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -93,9 +95,10 @@ private fun EpisodeWatchActionsRow(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     val pillColor = MaterialTheme.colorScheme.surfaceContainer
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         // Why: hidden where the platform keeps no downloads, so no empty pill is left behind.
         if (state.download != EpisodeRowDownload.Hidden) {
@@ -152,7 +155,7 @@ private fun EpisodeWatchActionsRow(
                 containerColor = pillColor,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-            modifier = Modifier.height(pillHeight),
+            modifier = Modifier.heightIn(min = pillHeight),
         ) {
             Icon(
                 imageVector = if (state.isFinished) Icons.Rounded.RemoveDone else Icons.Rounded.Check,
@@ -166,6 +169,7 @@ private fun EpisodeWatchActionsRow(
                     if (state.isFinished) R.string.episodes_mark_not_listened else R.string.episodes_mark_listened,
                 ),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

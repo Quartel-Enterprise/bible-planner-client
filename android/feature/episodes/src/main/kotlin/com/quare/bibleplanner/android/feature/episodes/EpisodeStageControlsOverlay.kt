@@ -44,10 +44,10 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerS
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import kotlin.time.Duration
 
 private const val DISABLED_ALPHA = 0.38f
 private const val SKIP_SECONDS_LABEL = "15"
-private val controlsScrim = Color.Black.copy(alpha = 0.5f)
 private val playButtonBackground = Color(0xFF11131B).copy(alpha = 0.6f)
 private val playButtonSize = 56.dp
 private val skipIconSize = 27.dp
@@ -60,14 +60,10 @@ private val skipIconSize = 27.dp
 internal fun BoxScope.EpisodeStageControlsOverlay(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
+    shownPosition: Duration,
     onFullScreenToggle: () -> Unit,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .matchParentSize()
-            .background(controlsScrim),
-    )
     Row(
         modifier = Modifier
             .align(Alignment.TopStart)
@@ -117,7 +113,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
     ) {
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(state.position.toClockText()) }
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(shownPosition.toClockText()) }
                 withStyle(SpanStyle(color = stageMuted)) { append(" / ${state.duration.toClockText()}") }
             },
             style = MaterialTheme.typography.labelLarge,
