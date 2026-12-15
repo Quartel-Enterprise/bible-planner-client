@@ -96,69 +96,42 @@ example — resolve the `Navigator` in the entry with `koinInject<Navigator>()` 
 `navigator::navigateBack` down. Do not reach into DI from leaf composables; they keep their lambda
 parameters.
 
-### 3. Create an `EntryProviderScope` extension in `presentation/`
+### 3. Draw the route in each native root
+
+No shared root draws routes: each platform's root does, from the same shared ViewModel.
+
+On Android, the route's `android/feature/<name>` module builds a `NavEntry` for it and lists a
+`NativeEntryFactory` that returns it (see [the native UI migration](native-ui-migration.md)):
 
 ```kotlin
-// SomeFeatureRoot.kt
-fun EntryProviderScope<NavKey>.someFeature() {
-    entry<SomeFeatureNavRoute> { route ->
-        val viewModel = koinViewModel<SomeFeatureViewModel> { parametersOf(route) }
-        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+// android/feature/some_feature/.../SomeFeatureEntry.kt
+internal fun SomeFeatureNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
+    key = this,
+    metadata = getSheetPane(),
+) {
+    val viewModel = koinViewModel<SomeFeatureViewModel> { parametersOf(this) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SomeFeatureContent(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+    )
+}
 
-        SomeFeatureContent(
-            uiState = uiState,
-            onEvent = viewModel::onEvent,
-        )
-    }
+// android/feature/some_feature/.../SomeFeatureEntryFactory.kt
+internal class SomeFeatureEntryFactory : NativeEntryFactory {
+    override fun entryFor(key: NavKey): NavEntry<NavKey>? = (key as? SomeFeatureNavRoute)?.toNavEntry()
 }
 ```
+
+The SwiftUI root maps the route to its view in Swift, and the React app in `web/`.
 
 Route arguments reach the ViewModel as a constructor parameter (`route: SomeFeatureNavRoute`)
-injected via `parametersOf(route)` — never via `SavedStateHandle.toRoute()`.
+injected via `parametersOf(route)`, never via `SavedStateHandle.toRoute()`.
 
-For dialog destinations, mark the entry with `DialogSceneStrategy` metadata:
-
-```kotlin
-entry<SomeDialogNavRoute>(
-    metadata = DialogSceneStrategy.dialog(
-        DialogProperties(dismissOnClickOutside = false),
-    ),
-) { ... }
-```
-
-For bottom sheets, mark the entry with `getSheetPane()` metadata instead. `SheetSceneStrategy` keeps the
-entry composed after it is popped until the sheet has animated away, so a sheet closed from its close
-button, a ViewModel's `navigateBack()` or a selection slides down instead of vanishing:
-
-```kotlin
-entry<SomeSheetNavRoute>(metadata = getSheetPane()) {
-    ResponsiveDialogSheet(onCloseClick = { onEvent(SomeSheetUiEvent.OnDismiss) }) { ... }
-}
-```
-
-`ResponsiveDialogSheet` registers its own exit animation and guards its close. A screen that draws its
-own `ModalBottomSheet` does both itself:
-
-- `SheetExitAnimationEffect(animateOut = sheetState::hide, animateBackIn = sheetState::show)`, or the
-  sheet leaves without animating.
-- `rememberSheetCloseGuard()`: send every closing event through `sheetCloseGuard.close { ... }`, and pass
-  `isClosing` to `sheetGesturesEnabled = !isClosing` and `Modifier.blockPointerInput(isBlocked = isClosing)`.
-  The sheet stays on screen until the pop lands and while it slides away, and a second close in that
-  time would pop the screen underneath too.
-
-Close a sheet by navigating back only, never by hiding it first and waiting.
-
-For shared-element transitions, the entry's animation scope is `LocalNavAnimatedContentScope.current`.
-
-### 4. Register the native screens
-
-No shared Compose root draws the routes anymore: each platform's root draws them. On Android an
-`android/feature/*` module lists its `NativeEntryFactory` (see
-[the native UI migration](native-ui-migration.md)), the SwiftUI root maps the route in Swift, and the
-React app in `web/`.
-
-Bottom-tab navigation lives in `feature/main`: `BottomNavTabState` keeps one `NavBackStack` per tab
-and merges the decorated entries of the active tabs into a nested `NavDisplay`.
+The entry's metadata says how `AndroidRootNavDisplay` lays it out: `getSheetPane()` for a bottom sheet,
+which `SheetSceneStrategy` keeps composed after it is popped until it has animated away, and
+`DialogSceneStrategy.dialog()` for a dialog. Close a sheet by navigating back only, never by hiding it
+first and waiting.
 
 ## Composable Structure
 
