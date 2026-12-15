@@ -170,7 +170,8 @@ struct EpisodeWatchColumnPage: View {
             )
             .frame(maxWidth: stageMaxWidth)
             .frame(maxWidth: .infinity)
-            .background(EpisodeStageColors.background)
+            // Only behind the stage: the page's bar above it keeps its own background.
+            .background(EpisodeStageColors.background, ignoresSafeAreaEdges: [])
             if state.isTranscriptOpen {
                 EpisodeWatchTranscriptPanel(state: state, strings: strings, onEvent: onEvent)
                     .frame(maxWidth: Self.textMaxWidth)
