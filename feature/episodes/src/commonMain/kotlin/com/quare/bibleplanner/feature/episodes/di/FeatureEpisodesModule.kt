@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkStarts
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -32,6 +33,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPl
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeLinkViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
@@ -72,10 +74,13 @@ val featureEpisodesModule = module {
     singleOf(::ShownEpisodePlayers)
     // Why: the celebrations closed on one screen, read by every other until their synced save lands.
     singleOf(::ShownSeriesCelebrations)
+    // Why: a share link's start point, left by its link screen for the player it opens.
+    singleOf(::EpisodeLinkStarts)
     viewModelOf(::EpisodesViewModel)
     viewModelOf(::EpisodeMiniPlayerViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
     viewModelOf(::BookEpisodesSectionViewModel)
+    viewModelOf(::EpisodeLinkViewModel)
     viewModel {
         EpisodePlayerViewModel(
             route = get(),

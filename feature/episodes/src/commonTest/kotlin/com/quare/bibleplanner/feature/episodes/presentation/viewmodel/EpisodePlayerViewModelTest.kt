@@ -41,6 +41,7 @@ import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkStarts
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
@@ -60,6 +61,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeStartRequestModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
@@ -204,6 +206,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var notListenedMarks: MutableList<Pair<BookId, Int>>
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
+    private val linkStarts = EpisodeLinkStarts()
 
     @BeforeTest
     fun setUp() {
@@ -287,6 +290,81 @@ internal class EpisodePlayerViewModelTest {
             controller.startedRequests,
         )
     }
+
+    @Test
+    fun `GIVEN a share link start WHEN the series loads THEN starts the episode there and in the link language`() =
+        viewModelStore.runTest {
+            // Given
+            linkStarts.request(
+                EpisodeStartRequestModel(
+                    bookId = BookId.GEN,
+                    episodeNumber = 1,
+                    position = 90.seconds,
+                    language = Language.PORTUGUESE_BRAZIL,
+                ),
+            )
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertEquals(
+                listOf(
+                    request(
+                        episode = 1,
+                        language = Language.PORTUGUESE_BRAZIL,
+                        title = "Episodio 1",
+                        seriesTitle = "Genesis",
+                        duration = PORTUGUESE_DURATION_SECONDS.seconds,
+                        startPosition = 90.seconds,
+                    ),
+                ),
+                controller.startedRequests,
+            )
+            assertNull(
+                linkStarts.takeOrNull(
+                    bookId = BookId.GEN,
+                    episodeNumber = 1,
+                ),
+            )
+        }
+
+    @Test
+    fun `GIVEN a share link start for another episode WHEN the series loads THEN starts where the person stopped`() =
+        viewModelStore.runTest {
+            // Given
+            val otherStart = EpisodeStartRequestModel(
+                bookId = BookId.GEN,
+                episodeNumber = 2,
+                position = 90.seconds,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+            linkStarts.request(otherStart)
+            prepareScenario(
+                series = BookSeriesModel.Loading,
+                session = null,
+            )
+
+            // When
+            bookSeries.value = genesis
+
+            // Then
+            assertEquals(
+                listOf(Language.ENGLISH to null),
+                controller.startedRequests.map { request -> request.language to request.startPosition },
+            )
+            assertEquals(
+                otherStart,
+                linkStarts.takeOrNull(
+                    bookId = BookId.GEN,
+                    episodeNumber = 2,
+                ),
+            )
+        }
 
     @Test
     fun `GIVEN nothing playing and a free user WHEN a Pro episode loads THEN opens the paywall and starts nothing`() =
@@ -2719,6 +2797,7 @@ internal class EpisodePlayerViewModelTest {
                     languagePicker = languagePicker,
                     isPlayerScreenAvailable = { true },
                     trackEvent = trackEvent,
+                    linkStarts = linkStarts,
                 ),
                 referenceOpener = EpisodePlayerReferenceOpener(
                     referenceRouteFinder = EpisodeReferenceRouteFinder(

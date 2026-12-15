@@ -28,6 +28,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkStarts
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -1856,6 +1857,7 @@ internal class EpisodeSeriesViewModelTest {
                         languagePicker = languagePicker,
                         isPlayerScreenAvailable = { isPlayerScreenAvailable },
                         trackEvent = trackEvent,
+                        linkStarts = EpisodeLinkStarts(),
                     ),
                     continueSelector = continueSelector,
                     navigator = navigator,

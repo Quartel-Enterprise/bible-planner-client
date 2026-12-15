@@ -114,6 +114,8 @@ const framedKinds: ReadonlyMap<string, { hasBottomBar: boolean }> = new Map([
   ['annotations', { hasBottomBar: true }],
   ['release_notes', { hasBottomBar: true }],
   ['episode_series', { hasBottomBar: true }],
+  // Why: a share link drawn over the main screen (useEpisodeLink), where every tab, its own included, leaves it.
+  ['episode_link', { hasBottomBar: true }],
 ])
 
 /** How the frame is drawn around a screen of this kind, undefined for a screen that fills the page. */

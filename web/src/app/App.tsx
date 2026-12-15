@@ -30,6 +30,10 @@ import { DeleteNotesDialog } from '@/features/delete-notes/DeleteNotesDialog'
 import { DeleteProgressDialog } from '@/features/delete-progress/DeleteProgressDialog'
 import { DeleteVersionDialog } from '@/features/delete-version/DeleteVersionDialog'
 import { DonationDialog } from '@/features/donation/DonationDialog'
+import { ContinueInAppBanner } from '@/features/episode-link/ContinueInAppBanner'
+import { EpisodeLinkScreen } from '@/features/episode-link/EpisodeLinkScreen'
+import { sessionLinkStorage, type AddressLink } from '@/features/episode-link/link'
+import { useEpisodeLink } from '@/features/episode-link/useEpisodeLink'
 import { EpisodePlayerScreen } from '@/features/episodes/EpisodePlayerScreen'
 import { EpisodeSeriesScreen } from '@/features/episodes/EpisodeSeriesScreen'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
@@ -153,13 +157,16 @@ const REPEATED_BACK_MS = 500
 /** How long going further back waits for a screen's own back event to pop it before giving up. */
 const PENDING_BACK_MS = 2000
 
+/** Below the tablet layout: where the share link's "Continue in the app" banner shows. */
+const PHONE_WIDTH_QUERY = '(max-width: 767px)'
+
 /**
  * The app: the screens of the shared back stack, which the presenters' ViewModels push and pop as on the other
  * platforms, with the browser's back and forward buttons moving through them, in the stored theme and language, and
  * the snackbar a route that closes hands its message to. The frame with the main tabs stays around the screens drawn
  * inside it, which say where they are with the names of the screens under them.
  */
-export function App() {
+export function App({ addressLink = null }: { addressLink?: AddressLink }) {
   const navigation = usePresenter(() => new NavigationPresenter())
   const stack = useWatch(navigation, (p, onChange: (stack: JsRoute[]) => void) => p.observeStack(onChange))
   useHistorySync(navigation, stack?.length ?? null)
@@ -221,12 +228,25 @@ export function App() {
   }, [ids, navigation, labels])
   const path = useMemo<ScreenPath>(() => ({ ids, labels, popTo }), [ids, labels, popTo])
   const isWide = useMediaQuery(WIDE_LAYOUT_QUERY)
-  const shownKind = stack?.[shownScreenIndex(stack, isWide)]?.kind
-  const ownerTab = useMemo(() => tabOwning(stack?.map((route) => route.kind) ?? []), [stack])
+  const shownRoute = stack?.[shownScreenIndex(stack, isWide)]
+  const [linkStorage] = useState(sessionLinkStorage)
+  const episodeLink = useEpisodeLink(addressLink, stack, shownRoute?.id, useMediaQuery(PHONE_WIDTH_QUERY), linkStorage)
+  const { isShown: isLinkShown, onDismiss: dismissLink } = episodeLink
+  // Why: a tab picked while a link shows, or over the paywall it opened, leaves the link for that tab.
+  const onTabPopToMain = useCallback(() => {
+    dismissLink()
+    onPopToMain()
+  }, [dismissLink, onPopToMain])
+  const stackOwnerTab = useMemo(() => tabOwning(stack?.map((route) => route.kind) ?? []), [stack])
+  // Why: a link belongs to the Episodes tab, so leaving it, or its player, lands there.
+  const ownerTab = isLinkShown ? 'episodes' : stackOwnerTab
+  // Why: the frame draws the link as a screen of its own over the main one, so every tab leaves it, Episodes included.
+  const shownKind = isLinkShown ? 'episode_link' : shownRoute?.kind
   return (
     <AppPreferencesProvider>
       <RootSnackbarProvider>
         <div className="min-h-svh bg-background text-foreground">
+          {episodeLink.bannerHref !== null && <ContinueInAppBanner href={episodeLink.bannerHref} />}
           {navigation && stack ? (
             <ScreenLabelsContext value={labels}>
               <ScreenPathContext value={path}>
@@ -234,15 +254,24 @@ export function App() {
                   shownKind={shownKind}
                   stackSize={stack.length}
                   ownerTab={ownerTab}
-                  onPopToMain={onPopToMain}
+                  onPopToMain={onTabPopToMain}
                 >
-                  <NavigationHost
-                    stack={stack}
-                    renderScreen={renderScreen}
-                    renderDialog={renderDialog}
-                    onBack={onBack}
-                    isWide={isWide}
-                  />
+                  {isLinkShown && episodeLink.link !== null ? (
+                    <EpisodeLinkScreen
+                      link={episodeLink.link.kind === 'link' ? episodeLink.link.link : null}
+                      onOpened={episodeLink.onOpened}
+                      onSeeEpisodes={dismissLink}
+                      onUnavailable={episodeLink.onUnavailable}
+                    />
+                  ) : (
+                    <NavigationHost
+                      stack={stack}
+                      renderScreen={renderScreen}
+                      renderDialog={renderDialog}
+                      onBack={onBack}
+                      isWide={isWide}
+                    />
+                  )}
                 </AppFrame>
                 <RootMiniPlayerSlot />
               </ScreenPathContext>

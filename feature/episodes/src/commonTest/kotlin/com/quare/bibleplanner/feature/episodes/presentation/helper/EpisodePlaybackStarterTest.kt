@@ -9,17 +9,93 @@ import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.PORTUGUESE_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.episode
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeStartRequestModel
 import com.quare.bibleplanner.feature.episodes.session
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class EpisodePlaybackStarterTest {
     private lateinit var starter: EpisodePlaybackStarter
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var linkStarts: EpisodeLinkStarts
+
+    @Test
+    fun `GIVEN a link start in Portuguese WHEN starting its episode THEN starts there in Portuguese`() {
+        // Given
+        prepareScenario(session = null)
+        linkStarts.request(linkStart(position = 90.seconds))
+
+        // When
+        starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = Language.ENGLISH,
+        )
+
+        // Then
+        assertEquals(
+            Language.PORTUGUESE_BRAZIL to 90.seconds,
+            controller.startedRequests.single().let { request -> request.language to request.startPosition },
+        )
+    }
+
+    @Test
+    fun `GIVEN a link start past the end of its take WHEN starting the episode THEN starts where it stopped`() {
+        // Given
+        prepareScenario(session = null)
+        linkStarts.request(linkStart(position = (PORTUGUESE_DURATION_SECONDS + 1).seconds))
+
+        // When
+        starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
+        )
+
+        // Then
+        assertNull(controller.startedRequests.single().startPosition)
+    }
+
+    @Test
+    fun `GIVEN a link start WHEN its episode is only resumed THEN the start is taken and not left for later`() {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.PAUSED,
+            ),
+        )
+        linkStarts.request(linkStart(position = 90.seconds))
+
+        // When
+        starter.start(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
+        )
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+        assertNull(
+            linkStarts.takeOrNull(
+                bookId = BookId.GEN,
+                episodeNumber = 2,
+            ),
+        )
+    }
 
     @Test
     fun `GIVEN progress saved in another language WHEN continuing THEN starts in that language`() {
@@ -423,6 +499,13 @@ internal class EpisodePlaybackStarterTest {
         assertEquals(BookId.GEN, controller.startedRequests.single().bookId)
     }
 
+    private fun linkStart(position: Duration): EpisodeStartRequestModel = EpisodeStartRequestModel(
+        bookId = BookId.GEN,
+        episodeNumber = 2,
+        position = position,
+        language = Language.PORTUGUESE_BRAZIL,
+    )
+
     private fun prepareScenario(
         session: EpisodePlaybackSessionModel?,
         isPlayerScreenAvailable: Boolean = true,
@@ -430,11 +513,13 @@ internal class EpisodePlaybackStarterTest {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
         trackedEvents = mutableListOf()
+        linkStarts = EpisodeLinkStarts()
         starter = EpisodePlaybackStarter(
             playbackController = controller,
             languagePicker = EpisodeLanguagePicker(),
             isPlayerScreenAvailable = { isPlayerScreenAvailable },
             trackEvent = { name, params -> trackedEvents += name to params },
+            linkStarts = linkStarts,
         )
     }
 }
