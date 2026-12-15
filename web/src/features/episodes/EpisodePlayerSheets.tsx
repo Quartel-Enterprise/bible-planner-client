@@ -20,11 +20,8 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerSheetKey } from './model'
-import { clock } from './playerFormat'
+import { clock, PHONE_WIDTH_QUERY } from './playerFormat'
 import { useLanguageName, useSpeedText } from './usePlayerText'
-
-/** Below the tablet layout: where the gear's sheets rise from the bottom as a drawer instead of a dialog. */
-const PHONE_WIDTH_QUERY = '(max-width: 767px)'
 
 /** A row of the settings that opens one of its choices, saying what it is set to. */
 function ChoiceRow({ icon: Icon, title, value, onClick }: { icon: LucideIcon; title: string; value: string; onClick: () => void }) {

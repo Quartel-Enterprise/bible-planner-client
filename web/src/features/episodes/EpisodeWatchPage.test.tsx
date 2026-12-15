@@ -39,17 +39,24 @@ describe('the watch page', () => {
 
   it('toggles the full screen, the subtitles and the transcript, and minimizes, with F, C, T and I', () => {
     const requestFullscreen = vi.fn(() => Promise.resolve())
+    // Why: put back as it was after the test, so the other tests see the browser's full screen as jsdom draws it.
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'requestFullscreen')
     Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
     HTMLElement.prototype.requestFullscreen = requestFullscreen
-    const { events } = renderLoaded()
+    try {
+      const { events } = renderLoaded()
 
-    for (const key of ['f', 'c', 'T', 'i']) fireEvent.keyDown(document.body, { key })
+      for (const key of ['f', 'c', 'T', 'i']) fireEvent.keyDown(document.body, { key })
 
-    expect(requestFullscreen).toHaveBeenCalledOnce()
-    expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
-    expect(events.handleTranscriptOpen).toHaveBeenCalledOnce()
-    expect(events.handleCloseClick).toHaveBeenCalledOnce()
-    Reflect.deleteProperty(document, 'fullscreenEnabled')
+      expect(requestFullscreen).toHaveBeenCalledOnce()
+      expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
+      expect(events.handleTranscriptOpen).toHaveBeenCalledOnce()
+      expect(events.handleCloseClick).toHaveBeenCalledOnce()
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', original)
+      else Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+      Reflect.deleteProperty(document, 'fullscreenEnabled')
+    }
   })
 
   it('leaves the letters to a field being typed in, and closes an open transcript with T', () => {
@@ -63,6 +70,36 @@ describe('the watch page', () => {
 
     expect(events.handleSubtitlesToggle).not.toHaveBeenCalled()
     expect(events.handleTranscriptClose).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the letters working from the position slider, which a drag leaves focused and takes no letters', () => {
+    const { events } = renderLoaded()
+
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), { key: 'c' })
+
+    expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
+  })
+
+  it('hides the controls after a press on the position slider, but keeps them while the keyboard focuses it', () => {
+    vi.useFakeTimers()
+    renderLoaded()
+    const slider = screen.getByRole('slider', { name: 'Position' })
+
+    fireEvent.pointerDown(slider, { pointerType: 'mouse' })
+    act(() => {
+      slider.focus()
+    })
+    fireEvent.pointerUp(slider, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(CONTROLS_HIDE_MS)
+    })
+    expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).not.toBeNull()
+    act(() => {
+      slider.blur()
+      slider.focus()
+    })
+
+    expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).toBeNull()
   })
 
   it('skips back or forward 15 seconds on a double click on either side of the stage, not in the middle', () => {
