@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The player's settings sheets. They belong to the player's state rather than the back stack, so the ViewModel says
 /// which one is open: picking a language, speed or timer closes it there, and closing it any other way sends
-/// `OnSheetDismiss`.
+/// `OnSheetDismiss`. The gear opens the settings root, a half sheet whose settings with a value open their own sheet
+/// in its place, while its switches change at once so the stage behind follows them.
 struct EpisodePlayerSettingsSheet: View {
     let sheet: EpisodePlayerSheetKind
     let state: EpisodePlayerUiStateLoaded
@@ -29,6 +30,7 @@ struct EpisodePlayerSettingsSheet: View {
 
     private var title: String {
         switch sheet {
+        case .settings: strings.text("settings")
         case .subtitles: strings.text("subtitles")
         case .audioLanguage: strings.text("audio_language")
         case .speed: strings.text("speed")
@@ -39,6 +41,8 @@ struct EpisodePlayerSettingsSheet: View {
     @ViewBuilder
     private var content: some View {
         switch sheet {
+        case .settings:
+            settings
         case .subtitles:
             subtitles
         case .audioLanguage:
@@ -79,6 +83,80 @@ struct EpisodePlayerSettingsSheet: View {
     }
 
     @ViewBuilder
+    private var settings: some View {
+        Section {
+            valueRow("speed", systemImage: "gauge.with.dots.needle.67percent", value: strings.speed(state.speed), sheet: .speed)
+            valueRow(
+                "subtitles",
+                systemImage: "captions.bubble",
+                value: strings.text(state.isSubtitlesEnabled ? "on" : "off"),
+                sheet: .subtitles
+            )
+            toggleRow("show_speaker", systemImage: "person.wave.2", isOn: state.isSpeakerNameShown) { isEnabled in
+                onEvent(EpisodePlayerUiEventOnSpeakerNameToggle(isEnabled: isEnabled))
+            }
+            valueRow(
+                "audio_language",
+                systemImage: "globe",
+                value: strings.languageName(state.language),
+                sheet: .audioLanguage
+            )
+            valueRow("sleep_timer", systemImage: "moon.zzz", value: sleepTimerValue, sheet: .sleepTimer)
+            toggleRow("audio_only", systemImage: "headphones", isOn: state.isAudioOnly) { isEnabled in
+                onEvent(EpisodePlayerUiEventOnAudioOnlyToggle(isEnabled: isEnabled))
+            }
+            toggleRow("autoplay_next", systemImage: "text.line.first.and.arrowtriangle.forward", isOn: state.isAutoPlayNextEnabled) { isEnabled in
+                onEvent(EpisodePlayerUiEventOnAutoPlayNextToggle(isEnabled: isEnabled))
+            }
+        }
+    }
+
+    private var sleepTimerValue: String {
+        if let remaining = NativeEpisodePlayer.shared.getRemainingSeconds(sleepTimer: state.sleepTimer) {
+            return strings.clock(remaining.doubleValue)
+        }
+        return strings.sleepTimerOption(state.sleepTimer.selectedOption)
+    }
+
+    private func valueRow(
+        _ key: String,
+        systemImage: String,
+        value: String,
+        sheet: EpisodePlayerSheet
+    ) -> some View {
+        Button {
+            onEvent(EpisodePlayerUiEventOnSheetOpen(sheet: sheet))
+        } label: {
+            LabeledContent {
+                HStack(spacing: 6) {
+                    Text(value)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+            } label: {
+                Label(strings.text(key), systemImage: systemImage)
+            }
+            .contentShape(Rectangle())
+        }
+        .choiceRowButtonStyle()
+        .foregroundStyle(.primary)
+    }
+
+    private func toggleRow(
+        _ key: String,
+        systemImage: String,
+        isOn: Bool,
+        onToggle: @escaping (Bool) -> Void
+    ) -> some View {
+        Toggle(isOn: Binding(get: { isOn }, set: onToggle)) {
+            Label(strings.text(key), systemImage: systemImage)
+        }
+        .tint(.accentColor)
+    }
+
+    @ViewBuilder
     private var subtitles: some View {
         Section {
             Toggle(strings.text("show_subtitles"), isOn: Binding(
@@ -86,15 +164,6 @@ struct EpisodePlayerSettingsSheet: View {
                 set: { isEnabled in onEvent(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: isEnabled)) }
             ))
             .tint(.accentColor)
-        }
-        Section {
-            Toggle(strings.text("show_speaker"), isOn: Binding(
-                get: { state.isSpeakerNameShown },
-                set: { isEnabled in onEvent(EpisodePlayerUiEventOnSpeakerNameToggle(isEnabled: isEnabled)) }
-            ))
-            .tint(.accentColor)
-        } footer: {
-            Text(strings.text("show_speaker_description"))
         }
     }
 }

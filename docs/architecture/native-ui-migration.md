@@ -566,10 +566,15 @@ with the SwiftUI screens, without Compose:
   episode opens it on iOS and macOS as on Android (`isEpisodePlayerScreenDrawn` is true on Apple). A `Duration`
   reaches Swift as an encoded `Long`, so it reads the position, the length, each line's start and the sleep timer as
   seconds through `NativeEpisodePlayer` (`:shared` `appleMain`), and keys the scene pictures it keeps in memory
-  (`EpisodeSceneImages`) by their URL without the grant (`TimelineSceneModel.imageCacheKey`). A wide window puts the transcript beside
-  the player; an iPhone on its side fills the screen with the video and hides the page's bar
-  (`EpisodePlayerScreenModel.setBarHidden`). The settings sheets follow `EpisodePlayerUiState.Loaded.openSheet`, so a
-  swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close them.
+  (`EpisodeSceneImages`) by their URL without the grant (`TimelineSceneModel.imageCacheKey`). It is a watch page: the stage
+  (`EpisodeWatchStage`) with controls that hide by themselves, then the details, the capsules and the series' episodes,
+  or the transcript in their place. The page draws its own way out on the stage, so only the wide layout (an iPad, the
+  Mac) keeps the page's bar (`EpisodePlayerScreenModel.setBarHidden`). An iPhone on its side fills the screen with the
+  video, the episodes and the transcript in a panel over its trailing 40%, or, in audio only, splits the controls from
+  them; the stage's full screen button turns the phone with `requestGeometryUpdate`. The gear opens the settings root
+  (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
+  `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
+  them. Its `actionWatcher` shows a download's failure with the series screen's notice.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and

@@ -17,22 +17,9 @@ enum EpisodePlayerStatusKind: String {
     }
 }
 
-/// Until the watch page ships, the Video | Podcast switch flips "audio only": podcast is audio only.
-enum EpisodePlayerModeKind: CaseIterable {
-    case video
-    case podcast
-
-    init(isAudioOnly: Bool) {
-        self = isAudioOnly ? .podcast : .video
-    }
-
-    var isAudioOnly: Bool {
-        self == .podcast
-    }
-}
-
-/// The settings root (SETTINGS) has no case: nothing opens it on this screen, so it draws no sheet.
+/// The gear's sheet (SETTINGS) and the ones its settings with a value open.
 enum EpisodePlayerSheetKind: String, Identifiable {
+    case settings = "SETTINGS"
     case subtitles = "SUBTITLES"
     case audioLanguage = "AUDIO_LANGUAGE"
     case speed = "SPEED"
@@ -49,6 +36,7 @@ enum EpisodePlayerSheetKind: String, Identifiable {
 
     var sheet: EpisodePlayerSheet {
         switch self {
+        case .settings: .settings
         case .subtitles: .subtitles
         case .audioLanguage: .audioLanguage
         case .speed: .speed
@@ -70,10 +58,6 @@ enum SceneMotionKind: String {
 extension EpisodePlayerUiStateLoaded {
     var statusKind: EpisodePlayerStatusKind {
         EpisodePlayerStatusKind(status)
-    }
-
-    var modeKind: EpisodePlayerModeKind {
-        EpisodePlayerModeKind(isAudioOnly: isAudioOnly)
     }
 
     var positionSeconds: Double {
@@ -123,11 +107,23 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
         return [chapters, episodeLabel].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// "Genesis 1–2 · 18 min", what the next episode covers.
-    func nextDetails(_ next: EpisodeNextUiModel, bookName: String) -> String {
-        let chapters = chapters(bookName: bookName, first: next.firstChapter, last: next.lastChapter)
-        return [chapters, format("duration_minutes", Int(next.durationMinutes))].compactMap { $0 }
-            .joined(separator: " · ")
+    /// "Genesis 1–2 · Episode 1 of 16 · 14 min", under the title of the watch page; the length is rounded up.
+    func watchDetails(_ state: EpisodePlayerUiStateLoaded) -> String {
+        let minutes = Int((state.durationSeconds / 60).rounded(.up))
+        return [headingDetails(state), format("duration_minutes", minutes)].joined(separator: " · ")
+    }
+
+    /// "Genesis · Episode 1 of 16", under the title over a full screen stage.
+    func fullScreenSubtitle(_ state: EpisodePlayerUiStateLoaded) -> String {
+        let episodeLabel = state.episodeCount.map { count in
+            format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
+        } ?? episode(state.episodeNumber)
+        return format("full_screen_subtitle", state.bookName, episodeLabel)
+    }
+
+    /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction covers none.
+    func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
+        chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
     }
 
     /// "Genesis 1–2", or "Genesis 1" for an episode of one chapter; nil for one that covers none.
