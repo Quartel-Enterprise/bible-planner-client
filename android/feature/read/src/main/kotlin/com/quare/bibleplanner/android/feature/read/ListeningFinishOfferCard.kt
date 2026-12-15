@@ -62,13 +62,13 @@ internal fun ListeningFinishOfferCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.read_listening_finish_offer_title, chapterTitle(offer.chapter)),
+                    text = stringResource(R.string.read_listening_finish_offer_title, getChapterTitle(offer.chapter)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = offer.playingChapter?.let {
-                        stringResource(R.string.read_listening_finish_offer_continuing, chapterTitle(it))
+                        stringResource(R.string.read_listening_finish_offer_continuing, getChapterTitle(it))
                     } ?: stringResource(R.string.read_listening_finish_offer_done),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

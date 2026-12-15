@@ -1,8 +1,0 @@
-<resources>
-
-    <string name="edit_profile_photo_synced">Foto sincronizada de tu cuenta de Google</string>
-    <string name="edit_profile_photo_removed">Foto quitada</string>
-    <string name="edit_profile_photo_updated">Foto de perfil actualizada</string>
-    <string name="edit_profile_photo_too_large">Esa imagen es demasiado grande. Elige una de menos de 15 MB.</string>
-    <string name="edit_profile_photo_unreadable">No se pudo leer ese archivo como imagen.</string>
-</resources>

@@ -1,6 +1,3 @@
 <resources>
-    <string name="delete_account_store_google_play">on Google Play</string>
-    <string name="delete_account_store_app_store">on the App Store</string>
-    <string name="delete_account_store_web">on the website where you subscribed</string>
     <string name="delete_account_confirmation_keyword">DELETE</string>
 </resources>

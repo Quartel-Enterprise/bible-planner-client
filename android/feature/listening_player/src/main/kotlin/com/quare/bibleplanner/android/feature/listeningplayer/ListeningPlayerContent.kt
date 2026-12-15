@@ -126,7 +126,7 @@ internal fun ListeningPlayerColumn(
 private fun ListeningPlayerHeader(player: ListeningPlayerUiModel) {
     Column(modifier = Modifier.padding(bottom = sectionSpacing)) {
         Text(
-            text = chapterTitle(player.chapter),
+            text = getChapterTitle(player.chapter),
             style = MaterialTheme.typography.titleLarge,
         )
         player.dayProgress?.let { dayProgress ->

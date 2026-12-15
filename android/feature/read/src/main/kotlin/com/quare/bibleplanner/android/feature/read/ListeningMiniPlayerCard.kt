@@ -140,7 +140,7 @@ private fun RowScope.PlaybackContent(
         else -> stringResource(R.string.read_listening_mini_paused, player.remaining.toClockText())
     }
     MiniPlayerTitleColumn(
-        title = verseReference(
+        title = getVerseReference(
             chapter = player.chapter,
             verseNumber = player.verseNumber,
         ),
@@ -169,7 +169,7 @@ private fun RowScope.PreparingContent(
     }
     MiniPlayerTitleColumn(
         title = stringResource(R.string.read_listening_preparing),
-        subtitle = "${chapterTitle(player.chapter)} · ${player.versionAbbreviation}",
+        subtitle = "${getChapterTitle(player.chapter)} · ${player.versionAbbreviation}",
         isAnimating = null,
         onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },
     )
@@ -218,7 +218,7 @@ private fun RowScope.InterruptedContent(
         title = stringResource(R.string.read_listening_interrupted_title),
         subtitle = stringResource(
             R.string.read_listening_paused_at,
-            verseReference(
+            getVerseReference(
                 chapter = player.chapter,
                 verseNumber = player.verseNumber,
             ),
@@ -243,7 +243,7 @@ private fun RowScope.LockedContent(
     val lockedChapter = player.lockedChapter ?: player.chapter
     if (isLeadingShown) LeadingIcon(imageVector = Icons.Rounded.Lock)
     MiniPlayerTitleColumn(
-        title = stringResource(R.string.read_listening_locked_title, chapterTitle(lockedChapter)),
+        title = stringResource(R.string.read_listening_locked_title, getChapterTitle(lockedChapter)),
         subtitle = stringResource(R.string.read_listening_locked_body),
         isAnimating = null,
         onClick = { onEvent(ReadListeningUiEvent.OnMiniPlayerClick) },

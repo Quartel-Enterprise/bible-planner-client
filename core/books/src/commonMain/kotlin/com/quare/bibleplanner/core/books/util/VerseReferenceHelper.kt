@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.books.util
 
-import androidx.compose.runtime.Composable
 import com.quare.bibleplanner.core.model.book.BookId
 
 fun List<Int>.toVerseNumbersLabel(): String = sorted()
@@ -16,18 +15,6 @@ fun List<Int>.toVerseNumbersLabel(): String = sorted()
     }.joinToString(separator = ", ") { run ->
         if (run.size == 1) run.first().toString() else "${run.first()}-${run.last()}"
     }
-
-// Why: Compose callers keep a noun-named composable until the Compose UI goes; it reads the same label.
-@Composable
-fun verseReferenceLabel(
-    bookId: BookId,
-    chapterNumber: Int,
-    verseNumbers: List<Int>,
-): String = getVerseReferenceLabel(
-    bookId = bookId,
-    chapterNumber = chapterNumber,
-    verseNumbers = verseNumbers,
-)
 
 fun getVerseReferenceLabel(
     bookId: BookId,

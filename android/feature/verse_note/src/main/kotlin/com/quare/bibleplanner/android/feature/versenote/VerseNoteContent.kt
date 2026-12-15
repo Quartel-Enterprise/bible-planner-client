@@ -40,7 +40,7 @@ import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
 import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseGuard
 import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiEvent
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.VerseNoteUiState
 
@@ -77,7 +77,7 @@ private fun VerseNoteEditorContent(
         value = uiState.text,
         onValueChange = { text -> onEvent(VerseNoteUiEvent.OnTextChange(text)) },
     )
-    val reference = verseReferenceLabel(
+    val reference = getVerseReferenceLabel(
         bookId = uiState.bookId,
         chapterNumber = uiState.chapterNumber,
         verseNumbers = uiState.verseNumbers,

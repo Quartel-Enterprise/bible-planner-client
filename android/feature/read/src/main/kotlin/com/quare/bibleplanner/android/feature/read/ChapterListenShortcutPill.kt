@@ -82,7 +82,7 @@ internal fun ChapterListenShortcutPill(
 
         else -> stringResource(
             R.string.read_listening_paused_at,
-            verseReference(
+            getVerseReference(
                 chapter = location,
                 verseNumber = player.verseNumber,
             ),

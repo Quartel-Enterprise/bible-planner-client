@@ -31,7 +31,7 @@ import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyGeneratingContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyHeroContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyTitleText
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiEvent
@@ -46,7 +46,7 @@ internal fun ChapterStudyContent(
     onEvent: (ChapterStudyUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    val chapterLabel = verseReferenceLabel(
+    val chapterLabel = getVerseReferenceLabel(
         bookId = state.bookId,
         chapterNumber = state.chapterNumber,
         verseNumbers = emptyList(),

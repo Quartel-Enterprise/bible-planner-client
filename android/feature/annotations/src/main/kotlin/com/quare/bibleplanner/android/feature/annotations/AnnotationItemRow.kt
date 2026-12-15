@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.highlight.toBackgroundColor
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsUiEvent
@@ -76,7 +76,7 @@ internal fun AnnotationItemRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = verseReferenceLabel(
+                    text = getVerseReferenceLabel(
                         bookId = passage.chapter.bookId,
                         chapterNumber = passage.chapter.chapterNumber,
                         verseNumbers = passage.verseNumbers,

@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
@@ -278,7 +278,7 @@ private fun ReadWideHeader(
             if (hasRoomForTitle) {
                 Text(
                     modifier = Modifier.weight(1f),
-                    text = verseReferenceLabel(
+                    text = getVerseReferenceLabel(
                         bookId = bookId,
                         chapterNumber = chapterNumber,
                         verseNumbers = emptyList(),

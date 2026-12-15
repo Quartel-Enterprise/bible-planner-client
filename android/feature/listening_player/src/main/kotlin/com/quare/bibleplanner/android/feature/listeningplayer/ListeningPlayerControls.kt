@@ -68,7 +68,7 @@ internal fun CurrentVerseCard(
 ) {
     PlayerSection(verticalPadding = 14.dp) {
         Text(
-            text = verseReference(
+            text = getVerseReference(
                 chapter = player.chapter,
                 verseNumber = player.verseNumber,
             ),
@@ -237,7 +237,7 @@ internal fun ControlsRow(
     ) {
         ChapterJumpButton(
             imageVector = Icons.Rounded.KeyboardDoubleArrowLeft,
-            label = uiState.previousChapter?.let { chapterTitle(it) },
+            label = uiState.previousChapter?.let { getChapterTitle(it) },
             onClick = { onEvent(ChapterListeningPlayerUiEvent.OnPreviousChapterClick) },
         )
         IconButton(
@@ -283,7 +283,7 @@ internal fun ControlsRow(
         }
         ChapterJumpButton(
             imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
-            label = uiState.nextChapter?.let { chapterTitle(it) },
+            label = uiState.nextChapter?.let { getChapterTitle(it) },
             onClick = { onEvent(ChapterListeningPlayerUiEvent.OnNextChapterClick) },
         )
     }

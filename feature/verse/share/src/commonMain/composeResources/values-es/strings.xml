@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="share_image_saved">Imagen guardada</string>
-    <string name="share_image_save_failed">No se pudo guardar la imagen</string>
-</resources>

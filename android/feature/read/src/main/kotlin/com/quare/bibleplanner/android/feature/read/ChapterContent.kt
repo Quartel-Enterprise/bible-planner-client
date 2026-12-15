@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.core.books.util.getBookName
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
@@ -111,7 +111,7 @@ internal fun LazyListScope.chapterContent(
     }
     if (shouldListChapterStudyCard(isChapterStudyBeside)) {
         item(key = "chapter-study-${chapter.chapter.bookId}-${chapter.chapter.chapterNumber}") {
-            val chapterLabel = verseReferenceLabel(
+            val chapterLabel = getVerseReferenceLabel(
                 bookId = chapter.chapter.bookId,
                 chapterNumber = chapter.chapter.chapterNumber,
                 verseNumbers = emptyList(),

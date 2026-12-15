@@ -7,9 +7,8 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 
@@ -20,17 +19,15 @@ internal class ListeningUnavailableCopy(
     @param:StringRes val action: Int?,
 )
 
-@Composable
-internal fun chapterTitle(chapter: ChapterLocationModel): String = verseReference(
+internal fun getChapterTitle(chapter: ChapterLocationModel): String = getVerseReference(
     chapter = chapter,
     verseNumber = null,
 )
 
-@Composable
-internal fun verseReference(
+internal fun getVerseReference(
     chapter: ChapterLocationModel,
     verseNumber: Int?,
-): String = verseReferenceLabel(
+): String = getVerseReferenceLabel(
     bookId = chapter.bookId,
     chapterNumber = chapter.chapterNumber,
     verseNumbers = listOfNotNull(verseNumber),

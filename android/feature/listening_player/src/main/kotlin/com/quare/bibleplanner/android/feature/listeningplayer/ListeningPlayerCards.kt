@@ -99,7 +99,7 @@ internal fun LockedCard(
                 modifier = Modifier.weight(1f),
                 text = stringResource(
                     R.string.listening_player_locked_sheet,
-                    chapterTitle(player.lockedChapter ?: player.chapter),
+                    getChapterTitle(player.lockedChapter ?: player.chapter),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -280,7 +280,7 @@ internal fun AutoNextCard(
                 )
                 Text(
                     text = if (uiState.isAutoNextEnabled && nextChapter != null) {
-                        stringResource(R.string.listening_player_auto_next_on, chapterTitle(nextChapter))
+                        stringResource(R.string.listening_player_auto_next_on, getChapterTitle(nextChapter))
                     } else {
                         stringResource(R.string.listening_player_auto_next_off)
                     },

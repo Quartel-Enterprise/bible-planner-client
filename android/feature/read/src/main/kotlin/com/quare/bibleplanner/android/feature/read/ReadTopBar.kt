@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.insets.asStable
-import com.quare.bibleplanner.core.books.util.verseReferenceLabel
+import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
@@ -51,7 +51,7 @@ internal fun ReadTopBar(
                 exit = fadeOut(),
             ) {
                 Text(
-                    text = verseReferenceLabel(
+                    text = getVerseReferenceLabel(
                         bookId = bookId,
                         chapterNumber = chapterNumber,
                         verseNumbers = emptyList(),
