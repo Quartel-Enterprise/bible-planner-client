@@ -255,14 +255,16 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val sideInsets = WindowInsets.safeDrawing
-    val leftInsetPx = sideInsets.getLeft(
-        density = density,
-        layoutDirection = layoutDirection,
-    ).toFloat()
-    val rightInsetPx = sideInsets.getRight(
-        density = density,
-        layoutDirection = layoutDirection,
-    ).toFloat()
+    val leftInsetPx = sideInsets
+        .getLeft(
+            density = density,
+            layoutDirection = layoutDirection,
+        ).toFloat()
+    val rightInsetPx = sideInsets
+        .getRight(
+            density = density,
+            layoutDirection = layoutDirection,
+        ).toFloat()
     SideEffect {
         state.rootLeftInsetPx = leftInsetPx
         state.rootRightInsetPx = rightInsetPx
