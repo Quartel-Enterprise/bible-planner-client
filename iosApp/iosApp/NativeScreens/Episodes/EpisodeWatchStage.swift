@@ -38,7 +38,8 @@ struct EpisodeWatchStage: View {
                     state: state,
                     strings: strings,
                     isFullScreen: isFullScreen,
-                    areCaptionsShown: !areControlsShown,
+                    // VoiceOver keeps the controls up, so the captions show beside them rather than wait.
+                    areCaptionsShown: !areControlsShown || isVoiceOverEnabled,
                     onEvent: onEvent
                 )
             } else {
@@ -134,11 +135,10 @@ struct EpisodeWatchStage: View {
         SpatialTapGesture(count: 2, coordinateSpace: .local)
             .onEnded { tap in
                 guard let width = stageWidth, width > 0 else { return }
-                let canSkip = state.statusKind != .failed && state.statusKind != .loading
-                if canSkip, tap.location.x < width / 3 {
+                if state.canSkip, tap.location.x < width / 3 {
                     lastTouch += 1
                     onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared)
-                } else if canSkip, tap.location.x > width * 2 / 3 {
+                } else if state.canSkip, tap.location.x > width * 2 / 3 {
                     lastTouch += 1
                     onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared)
                 } else {
@@ -227,36 +227,22 @@ private struct StageControls: View {
     }
 
     private var playRow: some View {
-        let isPlaying = state.statusKind == .playing
-        let canSkip = state.statusKind != .failed && state.statusKind != .loading
-        return HStack(spacing: 32) {
+        HStack(spacing: 32) {
             StageSymbolButton(systemImage: "gobackward.15", label: strings.text("skip_backward")) {
                 onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared)
             }
-            .disabled(!canSkip)
-            Button {
-                onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)
-            } label: {
-                Group {
-                    if state.statusKind == .loading {
-                        ProgressView()
-                            .tint(EpisodeStageColors.text)
-                    } else {
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title)
-                    }
-                }
-                .foregroundStyle(EpisodeStageColors.text)
-                .frame(width: 56, height: 56)
-                .background(Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255).opacity(0.6), in: Circle())
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(strings.text(isPlaying ? "pause" : "play"))
+            .disabled(!state.canSkip)
+            EpisodePlayPauseButton(
+                state: state,
+                strings: strings,
+                size: 56,
+                background: Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255).opacity(0.6),
+                onEvent: onEvent
+            )
             StageSymbolButton(systemImage: "goforward.15", label: strings.text("skip_forward")) {
                 onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared)
             }
-            .disabled(!canSkip)
+            .disabled(!state.canSkip)
         }
     }
 
@@ -391,6 +377,38 @@ private struct AudioOnlyStageContent: View {
                 .tint(EpisodeStageColors.text)
         }
         .padding(20)
+    }
+}
+
+/// Play or pause in a circle, a spinner while the episode loads: over the stage and in a transport of real buttons.
+struct EpisodePlayPauseButton: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let size: CGFloat
+    let background: Color
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        let isPlaying = state.statusKind == .playing
+        Button {
+            onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)
+        } label: {
+            Group {
+                if state.statusKind == .loading {
+                    ProgressView()
+                        .tint(.white)
+                } else {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title2)
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(background, in: Circle())
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(strings.text(isPlaying ? "pause" : "play"))
     }
 }
 

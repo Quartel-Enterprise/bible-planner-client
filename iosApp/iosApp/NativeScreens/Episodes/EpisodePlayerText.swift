@@ -68,6 +68,11 @@ extension EpisodePlayerUiStateLoaded {
         NativeEpisodePlayer.shared.getDurationSeconds(state: self)
     }
 
+    /// Nothing to skip in while the episode loads or after it failed.
+    var canSkip: Bool {
+        statusKind != .failed && statusKind != .loading
+    }
+
     /// Loading before the first frame, a failure and the end of the episode cover the stage with a card of their own.
     var isShowingStatusOverlay: Bool {
         switch statusKind {
@@ -100,25 +105,29 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
 
     /// "Genesis 1–2 · Episode 3 of 12", or only the episode for an introduction that covers no chapter.
     func headingDetails(_ state: EpisodePlayerUiStateLoaded) -> String {
-        let episodeLabel = state.episodeCount.map { count in
-            format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
-        } ?? episode(state.episodeNumber)
         let chapters = chapters(bookName: state.bookName, first: state.firstChapter, last: state.lastChapter)
-        return [chapters, episodeLabel].compactMap { $0 }.joined(separator: " · ")
+        return [chapters, episodeLabel(state)].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// "Genesis 1–2 · Episode 1 of 16 · 14 min", under the title of the watch page; the length is rounded up.
+    /// "Genesis 1–2 · Episode 1 of 16 · 14 min", under the title of the watch page. The length is the audio's, rounded
+    /// up, once it is known, the series' until then, and left out while neither knows it.
     func watchDetails(_ state: EpisodePlayerUiStateLoaded) -> String {
-        let minutes = Int((state.durationSeconds / 60).rounded(.up))
-        return [headingDetails(state), format("duration_minutes", minutes)].joined(separator: " · ")
+        let seriesMinutes = state.episodes.first { $0.number == state.episodeNumber }.map { Int($0.durationMinutes) }
+        let minutes = state.durationSeconds > 0 ? Int((state.durationSeconds / 60).rounded(.up)) : seriesMinutes
+        return [headingDetails(state), minutes.map { format("duration_minutes", $0) }].compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     /// "Genesis · Episode 1 of 16", under the title over a full screen stage.
     func fullScreenSubtitle(_ state: EpisodePlayerUiStateLoaded) -> String {
-        let episodeLabel = state.episodeCount.map { count in
+        format("full_screen_subtitle", state.bookName, episodeLabel(state))
+    }
+
+    /// "Episode 3 of 12", or only the episode until the series' length is known.
+    private func episodeLabel(_ state: EpisodePlayerUiStateLoaded) -> String {
+        state.episodeCount.map { count in
             format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
         } ?? episode(state.episodeNumber)
-        return format("full_screen_subtitle", state.bookName, episodeLabel)
     }
 
     /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction covers none.

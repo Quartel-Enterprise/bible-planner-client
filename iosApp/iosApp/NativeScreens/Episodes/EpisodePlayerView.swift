@@ -44,10 +44,18 @@ struct EpisodePlayerView: View {
         return isCompactHeight || isFullScreenRequested
     }
 
-    /// The watch page draws its own way out on the stage, so only the wide layout keeps the page's bar.
+    /// An iPhone's watch page draws its own way out (the stage's chevron, or a close button while there is no stage),
+    /// so it hides the page's bar from the start; an iPad and the Mac keep theirs, full screen aside.
     private var isBarHidden: Bool {
-        guard loaded != nil else { return false }
-        return isFullScreen || isCompactHeight || !isWide
+        isFullScreen || isPhone
+    }
+
+    private var isPhone: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
     }
 
     var body: some View {
@@ -90,6 +98,11 @@ struct EpisodePlayerView: View {
             .reportsShown { isShown in
                 self.isShown = isShown
                 model.send(EpisodePlayerUiEventOnShownChange(isShown: isShown))
+                // A screen opened over full screen (the reader, the paywall) shouldn't open on its side.
+                if !isShown, isFullScreenRequested {
+                    isFullScreenRequested = false
+                    PlayerOrientation.request(isLandscape: false)
+                }
             }
             .reportsAppVisible { isVisible in
                 model.send(EpisodePlayerUiEventOnVisibleChange(isVisible: isVisible))
@@ -124,7 +137,6 @@ struct EpisodePlayerView: View {
                     state: loaded,
                     strings: strings,
                     onFullScreenToggle: toggleFullScreen,
-                    onMinimize: model.close,
                     onEvent: model.send
                 )
             } else if isCompactHeight {
@@ -150,10 +162,29 @@ struct EpisodePlayerView: View {
             StoppedEpisodeView(state: stopped, strings: strings) {
                 model.send(EpisodePlayerUiEventOnRetryClick.shared)
             }
+            .overlay(alignment: .topLeading) { closeButton(strings: strings) }
         default:
             ProgressView()
                 .controlSize(.large)
                 .accessibilityLabel(strings.text("loading"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .topLeading) { closeButton(strings: strings) }
+        }
+    }
+
+    /// The way out where there is no stage to draw one, on an iPhone, whose page has no bar.
+    @ViewBuilder
+    private func closeButton(strings: EpisodePlayerText) -> some View {
+        if isPhone {
+            Button(action: model.close) {
+                Image(systemName: "chevron.down")
+                    .font(.title3.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(strings.text("minimize"))
+            .padding(6)
         }
     }
 
@@ -212,19 +243,14 @@ private struct NarrowEpisodeWatchPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .overlay {
-                    EpisodeWatchStage(
-                        state: state,
-                        strings: strings,
-                        isFullScreen: false,
-                        onFullScreenToggle: onFullScreenToggle,
-                        onMinimize: onMinimize,
-                        onEvent: onEvent
-                    )
-                }
-                .clipped()
+            PageStage(
+                state: state,
+                strings: strings,
+                cornerRadius: 0,
+                onFullScreenToggle: onFullScreenToggle,
+                onMinimize: onMinimize,
+                onEvent: onEvent
+            )
             if state.isTranscriptOpen {
                 EpisodeWatchTranscriptPanel(state: state, strings: strings, onEvent: onEvent)
             } else {
@@ -257,19 +283,14 @@ private struct WideEpisodeWatchPage: View {
         HStack(alignment: .top, spacing: 24) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Color.clear
-                        .aspectRatio(16 / 9, contentMode: .fit)
-                        .overlay {
-                            EpisodeWatchStage(
-                                state: state,
-                                strings: strings,
-                                isFullScreen: false,
-                                onFullScreenToggle: onFullScreenToggle,
-                                onMinimize: onMinimize,
-                                onEvent: onEvent
-                            )
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    PageStage(
+                        state: state,
+                        strings: strings,
+                        cornerRadius: 16,
+                        onFullScreenToggle: onFullScreenToggle,
+                        onMinimize: onMinimize,
+                        onEvent: onEvent
+                    )
                     EpisodeWatchDetails(state: state, strings: strings)
                     EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isTranscriptBeside: true)
                 }
@@ -279,6 +300,32 @@ private struct WideEpisodeWatchPage: View {
                 .frame(maxWidth: Self.panelWidth)
         }
         .padding(16)
+    }
+}
+
+/// The 16:9 stage of a page, rounded where it sits on the page's background.
+private struct PageStage: View {
+    let state: EpisodePlayerUiStateLoaded
+    let strings: EpisodePlayerText
+    let cornerRadius: CGFloat
+    let onFullScreenToggle: () -> Void
+    let onMinimize: () -> Void
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay {
+                EpisodeWatchStage(
+                    state: state,
+                    strings: strings,
+                    isFullScreen: false,
+                    onFullScreenToggle: onFullScreenToggle,
+                    onMinimize: onMinimize,
+                    onEvent: onEvent
+                )
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }
 

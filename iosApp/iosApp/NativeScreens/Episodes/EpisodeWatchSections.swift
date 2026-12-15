@@ -104,10 +104,14 @@ struct EpisodeWatchActions: View {
             }
         case let .downloading(percent):
             // How far it got, as the row's ring says it.
-            WatchCapsule(title: "\(percent)%", systemImage: "stop.circle", isSelected: true) {
+            WatchCapsule(
+                title: "\(percent)%",
+                systemImage: "stop.circle",
+                isSelected: true,
+                spokenTitle: episodesText.format("download_cancel", percent)
+            ) {
                 onEvent(EpisodePlayerUiEventOnCancelDownloadClick(episodeNumber: number))
             }
-            .accessibilityLabel(episodesText.format("download_cancel", percent))
         case .downloaded:
             WatchCapsule(
                 title: episodesText.text("download_downloaded"),
@@ -129,6 +133,8 @@ struct WatchCapsule: View {
     let systemImage: String
     let isSelected: Bool
     var isIconOnly = false
+    /// What VoiceOver and the tooltip say, where the capsule's words alone don't tell what a tap does.
+    var spokenTitle: String? = nil
     let action: () -> Void
 
     var body: some View {
@@ -153,8 +159,8 @@ struct WatchCapsule: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .help(title)
+        .accessibilityLabel(spokenTitle ?? title)
+        .help(spokenTitle ?? title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -253,7 +259,7 @@ struct EpisodeWatchEpisodeList: View {
 
     var body: some View {
         let episodesText = EpisodesText(localization: strings.localization)
-        VStack(spacing: 2) {
+        LazyVStack(spacing: 2) {
             ForEach(state.episodes, id: \.number) { row in
                 EpisodeWatchRow(
                     row: row,

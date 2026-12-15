@@ -66,8 +66,6 @@
 "audio_only" = "Audio only";
 "back_to_video" = "Back to video";
 "autoplay_next" = "Play the next one automatically";
-"on" = "On";
-"off" = "Off";
 "row_title" = "%1$ld. %2$@";
 "episodes" = "Episodes";
 "panel" = "Episodes and transcript";
