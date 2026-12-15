@@ -2,6 +2,7 @@
 
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -17,7 +18,7 @@ import org.koin.mp.KoinPlatform
  * and one this app doesn't know (a newer web build) is ignored.
  */
 class EpisodePlayerPresenter(
-    route: JsEpisodePlayerRoute,
+    private val route: JsEpisodePlayerRoute,
 ) {
     private val holder = ViewModelHolder(EpisodePlayerViewModel::class) {
         KoinPlatform.getKoin().get { parametersOf(route.route) }
@@ -110,6 +111,7 @@ class EpisodePlayerPresenter(
     ) {
         send(
             EpisodePlayerUiEvent.OnLinkShare(
+                bookId = BookId.entries.find { book -> book.name == route.route.bookId } ?: return,
                 episodeNumber = episodeNumber,
                 method = method.toLinkShareMethodOrNull() ?: return,
                 source = source.toLinkShareSourceOrNull() ?: return,

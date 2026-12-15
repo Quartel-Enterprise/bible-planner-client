@@ -293,6 +293,8 @@ class EpisodePlayerViewModel internal constructor(
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
 
             is EpisodePlayerUiEvent.OnSeriesCompletedShown -> onSeriesCompletedShown(event.episodeCount)
+
+            is EpisodePlayerUiEvent.OnLinkShare -> Unit
         }
     }
 
@@ -398,10 +400,7 @@ class EpisodePlayerViewModel internal constructor(
         }
     }
 
-    /*
-     * Why: only an episode that failed to load is loaded again, so a second tap while it loads doesn't pause it; a
-     * stopped episode is started again, and a series that couldn't load is asked for again first.
-     */
+    // Why: only a failed load is retried (a tap while loading doesn't pause); a stopped episode or series starts again.
     private fun retry() {
         val session = currentSessionOrNull()
         if (session != null) {

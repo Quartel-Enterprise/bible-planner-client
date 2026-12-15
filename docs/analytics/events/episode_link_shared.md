@@ -10,7 +10,7 @@ When the link leaves the app: the system share sheet was asked for (Android, iPh
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/helper/EpisodePlayerSeriesActions.kt` — `EpisodePlayerUiEvent.OnLinkShare`, sent by each platform's watch page once it shared or copied the link itself
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/model/EpisodePlayerUiEvent.kt` — `OnLinkShare` (`Track.Automatic`), sent by each platform's watch page once it shared or copied the link itself
 
 ## Parameters
 
@@ -20,7 +20,7 @@ When the link leaves the app: the system share sheet was asked for (Android, iPh
 | `episode_number` | int | `3` | The episode shared |
 | `source` | string | `share_button` | Where it was shared from: `share_button` \| `share_popover` \| `context_menu` |
 | `type` | string | `copy` | How the link left: `share_sheet` \| `copy` |
-| `has_start_time` | boolean | `true` | Whether the link starts at the position (`t=`) rather than at the episode's start |
+| `has_start_time` | string | `"true"` | Whether the link starts at the position (`t=`) rather than at the episode's start |
 
 ## Notes
 

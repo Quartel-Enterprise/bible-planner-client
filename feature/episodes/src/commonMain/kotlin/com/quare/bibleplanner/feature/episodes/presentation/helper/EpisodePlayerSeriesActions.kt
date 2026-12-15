@@ -4,9 +4,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlayba
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
@@ -21,7 +18,6 @@ internal class EpisodePlayerSeriesActions(
     private val downloadActions: EpisodeDownloadActions,
     private val listenedActions: EpisodeListenedActions,
     private val playbackController: EpisodePlaybackController,
-    private val trackEvent: TrackEvent,
 ) {
     suspend fun handle(
         event: EpisodePlayerSeriesUiEvent,
@@ -53,28 +49,7 @@ internal class EpisodePlayerSeriesActions(
                 episodeNumber = event.episodeNumber,
                 isFinished = event.isFinished,
             )
-
-            is EpisodePlayerUiEvent.OnLinkShare -> trackLinkShared(
-                bookId = bookId,
-                event = event,
-            )
         }
-    }
-
-    private fun trackLinkShared(
-        bookId: BookId,
-        event: EpisodePlayerUiEvent.OnLinkShare,
-    ) {
-        trackEvent(
-            name = AnalyticsEventNames.EPISODE_LINK_SHARED,
-            params = mapOf(
-                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
-                AnalyticsParams.EPISODE_NUMBER to event.episodeNumber,
-                AnalyticsParams.SOURCE to event.source.analyticsValue,
-                AnalyticsParams.TYPE to event.method.analyticsValue,
-                AnalyticsParams.HAS_START_TIME to event.hasStartTime,
-            ),
-        )
     }
 
     private suspend fun download(

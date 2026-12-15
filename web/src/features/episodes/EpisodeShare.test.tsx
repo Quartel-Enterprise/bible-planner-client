@@ -29,7 +29,7 @@ function stubClipboard(isAllowed = true) {
 
 function openPopover() {
   fireEvent.click(screen.getByRole('button', { name: 'Share' }))
-  return screen.getByRole('dialog')
+  return screen.getByRole('dialog', { name: 'Share episode' })
 }
 
 describe('sharing the episode', () => {
@@ -105,6 +105,22 @@ describe('sharing the episode', () => {
     openPopover()
 
     expect(screen.queryByRole('button', { name: 'Share via…' })).toBeNull()
+  })
+
+  it('closes the popover when another episode comes on', () => {
+    const events = fakePlayerEvents()
+    const player = aPlayer({ shareLink: LINK, shareLinkAtPosition: LINK_AT_POSITION })
+    const view = render(<EpisodePlayerContent state={aPlayerState(player)} events={events} />)
+    openPopover()
+
+    view.rerender(
+      <EpisodePlayerContent
+        state={aPlayerState({ ...player, episodeNumber: 4, title: 'The flood' })}
+        events={events}
+      />,
+    )
+
+    expect(screen.queryByRole('dialog', { name: 'Share episode' })).toBeNull()
   })
 
   it("copies the link, or the link at this moment, from the stage's menu", async () => {

@@ -21,7 +21,8 @@ struct EpisodeWatchDetails: View {
 
 /// The episode's actions as capsules: the download, the transcript and sharing as symbols, as the design draws them on
 /// a phone, and marking it completed in words. Sharing hands the episode's link, Pro or not, to the system's share sheet
-/// (the Mac's share picker), without the position: the stage's menu copies the link at this moment. They wrap onto a second line rather than shrink when the text is large.
+/// (the Mac's share picker), without the position: the stage's menu copies the link at this moment. They wrap onto a
+/// second line rather than shrink when the text is large.
 struct EpisodeWatchActions: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
@@ -106,13 +107,11 @@ struct EpisodeWatchActions: View {
                     isIconOnly: isCompact
                 )
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(strings.text("share"))
-            .help(strings.text("share"))
-            // ShareLink reports no tap of its own; the sheet it opens is what the event counts.
-            .simultaneousGesture(TapGesture().onEnded {
+            // ShareLink has no action of its own; the style reports a tap, a click, VoiceOver and the keyboard alike.
+            .buttonStyle(ReportingButtonStyle {
                 onEvent(
                     EpisodePlayerUiEventOnLinkShare(
+                        bookId: state.bookId,
                         episodeNumber: state.episodeNumber,
                         method: .shareSheet,
                         source: .shareButton,
@@ -120,6 +119,8 @@ struct EpisodeWatchActions: View {
                     )
                 )
             })
+            .accessibilityLabel(strings.text("share"))
+            .help(strings.text("share"))
         }
     }
 
@@ -181,6 +182,21 @@ struct WatchCapsule: View {
         .accessibilityLabel(spokenTitle ?? title)
         .help(spokenTitle ?? title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// A plain button that reports its activation before doing it, however it was activated.
+private struct ReportingButtonStyle: PrimitiveButtonStyle {
+    let onTrigger: () -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            onTrigger()
+            configuration.trigger()
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(.plain)
     }
 }
 

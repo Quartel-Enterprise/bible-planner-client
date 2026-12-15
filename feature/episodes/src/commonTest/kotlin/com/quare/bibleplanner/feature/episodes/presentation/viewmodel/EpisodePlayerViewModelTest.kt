@@ -2746,7 +2746,6 @@ internal class EpisodePlayerViewModelTest {
                         trackEvent = trackEvent,
                     ),
                     playbackController = controller,
-                    trackEvent = trackEvent,
                 ),
                 accessGate = accessGate,
                 playbackStarter = EpisodePlaybackStarter(

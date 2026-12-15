@@ -1,5 +1,5 @@
 import { Check, Copy, Share } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ const COPIED_MS = 2000
 
 /** The moment the popover opened at: its "start at" stays on it while the episode plays on. */
 interface ShareMoment {
+  readonly episodeNumber: number
   readonly linkAtPosition: string | null
   readonly seconds: number
 }
@@ -35,14 +36,21 @@ export function EpisodeSharePopover({
   isCompact: boolean
 }) {
   const { episodePlayer: strings } = useMessages()
+  const titleId = useId()
   const [moment, setMoment] = useState<ShareMoment | null>(null)
+  // Why: another episode coming on (the next one playing by itself) closes the popover rather than share the last one.
+  const openMoment = moment?.episodeNumber === player.episodeNumber ? moment : null
   return (
     <Popover
-      open={moment !== null}
+      open={openMoment !== null}
       onOpenChange={(isOpen) => {
         setMoment(
           isOpen
-            ? { linkAtPosition: player.shareLinkAtPosition ?? null, seconds: Math.floor(player.positionSeconds) }
+            ? {
+                episodeNumber: player.episodeNumber,
+                linkAtPosition: player.shareLinkAtPosition ?? null,
+                seconds: Math.floor(player.positionSeconds),
+              }
             : null,
         )
       }}
@@ -53,8 +61,12 @@ export function EpisodeSharePopover({
           {!isCompact && strings.share}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-3">
-        {moment !== null && <SharePanel player={player} events={events} moment={moment} />}
+      <PopoverContent
+        align="start"
+        aria-labelledby={titleId}
+        className="flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-3"
+      >
+        {openMoment !== null && <SharePanel player={player} events={events} moment={openMoment} titleId={titleId} />}
       </PopoverContent>
     </Popover>
   )
@@ -64,30 +76,36 @@ function SharePanel({
   player,
   events,
   moment,
+  titleId,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   moment: ShareMoment
+  titleId: string
 }) {
   const { episodePlayer: strings } = useMessages()
   const showMessage = useRootSnackbar()
   const [isAtMoment, setIsAtMoment] = useState(moment.linkAtPosition !== null)
-  const [isCopied, setIsCopied] = useState(false)
+  // Why: which copy the confirmation belongs to, so a second copy restarts its time and another link clears it.
+  const [copiedCount, setCopiedCount] = useState(0)
   const linkAtMoment = isAtMoment ? moment.linkAtPosition : null
   const link = linkAtMoment ?? player.shareLink
   const hasStartTime = linkAtMoment !== null
+  const isCopied = copiedCount > 0
   useEffect(() => {
-    if (!isCopied) return
+    if (copiedCount === 0) return
     const timer = window.setTimeout(() => {
-      setIsCopied(false)
+      setCopiedCount(0)
     }, COPIED_MS)
     return () => {
       window.clearTimeout(timer)
     }
-  }, [isCopied])
+  }, [copiedCount])
   return (
     <>
-      <h2 className="text-base font-semibold">{strings.shareEpisode}</h2>
+      <h2 id={titleId} className="text-base font-semibold">
+        {strings.shareEpisode}
+      </h2>
       <div className="flex gap-2">
         <label className="min-w-0 flex-1">
           <span className="sr-only">{strings.episodeLink}</span>
@@ -107,7 +125,7 @@ function SharePanel({
                 showMessage(strings.linkCopyFailed)
                 return
               }
-              setIsCopied(true)
+              setCopiedCount((count) => count + 1)
               events.handleLinkShare(player.episodeNumber, 'copy', 'share_popover', hasStartTime)
             })
           }}
@@ -135,6 +153,7 @@ function SharePanel({
             checked={isAtMoment}
             onCheckedChange={(checked) => {
               setIsAtMoment(checked === true)
+              setCopiedCount(0)
             }}
           />
           {strings.startAt(clock(moment.seconds))}

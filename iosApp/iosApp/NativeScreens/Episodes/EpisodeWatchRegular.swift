@@ -120,8 +120,9 @@ struct EpisodeStageMenu: View {
         PlatformActions.copy(link)
         onEvent(
             EpisodePlayerUiEventOnLinkShare(
+                bookId: state.bookId,
                 episodeNumber: state.episodeNumber,
-                method: .copy,
+                method: .clipboard,
                 source: .contextMenu,
                 hasStartTime: hasStartTime
             )

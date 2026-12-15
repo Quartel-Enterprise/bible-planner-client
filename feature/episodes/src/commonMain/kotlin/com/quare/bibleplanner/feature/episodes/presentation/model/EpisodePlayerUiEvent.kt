@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -133,18 +134,23 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         )
     }
 
-    /*
-     * Why: the platform shares or copies the link itself (the system sheet, the clipboard), so this only reports it once
-     * the sheet is asked for or the link is copied; the book is the ViewModel's.
-     */
+    // Why: the platform shares or copies the link itself (the system sheet, the clipboard), so this only reports it.
     data class OnLinkShare(
-        override val episodeNumber: Int,
+        val bookId: BookId,
+        val episodeNumber: Int,
         val method: EpisodeLinkShareMethod,
         val source: EpisodeLinkShareSource,
         val hasStartTime: Boolean,
-    ) : EpisodePlayerSeriesUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            AnalyticsEventNames.EPISODE_LINK_SHARED,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_LINK_SHARED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.EPISODE_NUMBER to episodeNumber,
+                AnalyticsParams.SOURCE to source.analyticsValue,
+                AnalyticsParams.TYPE to method.analyticsValue,
+                AnalyticsParams.HAS_START_TIME to hasStartTime,
+            ),
         )
     }
 

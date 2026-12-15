@@ -5,5 +5,5 @@ enum class EpisodeLinkShareMethod(
     val analyticsValue: String,
 ) {
     SHARE_SHEET("share_sheet"),
-    COPY("copy"),
+    CLIPBOARD("copy"),
 }

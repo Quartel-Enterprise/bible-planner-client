@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
-import { useRootSnackbar } from '@/components/RootSnackbar'
+import { RootSnackbarHost, useRootSnackbar } from '@/components/RootSnackbar'
 import { SeekSlider } from '@/components/SeekSlider'
 import {
   ContextMenu,
@@ -498,6 +498,8 @@ export function EpisodePlayerStage({
       ref={fullScreenRef}
       className={cn(fullScreen.isFullScreen && 'flex items-center justify-center bg-black', className)}
     >
+      {/* Why: the browser's full screen shows the stage alone, so a copied link's message shows inside it. */}
+      {fullScreen.isFullScreen && <RootSnackbarHost />}
       <StageMenu
         player={player}
         events={events}

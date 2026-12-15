@@ -169,6 +169,7 @@ internal fun EpisodeWatchActionsRow(
                 if (isOpened) {
                     onEvent(
                         EpisodePlayerUiEvent.OnLinkShare(
+                            bookId = state.bookId,
                             episodeNumber = state.episodeNumber,
                             method = EpisodeLinkShareMethod.SHARE_SHEET,
                             source = EpisodeLinkShareSource.SHARE_BUTTON,
