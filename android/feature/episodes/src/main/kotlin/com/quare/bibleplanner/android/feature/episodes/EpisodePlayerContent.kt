@@ -1,61 +1,37 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
+import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
-private const val STAGE_ASPECT_RATIO = 16f / 9f
 private const val STAGE_MAX_HEIGHT_FRACTION = 0.6f
 private val compactHeightMaxHeight = 480.dp
-private val wideLayoutMinWidth = 600.dp
-private val detailsMaxWidth = 680.dp
-private const val DETAILS_KEY = "details"
-private const val SERIES_HEADER_KEY = "series_header"
+private val mediumMinWidth = 600.dp
+private val expandedMinWidth = 840.dp
 
 /*
- * Why: the watch page, the stage pinned under the status bar and the episode and its series scrolling beneath it. A
- * phone on its side, or the full screen button, shows only the stage; audio only has no video to fill the screen with.
+ * Why: the watch page picks its layout from the window. A phone on its side, or the full screen button, shows only the
+ * stage, unless it plays audio only, which has no video to fill the screen with. A tabletop fold splits at its hinge,
+ * an unfolded book puts the hinge between the page and its tabs, and a wide window (a tablet on its side) sets them
+ * side by side; anything else, a tablet or a book held upright included, reads as one column.
  */
 @Composable
 internal fun EpisodePlayerContent(
@@ -63,6 +39,7 @@ internal fun EpisodePlayerContent(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     var isFullScreenRequested by rememberSaveable { mutableStateOf(false) }
+    var isPanelOpen by rememberSaveable { mutableStateOf(false) }
     // Why: above the full-screen switch, so the controls stay as they were when the stage moves in or out of it.
     val stageControlsShownState = rememberSaveable { mutableStateOf(false) }
     /*
@@ -104,174 +81,83 @@ internal fun EpisodePlayerContent(
         LaunchedEffect(Unit) {
             if (isFullScreenRequested && canShowFullScreen) orientation.enterFullScreen()
         }
+        // Why: however full screen is left (button, back, turning upright), the next one shows the video big again.
+        LaunchedEffect(isFullScreen) {
+            if (!isFullScreen) isPanelOpen = false
+        }
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
             isBackEnabled = isFullScreen,
             onBackCompleted = onFullScreenToggle,
         )
-        if (loaded != null && isFullScreen) {
-            HiddenSystemBarsEffect()
-            EpisodeWatchStageBox(
+        // Why: composed after the full screen's, so back closes an open panel before it leaves full screen.
+        NavigationBackHandler(
+            state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+            isBackEnabled = isFullScreen && isPanelOpen,
+            onBackCompleted = { isPanelOpen = false },
+        )
+        val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
+        val bookSplit = rememberFoldPaneSplit(windowWidthPx = constraints.maxWidth)
+        when {
+            loaded != null && isFullScreen -> {
+                HiddenSystemBarsEffect()
+                EpisodeWatchFullScreenLayout(
+                    state = loaded,
+                    isPanelOpen = isPanelOpen,
+                    onPanelOpenChange = { isOpen -> isPanelOpen = isOpen },
+                    onFullScreenToggle = onFullScreenToggle,
+                    controlsShownState = stageControlsShownState,
+                    onEvent = onEvent,
+                )
+            }
+
+            loaded?.isAudioOnly == true && isOnItsSide -> EpisodeWatchAudioLandscapeLayout(
                 state = loaded,
-                isFullScreen = true,
-                controlsShownState = stageControlsShownState,
-                onFullScreenToggle = onFullScreenToggle,
                 onEvent = onEvent,
-                modifier = Modifier.fillMaxSize(),
-                overlayModifier = Modifier.safeDrawingPadding(),
             )
-        } else {
-            LightStatusBarIconsEffect()
-            WatchPageLayout(
+
+            tabletopFold != null -> EpisodeWatchTabletopLayout(
                 state = state,
-                stageMaxWidth = maxHeight * STAGE_MAX_HEIGHT_FRACTION * STAGE_ASPECT_RATIO,
-                isWide = maxWidth >= wideLayoutMinWidth,
-                controlsShownState = stageControlsShownState,
+                fold = tabletopFold,
                 onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = stageControlsShownState,
                 onEvent = onEvent,
             )
+
+            bookSplit != null -> EpisodeWatchBookLayout(
+                state = state,
+                split = bookSplit,
+                onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = stageControlsShownState,
+                onEvent = onEvent,
+            )
+
+            maxWidth >= expandedMinWidth -> EpisodeWatchExpandedLayout(
+                state = state,
+                onFullScreenToggle = onFullScreenToggle,
+                controlsShownState = stageControlsShownState,
+                onEvent = onEvent,
+            )
+
+            else -> {
+                LightStatusBarIconsEffect()
+                EpisodeWatchPageLayout(
+                    state = state,
+                    stageModifier = Modifier
+                        .widthIn(max = maxHeight * STAGE_MAX_HEIGHT_FRACTION * STAGE_ASPECT_RATIO)
+                        .fillMaxWidth()
+                        .aspectRatio(STAGE_ASPECT_RATIO),
+                    isWide = maxWidth >= mediumMinWidth,
+                    onFullScreenToggle = onFullScreenToggle,
+                    controlsShownState = stageControlsShownState,
+                    onEvent = onEvent,
+                )
+            }
         }
         loaded?.let { safeState ->
             EpisodePlayerSheetsContent(
                 state = safeState,
                 onEvent = onEvent,
-            )
-        }
-    }
-}
-
-// Why: the stage keeps at most part of the height, so a short window (a tablet on its side) still shows the episode.
-@Composable
-private fun WatchPageLayout(
-    state: EpisodePlayerUiState,
-    stageMaxWidth: Dp,
-    isWide: Boolean,
-    controlsShownState: MutableState<Boolean>,
-    onFullScreenToggle: () -> Unit,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(stageBackground)
-                .windowInsetsTopHeight(WindowInsets.statusBars),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(stageBackground),
-            contentAlignment = Alignment.Center,
-        ) {
-            val stageModifier = Modifier
-                .widthIn(max = stageMaxWidth)
-                .fillMaxWidth()
-                .aspectRatio(STAGE_ASPECT_RATIO)
-            when (state) {
-                EpisodePlayerUiState.Loading -> StageFrameBox(modifier = stageModifier) {
-                    StageLoadingOverlay()
-                    StageMinimizeButton(
-                        onEvent = onEvent,
-                        modifier = Modifier.padding(6.dp),
-                    )
-                }
-
-                is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = stageModifier) {
-                    StageStoppedOverlay(
-                        title = state.title ?: stringResource(
-                            R.string.episode_player_episode,
-                            state.episodeNumber,
-                        ),
-                        onPlayClick = { onEvent(EpisodePlayerUiEvent.OnRetryClick) },
-                    )
-                    StageMinimizeButton(
-                        onEvent = onEvent,
-                        modifier = Modifier.padding(6.dp),
-                    )
-                }
-
-                is EpisodePlayerUiState.Loaded -> EpisodeWatchStageBox(
-                    state = state,
-                    isFullScreen = false,
-                    controlsShownState = controlsShownState,
-                    onFullScreenToggle = onFullScreenToggle,
-                    onEvent = onEvent,
-                    modifier = stageModifier,
-                )
-            }
-        }
-        val loaded = state as? EpisodePlayerUiState.Loaded
-        when {
-            loaded == null -> Spacer(modifier = Modifier.weight(1f))
-
-            loaded.isTranscriptOpen -> EpisodeWatchTranscriptPanel(
-                lines = loaded.transcript,
-                currentLineNumber = loaded.currentLineNumber,
-                onEvent = onEvent,
-                modifier = Modifier
-                    .weight(1f)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .navigationBarsPadding(),
-            )
-
-            else -> WatchPageList(
-                state = loaded,
-                isWide = isWide,
-                onEvent = onEvent,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.WatchPageList(
-    state: EpisodePlayerUiState.Loaded,
-    isWide: Boolean,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-) {
-    val navigationBarsPadding = WindowInsets.navigationBars.asPaddingValues()
-    // Why: a wide window keeps the text to a readable width under the stage, as a tablet held upright does.
-    val itemModifier = Modifier
-        .widthIn(max = if (isWide) detailsMaxWidth else Dp.Unspecified)
-        .fillMaxWidth()
-    LazyColumn(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            // Why: a phone on its side with audio only keeps the list clear of a side navigation bar and the cutout.
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        contentPadding = PaddingValues(
-            top = 16.dp,
-            bottom = navigationBarsPadding.calculateBottomPadding() + 16.dp,
-        ),
-    ) {
-        item(key = DETAILS_KEY) {
-            EpisodeWatchDetailsSection(
-                state = state,
-                onEvent = onEvent,
-                modifier = itemModifier.padding(bottom = 20.dp),
-            )
-        }
-        item(key = SERIES_HEADER_KEY) {
-            EpisodeWatchSeriesHeader(
-                bookName = state.bookName,
-                finishedCount = state.finishedCount,
-                episodeCount = state.episodeCount,
-                modifier = itemModifier.padding(bottom = 6.dp),
-            )
-        }
-        items(
-            items = state.episodes,
-            key = EpisodeRowUiModel::number,
-        ) { row ->
-            EpisodeWatchRow(
-                row = row,
-                bookName = state.bookName,
-                isCurrent = row.number == state.episodeNumber,
-                onClick = { onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(row.number)) },
-                modifier = itemModifier.padding(horizontal = 12.dp),
             )
         }
     }

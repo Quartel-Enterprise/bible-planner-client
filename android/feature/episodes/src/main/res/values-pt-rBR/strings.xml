@@ -107,6 +107,11 @@
     <string name="episode_player_on">Ligada</string>
     <string name="episode_player_off">Desligada</string>
     <string name="episode_player_row_title">%1$d. %2$s</string>
+    <string name="episode_player_episodes">Episódios</string>
+    <string name="episode_player_panel">Episódios e transcrição</string>
+    <string name="episode_player_close_panel">Fechar painel</string>
+    <string name="episode_player_remaining">−%s</string>
+    <string name="episode_player_full_screen_subtitle">%1$s · %2$s</string>
     <plurals name="episodes_count">
         <item quantity="one">%d episódio</item>
         <item quantity="other">%d episódios</item>

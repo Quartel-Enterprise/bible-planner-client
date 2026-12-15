@@ -2,6 +2,8 @@ package com.quare.bibleplanner.android.feature.episodes
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.os.Build
+import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -82,18 +84,38 @@ internal fun LightStatusBarIconsEffect() {
     }
 }
 
-// Why: full screen gives the whole screen to the stage; a swipe from an edge shows the bars for a moment.
+/*
+ * Why: full screen gives the whole screen to the stage; a swipe from an edge shows the bars for a moment. The window
+ * reaches into the camera cutout too, or the cutout's side shows a band of the page's color beside the video; the
+ * stage's controls keep clear of it on their own.
+ */
 @Composable
 internal fun HiddenSystemBarsEffect() {
     val activity = LocalActivity.current
     DisposableEffect(activity) {
-        val controller = activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
+        val window = activity?.window
+        val controller = window?.let { safeWindow ->
+            WindowCompat.getInsetsController(safeWindow, safeWindow.decorView)
+        }
         val previousBehavior = controller?.systemBarsBehavior
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
+        // Why: a cutout mode only exists from Android 9, and older phones have no cutout to reach into.
+        val previousCutoutMode = if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val previousMode = window.attributes.layoutInDisplayCutoutMode
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            previousMode
+        } else {
+            null
+        }
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
             previousBehavior?.let { behavior -> controller?.systemBarsBehavior = behavior }
+            if (window != null && previousCutoutMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = previousCutoutMode }
+            }
         }
     }
 }

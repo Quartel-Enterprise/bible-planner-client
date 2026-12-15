@@ -47,6 +47,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitl
 
 // Why: the stage is artwork, dark in the light theme too, so its colors don't follow the color scheme.
 internal val stageBackground = Color(0xFF0C0E16)
+internal const val STAGE_ASPECT_RATIO = 16f / 9f
 internal val onStage = Color.White
 internal val onStageMuted = Color.White.copy(alpha = 0.72f)
 internal val stageAccent = Color(0xFFFFD700)

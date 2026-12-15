@@ -61,22 +61,7 @@ internal fun EpisodeWatchDetailsSection(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = state.title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = displaySerifFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = state.toMetaText(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EpisodeWatchHeadingColumn(state = state)
         EpisodeWatchActionsRow(
             state = state,
             onEvent = onEvent,
@@ -84,17 +69,47 @@ internal fun EpisodeWatchDetailsSection(
     }
 }
 
+// Why: the episode's title in the serif display font, with where it sits in the book and the series.
+@Composable
+internal fun EpisodeWatchHeadingColumn(
+    state: EpisodePlayerUiState.Loaded,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = state.title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontFamily = displaySerifFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = state.toMetaText(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /*
  * Why: none is filled, as the page keeps one accent (the progress); downloading and the transcript are icons alone,
- * and marking as completed keeps its words, since what it does is less obvious from a picture.
+ * and marking as completed keeps its words, since what it does is less obvious from a picture. Beside a tabs column
+ * the transcript button switches to its tab.
  */
 @Composable
-private fun EpisodeWatchActionsRow(
+internal fun EpisodeWatchActionsRow(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val pillColor = MaterialTheme.colorScheme.surfaceContainer
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
@@ -222,16 +237,7 @@ internal fun EpisodeWatchTranscriptPanel(
 // Why: "Genesis 1–2 · Episode 1 of 16 · 14 min", the parts the series hasn't loaded yet left out.
 @Composable
 private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
-    val episodeLabel = episodeCount?.let { count ->
-        stringResource(
-            R.string.episode_player_episode_of,
-            episodeNumber,
-            count,
-        )
-    } ?: stringResource(
-        R.string.episode_player_episode,
-        episodeNumber,
-    )
+    val episodeLabel = toEpisodeLabel()
     val duration = stringResource(
         R.string.episodes_duration_minutes,
         // Why: the minutes the series' row shows for this episode, so the two agree; the audio's own until the series loads.
@@ -247,6 +253,19 @@ private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
         duration,
     ).joinToString(META_SEPARATOR)
 }
+
+// Why: "Episode 1 of 16", or "Episode 1" until the series has loaded its count.
+@Composable
+internal fun EpisodePlayerUiState.Loaded.toEpisodeLabel(): String = episodeCount?.let { count ->
+    stringResource(
+        R.string.episode_player_episode_of,
+        episodeNumber,
+        count,
+    )
+} ?: stringResource(
+    R.string.episode_player_episode,
+    episodeNumber,
+)
 
 // Why: rounded up as the series' rows round theirs, so a short episode reads "1 min" rather than "0 min".
 private fun Duration.toRoundedUpMinutes(): Int =
