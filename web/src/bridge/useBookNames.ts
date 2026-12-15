@@ -8,8 +8,8 @@ import { useLoaded, type Loader } from './useLoaded'
 export type BookNamesLoader = Loader<readonly Pick<JsBookName, 'id' | 'name'>[]>
 
 /**
- * The 66 book names by BookId name, read once from the shared Compose resources (not copied into the web app). Empty
- * until they arrive, or if they fail to; the read is cancelled when the screen goes away.
+ * The 66 book names by BookId name, read once per app language from the shared code (not copied into the web app).
+ * Empty until they first arrive, or if they fail to; after a language change, the old names until the new ones arrive.
  */
 export function useBookNames(load: BookNamesLoader): BookNames {
   const names = useLoaded(load)

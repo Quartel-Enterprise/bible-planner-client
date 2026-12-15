@@ -19,8 +19,8 @@ function byKey(titles: readonly Title[]): ReadonlyMap<string, string> {
 }
 
 /**
- * The group and testament titles, read once from the shared Compose resources like the book names: null until they
- * arrive, and empty maps if they fail to.
+ * The group and testament titles, read once per app language from the shared code like the book names: null until
+ * they first arrive, and empty maps if they fail to.
  */
 export function useBookTitles(load: BookTitlesLoader): BookTitles | null {
   const titles = useLoaded(load)

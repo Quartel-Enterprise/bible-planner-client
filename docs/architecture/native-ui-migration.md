@@ -673,9 +673,12 @@ store the user's choice, as on the other platforms, where the app root applies i
 watches `AppPreferencesPresenter` (the theme, the contrast and the app language's locale tag), gives the screens their
 locale, and sets `<html data-theme>` (the light or dark scheme, the system's for the system theme) and
 `<html data-contrast>`, which pick the tokens in `index.css`; an inline script in `index.html` paints the first frame
-in the system's scheme. Book names and titles are bundled strings of the shared code, which on the web still follow the
-browser's language, not the in-app one: `readAppLanguage()` reads `navigator.language` there, and the React loaders
-read them once per page. `RootErrorBoundary` shows a translated error with a retry instead of
+in the system's scheme. Book names, titles and synopses are bundled strings of the shared code: `useLoaded` reads them
+once per locale, passing the locale to the loader (`loadBookNames`, `loadBookTitles`, `loadBookSynopsis`), which
+reads that language, so a new language reads them again and a read can't land in another one. Every other bundled
+string reads `readAppLanguage()`, which on the web is the language `AppPreferencesPresenter` applied (the web's
+`ApplyLocale`) before React hears of it, and until then the browser's, resolved as `resolveLocale` resolves it.
+`RootErrorBoundary` shows a translated error with a retry instead of
 a blank page when a presenter throws (Koin failing to build its ViewModel, say).
 
 The app draws the shared back stack (`src/navigation`). `NavigationPresenter` is the web's host of `AppBackStack`, the
@@ -909,7 +912,7 @@ pops right after, and the free notes warning (`src/features/add-notes-free-warni
 day's notes removal.
 
 The book details screen follows the SwiftUI one: its synopsis comes from the shared code's bundled strings through
-`BookDetailsPresenter.loadSynopsis`, and its name and group title through `loadBookNames()` and `loadBookTitles()`.
+`loadBookSynopsis()`, and its name and group title through `loadBookNames()` and `loadBookTitles()`.
 Unlike it, the web draws the shared "Mark all as unread" question: the button sends `OnToggleAllChapters`, the alert
 shows while `isConfirmingUnmarkAll`, and its answer is `OnUnmarkAllConfirm` or `OnUnmarkAllDismiss`.
 The day reading complete sheet (`src/features/day-reading-complete`), the pending Bible updates prompt, the delete Bible

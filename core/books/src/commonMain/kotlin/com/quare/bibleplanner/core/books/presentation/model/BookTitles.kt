@@ -15,6 +15,9 @@ import bibleplanner.core.books.generated.resources.revelation
 import bibleplanner.core.books.generated.resources.wisdom_books
 import bibleplanner.core.books.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.utils.locale.BundledString
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.readAppLanguage
 import org.jetbrains.compose.resources.StringResource
 
 // Why: the models stay plain Kotlin for SwiftUI, which maps them to its own text; Compose reads the titles here.
@@ -39,7 +42,23 @@ val BookTestament.titleRes: StringResource
     }
 
 // Why: the shared code and every native screen read the titles here, in the app's language, with no Compose resource.
-fun BookGroup.readGroupTitle(): String = when (this) {
+fun BookGroup.readGroupTitle(): String = toGroupTitle().read()
+
+fun BookTestament.readTestamentTitle(): String = toTestamentTitle().read()
+
+fun getBookGroupTitles(): Map<BookGroup, String> = getBookGroupTitles(readAppLanguage())
+
+// Why: like getBookNames(language), for React, which names the language its cache keys the read by.
+fun getBookGroupTitles(language: Language): Map<BookGroup, String> = BookGroupMapper()
+    .canonicalGroupOrder
+    .associateWith { group -> group.toGroupTitle().get(language) }
+
+fun getBookTestamentTitles(): Map<BookTestament, String> = getBookTestamentTitles(readAppLanguage())
+
+fun getBookTestamentTitles(language: Language): Map<BookTestament, String> =
+    BookTestament.entries.associateWith { testament -> testament.toTestamentTitle().get(language) }
+
+private fun BookGroup.toGroupTitle(): BundledString = when (this) {
     BookGroup.Pentateuch -> BundledStrings.pentateuch
     BookGroup.HistoricalBooks -> BundledStrings.historical_books
     BookGroup.WisdomBooks -> BundledStrings.wisdom_books
@@ -50,19 +69,11 @@ fun BookGroup.readGroupTitle(): String = when (this) {
     BookGroup.PaulineEpistles -> BundledStrings.pauline_epistles
     BookGroup.GeneralEpistles -> BundledStrings.general_epistles
     BookGroup.Revelation -> BundledStrings.revelation
-}.read()
+}
 
-fun BookTestament.readTestamentTitle(): String = when (this) {
+private fun BookTestament.toTestamentTitle(): BundledString = when (this) {
     BookTestament.OldTestament -> BundledStrings.old_testament
     BookTestament.NewTestament -> BundledStrings.new_testament
-}.read()
-
-fun getBookGroupTitles(): Map<BookGroup, String> = BookGroupMapper()
-    .canonicalGroupOrder
-    .associateWith { group -> group.readGroupTitle() }
-
-fun getBookTestamentTitles(): Map<BookTestament, String> = BookTestament.entries.associateWith { testament ->
-    testament.readTestamentTitle()
 }
 
 // Why: SwiftUI and React key the group titles by this, since a sealed interface reaches them with no stable name.

@@ -1,0 +1,14 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "betaOnly": true,
+      "text": {
+        "en": "Book names, groups and summaries now appear in the language you picked in App Language, and change right away when you switch it, instead of following your browser's language.",
+        "pt": "Os nomes, grupos e resumos dos livros agora aparecem no idioma que você escolheu em Idioma do Aplicativo, e mudam na hora quando você troca, em vez de seguir o idioma do navegador.",
+        "es": "Los nombres, grupos y resúmenes de los libros ahora aparecen en el idioma que elegiste en Idioma de la Aplicación, y cambian al instante cuando lo cambias, en lugar de seguir el idioma del navegador."
+      }
+    }
+  ]
+}

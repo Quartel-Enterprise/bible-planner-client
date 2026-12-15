@@ -3,10 +3,11 @@ package com.quare.bibleplanner.core.provider.language.data
 import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.readAppLanguage
+import com.quare.bibleplanner.core.utils.locale.readDeviceLanguage
 
-// Why: the web has no device language apart from the browser's, which is also the one the app shows.
+// Why: the web has no device language apart from the browser's; the app's is the user's choice once it is applied.
 internal class WebLanguageProvider : LanguageProvider {
-    override fun getDeviceLanguage(): Language = readAppLanguage()
+    override fun getDeviceLanguage(): Language = readDeviceLanguage()
 
     override fun getAppLanguage(): Language = readAppLanguage()
 }

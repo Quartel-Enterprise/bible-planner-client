@@ -6,14 +6,18 @@ import com.quare.bibleplanner.core.books.presentation.model.getBookGroupTitles
 import com.quare.bibleplanner.core.books.presentation.model.getBookTestamentTitles
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.readAppLanguage
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.feature.bookdetails.presentation.utils.readSynopsis
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /*
- * Why: book names stay in the shared Compose resources until step 4 of the native UI migration gives them one native
- * home, so React reads them from there instead of a copy of the 66 names per language.
+ * Why: book names are bundled strings of the shared code, so React reads them from there instead of a copy of the 66
+ * names per language.
  * id is the BookId name ("GEN", "FIRST_SA"), as the presenters give it.
  */
 class JsBookName internal constructor(
@@ -22,7 +26,7 @@ class JsBookName internal constructor(
 )
 
 /*
- * Why: book group and testament titles stay in the shared Compose resources with the book names. key is the
+ * Why: book group and testament titles are bundled strings of the shared code like the book names. key is the
  * JsBookGroup key ("pentateuch") among groups, and the testament key ("old", "new") among testaments.
  */
 class JsBookTitle internal constructor(
@@ -36,14 +40,18 @@ class JsBookTitles internal constructor(
 )
 
 /*
- * Why: a suspend function can't cross into TypeScript, so the names arrive through a callback, in the language
- * Compose resolves resources in. A failed read logs and delivers no names, so a screen falls back instead of
- * waiting forever; cancel() stops a read the screen no longer needs.
+ * Why: a suspend function can't cross into TypeScript, so the names arrive through a callback. locale is the tag
+ * ("pt-BR") React keys its read by, so the names come in that language whatever was applied meanwhile. A failed read
+ * logs and delivers no names, so a screen falls back instead of waiting forever; cancel() stops a read the screen no
+ * longer needs.
  */
-fun loadBookNames(onLoaded: (Array<JsBookName>) -> Unit): JsWatch = loadOnce(
+fun loadBookNames(
+    locale: String,
+    onLoaded: (Array<JsBookName>) -> Unit,
+): JsWatch = loadOnce(
     what = "book names",
     read = {
-        getBookNames()
+        getBookNames(locale.toReadLanguage())
             .map { (bookId, name) ->
                 JsBookName(
                     id = bookId.name,
@@ -56,18 +64,22 @@ fun loadBookNames(onLoaded: (Array<JsBookName>) -> Unit): JsWatch = loadOnce(
 )
 
 // Why: like loadBookNames, a failed read logs and delivers no titles, so the screen falls back to its own text.
-fun loadBookTitles(onLoaded: (JsBookTitles) -> Unit): JsWatch = loadOnce(
+fun loadBookTitles(
+    locale: String,
+    onLoaded: (JsBookTitles) -> Unit,
+): JsWatch = loadOnce(
     what = "book titles",
     read = {
+        val language = locale.toReadLanguage()
         JsBookTitles(
-            groups = getBookGroupTitles()
+            groups = getBookGroupTitles(language)
                 .map { (group, title) ->
                     JsBookTitle(
                         key = group.key,
                         title = title,
                     )
                 }.toTypedArray(),
-            testaments = getBookTestamentTitles()
+            testaments = getBookTestamentTitles(language)
                 .map { (testament, title) ->
                     JsBookTitle(
                         key = testament.toJsKey(),
@@ -85,7 +97,22 @@ fun loadBookTitles(onLoaded: (JsBookTitles) -> Unit): JsWatch = loadOnce(
     onLoaded = onLoaded,
 )
 
-// Why: internal, so a presenter reading one resource (a synopsis, the PIX QR code) shares this read and fallback.
+// Why: like loadBookNames, in the language of locale; bookId is the BookId name ("GEN"). A failed read delivers "".
+fun loadBookSynopsis(
+    bookId: String,
+    locale: String,
+    onLoaded: (String) -> Unit,
+): JsWatch = loadOnce(
+    what = "synopsis of $bookId",
+    read = { BookId.valueOf(bookId).readSynopsis(locale.toReadLanguage()) },
+    fallback = { "" },
+    onLoaded = onLoaded,
+)
+
+// Why: React only passes its own locales; an unknown tag reads the app language rather than failing the read.
+private fun String.toReadLanguage(): Language = toLanguageOrNull() ?: readAppLanguage()
+
+// Why: internal, so a presenter reading one resource (the PIX QR code, a study label) shares this read and fallback.
 internal fun <T> loadOnce(
     what: String,
     read: suspend () -> T,

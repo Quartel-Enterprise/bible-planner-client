@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { useBookTitles, type BookTitlesLoader } from './useBookTitles'
 
-type Titles = Parameters<Parameters<BookTitlesLoader>[0]>[0]
+type Titles = Parameters<Parameters<BookTitlesLoader>[1]>[0]
 
 /** Stands in for the shared library's loadBookTitles: it keeps the callback until the test delivers the titles. */
 function fakeLoader() {
-  let deliver: Parameters<BookTitlesLoader>[0] | null = null
+  let deliver: Parameters<BookTitlesLoader>[1] | null = null
   const reads = vi.fn()
-  const load: BookTitlesLoader = (onLoaded) => {
+  const load: BookTitlesLoader = (_locale, onLoaded) => {
     reads()
     deliver = onLoaded
     return { cancel: () => undefined }

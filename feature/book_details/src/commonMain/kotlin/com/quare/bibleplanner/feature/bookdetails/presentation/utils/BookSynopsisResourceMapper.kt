@@ -69,6 +69,8 @@ import bibleplanner.feature.book_details.generated.resources.bible_book_zecharia
 import bibleplanner.feature.book_details.generated.resources.bible_book_zephaniah_synopsis
 import bibleplanner.feature.book_details.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.BundledString
+import com.quare.bibleplanner.core.utils.locale.Language
 import org.jetbrains.compose.resources.StringResource
 
 fun BookId.toSynopsisResource(): StringResource = when (this) {
@@ -141,7 +143,12 @@ fun BookId.toSynopsisResource(): StringResource = when (this) {
 }
 
 // Why: the SwiftUI, React and native Android screens read the synopsis here, in the app's language.
-fun BookId.readSynopsis(): String = when (this) {
+fun BookId.readSynopsis(): String = toSynopsis().read()
+
+// Why: React names the language itself, the one its cache keys the read by, so a read can't land in another one.
+fun BookId.readSynopsis(language: Language): String = toSynopsis().get(language)
+
+private fun BookId.toSynopsis(): BundledString = when (this) {
     BookId.GEN -> BundledStrings.bible_book_genesis_synopsis
     BookId.EXO -> BundledStrings.bible_book_exodus_synopsis
     BookId.LEV -> BundledStrings.bible_book_leviticus_synopsis
@@ -208,4 +215,4 @@ fun BookId.readSynopsis(): String = when (this) {
     BookId.THIRD_JN -> BundledStrings.bible_book_3_john_synopsis
     BookId.JUD -> BundledStrings.bible_book_jude_synopsis
     BookId.REV -> BundledStrings.bible_book_revelation_synopsis
-}.read()
+}

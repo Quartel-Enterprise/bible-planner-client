@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.utils
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.getString
 import java.util.Locale
@@ -160,6 +161,22 @@ internal class BookSynopsisReadTest {
             // Then
             assertNotEquals(portugueseSynopsis, synopsis)
             assertEquals(composeSynopses.getValue(BookId.GEN), synopsis)
+        }
+
+    @Test
+    fun `GIVEN an English app locale WHEN reading every synopsis in Spanish THEN matches the Spanish synopses`() =
+        runTest {
+            // Given
+            prepareScenario(
+                resourceLanguageTag = "es",
+                appLanguageTag = "en-US",
+            )
+
+            // When
+            val synopses = BookId.entries.associateWith { book -> book.readSynopsis(Language.SPANISH) }
+
+            // Then
+            assertEquals(composeSynopses, synopses)
         }
 
     private suspend fun prepareScenario(

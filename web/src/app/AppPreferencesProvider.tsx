@@ -10,7 +10,8 @@ import { useAppliedPreferences } from './appearance'
  * Why: the theme and language sheets only store the user's choice, which the app root applies on the other platforms.
  * This is the web's root: it paints the page in the stored theme and contrast and gives the screens the stored
  * language. Until the preferences load, the strings stay in the browser's language the outer provider picked. Book
- * names come from the shared code's bundled strings, which still follow the browser's language on the web.
+ * names, titles and synopses are bundled strings of the shared code, which the screens read in this locale, again
+ * when it changes.
  */
 export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const presenter = usePresenter(() => new AppPreferencesPresenter())
