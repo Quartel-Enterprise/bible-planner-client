@@ -22,12 +22,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.quare.bibleplanner.android.designsystem.date.toClockText
@@ -40,7 +45,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPla
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import kotlin.time.Duration.Companion.seconds
 
-private val artworkSize = 44.dp
+// Why: the watch page's stage lands on it when the page shrinks into the mini player.
+internal val episodeMiniPlayerArtworkSize = 44.dp
 private val playSize = 40.dp
 private val artworkShape = RoundedCornerShape(10.dp)
 
@@ -108,9 +114,22 @@ private fun EpisodeMiniPlayerArtworkImage(
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
+    val baseInsetPx = rememberMiniPlayerBaseInsetPx()
     Box(
         modifier = Modifier
-            .size(artworkSize)
+            .onGloballyPositioned { coordinates ->
+                EpisodeMiniPlayerArtworkBounds.report(
+                    bounds = Rect(
+                        offset = coordinates.positionInRoot(),
+                        size = coordinates.size.toSize(),
+                    ),
+                    windowWidthPx = coordinates
+                        .findRootCoordinates()
+                        .size.width
+                        .toFloat(),
+                    baseInsetPx = baseInsetPx(),
+                )
+            }.size(episodeMiniPlayerArtworkSize)
             .clip(artworkShape)
             .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable(onClick = onClick)
@@ -129,7 +148,7 @@ private fun EpisodeMiniPlayerArtworkImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(artworkSize),
+                modifier = Modifier.size(episodeMiniPlayerArtworkSize),
             )
         }
     }

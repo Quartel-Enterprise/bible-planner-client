@@ -25,6 +25,19 @@ final class NativeRootController: PlatformViewController {
     private let session = NativeAppSession()
     #if os(iOS)
     private let stack = UINavigationController()
+    /// The minimize the watch page's drag or edge swipe is driving, nil while none is.
+    private var minimizeInteraction: EpisodeMinimizeInteraction?
+    /// The watch page's own back swipe, which shrinks it into the mini player as the stack's own can't (it only drives
+    /// the system's slide).
+    private lazy var minimizeEdgePan = UIScreenEdgePanGestureRecognizer(
+        target: self,
+        action: #selector(handleMinimizeEdgePan(_:))
+    )
+    /// Where the mini player's card last showed in the window, which its reported artwork frame is measured against.
+    private var lastShownMiniPlayerCard: CGRect?
+    /// The room either side of the mini player, where the watch page's minimize lands.
+    private var miniPlayerLeading: CGFloat = 0
+    private var miniPlayerTrailing: CGFloat = 0
     #else
     /// Holds the view of the page on top, under the overlays.
     private let pagesView = FlippedView()
@@ -88,11 +101,15 @@ final class NativeRootController: PlatformViewController {
         stack.delegate = self
         // Every page draws its own navigation bar, so the stack's is hidden, which also turns its back swipe off.
         stack.interactivePopGestureRecognizer?.delegate = self
+        // From the leading edge, as the system's back swipe: the right one in a right-to-left language.
+        minimizeEdgePan.edges = view.isRightToLeft ? .right : .left
+        minimizeEdgePan.delegate = self
         addChild(stack)
         stack.view.frame = view.bounds
         stack.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(stack.view)
         stack.didMove(toParent: self)
+        stack.view.addGestureRecognizer(minimizeEdgePan)
         #else
         pagesView.frame = view.bounds
         pagesView.autoresizingMask = [.width, .height]
@@ -528,10 +545,17 @@ final class NativeRootController: PlatformViewController {
         } else {
             content = nil
         }
-        return NativeRootPageController(main: main, content: content) { [weak self] fraction in
+        let page = NativeRootPageController(main: main, content: content) { [weak self] fraction in
             self?.readingFraction = fraction
             self?.navigation.onReadingFractionCommit(fraction: Float(fraction))
         }
+        #if os(iOS)
+        (main.screen as? EpisodeMinimizingScreen)?.onMinimizeDrag = { [weak self, weak page] drag in
+            guard let self, let page else { return false }
+            return handleMinimizeDrag(drag, on: page)
+        }
+        #endif
+        return page
     }
 
     /// Presents each sheet while only overlays are above it, and has it step aside while a page is; the listening
@@ -693,6 +717,10 @@ final class NativeRootController: PlatformViewController {
         bottomInset: CGFloat
     ) -> CGFloat {
         let bounds = view.bounds
+        #if os(iOS)
+        miniPlayerLeading = leading
+        miniPlayerTrailing = trailing
+        #endif
         let miniPlayerView: PlatformView = overlays.miniPlayer.viewController.view
         let miniPlayerHost = overlays.miniPlayerHost
         let top = pages.last
@@ -714,20 +742,35 @@ final class NativeRootController: PlatformViewController {
             let isTop = page === top
             page.setMiniPlayerInset(main: isTop && !isMainOnTop ? height : 0, trailing: isTop ? height : 0)
         }
-        let base = isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
-        let availableWidth = bounds.width - leading - trailing
-        let width = min(availableWidth, Self.miniPlayerMaxWidth)
+        let base = miniPlayerBase(isMainOnTop: isMainOnTop)
         // Sized even while hidden, so the card is measured at its width before it shows. At least a point until SwiftUI
         // reports its height, so the hosted view is laid out to measure.
         let frameHeight = max(CGFloat(miniPlayerHost.heightPoints), 1)
+        let horizontal = miniPlayerHorizontalFrame(leading: leading, trailing: trailing)
         miniPlayerView.frame = CGRect(
-            x: leading + (availableWidth - width) / 2,
+            x: horizontal.x,
             y: bounds.height - base - frameHeight,
-            width: width,
+            width: horizontal.width,
             height: frameHeight
         )
         guard isShown else { return bottomInset }
+        #if os(iOS)
+        lastShownMiniPlayerCard = miniPlayerView.convert(miniPlayerView.bounds, to: nil)
+        #endif
         return max(bottomInset, base + height)
+    }
+
+    /// How far above the window's bottom edge the mini player rests: on the tab bar over the tabs, on the edge under
+    /// any other page.
+    private func miniPlayerBase(isMainOnTop: Bool) -> CGFloat {
+        isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
+    }
+
+    /// The mini player's card, only as wide as `miniPlayerMaxWidth`, centered between the room either side.
+    private func miniPlayerHorizontalFrame(leading: CGFloat, trailing: CGFloat) -> (x: CGFloat, width: CGFloat) {
+        let availableWidth = view.bounds.width - leading - trailing
+        let width = min(availableWidth, Self.miniPlayerMaxWidth)
+        return (leading + (availableWidth - width) / 2, width)
     }
 
     private func layoutOverlays() {
@@ -904,9 +947,174 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
     // MARK: Back swipe
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === stack.interactivePopGestureRecognizer else { return true }
-        guard stack.viewControllers.count > 1, stack.transitionCoordinator == nil else { return false }
-        return (stack.topViewController as? NativeRootPageController)?.acceptsBackSwipe ?? false
+        guard gestureRecognizer === stack.interactivePopGestureRecognizer || gestureRecognizer === minimizeEdgePan
+        else { return true }
+        guard stack.viewControllers.count > 1, stack.transitionCoordinator == nil,
+              let top = stack.topViewController as? NativeRootPageController, top.acceptsBackSwipe
+        else { return false }
+        // The watch page takes its own swipe, which shrinks it into the mini player; every other page the system's.
+        let isMinimizing = top.main.screen is EpisodeMinimizingScreen
+        return gestureRecognizer === minimizeEdgePan ? isMinimizing : !isMinimizing
+    }
+
+    /// The watch page's edge swipe goes before the page's own drags and scrolls, as the system's back swipe does;
+    /// on any other page it never begins, so nothing there waits for it.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard gestureRecognizer === minimizeEdgePan else { return false }
+        return (stack.topViewController as? NativeRootPageController)?.main.screen is EpisodeMinimizingScreen
+    }
+
+    // MARK: Minimize
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        animationControllerFor operation: UINavigationController.Operation,
+        from fromVC: UIViewController,
+        to toVC: UIViewController
+    ) -> UIViewControllerAnimatedTransitioning? {
+        let isReducedMotion = UIAccessibility.isReduceMotionEnabled
+        switch operation {
+        case .pop:
+            guard let leaving = fromVC as? NativeRootPageController,
+                  let screen = leaving.main.screen as? EpisodeMinimizingScreen
+            else { return nil }
+            let isMainBelow = (toVC as? NativeRootPageController)?.main.entry.isMain ?? false
+            return EpisodeMinimizeAnimator(
+                stageFrame: screen.stageFrame,
+                targetFrame: miniPlayerArtworkFrame(isMainBelow: isMainBelow),
+                // A stopped episode leaves no mini player to land on, so its page only fades.
+                isReducedMotion: isReducedMotion || !screen.landsInMiniPlayer
+            )
+        case .push:
+            guard let arriving = toVC as? NativeRootPageController, arriving.main.screen is EpisodeMinimizingScreen
+            else { return nil }
+            return EpisodeExpandAnimator(isReducedMotion: isReducedMotion)
+        default:
+            return nil
+        }
+    }
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        interactionControllerFor animationController: UIViewControllerAnimatedTransitioning
+    ) -> UIViewControllerInteractiveTransitioning? {
+        animationController is EpisodeMinimizeAnimator ? minimizeInteraction : nil
+    }
+
+    /// The stage's drag: its start pops the page under the drag's control; its end, past the way or flung, finishes
+    /// the pop, which `finishBackSwipe` then tells the shared stack about as for a back swipe.
+    private func handleMinimizeDrag(_ drag: EpisodeMinimizeDrag, on page: NativeRootPageController) -> Bool {
+        switch drag {
+        case .began:
+            let stageTop = (page.main.screen as? EpisodeMinimizingScreen)?.stageFrame?.minY ?? 0
+            return beginMinimize(of: page) { isMainBelow in
+                self.miniPlayerArtworkFrame(isMainBelow: isMainBelow).minY - stageTop
+            }
+        case let .changed(translation):
+            minimizeInteraction?.update(translation: translation)
+        case let .ended(translation, predictedTranslation):
+            minimizeInteraction?.end(translation: translation, predictedTranslation: predictedTranslation)
+            minimizeInteraction = nil
+        case .cancelled:
+            minimizeInteraction?.cancel()
+            minimizeInteraction = nil
+        }
+        return true
+    }
+
+    @objc private func handleMinimizeEdgePan(_ pan: UIScreenEdgePanGestureRecognizer) {
+        // Away from the leading edge, which travels left in a right-to-left language.
+        let direction: CGFloat = view.isRightToLeft ? -1 : 1
+        let translation = pan.translation(in: view).x * direction
+        switch pan.state {
+        case .began:
+            guard let page = stack.topViewController as? NativeRootPageController else { return }
+            let width = view.bounds.width
+            _ = beginMinimize(of: page) { _ in width }
+        case .changed:
+            minimizeInteraction?.update(translation: translation)
+        case .ended:
+            // A quarter of a second of the swipe's speed carried on, as `DragGesture` predicts its end.
+            let predicted = translation + pan.velocity(in: view).x * direction / 4
+            minimizeInteraction?.end(translation: translation, predictedTranslation: predicted)
+            minimizeInteraction = nil
+        default:
+            minimizeInteraction?.cancel()
+            minimizeInteraction = nil
+        }
+    }
+
+    private func beginMinimize(
+        of page: NativeRootPageController,
+        travel: (_ isMainBelow: Bool) -> CGFloat
+    ) -> Bool {
+        let controllers = stack.viewControllers
+        guard minimizeInteraction == nil, stack.topViewController === page, controllers.count > 1,
+              stack.transitionCoordinator == nil, page.acceptsBackSwipe
+        else { return false }
+        let isMainBelow = (controllers[controllers.count - 2] as? NativeRootPageController)?.main.entry.isMain ?? false
+        minimizeInteraction = EpisodeMinimizeInteraction(travel: travel(isMainBelow))
+        stack.popViewController(animated: true)
+        return true
+    }
+
+    /// Where the mini player's artwork rests once the page underneath shows, in the window: on the tab bar over the
+    /// tabs, on the window's bottom edge under any other page (`layoutMiniPlayer`), at the card's leading end
+    /// (`MiniPlayerCard`, `MiniPlayerRow`).
+    private func miniPlayerArtworkFrame(isMainBelow: Bool) -> CGRect {
+        let artworkHeight = EpisodeMiniPlayer.artworkSize
+        let horizontal = miniPlayerHorizontalFrame(leading: miniPlayerLeading, trailing: miniPlayerTrailing)
+        // The tab bar's accessory draws the row alone; the root's card has room under it.
+        let isInTabBar = isMainBelow && ListeningMiniPlayerTabAccessory.isSupported
+        let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        if let reported = reportedArtworkFrame(isInTabBar: isInTabBar, isMainBelow: isMainBelow) {
+            let width = reported.height * 16 / 9
+            return CGRect(
+                x: isRightToLeft ? reported.maxX - width : reported.minX,
+                y: reported.minY,
+                width: width,
+                height: reported.height
+            )
+        }
+        // Before the mini player has ever shown, the card's own layout says where its artwork will be.
+        let cardBottomPadding = isInTabBar ? 0 : ListeningMiniPlayerOverlayView.bottomPadding
+        let width = artworkHeight * 16 / 9
+        let leadingX = horizontal.x + MiniPlayerCard<EmptyView>.horizontalPadding + MiniPlayerRowLayout.leadingPadding
+        let frame = CGRect(
+            // Mirrored in a right-to-left language, where the row starts at the trailing edge.
+            x: isRightToLeft ? view.bounds.width - leadingX - width : leadingX,
+            y: view.bounds.height - miniPlayerBase(isMainOnTop: isMainBelow) - cardBottomPadding -
+                MiniPlayerRowLayout.centerFromBottom - artworkHeight / 2,
+            width: width,
+            height: artworkHeight
+        )
+        return view.convert(frame, to: nil)
+    }
+
+    /// The artwork where the mini player last drew it: the accessory's as it was, the card's moved with the card, which
+    /// rests on the tab bar over the tabs and lower under any other page. Nil until it has shown there.
+    private func reportedArtworkFrame(isInTabBar: Bool, isMainBelow: Bool) -> CGRect? {
+        if isInTabBar {
+            return EpisodeMiniPlayerArtworkFrame.accessory
+        }
+        guard let artwork = EpisodeMiniPlayerArtworkFrame.card, let shownCard = lastShownMiniPlayerCard,
+              let overlays
+        else { return nil }
+        let height = max(CGFloat(overlays.miniPlayerHost.heightPoints), 1)
+        let horizontal = miniPlayerHorizontalFrame(leading: miniPlayerLeading, trailing: miniPlayerTrailing)
+        let card = view.convert(
+            CGRect(
+                x: horizontal.x,
+                y: view.bounds.height - miniPlayerBase(isMainOnTop: isMainBelow) - height,
+                width: horizontal.width,
+                height: height
+            ),
+            to: nil
+        )
+        return artwork.offsetBy(dx: card.minX - shownCard.minX, dy: card.minY - shownCard.minY)
     }
 
     /// Only a back swipe the user finishes pops the shared stack: the stack never drops a page on its own otherwise,

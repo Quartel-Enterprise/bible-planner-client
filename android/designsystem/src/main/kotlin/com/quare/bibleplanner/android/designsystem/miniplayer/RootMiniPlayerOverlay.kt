@@ -24,6 +24,9 @@ import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.rememberNavigationBarBottomPx
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 
+// Why: the gap under the root's card, which getMiniPlayerRowCenterYPx counts too.
+internal val rootMiniPlayerBottomGap = 4.dp
+
 /*
  * Why: what plays stays a tap away over every screen of the root: above the tab bar on the main screen, and under any
  * other screen, which is laid out above it. The card reports its height to RootMiniPlayerState, so what else sits at
@@ -75,7 +78,7 @@ fun <T : Any> RootMiniPlayerOverlay(
                         shown,
                         Modifier
                             .onSizeChanged { size -> measuredHeightPx = size.height }
-                            .padding(bottom = 4.dp),
+                            .padding(bottom = rootMiniPlayerBottomGap),
                     )
                 }
             }

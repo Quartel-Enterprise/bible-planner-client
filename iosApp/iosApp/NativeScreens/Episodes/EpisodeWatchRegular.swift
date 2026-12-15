@@ -12,6 +12,8 @@ struct EpisodeWatchStageSlot: View {
     var cornerRadius: CGFloat = 0
     var hasControls = true
     var hasMenu = false
+    /// Off in a scrolling column (`EpisodeMinimizeDragModifier.isDragEnabled`).
+    var isMinimizeDraggable = true
 
     var body: some View {
         Color.clear
@@ -37,6 +39,9 @@ struct EpisodeWatchStageSlot: View {
                 )
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            #if os(iOS)
+            .modifier(EpisodeMinimizeDragModifier(isDragEnabled: isMinimizeDraggable))
+            #endif
     }
 }
 
@@ -152,7 +157,8 @@ struct EpisodeWatchTwoPanePage: View {
                         onMinimize: onMinimize,
                         onEvent: onEvent,
                         cornerRadius: 16,
-                        hasMenu: true
+                        hasMenu: true,
+                        isMinimizeDraggable: false
                     )
                     EpisodeWatchDetails(state: state, strings: strings)
                     EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isCompact: false)

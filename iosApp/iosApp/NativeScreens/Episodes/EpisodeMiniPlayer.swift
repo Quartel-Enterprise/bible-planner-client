@@ -4,7 +4,8 @@ import SwiftUI
 /// The episode playing, over every page but its player: the first scene's picture, the episode and its series with the
 /// time left, play or pause, 15 seconds forward, and a way to stop; a tap on the picture or the text opens the player.
 struct EpisodeMiniPlayer: View {
-    private static let artworkSize: CGFloat = 40
+    /// The root's minimize of the watch page lands the stage on it.
+    static let artworkSize: CGFloat = 40
 
     let player: EpisodeMiniPlayerUiModel
     let strings: EpisodePlayerText
@@ -12,20 +13,20 @@ struct EpisodeMiniPlayer: View {
 
     var body: some View {
         MiniPlayerCard(progress: player.progress?.floatValue) {
-            controlsRow
+            controlsRow(isAccessory: false)
         }
     }
 
     /// The row alone, for the tab bar's accessory, which draws the glass capsule around it.
     var accessory: some View {
-        controlsRow
+        controlsRow(isAccessory: true)
     }
 
     private var status: EpisodePlayerStatusKind {
         EpisodePlayerStatusKind(player.status)
     }
 
-    private var controlsRow: some View {
+    private func controlsRow(isAccessory: Bool) -> some View {
         MiniPlayerRow(closeLabel: strings.text("mini_stop")) {
             onEvent(EpisodeMiniPlayerUiEventOnCloseClick.shared)
         } content: {
@@ -33,6 +34,15 @@ struct EpisodeMiniPlayer: View {
                 onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
             } label: {
                 EpisodeMiniPlayerArtwork(artwork: player.artwork, size: Self.artworkSize)
+                    #if os(iOS)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        if isAccessory {
+                            EpisodeMiniPlayerArtworkFrame.accessory = frame
+                        } else {
+                            EpisodeMiniPlayerArtworkFrame.card = frame
+                        }
+                    }
+                    #endif
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)
