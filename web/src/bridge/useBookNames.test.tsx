@@ -114,6 +114,21 @@ describe('useBookNames', () => {
     expect(result.current.get('GEN')).toBe('Genesis')
     expect(loader.reads).toHaveBeenCalledTimes(2)
   })
+
+  it('drops the names of a previous loader while the new one reads', async () => {
+    const first = fakeLoader()
+    const second = fakeLoader()
+    const { result, rerender } = renderHook(({ load }) => useBookNames(load), {
+      initialProps: { load: first.load },
+    })
+    await first.deliver([{ id: 'GEN', name: 'Genesis' }])
+
+    rerender({ load: second.load })
+
+    expect(result.current.size).toBe(0)
+    await second.deliver([{ id: 'EXO', name: 'Exodus' }])
+    expect(result.current.get('EXO')).toBe('Exodus')
+  })
 })
 
 /** Gives the hook the app language the test sets, which a rerender then hands it. */

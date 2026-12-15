@@ -42,7 +42,11 @@ function readOnce<T>(load: Loader<T>, locale: Locale): Read<T> {
     }),
   }
   byLocale.set(locale, read)
-  // Why: outside the Promise executor, so a loader that delivers at once finds the record already there.
+  /*
+   * Why: outside the Promise executor, so a loader that delivers at once finds the record already there. Its Watch is
+   * never cancelled: the read is shared and cached for every later screen, and an in-memory string lookup, so a screen
+   * leaving early doesn't stop it.
+   */
   load(locale, (value) => {
     read.delivered = { value }
     resolve(value)
@@ -63,15 +67,16 @@ function deliveredValue<T>(load: Loader<T>, locale: Locale): T | null {
  */
 export function useLoaded<T>(load: Loader<T>): T | null {
   const locale = useLocale()
-  const [value, setValue] = useState<T | null>(() => deliveredValue(load, locale))
+  // Why: the value remembers its loader, so another loader (another book's synopsis) never shows the previous one's.
+  const [loaded, setLoaded] = useState(() => ({ load, value: deliveredValue(load, locale) }))
   useEffect(() => {
     let isMounted = true
-    void readOnce(load, locale).promise.then((loaded) => {
-      if (isMounted) setValue(() => loaded)
+    void readOnce(load, locale).promise.then((value) => {
+      if (isMounted) setLoaded({ load, value })
     })
     return () => {
       isMounted = false
     }
   }, [load, locale])
-  return value
+  return loaded.load === load ? loaded.value : deliveredValue(load, locale)
 }

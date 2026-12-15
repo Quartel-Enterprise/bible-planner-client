@@ -51,4 +51,40 @@ internal class BrowserLanguageTest {
         // Then
         assertEquals(Language.ENGLISH, language)
     }
+
+    @Test
+    fun `GIVEN Portuguese from Portugal WHEN resolving the device language THEN falls back to English`() {
+        // Given
+        val tag = "pt-PT"
+
+        // When
+        val language = resolveDeviceLanguage(tag)
+
+        // Then
+        assertEquals(Language.ENGLISH, language)
+    }
+
+    @Test
+    fun `GIVEN a lower case Brazilian Portuguese tag WHEN resolving the device language THEN returns it`() {
+        // Given
+        val tag = "pt-br"
+
+        // When
+        val language = resolveDeviceLanguage(tag)
+
+        // Then
+        assertEquals(Language.PORTUGUESE_BRAZIL, language)
+    }
+
+    @Test
+    fun `GIVEN a Spanish tag with no country WHEN resolving the device language THEN returns Spanish`() {
+        // Given
+        val tag = "es"
+
+        // When
+        val language = resolveDeviceLanguage(tag)
+
+        // Then
+        assertEquals(Language.SPANISH, language)
+    }
 }
