@@ -86,12 +86,9 @@ struct EpisodePlayerSettingsSheet: View {
     private var settings: some View {
         Section {
             valueRow("speed", systemImage: "gauge.with.dots.needle.67percent", value: strings.speed(state.speed), sheet: .speed)
-            valueRow(
-                "subtitles",
-                systemImage: "captions.bubble",
-                value: strings.text(state.isSubtitlesEnabled ? "on" : "off"),
-                sheet: .subtitles
-            )
+            toggleRow("show_subtitles", systemImage: "captions.bubble", isOn: state.isSubtitlesEnabled) { isEnabled in
+                onEvent(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: isEnabled))
+            }
             toggleRow("show_speaker", systemImage: "person.wave.2", isOn: state.isSpeakerNameShown) { isEnabled in
                 onEvent(EpisodePlayerUiEventOnSpeakerNameToggle(isEnabled: isEnabled))
             }

@@ -66,7 +66,6 @@ struct EpisodeWatchFullScreen: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let onFullScreenToggle: () -> Void
-    let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     @State private var isPanelOpen = false
@@ -80,7 +79,7 @@ struct EpisodeWatchFullScreen: View {
                     isFullScreen: true,
                     onFullScreenToggle: onFullScreenToggle,
                     onPanelClick: { isPanelOpen = true },
-                    onMinimize: onMinimize,
+                    onMinimize: onFullScreenToggle,
                     onEvent: onEvent
                 )
                 if isPanelOpen {
@@ -199,8 +198,6 @@ struct EpisodeWatchTransport: View {
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
     var body: some View {
-        let isPlaying = state.statusKind == .playing
-        let canSkip = state.statusKind != .failed && state.statusKind != .loading
         return HStack(spacing: 4) {
             symbolButton(
                 state.isSubtitlesEnabled ? "captions.bubble.fill" : "captions.bubble",
@@ -212,30 +209,12 @@ struct EpisodeWatchTransport: View {
             symbolButton("gobackward.15", label: strings.text("skip_backward")) {
                 onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared)
             }
-            .disabled(!canSkip)
-            Button {
-                onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)
-            } label: {
-                Group {
-                    if state.statusKind == .loading {
-                        ProgressView()
-                            .tint(.white)
-                    } else {
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title2)
-                    }
-                }
-                .foregroundStyle(.white)
-                .frame(width: 60, height: 60)
-                .background(Color.accentColor, in: Circle())
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(strings.text(isPlaying ? "pause" : "play"))
+            .disabled(!state.canSkip)
+            EpisodePlayPauseButton(state: state, strings: strings, size: 60, background: .accentColor, onEvent: onEvent)
             symbolButton("goforward.15", label: strings.text("skip_forward")) {
                 onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared)
             }
-            .disabled(!canSkip)
+            .disabled(!state.canSkip)
             Spacer(minLength: 0)
             symbolButton("gearshape", label: strings.text("settings")) {
                 onEvent(EpisodePlayerUiEventOnSheetOpen(sheet: .settings))
