@@ -64,13 +64,16 @@ class TimelineResolver {
         lineNumber: Int,
     ): Double? = timeline.lines.firstOrNull { line -> line.number == lineNumber }?.startSeconds
 
-    // Why: the part playing, or null before the first one starts; parts are in script order, as lines are.
+    /*
+     * Why: the part playing, or null before the first one starts; parts are in script order, as lines are. A seek to a
+     * part's start can land a millisecond short of it, which still counts as that part.
+     */
     fun findPartIndexAt(
         timeline: EpisodeTimelineModel,
         seconds: Double,
     ): Int? = timeline.parts
         .findLastStartedIndex(
-            seconds = seconds,
+            seconds = seconds + SEEK_TOLERANCE_SECONDS,
             startOf = TimelinePartModel::startSeconds,
         ).takeIf { index -> index >= 0 }
 
@@ -158,6 +161,7 @@ class TimelineResolver {
         const val SCENE_TAIL_SECONDS = 0.6
         const val CUE_TAIL_SECONDS = 0.25
         const val SPEAKER_LEAD_SECONDS = 0.15
+        const val SEEK_TOLERANCE_SECONDS = 0.005
         const val SPEAKER_TAIL_SECONDS = 0.3
     }
 }

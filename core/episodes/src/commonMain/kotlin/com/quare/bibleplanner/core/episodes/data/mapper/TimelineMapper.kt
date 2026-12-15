@@ -103,6 +103,7 @@ internal class TimelineMapper(
         } catch (_: IllegalArgumentException) {
             return null
         }
+        // Why: a part starts where its line starts, so its anchor's fraction is ignored (the contract writes none).
         val anchor = dto.from as? LineAnchorDto ?: return null
         val line = lines[anchor.line] ?: return null
         val title = dto.title.trim().takeIf(String::isNotEmpty) ?: return null

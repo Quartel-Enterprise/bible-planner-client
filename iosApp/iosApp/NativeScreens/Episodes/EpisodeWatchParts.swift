@@ -27,7 +27,6 @@ struct EpisodeWatchParts: View {
                 }
             }
             .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
         }
     }
 

@@ -86,10 +86,11 @@ internal class EpisodePlayerUiStateMapper(
             episode = episode,
         )
         val timeline = session.media?.timeline
+        val positionSeconds = position.toDouble(DurationUnit.SECONDS)
         val frame = timeline?.let { safeTimeline ->
             timelineResolver.getFrameAt(
                 timeline = safeTimeline,
-                seconds = position.toDouble(DurationUnit.SECONDS),
+                seconds = positionSeconds,
             )
         }
         val speakers = timeline?.speakers.orEmpty()
@@ -127,7 +128,7 @@ internal class EpisodePlayerUiStateMapper(
             currentTimelinePartIndex = timeline?.let { safeTimeline ->
                 timelineResolver.findPartIndexAt(
                     timeline = safeTimeline,
-                    seconds = position.toDouble(DurationUnit.SECONDS),
+                    seconds = positionSeconds,
                 )
             },
             isSubtitlesEnabled = local.isSubtitlesEnabled,

@@ -565,6 +565,22 @@ internal class TimelineResolverTest {
     }
 
     @Test
+    fun `GIVEN a seek to the second part WHEN it lands a millisecond short THEN it is the second`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 29.999
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertEquals(1, index)
+    }
+
+    @Test
     fun `GIVEN parts WHEN finding the part playing exactly at the start of the second THEN it is the second`() {
         // Given
         val timeline = timeline(parts = parts())
