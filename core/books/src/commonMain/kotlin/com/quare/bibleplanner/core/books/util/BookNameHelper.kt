@@ -146,7 +146,7 @@ fun BookId.toBookNameResource(): StringResource = when (this) {
 fun BookId.getBookName(): String = toBookName().read()
 
 // Why: the SwiftUI and React screens read every book name from here, all 66 in the one language read up front.
-suspend fun getBookNames(): Map<BookId, String> {
+fun getBookNames(): Map<BookId, String> {
     val language = readAppLanguage()
     return BookId.entries.associateWith { bookId -> bookId.toBookName().get(language) }
 }

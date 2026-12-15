@@ -2,12 +2,12 @@ package com.bibleplanner.buildlogic
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
-import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -24,10 +24,10 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 @CacheableTask
 abstract class GenerateBundledStringsTask : DefaultTask() {
-    @get:InputDirectory
-    @get:Optional
+    // Why: every values*/*.xml file of the module, as Compose resources reads every one of them.
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sourceDirectory: DirectoryProperty
+    abstract val sourceFiles: ConfigurableFileCollection
 
     @get:Input
     abstract val packageName: Property<String>
@@ -76,10 +76,7 @@ abstract class GenerateBundledStringsTask : DefaultTask() {
     fun generate() {
         val output = outputDirectory.get().asFile
         output.deleteRecursively()
-        val translations = sourceDirectory.orNull
-            ?.asFile
-            ?.let(::readTranslations)
-            .orEmpty()
+        val translations = readTranslations()
         val english = translations[ENGLISH].orEmpty()
         val packageDirectory = File(output, packageName.get().replace('.', '/')).apply { mkdirs() }
         File(packageDirectory, "$OBJECT_NAME.kt").writeText(
@@ -91,15 +88,14 @@ abstract class GenerateBundledStringsTask : DefaultTask() {
         )
     }
 
-    private fun readTranslations(source: File): Map<String, Map<String, String>> = source
-        .listFiles()
-        .orEmpty()
-        .filter { directory -> directory.isDirectory && directory.name.startsWith(VALUES_PREFIX) }
-        .mapNotNull { directory ->
-            val strings = File(directory, STRINGS_FILE).takeIf(File::isFile) ?: return@mapNotNull null
-            val language = languageParameters[directory.name]
-                ?: throw GradleException("${directory.name} is no language the bundled strings know: add it here")
-            language to readStrings(strings)
+    private fun readTranslations(): Map<String, Map<String, String>> = sourceFiles.files
+        .groupBy { file -> file.parentFile.name }
+        .map { (directory, files) ->
+            val language = languageParameters[directory]
+                ?: throw GradleException("$directory is no language the bundled strings know: add it here")
+            language to files.sortedBy(File::getName).fold(emptyMap<String, String>()) { strings, file ->
+                strings + readStrings(file)
+            }
         }.toMap()
 
     private fun readStrings(file: File): Map<String, String> {
@@ -144,8 +140,6 @@ abstract class GenerateBundledStringsTask : DefaultTask() {
 
     private companion object {
         const val OBJECT_NAME = "BundledStrings"
-        const val VALUES_PREFIX = "values"
-        const val STRINGS_FILE = "strings.xml"
         const val STRING_TAG = "string"
         const val NAME_ATTRIBUTE = "name"
         const val ENGLISH = "english"
@@ -155,7 +149,7 @@ abstract class GenerateBundledStringsTask : DefaultTask() {
         // Why: a string this long stays under the JVM's 65535-byte constant even at three bytes per char.
         const val MAX_STRING_LENGTH = 16_000
 
-        // Why: the escapes strings.xml allows, as Compose resources reads them: \n, \t, \', \", \\ and \uXXXX.
+        // Why: the escapes strings.xml allows: \n, \t, \', \", \\ and \uXXXX.
         fun String.toUnescapedText(): String = buildString {
             var index = 0
             val text = this@toUnescapedText
@@ -181,7 +175,10 @@ abstract class GenerateBundledStringsTask : DefaultTask() {
                         index += UNICODE_ESCAPE_END - 2
                     }
 
-                    else -> append(next)
+                    '\'', '"', '\\' -> append(next)
+
+                    // Why: any other backslash stays as it is, so no text loses a character it means.
+                    else -> append(char).append(next)
                 }
                 index += 2
             }

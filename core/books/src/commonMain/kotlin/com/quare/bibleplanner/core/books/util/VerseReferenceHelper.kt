@@ -17,18 +17,19 @@ fun List<Int>.toVerseNumbersLabel(): String = sorted()
         if (run.size == 1) run.first().toString() else "${run.first()}-${run.last()}"
     }
 
+// Why: Compose callers keep a noun-named composable until the Compose UI goes; it reads the same label.
 @Composable
 fun verseReferenceLabel(
     bookId: BookId,
     chapterNumber: Int,
     verseNumbers: List<Int>,
-): String = buildVerseReferenceLabel(
-    bookName = bookId.getBookName(),
+): String = getVerseReferenceLabel(
+    bookId = bookId,
     chapterNumber = chapterNumber,
     verseNumbers = verseNumbers,
 )
 
-suspend fun getVerseReferenceLabel(
+fun getVerseReferenceLabel(
     bookId: BookId,
     chapterNumber: Int,
     verseNumbers: List<Int>,

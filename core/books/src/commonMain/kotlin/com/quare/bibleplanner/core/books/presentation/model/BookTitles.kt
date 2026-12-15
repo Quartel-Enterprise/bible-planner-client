@@ -57,11 +57,11 @@ fun BookTestament.readTestamentTitle(): String = when (this) {
     BookTestament.NewTestament -> BundledStrings.new_testament
 }.read()
 
-suspend fun getBookGroupTitles(): Map<BookGroup, String> = BookGroupMapper()
+fun getBookGroupTitles(): Map<BookGroup, String> = BookGroupMapper()
     .canonicalGroupOrder
     .associateWith { group -> group.readGroupTitle() }
 
-suspend fun getBookTestamentTitles(): Map<BookTestament, String> = BookTestament.entries.associateWith { testament ->
+fun getBookTestamentTitles(): Map<BookTestament, String> = BookTestament.entries.associateWith { testament ->
     testament.readTestamentTitle()
 }
 
