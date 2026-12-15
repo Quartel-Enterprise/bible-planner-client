@@ -145,6 +145,8 @@ internal class EpisodeWatchMinimizeState {
         density: Density,
         baseInsetPx: Float,
     ): Rect = with(density) {
+        getReportedArtworkRect(baseInsetPx = baseInsetPx)?.let { reported -> return@with reported }
+        // Why: before the mini player has ever shown, the card's own layout says where its artwork will be.
         val contentWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx
         val rowStartPx = getMiniPlayerRowStartPx(containerWidthPx = contentWidthPx)
         val centerY = getMiniPlayerRowCenterYPx(
@@ -160,6 +162,22 @@ internal class EpisodeWatchMinimizeState {
             rootLeftInsetPx + rowStartPx
         }
         Rect(
+            left = left,
+            top = centerY - height / 2,
+            right = left + width,
+            bottom = centerY + height / 2,
+        )
+    }
+
+    // Why: the card rests on the tab bar over the main screen and lower elsewhere; only its height moves with that.
+    private fun getReportedArtworkRect(baseInsetPx: Float): Rect? {
+        val reported = EpisodeMiniPlayerArtworkBounds.bounds ?: return null
+        if (EpisodeMiniPlayerArtworkBounds.windowWidthPx != rootWidthPx) return null
+        val height = reported.height
+        val width = height * STAGE_ASPECT
+        val centerY = reported.center.y - (baseInsetPx - EpisodeMiniPlayerArtworkBounds.baseInsetPx)
+        val left = if (isRightToLeft) reported.right - width else reported.left
+        return Rect(
             left = left,
             top = centerY - height / 2,
             right = left + width,
@@ -473,7 +491,7 @@ private class MinimizeDragGesture(
 
 // Why: where the mini player rests: on the main screen's tab bar when it shows underneath, else on the gesture bar.
 @Composable
-private fun rememberMiniPlayerBaseInsetPx(): () -> Float {
+internal fun rememberMiniPlayerBaseInsetPx(): () -> Float {
     val miniPlayerState: RootMiniPlayerState = LocalRootMiniPlayerState.current
     val navigationBarBottomPx = rememberNavigationBarBottomPx()
     return remember(miniPlayerState, navigationBarBottomPx) {

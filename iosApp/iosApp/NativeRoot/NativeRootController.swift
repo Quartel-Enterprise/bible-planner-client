@@ -33,6 +33,8 @@ final class NativeRootController: PlatformViewController {
         target: self,
         action: #selector(handleMinimizeEdgePan(_:))
     )
+    /// Where the mini player's card last showed in the window, which its reported artwork frame is measured against.
+    private var lastShownMiniPlayerCard: CGRect?
     /// The room either side of the mini player, where the watch page's minimize lands.
     private var miniPlayerLeading: CGFloat = 0
     private var miniPlayerTrailing: CGFloat = 0
@@ -752,6 +754,9 @@ final class NativeRootController: PlatformViewController {
             height: frameHeight
         )
         guard isShown else { return bottomInset }
+        #if os(iOS)
+        lastShownMiniPlayerCard = miniPlayerView.convert(miniPlayerView.bounds, to: nil)
+        #endif
         return max(bottomInset, base + height)
     }
 
@@ -980,7 +985,8 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
             return EpisodeMinimizeAnimator(
                 stageFrame: screen.stageFrame,
                 targetFrame: miniPlayerArtworkFrame(isMainBelow: isMainBelow),
-                isReducedMotion: isReducedMotion
+                // A stopped episode leaves no mini player to land on, so its page only fades.
+                isReducedMotion: isReducedMotion || !screen.landsInMiniPlayer
             )
         case .push:
             guard let arriving = toVC as? NativeRootPageController, arriving.main.screen is EpisodeMinimizingScreen
@@ -1063,20 +1069,52 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
         let horizontal = miniPlayerHorizontalFrame(leading: miniPlayerLeading, trailing: miniPlayerTrailing)
         // The tab bar's accessory draws the row alone; the root's card has room under it.
         let isInTabBar = isMainBelow && ListeningMiniPlayerTabAccessory.isSupported
+        let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        if let reported = reportedArtworkFrame(isInTabBar: isInTabBar, isMainBelow: isMainBelow) {
+            let width = reported.height * 16 / 9
+            return CGRect(
+                x: isRightToLeft ? reported.maxX - width : reported.minX,
+                y: reported.minY,
+                width: width,
+                height: reported.height
+            )
+        }
+        // Before the mini player has ever shown, the card's own layout says where its artwork will be.
         let cardBottomPadding = isInTabBar ? 0 : ListeningMiniPlayerOverlayView.bottomPadding
         let width = artworkHeight * 16 / 9
         let leadingX = horizontal.x + MiniPlayerCard<EmptyView>.horizontalPadding + MiniPlayerRowLayout.leadingPadding
         let frame = CGRect(
             // Mirrored in a right-to-left language, where the row starts at the trailing edge.
-            x: view.effectiveUserInterfaceLayoutDirection == .rightToLeft
-                ? view.bounds.width - leadingX - width
-                : leadingX,
+            x: isRightToLeft ? view.bounds.width - leadingX - width : leadingX,
             y: view.bounds.height - miniPlayerBase(isMainOnTop: isMainBelow) - cardBottomPadding -
                 MiniPlayerRowLayout.centerFromBottom - artworkHeight / 2,
             width: width,
             height: artworkHeight
         )
         return view.convert(frame, to: nil)
+    }
+
+    /// The artwork where the mini player last drew it: the accessory's as it was, the card's moved with the card, which
+    /// rests on the tab bar over the tabs and lower under any other page. Nil until it has shown there.
+    private func reportedArtworkFrame(isInTabBar: Bool, isMainBelow: Bool) -> CGRect? {
+        if isInTabBar {
+            return EpisodeMiniPlayerArtworkFrame.accessory
+        }
+        guard let artwork = EpisodeMiniPlayerArtworkFrame.card, let shownCard = lastShownMiniPlayerCard,
+              let overlays
+        else { return nil }
+        let height = max(CGFloat(overlays.miniPlayerHost.heightPoints), 1)
+        let horizontal = miniPlayerHorizontalFrame(leading: miniPlayerLeading, trailing: miniPlayerTrailing)
+        let card = view.convert(
+            CGRect(
+                x: horizontal.x,
+                y: view.bounds.height - miniPlayerBase(isMainOnTop: isMainBelow) - height,
+                width: horizontal.width,
+                height: height
+            ),
+            to: nil
+        )
+        return artwork.offsetBy(dx: card.minX - shownCard.minX, dy: card.minY - shownCard.minY)
     }
 
     /// Only a back swipe the user finishes pops the shared stack: the stack never drops a page on its own otherwise,

@@ -13,20 +13,20 @@ struct EpisodeMiniPlayer: View {
 
     var body: some View {
         MiniPlayerCard(progress: player.progress?.floatValue) {
-            controlsRow
+            controlsRow(isAccessory: false)
         }
     }
 
     /// The row alone, for the tab bar's accessory, which draws the glass capsule around it.
     var accessory: some View {
-        controlsRow
+        controlsRow(isAccessory: true)
     }
 
     private var status: EpisodePlayerStatusKind {
         EpisodePlayerStatusKind(player.status)
     }
 
-    private var controlsRow: some View {
+    private func controlsRow(isAccessory: Bool) -> some View {
         MiniPlayerRow(closeLabel: strings.text("mini_stop")) {
             onEvent(EpisodeMiniPlayerUiEventOnCloseClick.shared)
         } content: {
@@ -34,6 +34,15 @@ struct EpisodeMiniPlayer: View {
                 onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
             } label: {
                 EpisodeMiniPlayerArtwork(artwork: player.artwork, size: Self.artworkSize)
+                    #if os(iOS)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        if isAccessory {
+                            EpisodeMiniPlayerArtworkFrame.accessory = frame
+                        } else {
+                            EpisodeMiniPlayerArtworkFrame.card = frame
+                        }
+                    }
+                    #endif
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)

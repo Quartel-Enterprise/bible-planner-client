@@ -17,6 +17,15 @@ protocol EpisodeMinimizingScreen: AnyObject {
     /// The stage's frame in the window, nil while there is none (full screen, loading).
     var stageFrame: CGRect? { get }
     var onMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)? { get set }
+    /// Whether a mini player shows once the page leaves (not for a stopped episode), for the stage to land on.
+    var landsInMiniPlayer: Bool { get }
+}
+
+/// Where the episode's mini player last drew its artwork in the window, in its card and in the tab bar's accessory, so
+/// the root's minimize lands on the artwork itself rather than on a copy of the card's layout.
+enum EpisodeMiniPlayerArtworkFrame {
+    static var card: CGRect?
+    static var accessory: CGRect?
 }
 
 private struct EpisodeMinimizeDragKey: EnvironmentKey {
@@ -43,6 +52,10 @@ extension EnvironmentValues {
 /// Follows a downward drag that starts on the stage, above its progress bar, so the bar's scrubbing and the stage's
 /// taps keep their own gestures; a drag that starts sideways is left alone to its end.
 struct EpisodeMinimizeDragModifier: ViewModifier {
+    /// Off where the stage sits in a scrolling column, which keeps a downward drag for scrolling back up; back and the
+    /// chevron still minimize there.
+    var isDragEnabled = true
+
     /// The bottom of the stage, where the progress bar takes the drags.
     private static let barZoneHeight: CGFloat = 32
 
@@ -60,7 +73,7 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
                 stageHeight = frame.height
                 onStageFrame?(frame)
             }
-            .simultaneousGesture(drag, isEnabled: onDrag != nil)
+            .simultaneousGesture(drag, isEnabled: onDrag != nil && isDragEnabled)
             // A drag the system cut short (a call, another touch taking over) ends no gesture, so the pop is put back.
             // On the next turn, after the gesture's own end, which settles a drag that ended as usual.
             .onChange(of: isTracking) { _, isTracking in

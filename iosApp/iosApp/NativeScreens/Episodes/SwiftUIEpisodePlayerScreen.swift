@@ -87,6 +87,10 @@ extension SwiftUIEpisodePlayerScreen: EpisodeMinimizingScreen {
         model.stageFrame
     }
 
+    var landsInMiniPlayer: Bool {
+        !(model.state is EpisodePlayerUiStateStopped)
+    }
+
     var onMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)? {
         get { model.onMinimizeDrag }
         set { model.onMinimizeDrag = newValue }

@@ -158,6 +158,7 @@ private fun StageAndDetailsColumn(
             onFullScreenToggle = onFullScreenToggle,
             controlsShownState = controlsShownState,
             onEvent = onEvent,
+            isMinimizeDraggable = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(STAGE_ASPECT_RATIO)

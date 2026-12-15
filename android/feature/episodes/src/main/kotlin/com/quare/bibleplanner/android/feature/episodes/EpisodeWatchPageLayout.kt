@@ -106,11 +106,17 @@ internal fun EpisodeWatchStageSlotBox(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     hasControls: Boolean = true,
+    isMinimizeDraggable: Boolean = true,
 ) {
+    // Why: a scrolling column keeps a downward drag for scrolling back up; back and the chevron still minimize there.
+    val dragModifier = if (isMinimizeDraggable) Modifier.episodeMinimizeDrag() else Modifier
     // Why: every layout but full screen, whose stage is the whole window, shrinks into the mini player from here.
-    val minimizingModifier = Modifier
-        .episodeMinimizeDrag()
+    val minimizingModifier = dragModifier
         .episodeMinimizeStage()
+        .then(modifier)
+    // Why: a stopped episode leaves no mini player to land on, so its stage fades with the page.
+    val stoppedModifier = dragModifier
+        .episodeMinimizeFade()
         .then(modifier)
     when (state) {
         EpisodePlayerUiState.Loading -> StageFrameBox(modifier = minimizingModifier) {
@@ -121,7 +127,7 @@ internal fun EpisodeWatchStageSlotBox(
             )
         }
 
-        is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = minimizingModifier) {
+        is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = stoppedModifier) {
             StageStoppedOverlay(
                 title = state.title ?: stringResource(
                     R.string.episode_player_episode,
