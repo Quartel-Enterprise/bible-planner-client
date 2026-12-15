@@ -89,6 +89,7 @@ internal fun EpisodeWatchTabsPanel(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
             )
         } else {
             EpisodeWatchEpisodesList(

@@ -93,6 +93,7 @@ internal fun EpisodeWatchStageBox(
         onEvent(event)
     }
     val showControlsLabel = stringResource(R.string.episode_player_show_controls)
+    val closePanelLabel = stringResource(R.string.episode_player_close_panel)
     val hideControlsLabel = stringResource(R.string.episode_player_hide_controls)
     StageFrameBox(
         modifier = modifier
@@ -120,7 +121,13 @@ internal fun EpisodeWatchStageBox(
                 }
             }.semantics {
                 // Why: a screen reader can't tap the picture, so the stage itself offers to show or hide the controls.
-                if (isTouchable) {
+                val dismissPanel = onPanelDismiss
+                if (isTouchable && dismissPanel != null) {
+                    onClick(label = closePanelLabel) {
+                        dismissPanel()
+                        true
+                    }
+                } else if (isTouchable) {
                     onClick(label = if (areControlsShown) hideControlsLabel else showControlsLabel) {
                         areControlsShown = !areControlsShown
                         true
@@ -213,9 +220,13 @@ internal fun EpisodeWatchStageBox(
                     .align(Alignment.BottomStart)
                     .then(
                         if (isFullScreen) {
-                            Modifier.windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                            )
+                            // Why: with the panel open the stage no longer reaches the window's end, the panel does.
+                            val sides = if (onPanelDismiss != null) {
+                                WindowInsetsSides.Start + WindowInsetsSides.Bottom
+                            } else {
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                            }
+                            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
                         } else {
                             Modifier
                         },

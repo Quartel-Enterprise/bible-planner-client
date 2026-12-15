@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ClosedCaption
+import androidx.compose.material.icons.rounded.ClosedCaptionDisabled
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Headphones
@@ -54,6 +57,23 @@ private const val OUTLINE_ALPHA = 0.4f
 private val kickerIconSize = 16.dp
 
 // Why: loading before the first frame, a failure and the end of the episode cover the stage with a card of their own.
+// Why: nothing to skip in while the episode loads or after it failed.
+internal val EpisodePlayerStatus.canSkip: Boolean
+    get() = this != EpisodePlayerStatus.FAILED && this != EpisodePlayerStatus.LOADING
+
+internal fun getSubtitlesToggleIcon(isEnabled: Boolean): ImageVector = if (isEnabled) {
+    Icons.Rounded.ClosedCaption
+} else {
+    Icons.Rounded.ClosedCaptionDisabled
+}
+
+@StringRes
+internal fun getSubtitlesToggleLabel(isEnabled: Boolean): Int = if (isEnabled) {
+    R.string.episode_player_subtitles_on
+} else {
+    R.string.episode_player_subtitles_off
+}
+
 internal fun EpisodePlayerUiState.Loaded.isShowingStatusOverlay(): Boolean = status == EpisodePlayerStatus.FAILED ||
     status == EpisodePlayerStatus.ENDED ||
     (status == EpisodePlayerStatus.LOADING && frame == null)

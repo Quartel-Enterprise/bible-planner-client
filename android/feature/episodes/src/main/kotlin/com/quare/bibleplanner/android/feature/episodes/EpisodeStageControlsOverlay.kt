@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.ClosedCaption
-import androidx.compose.material.icons.rounded.ClosedCaptionDisabled
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -85,14 +83,8 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
             Spacer(modifier = Modifier.weight(1f))
         }
         StageIconButton(
-            icon = if (state.isSubtitlesEnabled) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled,
-            label = stringResource(
-                if (state.isSubtitlesEnabled) {
-                    R.string.episode_player_subtitles_on
-                } else {
-                    R.string.episode_player_subtitles_off
-                },
-            ),
+            icon = getSubtitlesToggleIcon(state.isSubtitlesEnabled),
+            label = stringResource(getSubtitlesToggleLabel(state.isSubtitlesEnabled)),
             onClick = { onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(!state.isSubtitlesEnabled)) },
         )
         StageIconButton(
@@ -153,7 +145,7 @@ private fun StagePlaybackButtonsRow(
     modifier: Modifier = Modifier,
 ) {
     val isPlaying = status == EpisodePlayerStatus.PLAYING
-    val canSkip = status != EpisodePlayerStatus.FAILED && status != EpisodePlayerStatus.LOADING
+    val canSkip = status.canSkip
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(32.dp),

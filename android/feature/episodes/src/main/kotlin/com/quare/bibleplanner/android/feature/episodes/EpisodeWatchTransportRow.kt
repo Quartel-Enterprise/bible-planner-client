@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ClosedCaption
-import androidx.compose.material.icons.rounded.ClosedCaptionDisabled
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
@@ -102,7 +100,7 @@ internal fun EpisodeWatchTransportRow(
     modifier: Modifier = Modifier,
 ) {
     val isPlaying = state.status == EpisodePlayerStatus.PLAYING
-    val canSkip = state.status != EpisodePlayerStatus.FAILED && state.status != EpisodePlayerStatus.LOADING
+    val canSkip = state.status.canSkip
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -110,18 +108,8 @@ internal fun EpisodeWatchTransportRow(
     ) {
         IconButton(onClick = { onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(!state.isSubtitlesEnabled)) }) {
             Icon(
-                imageVector = if (state.isSubtitlesEnabled) {
-                    Icons.Rounded.ClosedCaption
-                } else {
-                    Icons.Rounded.ClosedCaptionDisabled
-                },
-                contentDescription = stringResource(
-                    if (state.isSubtitlesEnabled) {
-                        R.string.episode_player_subtitles_on
-                    } else {
-                        R.string.episode_player_subtitles_off
-                    },
-                ),
+                imageVector = getSubtitlesToggleIcon(state.isSubtitlesEnabled),
+                contentDescription = stringResource(getSubtitlesToggleLabel(state.isSubtitlesEnabled)),
             )
         }
         EpisodeSkipButton(
