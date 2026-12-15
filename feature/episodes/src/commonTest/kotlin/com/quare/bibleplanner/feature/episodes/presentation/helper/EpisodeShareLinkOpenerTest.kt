@@ -194,6 +194,34 @@ internal class EpisodeShareLinkOpenerTest {
         }
 
     @Test
+    fun `GIVEN an episode with no take to play WHEN opening its link THEN shows the Episodes tab and says so`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(
+                            episode(
+                                number = 0,
+                                languages = emptyMap(),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            opener.open("https://www.bibleplanner.app/e/genesis/0")
+
+            // Then
+            assertEquals(listOf<MainNavRouteDestination>(MainNavRouteDestination.Episodes), tabs)
+            assertEquals(1, messages.size)
+            assertEquals<List<NavigationCommand>>(listOf(NavigationCommand.NavigateOrPopTo(MainNavRoute)), commands)
+            assertEquals("unavailable", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
+        }
+
+    @Test
     fun `GIVEN a series not published WHEN opening its link THEN shows the Episodes tab and says so`() =
         runTest(testDispatcher) {
             // Given

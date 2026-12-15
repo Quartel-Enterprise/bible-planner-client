@@ -103,11 +103,16 @@ class EpisodeShareLinkOpener internal constructor(
         val position = link.startSeconds?.takeIf { seconds -> seconds > 0 }?.seconds
         val session = playbackController.state.value.session
         // Why: an episode already loaded to go on keeps its language and only moves to the link's point within its take.
-        if (session != null && playbackStarter.isLoaded(link.bookId, episode)) {
+        if (session != null &&
+            playbackStarter.isLoaded(
+                bookId = link.bookId,
+                episode = episode,
+            )
+        ) {
             position?.takeIf { linkPosition -> linkPosition < session.duration }?.let(playbackController::seekTo)
         } else {
             val locale = localeObserver.observeLocale().first()
-            playbackStarter.startAt(
+            val isStarted = playbackStarter.startAt(
                 bookId = link.bookId,
                 seriesTitle = locale.bookNames[link.bookId] ?: link.bookId.name,
                 episode = episode,
@@ -115,6 +120,11 @@ class EpisodeShareLinkOpener internal constructor(
                 preferredLanguage = link.language,
                 position = position,
             )
+            // Why: an episode with no take to play has nothing for its player to show, as one missing from the series.
+            if (!isStarted) {
+                showUnavailable(link)
+                return
+            }
         }
         /*
          * Why: a player of this book already in the back stack is shown again rather than pushed twice. It draws whichever

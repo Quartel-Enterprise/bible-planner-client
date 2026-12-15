@@ -22,11 +22,20 @@ internal class EpisodeShareLinkParser(
     fun parse(url: String): EpisodeShareLinkParseResult {
         val withoutFragment = url.substringBefore('#')
         val address = withoutFragment.substringBefore('?')
-        val query = withoutFragment.substringAfter('?', missingDelimiterValue = "")
+        val query = withoutFragment.substringAfter(
+            delimiter = '?',
+            missingDelimiterValue = "",
+        )
         // Why: a scheme and host are case-insensitive, and the platforms hand the link over as it was written.
-        val path =
-            address.takeIf { candidate -> candidate.startsWith(SITE, ignoreCase = true) }?.substring(SITE.length)
-                ?: return EpisodeShareLinkParseResult.NotEpisodeLink
+        val path = address
+            .takeIf { candidate ->
+                candidate.startsWith(
+                    prefix = SITE,
+                    ignoreCase = true,
+                )
+            }
+            ?.substring(SITE.length)
+            ?: return EpisodeShareLinkParseResult.NotEpisodeLink
         if (!path.startsWith(EPISODE_PATH)) return EpisodeShareLinkParseResult.NotEpisodeLink
         val parts = path.removePrefix(EPISODE_PATH).removeSuffix("/").split('/')
         val slug = parts.getOrNull(0)
@@ -38,7 +47,10 @@ internal class EpisodeShareLinkParser(
             return EpisodeShareLinkParseResult.Invalid
         }
         val parameters = query.split('&').filter(String::isNotEmpty).associate { pair ->
-            pair.substringBefore('=') to pair.substringAfter('=', missingDelimiterValue = "")
+            pair.substringBefore('=') to pair.substringAfter(
+                delimiter = '=',
+                missingDelimiterValue = "",
+            )
         }
         return EpisodeShareLinkParseResult.Valid(
             EpisodeShareLinkModel(
