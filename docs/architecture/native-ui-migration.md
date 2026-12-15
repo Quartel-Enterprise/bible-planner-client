@@ -654,11 +654,10 @@ components in `src/components/ui`
 (`components.json`, so `npx shadcn add` works), ESLint and Vitest. It depends on the library
 `./gradlew :shared:jsBrowserProductionLibraryDistribution` builds in `shared/build/dist/js/productionLibrary`, as
 the local package `bibleplanner-shared` (`file:`), with its TypeScript definitions.
-Three things in `vite.config.ts` let Vite bundle it: a plugin that points the Room worker URL
+Two things in `vite.config.ts` let Vite bundle it: a plugin that points the Room worker URL
 (`bibleplanner-sqlite-worker/worker.js`, a local npm package) at
-`core/provider/room/web-worker/worker.js`, a plugin that serves the library's `composeResources` folder in dev and
-copies it into the build (the library fetches the reading plans' JSON files and its strings from
-`./composeResources/...`), and an alias of Ktor's Node-only `ws` import to the browser's `WebSocket`.
+`core/provider/room/web-worker/worker.js`, and an alias of Ktor's Node-only `ws` import to the browser's `WebSocket`.
+The library's texts and bundled files are compiled into it, so it fetches nothing of its own.
 The app installs `@js-joda/core` and `@sqlite.org/sqlite-wasm` itself, at the versions the library and the worker
 use, since npm doesn't install the dependencies of a linked build folder.
 
@@ -729,8 +728,7 @@ page sends here). Cloudflare Pages answers `/e/*` with the app's page (`web/publ
 build's asset URLs are absolute, so they load from that depth. `main.tsx` reads the address before the shared library
 starts (`takeAddressLink` in `src/features/episode-link/link.ts`): it validates the book (the media pipeline's
 lowercase slug), the number (no zero padding) and the optional start and language, keeps the result in the tab's
-`sessionStorage` for half an hour (where the browser blocks it, the link still opens, it just doesn't outlive the page) and puts the address back to `/`, so the library's `./composeResources` fetches,
-the history and later reloads start from the root, and a web sign-in, whose redirect comes back to the root, finds
+`sessionStorage` for half an hour (where the browser blocks it, the link still opens, it just doesn't outlive the page) and puts the address back to `/`, so the history and later reloads start from the root, and a web sign-in, whose redirect comes back to the root, finds
 the link still pending. `App` draws the link over the main screen with the Episodes tab selected (`episode_link` in `tabsByKind`) while the
 stack holds only the main screen; the screens of the back stack stay mounted under it, and the link stays mounted under
 what is pushed over it. `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel`) finds the book by the pipeline's
@@ -1065,8 +1063,8 @@ The share routes are dialog routes too (`src/features/share-verse`, over `ShareV
 copies it where the browser has none, and opens the image composer (`ShareVerseImageNavRoute`). The composer's card is a
 Compose drawing captured to a PNG on the other platforms, so the web draws it on a canvas from the state's plain values
 (`shareCard.ts`: the preset colors the presenter maps from `ShareCardBackground`, the custom color's gradient as
-`ShareCardPaletteMapper` computes it, the share card fonts from `public/fonts`, the logo from the feature's
-Compose resources), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
+`ShareCardPaletteMapper` computes it, the share card fonts from `public/fonts`, the logo from
+`:feature:verse:share`'s bundled `bible_planner_logo.png`, which Vite imports), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
 `handleShareImageReady` and `handleDownloadImageReady`, which send the same `UiEvent`s as Compose, so the analytics stay
 the same, and the ViewModel's action shares it (with its files where the browser shares files, otherwise downloaded) or
 downloads it under the ViewModel's file name. Notices (copied, image saved) go to the app's snackbar, drawn inside the

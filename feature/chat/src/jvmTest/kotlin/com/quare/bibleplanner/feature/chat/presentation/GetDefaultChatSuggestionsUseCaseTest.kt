@@ -1,14 +1,7 @@
 package com.quare.bibleplanner.feature.chat.presentation
 
-import bibleplanner.feature.chat.generated.resources.Res
-import bibleplanner.feature.chat.generated.resources.chat_default_suggestion_application
-import bibleplanner.feature.chat.generated.resources.chat_default_suggestion_context
-import bibleplanner.feature.chat.generated.resources.chat_default_suggestion_grace
-import bibleplanner.feature.chat.generated.resources.chat_default_suggestion_plan
-import bibleplanner.feature.chat.generated.resources.chat_default_suggestion_start
-import bibleplanner.feature.chat.generated.resources.chat_default_suggestion_summary
+import bibleplanner.feature.chat.generated.strings.BundledStrings
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,9 +22,9 @@ internal class GetDefaultChatSuggestionsUseCaseTest {
         // Then
         assertEquals(
             expected = listOf(
-                getString(Res.string.chat_default_suggestion_summary),
-                getString(Res.string.chat_default_suggestion_context),
-                getString(Res.string.chat_default_suggestion_application),
+                BundledStrings.chat_default_suggestion_summary.read(),
+                BundledStrings.chat_default_suggestion_context.read(),
+                BundledStrings.chat_default_suggestion_application.read(),
             ),
             actual = suggestions,
         )
@@ -45,9 +38,9 @@ internal class GetDefaultChatSuggestionsUseCaseTest {
         // Then
         assertEquals(
             expected = listOf(
-                getString(Res.string.chat_default_suggestion_start),
-                getString(Res.string.chat_default_suggestion_plan),
-                getString(Res.string.chat_default_suggestion_grace),
+                BundledStrings.chat_default_suggestion_start.read(),
+                BundledStrings.chat_default_suggestion_plan.read(),
+                BundledStrings.chat_default_suggestion_grace.read(),
             ),
             actual = suggestions,
         )

@@ -3,20 +3,15 @@
 """
 Check that every string resource declared in the default locale is referenced by the code.
 
-Compose Resources: each `<module>/src/<sourceSet>/composeResources/values/strings.xml` generates
-one accessor per `<string>`/`<plurals>` in the package `bibleplanner.<module path>.generated.resources`.
-Accessors are extension properties on `Res.string`/`Res.plurals`, so any file that uses one has to
-import it by name (`import bibleplanner.feature.day.generated.resources.day_title`). A resource is
-used when such an import exists anywhere in the repository, which also covers modules exposing
-their `Res` class to other modules through `publicResClass`. The `bundledStrings` plugin generates a
-`BundledStrings` object from the same files in `bibleplanner.<module path>.generated.strings`, so a string is
-also used when a file that imports that object reads `BundledStrings.<name>`.
+Shared strings: each `<module>/src/commonMain/bundledStrings/values/strings.xml` generates, through the
+`bundledStrings` plugin, a `BundledStrings` object in `bibleplanner.<module path>.generated.strings` with one
+property per `<string>`, so a string is used when a file that imports that object reads `BundledStrings.<name>`.
 
 Android resources: each `<module>/src/<sourceSet>/res/values/strings.xml` is used when some Kotlin
 code references `R.string.<name>`/`R.plurals.<name>` (also through an alias such as
 `import ...designsystem.R as DesignSystemR`), or some XML references `@string/<name>`.
 
-Android Lint's `UnusedResources` can't do this job: it doesn't see Compose Resources accessors.
+Android Lint's `UnusedResources` can't do this job: it doesn't see the generated `BundledStrings` reads.
 
 Exits with a non-zero status when anything is unused, so it can gate CI.
 """
@@ -27,7 +22,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Root package every module's generated `Res` class lives under
+# Root package every module's generated `BundledStrings` object lives under
 RES_PACKAGE_ROOT = 'bibleplanner'
 
 # Android resources the build or the platform reads by name, never through code
@@ -111,19 +106,14 @@ def main():
         for path in find_files(root, '*.xml')
         if path.parent.name != 'values' and not path.parent.name.startswith('values-')
     )
-    compose_imports = set(re.findall(r'^import\s+([\w.]+)', kotlin_sources, re.MULTILINE))
     bundled_names = bundled_string_names(kotlin_files)
 
     problems = []
     checked = 0
 
-    for strings_path in find_files(root, 'composeResources/values/strings.xml'):
-        package = generated_package(root, strings_path, 'resources')
+    for strings_path in find_files(root, 'bundledStrings/values/strings.xml'):
         bundled = bundled_names.get(generated_package(root, strings_path, 'strings'), set())
-        unused = [
-            name for _, name in read_resources(strings_path)
-            if f'{package}.{name}' not in compose_imports and name not in bundled
-        ]
+        unused = [name for _, name in read_resources(strings_path) if name not in bundled]
         checked += 1
         if unused:
             problems.append((strings_path.relative_to(root), unused))

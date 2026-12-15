@@ -1,17 +1,6 @@
 package com.quare.bibleplanner.feature.contactsupport.presentation.factory.impl
 
-import bibleplanner.feature.contact_support.generated.resources.Res
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_account_label
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_account_not_connected
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_app_version_label
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_language_english
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_language_label
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_platform_label
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_subscription_free
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_subscription_label
-import bibleplanner.feature.contact_support.generated.resources.diagnostics_subscription_pro
-import bibleplanner.feature.contact_support.generated.resources.platform_android
-import bibleplanner.feature.contact_support.generated.resources.platform_ios
+import bibleplanner.feature.contact_support.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -21,7 +10,6 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.getString
 import software.quare.loadable.Loadable
 import java.util.Locale
 import kotlin.test.AfterTest
@@ -76,18 +64,18 @@ internal class BuildSupportEmailBodyImplTest {
             appendLine()
             appendLine()
             appendLine("---")
-            appendLine("${getString(Res.string.diagnostics_app_version_label)}: 1.19.1")
+            appendLine("${BundledStrings.diagnostics_app_version_label.read()}: 1.19.1")
             appendLine(
-                "${getString(Res.string.diagnostics_platform_label)}: ${getString(Res.string.platform_android)}",
+                "${BundledStrings.diagnostics_platform_label.read()}: ${BundledStrings.platform_android.read()}",
             )
             appendLine(
-                "${getString(Res.string.diagnostics_language_label)}: " +
-                    getString(Res.string.diagnostics_language_english),
+                "${BundledStrings.diagnostics_language_label.read()}: " +
+                    BundledStrings.diagnostics_language_english.read(),
             )
-            appendLine("${getString(Res.string.diagnostics_account_label)}: ana@example.com")
+            appendLine("${BundledStrings.diagnostics_account_label.read()}: ana@example.com")
             append(
-                "${getString(Res.string.diagnostics_subscription_label)}: " +
-                    getString(Res.string.diagnostics_subscription_pro),
+                "${BundledStrings.diagnostics_subscription_label.read()}: " +
+                    BundledStrings.diagnostics_subscription_pro.read(),
             )
         }
         assertEquals(expected, body)
@@ -114,18 +102,18 @@ internal class BuildSupportEmailBodyImplTest {
                 appendLine()
                 appendLine()
                 appendLine("---")
-                appendLine("${getString(Res.string.diagnostics_app_version_label)}: 1.0.0")
+                appendLine("${BundledStrings.diagnostics_app_version_label.read()}: 1.0.0")
                 appendLine(
-                    "${getString(Res.string.diagnostics_platform_label)}: ${getString(Res.string.platform_ios)}",
+                    "${BundledStrings.diagnostics_platform_label.read()}: ${BundledStrings.platform_ios.read()}",
                 )
-                appendLine("${getString(Res.string.diagnostics_language_label)}: ")
+                appendLine("${BundledStrings.diagnostics_language_label.read()}: ")
                 appendLine(
-                    "${getString(Res.string.diagnostics_account_label)}: " +
-                        getString(Res.string.diagnostics_account_not_connected),
+                    "${BundledStrings.diagnostics_account_label.read()}: " +
+                        BundledStrings.diagnostics_account_not_connected.read(),
                 )
                 append(
-                    "${getString(Res.string.diagnostics_subscription_label)}: " +
-                        getString(Res.string.diagnostics_subscription_free),
+                    "${BundledStrings.diagnostics_subscription_label.read()}: " +
+                        BundledStrings.diagnostics_subscription_free.read(),
                 )
             }
             assertEquals(expected, body)

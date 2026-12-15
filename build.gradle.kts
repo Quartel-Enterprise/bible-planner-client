@@ -121,7 +121,6 @@ kover {
                     "*$\$serializer",
                     "*ComposableSingletons$*",
                     "*\$DefaultImpls",
-                    "*.generated.resources.*",
                     "*.generated.files.*",
                     "*.generated.strings.*",
                 )

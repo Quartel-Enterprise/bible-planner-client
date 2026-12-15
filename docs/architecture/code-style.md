@@ -279,7 +279,7 @@ If `condition -> statement` would exceed the 120-char line limit, wrap the state
 
 ```kotlin
 SessionStatus.NotAuthenticated ->
-    stringResource(Res.string.diagnostics_account_not_connected)
+    stringResource(R.string.contact_support_account_not_connected)
 ```
 
 Braces stay when a branch is genuinely multi-statement, or when the branch's sole statement is itself a bare lambda literal (removing the outer braces there would change meaning — the outer `{ }` is the required block syntax, not optional wrapping).
@@ -790,16 +790,18 @@ branches and for exhaustive dispatch over a sealed type or an enum (which has no
 
 ```kotlin
 // Correct
-private fun RemoteConfigs.toHeaderRes(): StringResource = if (shouldShowDonate) {
-    Res.string.pro_and_support
+@StringRes
+private fun RemoteConfigs.toHeaderRes(): Int = if (shouldShowDonate) {
+    R.string.profile_pro_and_support
 } else {
-    Res.string.pro_section
+    R.string.profile_pro_section
 }
 
 // Wrong
-private fun RemoteConfigs.toHeaderRes(): StringResource = when {
-    shouldShowDonate -> Res.string.pro_and_support
-    else -> Res.string.pro_section
+@StringRes
+private fun RemoteConfigs.toHeaderRes(): Int = when {
+    shouldShowDonate -> R.string.profile_pro_and_support
+    else -> R.string.profile_pro_section
 }
 ```
 

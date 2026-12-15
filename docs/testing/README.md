@@ -13,7 +13,7 @@ Conventions for automated tests in this project. Follow these when adding or cha
 
 - Tests live in each module's `src/commonTest` and run on the JVM target (`:module:jvmTest`) and on the Android host (`:module:testAndroidHostTest`).
 - A module with a `src/commonTest` directory declares `withHostTest {}` in its `android {}` block; otherwise AGP warns on every build that the directory exists but android host tests are not enabled.
-- A test that needs the JVM runtime goes in `src/jvmTest` instead: e.g. Room migration specs (the bundled SQLite driver has no native library on the Android host) or anything calling compose-resources `getString()` (it reads Android `Resources`, which are not mocked on the host).
+- A test that needs the JVM runtime goes in `src/jvmTest` instead: e.g. Room migration specs (the bundled SQLite driver has no native library on the Android host).
 - Compose UI tests (`*UiTest`, `runComposeUiTest`) left with the shared Compose UI: see [Compose UI tests](compose-ui-tests.md).
 - Screenshot tests left with the shared screens they covered; no native screen has them yet. See [Screenshot tests](screenshot-tests.md).
 - CI runs `./gradlew jvmTest -PuiTests=exclude` on every pull request, together with the coverage rules: 80% of the lines, for the merged report and for each new file — see [docs/code-quality.md](../code-quality.md#test-coverage). The `ui-tests` workflow runs `:androidApp`'s end-to-end flows on an emulator, every night on `main` and on every push to a pull request labeled `run-ui-tests`, not on every pull request — see [docs/ci.md](../ci.md#tests-off-the-pull-request-path).

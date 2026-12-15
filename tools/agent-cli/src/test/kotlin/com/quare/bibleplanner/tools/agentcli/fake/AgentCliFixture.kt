@@ -63,7 +63,7 @@ internal suspend fun TestScope.createAgentCliFixture(
         )
     }.koin
     val log = SessionLog(testTimeSource)
-    val encoder = StateEncoder { resource -> "text of ${resource.key}" }
+    val encoder = StateEncoder()
     val json = Json { serializersModule = navigationSavedStateConfiguration.serializersModule }
     val routeCatalog = RouteCatalog(
         serializersModule = navigationSavedStateConfiguration.serializersModule,
