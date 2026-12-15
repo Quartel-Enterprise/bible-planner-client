@@ -87,11 +87,4 @@
     <!-- Apocalypse -->
     <string name="bible_book_revelation_synopsis">Revelation, through symbolic visions given to John, portrays the conflict between good and evil, the final judgment, and the renewal of all things in a new heaven and a new earth. Its central theme is hope and the ultimate victory of Christ.</string>
 
-    <string name="synopsis">Synopsis</string>
-    <string name="chapters">Chapters</string>
-    <string name="reading_progress">Reading Progress</string>
-    <string name="mark_all_as_read">Mark all as read</string>
-    <string name="mark_all_as_unread">Mark all as unread</string>
-    <string name="read_count_suffix"> read</string>
-
 </resources>

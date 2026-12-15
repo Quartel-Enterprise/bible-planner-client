@@ -1,5 +1,10 @@
 # Screenshot tests
 
+> **Removed.** The screenshot tests covered the shared Compose screens, which were deleted with the shared Compose
+> UI (see [the native UI migration](../architecture/native-ui-migration.md)), and so were the `screenshot-tests` and
+> `record-screenshots` workflows and the `configureScreenshotTests()` convention. No native screen has screenshot
+> tests yet; `:ui:screenshots:testing` goes with the `:ui:*` modules. What follows describes the setup they had.
+
 The main screens are rendered under Robolectric and compared, pixel by pixel, against images
 committed to the repository. A layout that shifts, a colour that changes, a string that starts to
 truncate: the check fails, and the difference is an image a reviewer can look at. Every render also

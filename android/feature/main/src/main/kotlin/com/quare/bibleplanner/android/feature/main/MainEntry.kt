@@ -17,6 +17,8 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.NavigationForwardHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
+import com.quare.bibleplanner.android.feature.main.navhost.NavTabState
+import com.quare.bibleplanner.android.feature.main.navhost.rememberNavTabState
 import com.quare.bibleplanner.android.navigation.LocalListDetailPane
 import com.quare.bibleplanner.android.navigation.LocalMainEntryAnimatedContentScope
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
@@ -28,8 +30,6 @@ import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiAction
-import com.quare.bibleplanner.feature.main.presentation.navhost.NavTabState
-import com.quare.bibleplanner.feature.main.presentation.navhost.rememberNavTabState
 import com.quare.bibleplanner.feature.main.presentation.viewmodel.MainScreenViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel

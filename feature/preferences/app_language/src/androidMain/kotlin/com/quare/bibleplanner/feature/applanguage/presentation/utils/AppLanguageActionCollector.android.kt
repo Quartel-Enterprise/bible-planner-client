@@ -9,9 +9,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiAction
+import com.quare.bibleplanner.ui.utils.ActionCollector
+import kotlinx.coroutines.flow.Flow
+
+// Why: only the native Android language screen applies the picked language, by recreating the activity.
+@Composable
+fun AppLanguageActionCollector(actionsFlow: Flow<AppLanguageUiAction>) {
+    val applyLanguage = rememberApplyLanguage()
+    ActionCollector(actionsFlow) { action ->
+        when (action) {
+            is AppLanguageUiAction.ApplyLanguage -> applyLanguage(action.language)
+        }
+    }
+}
 
 @Composable
-actual fun rememberApplyLanguage(): (Language) -> Unit {
+private fun rememberApplyLanguage(): (Language) -> Unit {
     val context = LocalContext.current
     return remember(context) {
         { language -> context.applyAppLanguageLocale(language) }
