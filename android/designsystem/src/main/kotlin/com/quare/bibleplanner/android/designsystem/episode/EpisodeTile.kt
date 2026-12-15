@@ -47,7 +47,7 @@ fun EpisodeTile(
 ) {
     Box(
         modifier = modifier
-            .episodeArtBackground()
+            .episodeArtFrame()
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

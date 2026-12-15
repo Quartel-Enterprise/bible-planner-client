@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.designsystem.episode
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,7 +25,7 @@ internal fun BoxScope.EpisodeArtImage(
     fallback: @Composable () -> Unit,
 ) {
     if (imageUrl == null) {
-        fallback()
+        ArtFallback(fallback)
         return
     }
     val painter = rememberAsyncImagePainter(imageUrl)
@@ -37,7 +38,7 @@ internal fun BoxScope.EpisodeArtImage(
             modifier = Modifier.matchParentSize(),
         )
 
-        is AsyncImagePainter.State.Error -> fallback()
+        is AsyncImagePainter.State.Error -> ArtFallback(fallback)
 
         is AsyncImagePainter.State.Loading, AsyncImagePainter.State.Empty -> {
             // Why: the painter only loads while it is drawn, so it stays in the tree under the shimmer.
@@ -54,4 +55,15 @@ internal fun BoxScope.EpisodeArtImage(
             )
         }
     }
+}
+
+// Why: the tile's own colors behind its own art, only where there is no picture, so the shimmer never shows them.
+@Composable
+private fun BoxScope.ArtFallback(fallback: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .episodeArtBackground(),
+    )
+    fallback()
 }

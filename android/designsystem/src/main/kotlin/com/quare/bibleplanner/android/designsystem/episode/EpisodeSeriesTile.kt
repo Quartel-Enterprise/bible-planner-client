@@ -20,7 +20,7 @@ fun EpisodeSeriesTile(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.episodeArtBackground(),
+        modifier = modifier.episodeArtFrame(),
         contentAlignment = Alignment.Center,
     ) {
         EpisodeArtImage(

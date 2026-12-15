@@ -7,8 +7,9 @@ import { clamp } from '@/lib/clamp'
 import { cn } from '@/lib/utils'
 
 // Why: the tile's own colors, 16:9 with rounded corners as on the other UIs, under the episode's thumbnail.
-const artClassName =
-  'relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-primary/25 to-primary/5'
+const artClassName = 'relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl'
+// Why: the tile's own wash only where there is no picture, so the loading skeleton never shows it.
+const artWashClassName = 'bg-linear-to-br from-primary/25 to-primary/5'
 
 /**
  * The episode's thumbnail, with a pulsing skeleton over the tile while it loads; tells when there is no picture to show
@@ -47,7 +48,7 @@ function useArtImage(imageUrl: string | null | undefined) {
 export function EpisodeSeriesTile({ imageUrl, className }: { imageUrl?: string | null; className?: string }) {
   const { image, isAbsent } = useArtImage(imageUrl)
   return (
-    <span aria-hidden className={cn(artClassName, className)}>
+    <span aria-hidden className={cn(artClassName, isAbsent && artWashClassName, className)}>
       {image}
       {isAbsent && <MonitorPlay className="size-6 text-primary" />}
     </span>
@@ -78,7 +79,7 @@ export function EpisodeTile({
   const percent = clamp(progressPercent, 0, 100)
   const { image, isAbsent } = useArtImage(imageUrl)
   return (
-    <span aria-hidden className={cn(artClassName, className)}>
+    <span aria-hidden className={cn(artClassName, isAbsent && artWashClassName, className)}>
       {image}
       {/* Why: the thumbnail already shows the episode's number, so the seal stands in only without it. */}
       {isAbsent && (

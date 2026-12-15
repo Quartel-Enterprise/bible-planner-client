@@ -28,12 +28,15 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
         Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .background {
-                LinearGradient(
-                    colors: [Color.accentColor.opacity(0.32), Color.accentColor.opacity(0.12)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .background(.fill.tertiary)
+                // The tile's own wash only where there is no picture, so the loading skeleton never shows it.
+                if image == nil, !isLoading {
+                    LinearGradient(
+                        colors: [Color.accentColor.opacity(0.32), Color.accentColor.opacity(0.12)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .background(.fill.tertiary)
+                }
             }
             .overlay {
                 if let image {
