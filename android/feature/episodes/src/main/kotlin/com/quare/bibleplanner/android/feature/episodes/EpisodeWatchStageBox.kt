@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -31,6 +32,8 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val THIRDS = 3
 private val controlsTimeout = 3.seconds
+private val restingSubtitlePadding = 14.dp
+private val raisedSubtitlePadding = 60.dp
 
 /*
  * Why: the watch page's stage, the episode's picture with its controls over it. One tap shows or hides them, and they
@@ -38,7 +41,7 @@ private val controlsTimeout = 3.seconds
  * card over the stage (loading, a failure, the end) brings its own buttons, so the controls and the bar step aside.
  */
 @Composable
-internal fun EpisodeWatchStage(
+internal fun EpisodeWatchStageBox(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
     onFullScreenToggle: () -> Unit,
@@ -61,7 +64,7 @@ internal fun EpisodeWatchStage(
         onEvent(event)
     }
     val showControlsLabel = stringResource(R.string.episode_player_show_controls)
-    StageFrame(
+    StageFrameBox(
         modifier = modifier
             .pointerInput(isCovered) {
                 if (!isCovered) {
@@ -100,6 +103,9 @@ internal fun EpisodeWatchStage(
                 onEvent = onEvent,
                 modifier = Modifier.matchParentSize(),
                 overlayModifier = overlayModifier,
+                // Why: with the controls shown the subtitle rises above the time and full screen row.
+                subtitleBottomPadding = if (areControlsShown) raisedSubtitlePadding else restingSubtitlePadding,
+                isPictureOnly = isCovered,
             )
         }
         if (isCovered) {
@@ -121,7 +127,7 @@ internal fun EpisodeWatchStage(
                 modifier = Modifier.matchParentSize(),
             ) {
                 Box(modifier = overlayModifier.fillMaxSize()) {
-                    EpisodeStageControls(
+                    EpisodeStageControlsOverlay(
                         state = state,
                         isFullScreen = isFullScreen,
                         onFullScreenToggle = {
@@ -148,7 +154,7 @@ internal fun EpisodeWatchStage(
 
 // Why: the stage's dark frame, the same while an episode loads, plays or has stopped.
 @Composable
-internal fun StageFrame(
+internal fun StageFrameBox(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {

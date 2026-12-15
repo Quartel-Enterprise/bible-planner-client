@@ -57,7 +57,7 @@ private val skipIconSize = 27.dp
  * skips in the middle, the time and full screen at the bottom, above the progress bar the stage keeps drawing.
  */
 @Composable
-internal fun BoxScope.EpisodeStageControls(
+internal fun BoxScope.EpisodeStageControlsOverlay(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
     onFullScreenToggle: () -> Unit,

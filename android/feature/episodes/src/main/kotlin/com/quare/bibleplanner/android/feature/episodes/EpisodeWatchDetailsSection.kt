@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration
 
@@ -46,7 +49,7 @@ private val pillIconSize = 20.dp
 
 // Why: the episode under the stage: its title, where it sits in the book and the series, and what can be done to it.
 @Composable
-internal fun EpisodeWatchDetails(
+internal fun EpisodeWatchDetailsSection(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -94,20 +97,25 @@ private fun EpisodeWatchActionsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EpisodeRowDownloadButton(
-            episodeNumber = state.episodeNumber,
-            download = state.download,
-            onDownloadClick = { onEvent(EpisodePlayerUiEvent.OnDownloadClick(state.episodeNumber)) },
-            onCancelClick = { onEvent(EpisodePlayerUiEvent.OnCancelDownloadClick(state.episodeNumber)) },
-            onDeleteClick = { onEvent(EpisodePlayerUiEvent.OnDeleteDownloadClick(state.episodeNumber)) },
-            modifier = Modifier
-                .width(iconPillWidth)
-                .height(pillHeight)
-                .background(
-                    color = pillColor,
-                    shape = pillShape,
-                ),
-        )
+        // Why: hidden where the platform keeps no downloads, so no empty pill is left behind.
+        if (state.download != EpisodeRowDownload.Hidden) {
+            Box(
+                modifier = Modifier
+                    .width(iconPillWidth)
+                    .height(pillHeight)
+                    .clip(pillShape)
+                    .background(pillColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                EpisodeRowDownloadButton(
+                    episodeNumber = state.episodeNumber,
+                    download = state.download,
+                    onDownloadClick = { onEvent(EpisodePlayerUiEvent.OnDownloadClick(state.episodeNumber)) },
+                    onCancelClick = { onEvent(EpisodePlayerUiEvent.OnCancelDownloadClick(state.episodeNumber)) },
+                    onDeleteClick = { onEvent(EpisodePlayerUiEvent.OnDeleteDownloadClick(state.episodeNumber)) },
+                )
+            }
+        }
         IconButton(
             onClick = {
                 onEvent(
@@ -237,4 +245,5 @@ private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
 }
 
 // Why: rounded up as the series' rows round theirs, so a short episode reads "1 min" rather than "0 min".
-private fun Duration.toRoundedUpMinutes(): Int = ((inWholeSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt()
+private fun Duration.toRoundedUpMinutes(): Int =
+    ((inWholeSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt()

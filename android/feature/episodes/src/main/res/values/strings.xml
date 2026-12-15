@@ -24,15 +24,10 @@
     <string name="episodes_back">Back</string>
     <string name="episodes_close">Close</string>
     <string name="episodes_not_published">This series isn\'t available yet.</string>
-    <string name="episode_player_title">%1$s · Episode %2$d</string>
-    <string name="episode_player_close">Close player</string>
-    <string name="episode_player_mode_video">Video</string>
-    <string name="episode_player_mode_podcast">Podcast</string>
     <string name="episode_player_episode">Episode %d</string>
     <string name="episode_player_episode_of">Episode %1$d of %2$d</string>
     <string name="episode_player_chapter">%1$s %2$d</string>
     <string name="episode_player_chapters">%1$s %2$d–%3$d</string>
-    <string name="episode_player_remaining">−%s</string>
     <string name="episode_player_play">Play</string>
     <string name="episode_player_pause">Pause</string>
     <string name="episode_player_skip_backward">Back 15 seconds</string>
@@ -70,7 +65,6 @@
     <string name="episode_player_listen_now">Listen now</string>
     <string name="episode_player_cancel">Cancel</string>
     <string name="episode_player_see_pro">See Pro</string>
-    <string name="episode_player_up_next">Up next</string>
     <string name="episode_player_transcript_hint">Tap a line to jump to it</string>
     <string name="episodes_download">Download episode</string>
     <string name="episodes_download_cancel">Cancel download, %d%%</string>

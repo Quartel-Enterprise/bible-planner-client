@@ -157,7 +157,7 @@ private fun BoxScope.FailureOverlay(
 ) {
     val isOffline = failure == EpisodeFailureModel.NO_CONNECTION
     StartOverlayColumn {
-        OverlayKicker(
+        OverlayKickerRow(
             text = stringResource(
                 if (isOffline) R.string.episode_player_offline_title else R.string.episode_player_failed_title,
             ),
@@ -193,7 +193,7 @@ private fun BoxScope.EndedOverlay(
     val onNextClick = { onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick) }
     StartOverlayColumn {
         if (next == null) {
-            OverlayKicker(
+            OverlayKickerRow(
                 text = stringResource(R.string.episode_player_finished),
                 icon = Icons.Rounded.CheckCircle,
                 color = stageMuted,
@@ -205,7 +205,7 @@ private fun BoxScope.EndedOverlay(
             )
             return@StartOverlayColumn
         }
-        OverlayKicker(
+        OverlayKickerRow(
             text = when {
                 next.isLocked -> stringResource(
                     R.string.episode_player_next_pro,
@@ -320,7 +320,7 @@ private fun BoxScope.StartOverlayColumn(content: @Composable ColumnScope.() -> U
 }
 
 @Composable
-private fun OverlayKicker(
+private fun OverlayKickerRow(
     text: String,
     icon: ImageVector,
     color: Color,

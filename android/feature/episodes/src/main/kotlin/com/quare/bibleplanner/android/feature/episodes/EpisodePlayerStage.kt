@@ -36,6 +36,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -71,6 +72,8 @@ internal fun EpisodeStageDisplay(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     overlayModifier: Modifier = Modifier,
+    subtitleBottomPadding: Dp = 14.dp,
+    isPictureOnly: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -89,6 +92,8 @@ internal fun EpisodeStageDisplay(
                 .matchParentSize()
                 .then(overlayModifier),
         ) {
+            // Why: a card over the stage (the end, a failure) reads alone, without the scene's words behind it.
+            if (isPictureOnly) return@Box
             state.frame?.elements?.let { elements ->
                 StageElementsColumn(
                     elements = elements,
@@ -110,8 +115,9 @@ internal fun EpisodeStageDisplay(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(
-                            horizontal = 16.dp,
-                            vertical = 14.dp,
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = subtitleBottomPadding,
                         ),
                 )
             }

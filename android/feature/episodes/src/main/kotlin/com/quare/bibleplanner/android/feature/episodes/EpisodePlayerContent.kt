@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -79,7 +79,8 @@ internal fun EpisodePlayerContent(
             onBackCompleted = onFullScreenToggle,
         )
         if (loaded != null && isFullScreen) {
-            EpisodeWatchStage(
+            HiddenSystemBarsEffect()
+            EpisodeWatchStageBox(
                 state = loaded,
                 isFullScreen = true,
                 onFullScreenToggle = onFullScreenToggle,
@@ -133,12 +134,12 @@ private fun WatchPageLayout(
                 .fillMaxWidth()
                 .aspectRatio(STAGE_ASPECT_RATIO)
             when (state) {
-                EpisodePlayerUiState.Loading -> StageFrame(modifier = stageModifier) {
+                EpisodePlayerUiState.Loading -> StageFrameBox(modifier = stageModifier) {
                     StageLoadingOverlay()
                     MinimizeButton(onEvent = onEvent)
                 }
 
-                is EpisodePlayerUiState.Stopped -> StageFrame(modifier = stageModifier) {
+                is EpisodePlayerUiState.Stopped -> StageFrameBox(modifier = stageModifier) {
                     StageStoppedOverlay(
                         title = state.title ?: stringResource(
                             R.string.episode_player_episode,
@@ -149,7 +150,7 @@ private fun WatchPageLayout(
                     MinimizeButton(onEvent = onEvent)
                 }
 
-                is EpisodePlayerUiState.Loaded -> EpisodeWatchStage(
+                is EpisodePlayerUiState.Loaded -> EpisodeWatchStageBox(
                     state = state,
                     isFullScreen = false,
                     onFullScreenToggle = onFullScreenToggle,
@@ -203,7 +204,7 @@ private fun ColumnScope.WatchPageList(
         ),
     ) {
         item(key = DETAILS_KEY) {
-            EpisodeWatchDetails(
+            EpisodeWatchDetailsSection(
                 state = state,
                 onEvent = onEvent,
                 modifier = itemModifier.padding(bottom = 20.dp),

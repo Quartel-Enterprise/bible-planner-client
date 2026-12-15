@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,7 +35,6 @@ import com.quare.bibleplanner.android.designsystem.episode.EpisodeTile
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
-import androidx.compose.material3.Icon
 
 private const val DURATION_BADGE_ALPHA = 0.7f
 private val rowShape = RoundedCornerShape(16.dp)
@@ -139,7 +139,7 @@ internal fun EpisodeWatchRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                if (isCurrent) CurrentEpisodeKicker(row.playback)
+                if (isCurrent) CurrentEpisodeKickerRow(row.playback)
                 Text(
                     text = stringResource(
                         R.string.episode_player_row_title,
@@ -179,7 +179,7 @@ internal fun EpisodeWatchRow(
 
 // Why: the row of the episode on screen says it plays or is paused, with the bars the mini player shows.
 @Composable
-private fun CurrentEpisodeKicker(playback: EpisodeRowPlayback) {
+private fun CurrentEpisodeKickerRow(playback: EpisodeRowPlayback) {
     val labelRes = when (playback) {
         EpisodeRowPlayback.PLAYING, EpisodeRowPlayback.LOADING -> R.string.episodes_state_playing
         EpisodeRowPlayback.PAUSED -> R.string.episodes_state_paused

@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /*
  * Why: the full screen button turns the phone on its side, as a video player does, and leaving it turns it back; the
@@ -15,28 +17,34 @@ import androidx.core.view.WindowCompat
 internal class PlayerOrientation(
     private val activity: Activity?,
 ) {
-    var hasRequested: Boolean = false
-        private set
+    private val playerOrientations = setOf(
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+    )
 
     fun enterFullScreen() {
-        request(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
 
     // Why: a phone held on its side would show full screen again, so leaving it turns the screen upright.
     fun exitFullScreen(isOnItsSide: Boolean) {
-        request(
-            if (isOnItsSide) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
-        )
+        activity?.requestedOrientation = if (isOnItsSide) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 
+    /*
+     * Why: turning the screen recreates the activity and disposes the player with it, which must keep the rotation it
+     * asked for; only leaving the player gives it back, and only a rotation the player asked for.
+     */
     fun release() {
-        if (hasRequested) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-
-    private fun request(orientation: Int) {
         val safeActivity = activity ?: return
-        hasRequested = true
-        safeActivity.requestedOrientation = orientation
+        if (safeActivity.isChangingConfigurations) return
+        if (safeActivity.requestedOrientation in playerOrientations) {
+            safeActivity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 }
 
@@ -55,12 +63,23 @@ internal fun rememberPlayerOrientation(): PlayerOrientation {
 internal fun LightStatusBarIconsEffect() {
     val activity = LocalActivity.current
     DisposableEffect(activity) {
-        val window = activity?.window
-        val controller = window?.let { safeWindow -> WindowCompat.getInsetsController(safeWindow, safeWindow.decorView) }
+        val controller = activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
         val wasLight = controller?.isAppearanceLightStatusBars
         controller?.isAppearanceLightStatusBars = false
         onDispose {
             if (wasLight != null) controller.isAppearanceLightStatusBars = wasLight
         }
+    }
+}
+
+// Why: full screen gives the whole screen to the stage; a swipe from an edge shows the bars for a moment.
+@Composable
+internal fun HiddenSystemBarsEffect() {
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        val controller = activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
