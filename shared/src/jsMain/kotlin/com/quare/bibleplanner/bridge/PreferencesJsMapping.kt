@@ -3,7 +3,6 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.provider.platform.Platform
-import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.applanguage.presentation.model.AppLanguageUiState
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
@@ -18,7 +17,6 @@ import software.quare.loadable.valueOrNull
  * "standard", "medium" or "high". With the mapping of the preference sheets' presenters, it is kept out of the
  * @JsExport files, so the helpers stay out of the library's exports (where even private names clash).
  */
-internal fun String.toLanguageOrNull(): Language? = Language.entries.find { it.toLocaleTag() == this }
 
 // Why: spelled out instead of derived from the enum names, so renaming an entry can't change what the web reads.
 internal fun Theme.toKey(): String = when (this) {

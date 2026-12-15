@@ -1,12 +1,23 @@
 import type { EpisodePlayerMessages, EpisodesMessages } from '@/i18n/messages'
-import type { EpisodeNext, EpisodePlayer, EpisodePlayerSheetKey } from './model'
+import type { EpisodeNext, EpisodePlayer, EpisodePlayerSheetKey, EpisodeScene } from './model'
+
+/** How long the controls stay on the playing stage after the pointer last moved or the stage was tapped. */
+export const CONTROLS_HIDE_MS = 3000
+
+/** Below the tablet layout: the stage runs edge to edge and the gear's sheets rise from the bottom as a drawer. */
+export const PHONE_WIDTH_QUERY = '(max-width: 767px)'
 
 /** How much a scene zooms across its length, and how far a panning one moves, as a share of the stage. */
 const KEN_BURNS_ZOOM = 0.12
 const PAN_SHIFT = 0.04
 
-// Why: the settings root has no sheet on the web yet (nothing opens it until the watch page ships), so it isn't drawn.
-const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>(['subtitles', 'audio_language', 'speed', 'sleep_timer'])
+const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>([
+  'settings',
+  'subtitles',
+  'audio_language',
+  'speed',
+  'sleep_timer',
+])
 
 export function isSheetKey(key: string | null | undefined): key is EpisodePlayerSheetKey {
   return typeof key === 'string' && sheetKeys.has(key)
@@ -39,16 +50,18 @@ export function headingDetails(player: EpisodePlayer, strings: EpisodePlayerMess
   return chapters ? `${chapters} · ${episode}` : episode
 }
 
-/** "Genesis 1–2 · 18 min", what the next episode covers. */
-export function nextDetails(
-  next: EpisodeNext,
-  bookName: string,
-  strings: EpisodePlayerMessages,
-  episodes: EpisodesMessages,
-): string {
-  const duration = episodes.durationMinutes(next.durationMinutes)
-  const chapters = chaptersText(bookName, next.firstChapter, next.lastChapter, strings)
-  return chapters ? `${chapters} · ${duration}` : duration
+/** The episode's length in whole minutes, rounded up as the series lists it; the row's, once the series loaded. */
+export function episodeMinutes(player: EpisodePlayer): number {
+  const row = player.episodes.find((episode) => episode.number === player.episodeNumber)
+  return row?.durationMinutes ?? Math.ceil(player.durationSeconds / 60)
+}
+
+/** "Genesis 1–2 · Episode 1 of 16 · 14 min", the line under the watch page's title. */
+export function watchDetails(player: EpisodePlayer, strings: EpisodePlayerMessages, episodes: EpisodesMessages): string {
+  const minutes = episodeMinutes(player)
+  // Why: before the series or the audio say how long it is, the line leaves the length out rather than say 0 min.
+  if (minutes <= 0) return headingDetails(player, strings)
+  return `${headingDetails(player, strings)} · ${episodes.durationMinutes(minutes)}`
 }
 
 /** What the card over the ended stage says above the next episode's title. */
@@ -81,4 +94,9 @@ export function sceneTransform(motion: string, progress: number): string {
   }
   const zoom = motion === 'zoom_out' ? 1 + KEN_BURNS_ZOOM * (1 - progress) : 1 + KEN_BURNS_ZOOM * progress
   return `scale(${String(zoom)})`
+}
+
+/** A scene's identity: its picture without the grant and when it starts, so a renewed grant keeps its image. */
+export function sceneKey(scene: EpisodeScene): string {
+  return `${scene.imageCacheKey}@${String(scene.fromSeconds)}`
 }

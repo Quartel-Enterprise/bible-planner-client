@@ -1,5 +1,11 @@
 # Compose UI tests
 
+> **Removed.** The shared screens these tests covered were deleted with the shared Compose UI (see
+> [the native UI migration](../architecture/native-ui-migration.md)), and so were every Compose UI test and the
+> `desktop` and `ios` jobs of `ui-tests`. Native screens are checked by `:androidApp`'s
+> [end-to-end flows](end-to-end-tests.md) only: they have no screenshot tests yet. What follows describes the setup
+> the tests had; it goes with the Compose plugin.
+
 Screens are tested with Compose Multiplatform's
 [`runComposeUiTest`](https://kotlinlang.org/docs/multiplatform/compose-test.html), the API JetBrains
 recommends for multiplatform UI tests. A test is written once, in `commonTest`, and runs on:
@@ -86,12 +92,8 @@ internal class ReadingPlanUiTest {
 ./gradlew :feature:reading_plan:connectedAndroidDeviceTest
 ```
 
-`scripts/ui_test_shard.sh` runs those tasks for every module that has device tests, which is what
-CI runs (`desktop`, `connected` or `ios`), with any Gradle arguments that follow the shard:
-
-```bash
-./scripts/ui_test_shard.sh desktop 0 1 -PuiTests=only
-```
+`scripts/ui_test_shard.sh` runs the device tests CI runs (`assemble` or `connected`), with any
+Gradle arguments that follow the shard:
 
 ```bash
 ./scripts/ui_test_shard.sh connected 0 1

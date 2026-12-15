@@ -119,5 +119,5 @@ and `androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest
 `com.quare.bibleplanner.test/com.quare.bibleplanner.e2e.E2eTestRunner`, as
 [task-emulator.md](../../.claude/skills/task-emulator.md) describes.
 
-`scripts/ui_test_shard.sh` gives `:androidApp`'s flows shard 0 of the `android` job of `ui-tests` to
-themselves: they are by far the longest module on the device (see [CI](../ci.md#ui-tests)).
+`scripts/ui_test_shard.sh` runs them in the `android` job of `ui-tests`, its only shard (see
+[CI](../ci.md#ui-tests)).

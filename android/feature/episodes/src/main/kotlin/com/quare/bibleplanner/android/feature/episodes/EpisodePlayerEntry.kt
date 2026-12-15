@@ -1,21 +1,36 @@
 package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
+import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 internal fun EpisodePlayerNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(key = this) {
     val viewModel = koinViewModel<EpisodePlayerViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSnackbarController = koinInject<AppSnackbarController>()
+    val context = LocalContext.current
+    ActionCollector(viewModel.uiAction) { action ->
+        when (action) {
+            is EpisodePlayerUiAction.ShowDownloadFailure -> appSnackbarController.showEpisodeDownloadFailure(
+                context = context,
+                isNoStorage = action.isNoStorage,
+            )
+        }
+    }
     /*
      * Why: an entry is composed while its scene shows, so the root's mini player steps aside until it leaves. It is
      * shown only while the app is in the foreground too, as on iOS, so an episode ending on the lock screen is left to

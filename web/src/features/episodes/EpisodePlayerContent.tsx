@@ -1,54 +1,75 @@
-import { ChevronLeft, LoaderCircle, MonitorPlay } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { LoaderCircle, MonitorPlay } from 'lucide-react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
+import { FrameHeader } from '@/components/FrameHeader'
+import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { EpisodePlayerMessages } from '@/i18n/messages'
 import { isInDialog } from '@/lib/isInDialog'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
-import { useScreenLabel } from '@/navigation/screenPath'
+import { cn } from '@/lib/utils'
+import { useScreenLabel, useScreenParents } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import {
-  EpisodeHeading,
-  EpisodeModeToggle,
-  EpisodeNextCard,
-  EpisodePlaybackButtons,
-  EpisodeProgressSlider,
-  EpisodeSecondaryActions,
-} from './EpisodePlayerControls'
 import { EpisodePlayerSheet } from './EpisodePlayerSheets'
-import { EpisodePlayerStage, EpisodeStatusCard } from './EpisodePlayerStage'
-import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
+import { EpisodePlayerStage, type FullScreen, type StageActions } from './EpisodePlayerStage'
 import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
+import { EpisodeWatchDetails } from './EpisodeWatchDetails'
+import { EpisodeWatchSeriesSection, EpisodeWatchSideCard } from './EpisodeWatchSeries'
 import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
-import { canSkip, isSheetKey, isShowingStatusOverlay } from './playerFormat'
+import { canSkip, isSheetKey, PHONE_WIDTH_QUERY } from './playerFormat'
 
-/** The window from which the transcript stands beside the player in both modes. */
+/** From this width the series and the transcript stand in a card beside the stage, as on the desktop board. */
 const WIDE_PLAYER_QUERY = '(min-width: 1024px)'
 
 /** Where Space keeps its own meaning (pressing a button, typing), so it doesn't play or pause. */
-const SPACE_OWNERS = 'input, textarea, select, button, a[href], [role="button"], [role="option"], [role="switch"], [role="radio"], [contenteditable="true"]'
+const SPACE_OWNERS = 'input, textarea, select, button, a[href], [role="button"], [role="option"], [role="switch"], [role="radio"], [role="tab"], [contenteditable="true"]'
 
 /** Where the arrow keys keep their own meaning (the position slider, a list's focus, a segmented switch). */
 const ARROW_OWNERS = 'input, textarea, select, [role="option"], [role="radio"], [role="slider"], [role="tab"], [contenteditable="true"]'
 
+/**
+ * Where a letter is typed rather than a command. Why: the position slider, a range input, keeps the focus after a drag
+ * and takes no letters, so F, C, T and I still work from it.
+ */
+const TYPING_OWNERS = 'input:not([type="range"]), textarea, select, [contenteditable="true"]'
+
+/** What the letter keys do on the watch page, as its menu shows them. */
+interface LetterCommands {
+  readonly onFullScreen: () => void
+  readonly onSubtitles: () => void
+  readonly onTranscript: () => void
+  readonly onMinimize: () => void
+}
+
 /*
  * Why: Space plays or pauses and the arrows skip 15 seconds anywhere on the page but where a control already uses those
- * keys. An open dialog keeps its own keys (Escape closes a sheet), and so does a screen pushed over the player. The
- * arrows wait for a position, as the skip buttons do, so loading or a failure never seeks.
+ * keys; F, C, T and I do what the stage's menu lists them for. An open dialog keeps its own keys (Escape closes a
+ * sheet), and so does a screen pushed over the player. The arrows wait for a position, as the skip buttons do, so
+ * loading or a failure never seeks.
  */
-function usePlayerShortcuts(isActive: boolean, isSkippable: boolean, events: EpisodePlayerEvents) {
+function usePlayerShortcuts(
+  isActive: boolean,
+  isSkippable: boolean,
+  events: EpisodePlayerEvents,
+  letters: LetterCommands,
+) {
   const eventsRef = useRef(events)
+  const lettersRef = useRef(letters)
   useEffect(() => {
     eventsRef.current = events
+    lettersRef.current = letters
   })
   useEffect(() => {
     if (!isActive) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isInDialog(event.target)) return
       const target = event.target instanceof Element ? event.target : null
+      const commands = lettersRef.current
+      const letter = event.key.length === 1 ? event.key.toLowerCase() : null
+      const isTyping = target?.closest(TYPING_OWNERS) != null
       if (event.key === ' ' && !target?.closest(SPACE_OWNERS)) {
         event.preventDefault()
         // Why: a held Space repeats its keydown, which would play and pause over and over.
@@ -59,6 +80,11 @@ function usePlayerShortcuts(isActive: boolean, isSkippable: boolean, events: Epi
       } else if (event.key === 'ArrowRight' && isSkippable && !target?.closest(ARROW_OWNERS)) {
         event.preventDefault()
         eventsRef.current.handleSkipForwardClick()
+      } else if (letter !== null && !isTyping && !event.repeat) {
+        const command = { f: commands.onFullScreen, c: commands.onSubtitles, t: commands.onTranscript, i: commands.onMinimize }[letter]
+        if (command === undefined) return
+        event.preventDefault()
+        command()
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -68,57 +94,72 @@ function usePlayerShortcuts(isActive: boolean, isSkippable: boolean, events: Epi
   }, [isActive, isSkippable])
 }
 
-function Controls({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
-  return (
-    <>
-      <EpisodeProgressSlider player={player} events={events} />
-      <EpisodePlaybackButtons status={player.status} events={events} />
-      <EpisodeSecondaryActions player={player} events={events} />
-      {player.nextEpisode && <EpisodeNextCard next={player.nextEpisode} bookName={player.bookName} events={events} />}
-    </>
-  )
-}
-
-function StatusPanel({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
-  return (
-    <EpisodeStatusCard player={player} events={events} className="min-h-56 rounded-2xl bg-episode-stage" />
-  )
+/** The browser's full screen for the stage, where the browser allows it; it leaves it when a screen covers the player. */
+function useFullScreen(): FullScreen & { ref: RefObject<HTMLDivElement | null> } {
+  const ref = useRef<HTMLDivElement>(null)
+  const [isFullScreen, setIsFullScreen] = useState(false)
+  useEffect(() => {
+    const onChange = () => {
+      setIsFullScreen(ref.current !== null && document.fullscreenElement === ref.current)
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+    }
+  }, [])
+  // Why: the screens and dialogs the player opens draw under a full screen element, so it leaves it first.
+  const isTop = useIsTopScreen()
+  useEffect(() => {
+    if (!isTop) exitFullScreen()
+  }, [isTop])
+  const isSupported = typeof document.fullscreenEnabled === 'boolean' && document.fullscreenEnabled
+  const toggle = () => {
+    const request = document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen()
+    request?.catch(() => undefined)
+  }
+  return { ref, isFullScreen, isSupported, toggle }
 }
 
 /*
- * Why: a narrow window lays the player out in one column: the video with its controls under it, or the podcast's
- * transcript (or the card of its status) between the heading and the controls. A wide one keeps the transcript beside
- * the player in both modes.
+ * Why: the watch page (board F9WebWatch). From 1024 px the stage and the details stand on the left and the card with
+ * the series and the transcript on the right; narrower, one column: on a phone the stage runs edge to edge and stays at
+ * the top while the details and the series scroll under it, and a tablet keeps the text to 680 px.
  */
-function LoadedPlayer({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
+function LoadedPlayer({
+  player,
+  events,
+  actions,
+  fullScreenRef,
+}: {
+  player: EpisodePlayer
+  events: EpisodePlayerEvents
+  actions: StageActions
+  fullScreenRef: RefObject<HTMLDivElement | null>
+}) {
   const isWide = useMediaQuery(WIDE_PLAYER_QUERY)
-  const isVideo = !player.isAudioOnly
-  const isCovered = isShowingStatusOverlay(player)
-  const transcript = (
-    <EpisodePlayerTranscript
-      lines={player.transcript}
-      currentLineNumber={player.currentLineNumber}
+  const isPhone = useMediaQuery(PHONE_WIDTH_QUERY)
+  const stage = (
+    <EpisodePlayerStage
+      player={player}
       events={events}
-      className={isWide ? 'h-[calc(100svh-7rem)]' : 'h-[50svh] min-h-72'}
+      actions={actions}
+      fullScreenRef={fullScreenRef}
+      className={cn(isPhone && !actions.fullScreen.isFullScreen && 'sticky top-(--header-height,3.5rem) z-[5] -mx-4 -mt-4')}
     />
   )
-  const main = (
-    <div className="flex min-w-0 flex-col gap-5">
-      {isVideo && <EpisodePlayerStage player={player} events={events} />}
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-        <EpisodeModeToggle isAudioOnly={player.isAudioOnly} events={events} />
-        <EpisodeHeading player={player} />
-        {!isVideo && isCovered && <StatusPanel player={player} events={events} />}
-        {!isVideo && !isCovered && !isWide && transcript}
-        <Controls player={player} events={events} />
-      </div>
-    </div>
-  )
-  if (!isWide) return main
+  const details = <EpisodeWatchDetails player={player} events={events} isCompact={isPhone} />
+  // Why: one tree at every width, so the stage, the full screen's element, isn't remounted (which leaves the full screen)
+  // when going full screen widens the window past 1024 px.
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-6">
-      {main}
-      {transcript}
+    <div className={cn(isWide ? 'grid grid-cols-[minmax(0,1fr)_24rem] items-start gap-6' : 'flex flex-col')}>
+      <div className="flex min-w-0 flex-col gap-5">
+        {stage}
+        <div className={cn('flex w-full flex-col gap-5', !isWide && 'mx-auto max-w-[680px]')}>
+          {details}
+          {!isWide && <EpisodeWatchSeriesSection player={player} events={events} />}
+        </div>
+      </div>
+      {isWide && <EpisodeWatchSideCard player={player} events={events} />}
     </div>
   )
 }
@@ -166,8 +207,9 @@ interface Props {
 }
 
 /**
- * The episode player: the 16:9 stage or the podcast's transcript, the controls, the next episode and the settings
- * sheets. It fills the page, under a bar with the way out; leaving it keeps the episode playing.
+ * The episode's watch page, inside the app's frame under its breadcrumb: the stage with its controls, the episode's
+ * details and actions, the series and the transcript, and the gear's sheets. Minimizing it, or going back, leaves the
+ * episode playing in the mini player.
  */
 export function EpisodePlayerContent({ state, events }: Props) {
   const strings = useMessages()
@@ -199,23 +241,46 @@ export function EpisodePlayerContent({ state, events }: Props) {
   useScreenLabel(title || null, close)
   const player = state?.status === 'loaded' ? state.player : null
   const openSheet = player?.openSheet
-  usePlayerShortcuts(isTop && player != null && !isSheetKey(openSheet), player != null && canSkip(player.status), events)
+  const { ref: fullScreenRef, ...fullScreen } = useFullScreen()
+  const actions: StageActions = { fullScreen, onMinimize: close }
+  usePlayerShortcuts(isTop && player != null && !isSheetKey(openSheet), player != null && canSkip(player.status), events, {
+    onFullScreen: () => {
+      if (fullScreen.isSupported) fullScreen.toggle()
+    },
+    onSubtitles: () => {
+      if (player) events.handleSubtitlesToggle(!player.isSubtitlesEnabled)
+    },
+    onTranscript: () => {
+      exitFullScreen()
+      if (player?.isTranscriptOpen) events.handleTranscriptClose()
+      else events.handleTranscriptOpen()
+    },
+    onMinimize: () => {
+      exitFullScreen()
+      close()
+    },
+  })
   // Why: the dialog can't show over a sheet or a screen covering the player, nor inside the stage's full screen.
   const celebrationCount = isTop && !isSheetKey(openSheet) ? player?.pendingCelebrationEpisodeCount : null
   useEffect(() => {
     if (celebrationCount != null) exitFullScreen()
   }, [celebrationCount])
+  const bookName = player?.bookName ?? state?.stopped?.bookName
+  const stoppedEpisode = state?.stopped ? strings.episodePlayer.episode(state.stopped.episodeNumber) : null
+  const current = player?.title ?? state?.stopped?.title ?? stoppedEpisode ?? title
+  // Why: opened from the book's series or its page, the book already names a way back, so it isn't a group again.
+  const parents = useScreenParents()
+  const groups = bookName && !parents.some((parent) => parent.label === bookName) ? [bookName] : []
   return (
-    <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/90 px-2 backdrop-blur md:px-4">
-        <Button variant="ghost" size="icon" aria-label={strings.episodePlayer.close} onClick={close}>
-          <ChevronLeft aria-hidden />
-        </Button>
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
-      </header>
+    <div className="flex min-h-full flex-col">
+      <FrameHeader>
+        <ScreenBreadcrumb groups={groups} current={current} />
+      </FrameHeader>
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+        {/* Why: the loaded page's heading is the episode's title under the stage; before it loads, the page keeps one. */}
+        {!player && title !== '' && <h1 className="sr-only">{title}</h1>}
         {player ? (
-          <LoadedPlayer player={player} events={events} />
+          <LoadedPlayer player={player} events={events} actions={actions} fullScreenRef={fullScreenRef} />
         ) : state?.status === 'stopped' && state.stopped ? (
           <StoppedPlayer stopped={state.stopped} events={events} />
         ) : (

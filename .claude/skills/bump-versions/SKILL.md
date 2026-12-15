@@ -181,7 +181,6 @@ source sets (`compileCommonMainKotlinMetadata`), which CI never runs and which a
 ./scripts/heavy-check.sh ./gradlew jvmTest :koverVerifyCi :verifyNewFilesCoverage -Pcoverage.baseRef=origin/main \
   -PuiTests=exclude :androidApp:assembleRelease :androidApp:testDebugUnitTest nativeAndroidUnitTests \
   assertModuleGraph --continue
-./scripts/heavy-check.sh ./gradlew screenshotTests -PscreenshotTests=verify --continue
 ./scripts/heavy-check.sh ./gradlew :shared:jsBrowserProductionLibraryDistribution
 npm --prefix web install && npm --prefix web run build && npm --prefix web run lint && npm --prefix web test
 ./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \

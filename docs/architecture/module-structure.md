@@ -94,9 +94,7 @@ src/commonMain/kotlin/.../
 └── presentation/
     ├── viewmodel/       # ViewModel
     ├── model/           # UiState, UiEvent, UiAction
-    ├── mapper/          # Domain model → presentation model (if needed)
-    ├── content/         # Content composables (Loaded/Loading variants)
-    └── component/       # Sub-composables for the screen
+    └── mapper/          # Domain model → presentation model (if needed)
 ```
 
 ## Naming Conventions
@@ -116,4 +114,3 @@ src/commonMain/kotlin/.../
 | DTO | `NounDto` | `WeekPlanDto` |
 | Entity | `NounEntity` | `BookEntity` |
 | Mapper | `NounMapper` / `NounMapperImpl` | `ReadingPlanPreferenceMapper` |
-| Root composable extension | `EntryProviderScope<NavKey>.featureName()` | `EntryProviderScope<NavKey>.day()` |
