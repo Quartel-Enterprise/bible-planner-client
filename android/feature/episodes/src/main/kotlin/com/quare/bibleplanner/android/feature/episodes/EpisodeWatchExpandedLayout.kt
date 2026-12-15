@@ -166,6 +166,16 @@ private fun StageAndDetailsColumn(
             EpisodeWatchActionsRow(
                 state = state,
                 onEvent = onEvent,
+                // Why: the page's end gap goes under the parts, or under the actions when there are none.
+                modifier = Modifier.padding(
+                    start = detailsPadding,
+                    end = detailsPadding,
+                    bottom = if (state.timelineParts.isEmpty()) 24.dp else 0.dp,
+                ),
+            )
+            EpisodeWatchPartsCard(
+                state = state,
+                onEvent = onEvent,
                 modifier = Modifier.padding(
                     start = detailsPadding,
                     end = detailsPadding,

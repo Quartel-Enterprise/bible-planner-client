@@ -355,6 +355,7 @@ object AnalyticsEventNames {
     const val EPISODE_PLAYER_AUDIO_ONLY_TOGGLED = "episode_player_audio_only_toggled"
     const val EPISODE_PLAYER_TRANSCRIPT_OPENED = "episode_player_transcript_opened"
     const val EPISODE_PLAYER_TRANSCRIPT_CLOSED = "episode_player_transcript_closed"
+    const val EPISODE_PLAYER_PARTS_TOGGLED = "episode_player_parts_toggled"
     const val EPISODE_PLAYER_AUTOPLAY_TOGGLED = "episode_player_autoplay_toggled"
     const val EPISODE_PLAYER_SHEET_OPENED = "episode_player_sheet_opened"
     const val EPISODE_PLAYER_SHEET_DISMISSED = "episode_player_sheet_dismissed"

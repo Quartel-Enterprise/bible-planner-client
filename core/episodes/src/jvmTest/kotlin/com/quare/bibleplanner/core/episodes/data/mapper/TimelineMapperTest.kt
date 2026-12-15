@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridCellModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridHighlightModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridRowModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineListItemModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -419,6 +420,270 @@ internal class TimelineMapperTest {
         assertEquals(listOf("kept"), list.items.map { item -> item.text })
     }
 
+    @Test
+    fun `GIVEN a timeline published before parts existed WHEN mapping THEN it has no parts`() {
+        // Given
+        val dto = genesisTimeline()
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(emptyList(), timeline.parts)
+    }
+
+    @Test
+    fun `GIVEN a timeline without the parts key WHEN mapping THEN it has no parts and keeps its elements`() {
+        // Given
+        val dto = timeline(
+            elements = """{"type": "quote", "text": "In the beginning", "from": {"line": 1}, "to": {"line": 2}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(emptyList(), timeline.parts)
+        assertEquals(1, timeline.elements.size)
+    }
+
+    @Test
+    fun `GIVEN parts anchored to lines WHEN mapping THEN each part starts at the start of its line`() {
+        // Given
+        val dto = timeline(
+            parts = """{"title": "Uma noite sem nenhuma luz", "from": {"line": 1}}, """ +
+                """{"title": "Quem escreveu", "from": {"line": 2}}, """ +
+                """{"title": "O que vem pela frente", "from": {"line": 3}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf(
+                TimelinePartModel(
+                    title = "Uma noite sem nenhuma luz",
+                    lineNumber = 1,
+                    startSeconds = 0.0,
+                ),
+                TimelinePartModel(
+                    title = "Quem escreveu",
+                    lineNumber = 2,
+                    startSeconds = 10.0,
+                ),
+                TimelinePartModel(
+                    title = "O que vem pela frente",
+                    lineNumber = 3,
+                    startSeconds = 20.0,
+                ),
+            ),
+            timeline.parts,
+        )
+    }
+
+    @Test
+    fun `GIVEN the same parts in three languages WHEN mapping THEN each language gets the times of its own lines`() {
+        // Given
+        val parts = """{"title": "Part one", "from": {"line": 1}}, {"title": "Part two", "from": {"line": 3}}"""
+        val dtos = listOf(
+            timeline(
+                lines = lines(
+                    secondStart = 10.0,
+                    thirdStart = 20.0,
+                ),
+                parts = parts,
+            ),
+            timeline(
+                lines = lines(
+                    secondStart = 12.5,
+                    thirdStart = 27.25,
+                ),
+                parts = parts,
+            ),
+            timeline(
+                lines = lines(
+                    secondStart = 9.0,
+                    thirdStart = 18.5,
+                ),
+                parts = parts,
+            ),
+        )
+
+        // When
+        val starts = dtos.map { dto -> map(dto).parts.map(TimelinePartModel::startSeconds) }
+
+        // Then
+        assertEquals(
+            listOf(
+                listOf(0.0, 20.0),
+                listOf(0.0, 27.25),
+                listOf(0.0, 18.5),
+            ),
+            starts,
+        )
+    }
+
+    @Test
+    fun `GIVEN an empty parts list WHEN mapping THEN it has no parts`() {
+        // Given
+        val dto = timeline(parts = "")
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(emptyList(), timeline.parts)
+    }
+
+    @Test
+    fun `GIVEN a part pointing at a missing line WHEN mapping THEN skips only that part`() {
+        // Given
+        val dto = timeline(
+            parts = """{"title": "First", "from": {"line": 1}}, """ +
+                """{"title": "Lost", "from": {"line": 99}}, """ +
+                """{"title": "Second", "from": {"line": 2}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf("First", "Second"),
+            timeline.parts.map(TimelinePartModel::title),
+        )
+    }
+
+    @Test
+    fun `GIVEN a part out of order WHEN mapping THEN skips that part and keeps the later ones in order`() {
+        // Given
+        val dto = timeline(
+            lines = lines(
+                secondStart = 10.0,
+                thirdStart = 20.0,
+                fourthStart = 30.0,
+            ),
+            parts = """{"title": "First", "from": {"line": 1}}, """ +
+                """{"title": "Third", "from": {"line": 3}}, """ +
+                """{"title": "Back to two", "from": {"line": 2}}, """ +
+                """{"title": "Fourth", "from": {"line": 4}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf(1 to "First", 3 to "Third", 4 to "Fourth"),
+            timeline.parts.map { part -> part.lineNumber to part.title },
+        )
+    }
+
+    @Test
+    fun `GIVEN two parts on the same line WHEN mapping THEN keeps only the first`() {
+        // Given
+        val dto = timeline(
+            parts = """{"title": "First", "from": {"line": 2}}, """ +
+                """{"title": "Again", "from": {"line": 2}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf("First"),
+            timeline.parts.map(TimelinePartModel::title),
+        )
+    }
+
+    @Test
+    fun `GIVEN a part out of order after a skipped part WHEN mapping THEN orders it against the last kept part`() {
+        // Given
+        val dto = timeline(
+            parts = """{"title": "First", "from": {"line": 1}}, """ +
+                """{"title": "Lost", "from": {"line": 99}}, """ +
+                """{"title": "Third", "from": {"line": 3}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf("First", "Third"),
+            timeline.parts.map(TimelinePartModel::title),
+        )
+    }
+
+    @Test
+    fun `GIVEN unreadable parts WHEN mapping THEN skips each of them and keeps the timeline`() {
+        // Given
+        val dto = timeline(
+            elements = """{"type": "quote", "text": "In the beginning", "from": {"line": 1}, "to": {"line": 2}}""",
+            parts = """{"from": {"line": 1}}, """ +
+                """{"title": "No anchor"}, """ +
+                """{"title": 7, "from": {"line": 1}}, """ +
+                """{"title": "Line as text", "from": {"line": "one"}}, """ +
+                """{"title": "Until the end", "from": "end"}, """ +
+                """{"title": "Odd anchor", "from": "start"}, """ +
+                """{"title": "Kept", "from": {"line": 2}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf(
+                TimelinePartModel(
+                    title = "Kept",
+                    lineNumber = 2,
+                    startSeconds = 10.0,
+                ),
+            ),
+            timeline.parts,
+        )
+        assertEquals(1, timeline.elements.size)
+    }
+
+    @Test
+    fun `GIVEN a part with a blank title WHEN mapping THEN skips that part`() {
+        // Given
+        val dto = timeline(
+            parts = """{"title": "", "from": {"line": 1}}, """ +
+                """{"title": "   ", "from": {"line": 2}}, """ +
+                """{"title": "Kept", "from": {"line": 3}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf("Kept"),
+            timeline.parts.map(TimelinePartModel::title),
+        )
+    }
+
+    @Test
+    fun `GIVEN a part title with surrounding spaces WHEN mapping THEN trims the title`() {
+        // Given
+        val dto = timeline(
+            parts = """{"title": "  Uma noite sem nenhuma luz \n", "from": {"line": 1}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        assertEquals(
+            listOf("Uma noite sem nenhuma luz"),
+            timeline.parts.map(TimelinePartModel::title),
+        )
+    }
+
     private fun map(dto: TimelineDto): EpisodeTimelineModel = mapper.toModel(
         dto = dto,
         imageUrl = { image -> "image:$image" },
@@ -430,25 +695,39 @@ internal class TimelineMapperTest {
     )
 
     private fun timeline(
+        lines: String = lines(
+            secondStart = 10.0,
+            thirdStart = 20.0,
+        ),
         scenes: String = "",
         elements: String = "",
+        parts: String? = null,
     ): TimelineDto = dtoJson.decodeFromString(
         TimelineDto.serializer(),
         """
         {
           "episode": {"title": "Test"},
           "speakers": {"guide": "Diego"},
-          "lines": [
-            {"n": 1, "speaker": "guide", "start": 0.0, "end": 10.0, "text": "one"},
-            {"n": 2, "speaker": "guide", "start": 10.0, "end": 20.0, "text": "two"},
-            {"n": 3, "speaker": "guide", "start": 20.0, "end": 40.0, "text": "three"}
-          ],
+          "lines": [$lines],
           "cues": [],
           "scenes": [$scenes],
+          ${parts?.let { "\"parts\": [$it]," }.orEmpty()}
           "elements": [$elements]
         }
         """.trimIndent(),
     )
+
+    // Why: the same three (or four) script lines, timed as another language's audio would time them.
+    private fun lines(
+        secondStart: Double,
+        thirdStart: Double,
+        fourthStart: Double? = null,
+    ): String = listOfNotNull(
+        """{"n": 1, "speaker": "guide", "start": 0.0, "end": $secondStart, "text": "one"}""",
+        """{"n": 2, "speaker": "guide", "start": $secondStart, "end": $thirdStart, "text": "two"}""",
+        """{"n": 3, "speaker": "guide", "start": $thirdStart, "end": ${fourthStart ?: 40.0}, "text": "three"}""",
+        fourthStart?.let { start -> """{"n": 4, "speaker": "guide", "start": $start, "end": 50.0, "text": "four"}""" },
+    ).joinToString()
 
     private fun readFixture(name: String): String = requireNotNull(javaClass.getResource("/fixtures/$name")).readText()
 }

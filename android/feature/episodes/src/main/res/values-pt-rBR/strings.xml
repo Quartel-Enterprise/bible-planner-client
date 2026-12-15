@@ -124,4 +124,8 @@
         <item quantity="one">Você ouviu o episódio da série até o fim.</item>
         <item quantity="other">Você ouviu os %d episódios da série até o fim.</item>
     </plurals>
+    <string name="episode_player_parts">Neste episódio</string>
+    <string name="episode_player_parts_expanded">Aberto</string>
+    <string name="episode_player_parts_collapsed">Fechado</string>
+    <string name="episode_player_part_current">Tocando agora</string>
 </resources>

@@ -57,6 +57,8 @@ class JsEpisodePlayer internal constructor(
     val speakerName: String?,
     val transcript: Array<JsEpisodeTranscriptLine>,
     val currentLineNumber: Int?,
+    val timelineParts: Array<JsEpisodeTimelinePart>,
+    val currentTimelinePartIndex: Int?,
     val isSubtitlesEnabled: Boolean,
     val isSpeakerNameShown: Boolean,
     val isAutoPlayNextEnabled: Boolean,
@@ -136,6 +138,13 @@ class JsEpisodeGridCell internal constructor(
 class JsEpisodeSubtitle internal constructor(
     val text: String,
     val speakerName: String?,
+)
+
+// Why: a row of "In this episode"; a tap sends lineNumber back, as a transcript line's does.
+class JsEpisodeTimelinePart internal constructor(
+    val lineNumber: Int,
+    val title: String,
+    val startSeconds: Double,
 )
 
 class JsEpisodeTranscriptLine internal constructor(

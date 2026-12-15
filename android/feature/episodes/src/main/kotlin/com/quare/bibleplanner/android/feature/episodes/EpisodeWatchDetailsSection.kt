@@ -66,6 +66,10 @@ internal fun EpisodeWatchDetailsSection(
             state = state,
             onEvent = onEvent,
         )
+        EpisodeWatchPartsCard(
+            state = state,
+            onEvent = onEvent,
+        )
     }
 }
 

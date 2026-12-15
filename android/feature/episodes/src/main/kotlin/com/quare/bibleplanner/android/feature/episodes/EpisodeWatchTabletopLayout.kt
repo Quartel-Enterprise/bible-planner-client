@@ -101,6 +101,11 @@ internal fun EpisodeWatchTabletopLayout(
                     EpisodeWatchActionsRow(
                         state = loaded,
                         onEvent = onEvent,
+                        modifier = Modifier.padding(bottom = if (loaded.timelineParts.isEmpty()) 16.dp else 0.dp),
+                    )
+                    EpisodeWatchPartsCard(
+                        state = loaded,
+                        onEvent = onEvent,
                         modifier = Modifier.padding(bottom = 16.dp),
                     )
                 }

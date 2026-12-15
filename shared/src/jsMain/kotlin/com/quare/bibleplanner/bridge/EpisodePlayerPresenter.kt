@@ -26,6 +26,8 @@ class EpisodePlayerPresenter(
 
     private val transcriptCache = TranscriptJsCache()
 
+    private val partsCache = TimelinePartsJsCache()
+
     private val rowsCache = EpisodeRowsJsCache()
 
     fun observeState(onChange: (JsEpisodePlayerState) -> Unit): JsWatch {
@@ -33,6 +35,7 @@ class EpisodePlayerPresenter(
             onChange(
                 state.toJs(
                     transcriptCache = transcriptCache,
+                    partsCache = partsCache,
                     rowsCache = rowsCache,
                 ),
             )
@@ -58,6 +61,14 @@ class EpisodePlayerPresenter(
 
     fun handleTranscriptLineClick(lineNumber: Int) {
         send(EpisodePlayerUiEvent.OnTranscriptLineClick(lineNumber))
+    }
+
+    fun handleTimelinePartClick(lineNumber: Int) {
+        send(EpisodePlayerUiEvent.OnTimelinePartClick(lineNumber))
+    }
+
+    fun handleTimelinePartsToggle(isExpanded: Boolean) {
+        send(EpisodePlayerUiEvent.OnTimelinePartsToggle(isExpanded))
     }
 
     fun handleRetryClick() {

@@ -413,6 +413,7 @@ private struct NarrowEpisodeWatchPage: View {
                     VStack(alignment: .leading, spacing: 16) {
                         EpisodeWatchDetails(state: state, strings: strings)
                         EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent)
+                        EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
                         EpisodeWatchSeriesCard(state: state, strings: strings, onEvent: onEvent)
                     }
                     .padding(16)

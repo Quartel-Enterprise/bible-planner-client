@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridHighlightMo
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridRowModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineListItemModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -499,6 +500,118 @@ internal class TimelineResolverTest {
         assertNull(start)
     }
 
+    @Test
+    fun `GIVEN a timeline without parts WHEN finding the part playing THEN there is none`() {
+        // Given
+        val timeline = timeline()
+        val seconds = 5.0
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertNull(index)
+    }
+
+    @Test
+    fun `GIVEN parts WHEN finding the part playing before the first one starts THEN there is none`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 4.99
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertNull(index)
+    }
+
+    @Test
+    fun `GIVEN parts WHEN finding the part playing exactly at the start of the first THEN it is the first`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 5.0
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertEquals(0, index)
+    }
+
+    @Test
+    fun `GIVEN parts WHEN finding the part playing in the middle of the second THEN it is the second`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 42.0
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertEquals(1, index)
+    }
+
+    @Test
+    fun `GIVEN parts WHEN finding the part playing exactly at the start of the second THEN it is the second`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 30.0
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertEquals(1, index)
+    }
+
+    @Test
+    fun `GIVEN parts WHEN finding the part playing just before the second starts THEN it is still the first`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 29.99
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertEquals(0, index)
+    }
+
+    @Test
+    fun `GIVEN parts WHEN finding the part playing after the last one starts THEN it is the last until the end`() {
+        // Given
+        val timeline = timeline(parts = parts())
+        val seconds = 10000.0
+
+        // When
+        val index = resolver.findPartIndexAt(
+            timeline = timeline,
+            seconds = seconds,
+        )
+
+        // Then
+        assertEquals(2, index)
+    }
+
     private fun itemList(): TimelineElementModel.ItemList = TimelineElementModel.ItemList(
         heading = "Torah",
         items = listOf(
@@ -624,11 +737,30 @@ internal class TimelineResolverTest {
         toSeconds = toSeconds,
     )
 
+    private fun parts(): List<TimelinePartModel> = listOf(
+        TimelinePartModel(
+            title = "A night without any light",
+            lineNumber = 2,
+            startSeconds = 5.0,
+        ),
+        TimelinePartModel(
+            title = "Who wrote it",
+            lineNumber = 6,
+            startSeconds = 30.0,
+        ),
+        TimelinePartModel(
+            title = "What comes next",
+            lineNumber = 11,
+            startSeconds = 60.0,
+        ),
+    )
+
     private fun timeline(
         lines: List<TimelineLineModel> = emptyList(),
         cues: List<TimelineCueModel> = emptyList(),
         scenes: List<TimelineSceneModel> = emptyList(),
         elements: List<TimelineElementModel> = emptyList(),
+        parts: List<TimelinePartModel> = emptyList(),
     ): EpisodeTimelineModel = EpisodeTimelineModel(
         title = "Before we begin",
         speakers = mapOf("guide" to "Diego"),
@@ -636,5 +768,6 @@ internal class TimelineResolverTest {
         cues = cues,
         scenes = scenes,
         elements = elements,
+        parts = parts,
     )
 }

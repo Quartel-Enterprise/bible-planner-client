@@ -232,6 +232,10 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnTranscriptLineClick -> seekToLine(event.lineNumber)
 
+            is EpisodePlayerUiEvent.OnTimelinePartClick -> seekToLine(event.lineNumber)
+
+            is EpisodePlayerUiEvent.OnTimelinePartsToggle -> Unit
+
             EpisodePlayerUiEvent.OnRetryClick -> retry()
 
             EpisodePlayerUiEvent.OnReplayClick -> replay()

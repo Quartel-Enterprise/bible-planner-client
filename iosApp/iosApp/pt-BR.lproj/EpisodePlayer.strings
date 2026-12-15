@@ -78,3 +78,7 @@
 "introduction" = "Introdução";
 "hide_subtitles" = "Ocultar legenda";
 "open_transcript" = "Abrir transcrição";
+"parts" = "Neste episódio";
+"parts_expanded" = "Aberto";
+"parts_collapsed" = "Fechado";
+"part_current" = "Tocando agora";

@@ -94,6 +94,11 @@ internal fun EpisodeWatchAudioLandscapeLayout(
             EpisodeWatchActionsRow(
                 state = state,
                 onEvent = onEvent,
+                modifier = Modifier.padding(bottom = if (state.timelineParts.isEmpty()) 16.dp else 0.dp),
+            )
+            EpisodeWatchPartsCard(
+                state = state,
+                onEvent = onEvent,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
         }

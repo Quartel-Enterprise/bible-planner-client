@@ -78,3 +78,7 @@
 "introduction" = "Introducción";
 "hide_subtitles" = "Ocultar subtítulos";
 "open_transcript" = "Abrir transcripción";
+"parts" = "En este episodio";
+"parts_expanded" = "Abierto";
+"parts_collapsed" = "Cerrado";
+"part_current" = "Reproduciendo ahora";

@@ -14,4 +14,6 @@ internal data class TimelineDto(
     // Why: each element is decoded on its own, so a type this app doesn't know yet is skipped instead of failing the episode.
     @SerialName("elements") val elements: List<JsonObject>,
     @SerialName("media") val media: TimelineMediaDto?,
+    // Why: absent from files published before parts existed; each part is decoded on its own, so a broken one is skipped.
+    @SerialName("parts") val parts: List<JsonObject>?,
 )

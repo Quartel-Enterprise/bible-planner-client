@@ -30,6 +30,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiMo
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedControlUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTimelinePartUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -46,6 +47,9 @@ internal class EpisodePlayerUiStateMapper(
 
     // Why: the transcript only changes with the timeline, while the state is rebuilt several times a second.
     private var transcriptCache: Pair<EpisodeTimelineModel, List<EpisodeTranscriptLineUiModel>>? = null
+
+    // Why: the parts, like the transcript, only change with the timeline.
+    private var partsCache: Pair<EpisodeTimelineModel, List<EpisodeTimelinePartUiModel>>? = null
 
     // Why: the languages and the next episode only change with the series, the episode or its language, not each tick.
     private var detailsCache: EpisodeDetails? = null
@@ -113,6 +117,13 @@ internal class EpisodePlayerUiStateMapper(
             speakerName = frame?.speakerId?.takeIf { local.isSpeakerNameShown }?.let(speakers::get),
             transcript = timeline?.let(::toTranscript).orEmpty(),
             currentLineNumber = frame?.lineNumber,
+            timelineParts = timeline?.let(::toTimelineParts).orEmpty(),
+            currentTimelinePartIndex = timeline?.let { safeTimeline ->
+                timelineResolver.findPartIndexAt(
+                    timeline = safeTimeline,
+                    seconds = position.toDouble(DurationUnit.SECONDS),
+                )
+            },
             isSubtitlesEnabled = local.isSubtitlesEnabled,
             isSpeakerNameShown = local.isSpeakerNameShown,
             isAutoPlayNextEnabled = local.isAutoPlayNextEnabled,
@@ -254,6 +265,19 @@ internal class EpisodePlayerUiStateMapper(
         }
         transcriptCache = timeline to lines
         return lines
+    }
+
+    private fun toTimelineParts(timeline: EpisodeTimelineModel): List<EpisodeTimelinePartUiModel> {
+        partsCache?.let { (cachedTimeline, parts) -> if (cachedTimeline === timeline) return parts }
+        val parts = timeline.parts.map { part ->
+            EpisodeTimelinePartUiModel(
+                lineNumber = part.lineNumber,
+                title = part.title,
+                start = part.startSeconds.seconds,
+            )
+        }
+        partsCache = timeline to parts
+        return parts
     }
 
     /*

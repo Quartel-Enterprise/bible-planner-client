@@ -35,6 +35,7 @@ struct EpisodeWatchDuoSplit: View {
                                 onEvent: onEvent,
                                 isTranscriptBeside: true
                             )
+                            EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
                         }
                         .padding(.horizontal, 16)
                     }
@@ -105,6 +106,7 @@ struct EpisodeWatchDuoColumn: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent)
+                        EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
                         EpisodeWatchSeriesCard(state: state, strings: strings, onEvent: onEvent)
                     }
                     .padding(16)
@@ -141,6 +143,7 @@ struct EpisodeWatchDuoColumn: View {
                 EpisodeProgressSlider(state: state, strings: strings, onEvent: onEvent)
                 EpisodeWatchTransport(state: state, strings: strings, onEvent: onEvent)
                 EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isTranscriptBeside: true)
+                EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
             }
             .padding(.horizontal, 16)
             EpisodeWatchTabsPanel(state: state, strings: strings, onEvent: onEvent)

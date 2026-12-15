@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.episodes.data.dto.ListElementDto
 import com.quare.bibleplanner.core.episodes.data.dto.QuoteElementDto
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineDto
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineLineDto
+import com.quare.bibleplanner.core.episodes.data.dto.TimelinePartDto
 import com.quare.bibleplanner.core.episodes.data.dto.TimelineSceneDto
 import com.quare.bibleplanner.core.episodes.data.dto.TitleElementDto
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
@@ -21,6 +22,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridHighlightMo
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridRowModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineListItemModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -64,6 +66,47 @@ internal class TimelineMapper(
                     lines = lines,
                 )
             },
+            parts = toParts(
+                parts = dto.parts.orEmpty(),
+                lines = lines,
+            ),
+        )
+    }
+
+    // Why: a part that can't be read, has no title, points at a missing line or comes out of order is skipped.
+    private fun toParts(
+        parts: List<JsonObject>,
+        lines: Map<Int, TimelineLineDto>,
+    ): List<TimelinePartModel> {
+        val result = mutableListOf<TimelinePartModel>()
+        parts.forEach { json ->
+            val part = toPartOrNull(
+                json = json,
+                lines = lines,
+            ) ?: return@forEach
+            val previous = result.lastOrNull()
+            if (previous == null || part.lineNumber > previous.lineNumber) result.add(part)
+        }
+        return result
+    }
+
+    private fun toPartOrNull(
+        json: JsonObject,
+        lines: Map<Int, TimelineLineDto>,
+    ): TimelinePartModel? {
+        // Why: a SerializationException is an IllegalArgumentException, as is a missing or malformed field.
+        val dto = try {
+            this.json.decodeFromJsonElement(TimelinePartDto.serializer(), json)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        val anchor = dto.from as? LineAnchorDto ?: return null
+        val line = lines[anchor.line] ?: return null
+        val title = dto.title.trim().takeIf(String::isNotEmpty) ?: return null
+        return TimelinePartModel(
+            title = title,
+            lineNumber = line.number,
+            startSeconds = line.start,
         )
     }
 

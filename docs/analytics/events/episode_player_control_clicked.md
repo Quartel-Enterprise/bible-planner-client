@@ -6,17 +6,17 @@ A playback control of the episode player was used.
 
 ## When it fires
 
-Play/pause, the ±15 s buttons, a jump with the progress bar, a tap on a transcript line, Try again on a failure (or Play on an episode that stopped playing), or Listen again once the episode ended.
+Play/pause, the ±15 s buttons, a jump with the progress bar, a tap on a transcript line or on a part of "In this episode", Try again on a failure (or Play on an episode that stopped playing), or Listen again once the episode ended.
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodePlayerViewModel.kt` — `EpisodePlayerUiEvent` `OnPlayPauseClick` (manual), `OnSkipForwardClick`, `OnSkipBackwardClick`, `OnSeek`, `OnTranscriptLineClick`, `OnRetryClick`, `OnReplayClick`
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodePlayerViewModel.kt` — `EpisodePlayerUiEvent` `OnPlayPauseClick` (manual), `OnSkipForwardClick`, `OnSkipBackwardClick`, `OnSeek`, `OnTranscriptLineClick`, `OnTimelinePartClick`, `OnRetryClick`, `OnReplayClick`
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `control` | string | `pause` | `play` \| `pause` \| `skip_forward` \| `skip_backward` \| `seek` \| `transcript_line` \| `retry` \| `replay` |
+| `control` | string | `pause` | `play` \| `pause` \| `skip_forward` \| `skip_backward` \| `seek` \| `transcript_line` \| `timeline_part` \| `retry` \| `replay` |
 
 ## Notes
 

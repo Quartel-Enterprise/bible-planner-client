@@ -167,6 +167,7 @@ struct EpisodeWatchAudioLandscape: View {
                         EpisodeWatchTransport(state: state, strings: strings, onEvent: onEvent)
                     }
                     EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isTranscriptBeside: true, isBackToVideoShown: true)
+                    EpisodeWatchParts(state: state, strings: strings, onEvent: onEvent)
                 }
                 .padding(.vertical, 12)
             }

@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineCueModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -182,6 +183,7 @@ internal fun cue(
 internal fun timeline(
     lines: List<TimelineLineModel>,
     cues: List<TimelineCueModel> = emptyList(),
+    parts: List<TimelinePartModel> = emptyList(),
     speakers: Map<String, String> = mapOf(
         "guide" to "Guide",
         "curious" to "Curious",
@@ -193,6 +195,7 @@ internal fun timeline(
     cues = cues,
     scenes = emptyList(),
     elements = emptyList(),
+    parts = parts,
 )
 
 internal fun media(timeline: EpisodeTimelineModel): EpisodeMediaModel = EpisodeMediaModel(

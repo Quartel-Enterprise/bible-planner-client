@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineCueModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineElementModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineLineModel
+import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 
 /*
@@ -62,6 +63,16 @@ class TimelineResolver {
         timeline: EpisodeTimelineModel,
         lineNumber: Int,
     ): Double? = timeline.lines.firstOrNull { line -> line.number == lineNumber }?.startSeconds
+
+    // Why: the part playing, or null before the first one starts; parts are in script order, as lines are.
+    fun findPartIndexAt(
+        timeline: EpisodeTimelineModel,
+        seconds: Double,
+    ): Int? = timeline.parts
+        .findLastStartedIndex(
+            seconds = seconds,
+            startOf = TimelinePartModel::startSeconds,
+        ).takeIf { index -> index >= 0 }
 
     /*
      * Why: lines and cues are in script order, so the one on screen is the last started or the one
