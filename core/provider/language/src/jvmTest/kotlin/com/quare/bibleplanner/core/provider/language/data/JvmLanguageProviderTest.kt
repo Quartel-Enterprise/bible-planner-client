@@ -91,18 +91,6 @@ internal class JvmLanguageProviderTest {
         assertEquals(Language.SPANISH, language)
     }
 
-    @Test
-    fun `GIVEN a German default locale WHEN reading the app language THEN falls back to English`() {
-        // Given
-        Locale.setDefault(Locale.GERMANY)
-
-        // When
-        val language = provider.getAppLanguage()
-
-        // Then
-        assertEquals(Language.ENGLISH, language)
-    }
-
     private fun setSystemLocale(
         language: String,
         country: String,

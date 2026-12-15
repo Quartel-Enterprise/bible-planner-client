@@ -23,6 +23,10 @@ gradlePlugin {
             id = "bibleplanner.kotlin.bundledFiles"
             implementationClass = "BundledFilesConventionPlugin"
         }
+        register("bundledStrings") {
+            id = "bibleplanner.kotlin.bundledStrings"
+            implementationClass = "BundledStringsConventionPlugin"
+        }
         register("androidCompose") {
             id = "bibleplanner.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"

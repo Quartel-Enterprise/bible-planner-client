@@ -5,8 +5,7 @@ import androidx.compose.ui.Modifier
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
-import com.quare.bibleplanner.core.books.presentation.model.titleRes
-import org.jetbrains.compose.resources.stringResource as sharedStringResource
+import com.quare.bibleplanner.core.books.presentation.model.readGroupTitle
 
 @Composable
 internal fun BookGroupHeader(
@@ -15,7 +14,7 @@ internal fun BookGroupHeader(
     modifier: Modifier = Modifier,
 ) {
     BooksSectionTitleText(
-        text = sharedStringResource(group.titleRes),
+        text = group.readGroupTitle(),
         modifier = modifier,
         textModifier = Modifier.sharedElementOf(
             transitionScopes = transitionScopes,

@@ -51,14 +51,14 @@ platform after each one.
    - `android/feature/<name>` holds one feature's screen: a `<Name>Content` composable that takes the shared
      ViewModel's state and `onEvent`, its strings in Android `res/values*/strings.xml` (`R.string`), and a
      `<Route>.toNavEntry()` that builds the Navigation 3 entry with the shared ViewModel from Koin.
-     Book content is the exception: book names, book group titles and synopses (66 books in every language) stay in
-     the shared Compose resources, and native screens read them from there until step 4 gives them one native home.
+     Book content is the exception: book names, book group titles and synopses (66 books in every language) are
+     bundled strings of the shared code (see [Bundled strings](data-sources.md#bundled-strings)), which native
+     screens read through `getBookName()`, `readGroupTitle()`, `readTestamentTitle()` and `readSynopsis()`, in the app's language.
    - Every module applies the `bibleplanner.android.compose` convention plugin, which adds Compose, Material 3 and the
      core Material icons (a module that needs the extended set adds `androidx-compose-materialIconsExtended`), and to
      every feature module Koin, Navigation 3, the design system and `android/navigation`.
      Compose comes from the androidx artifacts through the Compose BOM (`androidx-compose-bom`), never from the
-     JetBrains `org.jetbrains.compose.*` coordinates, except `compose-components-resources` for the book content
-     above; only androidx Material 3 has public Expressive APIs. The BOM's constraints reach the whole app, the shared
+     JetBrains `org.jetbrains.compose.*` coordinates; only androidx Material 3 has public Expressive APIs. The BOM's constraints reach the whole app, the shared
      Compose Multiplatform modules included: Gradle takes the higher of the BOM's and Compose Multiplatform's androidx
      versions, so a BOM ahead of Compose Multiplatform also moves the shared modules' Compose forward. Compare
      `./gradlew :androidApp:dependencies` before and after a BOM bump.
@@ -219,8 +219,8 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   in the app's `<lang>.lproj` tables (`ReadingPlan.strings`, plurals in `.stringsdict`), read through
   `NativeLocalization`, which follows the in-app language the app language screen sets at run time.
   `scripts/check_ios_translations.py` checks that every table has the same keys and format specifiers in `en`,
-  `pt-BR` and `es`. Book names, book group titles and testament titles stay in the shared Compose resources until
-  step 4: Swift loads them through `NativeBookNames` (`:shared` `appleMain`), group titles keyed by
+  `pt-BR` and `es`. Book names, book group titles and testament titles are bundled strings of the shared code:
+  Swift loads them through `NativeBookNames` (`:shared` `appleMain`), group titles keyed by
   `NativeBookNames.getGroupKey` (a constant per group, `BookGroup.key`), since a sealed interface reaches Swift as a
   protocol.
 - The Plans tab (`ReadingPlan`) and the Books tab (`Books`) are drawn this way. Both follow the in-app language with
@@ -280,7 +280,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   emptied selection pops the panel's route. `VerseSelectionUiState.verseNumbersLabel` gives Swift the verses part of
   the reference ("1-3, 5"), and a copy shows the root's snackbar through `NativeSnackbar`.
 - The book details screen (`BookDetails`) is a root route too. Its synopsis and the day reading complete's reading
-  label ("Genesis 1-3, Mark 1", what the study is generated with) come from the shared Compose resources through
+  label ("Genesis 1-3, Mark 1", what the study is generated with) come from the shared code's bundled strings through
   `NativeBookNames.loadSynopsis` and `loadReadingLabel`. The button over the chapters sends
   `OnToggleAllChapters`: the ViewModel marks the book at once, and on a finished book it asks first
   (`isConfirmingUnmarkAll`), which the screen shows as a system alert whose buttons answer with
@@ -673,8 +673,9 @@ store the user's choice, as on the other platforms, where the app root applies i
 watches `AppPreferencesPresenter` (the theme, the contrast and the app language's locale tag), gives the screens their
 locale, and sets `<html data-theme>` (the light or dark scheme, the system's for the system theme) and
 `<html data-contrast>`, which pick the tokens in `index.css`; an inline script in `index.html` paints the first frame
-in the system's scheme. Book names and titles come from the shared Compose resources, which keep following the
-browser's language until step 4. `RootErrorBoundary` shows a translated error with a retry instead of
+in the system's scheme. Book names and titles are bundled strings of the shared code, which on the web still follow the
+browser's language, not the in-app one: `readAppLanguage()` reads `navigator.language` there, and the React loaders
+read them once per page. `RootErrorBoundary` shows a translated error with a retry instead of
 a blank page when a presenter throws (Koin failing to build its ViewModel, say).
 
 The app draws the shared back stack (`src/navigation`). `NavigationPresenter` is the web's host of `AppBackStack`, the
@@ -868,7 +869,7 @@ over the ViewModel's echoes (`useEchoedText`, which the day's notes use too). Th
 feature.
 A screen's components take the presenter's values through local interfaces (`model.ts`) and its `handle...` methods
 through an events interface, so their tests pass plain objects and a fake. Book names
-come from the shared Compose resources through `loadBookNames()` and `useBookNames`, and book group and testament
+come from the shared code's bundled strings through `loadBookNames()` and `useBookNames`, and book group and testament
 titles through `loadBookTitles()` and `useBookTitles`, read once per page and never copied into `messages.ts`. See
 [getting started](../getting-started.md#build-and-run-the-react-web-app) to run it and [CI](../ci.md#react-web-app)
 for its checks.
@@ -907,7 +908,7 @@ is an alert dialog with its two answers (`AlertDialogRoute`), its notice going t
 pops right after, and the free notes warning (`src/features/add-notes-free-warning`) a `RouteAlertDialog` like the
 day's notes removal.
 
-The book details screen follows the SwiftUI one: its synopsis comes from the shared Compose resources through
+The book details screen follows the SwiftUI one: its synopsis comes from the shared code's bundled strings through
 `BookDetailsPresenter.loadSynopsis`, and its name and group title through `loadBookNames()` and `loadBookTitles()`.
 Unlike it, the web draws the shared "Mark all as unread" question: the button sends `OnToggleAllChapters`, the alert
 shows while `isConfirmingUnmarkAll`, and its answer is `OnUnmarkAllConfirm` or `OnUnmarkAllDismiss`.

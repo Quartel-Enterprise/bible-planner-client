@@ -30,11 +30,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
-import com.quare.bibleplanner.core.books.presentation.model.titleRes
+import com.quare.bibleplanner.core.books.presentation.model.readGroupTitle
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
-import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
 private val contentMaxWidth = 800.dp
 private val listSidePadding = 16.dp
@@ -162,7 +161,7 @@ private fun LazyListScope.bookGroups(
     state.groups.forEach { group ->
         item(key = "group-${group.group}") {
             EpisodesSectionTitle(
-                text = sharedStringResource(group.group.titleRes),
+                text = group.group.readGroupTitle(),
                 modifier = Modifier.padding(
                     top = sectionTopSpacing,
                     bottom = sectionTitleSpacing,

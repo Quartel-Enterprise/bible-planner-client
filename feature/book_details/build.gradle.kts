@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
     alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
     alias(libs.plugins.kotlin.serialization)
 }
 

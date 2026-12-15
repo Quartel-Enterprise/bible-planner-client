@@ -6,9 +6,8 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
-import com.quare.bibleplanner.feature.bookdetails.presentation.utils.toSynopsisResource
+import com.quare.bibleplanner.feature.bookdetails.presentation.utils.readSynopsis
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsViewModel
-import org.jetbrains.compose.resources.getString
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 
@@ -62,12 +61,12 @@ class BookDetailsPresenter(
     }
 
     /*
-     * Why: the synopsis stays in the shared Compose resources with the book names until step 4 of the native UI
-     * migration. A failed read logs and delivers an empty text, so the section stays without waiting forever.
+     * Why: the synopsis is a bundled string of the shared code, read in the app's language. It keeps the callback the
+     * Compose resources read needed, so React's call stays as it is.
      */
     fun loadSynopsis(onLoaded: (String) -> Unit): JsWatch = loadOnce(
         what = "synopsis of ${route.bookId}",
-        read = { getString(BookId.valueOf(route.bookId).toSynopsisResource()) },
+        read = { BookId.valueOf(route.bookId).readSynopsis() },
         fallback = { "" },
         onLoaded = onLoaded,
     )

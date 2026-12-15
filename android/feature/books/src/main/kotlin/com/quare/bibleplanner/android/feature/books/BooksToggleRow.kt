@@ -39,11 +39,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.core.books.presentation.model.titleRes
+import com.quare.bibleplanner.core.books.presentation.model.readTestamentTitle
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
-import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
 // Why: four options sit beside the testament filter, so each is a little narrower than it is tall.
 private val layoutOptionWidth = 42.dp
@@ -145,7 +144,7 @@ private fun BookTestamentFilter.toIcon(): ImageVector = when (this) {
 @Composable
 private fun testamentFilterLabel(testamentFilter: BookTestamentFilter): String {
     val testament = testamentFilter.testament ?: return stringResource(R.string.books_all_testaments)
-    return sharedStringResource(testament.titleRes)
+    return testament.readTestamentTitle()
 }
 
 @Composable

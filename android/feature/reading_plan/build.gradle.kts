@@ -12,8 +12,6 @@ dependencies {
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.kotlinx.datetime)
     implementation(libs.compose.shimmer)
-    // Book names stay in the shared Compose resources instead of being duplicated.
-    implementation(libs.compose.components.resources)
 
     // Why: the sample plan numbers its days the way the plan does.
     testImplementation(projects.core.plan)

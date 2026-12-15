@@ -10,7 +10,7 @@ import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.books.BooksContent
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
-import com.quare.bibleplanner.core.books.util.toBookNameResource
+import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
@@ -21,7 +21,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilt
 import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.utils.rememberBooksLazyGridStates
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 // Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
@@ -157,7 +156,7 @@ private fun SampleBook.toPresentationModel(): BookPresentationModel {
     val progress = chaptersRead.toFloat() / totalChapters
     return BookPresentationModel(
         id = id,
-        name = stringResource(id.toBookNameResource()),
+        name = id.getBookName(),
         chapterProgressText = "$chaptersRead/$totalChapters",
         progress = progress,
         percentageText = "${(progress * 100).roundToInt()}%",
