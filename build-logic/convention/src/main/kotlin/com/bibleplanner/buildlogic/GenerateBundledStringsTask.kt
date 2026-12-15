@@ -19,7 +19,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 /*
  * Why: the texts the shared code reads in the app's language (book names, synopses) become Kotlin source, a
  * BundledString per key with its English, Brazilian Portuguese and Spanish text, so every target reads them as plain
- * code, with no resource library. They come from the module's src/commonMain/bundledStrings/values*/strings.xml files.
+ * code, with no resource library. They come from the strings.xml files in the module's src/commonMain/bundledStrings.
  */
 @CacheableTask
 abstract class GenerateBundledStringsTask : DefaultTask() {
