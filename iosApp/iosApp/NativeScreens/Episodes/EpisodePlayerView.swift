@@ -17,6 +17,8 @@ struct EpisodePlayerView: View {
     let model: EpisodePlayerScreenModel
     @State private var localization = NativeLocalization.current()
     @State private var size = CGSize.zero
+    /// The two panes or one column before the page is measured, so its first frame doesn't jump between them.
+    @State private var isLikelyTwoPane = EpisodePlayerView.guessesTwoPane()
     @State private var fold = ReaderFold()
     @State private var isShown = false
     /// Full screen asked for from the stage's button, before (or without) a turn of the phone.
@@ -34,6 +36,17 @@ struct EpisodePlayerView: View {
         verticalSizeClass == .compact && !fold.isOpen
         #else
         false
+        #endif
+    }
+
+    /// A first guess at the two panes: a wide enough window, held on its side on an iPad.
+    private static func guessesTwoPane() -> Bool {
+        guard WideLayout.isLikely(atLeast: twoPaneMinWidth) else { return false }
+        #if os(iOS)
+        let screen = UIScreen.main.bounds.size
+        return screen.width > screen.height
+        #else
+        return true
         #endif
     }
 
@@ -68,6 +81,7 @@ struct EpisodePlayerView: View {
         }
         if isPhoneOnItsSide { return .audioLandscape }
         if isRegularDevice {
+            if size == .zero { return isLikelyTwoPane ? .twoPane : .column }
             #if os(macOS)
             let isWide = size.width >= Self.twoPaneMinWidth
             #else
@@ -98,11 +112,8 @@ struct EpisodePlayerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .readsReaderFold($fold)
-            .background {
-                if loaded != nil {
-                    EpisodeWatchKeyboardShortcuts(strings: strings, onEvent: model.send)
-                }
-            }
+            // Only while the player is the page on screen, so a page pushed over it keeps its own keys.
+            .episodeWatchKeys(state: loaded, isEnabled: isShown, onEvent: model.send)
             .pageBar { bar in
                 bar
                     .navigationTitle(loaded.map(strings.title) ?? "")
@@ -169,6 +180,7 @@ struct EpisodePlayerView: View {
                 if !isShown, isFullScreenRequested {
                     isFullScreenRequested = false
                     PlayerOrientation.request(isLandscape: false)
+                    PlayerOrientation.setWindowFullScreen(false)
                 }
             }
             .reportsAppVisible { isVisible in
@@ -222,7 +234,7 @@ struct EpisodePlayerView: View {
                 EpisodeWatchColumnPage(
                     state: loaded,
                     strings: strings,
-                    stageMaxWidth: size.height * Self.columnStageMaxHeightFraction * 16 / 9,
+                    stageMaxWidth: size == .zero ? .infinity : size.height * Self.columnStageMaxHeightFraction * 16 / 9,
                     onFullScreenToggle: toggleFullScreen,
                     onMinimize: model.close,
                     onEvent: model.send
@@ -399,7 +411,8 @@ enum PlayerOrientation {
     /// The Mac's window follows the stage into full screen and out of it. Nothing elsewhere.
     static func setWindowFullScreen(_ isFullScreen: Bool) {
         #if os(macOS)
-        guard let window = NSApplication.shared.keyWindow,
+        // The main window holds the player even while a sheet's window has the keyboard.
+        guard let window = NSApplication.shared.mainWindow,
               window.styleMask.contains(.fullScreen) != isFullScreen
         else { return }
         window.toggleFullScreen(nil)

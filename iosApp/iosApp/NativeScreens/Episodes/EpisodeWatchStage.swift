@@ -104,14 +104,18 @@ struct EpisodeWatchStage: View {
         .contentShape(Rectangle())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
         .gesture(stageTaps, isEnabled: !isCovered && hasControls)
-        .accessibilityAction(named: strings.text(areControlsShown ? "hide_controls" : "show_controls")) {
-            if hasControls { areControlsShown.toggle() }
+        .accessibilityActions {
+            if hasControls {
+                Button(strings.text(areControlsShown ? "hide_controls" : "show_controls")) {
+                    areControlsShown.toggle()
+                }
+            }
         }
         .animation(.easeInOut(duration: 0.25), value: areControlsShown)
         .environment(\.colorScheme, .dark)
         // VoiceOver can't find hidden controls, and the page has no bar to leave from, so they show while it runs.
         .onChange(of: isVoiceOverEnabled, initial: true) { _, isEnabled in
-            if isEnabled { areControlsShown = true }
+            if isEnabled, hasControls { areControlsShown = true }
         }
         // A drag cut short by a card, which takes the bar away, would otherwise keep the controls up.
         .onChange(of: isCovered) { _, isCovered in

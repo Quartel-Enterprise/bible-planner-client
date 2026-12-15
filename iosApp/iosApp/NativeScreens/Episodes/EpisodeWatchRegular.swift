@@ -193,23 +193,45 @@ struct EpisodeWatchColumnPage: View {
     }
 }
 
-/// The keys a video player answers to: space plays and pauses, and the left and right arrows skip 15 seconds. Hidden
-/// buttons, so they work wherever the focus is on the page, on the Mac and on an iPad with a keyboard.
-struct EpisodeWatchKeyboardShortcuts: View {
-    let strings: EpisodePlayerText
+/// The keys a video player answers to: space plays and pauses, and the left and right arrows skip 15 seconds, on the
+/// Mac and on an iPad with a keyboard. The page takes keyboard focus for them, and a control focused inside it (a
+/// capsule, a row, the segmented control) answers its own space and arrows first.
+private struct EpisodeWatchKeys: ViewModifier {
+    let state: EpisodePlayerUiStateLoaded?
+    let isEnabled: Bool
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
-    var body: some View {
-        ZStack {
-            Button(strings.text("play")) { onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared) }
-                .keyboardShortcut(.space, modifiers: [])
-            Button(strings.text("skip_backward")) { onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared) }
-                .keyboardShortcut(.leftArrow, modifiers: [])
-            Button(strings.text("skip_forward")) { onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared) }
-                .keyboardShortcut(.rightArrow, modifiers: [])
-        }
-        .opacity(0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    @FocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(isEnabled && state != nil)
+            .focusEffectDisabled()
+            .focused($isFocused)
+            .onAppear { isFocused = true }
+            .onKeyPress(.space) {
+                guard isEnabled, state != nil else { return .ignored }
+                onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)
+                return .handled
+            }
+            .onKeyPress(.leftArrow) { skip(EpisodePlayerUiEventOnSkipBackwardClick.shared) }
+            .onKeyPress(.rightArrow) { skip(EpisodePlayerUiEventOnSkipForwardClick.shared) }
+    }
+
+    /// Nothing to skip in while the episode loads or after it failed, as for the buttons.
+    private func skip(_ event: any EpisodePlayerUiEvent) -> KeyPress.Result {
+        guard isEnabled, let state, state.canSkip else { return .ignored }
+        onEvent(event)
+        return .handled
+    }
+}
+
+extension View {
+    func episodeWatchKeys(
+        state: EpisodePlayerUiStateLoaded?,
+        isEnabled: Bool,
+        onEvent: @escaping (any EpisodePlayerUiEvent) -> Void
+    ) -> some View {
+        modifier(EpisodeWatchKeys(state: state, isEnabled: isEnabled, onEvent: onEvent))
     }
 }

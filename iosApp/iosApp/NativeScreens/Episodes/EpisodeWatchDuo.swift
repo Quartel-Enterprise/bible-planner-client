@@ -52,6 +52,9 @@ struct EpisodeWatchDuoSplit: View {
 /// An open iPhone Duo held upright: one column whose fold, across the middle, falls on the episode's title, which
 /// nothing touches; the capsules and the series start under it.
 struct EpisodeWatchDuoPortrait: View {
+    /// How far the title's line reaches past the fold's lower edge, so the fold runs through the title's middle.
+    private static let titleOverhang: CGFloat = 4
+
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let fold: ReaderFold
@@ -72,17 +75,22 @@ struct EpisodeWatchDuoPortrait: View {
                         onEvent: onEvent
                     )
                     Spacer(minLength: 0)
-                    EpisodeWatchDetails(state: state, strings: strings)
+                    Text(state.title)
+                        .font(.system(.title2, design: .serif).weight(.semibold))
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
                 }
-                // Down to just past the fold, so the title, at its bottom, is what lies across it.
-                .frame(height: foldRange.map { $0.upperBound + 8 })
+                // Down to the fold's lower edge, so the title, a line taller than the fold, is what lies across it.
+                .frame(height: foldRange.map { $0.upperBound + Self.titleOverhang })
                 if state.isTranscriptOpen {
                     EpisodeWatchTranscriptPanel(state: state, strings: strings, onEvent: onEvent)
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
+                            Text(strings.watchDetails(state))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                             EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent)
                             EpisodeWatchSeriesCard(state: state, strings: strings, onEvent: onEvent)
                         }
