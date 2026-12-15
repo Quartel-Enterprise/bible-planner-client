@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Headphones
@@ -26,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +40,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 private const val AUDIO_COLUMN_WEIGHT = 1.15f
 private val audioPlayButtonSize = 60.dp
 private val tabletopPlayButtonSize = 72.dp
+private val statusCardShape = RoundedCornerShape(16.dp)
 
 /*
  * Why: audio only has no video to fill a phone on its side with, so the episode, its bar and its buttons take the left
@@ -67,15 +71,31 @@ internal fun EpisodeWatchAudioLandscapeLayout(
         ) {
             AudioOnlyHeaderRow(onEvent = onEvent)
             EpisodeWatchHeadingColumn(state = state)
-            EpisodeWatchSlider(
-                state = state,
-                onEvent = onEvent,
-            )
-            EpisodeWatchTransportRow(
-                state = state,
-                playButtonSize = audioPlayButtonSize,
-                onEvent = onEvent,
-            )
+            // Why: loading, a failure and the end bring their own buttons, in the stage's card, as on the page.
+            if (state.isShowingStatusOverlay()) {
+                StageFrameBox(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(STAGE_ASPECT_RATIO)
+                        .clip(statusCardShape),
+                ) {
+                    StageStatusOverlay(
+                        state = state,
+                        onEvent = onEvent,
+                        contentModifier = Modifier,
+                    )
+                }
+            } else {
+                EpisodeWatchSlider(
+                    state = state,
+                    onEvent = onEvent,
+                )
+                EpisodeWatchTransportRow(
+                    state = state,
+                    playButtonSize = audioPlayButtonSize,
+                    onEvent = onEvent,
+                )
+            }
             EpisodeWatchActionsRow(
                 state = state,
                 onEvent = onEvent,
@@ -152,6 +172,15 @@ internal fun EpisodeWatchTabletopLayout(
                     modifier = Modifier.aspectRatio(STAGE_ASPECT_RATIO),
                     hasControls = false,
                 )
+                // Why: the stage has no controls here, so the way out of the player stays over it.
+                if (state is EpisodePlayerUiState.Loaded) {
+                    StageMinimizeButton(
+                        onEvent = onEvent,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp),
+                    )
+                }
             }
         },
         controls = {
@@ -183,11 +212,16 @@ internal fun EpisodeWatchTabletopLayout(
                         playButtonSize = tabletopPlayButtonSize,
                         onEvent = onEvent,
                     )
+                    EpisodeWatchActionsRow(
+                        state = loaded,
+                        onEvent = onEvent,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
                 }
-                EpisodeWatchEpisodesList(
+                EpisodeWatchTabsPanel(
                     state = loaded,
-                    isHeaderShown = true,
                     onEvent = onEvent,
+                    onCloseClick = null,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),

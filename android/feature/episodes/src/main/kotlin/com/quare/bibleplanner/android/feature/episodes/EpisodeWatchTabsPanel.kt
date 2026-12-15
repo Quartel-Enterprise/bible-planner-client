@@ -93,7 +93,6 @@ internal fun EpisodeWatchTabsPanel(
         } else {
             EpisodeWatchEpisodesList(
                 state = state,
-                isHeaderShown = false,
                 onEvent = onEvent,
                 modifier = Modifier.weight(1f),
             )
@@ -101,11 +100,10 @@ internal fun EpisodeWatchTabsPanel(
     }
 }
 
-// Why: the series' rows, scrolled on their own beside the stage or in the half under a tabletop hinge.
+// Why: the series' rows in the Episodes tab, under the tabs that already name the series.
 @Composable
-internal fun EpisodeWatchEpisodesList(
+private fun EpisodeWatchEpisodesList(
     state: EpisodePlayerUiState.Loaded,
-    isHeaderShown: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -116,7 +114,7 @@ internal fun EpisodeWatchEpisodesList(
     ) {
         episodeWatchSeriesItems(
             state = state,
-            isHeaderShown = isHeaderShown,
+            isHeaderShown = false,
             itemModifier = Modifier,
             rowModifier = Modifier.padding(horizontal = 8.dp),
             onEvent = onEvent,
