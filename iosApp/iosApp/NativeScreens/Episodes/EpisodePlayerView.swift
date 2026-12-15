@@ -5,14 +5,21 @@ import SwiftUI
 /// series, or the transcript in their place; the settings open from the stage's gear as sheets.
 ///
 /// An iPhone on its side fills the screen with the video, the episodes and the transcript a tap away in a panel; in
-/// audio only, with no video to show, it puts the controls beside them instead. A wide window (an iPad, the Mac) keeps
-/// the stage and the episodes side by side under the page's bar.
+/// audio only, with no video to show, it puts the controls beside them instead. A wide window (an iPad on its side, the
+/// Mac) keeps the stage and the episodes side by side under the page's bar, and a tall one (an iPad held upright, a
+/// narrow Mac window) keeps one column with the text at a readable width. An open iPhone Duo keeps everything clear of
+/// its fold, and half folded it leaves the video alone on the half that stands.
 struct EpisodePlayerView: View {
-    private static let wideMinWidth: CGFloat = 840
+    private static let twoPaneMinWidth: CGFloat = 840
 
     let model: EpisodePlayerScreenModel
     @State private var localization = NativeLocalization.current()
-    @State private var isWide = WideLayout.isLikely(atLeast: EpisodePlayerView.wideMinWidth)
+    /// Whether the page is wide enough for the two panes, nil until it is measured. The page keeps this, not its size,
+    /// so a resize that doesn't cross the threshold doesn't redraw it.
+    @State private var isTwoPaneWide: Bool?
+    /// The two panes or one column before the page is measured, so its first frame doesn't jump between them.
+    @State private var isLikelyTwoPane = EpisodePlayerView.guessesTwoPane()
+    @State private var fold = ReaderFold()
     @State private var isShown = false
     /// Full screen asked for from the stage's button, before (or without) a turn of the phone.
     @State private var isFullScreenRequested = false
@@ -22,13 +29,40 @@ struct EpisodePlayerView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
-    /// An iPhone on its side: too short for the stage and the page one under the other.
-    private var isCompactHeight: Bool {
+    /// An iPhone on its side: too short for the stage and the page one under the other. An open Duo on its side is
+    /// short too, but has room for its own split.
+    private var isPhoneOnItsSide: Bool {
         #if os(iOS)
-        verticalSizeClass == .compact
+        verticalSizeClass == .compact && !fold.isOpen
         #else
         false
         #endif
+    }
+
+    /// A first guess at the two panes: a wide enough window, held on its side on an iPad.
+    private static func guessesTwoPane() -> Bool {
+        guard WideLayout.isLikely(atLeast: twoPaneMinWidth) else { return false }
+        #if os(iOS)
+        let screen = UIScreen.main.bounds.size
+        return screen.width > screen.height
+        #else
+        return true
+        #endif
+    }
+
+    /// Wide enough for the two panes: on an iPad also held on its side, so a large one held upright keeps one column.
+    private static func isWideForTwoPanes(_ size: CGSize) -> Bool? {
+        guard size != .zero else { return nil }
+        #if os(macOS)
+        return size.width >= twoPaneMinWidth
+        #else
+        return size.width >= twoPaneMinWidth && size.width > size.height
+        #endif
+    }
+
+    /// An iPad or the Mac, whose pages keep their bar and whose video has a menu for the pointer.
+    private var isRegularDevice: Bool {
+        !isPhone
     }
 
     private var loaded: EpisodePlayerUiStateLoaded? {
@@ -41,7 +75,22 @@ struct EpisodePlayerView: View {
 
     private var isFullScreen: Bool {
         guard let loaded, !loaded.isAudioOnly else { return false }
-        return isCompactHeight || isFullScreenRequested
+        return isPhoneOnItsSide || isFullScreenRequested
+    }
+
+    private var layout: EpisodeWatchLayout {
+        if isFullScreen { return .fullScreen }
+        // The fold's place follows the window's size, which is reported a moment after the hinge.
+        if fold.isOpen, fold.windowSize != .zero {
+            let isUpright = fold.windowSize.height > fold.windowSize.width
+            if isUpright { return fold.isHalfOpen ? .duoHalfFolded : .duoPortrait }
+            return .duoSplit
+        }
+        if isPhoneOnItsSide { return .audioLandscape }
+        if isRegularDevice {
+            return (isTwoPaneWide ?? isLikelyTwoPane) ? .twoPane : .column
+        }
+        return .narrow
     }
 
     /// An iPhone's watch page draws its own way out (the stage's chevron, or a close button while there is no stage),
@@ -62,7 +111,10 @@ struct EpisodePlayerView: View {
         let strings = EpisodePlayerText(localization: localization)
         content(strings: strings)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .readsWidth(atLeast: Self.wideMinWidth, $isWide)
+            .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
+            .readsReaderFold($fold)
+            // Only while the player is the page on screen, so a page pushed over it keeps its own keys.
+            .episodeWatchKeys(state: loaded, isEnabled: isShown, onEvent: model.send)
             .pageBar { bar in
                 bar
                     .navigationTitle(loaded.map(strings.title) ?? "")
@@ -74,6 +126,27 @@ struct EpisodePlayerView: View {
                             }
                             .accessibilityLabel(strings.text("close"))
                         }
+                        #if os(macOS)
+                        // The Mac's window carries the player's subtitles and settings, as its toolbar does elsewhere.
+                        if let loaded {
+                            ToolbarItemGroup(placement: .primaryAction) {
+                                Button {
+                                    model.send(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: !loaded.isSubtitlesEnabled))
+                                } label: {
+                                    Image(systemName: loaded.isSubtitlesEnabled ? "captions.bubble.fill" : "captions.bubble")
+                                }
+                                .accessibilityLabel(strings.text(loaded.isSubtitlesEnabled ? "subtitles_on" : "subtitles_off"))
+                                .help(strings.text(loaded.isSubtitlesEnabled ? "hide_subtitles" : "show_subtitles"))
+                                Button {
+                                    model.send(EpisodePlayerUiEventOnSheetOpen(sheet: .settings))
+                                } label: {
+                                    Image(systemName: "gearshape")
+                                }
+                                .accessibilityLabel(strings.text("settings"))
+                                .help(strings.text("settings"))
+                            }
+                        }
+                        #endif
                     }
             }
             .onChange(of: isBarHidden, initial: true) { _, isHidden in
@@ -82,17 +155,26 @@ struct EpisodePlayerView: View {
             #if os(iOS)
             .persistentSystemOverlays(isFullScreen ? .hidden : .automatic)
             .statusBarHidden(isFullScreen)
+            #else
+            // The window left full screen another way (its green button, the system's shortcut): so does the stage.
+            // Only the player's window: another window of the app leaving full screen leaves this one as it is.
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { notification in
+                guard let window = notification.object as? NSWindow, window === NSApplication.shared.mainWindow
+                else { return }
+                isFullScreenRequested = false
+            }
             #endif
             // Turned back upright, the phone leaves the full screen it was turned for.
-            .onChange(of: isCompactHeight) { wasCompact, isCompact in
-                if wasCompact, !isCompact { isFullScreenRequested = false }
+            .onChange(of: isPhoneOnItsSide) { wasOnItsSide, isOnItsSide in
+                if wasOnItsSide, !isOnItsSide { isFullScreenRequested = false }
             }
             // Audio only, or a stopped episode, has no video to fill the screen with, so the video coming back later
             // doesn't jump into it.
             .onChange(of: hasNoVideo) { _, hasNoVideo in
                 if hasNoVideo, isFullScreenRequested {
                     isFullScreenRequested = false
-                    if isCompactHeight { PlayerOrientation.request(isLandscape: false) }
+                    if isPhoneOnItsSide { PlayerOrientation.request(isLandscape: false) }
+                    PlayerOrientation.setWindowFullScreen(false)
                 }
             }
             .reportsShown { isShown in
@@ -102,6 +184,7 @@ struct EpisodePlayerView: View {
                 if !isShown, isFullScreenRequested {
                     isFullScreenRequested = false
                     PlayerOrientation.request(isLandscape: false)
+                    PlayerOrientation.setWindowFullScreen(false)
                 }
             }
             .reportsAppVisible { isVisible in
@@ -120,36 +203,65 @@ struct EpisodePlayerView: View {
             .followingAppLanguage($localization)
     }
 
-    /// Full screen turns an iPhone on its side, and leaving it turns the phone upright again; a window that can't turn
-    /// (an iPad, the Mac) fills itself with the stage instead.
+    /// Full screen turns an iPhone on its side and leaving it turns the phone upright again; the Mac's window goes full
+    /// screen with it; an iPad, which can't be turned, fills its window with the stage.
     private func toggleFullScreen() {
         let isEntering = !isFullScreen
         isFullScreenRequested = isEntering
         PlayerOrientation.request(isLandscape: isEntering)
+        PlayerOrientation.setWindowFullScreen(isEntering)
     }
 
     @ViewBuilder
     private func content(strings: EpisodePlayerText) -> some View {
         switch model.state {
         case let loaded as EpisodePlayerUiStateLoaded:
-            if isFullScreen {
+            switch layout {
+            case .fullScreen:
                 EpisodeWatchFullScreen(
                     state: loaded,
                     strings: strings,
                     onFullScreenToggle: toggleFullScreen,
                     onEvent: model.send
                 )
-            } else if isCompactHeight {
+            case .audioLandscape:
                 EpisodeWatchAudioLandscape(state: loaded, strings: strings, onMinimize: model.close, onEvent: model.send)
-            } else if isWide {
-                WideEpisodeWatchPage(
+            case .twoPane:
+                EpisodeWatchTwoPanePage(
                     state: loaded,
                     strings: strings,
                     onFullScreenToggle: toggleFullScreen,
                     onMinimize: model.close,
                     onEvent: model.send
                 )
-            } else {
+            case .column:
+                EpisodeWatchColumnPage(
+                    state: loaded,
+                    strings: strings,
+                    onFullScreenToggle: toggleFullScreen,
+                    onMinimize: model.close,
+                    onEvent: model.send
+                )
+            case .duoSplit:
+                EpisodeWatchDuoSplit(
+                    state: loaded,
+                    strings: strings,
+                    fold: fold,
+                    onFullScreenToggle: toggleFullScreen,
+                    onMinimize: model.close,
+                    onEvent: model.send
+                )
+            case .duoPortrait, .duoHalfFolded:
+                EpisodeWatchDuoColumn(
+                    state: loaded,
+                    strings: strings,
+                    fold: fold,
+                    isHalfFolded: layout == .duoHalfFolded,
+                    onFullScreenToggle: toggleFullScreen,
+                    onMinimize: model.close,
+                    onEvent: model.send
+                )
+            case .narrow:
                 NarrowEpisodeWatchPage(
                     state: loaded,
                     strings: strings,
@@ -243,10 +355,9 @@ private struct NarrowEpisodeWatchPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageStage(
+            EpisodeWatchStageSlot(
                 state: state,
                 strings: strings,
-                cornerRadius: 0,
                 onFullScreenToggle: onFullScreenToggle,
                 onMinimize: onMinimize,
                 onEvent: onEvent
@@ -268,68 +379,19 @@ private struct NarrowEpisodeWatchPage: View {
     }
 }
 
-/// A wide window: the stage, the details and the capsules on the leading side, and the episodes and the transcript
-/// beside them.
-private struct WideEpisodeWatchPage: View {
-    private static let panelWidth: CGFloat = 400
-
-    let state: EpisodePlayerUiStateLoaded
-    let strings: EpisodePlayerText
-    let onFullScreenToggle: () -> Void
-    let onMinimize: () -> Void
-    let onEvent: (any EpisodePlayerUiEvent) -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 24) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    PageStage(
-                        state: state,
-                        strings: strings,
-                        cornerRadius: 16,
-                        onFullScreenToggle: onFullScreenToggle,
-                        onMinimize: onMinimize,
-                        onEvent: onEvent
-                    )
-                    EpisodeWatchDetails(state: state, strings: strings)
-                    EpisodeWatchActions(state: state, strings: strings, onEvent: onEvent, isTranscriptBeside: true)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            EpisodeWatchTabsPanel(state: state, strings: strings, onEvent: onEvent)
-                .frame(maxWidth: Self.panelWidth)
-        }
-        .padding(16)
-    }
+/// How the watch page lays itself out for the window and the device.
+enum EpisodeWatchLayout {
+    case fullScreen
+    case audioLandscape
+    case narrow
+    case column
+    case twoPane
+    case duoSplit
+    case duoPortrait
+    case duoHalfFolded
 }
 
-/// The 16:9 stage of a page, rounded where it sits on the page's background.
-private struct PageStage: View {
-    let state: EpisodePlayerUiStateLoaded
-    let strings: EpisodePlayerText
-    let cornerRadius: CGFloat
-    let onFullScreenToggle: () -> Void
-    let onMinimize: () -> Void
-    let onEvent: (any EpisodePlayerUiEvent) -> Void
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-                EpisodeWatchStage(
-                    state: state,
-                    strings: strings,
-                    isFullScreen: false,
-                    onFullScreenToggle: onFullScreenToggle,
-                    onMinimize: onMinimize,
-                    onEvent: onEvent
-                )
-            }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-    }
-}
-
-/// Turns an iPhone to the side for full screen and back upright after it. Nothing on an iPad or the Mac.
+/// Turns an iPhone to the side for full screen and back upright after it, and takes the Mac's window with the stage.
 enum PlayerOrientation {
     static func request(isLandscape: Bool) {
         #if os(iOS)
@@ -338,6 +400,29 @@ enum PlayerOrientation {
               as? UIWindowScene
         else { return }
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: isLandscape ? .landscapeRight : .portrait))
+        #endif
+    }
+
+    #if os(macOS)
+    /// The window the stage took full screen, the only one it takes out of it again: a window the person had already
+    /// made full screen stays so after the stage leaves.
+    private static weak var windowTakenFullScreen: NSWindow?
+    #endif
+
+    /// The Mac's window follows the stage into full screen and out of it. Nothing elsewhere.
+    static func setWindowFullScreen(_ isFullScreen: Bool) {
+        #if os(macOS)
+        if isFullScreen {
+            windowTakenFullScreen = nil
+            // The main window holds the player even while a sheet's window has the keyboard.
+            guard let window = NSApplication.shared.mainWindow, !window.styleMask.contains(.fullScreen) else { return }
+            windowTakenFullScreen = window
+            window.toggleFullScreen(nil)
+        } else {
+            guard let window = windowTakenFullScreen else { return }
+            windowTakenFullScreen = nil
+            if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+        }
         #endif
     }
 }
