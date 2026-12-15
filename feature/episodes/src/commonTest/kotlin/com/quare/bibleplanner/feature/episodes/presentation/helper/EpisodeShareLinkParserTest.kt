@@ -46,6 +46,28 @@ internal class EpisodeShareLinkParserTest {
     }
 
     @Test
+    fun `GIVEN a link with its scheme and host in capitals WHEN parsing it THEN reads its episode`() {
+        // Given
+        val url = "HTTPS://WWW.BiblePlanner.app/e/genesis/0"
+
+        // When
+        val result = parser.parse(url)
+
+        // Then
+        assertEquals(
+            EpisodeShareLinkParseResult.Valid(
+                EpisodeShareLinkModel(
+                    bookId = BookId.GEN,
+                    episodeNumber = 0,
+                    startSeconds = null,
+                    language = null,
+                ),
+            ),
+            result,
+        )
+    }
+
+    @Test
     fun `GIVEN a link with a trailing slash and no query WHEN parsing it THEN reads its episode alone`() {
         // Given
         val url = "https://www.bibleplanner.app/e/genesis/0/"

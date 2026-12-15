@@ -1,10 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
+import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
@@ -15,6 +17,7 @@ import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestored
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
@@ -24,13 +27,16 @@ import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -45,6 +51,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodeShareLinkOpenerTest {
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val accessWaitPast = 11.seconds
     private val genesis = BookSeriesModel.Loaded(
         seriesProgress(
             bookId = BookId.GEN,
@@ -234,6 +241,68 @@ internal class EpisodeShareLinkOpenerTest {
             assertEquals("failed", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
         }
 
+    @Test
+    fun `GIVEN a player of the book already open WHEN opening a link THEN shows that player again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isPro = true,
+                openRoutes = listOf(playerRoute(episodeNumber = 0)),
+            )
+
+            // When
+            opener.open("https://www.bibleplanner.app/e/genesis/1")
+
+            // Then
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.NavigateOrPopTo(playerRoute(episodeNumber = 0))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a saved session that never loads WHEN opening a Pro link THEN opens the paywall after waiting`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isPro = true,
+                awaitSessionRestored = { awaitCancellation() },
+            )
+
+            // When
+            opener.open("https://www.bibleplanner.app/e/genesis/1")
+            // Why: the opener runs in the app's scope, here the test's background, which advanceUntilIdle leaves alone.
+            advanceTimeBy(accessWaitPast)
+            runCurrent()
+
+            // Then
+            assertEquals("locked", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
+        }
+
+    @Test
+    fun `GIVEN a link still waiting WHEN opening a newer link THEN only the newer one opens`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isPro = true,
+                awaitSessionRestored = { awaitCancellation() },
+            )
+            opener.open("https://www.bibleplanner.app/e/genesis/1")
+
+            // When
+            opener.open("https://www.bibleplanner.app/e/genesis/0")
+            // Why: the opener runs in the app's scope, here the test's background, which advanceUntilIdle leaves alone.
+            advanceTimeBy(accessWaitPast)
+            runCurrent()
+
+            // Then
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.NavigateOrPopTo(playerRoute(episodeNumber = 0))),
+                commands,
+            )
+            assertEquals(listOf("played"), trackedEvents.map { (_, params) -> params["result"] })
+        }
+
     private fun resultOf(name: String): Any? =
         trackedEvents.single { (eventName, _) -> eventName == name }.second["result"]
 
@@ -247,6 +316,8 @@ internal class EpisodeShareLinkOpenerTest {
         isPro: Boolean = false,
         isProFlow: Flow<Boolean>? = null,
         session: EpisodePlaybackSessionModel? = null,
+        awaitSessionRestored: AwaitSessionRestored = AwaitSessionRestored {},
+        openRoutes: List<NavKey> = emptyList(),
     ) {
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
@@ -266,6 +337,7 @@ internal class EpisodeShareLinkOpenerTest {
             applicationScope = ApplicationScope(backgroundScope),
             observeBookSeries = { MutableStateFlow(series) },
             observeIsProUser = { isProFlow ?: MutableStateFlow(isPro) },
+            awaitSessionRestored = awaitSessionRestored,
             localeObserver = EpisodeLocaleObserver(
                 getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
                 loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
@@ -283,6 +355,9 @@ internal class EpisodeShareLinkOpenerTest {
             ),
             playbackController = controller,
             navigator = navigator,
+            appBackStack = AppBackStack().apply {
+                openRoutes.forEach { route -> execute(NavigationCommand.Navigate(route)) }
+            },
             mainTabRequests = mainTabRequests,
             appSnackbarController = appSnackbarController,
             trackEvent = trackEvent,

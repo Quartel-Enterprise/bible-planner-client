@@ -1,29 +1,32 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
-import bibleplanner.feature.episodes.generated.resources.Res
-import bibleplanner.feature.episodes.generated.resources.episode_link_unavailable
+import bibleplanner.feature.episodes.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
+import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestored
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkOutcome
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeShareLinkParseResult
-import com.quare.bibleplanner.ui.utils.toSnackbarMessage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /*
@@ -38,21 +41,28 @@ class EpisodeShareLinkOpener internal constructor(
     private val applicationScope: ApplicationScope,
     private val observeBookSeries: ObserveBookSeries,
     private val observeIsProUser: ObserveIsProUser,
+    private val awaitSessionRestored: AwaitSessionRestored,
     private val localeObserver: EpisodeLocaleObserver,
     private val accessGate: EpisodeAccessGate,
     private val playbackStarter: EpisodePlaybackStarter,
     private val playbackController: EpisodePlaybackController,
     private val navigator: Navigator,
+    private val appBackStack: AppBackStack,
     private val mainTabRequests: MainTabRequests,
     private val appSnackbarController: AppSnackbarController,
     private val trackEvent: TrackEvent,
 ) {
+    private val accessWait = 10.seconds
+    private var openJob: Job? = null
+
     // Why: true when the address is an episode link, which this opens, so the platform hands it to nothing else.
     fun open(url: String): Boolean {
         val result = parser.parse(url)
         if (result == EpisodeShareLinkParseResult.NotEpisodeLink) return false
         // Why: on the main thread, as the player's controller and the screens expect, at launch as while running.
-        applicationScope.launch(Dispatchers.Main) {
+        // Why: a newer link replaces an older one still waiting for its series, which would otherwise open over it.
+        openJob?.cancel()
+        openJob = applicationScope.launch(Dispatchers.Main) {
             if (result is EpisodeShareLinkParseResult.Valid) open(result.link) else showUnavailable(link = null)
         }
         return true
@@ -77,8 +87,7 @@ class EpisodeShareLinkOpener internal constructor(
             showUnavailable(link)
             return
         }
-        // Why: only a Pro episode waits for the subscription; the free introduction opens for everyone.
-        val isPro = episode.isFree || observeIsProUser().first()
+        val isPro = episode.isFree || isProUser()
         if (!accessGate.requestAccess(
                 bookId = link.bookId,
                 episode = episode,
@@ -107,9 +116,17 @@ class EpisodeShareLinkOpener internal constructor(
                 position = position,
             )
         }
+        /*
+         * Why: a player of this book already in the back stack is shown again rather than pushed twice. It draws whichever
+         * episode of its book plays, so its route may still name the episode it was opened with.
+         */
+        val bookId = link.bookId.name
+        val openPlayer = appBackStack.entries.value
+            .filterIsInstance<EpisodePlayerNavRoute>()
+            .lastOrNull { route -> route.bookId == bookId }
         navigator.navigateOrPopTo(
-            EpisodePlayerNavRoute(
-                bookId = link.bookId.name,
+            openPlayer ?: EpisodePlayerNavRoute(
+                bookId = bookId,
                 episodeNumber = episode.number,
             ),
         )
@@ -118,6 +135,16 @@ class EpisodeShareLinkOpener internal constructor(
             outcome = EpisodeShareLinkOutcome.PLAYED,
         )
     }
+
+    /*
+     * Why: only a Pro episode waits for the subscription, and at launch the saved session first, or a signed-in Pro
+     * person would read as signed out. A store that never answers counts as free, as a locked row does, rather than
+     * opening the episode minutes later.
+     */
+    private suspend fun isProUser(): Boolean = withTimeoutOrNull(accessWait) {
+        awaitSessionRestored()
+        observeIsProUser().first()
+    } ?: false
 
     /*
      * Why: a screen opened over the main one (a player, a reader) would hide the tab switch and its message, so the
@@ -135,7 +162,11 @@ class EpisodeShareLinkOpener internal constructor(
         )
         showEpisodesTab()
         appSnackbarController.showWhenWatched(
-            Res.string.episode_link_unavailable.toSnackbarMessage(isDismissible = true),
+            AppSnackbarMessage.Resource(
+                key = UNAVAILABLE_MESSAGE_KEY,
+                loadText = { BundledStrings.episode_link_unavailable.read() },
+                isDismissible = true,
+            ),
         )
     }
 
@@ -153,5 +184,9 @@ class EpisodeShareLinkOpener internal constructor(
                 }
             },
         )
+    }
+
+    private companion object {
+        const val UNAVAILABLE_MESSAGE_KEY = "episode_link_unavailable"
     }
 }

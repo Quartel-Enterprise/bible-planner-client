@@ -71,7 +71,7 @@ struct iOSApp: App {
                 // The Google sign-in the login sheet starts comes back through the app's Google URL scheme.
                 if GIDSignIn.sharedInstance.handle(url) { return }
                 // An episode's share link (https://www.bibleplanner.app/e/...), a universal link: Kotlin opens it.
-                if url.scheme == "https", EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) { return }
+                if url.scheme?.lowercased() == "https", EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) { return }
                 guard url.scheme == "bibleplanner" else { return }
                 if url.host == "download" {
                     let parts = url.pathComponents.filter { $0 != "/" }

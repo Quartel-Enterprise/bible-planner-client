@@ -91,9 +91,13 @@ class MainActivity : ComponentActivity() {
         handleEpisodeShareLink(intent)
     }
 
-    // Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running.
+    /*
+     * Why: an episode's share link (www.bibleplanner.app/e/...), an App Link, opens that episode at launch or running.
+     * Reopened from Recents, the activity gets the link that first launched it again, which must not play it again.
+     */
     private fun handleEpisodeShareLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.dataString?.let(episodeShareLinkOpener::open)
     }
 

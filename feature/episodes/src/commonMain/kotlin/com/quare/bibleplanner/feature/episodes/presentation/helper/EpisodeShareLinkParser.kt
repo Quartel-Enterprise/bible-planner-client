@@ -23,8 +23,9 @@ internal class EpisodeShareLinkParser(
         val withoutFragment = url.substringBefore('#')
         val address = withoutFragment.substringBefore('?')
         val query = withoutFragment.substringAfter('?', missingDelimiterValue = "")
+        // Why: a scheme and host are case-insensitive, and the platforms hand the link over as it was written.
         val path =
-            address.removePrefix(SITE).takeIf { rest -> rest != address }
+            address.takeIf { candidate -> candidate.startsWith(SITE, ignoreCase = true) }?.substring(SITE.length)
                 ?: return EpisodeShareLinkParseResult.NotEpisodeLink
         if (!path.startsWith(EPISODE_PATH)) return EpisodeShareLinkParseResult.NotEpisodeLink
         val parts = path.removePrefix(EPISODE_PATH).removeSuffix("/").split('/')
