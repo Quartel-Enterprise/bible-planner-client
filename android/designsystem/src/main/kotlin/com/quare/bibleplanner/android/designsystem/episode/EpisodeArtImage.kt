@@ -25,7 +25,7 @@ internal fun BoxScope.EpisodeArtImage(
     fallback: @Composable () -> Unit,
 ) {
     if (imageUrl == null) {
-        ArtFallback(fallback)
+        ArtFallbackContent(fallback)
         return
     }
     val painter = rememberAsyncImagePainter(imageUrl)
@@ -38,7 +38,7 @@ internal fun BoxScope.EpisodeArtImage(
             modifier = Modifier.matchParentSize(),
         )
 
-        is AsyncImagePainter.State.Error -> ArtFallback(fallback)
+        is AsyncImagePainter.State.Error -> ArtFallbackContent(fallback)
 
         is AsyncImagePainter.State.Loading, AsyncImagePainter.State.Empty -> {
             // Why: the painter only loads while it is drawn, so it stays in the tree under the shimmer.
@@ -59,7 +59,7 @@ internal fun BoxScope.EpisodeArtImage(
 
 // Why: the tile's own colors behind its own art, only where there is no picture, so the shimmer never shows them.
 @Composable
-private fun BoxScope.ArtFallback(fallback: @Composable () -> Unit) {
+private fun BoxScope.ArtFallbackContent(fallback: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .matchParentSize()
