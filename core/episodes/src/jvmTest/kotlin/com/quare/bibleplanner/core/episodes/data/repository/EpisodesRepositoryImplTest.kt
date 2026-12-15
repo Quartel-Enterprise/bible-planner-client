@@ -135,6 +135,30 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN a catalog with one series that cannot be read WHEN getting it THEN lists the others`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondEpisodes(
+                catalog = {
+                    respondJson(
+                        catalogResponse("genesis").replace(
+                            oldValue = """{"catalog": [""",
+                            newValue = """{"catalog": [{"book": "exodus"},""",
+                        ),
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.fetchCatalog()
+
+        // Then
+        val series = assertIs<EpisodeCatalogResultModel.Success>(result).series
+        assertEquals(listOf(BookId.GEN), series.map(EpisodeSeriesModel::bookId))
+    }
+
+    @Test
     fun `GIVEN the catalog in memory WHEN getting another book THEN answers it without asking again`() = runTest {
         // Given
         prepareScenario(respond = respondEpisodes())
@@ -234,7 +258,7 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a series that failed offline WHEN getting it again online THEN asks the function again`() = runTest {
+    fun `GIVEN a series that failed offline WHEN getting it again online THEN asks for the catalog again`() = runTest {
         // Given
         var isOffline = true
         val online = respondEpisodes()
@@ -255,7 +279,6 @@ internal class EpisodesRepositoryImplTest {
         assertEquals(
             listOf(
                 """{"action":"catalog"}""",
-                """{"action":"series","book":"genesis"}""",
                 """{"action":"catalog"}""",
             ),
             functionRequests().map(RecordedRequest::body),
@@ -924,9 +947,7 @@ internal class EpisodesRepositoryImplTest {
         assertEquals(
             listOf(
                 """{"action":"catalog"}""",
-                """{"action":"series","book":"genesis"}""",
                 """{"action":"catalog"}""",
-                """{"action":"series","book":"genesis"}""",
             ),
             functionRequests().map(RecordedRequest::body),
         )

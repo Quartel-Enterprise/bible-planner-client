@@ -145,18 +145,12 @@ class EpisodesViewModel internal constructor(
             catalogSeries = catalog.series
             comingSoonBookIds = catalog.comingSoonBookIds.toSet()
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
-            val matchingBookIds = findMatchingBookIds(
-                bookIds = catalog.series.map { seriesProgress -> seriesProgress.series.bookId } +
-                    catalog.comingSoonBookIds,
+            val books = filterBySearch(
+                books = catalog.series.map { seriesProgress -> toBookUiModel(seriesProgress, locale.bookNames) } +
+                    catalog.comingSoonBookIds.map { bookId -> toComingSoonBookUiModel(bookId, locale.bookNames) },
                 bookNames = locale.bookNames,
                 query = query,
             )
-            val books = catalog.series
-                .filter { seriesProgress -> seriesProgress.series.bookId in matchingBookIds }
-                .map { seriesProgress -> toBookUiModel(seriesProgress, locale.bookNames) } +
-                catalog.comingSoonBookIds
-                    .filter(matchingBookIds::contains)
-                    .map { bookId -> toComingSoonBookUiModel(bookId, locale.bookNames) }
             EpisodesUiState.Loaded(
                 searchQuery = query,
                 continueListening = continueEpisode
@@ -175,17 +169,18 @@ class EpisodesViewModel internal constructor(
         }
     }
 
-    private fun findMatchingBookIds(
-        bookIds: List<BookId>,
+    private fun filterBySearch(
+        books: List<EpisodeBookUiModel>,
         bookNames: Map<BookId, String>,
         query: String,
-    ): Set<BookId> {
-        if (query.isBlank()) return bookIds.toSet()
-        val listedBookIds = bookIds.toSet()
-        return searchBooks(
+    ): List<EpisodeBookUiModel> {
+        if (query.isBlank()) return books
+        val listedBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
+        val matchingBookIds = searchBooks(
             query = query,
             bookNames = bookNames.filterKeys(listedBookIds::contains),
         ).bookIds.toSet()
+        return books.filter { book -> book.bookId in matchingBookIds }
     }
 
     private fun toBookUiModel(
