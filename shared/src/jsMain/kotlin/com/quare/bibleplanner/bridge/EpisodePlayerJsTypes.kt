@@ -34,7 +34,8 @@ class JsEpisodePlayerStopped internal constructor(
  * times are seconds. status is the EpisodePlayerStatus in lower case ("playing"), failure the EpisodeFailureModel in
  * lower case ("no_connection") or null, openSheet the EpisodePlayerSheet's key ("settings", "audio_language"),
  * language and languages locale tags ("pt-BR"), and sleepTimerOption the ListeningSleepTimerOption's key, with the
- * options the episode offers in sleepTimerOptions.
+ * options the episode offers in sleepTimerOptions. speedSlower and speedFaster are the speeds − and + send, null at
+ * either end of speedMin to speedMax.
  */
 class JsEpisodePlayer internal constructor(
     val bookId: String,
@@ -62,7 +63,12 @@ class JsEpisodePlayer internal constructor(
     val language: String,
     val languages: Array<String>,
     val speed: Double,
-    val speedOptions: Array<Double>,
+    val speedPresets: Array<Double>,
+    val speedMin: Double,
+    val speedMax: Double,
+    val speedStep: Double,
+    val speedSlower: Double?,
+    val speedFaster: Double?,
     val sleepTimerOption: String,
     val sleepTimerOptions: Array<String>,
     val sleepTimerRemainingSeconds: Double?,

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.datastore.write
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +20,9 @@ internal class ChapterListeningSettingsRepositoryImpl(
 
     override fun observe(): Flow<ChapterListeningSettingsModel> = dataStore.data.map { preferences ->
         ChapterListeningSettingsModel(
-            speed = preferences[speedKey] ?: ChapterListeningSettingsModel.DEFAULT_SPEED,
+            speed = preferences[speedKey]?.let(
+                ListeningSpeed::normalize,
+            ) ?: ChapterListeningSettingsModel.DEFAULT_SPEED,
             isAutoNextEnabled = preferences[autoNextEnabledKey] != false,
             isWordHighlightEnabled = preferences[wordHighlightEnabledKey] != false,
         )
@@ -28,7 +31,7 @@ internal class ChapterListeningSettingsRepositoryImpl(
     override suspend fun setSpeed(speed: Float) {
         dataStore.write(
             key = speedKey,
-            value = speed,
+            value = ListeningSpeed.normalize(speed),
         )
     }
 

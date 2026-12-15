@@ -30,6 +30,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 @Composable
 internal fun EpisodePlayerSheetsContent(
     state: EpisodePlayerUiState.Loaded,
+    isWide: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     val sheet = state.openSheet ?: return
@@ -47,8 +48,9 @@ internal fun EpisodePlayerSheetsContent(
             onDismiss = onDismiss,
         )
 
-        EpisodePlayerSheet.SPEED -> SpeedSheet(
+        EpisodePlayerSheet.SPEED -> EpisodeSpeedPanel(
             state = state,
+            isPopover = isWide,
             onEvent = onEvent,
             onDismiss = onDismiss,
         )
@@ -118,29 +120,6 @@ private fun AudioLanguageSheet(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SpeedSheet(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AppModalBottomSheet(
-        title = stringResource(R.string.episode_player_speed),
-        onDismiss = onDismiss,
-    ) { sheetCloseGuard ->
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.speedOptions.forEach { speed ->
-                FilterChip(
-                    selected = speed == state.speed,
-                    onClick = { sheetCloseGuard.close { onEvent(EpisodePlayerUiEvent.OnSpeedClick(speed)) } },
-                    label = { Text(text = speedText(speed)) },
-                )
             }
         }
     }

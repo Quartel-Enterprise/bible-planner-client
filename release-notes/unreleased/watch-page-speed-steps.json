@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Episodes now play at any speed from 0.25× to 2×: fine-tune it in 0.05× steps with − and +, drag the slider, or tap a suggested speed.",
+        "pt": "Os episódios agora tocam em qualquer velocidade de 0,25× a 2×: ajuste de 0,05× em 0,05× com − e +, arraste o controle ou toque numa velocidade sugerida.",
+        "es": "Los episodios ahora se reproducen a cualquier velocidad de 0,25× a 2×: ajústala de 0,05× en 0,05× con − y +, arrastra el control o toca una velocidad sugerida."
+      }
+    }
+  ]
+}

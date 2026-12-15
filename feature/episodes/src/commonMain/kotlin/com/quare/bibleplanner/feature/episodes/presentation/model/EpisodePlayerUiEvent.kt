@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -197,12 +198,17 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         )
     }
 
-    data class OnSpeedClick(
+    // Why: the slider sends this once the drag ends, so a drag counts as one change rather than one per step.
+    data class OnSpeedChange(
         val speed: Float,
+        val source: EpisodeSpeedChangeSource,
     ) : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED,
-            params = mapOf(AnalyticsParams.SPEED to speed.toDouble()),
+            params = mapOf(
+                AnalyticsParams.SPEED to ListeningSpeed.toExactDouble(speed),
+                AnalyticsParams.SOURCE to source.key,
+            ),
         )
     }
 

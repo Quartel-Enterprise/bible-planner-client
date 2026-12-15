@@ -260,10 +260,7 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnLanguageClick -> switchLanguage(event.language)
 
-            is EpisodePlayerUiEvent.OnSpeedClick -> {
-                playbackController.setSpeed(event.speed)
-                closeSheet()
-            }
+            is EpisodePlayerUiEvent.OnSpeedChange -> playbackController.setSpeed(event.speed)
 
             is EpisodePlayerUiEvent.OnSleepTimerClick -> {
                 playbackController.setSleepTimer(event.option)

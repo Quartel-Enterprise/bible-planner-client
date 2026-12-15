@@ -1540,6 +1540,10 @@ export const messages: Record<Locale, Messages> = {
       skipForward: 'Forward 15 seconds',
       speed: 'Speed',
       speedValue: (speed) => `${speed}×`,
+      speedSlower: 'Slower',
+      speedFaster: 'Faster',
+      speedNormal: 'Normal',
+      speedNormalValue: (speed) => `${speed}×, normal`,
       subtitles: 'Subtitles',
       showSubtitles: 'Show subtitles',
       showSpeaker: 'Show who is speaking',
@@ -2945,6 +2949,10 @@ export const messages: Record<Locale, Messages> = {
       skipForward: 'Avançar 15 segundos',
       speed: 'Velocidade',
       speedValue: (speed) => `${speed}×`,
+      speedSlower: 'Mais devagar',
+      speedFaster: 'Mais rápido',
+      speedNormal: 'Normal',
+      speedNormalValue: (speed) => `${speed}×, normal`,
       subtitles: 'Legenda',
       showSubtitles: 'Mostrar legenda',
       showSpeaker: 'Mostrar quem está falando',
@@ -4354,6 +4362,10 @@ export const messages: Record<Locale, Messages> = {
       skipForward: 'Avanzar 15 segundos',
       speed: 'Velocidad',
       speedValue: (speed) => `${speed}×`,
+      speedSlower: 'Más lento',
+      speedFaster: 'Más rápido',
+      speedNormal: 'Normal',
+      speedNormalValue: (speed) => `${speed}×, normal`,
       subtitles: 'Subtítulos',
       showSubtitles: 'Mostrar subtítulos',
       showSpeaker: 'Mostrar quién habla',
@@ -5079,6 +5091,11 @@ export interface EpisodePlayerMessages {
   skipForward: string
   speed: string
   speedValue: (speed: string) => string
+  speedSlower: string
+  speedFaster: string
+  speedNormal: string
+  /** The speed and the word for 1× read together by a screen reader: "1×, normal". */
+  speedNormalValue: (speed: string) => string
   subtitles: string
   showSubtitles: string
   showSpeaker: string

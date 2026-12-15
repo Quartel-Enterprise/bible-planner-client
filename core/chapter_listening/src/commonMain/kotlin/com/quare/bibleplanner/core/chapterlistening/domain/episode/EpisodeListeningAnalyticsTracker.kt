@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -21,7 +21,7 @@ internal class EpisodeListeningAnalyticsTracker(
     private val timeSource: TimeSource,
 ) {
     private val milestonePercents = listOf(25, 50, 75, 100)
-    private val maxSpeed: Double = listeningSpeedOptions.max().toDouble()
+    private val maxSpeed: Double = ListeningSpeed.MAX.toDouble()
 
     // Why: position reads are coarse on some players, so a step this much longer than the time allows still played.
     private val readMargin: Duration = 1.seconds

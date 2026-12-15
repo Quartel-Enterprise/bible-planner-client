@@ -36,6 +36,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDown
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedControlUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import com.quare.bibleplanner.feature.episodes.progress
@@ -287,7 +288,14 @@ internal class EpisodePlayerUiStateMapperTest {
                 language = Language.ENGLISH,
                 languages = listOf(Language.ENGLISH),
                 speed = 1f,
-                speedOptions = speedOptions,
+                speedControl = EpisodeSpeedControlUiModel(
+                    presets = speedOptions,
+                    min = 0.25f,
+                    max = 2f,
+                    step = 0.05f,
+                    slower = 0.95f,
+                    faster = 1.05f,
+                ),
                 sleepTimer = EpisodeSleepTimerUiModel(
                     selectedOption = ListeningSleepTimerOption.OFF,
                     options = ListeningSleepTimerOption.entries,
@@ -395,7 +403,7 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
-    fun `GIVEN a speed set in the player WHEN mapping THEN shows it with every speed option`() {
+    fun `GIVEN a speed set in the player WHEN mapping THEN shows it with the presets and its neighbour steps`() {
         // Given
         val playback = playback(
             session = genesisSession(),
@@ -408,7 +416,61 @@ internal class EpisodePlayerUiStateMapperTest {
         // Then
         val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
         assertEquals(1.5f, loaded.speed)
-        assertEquals(speedOptions, loaded.speedOptions)
+        assertEquals(speedOptions, loaded.speedControl.presets)
+        assertEquals(1.45f, loaded.speedControl.slower)
+        assertEquals(1.55f, loaded.speedControl.faster)
+    }
+
+    @Test
+    fun `GIVEN a speed set in the player WHEN mapping THEN the control spans 0_25x to 2x in steps of 0_05`() {
+        // Given
+        val playback = playback(
+            session = genesisSession(),
+            speed = 1.5f,
+        )
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals(0.25f, loaded.speedControl.min)
+        assertEquals(2f, loaded.speedControl.max)
+        assertEquals(0.05f, loaded.speedControl.step)
+    }
+
+    @Test
+    fun `GIVEN the slowest speed WHEN mapping THEN offers no slower step and the next faster one`() {
+        // Given
+        val playback = playback(
+            session = genesisSession(),
+            speed = 0.25f,
+        )
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertNull(loaded.speedControl.slower)
+        assertEquals(0.3f, loaded.speedControl.faster)
+    }
+
+    @Test
+    fun `GIVEN the fastest speed WHEN mapping THEN offers no faster step and the next slower one`() {
+        // Given
+        val playback = playback(
+            session = genesisSession(),
+            speed = 2f,
+        )
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        val loaded = assertIs<EpisodePlayerUiState.Loaded>(state)
+        assertEquals(1.95f, loaded.speedControl.slower)
+        assertNull(loaded.speedControl.faster)
     }
 
     @Test

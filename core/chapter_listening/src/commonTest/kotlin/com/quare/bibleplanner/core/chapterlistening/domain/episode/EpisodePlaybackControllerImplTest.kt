@@ -794,6 +794,70 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
+    fun `GIVEN an episode playing WHEN setting a speed below the range THEN plays and saves the slowest speed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            controller.setSpeed(0.1f)
+
+            // Then
+            assertEquals(0.25f, controller.state.value.speed)
+            assertEquals(0.25f, audioPlayer.speed)
+            assertEquals(0.25f, settingsRepository.settings.value.speed)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN setting a speed above the range THEN plays and saves the fastest speed`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            controller.setSpeed(3f)
+
+            // Then
+            assertEquals(2f, controller.state.value.speed)
+            assertEquals(2f, audioPlayer.speed)
+            assertEquals(2f, settingsRepository.settings.value.speed)
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN setting a speed off the steps THEN plays and saves the nearest step`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+
+            // When
+            controller.setSpeed(1.33f)
+
+            // Then
+            assertEquals(1.35f, controller.state.value.speed)
+            assertEquals(1.35f, audioPlayer.speed)
+            assertEquals(1.35f, settingsRepository.settings.value.speed)
+        }
+
+    @Test
+    fun `GIVEN a paused episode WHEN setting a speed off the steps THEN keeps the nearest step for the next play`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startEpisode(request)
+            controller.togglePlayPause()
+            controller.setSpeed(1.33f)
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(1.35f, audioPlayer.speed)
+        }
+
+    @Test
     fun `GIVEN a paused episode WHEN setting the speed THEN leaves the player alone`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
