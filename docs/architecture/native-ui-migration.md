@@ -1102,8 +1102,8 @@ it, and sends the result back as a `SocialAuthResult`, the app's own `SocialSign
 `ClosedByUser`). Apple shares the user's name only on the first sign-in and never in the token, so `IdTokenSignIn`
 saves it as `full_name` in the user's metadata, where the profile reads it, unless the metadata already has a name. The ViewModel closes the sheet as soon as the session arrives, so `LoginScreenModel` keeps the
 ViewModel past the sheet until the result has reached it, to track it and report it. Android still starts the sign-in
-from compose-auth's states (`rememberNativeSignInLauncher`, `:feature:login` `mobileMain`), which
-`:core:provider:supabase` installs with `installNativeSignIn`. Sign in with Apple is Apple's own
+from compose-auth's states (`rememberNativeSignInLauncher`, `:android:feature:login`), which
+`:core:provider:supabase` installs with `installNativeSignIn` on Android only. Sign in with Apple is Apple's own
 `ASAuthorizationAppleIDButton`. A message that outlives its sheet (the login success) shows as a system alert from a window
 of its own (`NativeNotice`), since the root's snackbar would sit under any native sheet still on screen;
 `NativeMessage.show` picks `NativeNotice` whenever another controller is presented and `NativeSnackbar` otherwise.

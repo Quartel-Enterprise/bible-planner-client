@@ -9,13 +9,18 @@ import androidx.compose.runtime.remember
 import com.quare.bibleplanner.feature.books.presentation.model.BooksListKey
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.utils.toListKey
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 @Stable
 internal class BooksLazyGridStates(
     private val states: Map<BooksListKey, LazyGridState>,
 ) {
+    // Why: one after the other, the list on screen would wait for every list before it to finish scrolling.
     suspend fun scrollAllToTop() {
-        states.values.forEach { it.animateScrollToItem(0) }
+        coroutineScope {
+            states.values.forEach { state -> launch { state.animateScrollToItem(0) } }
+        }
     }
 
     fun getCurrent(state: BooksUiState): LazyGridState = states.getValue(state.toListKey())

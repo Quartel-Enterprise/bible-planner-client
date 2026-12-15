@@ -69,7 +69,7 @@ Every multiplatform module compiles for `iosArm64`, `iosSimulatorArm64` and `mac
 goes in `appleMain`, which both depend on (`AppleLanguageProvider`, `AppleChapterAudioPlayer`,
 `toNSData()`). A module whose build adds its own `dependsOn` edges turns off the default hierarchy, so
 it wires `appleMain` and `macosMain` itself: macOS takes the `nonMobileMain` fallback where a module has
-one, since the mobile SDKs it replaces (compose-auth, RevenueCat, AdMob) have no macOS artifact.
+one, since the mobile SDKs it replaces (RevenueCat, AdMob) have no macOS artifact.
 
 ### Within every `feature/` or `core/` module
 
