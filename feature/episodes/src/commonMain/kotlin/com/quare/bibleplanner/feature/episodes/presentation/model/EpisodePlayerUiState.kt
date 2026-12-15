@@ -53,7 +53,7 @@ sealed interface EpisodePlayerUiState {
         val language: Language,
         val languages: List<Language>,
         val speed: Float,
-        val speedOptions: List<Float>,
+        val speedControl: EpisodeSpeedControlUiModel,
         val sleepTimer: EpisodeSleepTimerUiModel,
         val openSheet: EpisodePlayerSheet?,
         val nextEpisode: EpisodeNextUiModel?,

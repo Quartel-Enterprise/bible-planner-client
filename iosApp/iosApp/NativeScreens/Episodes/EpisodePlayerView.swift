@@ -195,6 +195,16 @@ struct EpisodePlayerView: View {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
                 }
             }
+            // By the stage's top corner, where the gear that leads to it sits; an iPhone shows it as a short sheet.
+            .popover(
+                isPresented: speedPanelBinding,
+                attachmentAnchor: .point(UnitPoint(x: 0.95, y: 0.08)),
+                arrowEdge: .top
+            ) {
+                if let loaded {
+                    EpisodeSpeedPanel(state: loaded, strings: strings, onEvent: model.send)
+                }
+            }
             .seriesCompletedAlert(toShow: celebrationToShow, strings: EpisodesText(localization: localization)) {
                 model.send(EpisodePlayerUiEventOnSeriesCompletedShown(episodeCount: Int32($0)))
             }
@@ -311,12 +321,24 @@ struct EpisodePlayerView: View {
         return SeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
     }
 
-    /// The sheet the ViewModel has open; a swipe down or a tap outside it dismisses it there.
+    /// The sheet the ViewModel has open, but the speed, which has its own panel; a swipe down or a tap outside it
+    /// dismisses it there.
     private var sheetBinding: Binding<EpisodePlayerSheetKind?> {
         Binding(
-            get: { EpisodePlayerSheetKind(loaded?.openSheet) },
+            get: { EpisodePlayerSheetKind(loaded?.openSheet).flatMap { $0 == .speed ? nil : $0 } },
             set: { sheet in
                 if sheet == nil, loaded?.openSheet != nil {
+                    model.send(EpisodePlayerUiEventOnSheetDismiss.shared)
+                }
+            }
+        )
+    }
+
+    private var speedPanelBinding: Binding<Bool> {
+        Binding(
+            get: { EpisodePlayerSheetKind(loaded?.openSheet) == .speed },
+            set: { isPresented in
+                if !isPresented, EpisodePlayerSheetKind(loaded?.openSheet) == .speed {
                     model.send(EpisodePlayerUiEventOnSheetDismiss.shared)
                 }
             }

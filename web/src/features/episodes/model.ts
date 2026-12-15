@@ -280,7 +280,13 @@ export interface EpisodePlayer {
   readonly language: string
   readonly languages: readonly string[]
   readonly speed: number
-  readonly speedOptions: readonly number[]
+  readonly speedPresets: readonly number[]
+  readonly speedMin: number
+  readonly speedMax: number
+  readonly speedStep: number
+  /** The speeds − and + send, null at either end of speedMin to speedMax. */
+  readonly speedSlower: number | null | undefined
+  readonly speedFaster: number | null | undefined
   /** A ListeningSleepTimerOption's key ("fifteen_minutes"). */
   readonly sleepTimerOption: string
   readonly sleepTimerOptions: readonly string[]
@@ -312,6 +318,8 @@ export interface EpisodePlayerState {
 }
 
 /** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
+export type EpisodeSpeedChangeSource = 'preset' | 'step' | 'slider'
+
 export type EpisodePlayerSheetKey = 'settings' | 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
 
 /** The events the player sends: EpisodePlayerPresenter's handle methods, or a test's fake. */
@@ -337,7 +345,8 @@ export interface EpisodePlayerEvents {
   handleSpeakerNameToggle(isEnabled: boolean): void
   /** A locale tag from the player's languages. */
   handleLanguageClick(locale: string): void
-  handleSpeedClick(speed: number): void
+  /** source is "preset", "step" or "slider"; the slider sends it once the drag ends. */
+  handleSpeedChange(speed: number, source: EpisodeSpeedChangeSource): void
   handleSleepTimerClick(option: string): void
   handleNextEpisodeClick(): void
   handleCountdownCancelClick(): void

@@ -15,6 +15,9 @@
 "skip_forward" = "Avançar 15 segundos";
 "speed" = "Velocidade";
 "speed_value" = "%@×";
+"speed_slower" = "Mais devagar";
+"speed_faster" = "Mais rápido";
+"speed_normal" = "Normal";
 "subtitles" = "Legenda";
 "show_subtitles" = "Mostrar legenda";
 "show_speaker" = "Mostrar quem está falando";

@@ -34,6 +34,9 @@
     <string name="episode_player_skip_forward">Avanzar 15 segundos</string>
     <string name="episode_player_speed">Velocidad</string>
     <string name="episode_player_speed_value">%s×</string>
+    <string name="episode_player_speed_slower">Más lento</string>
+    <string name="episode_player_speed_faster">Más rápido</string>
+    <string name="episode_player_speed_normal">Normal</string>
     <string name="episode_player_subtitles">Subtítulos</string>
     <string name="episode_player_show_subtitles">Mostrar subtítulos</string>
     <string name="episode_player_show_speaker">Mostrar quién habla</string>

@@ -15,6 +15,9 @@
 "skip_forward" = "Forward 15 seconds";
 "speed" = "Speed";
 "speed_value" = "%@×";
+"speed_slower" = "Slower";
+"speed_faster" = "Faster";
+"speed_normal" = "Normal";
 "subtitles" = "Subtitles";
 "show_subtitles" = "Show subtitles";
 "show_speaker" = "Show who is speaking";

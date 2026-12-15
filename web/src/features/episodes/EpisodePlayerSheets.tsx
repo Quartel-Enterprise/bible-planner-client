@@ -19,6 +19,7 @@ import { ChoiceList } from '@/features/preferences/ChoiceList'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import { EpisodeSpeedPanel } from './EpisodeSpeedPanel'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerSheetKey } from './model'
 import { clock, PHONE_WIDTH_QUERY } from './playerFormat'
 import { useLanguageName, useSpeedText } from './usePlayerText'
@@ -130,12 +131,11 @@ function SheetContent({
   player,
   events,
 }: {
-  sheet: EpisodePlayerSheetKey
+  sheet: Exclude<EpisodePlayerSheetKey, 'speed'>
   player: EpisodePlayer
   events: EpisodePlayerEvents
 }) {
   const { episodePlayer: strings } = useMessages()
-  const speedText = useSpeedText()
   const languageName = useLanguageName()
   if (sheet === 'settings') return <SettingsContent player={player} events={events} />
   if (sheet === 'subtitles') {
@@ -158,18 +158,6 @@ function SheetContent({
         />
         <p className="-mt-3 text-xs text-muted-foreground">{strings.audioLanguageDescription}</p>
       </>
-    )
-  }
-  if (sheet === 'speed') {
-    return (
-      <ChoiceList
-        label={strings.speed}
-        value={String(player.speed)}
-        choices={player.speedOptions.map((speed) => ({ value: String(speed), label: speedText(speed) }))}
-        onSelect={(speed) => {
-          events.handleSpeedClick(Number(speed))
-        }}
-      />
     )
   }
   const remaining = player.sleepTimerRemainingSeconds
@@ -214,8 +202,8 @@ function PhoneSheet({ title, onDismiss, children }: { title: string; onDismiss: 
 
 /*
  * Why: the player's sheets belong to its state rather than the back stack, so the ViewModel says which one is open: the
- * gear opens the settings, a choice there replaces them with its own sheet, picking a language, speed or timer closes it,
- * and the X, Escape, a swipe down or a click outside send the dismiss. A phone draws them as a drawer, wider windows as a
+ * gear opens the settings, a choice there replaces them with its own sheet (the speed its own panel), picking a language
+ * or timer closes it, and the X, Escape, a swipe down or a click outside send the dismiss. A phone draws them as a drawer, wider windows as a
  * dialog.
  */
 export function EpisodePlayerSheet({
@@ -236,6 +224,7 @@ export function EpisodePlayerSheet({
     speed: strings.speed,
     sleep_timer: strings.sleepTimer,
   }
+  if (sheet === 'speed') return <EpisodeSpeedPanel player={player} events={events} isPhone={isPhone} />
   const dismiss = () => {
     events.handleSheetDismiss()
   }

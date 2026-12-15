@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedChangeSource
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
@@ -124,8 +125,18 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnLanguageClick(language))
     }
 
-    fun handleSpeedClick(speed: Double) {
-        send(EpisodePlayerUiEvent.OnSpeedClick(speed.toFloat()))
+    // Why: source is the EpisodeSpeedChangeSource's key ("preset", "step" or "slider").
+    fun handleSpeedChange(
+        speed: Double,
+        source: String,
+    ) {
+        val changeSource = EpisodeSpeedChangeSource.entries.firstOrNull { it.key == source } ?: return
+        send(
+            EpisodePlayerUiEvent.OnSpeedChange(
+                speed = speed.toFloat(),
+                source = changeSource,
+            ),
+        )
     }
 
     fun handleSleepTimerClick(option: String) {
