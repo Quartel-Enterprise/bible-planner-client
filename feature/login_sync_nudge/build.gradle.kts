@@ -19,9 +19,6 @@ kotlin {
             implementation(projects.core.loginNudge)
             implementation(projects.core.provider.analytics)
 
-            // UI
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

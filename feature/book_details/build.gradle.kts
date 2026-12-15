@@ -27,10 +27,6 @@ kotlin {
             implementation(projects.core.loginNudge)
             implementation(projects.core.review)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             implementation(libs.kotlinx.serialization.json)
             // Navigation 3
             implementation(libs.navigation3.ui)

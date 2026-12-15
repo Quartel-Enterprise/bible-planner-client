@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -26,7 +27,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiE
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiState
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
-import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

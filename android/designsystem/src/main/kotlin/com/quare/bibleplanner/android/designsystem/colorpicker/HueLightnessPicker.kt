@@ -9,11 +9,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/*
- * Why: keep in sync with ui/component/.../colorpicker/HueLightnessPicker.kt, which this copies for the native
- * screens, until :ui:component is deleted.
- */
-
 private const val PERCENT = 100f
 private val sliderSpacing = 4.dp
 val hueColorStops: List<Color> = listOf(

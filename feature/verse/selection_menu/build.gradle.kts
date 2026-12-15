@@ -22,10 +22,6 @@ kotlin {
             implementation(projects.core.provider.platform)
             implementation(projects.core.verseAnnotations)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             // Navigation 3
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelCompose)

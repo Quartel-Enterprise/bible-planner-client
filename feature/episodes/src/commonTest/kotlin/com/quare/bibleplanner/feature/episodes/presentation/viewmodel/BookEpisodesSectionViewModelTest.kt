@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
@@ -32,7 +33,6 @@ import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.feature.episodes.thumbnailUrl
-import com.quare.bibleplanner.ui.testing.viewmodel.ViewModelTestStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

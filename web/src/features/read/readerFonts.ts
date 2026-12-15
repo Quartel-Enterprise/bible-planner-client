@@ -1,9 +1,9 @@
 /*
- * Why: the reader fonts (and the share card's, ShareCardFont) ship only in the shared Compose resources (ui/theme's font folder), which the library serves
- * under ./composeResources, so the web loads each one from there the first time a reader asks for it instead of
- * copying the files. The generic family stands in while it loads, and for good if it fails to.
+ * Why: the reader fonts (and the share card's, ShareCardFont) ship in the web app's public folder, as each native app
+ * ships its own copy (Android's res/font, the Apple bundle's Fonts), so the web loads each one from there the first
+ * time a reader asks for it. The generic family stands in while it loads, and for good if it fails to.
  */
-const fontFolder = './composeResources/bibleplanner.ui.theme.generated.resources/font'
+const fontFolder = './fonts'
 
 const readerFonts: Record<string, { file: string | null; fallback: 'serif' | 'sans-serif' | 'cursive' }> = {
   LORA: { file: 'lora.ttf', fallback: 'serif' },

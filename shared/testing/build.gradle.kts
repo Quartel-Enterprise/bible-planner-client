@@ -2,7 +2,7 @@ import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
 
 // Why: Android only, without the convention plugin's Apple and JS targets, which no consumer links. It declares no
-// composable, so it needs no Compose plugin either: Compose's ui-test comes in through :ui:testing.
+// composable, so it needs no Compose plugin either.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlinMultiplatformLibrary)
@@ -22,7 +22,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.shared)
-            api(projects.ui.testing)
+            // Why: the flows drive the native Compose root with Compose's ui-test, wait on coroutines and own ViewModels.
+            api(libs.androidx.compose.ui.testJunit4Android)
+            api(libs.kotlinx.coroutines.test)
+            api(libs.androidx.lifecycle.viewmodel)
             implementation(projects.core.date)
             implementation(projects.core.provider.dataStore)
 
@@ -47,8 +50,6 @@ kotlin {
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.framework)
             implementation(libs.androidx.core.ktx)
-            // The device platform launches MainActivity and turns the device through the instrumentation.
-            implementation(libs.androidx.compose.ui.testJunit4Android)
             // Why: Compose's ui-test pulls an Espresso that calls InputManager.getInstance, which Android 16 removed;
             // 3.7 no longer does. The device-test convention adds it only to modules with an androidDeviceTest.
             implementation(libs.androidx.test.espresso.core)

@@ -31,10 +31,6 @@ kotlin {
             implementation(libs.kermit)
             implementation(libs.kotlinx.coroutines.core)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

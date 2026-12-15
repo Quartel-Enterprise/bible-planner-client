@@ -251,7 +251,7 @@ private val progressIconSize = 44.dp
 private val progressSpacing = 18.dp
 ```
 
-Enforced by the custom ktlint rule `quare:top-level-val-blank-line`. It is scoped to *private* top-level properties — public top-level `val`s (e.g. the generated color palettes in `ui/theme`) may keep blank lines between groups.
+Enforced by the custom ktlint rule `quare:top-level-val-blank-line`. It is scoped to *private* top-level properties — public top-level `val`s (e.g. the color palettes in `android/designsystem`) may keep blank lines between groups.
 
 ## When-Entry Bodies
 

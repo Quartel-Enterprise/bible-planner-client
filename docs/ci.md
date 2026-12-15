@@ -567,7 +567,7 @@ library caches built for the simulator. It restores `xcode-build`'s Swift packag
 iOS, it writes a placeholder `iosApp/macosApp/GoogleService-Info.plist` with made-up values before the Xcode
 build, for the "Upload Crashlytics dSYMs" phase; it is never committed.
 
-It runs only when a pull request touches `iosApp/`, `shared/`, `feature/`, `core/`, `ui/`,
+It runs only when a pull request touches `iosApp/`, `shared/`, `feature/`, `core/`,
 `build-logic/`, the Gradle files, `.github/actions/gradle/`, `version.xcconfig` (which `Config.xcconfig` includes) or the
 workflow itself, and starts with the `review-gate` job. It is not a required check, so a pull request
 it skips is not held; `merge-when-green` waits for it when it runs.

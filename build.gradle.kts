@@ -37,7 +37,7 @@ allprojects {
 }
 
 moduleGraphAssert {
-    // Production source sets only: test-only edges (e.g. androidHostTest -> :ui:theme) are not
+    // Production source sets only: test-only edges (e.g. a test source set -> a :testing module) are not
     // part of the architecture. Configurations a module does not have are simply ignored.
     configurations = setOf(
         "api",
@@ -63,10 +63,9 @@ moduleGraphAssert {
     // another's is put together by each native UI, not by a shared module.
     restricted = arrayOf(
         ":feature:.* -X> :feature:.*",
-        ":core:(?!provider:koin ).* -X> :(feature|ui):.*",
-        ":(feature|ui):.* -X> :core:provider:koin",
+        ":core:(?!provider:koin ).* -X> :feature:.*",
+        ":feature:.* -X> :core:provider:koin",
         ":core:(?!provider:koin ).* -X> :core:provider:koin",
-        ":ui:.* -X> :feature:.*",
         // The :testing modules hold fakes for tests, so production code never depends on them.
         ":(?!\\S*:testing ).* -X> :.*:testing",
         // Native Android screens (step 2 of docs/architecture/native-ui-migration.md) sit on top of
@@ -74,9 +73,6 @@ moduleGraphAssert {
         ":android:feature:.* -X> :android:feature:.*",
         ":(?!(android:|androidApp )).* -X> :android:.*",
         ":android:.* -X> :shared",
-        // The native screens and the app no longer depend directly on any shared Compose UI module (step 4).
-        // Direct edges only: :androidApp still sees :ui:theme and :ui:utils through :shared's api.
-        ":(android:.*|androidApp) -X> :ui:.*",
     )
 }
 

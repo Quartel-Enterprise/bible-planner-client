@@ -45,7 +45,7 @@ private val heroButtonHeight = 56.dp
 
 /*
  * Why: the day and chapter studies share one empty state (icon, title, badge, hint and one action), so both
- * native screens draw it from here as their shared Compose Multiplatform versions did from ui/component.
+ * native screens draw it from here.
  */
 @Composable
 fun AiStudyHeroContent(

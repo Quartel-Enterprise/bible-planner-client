@@ -13,6 +13,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.core.utils)
             // Why: the stateWatcher and actionWatcher the SwiftUI screen and the React web app observe.
             api(projects.core.presentation)
 
@@ -23,12 +24,6 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)
             implementation(projects.core.verseAnnotations)
-
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.icons)
-            implementation(projects.ui.theme)
-            implementation(projects.ui.utils)
 
             // Navigation 3
             implementation(libs.navigation3.ui)

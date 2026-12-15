@@ -21,10 +21,6 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.user)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

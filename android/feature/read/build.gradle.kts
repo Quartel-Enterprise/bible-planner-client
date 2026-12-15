@@ -5,6 +5,10 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.compose.shimmer)
+    // Why: the day reading complete banner formats the planned day.
+    implementation(projects.core.utils)
+    implementation(libs.kotlinx.datetime)
     implementation(projects.feature.read)
     implementation(projects.feature.dayReadingComplete)
     implementation(projects.core.model)

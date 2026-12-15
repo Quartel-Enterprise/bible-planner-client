@@ -16,7 +16,7 @@ import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 
 /*
- * Why: the native root's colors, a copy of :ui:theme's AppTheme. The theme comes in as a parameter, since no native
+ * Why: the native root's colors. The theme comes in as a parameter, since no native
  * screen reads it, and getSpecificColors carries Material You's colors when the user picked them.
  */
 @Composable

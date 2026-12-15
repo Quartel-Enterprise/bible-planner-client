@@ -176,14 +176,15 @@ platform after each one.
    `ios` jobs of `ui-tests` and the screenshot workflows. What the native screens still import from there (pure helpers,
    and a few composables such as `VerseFlash` and `DayStudyBackgroundCardLayout`) stays until it moves to the
    Android modules with the Compose plugin.
+   Then the `:ui:*` modules left. What still had a reader moved: `AppIcon` (Compose-free, SF Symbol names only),
+   `observe` and `removeAccents` to `:core:presentation` and `:core:utils`, `ViewModelTestStore` to
+   `:core:presentation:testing`, the Play listing captures to `:android:screenshots:testing`, the day reading
+   complete banner to `android/feature/read`, and the reader and share card fonts to the Apple bundle
+   (`iosApp/iosApp/Fonts`) and the web's `public/fonts`, as Android already shipped its copy in `res/font`.
 
 Shared repositories for what Bible Planner and Blitz Split have in common come after step 4.
 
-The shared Compose UI draws plain Material 3 on every platform: the native look on iOS comes from the SwiftUI
-screens, not from Compose. So it names no library without a macOS artifact: no adaptive component library (Calf was
-removed), and `Modifier.shimmer()` in `:ui:component` is drawn locally rather than by compose-shimmer, which only the
-native Android screens in `android/` still use. SF Symbol names stay plain strings (`AppIcon.sfSymbol`) for the iOS
-icon painter.
+SF Symbol names stay plain strings (`AppIcon.sfSymbol`, `:core:presentation`) for the SwiftUI screens.
 
 ### Closing a sheet or a dialog
 
@@ -268,8 +269,8 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   The day completion banner over the bar is the reader's own SwiftUI view (`Read/DayCompletionBannerView`), over
   `DayReadingCompleteBannerViewModel`, one per day the reader offers it (`ReadUiState.dayCompletionBanner`); its
   dismissal goes to the reader as `OnDayCompletionBannerDismissed`. `ReadHeaderUiModel.loadedVersionAbbreviation` unwraps the `Loadable` the framework doesn't
-  export. The reader fonts ship only in the Compose resources, so `NativeReaderFonts.load` hands Swift each font
-  file's bytes (`ReaderFont.fontResource` maps the setting to its file) and `ReaderFontRegistry` registers them with
+  export. The reader fonts ship in the app bundle (`iosApp/iosApp/Fonts`), and `NativeReaderFonts.load` hands Swift each
+  font file's bytes (`ReaderFont.bundledFile` maps the setting to its file) and `ReaderFontRegistry` registers them with
   Core Text off the main actor; the closest system design stands in only while a font loads or when its file fails to.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
@@ -1064,7 +1065,7 @@ The share routes are dialog routes too (`src/features/share-verse`, over `ShareV
 copies it where the browser has none, and opens the image composer (`ShareVerseImageNavRoute`). The composer's card is a
 Compose drawing captured to a PNG on the other platforms, so the web draws it on a canvas from the state's plain values
 (`shareCard.ts`: the preset colors the presenter maps from `ShareCardBackground`, the custom color's gradient as
-`ShareCardPaletteMapper` computes it, the share card fonts from the shared font folder, the logo from the feature's
+`ShareCardPaletteMapper` computes it, the share card fonts from `public/fonts`, the logo from the feature's
 Compose resources), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
 `handleShareImageReady` and `handleDownloadImageReady`, which send the same `UiEvent`s as Compose, so the analytics stay
 the same, and the ViewModel's action shares it (with its files where the browser shares files, otherwise downloaded) or
@@ -1160,8 +1161,8 @@ shares the text through the system share sheet. The image composer it opens (`Sh
 sheet stacked on it, over its own `ShareVerseViewModel` (`NativeViewModels.createShareVerseImage`). One SwiftUI view,
 `ShareCardView`, draws the preview and, through `ImageRenderer` at the screen's scale, the PNG the ViewModel shares
 or saves, so the image matches what the user approved. The card reads its palette from the shared
-`ShareCardBackgroundUiModel.toColors()` (ARGB values the Compose palette maps too) and its fonts and watermark logo
-from the shared Compose resources through `NativeShareCard`, registered with Core Text by `ReaderFontRegistry`. Each
+`ShareCardBackgroundUiModel.toColors()` and its fonts (from the app bundle) and watermark logo (from the shared
+resources) through `NativeShareCard`, registered with Core Text by `ReaderFontRegistry`. Each
 share card font ships only its regular face, so the passage's italic is slanted as Compose synthesises it. Sharing
 goes through the same iOS `shareContent` as Compose, and saving through the same FileKit gallery save
 (`ShareImageGallery`, with the ViewModel's file name); the composer shows its messages over itself. It can only

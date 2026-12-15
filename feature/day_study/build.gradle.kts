@@ -37,11 +37,6 @@ kotlin {
             // Connectivity
             implementation(libs.quare.connectivity)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

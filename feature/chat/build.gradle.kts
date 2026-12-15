@@ -40,11 +40,6 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
-
             // Compose
             implementation(libs.datastore)
             implementation(libs.datastore.preferences)

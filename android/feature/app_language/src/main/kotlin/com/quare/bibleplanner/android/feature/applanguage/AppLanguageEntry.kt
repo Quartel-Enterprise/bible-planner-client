@@ -9,7 +9,6 @@ import com.quare.bibleplanner.android.navigation.getProfileDetailPane
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.feature.applanguage.presentation.AppLanguageViewModel
-import com.quare.bibleplanner.feature.applanguage.presentation.utils.AppLanguageActionCollector
 import org.koin.compose.viewmodel.koinViewModel
 
 internal fun AppLanguageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(

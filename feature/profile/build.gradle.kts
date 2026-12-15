@@ -44,12 +44,6 @@ kotlin {
             implementation(projects.core.preferences.materialYou)
             implementation(projects.core.inAppUpdate)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.icons)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

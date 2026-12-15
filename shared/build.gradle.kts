@@ -305,9 +305,6 @@ kotlin {
             api(projects.core.devices)
             implementation(projects.core.installAttribution)
 
-            // UI
-            api(projects.ui.theme)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

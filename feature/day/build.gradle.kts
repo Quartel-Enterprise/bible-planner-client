@@ -30,10 +30,6 @@ kotlin {
             implementation(projects.core.provider.billing)
             implementation(projects.core.loginNudge)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -61,7 +57,6 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(projects.core.remoteConfig)
-            implementation(projects.ui.theme)
 
             // Shared fakes
             implementation(projects.core.books.testing)

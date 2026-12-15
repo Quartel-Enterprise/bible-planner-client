@@ -29,11 +29,6 @@ kotlin {
 
             // Features
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.icons)
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -63,7 +58,6 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
-            implementation(projects.ui.theme)
 
             // Shared fakes
             implementation(projects.core.books.testing)

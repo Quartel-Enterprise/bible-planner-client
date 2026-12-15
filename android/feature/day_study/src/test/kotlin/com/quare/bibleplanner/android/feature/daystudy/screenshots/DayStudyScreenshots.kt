@@ -5,10 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.quare.bibleplanner.android.feature.daystudy.R
-import com.quare.bibleplanner.ui.screenshots.testing.PlayArtCaptures
-import com.quare.bibleplanner.ui.screenshots.testing.PlayArtCase
-import com.quare.bibleplanner.ui.screenshots.testing.PlayArtScreen
-import com.quare.bibleplanner.ui.screenshots.testing.playArtCases
+import com.quare.bibleplanner.android.screenshots.testing.PlayArtCaptures
+import com.quare.bibleplanner.android.screenshots.testing.PlayArtCase
+import com.quare.bibleplanner.android.screenshots.testing.PlayArtScreen
+import com.quare.bibleplanner.android.screenshots.testing.playArtCases
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.util.Locale

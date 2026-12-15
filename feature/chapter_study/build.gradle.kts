@@ -33,11 +33,6 @@ kotlin {
             // Connectivity
             implementation(libs.quare.connectivity)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.theme)
-
             // Navigation 3
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelCompose)

@@ -355,11 +355,9 @@ rows inside a card.
 > with no green for done and no gold for Pro. See
 > [Colors in SwiftUI](architecture/native-ui-migration.md#colors-in-swiftui).
 
-The palette comes from `ui/theme/src/commonMain/.../color/Color.kt` (raw
+The palette comes from `android/designsystem/src/main/.../theme/color/Color.kt` (raw
 primitives) and `ColorScheme.kt` (the six MD3 `ColorScheme` instances:
-Light/Dark × Standard/Medium/High contrast). The native Android screens draw a
-copy of both in `android/designsystem/.../theme/color/`, so a palette change goes
-to both until the shared Compose UI leaves Android. The website copies the same
+Light/Dark × Standard/Medium/High contrast). The website copies the same
 roles into `web/src/index.css`, which still holds the previous palette until it
 is regenerated, and the Apple apps are to take only the accent color
 (`AccentColor`, still unset) from this palette. The tokens above hold the
@@ -605,12 +603,11 @@ allowed; never replicate this size for other badge purposes — use
 
 | Concern | File / location |
 |:---|:---|
-| Color primitives | `ui/theme/src/commonMain/kotlin/com/quare/bibleplanner/ui/theme/color/Color.kt` |
-| Color schemes (6 variants) | `ui/theme/.../color/ColorScheme.kt` |
-| Theme assembly + dynamic color | `ui/theme/.../AppTheme.kt` |
-| Native Android copies (colors, schemes, theme) | `android/designsystem/.../theme/color/` and `android/designsystem/.../theme/AppTheme.kt` |
-| `gold` & `success` extensions | `ui/theme/.../ThemeExt.kt` |
-| Contrast enum | `ui/theme/.../model/ContrastType.kt` |
+| Color primitives | `android/designsystem/src/main/kotlin/com/quare/bibleplanner/android/designsystem/theme/color/Color.kt` |
+| Color schemes (6 variants) | `android/designsystem/.../theme/color/ColorScheme.kt` |
+| Theme assembly + dynamic color | `android/designsystem/.../theme/AppTheme.kt` |
+| `gold` & `success` extensions | `android/designsystem/.../theme/` (its extensions) |
+| Contrast enum | `core/model/.../theme/ContrastType.kt` |
 | Spacing & radius tokens | Figma variable collections `Spacing` and `Border Radius` |
 | Color tokens (Sys/Ref) | Figma variable collections `Color · Ref` and `Color · Sys` |
 | Text styles | Figma local text styles (`Display/*`, `Headline/*`, `Title/*`, `Body/*`, `Label/*`) |

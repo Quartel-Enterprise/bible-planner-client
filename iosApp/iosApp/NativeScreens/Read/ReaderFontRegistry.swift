@@ -2,9 +2,9 @@ import CoreText
 import Shared
 import SwiftUI
 
-/// Registers the reader and share card fonts with Core Text from the files in the shared Compose resources, once per
-/// app run, and hands back each one's PostScript name. The files load on the main actor, as Kotlin suspend functions
-/// called from Swift require, and Core Text registers them off it.
+/// Registers the reader and share card fonts with Core Text from the app bundle's `Fonts` folder, once per app run,
+/// and hands back each one's PostScript name. Kotlin reads each file off the main actor, and Core Text registers it
+/// off it too.
 @MainActor
 final class ReaderFontRegistry {
     static let shared = ReaderFontRegistry()

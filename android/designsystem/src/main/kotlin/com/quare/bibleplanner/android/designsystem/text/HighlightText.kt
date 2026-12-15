@@ -4,9 +4,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-
-private const val ACCENTED_CHARS = "ÁÉÍÓÚáéíóúÂÊÔâêôÃÕãõÀàÇçÑñÜü"
-private const val PLAIN_CHARS = "AEIOUaeiouAEOaeoAOaoAaCcNnUu"
+import com.quare.bibleplanner.core.utils.removeAccents
 
 // Why: a search for "genesis" highlights "Gênesis", so both sides drop their accents before matching.
 fun String.highlightText(
@@ -45,11 +43,3 @@ fun String.highlightText(
         }
     }
 }
-
-private fun String.removeAccents(): String = String(
-    CharArray(length) { position ->
-        val char = this[position]
-        val index = ACCENTED_CHARS.indexOf(char)
-        if (index == -1) char else PLAIN_CHARS[index]
-    },
-)

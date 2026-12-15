@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.verse.annotations.presentation.factory
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.removeAccents
 import com.quare.bibleplanner.core.verseannotations.domain.model.AnnotatedPassage
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
@@ -22,7 +23,6 @@ import com.quare.bibleplanner.feature.verse.annotations.presentation.model.Dated
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.OtherVersionAnnotationsUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.PeriodFilterUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.TypeFilterUiModel
-import com.quare.bibleplanner.ui.utils.removeAccents
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 

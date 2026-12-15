@@ -29,11 +29,6 @@ kotlin {
             implementation(projects.core.utils.jsonReader)
             implementation(projects.core.date)
 
-            // UI
-            implementation(projects.ui.component)
-            implementation(projects.ui.theme)
-            implementation(projects.ui.utils)
-
             // Compose
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

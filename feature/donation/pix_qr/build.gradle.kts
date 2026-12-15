@@ -20,8 +20,6 @@ kotlin {
             implementation(projects.core.utils)
             implementation(projects.core.provider.platform)
             implementation(projects.core.provider.analytics)
-            implementation(projects.ui.utils)
-            implementation(projects.ui.component)
 
             // Navigation 3
             implementation(libs.navigation3.ui)

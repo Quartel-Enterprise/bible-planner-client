@@ -25,7 +25,7 @@ import androidx.navigationevent.NavigationEvent
 
 /*
  * Why: the Material motion of the native root's pushes, pops and predictive back, and of the main screen's tab
- * switches. It copies :ui:utils' MaterialNavigationTransitions, which leaves with the Compose root.
+ * switches.
  */
 class MaterialNavigationTransitions(
     density: Density,
