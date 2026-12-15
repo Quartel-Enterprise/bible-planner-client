@@ -10,12 +10,14 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDataCreateWithBytesNoCopy
+import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFDictionaryGetValue
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFNumberGetValue
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.kCFAllocatorNull
 import platform.CoreFoundation.kCFNumberIntType
 import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateWithData
@@ -31,35 +33,42 @@ private val quarterTurnOrientations = 5..8
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun ByteArray.readUprightImageSize(): Pair<Int, Int>? {
     if (isEmpty()) return null
-    val data = usePinned { pinned ->
-        CFDataCreate(
+    // Why: the bytes stay pinned while ImageIO reads them, so the photo isn't copied just to read its header.
+    return usePinned { pinned ->
+        val data = CFDataCreateWithBytesNoCopy(
             allocator = null,
             bytes = pinned.addressOf(0).reinterpret(),
             length = size.convert(),
-        )
-    } ?: return null
+            bytesDeallocator = kCFAllocatorNull,
+        ) ?: return@usePinned null
+        try {
+            data.readUprightImageSize()
+        } finally {
+            CFRelease(data)
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CFDataRef.readUprightImageSize(): Pair<Int, Int>? {
+    val source = CGImageSourceCreateWithData(
+        data = this,
+        options = null,
+    ) ?: return null
     try {
-        val source = CGImageSourceCreateWithData(
-            data = data,
+        if (CGImageSourceGetCount(source) == 0uL) return null
+        val properties = CGImageSourceCopyPropertiesAtIndex(
+            isrc = source,
+            index = 0u,
             options = null,
         ) ?: return null
         try {
-            if (CGImageSourceGetCount(source) == 0uL) return null
-            val properties = CGImageSourceCopyPropertiesAtIndex(
-                isrc = source,
-                index = 0u,
-                options = null,
-            ) ?: return null
-            try {
-                return properties.readUprightSize()
-            } finally {
-                CFRelease(properties)
-            }
+            return properties.readUprightSize()
         } finally {
-            CFRelease(source)
+            CFRelease(properties)
         }
     } finally {
-        CFRelease(data)
+        CFRelease(source)
     }
 }
 

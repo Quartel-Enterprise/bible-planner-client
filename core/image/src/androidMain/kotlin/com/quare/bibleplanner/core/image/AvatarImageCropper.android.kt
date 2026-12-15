@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.core.image
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Rect
@@ -64,11 +63,10 @@ internal class AndroidAvatarImageCropper : AvatarImageCropper {
     }
 
     private fun getSampleSize(source: ByteArray): Int {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(source, 0, source.size, bounds)
+        val (width, height) = source.readBitmapBounds()
         return calculateSampleSize(
-            width = bounds.outWidth,
-            height = bounds.outHeight,
+            width = width,
+            height = height,
             targetPx = AVATAR_OUTPUT_SIZE_PX,
         )
     }

@@ -39,5 +39,4 @@ kotlin {
             implementation(kotlin("test"))
         }
     }
-
 }
