@@ -14,7 +14,7 @@ struct EpisodeWatchStageSlot: View {
     var hasMenu = false
 
     var body: some View {
-        Color.clear
+        let stage = Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .overlay {
                 EpisodeWatchStage(
@@ -28,18 +28,20 @@ struct EpisodeWatchStageSlot: View {
                 )
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .contextMenu {
-                // An empty menu doesn't open, so a phone's long press stays the stage's own.
-                if hasMenu {
-                    EpisodeStageMenu(
-                        state: state,
-                        strings: strings,
-                        onFullScreenToggle: onFullScreenToggle,
-                        onMinimize: onMinimize,
-                        onEvent: onEvent
-                    )
-                }
+        if hasMenu {
+            stage.contextMenu {
+                EpisodeStageMenu(
+                    state: state,
+                    strings: strings,
+                    onFullScreenToggle: onFullScreenToggle,
+                    onMinimize: onMinimize,
+                    onEvent: onEvent
+                )
             }
+        } else {
+            // No menu interaction at all, so a phone's long press and drags stay the stage's own.
+            stage
+        }
     }
 }
 
@@ -149,14 +151,23 @@ struct EpisodeWatchTwoPanePage: View {
 /// where the window is too short for it, and the text no wider than reads well.
 struct EpisodeWatchColumnPage: View {
     private static let textMaxWidth: CGFloat = 680
+    /// The share of a short window's height the stage keeps, so the page still shows under it.
+    private static let stageMaxHeightFraction: CGFloat = 0.5
 
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
-    /// The stage's widest, so it keeps to part of a short window's height.
-    let stageMaxWidth: CGFloat
     let onFullScreenToggle: () -> Void
     let onMinimize: () -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    /// The page's height, measured here so a resize redraws only this column and not the whole player.
+    @State private var height: CGFloat?
+
+    /// The stage's widest, so it keeps to part of a short window's height.
+    private var stageMaxWidth: CGFloat {
+        guard let height, height > 0 else { return .infinity }
+        return height * Self.stageMaxHeightFraction * 16 / 9
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -189,6 +200,8 @@ struct EpisodeWatchColumnPage: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .background(Color(uiColor: .systemGroupedBackground))
     }
 }
@@ -208,7 +221,11 @@ private struct EpisodeWatchKeys: ViewModifier {
             .focusable(isEnabled && state != nil)
             .focusEffectDisabled()
             .focused($isFocused)
-            .onAppear { isFocused = true }
+            // Why: the page appears before it is reported shown and while the episode loads, when it can't take
+            // focus yet, and it takes it back when a page pushed over it leaves.
+            .onChange(of: isEnabled && state != nil, initial: true) { _, canFocus in
+                if canFocus { isFocused = true }
+            }
             .onKeyPress(.space) {
                 guard isEnabled, state != nil else { return .ignored }
                 onEvent(EpisodePlayerUiEventOnPlayPauseClick.shared)

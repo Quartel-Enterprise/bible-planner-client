@@ -11,12 +11,12 @@ import SwiftUI
 /// its fold, and half folded it leaves the video alone on the half that stands.
 struct EpisodePlayerView: View {
     private static let twoPaneMinWidth: CGFloat = 840
-    /// The share of a short window's height the stage keeps in one column, so the page still shows under it.
-    private static let columnStageMaxHeightFraction: CGFloat = 0.5
 
     let model: EpisodePlayerScreenModel
     @State private var localization = NativeLocalization.current()
-    @State private var size = CGSize.zero
+    /// Whether the page is wide enough for the two panes, nil until it is measured. The page keeps this, not its size,
+    /// so a resize that doesn't cross the threshold doesn't redraw it.
+    @State private var isTwoPaneWide: Bool?
     /// The two panes or one column before the page is measured, so its first frame doesn't jump between them.
     @State private var isLikelyTwoPane = EpisodePlayerView.guessesTwoPane()
     @State private var fold = ReaderFold()
@@ -50,6 +50,16 @@ struct EpisodePlayerView: View {
         #endif
     }
 
+    /// Wide enough for the two panes: on an iPad also held on its side, so a large one held upright keeps one column.
+    private static func isWideForTwoPanes(_ size: CGSize) -> Bool? {
+        guard size != .zero else { return nil }
+        #if os(macOS)
+        return size.width >= twoPaneMinWidth
+        #else
+        return size.width >= twoPaneMinWidth && size.width > size.height
+        #endif
+    }
+
     /// An iPad or the Mac, whose pages keep their bar and whose video has a menu for the pointer.
     private var isRegularDevice: Bool {
         #if os(macOS)
@@ -74,20 +84,15 @@ struct EpisodePlayerView: View {
 
     private var layout: EpisodeWatchLayout {
         if isFullScreen { return .fullScreen }
-        if fold.isOpen {
+        // The fold's place follows the window's size, which is reported a moment after the hinge.
+        if fold.isOpen, fold.windowSize != .zero {
             let isUpright = fold.windowSize.height > fold.windowSize.width
             if isUpright { return fold.isHalfOpen ? .duoHalfFolded : .duoPortrait }
             return .duoSplit
         }
         if isPhoneOnItsSide { return .audioLandscape }
         if isRegularDevice {
-            if size == .zero { return isLikelyTwoPane ? .twoPane : .column }
-            #if os(macOS)
-            let isWide = size.width >= Self.twoPaneMinWidth
-            #else
-            let isWide = size.width >= Self.twoPaneMinWidth && size.width > size.height
-            #endif
-            return isWide ? .twoPane : .column
+            return (isTwoPaneWide ?? isLikelyTwoPane) ? .twoPane : .column
         }
         return .narrow
     }
@@ -110,7 +115,7 @@ struct EpisodePlayerView: View {
         let strings = EpisodePlayerText(localization: localization)
         content(strings: strings)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)
             // Only while the player is the page on screen, so a page pushed over it keeps its own keys.
             .episodeWatchKeys(state: loaded, isEnabled: isShown, onEvent: model.send)
@@ -156,7 +161,10 @@ struct EpisodePlayerView: View {
             .statusBarHidden(isFullScreen)
             #else
             // The window left full screen another way (its green button, the system's shortcut): so does the stage.
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { _ in
+            // Only the player's window: another window of the app leaving full screen leaves this one as it is.
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { notification in
+                guard let window = notification.object as? NSWindow, window === NSApplication.shared.mainWindow
+                else { return }
                 isFullScreenRequested = false
             }
             #endif
@@ -234,7 +242,6 @@ struct EpisodePlayerView: View {
                 EpisodeWatchColumnPage(
                     state: loaded,
                     strings: strings,
-                    stageMaxWidth: size == .zero ? .infinity : size.height * Self.columnStageMaxHeightFraction * 16 / 9,
                     onFullScreenToggle: toggleFullScreen,
                     onMinimize: model.close,
                     onEvent: model.send
@@ -248,22 +255,12 @@ struct EpisodePlayerView: View {
                     onMinimize: model.close,
                     onEvent: model.send
                 )
-            case .duoPortrait:
+            case .duoPortrait, .duoHalfFolded:
                 EpisodeWatchDuoColumn(
                     state: loaded,
                     strings: strings,
                     fold: fold,
-                    isHalfFolded: false,
-                    onFullScreenToggle: toggleFullScreen,
-                    onMinimize: model.close,
-                    onEvent: model.send
-                )
-            case .duoHalfFolded:
-                EpisodeWatchDuoColumn(
-                    state: loaded,
-                    strings: strings,
-                    fold: fold,
-                    isHalfFolded: true,
+                    isHalfFolded: layout == .duoHalfFolded,
                     onFullScreenToggle: toggleFullScreen,
                     onMinimize: model.close,
                     onEvent: model.send
@@ -410,14 +407,26 @@ enum PlayerOrientation {
         #endif
     }
 
+    #if os(macOS)
+    /// The window the stage took full screen, the only one it takes out of it again: a window the person had already
+    /// made full screen stays so after the stage leaves.
+    private static weak var windowTakenFullScreen: NSWindow?
+    #endif
+
     /// The Mac's window follows the stage into full screen and out of it. Nothing elsewhere.
     static func setWindowFullScreen(_ isFullScreen: Bool) {
         #if os(macOS)
-        // The main window holds the player even while a sheet's window has the keyboard.
-        guard let window = NSApplication.shared.mainWindow,
-              window.styleMask.contains(.fullScreen) != isFullScreen
-        else { return }
-        window.toggleFullScreen(nil)
+        if isFullScreen {
+            windowTakenFullScreen = nil
+            // The main window holds the player even while a sheet's window has the keyboard.
+            guard let window = NSApplication.shared.mainWindow, !window.styleMask.contains(.fullScreen) else { return }
+            windowTakenFullScreen = window
+            window.toggleFullScreen(nil)
+        } else {
+            guard let window = windowTakenFullScreen else { return }
+            windowTakenFullScreen = nil
+            if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+        }
         #endif
     }
 }
