@@ -40,7 +40,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPla
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import kotlin.time.Duration.Companion.seconds
 
-private val artworkSize = 44.dp
+// Why: the watch page's stage lands on it when the page shrinks into the mini player.
+internal val episodeMiniPlayerArtworkSize = 44.dp
 private val playSize = 40.dp
 private val artworkShape = RoundedCornerShape(10.dp)
 
@@ -110,7 +111,7 @@ private fun EpisodeMiniPlayerArtworkImage(
     val context = LocalContext.current
     Box(
         modifier = Modifier
-            .size(artworkSize)
+            .size(episodeMiniPlayerArtworkSize)
             .clip(artworkShape)
             .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable(onClick = onClick)
@@ -129,7 +130,7 @@ private fun EpisodeMiniPlayerArtworkImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(artworkSize),
+                modifier = Modifier.size(episodeMiniPlayerArtworkSize),
             )
         }
     }

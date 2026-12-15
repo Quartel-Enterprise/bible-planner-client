@@ -11,7 +11,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -29,6 +33,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
@@ -46,11 +51,16 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.quare.bibleplanner.android.designsystem.layout.LocalRootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.RootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.rememberNavigationBarBottomPx
+import com.quare.bibleplanner.android.designsystem.miniplayer.getMiniPlayerRowCenterYPx
+import com.quare.bibleplanner.android.designsystem.miniplayer.getMiniPlayerRowStartPx
+import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
+import kotlin.math.abs
 
 private const val MINIMIZE_DURATION_MILLIS = 350
 private const val STAGE_FADE_START = 0.8f
 private val miniArtworkCorner = 8.dp
 private val flingVelocityPerSecond = 1000.dp
+private val stageBarZone = 32.dp
 
 /*
  * Why: the watch page shrinks into the mini player the same way whether its stage is dragged down, the system back
@@ -61,18 +71,13 @@ private val flingVelocityPerSecond = 1000.dp
  * system settings, the page only fades.
  */
 internal class EpisodeWatchMinimizeState {
-    // Why: where MiniPlayerCard draws the episode's artwork, which the stage lands on.
-    private val miniCardSidePadding = 16.dp
-    private val miniCardMaxWidth = 640.dp
-    private val miniCardOuterBottomPadding = 8.dp
-    private val miniCardContentStart = 12.dp
-    private val miniCardContentBottom = 8.dp
-    private val miniRowHalfHeight = 24.dp
-    private val miniArtworkHeight = 44.dp
     private val minimumTravel = 160.dp
 
+    // Why: read when a transition starts, so a change of the setting while the page shows counts.
+    private val isReducedMotion: Boolean
+        get() = !ValueAnimator.areAnimatorsEnabled()
+
     var isPopping by mutableStateOf(false)
-    var isReducedMotion by mutableStateOf(false)
     var transitionProgress: () -> Float = { 0f }
 
     // Why: the stage's place and the screen's size, measured by the stage, so the drag knows how far it travels.
@@ -86,16 +91,7 @@ internal class EpisodeWatchMinimizeState {
     val contentAlpha: Float
         get() = 1f - (progress * CONTENT_FADE_SPEED).coerceAtMost(1f)
 
-    // Why: kept out of composition, as the transitions are read by the NavDisplay when the route is pushed or popped.
-    fun createMetadata(): Map<String, Any> = NavDisplay.transitionSpec {
-        createExpandTransition()
-    } + NavDisplay.popTransitionSpec {
-        createMinimizeTransition()
-    } + NavDisplay.predictivePopTransitionSpec {
-        createMinimizeTransition()
-    }
-
-    private fun createExpandTransition(): ContentTransform {
+    fun createExpandTransition(): ContentTransform {
         val enter = if (isReducedMotion) {
             fadeIn(tween(EXPAND_DURATION_MILLIS))
         } else {
@@ -109,7 +105,7 @@ internal class EpisodeWatchMinimizeState {
         )
     }
 
-    private fun createMinimizeTransition(): ContentTransform {
+    fun createMinimizeTransition(): ContentTransform {
         if (isReducedMotion) {
             return ContentTransform(
                 targetContentEnter = EnterTransition.None,
@@ -134,20 +130,22 @@ internal class EpisodeWatchMinimizeState {
         return maxOf(target.top - stageBounds.top, with(density) { minimumTravel.toPx() })
     }
 
+    // Why: the stage keeps its shape, as tall as the episode's artwork at the start of the mini player's row.
     fun getMiniArtworkRect(
         density: Density,
         baseInsetPx: Float,
     ): Rect = with(density) {
-        val cardWidth = minOf(rootWidthPx - 2 * miniCardSidePadding.toPx(), miniCardMaxWidth.toPx())
-        val left = (rootWidthPx - cardWidth) / 2 + miniCardContentStart.toPx()
-        val artworkCenterY = rootHeightPx - baseInsetPx - miniCardOuterBottomPadding.toPx() -
-            miniCardContentBottom.toPx() - miniRowHalfHeight.toPx()
-        val height = miniArtworkHeight.toPx()
+        val left = getMiniPlayerRowStartPx(windowWidthPx = rootWidthPx)
+        val centerY = getMiniPlayerRowCenterYPx(
+            windowHeightPx = rootHeightPx,
+            baseInsetPx = baseInsetPx,
+        )
+        val height = episodeMiniPlayerArtworkSize.toPx()
         Rect(
             left = left,
-            top = artworkCenterY - height / 2,
+            top = centerY - height / 2,
             right = left + height * STAGE_ASPECT,
-            bottom = artworkCenterY + height / 2,
+            bottom = centerY + height / 2,
         )
     }
 
@@ -167,6 +165,31 @@ private fun createHoldExit(durationMillis: Int): ExitTransition = fadeOut(
     ),
 )
 
+/*
+ * Why: one state per route while its page is composed. The NavDisplay builds a new NavEntry whenever the back stack
+ * changes (a sheet over the page, say), so the transitions in its metadata look the state up when they run rather than
+ * keep the one of the NavEntry they came with, and the page shares it.
+ */
+internal object EpisodeWatchMinimizeStates {
+    private val states = mutableMapOf<EpisodePlayerNavRoute, EpisodeWatchMinimizeState>()
+
+    fun get(route: EpisodePlayerNavRoute): EpisodeWatchMinimizeState = states.getOrPut(route) {
+        EpisodeWatchMinimizeState()
+    }
+
+    fun remove(route: EpisodePlayerNavRoute) {
+        states.remove(route)
+    }
+
+    fun createMetadata(route: EpisodePlayerNavRoute): Map<String, Any> = NavDisplay.transitionSpec {
+        get(route).createExpandTransition()
+    } + NavDisplay.popTransitionSpec {
+        get(route).createMinimizeTransition()
+    } + NavDisplay.predictivePopTransitionSpec {
+        get(route).createMinimizeTransition()
+    }
+}
+
 internal val LocalEpisodeWatchMinimize = staticCompositionLocalOf { EpisodeWatchMinimizeState() }
 
 // Why: the entry's content follows its own exit, which the pop transition (or the gesture seeking it) drives.
@@ -177,10 +200,8 @@ internal fun BindEpisodeWatchMinimizeEffect(state: EpisodeWatchMinimizeState) {
         transitionSpec = { tween(MINIMIZE_DURATION_MILLIS, easing = LinearEasing) },
         label = "minimize",
     ) { enterExit -> if (enterExit == EnterExitState.PostExit) 1f else 0f }
-    val isReducedMotion = rememberIsReducedMotion()
     SideEffect {
         state.transitionProgress = { progress.value }
-        state.isReducedMotion = isReducedMotion
     }
     // Why: a cancelled back gesture leaves the page where it was, ready for a later push to leave it unchanged.
     val isSettledVisible = transition.currentState == EnterExitState.Visible &&
@@ -253,32 +274,48 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
 
 /*
  * Why: dragging the stage down plays the back gesture's minimize under the finger, through the same dispatcher the
- * system gesture feeds. A fling or a drag past a third of the way minimizes; anything less springs back. Vertical only,
- * so the bar's scrubbing and the stage's taps keep their own gestures.
+ * system gesture feeds. A fling or a drag past a third of the way minimizes; anything less springs back. Only a drag
+ * that starts down and above the bar, so the bar's scrubbing, a sideways swipe and the stage's taps keep their own.
  */
 @Composable
 internal fun Modifier.episodeMinimizeDrag(): Modifier {
     val state = LocalEpisodeWatchMinimize.current
     val dispatcherOwner = LocalNavigationEventDispatcherOwner.current
     val input = remember { DirectNavigationEventInput() }
+    val gesture = remember(input) { MinimizeDragGesture(input) }
     DisposableEffect(dispatcherOwner, input) {
         val dispatcher = dispatcherOwner?.navigationEventDispatcher
         dispatcher?.addInput(input)
-        onDispose { dispatcher?.removeInput(input) }
+        onDispose {
+            // Why: a stage that leaves mid-drag (full screen, a stopped episode) puts the page back first.
+            gesture.cancel()
+            dispatcher?.removeInput(input)
+        }
     }
-    val baseInsetPx = rememberMiniPlayerBaseInsetPx()
-    val density = LocalDensity.current
+    val baseInsetPx by rememberUpdatedState(rememberMiniPlayerBaseInsetPx())
+    val density by rememberUpdatedState(LocalDensity.current)
     val flingPx = with(density) { flingVelocityPerSecond.toPx() }
-    return pointerInput(dispatcherOwner, input) {
+    val barZonePx = with(density) { stageBarZone.toPx() }
+    // Why: the input is remembered for good, so the dispatcher and the entry's state are what restart the gesture.
+    return pointerInput(
+        key1 = dispatcherOwner,
+        key2 = state,
+    ) {
         if (dispatcherOwner == null) return@pointerInput
-        val gesture = MinimizeDragGesture(input)
         val velocityTracker = VelocityTracker()
-        detectVerticalDragGestures(
-            onDragStart = {
-                gesture.reset()
-                velocityTracker.resetTracking()
-            },
-            onVerticalDrag = { change, dragAmount ->
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            // Why: the bar along the stage's bottom scrubs, so a drag from there is its own.
+            if (down.position.y > size.height - barZonePx) return@awaitEachGesture
+            var isSideways = false
+            val slopChange = awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
+                // Why: decided on the first move past the slop, so a drag that starts sideways or up stays ignored.
+                if (!isSideways && overSlop.y > abs(overSlop.x)) change.consume() else isSideways = true
+            } ?: return@awaitEachGesture
+            gesture.reset()
+            velocityTracker.resetTracking()
+            val onDrag = { change: PointerInputChange ->
+                val dragAmount = change.position.y - change.previousPosition.y
                 change.consume()
                 velocityTracker.addPosition(change.uptimeMillis, change.position)
                 gesture.drag(
@@ -290,15 +327,18 @@ internal fun Modifier.episodeMinimizeDrag(): Modifier {
                     touchX = change.position.x,
                     touchY = change.position.y,
                 )
-            },
-            onDragEnd = {
+            }
+            onDrag(slopChange)
+            val isEnded = verticalDrag(slopChange.id, onDrag)
+            if (isEnded) {
                 gesture.end(
                     velocityY = velocityTracker.calculateVelocity().y,
                     flingPx = flingPx,
                 )
-            },
-            onDragCancel = gesture::cancel,
-        )
+            } else {
+                gesture.cancel()
+            }
+        }
     }
 }
 
@@ -376,7 +416,3 @@ private fun rememberMiniPlayerBaseInsetPx(): () -> Float {
         { miniPlayerState.getBaseInsetPx(navigationBarBottomPx()) }
     }
 }
-
-// Why: "Remove animations" in the accessibility settings turns the animators off; the page then only fades.
-@Composable
-private fun rememberIsReducedMotion(): Boolean = remember { !ValueAnimator.areAnimatorsEnabled() }

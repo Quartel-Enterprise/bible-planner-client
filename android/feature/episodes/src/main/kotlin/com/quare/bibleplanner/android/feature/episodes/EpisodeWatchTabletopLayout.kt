@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.quare.bibleplanner.android.designsystem.fold.TabletopHalvesLayout
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -37,6 +39,9 @@ internal fun EpisodeWatchTabletopLayout(
     TabletopHalvesLayout(
         fold = fold,
         yieldsToKeyboard = false,
+        // Why: the page's own background fades as it minimizes, and the stage flies over the controls' half.
+        containerColor = Color.Transparent,
+        readingModifier = Modifier.zIndex(1f),
         reading = {
             Box(
                 modifier = Modifier.fillMaxSize(),

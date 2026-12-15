@@ -4,7 +4,8 @@ import SwiftUI
 /// The episode playing, over every page but its player: the first scene's picture, the episode and its series with the
 /// time left, play or pause, 15 seconds forward, and a way to stop; a tap on the picture or the text opens the player.
 struct EpisodeMiniPlayer: View {
-    private static let artworkSize: CGFloat = 40
+    /// The root's minimize of the watch page lands the stage on it.
+    static let artworkSize: CGFloat = 40
 
     let player: EpisodeMiniPlayerUiModel
     let strings: EpisodePlayerText

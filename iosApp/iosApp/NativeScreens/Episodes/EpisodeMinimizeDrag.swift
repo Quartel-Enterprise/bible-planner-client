@@ -49,6 +49,8 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
     @Environment(\.episodeMinimizeDrag) private var onDrag
     @Environment(\.episodeStageFrame) private var onStageFrame
     @State private var phase = Phase.idle
+    /// Counts the drags, so the late clean-up of one that the system cut short never touches the next.
+    @State private var generation = 0
     @State private var stageHeight: CGFloat?
     @GestureState private var isTracking = false
 
@@ -63,11 +65,14 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
             // On the next turn, after the gesture's own end, which settles a drag that ended as usual.
             .onChange(of: isTracking) { _, isTracking in
                 guard !isTracking else { return }
+                let endedGeneration = generation
                 DispatchQueue.main.async {
-                    if phase == .active { _ = onDrag?(.cancelled) }
-                    phase = .idle
+                    guard generation == endedGeneration else { return }
+                    cancelIfActive()
                 }
             }
+            // A stage that leaves mid-drag (full screen, a stopped episode) puts the pop back rather than leave it halfway.
+            .onDisappear(perform: cancelIfActive)
     }
 
     private var drag: some Gesture {
@@ -77,6 +82,7 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
                 guard let onDrag else { return }
                 switch phase {
                 case .idle:
+                    generation += 1
                     let isDown = value.translation.height > abs(value.translation.width)
                     let isAboveBar = value.startLocation.y < (stageHeight ?? .infinity) - Self.barZoneHeight
                     phase = isDown && isAboveBar && onDrag(.began) ? .active : .rejected
@@ -96,6 +102,11 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
                 }
                 phase = .idle
             }
+    }
+
+    private func cancelIfActive() {
+        if phase == .active { _ = onDrag?(.cancelled) }
+        phase = .idle
     }
 
     private enum Phase {

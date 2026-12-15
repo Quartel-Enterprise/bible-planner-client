@@ -114,8 +114,9 @@ struct EpisodePlayerView: View {
             #if os(iOS)
             .environment(\.episodeMinimizeDrag) { drag in model.onMinimizeDrag?(drag) ?? false }
             .environment(\.episodeStageFrame) { frame in model.stageFrame = frame }
-            // Full screen and audio only on its side have no stage slot: their whole page shrinks instead.
-            .onChange(of: [.fullScreen, .audioLandscape].contains(layout), initial: true) { _, hasNoSlot in
+            // Full screen, audio only on its side and a page with no episode loaded have no stage slot: their whole page
+            // shrinks instead.
+            .onChange(of: loaded == nil || [.fullScreen, .audioLandscape].contains(layout), initial: true) { _, hasNoSlot in
                 if hasNoSlot { model.stageFrame = nil }
             }
             #endif

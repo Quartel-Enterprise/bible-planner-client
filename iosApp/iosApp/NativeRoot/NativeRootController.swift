@@ -739,20 +739,32 @@ final class NativeRootController: PlatformViewController {
             let isTop = page === top
             page.setMiniPlayerInset(main: isTop && !isMainOnTop ? height : 0, trailing: isTop ? height : 0)
         }
-        let base = isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
-        let availableWidth = bounds.width - leading - trailing
-        let width = min(availableWidth, Self.miniPlayerMaxWidth)
+        let base = miniPlayerBase(isMainOnTop: isMainOnTop)
         // Sized even while hidden, so the card is measured at its width before it shows. At least a point until SwiftUI
         // reports its height, so the hosted view is laid out to measure.
         let frameHeight = max(CGFloat(miniPlayerHost.heightPoints), 1)
+        let horizontal = miniPlayerHorizontalFrame(leading: leading, trailing: trailing)
         miniPlayerView.frame = CGRect(
-            x: leading + (availableWidth - width) / 2,
+            x: horizontal.x,
             y: bounds.height - base - frameHeight,
-            width: width,
+            width: horizontal.width,
             height: frameHeight
         )
         guard isShown else { return bottomInset }
         return max(bottomInset, base + height)
+    }
+
+    /// How far above the window's bottom edge the mini player rests: on the tab bar over the tabs, on the edge under
+    /// any other page.
+    private func miniPlayerBase(isMainOnTop: Bool) -> CGFloat {
+        isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
+    }
+
+    /// The mini player's card, only as wide as `miniPlayerMaxWidth`, centered between the room either side.
+    private func miniPlayerHorizontalFrame(leading: CGFloat, trailing: CGFloat) -> (x: CGFloat, width: CGFloat) {
+        let availableWidth = view.bounds.width - leading - trailing
+        let width = min(availableWidth, Self.miniPlayerMaxWidth)
+        return (leading + (availableWidth - width) / 2, width)
     }
 
     private func layoutOverlays() {
@@ -939,12 +951,14 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
         return gestureRecognizer === minimizeEdgePan ? isMinimizing : !isMinimizing
     }
 
-    /// The watch page's edge swipe goes before the page's own drags and scrolls, as the system's back swipe does.
+    /// The watch page's edge swipe goes before the page's own drags and scrolls, as the system's back swipe does;
+    /// on any other page it never begins, so nothing there waits for it.
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
     ) -> Bool {
-        gestureRecognizer === minimizeEdgePan
+        guard gestureRecognizer === minimizeEdgePan else { return false }
+        return (stack.topViewController as? NativeRootPageController)?.main.screen is EpisodeMinimizingScreen
     }
 
     // MARK: Minimize
@@ -1042,17 +1056,21 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
     /// tabs, on the window's bottom edge under any other page (`layoutMiniPlayer`), at the card's leading end
     /// (`MiniPlayerCard`, `MiniPlayerRow`).
     private func miniPlayerArtworkFrame(isMainBelow: Bool) -> CGRect {
-        let artworkInset: CGFloat = 28
-        let rowCenterFromBottom: CGFloat = 28
-        let artworkHeight: CGFloat = 40
-        let bounds = view.bounds
-        let base = isMainBelow ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
-        let availableWidth = bounds.width - miniPlayerLeading - miniPlayerTrailing
-        let width = min(availableWidth, Self.miniPlayerMaxWidth)
+        let artworkHeight = EpisodeMiniPlayer.artworkSize
+        let horizontal = miniPlayerHorizontalFrame(leading: miniPlayerLeading, trailing: miniPlayerTrailing)
+        // The tab bar's accessory draws the row alone; the root's card has room under it.
+        let isInTabBar = isMainBelow && ListeningMiniPlayerTabAccessory.isSupported
+        let cardBottomPadding = isInTabBar ? 0 : ListeningMiniPlayerOverlayView.bottomPadding
+        let width = artworkHeight * 16 / 9
+        let leadingX = horizontal.x + MiniPlayerCard<EmptyView>.horizontalPadding + MiniPlayerRowLayout.leadingPadding
         let frame = CGRect(
-            x: miniPlayerLeading + (availableWidth - width) / 2 + artworkInset,
-            y: bounds.height - base - rowCenterFromBottom - artworkHeight / 2,
-            width: artworkHeight * 16 / 9,
+            // Mirrored in a right-to-left language, where the row starts at the trailing edge.
+            x: view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                ? view.bounds.width - leadingX - width
+                : leadingX,
+            y: view.bounds.height - miniPlayerBase(isMainOnTop: isMainBelow) - cardBottomPadding -
+                MiniPlayerRowLayout.centerFromBottom - artworkHeight / 2,
+            width: width,
             height: artworkHeight
         )
         return view.convert(frame, to: nil)
