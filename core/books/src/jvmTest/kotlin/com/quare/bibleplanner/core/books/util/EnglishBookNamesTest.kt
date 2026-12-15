@@ -37,19 +37,44 @@ internal class EnglishBookNamesTest {
     }
 
     @Test
-    fun `GIVEN the Pentateuch WHEN reading its title in English THEN reads Pentateuch`() {
+    fun `GIVEN every group WHEN reading its title in English THEN each group reads its own title`() {
         // Given
-        val group = BookGroup.Pentateuch
+        val groups = listOf(
+            BookGroup.Pentateuch,
+            BookGroup.HistoricalBooks,
+            BookGroup.WisdomBooks,
+            BookGroup.MajorProphets,
+            BookGroup.MinorProphets,
+            BookGroup.Gospels,
+            BookGroup.Acts,
+            BookGroup.PaulineEpistles,
+            BookGroup.GeneralEpistles,
+            BookGroup.Revelation,
+        )
 
         // When
-        val title = group.readGroupTitle()
+        val titles = groups.map(BookGroup::readGroupTitle)
 
         // Then
-        assertEquals("Pentateuch", title)
+        assertEquals(
+            listOf(
+                "Pentateuch",
+                "Historical Books",
+                "Wisdom Books",
+                "Major Prophets",
+                "Minor Prophets",
+                "Gospels",
+                "Acts",
+                "Pauline Epistles",
+                "General Epistles",
+                "Revelation",
+            ),
+            titles,
+        )
     }
 
     @Test
-    fun `GIVEN the New Testament WHEN reading its title in English THEN reads its own title`() {
+    fun `GIVEN both testaments WHEN reading their titles in English THEN each reads its own title`() {
         // Given
         val testaments = BookTestament.entries
 
