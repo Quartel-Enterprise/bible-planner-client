@@ -8,6 +8,8 @@ import { defineConfig, type ViteUserConfig } from 'vitest/config'
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
 const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../shared/build/dist/js/productionLibrary')
+// Why: the share card imports its logo from the module the native apps bundle it in.
+const shareCardLogoDirectory = path.resolve(import.meta.dirname, '../feature/verse/share/src/commonMain/bundledFiles')
 
 /*
  * Why: :core:provider:room starts its SQLite worker with new URL("bibleplanner-sqlite-worker/worker.js",
@@ -74,7 +76,7 @@ const config: ViteUserConfig = {
   // Why: the dev server only serves files under web/ by default, and the library and the worker live outside it.
   server: {
     fs: {
-      allow: [searchForWorkspaceRoot(process.cwd()), sharedLibraryDirectory, sqliteWorkerDirectory],
+      allow: [searchForWorkspaceRoot(process.cwd()), sharedLibraryDirectory, sqliteWorkerDirectory, shareCardLogoDirectory],
     },
   },
   worker: {

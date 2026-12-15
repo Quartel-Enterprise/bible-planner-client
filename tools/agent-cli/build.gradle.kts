@@ -21,9 +21,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.bundled)
-    // Compose Resources resolves strings through Skiko, whose native library only this artifact ships
-    implementation(compose.desktop.currentOs)
-    implementation(libs.compose.components.resources)
     implementation(libs.kermit)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlinx.coroutines.swing)

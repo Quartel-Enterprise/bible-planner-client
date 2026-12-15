@@ -38,7 +38,7 @@ Ask the user which language only if the request doesn't name it. Then choose the
 Check the qualifier isn't already present:
 
 ```bash
-find . -type d -name 'values-<qualifier>' -path '*bundledStrings*' -not -path '*/build/*' -not -path './.claude/*'
+find . -type d -name 'values-<qualifier>' \( -path '*bundledStrings*' -o -path '*/res/*' \) -not -path '*/build/*' -not -path './.claude/*'
 ```
 
 ### 2. Register the locale in the check first
@@ -117,6 +117,11 @@ Add the value to the `Language` enum in `core/utils/.../locale/Language.kt`, the
 ```bash
 ./scripts/heavy-check.sh ./gradlew compileKotlinJvm
 ```
+
+The shared strings are generated into Kotlin, so the generator has to know the folder too: map the qualifier to a
+new parameter in `languageParameters` of `build-logic/.../GenerateBundledStringsTask.kt` (it fails on a `values-*`
+folder it doesn't know) and add that parameter to `BundledString` in `core/utils/.../locale/BundledString.kt`, with its
+branch in `get(language)`.
 
 Every exhaustive `when` over `Language` fails until it handles the new value — the language
 provider of each platform, the app-language picker and its analytics, the Bible version, Day Study

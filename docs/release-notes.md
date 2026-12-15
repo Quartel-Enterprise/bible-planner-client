@@ -71,7 +71,8 @@ no visible effect, or code no screen reaches yet: a pull request with none of th
 - From the person's side: what they can do now, or what stopped going wrong. "You can now…", "Fixed a problem
   that…". Never what the code does: no class, no library, no "refactored".
 - One sentence, with no jargon. Screens and buttons are named as the app shows them in that language: take the words
-  from the app's strings (the Android modules' `res/values-*/strings.xml`, the iOS `.lproj` tables, `web/src/i18n`), not from
+  from the app's strings (the Android modules' `res/values-*/strings.xml`, the shared modules'
+  `bundledStrings/values-*/strings.xml`, the iOS `.lproj` tables, `web/src/i18n`), not from
   a translation of the English note.
 - No "On Android," at the start: `platforms` says where, and a note for one platform is only shown there. A
   platform's name stays only when it narrows the note further ("On iPhone in landscape,").

@@ -1064,7 +1064,7 @@ copies it where the browser has none, and opens the image composer (`ShareVerseI
 Compose drawing captured to a PNG on the other platforms, so the web draws it on a canvas from the state's plain values
 (`shareCard.ts`: the preset colors the presenter maps from `ShareCardBackground`, the custom color's gradient as
 `ShareCardPaletteMapper` computes it, the share card fonts from `public/fonts`, the logo from
-`public/share-card-logo.png`), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
+`:feature:verse:share`'s bundled `bible_planner_logo.png`, which Vite imports), and one drawing serves the preview and the image. The PNG goes back to the ViewModel through
 `handleShareImageReady` and `handleDownloadImageReady`, which send the same `UiEvent`s as Compose, so the analytics stay
 the same, and the ViewModel's action shares it (with its files where the browser shares files, otherwise downloaded) or
 downloads it under the ViewModel's file name. Notices (copied, image saved) go to the app's snackbar, drawn inside the
