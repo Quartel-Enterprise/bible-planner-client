@@ -4,7 +4,7 @@ Shared by `start-task` and `finish-task`: each task that needs an Android device
 its own, so its device work never lands on an emulator someone else is using.
 
 Several sessions run at once, and every emulator on the machine is visible to all of them. A
-`connectedAndroidDeviceTest` installs on every device it sees. A test then runs against an APK that
+`connectedDebugAndroidTest` installs on every device it sees. A test then runs against an APK that
 another session just replaced, and on a screen whose rotation someone else changed. The user's own
 emulators (`Medium_Phone`, `Pixel_Tablet`, …) are theirs to look at, so tests never run on them.
 
@@ -21,8 +21,8 @@ the branch, so `finish-task` finds the same emulator without anything written do
 device. It only writes two small config files. No disk image is copied, and the emulator only takes
 space once it boots for the first time.
 
-The copy is taken from `Pixel_9`: an API 36 phone, above the API 30 the device tests need (see
-[docs/testing/compose-ui-tests.md](../../docs/testing/compose-ui-tests.md#on-an-android-device)),
+The copy is taken from `Pixel_9`: an API 36 phone, above the API 30 the device tests need (their
+backticked names dex only from API 30 on, see `:androidApp`'s build.gradle.kts),
 whose landscape is wide enough for the two-pane layouts. If `emulator -list-avds` doesn't list
 `Pixel_9`, ask the user which AVD to copy.
 
@@ -76,24 +76,23 @@ variables) in every call that runs `adb`. Drop `-no-window` when the user wants 
 ## Run tests on it
 
 Gradle's `connected*` tasks go through the default adb server and install on every device, so don't
-use them here. Build the module's test APK, install it on this emulator, and run `am instrument`.
-A module's device tests are one self-instrumenting APK: its package is the module's `namespace` plus
-`.test`, and it holds the module under test, so there is no app APK to install next to it.
+use them here. The device tests are `:androidApp`'s end-to-end flows: build the app and its test APK,
+install both on this emulator, and run `am instrument` with the flows' runner.
 
 ```bash
-./scripts/heavy-check.sh ./gradlew :feature:books:assembleAndroidDeviceTest
-adb -s "emulator-$CONSOLE_PORT" install -r feature/books/build/outputs/apk/androidTest/books-androidTest.apk
-adb -s "emulator-$CONSOLE_PORT" shell pm clear com.quare.bibleplanner.feature.books.test
+./scripts/heavy-check.sh ./gradlew :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest
+adb -s "emulator-$CONSOLE_PORT" install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
+adb -s "emulator-$CONSOLE_PORT" install -r androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk
 adb -s "emulator-$CONSOLE_PORT" shell am instrument -w \
-  -e class com.quare.bibleplanner.feature.books.presentation.BooksUiTest \
-  com.quare.bibleplanner.feature.books.test/androidx.test.runner.AndroidJUnitRunner
+  -e class com.quare.bibleplanner.e2e.DayReadFlowUiTest \
+  com.quare.bibleplanner.test/com.quare.bibleplanner.e2e.E2eTestRunner
 ```
 
-- Build through a task that ends in `AndroidDeviceTest`: only such a build raises the module's
+- Build the test APK through a task that ends in `AndroidTest`: only such a build raises the app's
   `minSdk` to 30, and the test APK doesn't dex without it.
 - In worktree mode, point Gradle and the APK path at the worktree (`./gradlew -p <worktree>`), or
   you install the main checkout's build.
-- Leave out `-e class` to run the module's whole `commonTest`, which is what CI runs on the device.
+- Leave out `-e class` to run every flow, which is what CI runs on the device.
 - `am instrument` exits 0 even when a test fails, and a `-e class` that matches no test prints
   `OK (0 tests)`. Read the output for `FAILURES!!!` and for the test count instead of trusting the
   exit code.

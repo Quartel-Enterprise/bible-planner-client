@@ -119,10 +119,10 @@ through `bibleplanner.kotlin.multiplatform`. A new module is measured as soon as
 Excluding more code is a change to that table and to the filters, reviewed like any other: the
 default for new code is to be measured and tested.
 
-The [Compose UI tests](testing/compose-ui-tests.md) stay out of the report too: `unit-tests` runs
-`jvmTest` with `-PuiTests=exclude`. The shared screens they covered are gone, and so is the
-`desktop` job of `ui-tests` that ran them. That loses nothing, since what they exercise is the composables the filters leave out. Measuring
-the composables would take both back: the UI tests in the coverage run and the two filters gone.
+No Compose UI test is left in the report: the shared screens they covered are gone with Compose Multiplatform, and
+so is the `desktop` job of `ui-tests` that ran them. That loses nothing, since what they exercised is the composables
+the filters leave out. Measuring the composables would take both back: UI tests in the coverage run and the two
+filters gone.
 With both, the merged report drops from 95% to 67% (September 2026): the seven screens with UI tests
 sit between 70% and 84%, and about thirty modules whose UI has no tests yet pull the total down.
 Chat, the paywall, the verse actions and the profile editor are the largest of them. Revisit it once

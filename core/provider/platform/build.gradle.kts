@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
 }
 
 kotlin {
@@ -13,7 +12,6 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.compose.runtime)
             implementation(projects.core.utils)
             implementation(projects.core.provider.language)
             implementation(projects.core.model)

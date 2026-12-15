@@ -117,7 +117,7 @@ jobs:
 
       # No AVD cache: on TuneScout it saved about 20s, inside the run-to-run noise, while its 1.3 GB
       # entry crowded the repository's 10 GB cache budget and evicted the Gradle caches.
-      # The test APKs are dexed at API 30 (see build-logic's ComposeUiTests.kt), so the image has
+      # The test APKs are dexed at API 30 (see :androidApp's build.gradle.kts), so the image has
       # to be at least that.
       # The step has a timeout of its own, well under the job's: a run that hangs on the device
       # otherwise holds the emulator until the job is killed, and a killed job uploads no report.

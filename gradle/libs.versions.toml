@@ -24,7 +24,7 @@ android-compileSdk = "37"
 android-compileSdkMinor = "1"
 android-targetSdk = "37"
 # The device tests' minSdk: D8 accepts a space in a method name (the backticked test names) only from DEX 30 on.
-# build-logic's ComposeUiTests.kt and :androidApp both read it.
+# :androidApp reads it.
 android-deviceTestMinSdk = "30"
 
 # AndroidX
@@ -32,7 +32,7 @@ androidx-activity = "1.13.0"
 androidx-window = "1.5.1"
 androidx-annotation = "1.11.0"
 androidx-benchmark = "1.5.0"
-# The Compose UI test artifacts, which the shared modules use too and so can't take from the BOM: keep at
+# The Compose UI test artifacts, which :shared:testing uses too and so can't take from the BOM: keep at
 # androidx-compose-bom's Compose version, or the app's device tests fail to resolve (a test artifact behind the
 # app's Compose asks for an older Espresso stack than the one the app's classpath pins)
 androidx-compose-ui = "1.13.1"
@@ -59,17 +59,12 @@ kotlinx-datetime = "0.8.0"
 kotlinx-io = "0.9.3"
 kotlinx-serialization = "1.13.0"
 
-# Compose Multiplatform
-compose-multiplatform = "1.13.0"
-compose-material3 = "1.13.0"
-compose-materialIconsExtended = "1.7.3"
-# Only the native Android screens (android/ modules); the shared Compose UI draws its own shimmer
+# Only the native Android screens (android/ modules)
 compose-shimmer = "1.5.0"
 
 # Native Android UI (android/ modules and :androidApp): every androidx Compose artifact they use directly comes from
-# this BOM. Its constraints reach the whole app and Gradle takes the higher version, so a BOM ahead of Compose
-# Multiplatform's androidx versions also moves the shared Compose modules forward: compare
-# :androidApp:dependencies before and after a bump
+# this BOM. Its constraints reach the whole app and Gradle takes the higher version, so a BOM ahead of the androidx
+# versions other libraries ask for moves them forward too: compare :androidApp:dependencies before and after a bump
 androidx-compose-bom = "2026.12.00"
 
 # Third party
@@ -101,10 +96,10 @@ user-messaging-platform = "4.0.0"
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
-compose-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
 
 # AndroidX
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity" }
 androidx-window = { module = "androidx.window:window", version.ref = "androidx-window" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidx-annotation" }
 androidx-benchmark-macroJunit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
@@ -114,7 +109,6 @@ androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
 androidx-lifecycle-runtimeCompose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
-androidx-lifecycle-viewmodelCompose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodelSavedstate = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodelNavigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidx-lifecycle" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "androidx-media3" }
@@ -126,7 +120,7 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidx-test-uiautomator" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 
-# Navigation 3 (Compose Multiplatform)
+# Navigation 3
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3-runtime" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-ui" }
 
@@ -155,16 +149,6 @@ kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
-# Compose Multiplatform
-compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
-compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
-compose-material3-adaptiveNavigationSuite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version.ref = "compose-material3" }
-compose-materialIconsExtended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "compose-materialIconsExtended" }
-compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
-compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
-compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
-compose-ui-toolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
 # Native Android UI: versions from androidx-compose-bom
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidx-compose-bom" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }
@@ -267,7 +251,6 @@ androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "and
 androidx-room = { id = "androidx.room3", version.ref = "room" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-plugin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
 jraska-module-graph-assertion = { id = "com.jraska.module.graph.assertion", version.ref = "jraska-modules-graph-assert" }
@@ -277,7 +260,6 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 bibleplanner-kotlin-multiplatform = { id = "bibleplanner.kotlin.multiplatform" }
-bibleplanner-kotlin-composeMultiplatform = { id = "bibleplanner.kotlin.composeMultiplatform" }
 bibleplanner-android-compose = { id = "bibleplanner.android.compose" }
 bibleplanner-kotlin-bundledFiles = { id = "bibleplanner.kotlin.bundledFiles" }
 bibleplanner-kotlin-bundledStrings = { id = "bibleplanner.kotlin.bundledStrings" }

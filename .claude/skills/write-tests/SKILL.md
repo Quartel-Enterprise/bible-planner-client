@@ -37,9 +37,7 @@ scope is missing, take the production classes the branch adds or changes
 Read [docs/testing/README.md](../../../docs/testing/README.md) and, in full,
 [given-when-then.md](../../../docs/testing/given-when-then.md),
 [prepare-scenario.md](../../../docs/testing/prepare-scenario.md) and
-[fakes-and-coroutines.md](../../../docs/testing/fakes-and-coroutines.md). Read
-[compose-ui-tests.md](../../../docs/testing/compose-ui-tests.md) only when the scope includes a
-screen's content.
+[fakes-and-coroutines.md](../../../docs/testing/fakes-and-coroutines.md).
 
 Then read the agent memories: `scripts/agent-memory-dir.sh` prints their folder, and `MEMORY.md`
 there is the index. The `feedback_*` ones are conventions with the same weight as the docs. Open the

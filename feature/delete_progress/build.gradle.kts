@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
 }
 
 kotlin {
@@ -21,22 +20,10 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.utils)
 
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.materialIconsExtended)
-            implementation(libs.compose.components.resources)
-
-            // Navigation 3
-            implementation(libs.navigation3.ui)
-
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.koin.core.viewmodel)
 
             // Supabase (SessionStatus type)
             implementation(project.dependencies.platform(libs.supabase.bom))

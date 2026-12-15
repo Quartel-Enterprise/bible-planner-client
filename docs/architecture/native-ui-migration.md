@@ -58,10 +58,9 @@ platform after each one.
      core Material icons (a module that needs the extended set adds `androidx-compose-materialIconsExtended`), and to
      every feature module Koin, Navigation 3, the design system and `android/navigation`.
      Compose comes from the androidx artifacts through the Compose BOM (`androidx-compose-bom`), never from the
-     JetBrains `org.jetbrains.compose.*` coordinates; only androidx Material 3 has public Expressive APIs. The BOM's constraints reach the whole app, the shared
-     Compose Multiplatform modules included: Gradle takes the higher of the BOM's and Compose Multiplatform's androidx
-     versions, so a BOM ahead of Compose Multiplatform also moves the shared modules' Compose forward. Compare
-     `./gradlew :androidApp:dependencies` before and after a BOM bump.
+     JetBrains `org.jetbrains.compose.*` coordinates; only androidx Material 3 has public Expressive APIs. The BOM's
+     constraints reach the whole app: Gradle takes the higher of the BOM's and other libraries' androidx versions, so
+     compare `./gradlew :androidApp:dependencies` before and after a BOM bump.
    - Each feature module registers itself, so screens can land in parallel pull requests without touching a shared
      file: `settings.gradle.kts` includes every directory under `android/feature`, `:androidApp` depends on all of
      them, and the module lists its `NativeEntryFactory` (`android/navigation`, the class that turns its route into
@@ -181,6 +180,12 @@ platform after each one.
    `:core:presentation:testing`, the Play listing captures to `:android:screenshots:testing`, the day reading
    complete banner to `android/feature/read`, and the reader and share card fonts to the Apple bundle
    (`iosApp/iosApp/Fonts`) and the web's `public/fonts`, as Android already shipped its copy in `res/font`.
+   Last, Compose Multiplatform left the build. The composables and Compose types the native Android screens still
+   took from the shared modules moved to `android/*`, `:core:image` reads a photo's size with ImageIO on Apple instead
+   of Skia, the shared strings moved from `composeResources` to `bundledStrings`, and then the
+   `bibleplanner.kotlin.composeMultiplatform` convention, the `org.jetbrains.compose` plugin and every
+   `org.jetbrains.compose` artifact went. `:shared` keeps `MainActivity` on Jetpack Compose, with the Compose compiler
+   on its Android target alone.
 
 Shared repositories for what Bible Planner and Blitz Split have in common come after step 4.
 
@@ -1183,9 +1188,8 @@ The JVM desktop app, since removed, was replaced on the Mac by a native SwiftUI 
 Kotlin side comes first:
 
 - Every multiplatform module compiles for `macosArm64` (the `bibleplanner.kotlin.multiplatform` convention plugin and
-  `:shared` add it). Apple silicon only: several libraries the modules use (Compose, Room, DataStore, Navigation 3,
-  FileKit, Coil, `software.quare`) publish no `macosX64` variant. The Compose code in the shared modules compiles for
-  macOS too (`org.jetbrains.compose.experimental.macos.enabled`), though the macOS app never shows it.
+  `:shared` add it). Apple silicon only: several libraries the modules use (Room, DataStore, Navigation 3,
+  FileKit, `software.quare`) publish no `macosX64` variant.
 - `:shared` builds the same `Shared` framework for macOS as for iOS, with the same exports, and
   `initializeKoinForMacos(reviewRequester, crashReporter, analyticsService)` (`macosMain`) starts the same graph as `initializeKoinForWeb()` through
   `initializeInProcessKoin` (the in-process Bible version downloader, with `MacosBibleVersionDownloadNotifier` posting

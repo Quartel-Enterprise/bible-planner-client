@@ -2,7 +2,6 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec
 
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
     alias(libs.plugins.bibleplanner.kotlin.bundledFiles)
     alias(libs.plugins.buildkonfig)
     alias(libs.plugins.kotlin.serialization)
@@ -29,15 +28,6 @@ kotlin {
             implementation(projects.core.utils.jsonReader)
             implementation(projects.core.date)
 
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.materialIconsExtended)
-            implementation(libs.compose.components.resources)
-            implementation(libs.androidx.lifecycle.runtimeCompose)
-
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
 
@@ -47,11 +37,7 @@ kotlin {
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.compose.viewmodel)
-
-            // Navigation 3
-            implementation(libs.navigation3.ui)
+            implementation(libs.koin.core.viewmodel)
 
             // Ktor
             implementation(libs.ktor.client.core)

@@ -51,7 +51,7 @@ kotlin {
             implementation(libs.androidx.sqlite.framework)
             implementation(libs.androidx.core.ktx)
             // Why: Compose's ui-test pulls an Espresso that calls InputManager.getInstance, which Android 16 removed;
-            // 3.7 no longer does. The device-test convention adds it only to modules with an androidDeviceTest.
+            // 3.7 no longer does.
             implementation(libs.androidx.test.espresso.core)
         }
     }

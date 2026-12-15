@@ -2,8 +2,7 @@
 
 The end-to-end flows drive the whole app from launch, the way a user would: the real navigation,
 ViewModels, use cases, Room and DataStore, with only the outside world replaced. They are Compose UI
-tests too, written with `runComposeUiTest` (JetBrains has no separate end-to-end tool for Compose
-Multiplatform). They drive the native Android root and live in
+tests, written with Jetpack Compose's `ui-test`. They drive the native Android root and live in
 `androidApp/src/androidTest/kotlin/com/quare/bibleplanner/e2e`. The shared Compose root they used to
 drive on the JVM is drawn by no platform anymore, so those flows were removed (see
 [the native UI migration](../architecture/native-ui-migration.md)). iOS, macOS and the web have no
@@ -68,8 +67,7 @@ disk for the next one.
 
 ## Writing a flow
 
-- Name the class `*FlowUiTest`, like any other [Compose UI test](compose-ui-tests.md) ending in
-  `UiTest`.
+- Name the class `*FlowUiTest`.
 - Given / When / Then as usual. The **Given** calls `prepareScenario`, which launches the app.
 - The app reads Room and DataStore off the main thread, which `waitForIdle` doesn't wait for. Find
   every node through the helpers in `E2eInteractions.kt` (`:shared:testing`): `awaitText`, `awaitNode`, `clickText`,
@@ -100,8 +98,7 @@ which starts no Koin, since `E2eApp` starts a graph per flow. The matchers the n
 (the day lists a chapter as one "Genesis 1" headline, for instance) are in `NativeMatchers.kt`.
 
 The test names are backticked sentences, which D8 dexes only from API 30 on, so a build that asks
-for one of `:androidApp`'s `*AndroidTest` tasks raises its minSdk to the catalog's `android-deviceTestMinSdk` (30), as build-logic does for the
-shared modules' device tests. Another module's task, such as the benchmarks', leaves it alone.
+for one of `:androidApp`'s `*AndroidTest` tasks raises its minSdk to the catalog's `android-deviceTestMinSdk` (30). Another module's task, such as the benchmarks', leaves it alone.
 
 ```bash
 ./gradlew :androidApp:connectedDebugAndroidTest
@@ -109,7 +106,7 @@ shared modules' device tests. Another module's task, such as the benchmarks', le
 
 Run them with `connectedDebugAndroidTest`, not `connectedCheck`: only a task whose name ends in
 `AndroidTest` raises the minSdk, so `connectedCheck` dexes the test names at the app's own minSdk and
-D8 rejects them, as for the shared modules' device tests.
+D8 rejects them.
 
 ## Running them
 

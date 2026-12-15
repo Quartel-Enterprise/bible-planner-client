@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
     alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -28,22 +27,10 @@ kotlin {
             implementation(projects.core.review)
 
             implementation(libs.kotlinx.serialization.json)
-            // Navigation 3
-            implementation(libs.navigation3.ui)
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
 
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.compose.viewmodel)
-
-            // Compose
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.materialIconsExtended)
-            implementation(libs.compose.components.resources)
+            implementation(libs.koin.core.viewmodel)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -54,9 +41,6 @@ kotlin {
         }
 
         jvmTest.dependencies {
-            // Skiko native library, required by compose-resources' getString() on the JVM target
-            implementation(compose.desktop.currentOs)
-
             // In-memory database behind the real UpdateBookReadStatusUseCase
             implementation(projects.core.provider.room)
             implementation(projects.core.date)

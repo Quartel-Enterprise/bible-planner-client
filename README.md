@@ -9,7 +9,7 @@ macOS, React on the web) for planning and tracking your Bible reading progress.
 plans, progress tracking, and a beautiful, customizable interface.
 
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![supabase-kt](https://img.shields.io/badge/supabase--kt-3FCF8E?logo=supabase&logoColor=white)](https://github.com/supabase-community/supabase-kt)
 [![Firebase](https://img.shields.io/badge/Firebase-DD2C00?logo=firebase&logoColor=white)](https://firebase.google.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE.md)
@@ -41,7 +41,7 @@ plan on each of them, captured from the real apps by
 ## 🧱 Tech stack
 
 Kotlin Multiplatform (Android, iOS, macOS and the web) for the shared logic, Jetpack Compose,
-SwiftUI and React for the native UIs (Compose Multiplatform for the shared UI they are replacing),
+SwiftUI and React for the native UIs,
 with Koin for DI, Room and DataStore for local storage, Ktor for networking, Navigation 3 for
 routing, Supabase for auth and sync, RevenueCat for subscriptions, and Firebase for Crashlytics,
 Analytics and Remote Config.

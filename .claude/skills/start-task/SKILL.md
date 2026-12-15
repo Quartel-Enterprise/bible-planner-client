@@ -112,8 +112,8 @@ Android device. Don't ask the user — infer it.
 
 Create one when the task will:
 
-- write, change or run Compose UI tests or E2E flows on a device (`androidDeviceTest`,
-  `:androidApp`'s `androidTest` flows), or fix a `ui-tests` failure on an Android shard;
+- write, change or run the E2E flows on a device (`:androidApp`'s `androidTest` flows), or fix a
+  `ui-tests` failure;
 - need a look at the running Android app: a visual or layout change, an Android-only bug (insets,
   rotation, foldables, back gesture, notifications, media/foreground service, permissions), or a
   repro of an Android crash;
@@ -134,7 +134,7 @@ only writes two config files and does not boot the emulator.
 If a task started without an emulator turns out to need a device later, create it then, the same
 way, before booting anything. Never fall back to the user's emulators or another task's.
 
-Whenever the task needs an Android device (the Compose UI tests of `androidDeviceTest`, a look at
+Whenever the task needs an Android device (`:androidApp`'s end-to-end flows, a look at
 the running app), boot and use this emulator as described in that file's "Boot", "Run tests on it"
 and "Run the app on it" sections, then shut it down as soon as that work is done ("Shut down"
 section).
