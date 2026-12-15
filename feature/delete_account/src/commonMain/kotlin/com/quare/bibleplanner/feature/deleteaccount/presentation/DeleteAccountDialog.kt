@@ -35,7 +35,6 @@ import bibleplanner.feature.delete_account.generated.resources.Res
 import bibleplanner.feature.delete_account.generated.resources.delete_account_cancel
 import bibleplanner.feature.delete_account.generated.resources.delete_account_closing
 import bibleplanner.feature.delete_account.generated.resources.delete_account_confirm
-import bibleplanner.feature.delete_account.generated.resources.delete_account_confirmation_keyword
 import bibleplanner.feature.delete_account.generated.resources.delete_account_confirmation_label
 import bibleplanner.feature.delete_account.generated.resources.delete_account_deleted
 import bibleplanner.feature.delete_account.generated.resources.delete_account_deleting_data
@@ -150,7 +149,8 @@ private fun DeleteAccountConfirmationContent(
     uiState: DeleteAccountUiState,
     onEvent: (DeleteAccountUiEvent) -> Unit,
 ) {
-    val keyword = stringResource(Res.string.delete_account_confirmation_keyword)
+    // Why: the keyword shown is the one the ViewModel checks the typed text against, read in the same language.
+    val keyword = uiState.confirmationKeyword.orEmpty()
     Column(
         modifier = Modifier
             .fillMaxWidth()

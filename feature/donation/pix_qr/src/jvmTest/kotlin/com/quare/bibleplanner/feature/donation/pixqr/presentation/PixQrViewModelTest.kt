@@ -119,7 +119,6 @@ internal class PixQrViewModelTest {
 
             // When
             viewModel.onEvent(PixQrUiEvent.Share)
-            // Why: the message loads from the resources off the test dispatcher, so this waits for the action.
             viewModel.uiAction.first()
             runCurrent()
 

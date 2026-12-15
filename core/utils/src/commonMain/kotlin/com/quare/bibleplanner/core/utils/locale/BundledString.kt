@@ -25,5 +25,6 @@ class BundledString(
 }
 
 private fun String.toFormattedText(arguments: Array<out Any>): String = placeholder.replace(this) { match ->
-    arguments.getOrNull(match.groupValues[1].toInt() - 1)?.toString() ?: match.value
+    val position = match.groupValues[1].toIntOrNull() ?: 0
+    arguments.getOrNull(position - 1)?.toString() ?: match.value
 }
