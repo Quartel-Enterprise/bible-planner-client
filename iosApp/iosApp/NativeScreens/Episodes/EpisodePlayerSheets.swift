@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 /// The player's settings sheets. They belong to the player's state rather than the back stack, so the ViewModel says
-/// which one is open: picking a language, speed or timer closes it there, and closing it any other way sends
+/// which one is open: picking a language or timer closes it there, and closing it any other way sends
 /// `OnSheetDismiss`. The gear opens the settings root, a half sheet whose settings with a value open their own sheet
 /// in its place, while its switches change at once so the stage behind follows them.
 struct EpisodePlayerSettingsSheet: View {
@@ -56,13 +56,8 @@ struct EpisodePlayerSettingsSheet: View {
                 Text(strings.text("audio_language_description"))
             }
         case .speed:
-            Section {
-                ForEach(state.speedOptions.map(\.floatValue), id: \.self) { speed in
-                    CheckmarkRow(title: strings.speed(speed), isSelected: speed == state.speed) {
-                        onEvent(EpisodePlayerUiEventOnSpeedClick(speed: speed))
-                    }
-                }
-            }
+            // The speed opens as its own panel (EpisodeSpeedPanel), never in this sheet.
+            EmptyView()
         case .sleepTimer:
             Section {
                 ForEach(state.sleepTimer.options, id: \.self) { option in

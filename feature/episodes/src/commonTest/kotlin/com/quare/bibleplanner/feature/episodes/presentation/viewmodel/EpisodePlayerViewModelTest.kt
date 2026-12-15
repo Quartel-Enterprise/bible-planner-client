@@ -61,6 +61,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedChangeSource
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
@@ -660,18 +661,130 @@ internal class EpisodePlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN the speed sheet open WHEN picking a speed THEN sets it in the player and closes the sheet`() =
+    fun `GIVEN the speed sheet open WHEN changing the speed THEN sets it in the player and keeps the sheet open`() =
         viewModelStore.runTest {
             // Given
             prepareScenario()
             viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
 
             // When
-            viewModel.onEvent(EpisodePlayerUiEvent.OnSpeedClick(1.5f))
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 1.5f,
+                    source = EpisodeSpeedChangeSource.PRESET,
+                ),
+            )
 
             // Then
             assertEquals(listOf(1.5f), controller.speeds)
+            assertEquals(EpisodePlayerSheet.SPEED, loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the speed sheet open WHEN stepping the speed THEN sets it in the player and keeps the sheet open`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 1.05f,
+                    source = EpisodeSpeedChangeSource.STEP,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(1.05f), controller.speeds)
+            assertEquals(EpisodePlayerSheet.SPEED, loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the speed sheet open WHEN a slider drag ends THEN sets it in the player and keeps the sheet open`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 0.6f,
+                    source = EpisodeSpeedChangeSource.SLIDER,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(0.6f), controller.speeds)
+            assertEquals(EpisodePlayerSheet.SPEED, loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the speed sheet open WHEN changing the speed twice THEN sets both and keeps the sheet open`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 1.25f,
+                    source = EpisodeSpeedChangeSource.PRESET,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 1.3f,
+                    source = EpisodeSpeedChangeSource.STEP,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(1.25f, 1.3f), controller.speeds)
+            assertEquals(EpisodePlayerSheet.SPEED, loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN no sheet open WHEN changing the speed THEN sets it in the player and opens no sheet`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 1.75f,
+                    source = EpisodeSpeedChangeSource.PRESET,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf(1.75f), controller.speeds)
             assertNull(loadedState().openSheet)
+        }
+
+    @Test
+    fun `GIVEN the speed sheet open WHEN stepping the speed THEN tracks the speed change with its source`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SPEED))
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnSpeedChange(
+                    speed = 1.5f,
+                    source = EpisodeSpeedChangeSource.STEP,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(mapOf("speed" to 1.5, "source" to "step")),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_SPEED_CHANGED),
+            )
         }
 
     @Test
