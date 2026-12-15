@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.image
+package com.quare.bibleplanner.android.designsystem.image
 
 import androidx.compose.ui.graphics.ImageBitmap
 

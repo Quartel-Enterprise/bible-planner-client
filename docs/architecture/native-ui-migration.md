@@ -27,8 +27,8 @@ platform after each one.
    (no `StringResource`, `Color` or `ImageVector`: each UI maps an enum to its own text and icon). A picture the
    state carries, such as a picked photo, is an `EncodedImage` (`:core:image`): its encoded bytes and upright size,
    read by `ReadEncodedImage`, which refuses files over a size limit. Each UI decodes it into its own image type, once
-   per screen: Compose with `rememberDecodedImage` (decoding, ready or failed), which caps it at 2048 px off the main
-   thread; SwiftUI with `UIImage(data:)` over the bytes `NativeBytes` hands it as `Data`, keyed by the byte array so a
+   per screen: Compose with `rememberDecodedImage` (`:android:designsystem`: decoding, ready or failed), which caps it
+   at 2048 px off the main thread; SwiftUI with `UIImage(data:)` over the bytes `NativeBytes` hands it as `Data`, keyed by the byte array so a
    new state with the same photo doesn't decode it again. The ViewModel only read the header, so a screen whose decode
    fails sends the ViewModel an `On…DecodeFailed` event to fall back. Pixel work such as the avatar crop goes through `AvatarImageCropper`, which
    takes and returns bytes.
@@ -1051,8 +1051,8 @@ offered: `ProfilePhotoViewModel` treats the web like the Mac. The crop route (`s
 object URL, placed with CSS from the ViewModel's zoom, pan offsets and orientation (`cropGeometry.ts`), with pointer
 drag, two-finger pinch, the wheel and a trackpad pinch (a ctrl+wheel), the arrow keys, the zoom slider and the
 orientation chips sending the same `CropPhotoUiEvent`s, so the analytics stay the same; an image the browser can't
-draw sends `OnPhotoDecodeFailed`. The shared photo reader and cropper read and draw pixels with Skia, which the JS
-library never loads, so `CropPhotoPresenter` hands its ViewModel its own browser reader and cropper (through Koin
+draw sends `OnPhotoDecodeFailed`. The shared photo reader and cropper have nothing to read and draw pixels with in the JS
+library (ImageIO on Apple, `BitmapFactory` on Android), so `CropPhotoPresenter` hands its ViewModel its own browser reader and cropper (through Koin
 parameters, which the crop's definition prefers): the browser decodes the photo (`BrowserReadEncodedImage`, whose
 natural size is the upright one) into the screen's `BrowserDecodedPhotos`, which keeps it for the canvas crop
 (`BrowserAvatarImageCropper`, the square `computeCropRect` finds, as a JPEG) and its object URL, which the screen
@@ -1070,9 +1070,8 @@ Compose resources), and one drawing serves the preview and the image. The PNG go
 `handleShareImageReady` and `handleDownloadImageReady`, which send the same `UiEvent`s as Compose, so the analytics stay
 the same, and the ViewModel's action shares it (with its files where the browser shares files, otherwise downloaded) or
 downloads it under the ViewModel's file name. Notices (copied, image saved) go to the app's snackbar, drawn inside the
-open sheet. The photo background is left out: `ShareVerseViewModel` decodes the picked photo into a Compose
-`ImageBitmap`, which the JS library can't do without Skia, so the web never sends `OnPhotoBackgroundClick` or
-`OnPhotoPicked`.
+open sheet. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
+browser reader of its own yet, so the web never sends `OnPhotoBackgroundClick` or `OnPhotoPicked`.
 
 ### SwiftUI sheets
 

@@ -71,4 +71,55 @@ class SampleSizeTest {
         // Then
         assertEquals(1, sampleSize)
     }
+
+    @Test
+    fun `GIVEN a photo far over the cap WHEN calculating the fit sample size THEN keeps its longest side over it`() {
+        // Given
+        val width = 8192
+        val height = 6144
+
+        // When
+        val sampleSize = calculateFitSampleSize(
+            width = width,
+            height = height,
+            targetPx = 2048,
+        )
+
+        // Then
+        assertEquals(4, sampleSize)
+    }
+
+    @Test
+    fun `GIVEN a photo within the cap WHEN calculating the fit sample size THEN does not subsample it`() {
+        // Given
+        val width = 3000
+        val height = 2000
+
+        // When
+        val sampleSize = calculateFitSampleSize(
+            width = width,
+            height = height,
+            targetPx = 2048,
+        )
+
+        // Then
+        assertEquals(1, sampleSize)
+    }
+
+    @Test
+    fun `GIVEN a file whose size could not be read WHEN calculating the fit sample size THEN does not subsample it`() {
+        // Given
+        val width = -1
+        val height = -1
+
+        // When
+        val sampleSize = calculateFitSampleSize(
+            width = width,
+            height = height,
+            targetPx = 2048,
+        )
+
+        // Then
+        assertEquals(1, sampleSize)
+    }
 }

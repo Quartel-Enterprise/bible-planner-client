@@ -1,9 +1,12 @@
-package com.quare.bibleplanner.core.image
+package com.quare.bibleplanner.android.designsystem.image
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.asImageBitmap
+import com.quare.bibleplanner.core.image.EncodedImage
+import com.quare.bibleplanner.core.image.decodeCappedBitmap
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,7 +25,7 @@ fun rememberDecodedImage(
     val decoded by produceState<DecodedImage>(initialValue = DecodedImage.Decoding, image) {
         value = DecodedImage.Decoding
         value = suspendRunCatching {
-            withContext(Dispatchers.Default) { image.bytes.decodeCappedImageBitmap() }
+            withContext(Dispatchers.Default) { image.bytes.decodeCappedBitmap().asImageBitmap() }
         }.fold(
             onSuccess = DecodedImage::Ready,
             onFailure = {

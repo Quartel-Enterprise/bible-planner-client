@@ -369,7 +369,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 /// Writes a picked photo to a temporary JPEG the crop screen and the share composer can read: upright, and no larger
 /// than the crop screen decodes, so an HEIC or a rotated camera photo reads the same as on the other platforms.
 enum PickedPhotoFile {
-    /// The longest side the shared crop screen draws (`MAX_DIMENSION_PX` in `:core:image`'s `ImageBitmapDecoder.kt`).
+    /// The longest side the shared crop screen draws (`MAX_IMAGE_DIMENSION_PX` in `:core:image`'s `ImageCap.kt`).
     private static let maxDimension: CGFloat = 2048
     private static let jpegQuality: CGFloat = 0.9
 

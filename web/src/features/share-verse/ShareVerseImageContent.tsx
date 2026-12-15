@@ -218,8 +218,8 @@ function CustomColorPanel({ state, events }: { state: ShareVerseState; events: S
 
 /*
  * Why: the presets and the custom color, which only Pro can pick (free users get the paywall teaser through the
- * ViewModel). The photo background is left out: the ViewModel decodes the picked photo into a Compose ImageBitmap, which
- * the web library can't draw without Skia, so it would always fail to open.
+ * ViewModel). The photo background is left out: the shared photo reader reads no size on the web, and the share
+ * composer has no browser reader of its own yet, so a picked photo would always fail to open.
  */
 function BackgroundSection({ state, events }: { state: ShareVerseState; events: ShareVerseImageEvents }) {
   const { shareVerse: strings } = useMessages()
