@@ -39,12 +39,18 @@ private val raisedSubtitlePadding = 60.dp
  * Why: the watch page's stage, the episode's picture with its controls over it. One tap shows or hides them, and they
  * hide by themselves a moment after the last touch while it plays; a double tap on the left or right third skips. A
  * card over the stage (loading, a failure, the end) brings its own buttons, so the controls and the bar step aside.
+ * onPanelClick adds the episodes and transcript button, and onPanelDismiss, while that panel is open, makes a tap on
+ * the stage close it rather than show the controls. Without controls (a tabletop fold, whose controls lie on the flat
+ * half) the stage only plays.
  */
 @Composable
 internal fun EpisodeWatchStageBox(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
+    hasControls: Boolean,
     onFullScreenToggle: () -> Unit,
+    onPanelClick: (() -> Unit)?,
+    onPanelDismiss: (() -> Unit)?,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     overlayModifier: Modifier = Modifier,
@@ -53,6 +59,7 @@ internal fun EpisodeWatchStageBox(
     var isScrubbing by remember { mutableStateOf(false) }
     var lastTouch by remember { mutableIntStateOf(0) }
     val isCovered = state.isShowingStatusOverlay()
+    val isTouchable = hasControls && !isCovered
     LaunchedEffect(areControlsShown, lastTouch, state.status, isScrubbing) {
         if (areControlsShown && !isScrubbing && state.status == EpisodePlayerStatus.PLAYING) {
             delay(controlsTimeout)
@@ -66,12 +73,16 @@ internal fun EpisodeWatchStageBox(
     val showControlsLabel = stringResource(R.string.episode_player_show_controls)
     StageFrameBox(
         modifier = modifier
-            .pointerInput(isCovered) {
-                if (!isCovered) {
+            .pointerInput(isTouchable, onPanelDismiss) {
+                if (isTouchable) {
                     detectTapGestures(
                         onTap = {
-                            areControlsShown = !areControlsShown
-                            lastTouch++
+                            if (onPanelDismiss != null) {
+                                onPanelDismiss()
+                            } else {
+                                areControlsShown = !areControlsShown
+                                lastTouch++
+                            }
                         },
                         onDoubleTap = { offset ->
                             val third = size.width / THIRDS
@@ -85,7 +96,7 @@ internal fun EpisodeWatchStageBox(
                 }
             }.semantics {
                 // Why: a screen reader can't tap the picture, so the stage itself offers to show the controls.
-                if (!isCovered && !areControlsShown) {
+                if (isTouchable && !areControlsShown) {
                     onClick(label = showControlsLabel) {
                         areControlsShown = true
                         true
@@ -121,7 +132,7 @@ internal fun EpisodeWatchStageBox(
             }
         } else {
             AnimatedVisibility(
-                visible = areControlsShown,
+                visible = areControlsShown && hasControls,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.matchParentSize(),
@@ -130,6 +141,12 @@ internal fun EpisodeWatchStageBox(
                     EpisodeStageControlsOverlay(
                         state = state,
                         isFullScreen = isFullScreen,
+                        onPanelClick = onPanelClick?.let { onClick ->
+                            {
+                                areControlsShown = false
+                                onClick()
+                            }
+                        },
                         onFullScreenToggle = {
                             lastTouch++
                             onFullScreenToggle()
@@ -140,7 +157,7 @@ internal fun EpisodeWatchStageBox(
             }
             EpisodeStageProgressBar(
                 state = state,
-                isExpanded = areControlsShown,
+                isExpanded = areControlsShown && hasControls,
                 onEvent = onControlEvent,
                 onScrubbingChange = { isDragging ->
                     isScrubbing = isDragging

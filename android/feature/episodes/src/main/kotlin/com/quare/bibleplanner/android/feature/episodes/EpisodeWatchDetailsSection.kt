@@ -60,22 +60,7 @@ internal fun EpisodeWatchDetailsSection(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = state.title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = displaySerifFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = state.toMetaText(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EpisodeWatchHeadingColumn(state = state)
         EpisodeWatchActionsRow(
             state = state,
             onEvent = onEvent,
@@ -83,17 +68,47 @@ internal fun EpisodeWatchDetailsSection(
     }
 }
 
+// Why: the episode's title in the serif display font, with where it sits in the book and the series.
+@Composable
+internal fun EpisodeWatchHeadingColumn(
+    state: EpisodePlayerUiState.Loaded,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = state.title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontFamily = displaySerifFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = state.toMetaText(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /*
  * Why: none is filled, as the page keeps one accent (the progress); downloading and the transcript are icons alone,
- * and marking as completed keeps its words, since what it does is less obvious from a picture.
+ * and marking as completed keeps its words, since what it does is less obvious from a picture. Beside a tabs column
+ * the transcript button switches to its tab.
  */
 @Composable
-private fun EpisodeWatchActionsRow(
+internal fun EpisodeWatchActionsRow(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val pillColor = MaterialTheme.colorScheme.surfaceContainer
     Row(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

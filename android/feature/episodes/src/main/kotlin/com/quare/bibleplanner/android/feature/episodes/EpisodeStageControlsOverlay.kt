@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.ClosedCaptionDisabled
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -18,7 +20,6 @@ import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -28,39 +29,37 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
-private const val DISABLED_ALPHA = 0.38f
-private const val SKIP_SECONDS_LABEL = "15"
 private val controlsScrim = Color.Black.copy(alpha = 0.5f)
 private val playButtonBackground = Color(0xFF11131B).copy(alpha = 0.6f)
 private val playButtonSize = 56.dp
-private val skipIconSize = 27.dp
 
 /*
  * Why: the controls over the stage, as a video player's: minimize, subtitles and settings at the top, play with the
- * skips in the middle, the time and full screen at the bottom, above the progress bar the stage keeps drawing.
+ * skips in the middle, the time and full screen at the bottom, above the progress bar the stage keeps drawing. Full
+ * screen leaves it at the top instead, beside the episode's title, and onPanelClick adds the button that opens the
+ * episodes and the transcript beside a phone's full screen stage.
  */
 @Composable
 internal fun BoxScope.EpisodeStageControlsOverlay(
     state: EpisodePlayerUiState.Loaded,
     isFullScreen: Boolean,
     onFullScreenToggle: () -> Unit,
+    onPanelClick: (() -> Unit)?,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Box(
@@ -76,12 +75,24 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        StageIconButton(
-            icon = Icons.Rounded.KeyboardArrowDown,
-            label = stringResource(R.string.episode_player_minimize),
-            onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
-        )
-        Spacer(modifier = Modifier.weight(1f))
+        if (isFullScreen) {
+            StageIconButton(
+                icon = Icons.Rounded.KeyboardArrowDown,
+                label = stringResource(R.string.episode_player_exit_full_screen),
+                onClick = onFullScreenToggle,
+            )
+            StageTitleColumn(
+                state = state,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            StageIconButton(
+                icon = Icons.Rounded.KeyboardArrowDown,
+                label = stringResource(R.string.episode_player_minimize),
+                onClick = { onEvent(EpisodePlayerUiEvent.OnCloseClick) },
+            )
+            Spacer(modifier = Modifier.weight(1f))
+        }
         StageIconButton(
             icon = if (state.isSubtitlesEnabled) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled,
             label = stringResource(
@@ -124,6 +135,13 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
             color = onStage,
             modifier = Modifier.weight(1f),
         )
+        onPanelClick?.let { onClick ->
+            StageIconButton(
+                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                label = stringResource(R.string.episode_player_panel),
+                onClick = onClick,
+            )
+        }
         StageIconButton(
             icon = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
             label = stringResource(
@@ -147,10 +165,11 @@ private fun StagePlaybackButtonsRow(
         horizontalArrangement = Arrangement.spacedBy(32.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SkipButton(
+        EpisodeSkipButton(
             isForward = false,
             isEnabled = canSkip,
             label = stringResource(R.string.episode_player_skip_backward),
+            color = onStage,
             onClick = { onEvent(EpisodePlayerUiEvent.OnSkipBackwardClick) },
         )
         IconButton(
@@ -179,50 +198,13 @@ private fun StagePlaybackButtonsRow(
                 )
             }
         }
-        SkipButton(
+        EpisodeSkipButton(
             isForward = true,
             isEnabled = canSkip,
             label = stringResource(R.string.episode_player_skip_forward),
+            color = onStage,
             onClick = { onEvent(EpisodePlayerUiEvent.OnSkipForwardClick) },
         )
-    }
-}
-
-// Why: Material has no 15-second skip icon, so the circular arrow carries the seconds over it, mirrored forward.
-@Composable
-private fun SkipButton(
-    isForward: Boolean,
-    isEnabled: Boolean,
-    label: String,
-    onClick: () -> Unit,
-) {
-    val tint = if (isEnabled) onStage else onStage.copy(alpha = DISABLED_ALPHA)
-    IconButton(
-        enabled = isEnabled,
-        onClick = onClick,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.Replay,
-                contentDescription = label,
-                tint = tint,
-                modifier = Modifier
-                    .size(skipIconSize)
-                    .scale(
-                        scaleX = if (isForward) -1f else 1f,
-                        scaleY = 1f,
-                    ),
-            )
-            Text(
-                text = SKIP_SECONDS_LABEL,
-                color = tint,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .clearAndSetSemantics {},
-            )
-        }
     }
 }
 
@@ -241,6 +223,45 @@ internal fun StageIconButton(
             imageVector = icon,
             contentDescription = label,
             tint = onStage,
+        )
+    }
+}
+
+// Why: a full screen stage hides the page, so the episode's title and place in the series stay in view at its top.
+@Composable
+private fun StageTitleColumn(
+    state: EpisodePlayerUiState.Loaded,
+    modifier: Modifier = Modifier,
+) {
+    val episodeLabel = state.episodeCount?.let { count ->
+        stringResource(
+            R.string.episode_player_episode_of,
+            state.episodeNumber,
+            count,
+        )
+    } ?: stringResource(
+        R.string.episode_player_episode,
+        state.episodeNumber,
+    )
+    Column(modifier = modifier) {
+        Text(
+            text = state.title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = onStage,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = stringResource(
+                R.string.episode_player_full_screen_subtitle,
+                state.bookName,
+                episodeLabel,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = stageMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
