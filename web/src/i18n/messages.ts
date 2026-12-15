@@ -578,6 +578,7 @@ export interface Messages {
   books: BooksMessages
   episodes: EpisodesMessages
   episodeMiniPlayer: EpisodeMiniPlayerMessages
+  episodeLink: EpisodeLinkMessages
   episodePlayer: EpisodePlayerMessages
   day: DayMessages
   deleteNotes: DeleteNotesMessages
@@ -1499,6 +1500,16 @@ export const messages: Record<Locale, Messages> = {
         (n) => `You heard all ${String(n)} episodes of the series to the end.`,
       ),
       seriesCompletedOk: 'Amen',
+    },
+    episodeLink: {
+      continueInApp: 'Continue in the app',
+      open: 'Open',
+      proEpisode: (episode) => `Episode ${String(episode)} · Pro`,
+      learnPro: 'See Pro',
+      listenIntro: (episode) => `Listen to episode ${String(episode)}`,
+      unavailableTitle: "This episode isn't available",
+      unavailableMessage: "The link may be incomplete, or the episode isn't published yet.",
+      seeEpisodes: 'See episodes',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episode playing',
@@ -2874,6 +2885,16 @@ export const messages: Record<Locale, Messages> = {
         (n) => `Você ouviu os ${String(n)} episódios da série até o fim.`,
       ),
       seriesCompletedOk: 'Amém',
+    },
+    episodeLink: {
+      continueInApp: 'Continue no app',
+      open: 'Abrir',
+      proEpisode: (episode) => `Episódio ${String(episode)} · Pro`,
+      learnPro: 'Conhecer o Pro',
+      listenIntro: (episode) => `Ouvir o episódio ${String(episode)}`,
+      unavailableTitle: 'Este episódio não está disponível',
+      unavailableMessage: 'O link pode estar incompleto, ou o episódio ainda não foi publicado.',
+      seeEpisodes: 'Ver episódios',
     },
     episodeMiniPlayer: {
       nowPlaying: 'Episódio tocando',
@@ -4254,6 +4275,16 @@ export const messages: Record<Locale, Messages> = {
       ),
       seriesCompletedOk: 'Amén',
     },
+    episodeLink: {
+      continueInApp: 'Continúa en la app',
+      open: 'Abrir',
+      proEpisode: (episode) => `Episodio ${String(episode)} · Pro`,
+      learnPro: 'Conocer Pro',
+      listenIntro: (episode) => `Escuchar el episodio ${String(episode)}`,
+      unavailableTitle: 'Este episodio no está disponible',
+      unavailableMessage: 'Puede que el enlace esté incompleto o que el episodio aún no se haya publicado.',
+      seeEpisodes: 'Ver episodios',
+    },
     episodeMiniPlayer: {
       nowPlaying: 'Episodio en reproducción',
       position: 'Posición',
@@ -4935,6 +4966,21 @@ export interface EpisodesMessages {
   seriesCompletedTitle: (book: string) => string
   seriesCompletedMessage: Plural
   seriesCompletedOk: string
+}
+
+/*
+ * An episode's share link opened on the web: the board F9WebShare's banner and its locked and unavailable states, the
+ * web's own words (the other UIs open the link in their player).
+ */
+export interface EpisodeLinkMessages {
+  continueInApp: string
+  open: string
+  proEpisode: (episode: number) => string
+  learnPro: string
+  listenIntro: (episode: number) => string
+  unavailableTitle: string
+  unavailableMessage: string
+  seeEpisodes: string
 }
 
 /* The episode's mini player over every screen, from the SwiftUI EpisodePlayer.strings' mini_* keys. */

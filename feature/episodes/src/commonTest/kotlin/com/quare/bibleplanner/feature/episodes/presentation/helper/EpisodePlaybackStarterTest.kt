@@ -22,6 +22,84 @@ internal class EpisodePlaybackStarterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
     @Test
+    fun `GIVEN a share link start WHEN starting the episode at it THEN starts there in the link language`() {
+        // Given
+        prepareScenario(session = null)
+
+        // When
+        val isStarted = starter.startAt(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = Language.PORTUGUESE_BRAZIL,
+            position = 90.seconds,
+        )
+
+        // Then
+        assertTrue(isStarted)
+        assertEquals(
+            Language.PORTUGUESE_BRAZIL to 90.seconds,
+            controller.startedRequests.single().let { request -> request.language to request.startPosition },
+        )
+    }
+
+    @Test
+    fun `GIVEN a start past the end of the take WHEN starting the episode at it THEN starts where it stopped`() {
+        // Given
+        prepareScenario(session = null)
+
+        // When
+        starter.startAt(
+            bookId = BookId.GEN,
+            seriesTitle = "Genesis",
+            episode = episode(2),
+            appLanguage = Language.ENGLISH,
+            preferredLanguage = null,
+            position = (ENGLISH_DURATION_SECONDS + 1).seconds,
+        )
+
+        // Then
+        assertEquals(null, controller.startedRequests.single().startPosition)
+    }
+
+    @Test
+    fun `GIVEN a paused an ended and another episode WHEN asking which is loaded THEN only the paused one is`() {
+        // Given
+        prepareScenario(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.PAUSED,
+            ),
+        )
+
+        // When
+        val isPausedLoaded = starter.isLoaded(
+            bookId = BookId.GEN,
+            episode = episode(2),
+        )
+        val isOtherLoaded = starter.isLoaded(
+            bookId = BookId.GEN,
+            episode = episode(3),
+        )
+        controller.setSession(
+            session(
+                bookId = BookId.GEN,
+                episode = 2,
+                status = EpisodePlaybackStatusModel.FINISHED,
+            ),
+        )
+        val isEndedLoaded = starter.isLoaded(
+            bookId = BookId.GEN,
+            episode = episode(2),
+        )
+
+        // Then
+        assertEquals(listOf(true, false, false), listOf(isPausedLoaded, isOtherLoaded, isEndedLoaded))
+    }
+
+    @Test
     fun `GIVEN progress saved in another language WHEN continuing THEN starts in that language`() {
         // Given
         prepareScenario(session = null)

@@ -716,6 +716,34 @@ yet" with a back button. `HistorySync` keeps the browser history in step: every 
 entry that carries its depth, an app pop goes back in history, and the browser's back and forward buttons pop or re-push
 the stack (`NavigationPresenter.navigateBack()` and `navigateForward()` return the new size, so a forward the stack
 can't follow is undone). The URL never changes, so a reload starts from the main screen.
+
+One address does mean something: an episode's share link, `https://web.bibleplanner.app/e/<book>/<number>` with an
+optional `?t=<seconds>` and `?lang=<pt-BR|en|es>` (the public `www.bibleplanner.app/e/...` link, which the landing
+page sends here). Cloudflare Pages answers `/e/*` with the app's page (`web/public/_redirects`, a rewrite), and the
+build's asset URLs are absolute, so they load from that depth. `main.tsx` reads the address before the shared library
+starts (`takeAddressLink` in `src/features/episode-link/link.ts`): it validates the book (the media pipeline's
+lowercase slug), the number (no zero padding) and the optional start and language, keeps the result in the tab's
+`sessionStorage` for half an hour (where the browser blocks it, the link still opens, it just doesn't outlive the page) and puts the address back to `/`, so the library's `./composeResources` fetches,
+the history and later reloads start from the root, and a web sign-in, whose redirect comes back to the root, finds
+the link still pending. `App` draws the link over the main screen with the Episodes tab selected (`episode_link` in `tabsByKind`) while the
+stack holds only the main screen; the screens of the back stack stay mounted under it, and the link stays mounted under
+what is pushed over it. `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel`) finds the book by the pipeline's
+slug (`FindEpisodeBookId`) and the episode in its series, then starts it itself, at the link's point and in its audio
+(`EpisodePlaybackStarter.startAt`; one already loaded to go on only moves to that point), and opens its player, which
+finds it playing. Otherwise it holds the locked state (a Pro episode for a free or signed-out person: "Conhecer o Pro"
+opens the paywall through the same access gate as a tap, "Ouvir o episódio 0" plays the free introduction) or the
+unavailable one (no such book or episode, or not published: "Ver episódios" leaves for the Episodes tab). A series
+that couldn't load (offline) shows the Episodes tab's own failure with its retry instead, so an outage never reads as a
+missing episode; only a Pro episode waits for the subscription to be known. The paywall
+it opens covers it, so closing the paywall comes back to the link, and buying Pro there opens the episode. Once the
+player is on the stack the link is done; going back from the player lands on the Episodes tab, since the frame keeps
+the tab the player belonged to. Picking any tab while the link shows, or over the paywall it opened, leaves the link
+for that tab (the frame draws it as a screen of its own, `episode_link`). An episode the link names that is already
+loaded in the player isn't started again: it moves to the link's point. On a phone-width screen (under 768px) a person
+who arrived through a link sees "Continue no app" with "Abrir", which goes to the public link (`ContinueInAppBanner`),
+over the link and over the player it opened, until that player leaves the back stack (`useEpisodeLink`); not over a
+link that can't open.
+
 From 768px wide and 480px tall a day is a dialog over the screen below it instead of a screen (`isDialogRoute` in `stackLayout.ts`, see
 [Wide dialogs](navigation.md#wide-dialogs)): the host draws it where it draws the screen and tells it to be a dialog,
 so a resized window keeps its presenter.
