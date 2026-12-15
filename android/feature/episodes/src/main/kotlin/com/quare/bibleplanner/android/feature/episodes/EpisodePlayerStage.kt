@@ -36,7 +36,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -72,8 +71,7 @@ internal fun EpisodeStageDisplay(
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     overlayModifier: Modifier = Modifier,
-    subtitleBottomPadding: Dp = 14.dp,
-    isSpeakerShown: Boolean = true,
+    areCaptionsShown: Boolean = true,
     isPictureOnly: Boolean = false,
 ) {
     Box(
@@ -102,7 +100,7 @@ internal fun EpisodeStageDisplay(
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            state.speakerName?.takeIf { isSpeakerShown }?.let { name ->
+            state.speakerName?.takeIf { areCaptionsShown }?.let { name ->
                 SpeakerChip(
                     name = name,
                     modifier = Modifier
@@ -110,7 +108,7 @@ internal fun EpisodeStageDisplay(
                         .padding(12.dp),
                 )
             }
-            state.subtitle?.let { subtitle ->
+            state.subtitle?.takeIf { areCaptionsShown }?.let { subtitle ->
                 StageSubtitleText(
                     subtitle = subtitle,
                     modifier = Modifier
@@ -118,7 +116,7 @@ internal fun EpisodeStageDisplay(
                         .padding(
                             start = 16.dp,
                             end = 16.dp,
-                            bottom = subtitleBottomPadding,
+                            bottom = 14.dp,
                         ),
                 )
             }

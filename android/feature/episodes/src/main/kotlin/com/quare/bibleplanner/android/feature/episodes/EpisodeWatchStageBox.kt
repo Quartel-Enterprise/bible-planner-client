@@ -44,8 +44,6 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val THIRDS = 3
 private val controlsTimeout = 3.seconds
-private val restingSubtitlePadding = 14.dp
-private val raisedSubtitlePadding = 60.dp
 private val controlsScrim = Color.Black.copy(alpha = 0.5f)
 
 /*
@@ -119,9 +117,8 @@ internal fun EpisodeWatchStageBox(
                 onEvent = onEvent,
                 modifier = Modifier.matchParentSize(),
                 overlayModifier = overlayModifier,
-                // Why: with the controls shown the subtitle rises above the time row and the speaker steps aside.
-                subtitleBottomPadding = if (areControlsShown) raisedSubtitlePadding else restingSubtitlePadding,
-                isSpeakerShown = !areControlsShown,
+                // Why: the controls take the picture while they show, so the subtitle and the speaker wait under them.
+                areCaptionsShown = !areControlsShown,
                 isPictureOnly = isCovered,
             )
         } else if (!isCovered && !areControlsShown) {
