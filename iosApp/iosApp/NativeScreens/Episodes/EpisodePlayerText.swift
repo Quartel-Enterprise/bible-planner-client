@@ -149,6 +149,11 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
         format("speed_value", listeningSpeedNumber(speed, locale: locale))
     }
 
+    /// "1,00" on top of the speed panel and "1,0" on its suggestions, up to two decimals in the app's language.
+    func speedNumber(_ speed: Float, minimumFractionDigits: Int) -> String {
+        listeningSpeedNumber(speed, locale: locale, minimumFractionDigits: minimumFractionDigits)
+    }
+
     func sleepTimerOption(_ option: ListeningSleepTimerOption) -> String {
         switch ListeningSleepTimerKind(option) {
         case .off: text("sleep_timer_off")

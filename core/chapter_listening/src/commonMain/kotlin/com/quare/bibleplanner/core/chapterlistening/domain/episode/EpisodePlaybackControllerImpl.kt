@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioS
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ListeningMediaSession
@@ -207,8 +208,9 @@ internal class EpisodePlaybackControllerImpl(
     }
 
     override fun setSpeed(speed: Float) {
-        applySpeed(speed)
-        scope.launch { settingsRepository.setSpeed(speed) }
+        val normalized = ListeningSpeed.normalize(speed)
+        applySpeed(normalized)
+        scope.launch { settingsRepository.setSpeed(normalized) }
     }
 
     override fun setSleepTimer(option: ListeningSleepTimerOption) {

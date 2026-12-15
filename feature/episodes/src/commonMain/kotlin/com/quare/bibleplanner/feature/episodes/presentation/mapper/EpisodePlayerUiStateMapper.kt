@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.mapper
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
 import com.quare.bibleplanner.core.chapterlistening.domain.model.remainingOrNull
 import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
@@ -27,6 +28,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowCont
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedControlUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeTranscriptLineUiModel
 import kotlin.time.Duration
@@ -117,7 +119,7 @@ internal class EpisodePlayerUiStateMapper(
             language = session.language,
             languages = details.languages,
             speed = playback.speed,
-            speedOptions = listeningSpeedOptions,
+            speedControl = toSpeedControl(playback.speed),
             sleepTimer = EpisodeSleepTimerUiModel(
                 selectedOption = playback.sleepTimer.selectedOption,
                 options = sleepTimerOptions,
@@ -282,6 +284,15 @@ internal class EpisodePlayerUiStateMapper(
             isLocked = next.isLocked(input.isPro),
         )
     }
+
+    private fun toSpeedControl(speed: Float): EpisodeSpeedControlUiModel = EpisodeSpeedControlUiModel(
+        presets = listeningSpeedOptions,
+        min = ListeningSpeed.MIN,
+        max = ListeningSpeed.MAX,
+        step = ListeningSpeed.STEP,
+        slower = ListeningSpeed.slowerOrNull(speed),
+        faster = ListeningSpeed.fasterOrNull(speed),
+    )
 }
 
 private class EpisodePlayerSeriesRows(

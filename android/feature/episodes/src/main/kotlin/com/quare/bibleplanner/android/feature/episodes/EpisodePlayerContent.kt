@@ -157,6 +157,7 @@ internal fun EpisodePlayerContent(
         loaded?.let { safeState ->
             EpisodePlayerSheetsContent(
                 state = safeState,
+                isWide = maxWidth >= expandedMinWidth,
                 onEvent = onEvent,
             )
         }

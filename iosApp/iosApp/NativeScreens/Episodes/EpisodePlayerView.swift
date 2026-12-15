@@ -25,6 +25,9 @@ struct EpisodePlayerView: View {
     @State private var isFullScreenRequested = false
     /// Whether a download's removal question is up, which the series' celebration waits for: no alert shows over it.
     @State private var isRowDialogShown = false
+    /// The speed panel waits for the settings sheet it was opened from to finish going away, since a popover can't
+    /// show while a sheet of the same view is still leaving.
+    @State private var isSpeedPanelShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -190,9 +193,28 @@ struct EpisodePlayerView: View {
             .reportsAppVisible { isVisible in
                 model.send(EpisodePlayerUiEventOnVisibleChange(isVisible: isVisible))
             }
-            .sheet(item: sheetBinding) { sheet in
+            .sheet(item: sheetBinding, onDismiss: showSpeedPanelIfOpen) { sheet in
                 if let loaded {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)
+                }
+            }
+            // By the stage's top corner, where the gear that leads to it sits; an iPhone shows it as a short sheet.
+            .popover(
+                isPresented: speedPanelBinding,
+                attachmentAnchor: .point(UnitPoint(x: 0.95, y: 0.08)),
+                arrowEdge: .top
+            ) {
+                if let loaded {
+                    EpisodeSpeedPanel(state: loaded, strings: strings, onEvent: model.send)
+                }
+            }
+            // A view built while the speed is already open (the model outlives it) shows the panel too.
+            .onAppear(perform: showSpeedPanelIfOpen)
+            .onChange(of: openSheetKind) { previous, sheet in
+                if sheet != .speed {
+                    isSpeedPanelShown = false
+                } else if previous == nil {
+                    isSpeedPanelShown = true
                 }
             }
             .seriesCompletedAlert(toShow: celebrationToShow, strings: EpisodesText(localization: localization)) {
@@ -311,12 +333,34 @@ struct EpisodePlayerView: View {
         return SeriesCelebration(bookName: loaded.bookName, episodeCount: Int(count.int32Value))
     }
 
-    /// The sheet the ViewModel has open; a swipe down or a tap outside it dismisses it there.
+    /// The sheet the ViewModel has open, but the speed, which has its own panel; a swipe down or a tap outside it
+    /// dismisses it there.
     private var sheetBinding: Binding<EpisodePlayerSheetKind?> {
         Binding(
-            get: { EpisodePlayerSheetKind(loaded?.openSheet) },
+            get: { openSheetKind.flatMap { $0 == .speed ? nil : $0 } },
             set: { sheet in
-                if sheet == nil, loaded?.openSheet != nil {
+                // The settings sheet leaving for the speed panel isn't a dismissal.
+                if sheet == nil, let open = openSheetKind, open != .speed {
+                    model.send(EpisodePlayerUiEventOnSheetDismiss.shared)
+                }
+            }
+        )
+    }
+
+    private var openSheetKind: EpisodePlayerSheetKind? {
+        EpisodePlayerSheetKind(loaded?.openSheet)
+    }
+
+    private func showSpeedPanelIfOpen() {
+        if openSheetKind == .speed { isSpeedPanelShown = true }
+    }
+
+    private var speedPanelBinding: Binding<Bool> {
+        Binding(
+            get: { isSpeedPanelShown },
+            set: { isPresented in
+                isSpeedPanelShown = isPresented
+                if !isPresented, openSheetKind == .speed {
                     model.send(EpisodePlayerUiEventOnSheetDismiss.shared)
                 }
             }

@@ -34,6 +34,10 @@
     <string name="episode_player_skip_forward">Forward 15 seconds</string>
     <string name="episode_player_speed">Speed</string>
     <string name="episode_player_speed_value">%s×</string>
+    <string name="episode_player_speed_slower">Slower</string>
+    <string name="episode_player_speed_faster">Faster</string>
+    <string name="episode_player_speed_normal">Normal</string>
+    <string name="episode_player_speed_normal_value">%1$s, %2$s</string>
     <string name="episode_player_subtitles">Subtitles</string>
     <string name="episode_player_show_subtitles">Show subtitles</string>
     <string name="episode_player_show_speaker">Show who is speaking</string>

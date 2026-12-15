@@ -358,16 +358,47 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleAutoPlayNextToggle).toHaveBeenCalledWith(false)
   })
 
-  it('picks a speed in its sheet, and closes it with the X', () => {
-    const events = renderLoaded({ openSheet: 'speed' })
+  it('changes the speed from its panel by a suggestion, a step or the slider, and closes it with Escape', () => {
+    const events = renderLoaded({ openSheet: 'speed', speed: 1, speedSlower: 0.95, speedFaster: 1.05 })
 
     const dialog = screen.getByRole('dialog', { name: 'Speed' })
-    expect(within(dialog).getByRole('option', { name: '1×' }).getAttribute('aria-selected')).toBe('true')
-    fireEvent.click(within(dialog).getByRole('option', { name: '1.5×' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(within(dialog).getByText('1.00×')).toBeTruthy()
+    expect(within(dialog).getByRole('radio', { name: '1.0×, normal' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(within(dialog).getByRole('radio', { name: '1.5×' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Faster' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Slower' }))
+    const slider = within(dialog).getByRole('slider', { name: 'Speed' })
+    fireEvent.change(slider, { target: { value: '1.35' } })
+    expect(within(dialog).getByText('1.35×')).toBeTruthy()
+    fireEvent.keyDown(dialog, { key: 'Escape' })
 
-    expect(events.handleSpeedClick).toHaveBeenCalledWith(1.5)
+    expect(events.handleSpeedChange.mock.calls).toEqual([
+      [1.5, 'preset'],
+      [1.05, 'step'],
+      [0.95, 'step'],
+      [1.35, 'slider'],
+    ])
     expect(events.handleSheetDismiss).toHaveBeenCalled()
+  })
+
+  it('turns off the step that would leave the speed range', () => {
+    renderLoaded({ openSheet: 'speed', speed: 2, speedSlower: 1.95, speedFaster: null })
+
+    const dialog = screen.getByRole('dialog', { name: 'Speed' })
+    expect(within(dialog).getByRole('button', { name: 'Faster' }).hasAttribute('disabled')).toBe(true)
+    expect(within(dialog).getByRole('button', { name: 'Slower' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('shows the speed it is back at after a drag, not the speed that drag sent', () => {
+    const { events, view } = renderPlayer(aPlayerState(aPlayer({ openSheet: 'speed', speed: 1 })))
+    fireEvent.change(screen.getByRole('slider', { name: 'Speed' }), { target: { value: '1.35' } })
+
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'speed', speed: 1.35 }))} events={events} />)
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'speed', speed: 1 }))} events={events} />)
+
+    const dialog = screen.getByRole('dialog', { name: 'Speed' })
+    expect(within(dialog).getByText('1.00×')).toBeTruthy()
+    expect(within(dialog).getByRole('radio', { name: '1.0×, normal' }).getAttribute('aria-checked')).toBe('true')
   })
 
   it('picks the audio language in its sheet', () => {
