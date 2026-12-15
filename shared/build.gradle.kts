@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlinMultiplatformLibrary)
     alias(libs.plugins.bibleplanner.kotlin.composeMultiplatform)
+    alias(libs.plugins.bibleplanner.kotlin.bundledStrings)
 }
 
 // Why: the store captures' seed (docs/store-listing-screenshots.md) is compiled only into the framework of an Xcode

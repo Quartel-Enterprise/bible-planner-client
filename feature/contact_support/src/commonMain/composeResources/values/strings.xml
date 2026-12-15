@@ -7,6 +7,9 @@
     <string name="diagnostics_app_version_label">App version</string>
     <string name="diagnostics_platform_label">Platform</string>
     <string name="diagnostics_language_label">Language</string>
+    <string name="diagnostics_language_english">English</string>
+    <string name="diagnostics_language_portuguese_brazil">Portuguese (Brazil)</string>
+    <string name="diagnostics_language_spanish">Spanish</string>
     <string name="diagnostics_account_label">Account</string>
     <string name="diagnostics_subscription_label">Subscription</string>
     <string name="diagnostics_account_not_connected">Not connected</string>

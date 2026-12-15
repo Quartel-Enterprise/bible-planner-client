@@ -1,11 +1,6 @@
 package com.quare.bibleplanner.notification
 
-import bibleplanner.shared.generated.resources.Res
-import bibleplanner.shared.generated.resources.notification_complete_message
-import bibleplanner.shared.generated.resources.notification_complete_title
-import bibleplanner.shared.generated.resources.notification_error_message
-import bibleplanner.shared.generated.resources.notification_error_title
-import org.jetbrains.compose.resources.getString
+import bibleplanner.shared.generated.strings.BundledStrings
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
@@ -14,7 +9,7 @@ import platform.UserNotifications.UNUserNotificationCenter
 internal class DownloadResultNotifications {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
 
-    suspend fun showComplete(
+    fun showComplete(
         versionId: String,
         versionName: String,
     ) {
@@ -22,19 +17,19 @@ internal class DownloadResultNotifications {
         removeNotifications(listOf(getErrorId(versionId)))
         post(
             identifier = getCompleteId(versionId),
-            title = getString(Res.string.notification_complete_title, versionName),
-            body = getString(Res.string.notification_complete_message),
+            title = BundledStrings.notification_complete_title.read(versionName),
+            body = BundledStrings.notification_complete_message.read(),
         )
     }
 
-    suspend fun showError(
+    fun showError(
         versionId: String,
         versionName: String,
     ) {
         post(
             identifier = getErrorId(versionId),
-            title = getString(Res.string.notification_error_title, versionName),
-            body = getString(Res.string.notification_error_message),
+            title = BundledStrings.notification_error_title.read(versionName),
+            body = BundledStrings.notification_error_message.read(),
         )
     }
 

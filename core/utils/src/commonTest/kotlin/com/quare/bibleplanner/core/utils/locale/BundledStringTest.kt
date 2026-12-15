@@ -46,6 +46,36 @@ internal class BundledStringTest {
         assertEquals(SPANISH_TEXT, text)
     }
 
+    @Test
+    fun `GIVEN a text with positional arguments WHEN reading it with them THEN fills each in its place`() {
+        // Given
+        val formatted = createSameTextInEveryLanguage(text = "%2\$d left of %1\$s")
+
+        // When
+        val text = formatted.read("Genesis", 3)
+
+        // Then
+        assertEquals("3 left of Genesis", text)
+    }
+
+    @Test
+    fun `GIVEN fewer arguments than placeholders WHEN reading it THEN keeps the missing placeholder`() {
+        // Given
+        val formatted = createSameTextInEveryLanguage(text = "%1\$s ready, %2\$s next")
+
+        // When
+        val text = formatted.read("KJV")
+
+        // Then
+        assertEquals("KJV ready, %2\$s next", text)
+    }
+
+    private fun createSameTextInEveryLanguage(text: String): BundledString = BundledString(
+        english = text,
+        portugueseBrazil = text,
+        spanish = text,
+    )
+
     companion object {
         private const val ENGLISH_TEXT = "Hello"
         private const val PORTUGUESE_BRAZIL_TEXT = "Olá"

@@ -1,8 +1,7 @@
 package com.quare.bibleplanner.feature.donation.pixqr.presentation
 
 import androidx.lifecycle.viewModelScope
-import bibleplanner.feature.donation.pix_qr.generated.resources.Res
-import bibleplanner.feature.donation.pix_qr.generated.resources.pix_qr_share_message
+import bibleplanner.feature.donation.pix_qr.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -11,7 +10,6 @@ import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreL
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 
 class PixQrViewModel(
     private val getAppStoreLink: GetAppStoreLinkUseCase,
@@ -40,5 +38,5 @@ class PixQrViewModel(
      * Why: public, so a UI whose share sheet must open within the click itself (the web's Web Share API, which needs
      * the user's activation) can read the message before it, when the dialog opens.
      */
-    suspend fun loadShareMessage(): String = getString(Res.string.pix_qr_share_message, getAppStoreLink())
+    suspend fun loadShareMessage(): String = BundledStrings.pix_qr_share_message.read(getAppStoreLink())
 }

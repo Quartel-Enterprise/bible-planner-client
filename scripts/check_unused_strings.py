@@ -8,7 +8,9 @@ one accessor per `<string>`/`<plurals>` in the package `bibleplanner.<module pat
 Accessors are extension properties on `Res.string`/`Res.plurals`, so any file that uses one has to
 import it by name (`import bibleplanner.feature.day.generated.resources.day_title`). A resource is
 used when such an import exists anywhere in the repository, which also covers modules exposing
-their `Res` class to other modules through `publicResClass`.
+their `Res` class to other modules through `publicResClass`. The `bundledStrings` plugin generates a
+`BundledStrings` object from the same files in `bibleplanner.<module path>.generated.strings`, so a string is
+also used when a file that imports that object reads `BundledStrings.<name>`.
 
 Android resources: each `<module>/src/<sourceSet>/res/values/strings.xml` is used when some Kotlin
 code references `R.string.<name>`/`R.plurals.<name>` (also through an alias such as
@@ -77,9 +79,21 @@ def module_dir(strings_path):
     return strings_path.parents[4]
 
 
-def compose_package(root, strings_path):
+def generated_package(root, strings_path, kind):
     relative = module_dir(strings_path).relative_to(root)
-    return '.'.join((RES_PACKAGE_ROOT, *relative.parts, 'generated', 'resources'))
+    return '.'.join((RES_PACKAGE_ROOT, *relative.parts, 'generated', kind))
+
+
+def bundled_string_names(kotlin_files):
+    """Map each `BundledStrings` package to the names read as `BundledStrings.<name>` in the files importing it."""
+    import_line = re.compile(r'^import\s+([\w.]+)\.BundledStrings(?:\s+as\s+(\w+))?\s*$', re.MULTILINE)
+    names = {}
+    for source in kotlin_files:
+        for match in import_line.finditer(source):
+            name = re.escape(match.group(2) or 'BundledStrings')
+            # Why: a Kotlin keyword key is generated in backticks (BundledStrings.`in`).
+            names.setdefault(match.group(1), set()).update(re.findall(rf'\b{name}\.`?(\w+)`?', source))
+    return names
 
 
 def annotate(path, message):
@@ -90,24 +104,25 @@ def annotate(path, message):
 
 def main():
     root = find_project_root()
-    kotlin_sources = '\n'.join(
-        path.read_text(encoding='utf-8', errors='ignore') for path in find_files(root, '*.kt')
-    )
+    kotlin_files = [path.read_text(encoding='utf-8', errors='ignore') for path in find_files(root, '*.kt')]
+    kotlin_sources = '\n'.join(kotlin_files)
     xml_sources = '\n'.join(
         path.read_text(encoding='utf-8', errors='ignore')
         for path in find_files(root, '*.xml')
         if path.parent.name != 'values' and not path.parent.name.startswith('values-')
     )
     compose_imports = set(re.findall(r'^import\s+([\w.]+)', kotlin_sources, re.MULTILINE))
+    bundled_names = bundled_string_names(kotlin_files)
 
     problems = []
     checked = 0
 
     for strings_path in find_files(root, 'composeResources/values/strings.xml'):
-        package = compose_package(root, strings_path)
+        package = generated_package(root, strings_path, 'resources')
+        bundled = bundled_names.get(generated_package(root, strings_path, 'strings'), set())
         unused = [
             name for _, name in read_resources(strings_path)
-            if f'{package}.{name}' not in compose_imports
+            if f'{package}.{name}' not in compose_imports and name not in bundled
         ]
         checked += 1
         if unused:
