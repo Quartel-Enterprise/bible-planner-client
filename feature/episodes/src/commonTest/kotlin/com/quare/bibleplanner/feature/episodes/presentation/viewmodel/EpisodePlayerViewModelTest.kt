@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -42,14 +43,17 @@ import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
@@ -2931,7 +2935,10 @@ internal class EpisodePlayerViewModelTest {
             EpisodePlayerViewModel(
                 route = route,
                 playbackController = controller,
-                timelineResolver = resolver,
+                lineSeeker = EpisodePlayerLineSeeker(
+                    playbackController = controller,
+                    timelineResolver = resolver,
+                ),
                 languageSwitcher = EpisodePlayerLanguageSwitcher(
                     playbackController = controller,
                     timelineResolver = resolver,
@@ -3002,7 +3009,9 @@ internal class EpisodePlayerViewModelTest {
                     languagePicker = languagePicker,
                     rowMapper = EpisodeRowMapper(languagePicker),
                     progressSummarizer = SeriesProgressSummarizer(),
+                    shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
                 ),
+                linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
                 trackEvent = trackEvent,
                 observeBookSeries = {
                     seriesObservations++

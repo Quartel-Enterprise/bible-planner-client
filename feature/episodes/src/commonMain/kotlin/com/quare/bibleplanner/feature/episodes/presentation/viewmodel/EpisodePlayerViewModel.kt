@@ -6,7 +6,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlayba
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
-import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
@@ -24,10 +23,12 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeEndingTracker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
@@ -42,6 +43,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyti
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLineSeekUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
@@ -76,7 +78,7 @@ import kotlin.time.Duration.Companion.seconds
 class EpisodePlayerViewModel internal constructor(
     private val route: EpisodePlayerNavRoute,
     private val playbackController: EpisodePlaybackController,
-    private val timelineResolver: TimelineResolver,
+    private val lineSeeker: EpisodePlayerLineSeeker,
     private val languageSwitcher: EpisodePlayerLanguageSwitcher,
     private val seriesActions: EpisodePlayerSeriesActions,
     private val accessGate: EpisodeAccessGate,
@@ -87,6 +89,7 @@ class EpisodePlayerViewModel internal constructor(
     private val shownEpisodePlayers: ShownEpisodePlayers,
     private val celebration: EpisodePlayerCelebration,
     private val uiStateMapper: EpisodePlayerUiStateMapper,
+    private val linkShareFeedback: EpisodeLinkShareFeedback,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
@@ -230,9 +233,10 @@ class EpisodePlayerViewModel internal constructor(
 
             is EpisodePlayerUiEvent.OnSeek -> playbackController.seekTo(event.positionSeconds.seconds)
 
-            is EpisodePlayerUiEvent.OnTranscriptLineClick -> seekToLine(event.lineNumber)
-
-            is EpisodePlayerUiEvent.OnTimelinePartClick -> seekToLine(event.lineNumber)
+            is EpisodePlayerLineSeekUiEvent -> lineSeeker.seekToLine(
+                session = currentSessionOrNull(),
+                lineNumber = event.lineNumber,
+            )
 
             is EpisodePlayerUiEvent.OnTimelinePartsToggle -> Unit
 
@@ -294,6 +298,8 @@ class EpisodePlayerViewModel internal constructor(
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
 
             is EpisodePlayerUiEvent.OnSeriesCompletedShown -> onSeriesCompletedShown(event.episodeCount)
+
+            is EpisodePlayerUiEvent.OnLinkShare -> linkShareFeedback.onShared(event.method)
         }
     }
 
@@ -437,15 +443,6 @@ class EpisodePlayerViewModel internal constructor(
             params = mapOf(AnalyticsParams.CONTROL to control),
         )
         playbackController.togglePlayPause()
-    }
-
-    private fun seekToLine(lineNumber: Int) {
-        val timeline = currentSessionOrNull()?.media?.timeline ?: return
-        val start = timelineResolver.startOfLine(
-            timeline = timeline,
-            lineNumber = lineNumber,
-        ) ?: return
-        playbackController.seekTo(start.seconds)
     }
 
     private fun onSheetDismiss() {

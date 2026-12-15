@@ -1,5 +1,6 @@
 import { toUint8Array } from '@/lib/bytes'
 import { copyText } from '@/lib/links'
+import { canShareData, webShare } from '@/lib/webShare'
 
 /*
  * Why: the ViewModel hands over what to share, and the platform shares it (shareContent on the other UIs). The web
@@ -14,32 +15,10 @@ export type ShareOutcome = 'shared' | 'copied' | 'downloaded' | 'cancelled' | 'f
 
 const PNG_TYPE = 'image/png'
 
-/*
- * Why: a cancelled share (AbortError) and a tap while the browser's share sheet is still open (InvalidStateError) both
- * leave things as they are, instead of copying the text or downloading the image behind that sheet.
- */
-function isAbort(error: unknown): boolean {
-  return error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError')
-}
-
-/*
- * Why: Safari only lets a share (and a clipboard write) through while the click that asked for it is still running, so
- * the check and the call happen synchronously in that click, and the fallback runs right away where there is no share.
- */
-function canShareData(data: ShareData): boolean {
-  if (typeof navigator.share !== 'function') return false
-  return typeof navigator.canShare !== 'function' || navigator.canShare(data)
-}
-
 async function share(data: ShareData): Promise<'shared' | 'cancelled' | 'unavailable'> {
-  try {
-    await navigator.share(data)
-    return 'shared'
-  } catch (error: unknown) {
-    if (isAbort(error)) return 'cancelled'
-    console.error('Sharing failed', error)
-    return 'unavailable'
-  }
+  const outcome = await webShare(data, 'the passage')
+  // Why: a share the browser refuses falls back like a missing API.
+  return outcome === 'failed' ? 'unavailable' : outcome
 }
 
 async function copyOutcome(copied: Promise<boolean>): Promise<ShareOutcome> {

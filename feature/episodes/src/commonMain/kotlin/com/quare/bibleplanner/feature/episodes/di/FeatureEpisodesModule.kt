@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpiso
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -18,9 +19,11 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
@@ -52,6 +55,7 @@ val featureEpisodesModule = module {
     factory { LoadEpisodeBookNames { getBookNames() } }
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodeLanguagePicker)
+    factoryOf(::EpisodePlayerLineSeeker)
     factoryOf(::SeriesProgressSummarizer)
     factoryOf(::ContinueEpisodeSelector)
     factoryOf(::EpisodePartGrouper)
@@ -72,6 +76,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     factoryOf(::EpisodeShareLinkParser)
+    factoryOf(::EpisodeShareLinkBuilder)
+    factoryOf(::EpisodeLinkShareFeedback)
     // Why: one opener for the app, so a newer link cancels what an older one still waits for.
     singleOf(::EpisodeShareLinkOpener)
     // Why: one count for every player screen and the root's mini player, which reads it.
@@ -87,7 +93,7 @@ val featureEpisodesModule = module {
         EpisodePlayerViewModel(
             route = get(),
             playbackController = get(),
-            timelineResolver = get(),
+            lineSeeker = get(),
             languageSwitcher = get(),
             seriesActions = get(),
             accessGate = get(),
@@ -98,6 +104,7 @@ val featureEpisodesModule = module {
             shownEpisodePlayers = get(),
             celebration = get(),
             uiStateMapper = get(),
+            linkShareFeedback = get(),
             trackEvent = get(),
             observeBookSeries = get(),
             localeObserver = get(),

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.RemoveDone
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareMethod
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkShareSource
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
@@ -101,9 +105,9 @@ internal fun EpisodeWatchHeadingColumn(
 }
 
 /*
- * Why: none is filled, as the page keeps one accent (the progress); downloading and the transcript are icons alone,
- * and marking as completed keeps its words, since what it does is less obvious from a picture. Beside a tabs column
- * the transcript button switches to its tab.
+ * Why: none is filled, as the page keeps one accent (the progress); downloading, the transcript and sharing are icons
+ * alone, and marking as completed keeps its words, since what it does is less obvious from a picture. Beside a tabs
+ * column the transcript button switches to its tab. Sharing hands the episode's link, Pro or not, to the system sheet.
  */
 @Composable
 internal fun EpisodeWatchActionsRow(
@@ -156,6 +160,37 @@ internal fun EpisodeWatchActionsRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Notes,
                 contentDescription = stringResource(R.string.episode_player_transcript),
+                modifier = Modifier.size(pillIconSize),
+            )
+        }
+        val context = LocalContext.current
+        IconButton(
+            onClick = {
+                val isOpened = context.openEpisodeShareSheet(
+                    link = state.shareLink,
+                    title = state.title,
+                )
+                if (isOpened) {
+                    onEvent(
+                        EpisodePlayerUiEvent.OnLinkShare(
+                            bookId = state.bookId,
+                            episodeNumber = state.episodeNumber,
+                            method = EpisodeLinkShareMethod.SHARE_SHEET,
+                            source = EpisodeLinkShareSource.SHARE_BUTTON,
+                            hasStartTime = false,
+                        ),
+                    )
+                }
+            },
+            shape = pillShape,
+            colors = IconButtonDefaults.iconButtonColors(containerColor = pillColor),
+            modifier = Modifier
+                .width(iconPillWidth)
+                .height(pillHeight),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Share,
+                contentDescription = stringResource(R.string.episode_player_share),
                 modifier = Modifier.size(pillIconSize),
             )
         }

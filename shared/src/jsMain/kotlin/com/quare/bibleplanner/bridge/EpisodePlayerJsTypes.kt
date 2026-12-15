@@ -79,6 +79,8 @@ class JsEpisodePlayer internal constructor(
     val episodes: Array<JsEpisodeRow>,
     val isFinished: Boolean,
     val countdownSeconds: Int?,
+    val shareLink: String,
+    val shareLinkAtPosition: String?,
     val pendingCelebrationEpisodeCount: Int?,
 )
 
