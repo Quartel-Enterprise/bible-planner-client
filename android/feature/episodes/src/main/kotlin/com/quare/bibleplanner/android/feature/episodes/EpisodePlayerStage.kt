@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,9 +47,15 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitl
 
 // Why: the stage is artwork, dark in the light theme too, so its colors don't follow the color scheme.
 internal val stageBackground = Color(0xFF0C0E16)
+internal const val STAGE_ASPECT_RATIO = 16f / 9f
 internal val onStage = Color.White
 internal val onStageMuted = Color.White.copy(alpha = 0.72f)
 internal val stageAccent = Color(0xFFFFD700)
+internal val stagePrimary = Color(0xFFB8C3FF)
+internal val onStagePrimary = Color(0xFF002388)
+internal val stagePro = Color(0xFFFFB68E)
+internal val stageMuted = Color(0xFFC4C5D7)
+internal val stageSurface = Color(0xFF11131B)
 private val subtitleBackground = Color.Black.copy(alpha = 0.62f)
 private val chipBackground = Color.Black.copy(alpha = 0.45f)
 private const val KEN_BURNS_ZOOM = 0.12f
@@ -58,13 +63,18 @@ private const val PAN_SHIFT = 0.04f
 private const val FRAME_TICK_MILLIS = 100
 private const val SCENE_FADE_MILLIS = 600
 
-// Why: overlayModifier pads what sits over the picture (a full screen stage keeps it off the cutout and the bars).
+/*
+ * Why: the picture alone (scenes, elements, speaker and subtitle); the watch stage draws its controls and its states
+ * over it. overlayModifier pads what sits over the picture (a full screen stage keeps it off the cutout and the bars).
+ */
 @Composable
 internal fun EpisodeStageDisplay(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     overlayModifier: Modifier = Modifier,
+    areCaptionsShown: Boolean = true,
+    isPictureOnly: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -83,6 +93,8 @@ internal fun EpisodeStageDisplay(
                 .matchParentSize()
                 .then(overlayModifier),
         ) {
+            // Why: a card over the stage (the end, a failure) reads alone, without the scene's words behind it.
+            if (isPictureOnly) return@Box
             state.frame?.elements?.let { elements ->
                 StageElementsColumn(
                     elements = elements,
@@ -90,7 +102,7 @@ internal fun EpisodeStageDisplay(
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            state.speakerName?.let { name ->
+            state.speakerName?.takeIf { areCaptionsShown }?.let { name ->
                 SpeakerChip(
                     name = name,
                     modifier = Modifier
@@ -98,21 +110,18 @@ internal fun EpisodeStageDisplay(
                         .padding(12.dp),
                 )
             }
-            state.subtitle?.let { subtitle ->
+            state.subtitle?.takeIf { areCaptionsShown }?.let { subtitle ->
                 StageSubtitleText(
                     subtitle = subtitle,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(
-                            horizontal = 16.dp,
-                            vertical = 14.dp,
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = 14.dp,
                         ),
                 )
             }
-            StageStatusOverlay(
-                state = state,
-                onEvent = onEvent,
-            )
         }
     }
 }
@@ -248,14 +257,5 @@ private fun StageSubtitleText(
         style = MaterialTheme.typography.bodyMedium,
         color = onStage,
         textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-internal fun BoxScope.StageScrimBox() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.62f)),
     )
 }

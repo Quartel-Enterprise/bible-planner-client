@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.readAppLanguage
+import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.bookdetails.presentation.utils.readSynopsis
 import kotlinx.coroutines.MainScope

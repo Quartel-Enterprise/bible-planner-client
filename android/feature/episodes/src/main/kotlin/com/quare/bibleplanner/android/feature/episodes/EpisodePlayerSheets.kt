@@ -3,7 +3,6 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
@@ -60,8 +59,11 @@ internal fun EpisodePlayerSheetsContent(
             onDismiss = onDismiss,
         )
 
-        // Why: nothing opens the settings root on this screen; the watch page that replaces it draws it.
-        EpisodePlayerSheet.SETTINGS -> Unit
+        EpisodePlayerSheet.SETTINGS -> EpisodePlayerSettingsSheet(
+            state = state,
+            onEvent = onEvent,
+            onDismiss = onDismiss,
+        )
     }
 }
 
@@ -80,13 +82,6 @@ private fun SubtitlesSheet(
             subtitle = null,
             isChecked = state.isSubtitlesEnabled,
             onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(isEnabled)) },
-        )
-        SheetSwitchRow(
-            modifier = Modifier.padding(top = 8.dp),
-            title = stringResource(R.string.episode_player_show_speaker),
-            subtitle = stringResource(R.string.episode_player_show_speaker_description),
-            isChecked = state.isSpeakerNameShown,
-            onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnSpeakerNameToggle(isEnabled)) },
         )
     }
 }

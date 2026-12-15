@@ -21,6 +21,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
@@ -32,6 +34,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPl
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.BookEpisodesSectionViewModel
+import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeLinkViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePlayerViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
@@ -68,6 +71,9 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlayerSeriesActions)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
+    factoryOf(::EpisodeShareLinkParser)
+    // Why: one opener for the app, so a newer link cancels what an older one still waits for.
+    singleOf(::EpisodeShareLinkOpener)
     // Why: one count for every player screen and the root's mini player, which reads it.
     singleOf(::ShownEpisodePlayers)
     // Why: the celebrations closed on one screen, read by every other until their synced save lands.
@@ -76,6 +82,7 @@ val featureEpisodesModule = module {
     viewModelOf(::EpisodeMiniPlayerViewModel)
     viewModelOf(::EpisodeSeriesViewModel)
     viewModelOf(::BookEpisodesSectionViewModel)
+    viewModelOf(::EpisodeLinkViewModel)
     viewModel {
         EpisodePlayerViewModel(
             route = get(),

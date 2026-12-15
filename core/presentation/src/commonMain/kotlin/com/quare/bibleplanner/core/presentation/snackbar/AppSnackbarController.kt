@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.presentation.snackbar
 
+import com.quare.bibleplanner.core.presentation.flow.emitWhenSubscribed
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -14,6 +15,14 @@ class AppSnackbarController {
 
     fun show(message: AppSnackbarMessage) {
         messages.tryEmit(message)
+    }
+
+    /*
+     * Why: a message raised at launch (an app link opened from cold) comes before the root scaffold, the only one that
+     * watches these messages, and show would drop it; this waits for the scaffold.
+     */
+    suspend fun showWhenWatched(message: AppSnackbarMessage) {
+        messages.emitWhenSubscribed(message)
     }
 
     private companion object {

@@ -45,6 +45,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!--
+              An episode's share link (https://www.bibleplanner.app/e/<book>/<number>), verified as an App Link by the
+              site's /.well-known/assetlinks.json; EpisodeShareLinkOpener reads it.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="www.bibleplanner.app"
+                    android:pathPrefix="/e/"
+                    android:scheme="https" />
+            </intent-filter>
+
             <!-- Supabase OAuth redirect (e.g. Apple sign-in browser flow) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

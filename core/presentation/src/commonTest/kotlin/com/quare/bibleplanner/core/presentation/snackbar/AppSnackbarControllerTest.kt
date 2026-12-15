@@ -141,6 +141,24 @@ internal class AppSnackbarControllerTest {
         )
     }
 
+    @Test
+    fun `GIVEN no collector yet WHEN showing a message once watched THEN the first collector receives it`() = runTest {
+        // Given
+        controller = AppSnackbarController()
+        backgroundScope.launch { controller.showWhenWatched(secondMessage) }
+        runCurrent()
+
+        // When
+        backgroundScope.launch { controller.messages.collect { message -> received += message } }
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf<AppSnackbarMessage>(secondMessage),
+            actual = received,
+        )
+    }
+
     private fun numberedMessages(count: Int): List<AppSnackbarMessage> = List(count) { index ->
         AppSnackbarMessage.Text(
             text = "queued $index",

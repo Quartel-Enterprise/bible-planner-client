@@ -8,4 +8,5 @@ internal object EpisodeAnalyticsSources {
     const val BOOK_DETAILS = "book_details"
     const val DOWNLOADS = "downloads"
     const val DOWNLOAD = "download"
+    const val EPISODE_LINK = "episode_link"
 }

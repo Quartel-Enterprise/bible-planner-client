@@ -14,3 +14,6 @@ fun Language.toLocaleTag(): String = when (this) {
     Language.PORTUGUESE_BRAZIL -> "pt-BR"
     Language.SPANISH -> "es"
 }
+
+// Why: the language a BCP 47 tag names (an episode's take, a link's lang, the web's choice), null for any other tag.
+fun String.toLanguageOrNull(): Language? = Language.entries.firstOrNull { language -> language.toLocaleTag() == this }

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { EpisodePlayerContent } from './EpisodePlayerContent'
 import type { EpisodePlayer, EpisodePlayerState } from './model'
-import { aNext, anElement, aPlayer, aPlayerState, aScene, fakePlayerEvents } from './testData'
+import { aNext, anElement, aPlayer, aPlayerState, aRow, aScene, fakePlayerEvents } from './testData'
 
 function renderPlayer(state: EpisodePlayerState | null) {
   const events = fakePlayerEvents()
@@ -74,7 +74,7 @@ describe('EpisodePlayerContent', () => {
       player: null,
     })
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Genesis · Episode 3')
+    expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).toContain('Genesis')
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Episode 3')
     expect(screen.getByText("This episode isn't playing right now.")).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
@@ -82,10 +82,10 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleRetryClick).toHaveBeenCalledOnce()
   })
 
-  it('closes the player once, however often its button is clicked', () => {
+  it('minimizes the player once, however often its button is clicked', () => {
     const events = renderLoaded()
 
-    const close = screen.getByRole('button', { name: 'Close player' })
+    const close = screen.getByRole('button', { name: 'Minimize player' })
     fireEvent.click(close)
     fireEvent.click(close)
 
@@ -95,8 +95,8 @@ describe('EpisodePlayerContent', () => {
   it('draws the video with its heading, the position and the controls', () => {
     const events = renderLoaded({ subtitle: { text: 'Where are we today?', speakerName: 'Leo' }, speakerName: 'Leo' })
 
-    expect(screen.getByRole('heading', { level: 2, name: 'The fall' })).toBeTruthy()
-    expect(screen.getByText('Genesis 3 · Episode 3 of 12')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'The fall' })).toBeTruthy()
+    expect(screen.getByText('Genesis 3 · Episode 3 of 12 · 10 min')).toBeTruthy()
     expect(screen.getByText('Leo speaking')).toBeTruthy()
     expect(screen.getByText('Where are we today?').textContent).toBe('Leo: Where are we today?')
     expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1:05, 8:55 left')
@@ -213,16 +213,19 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleReferenceClick).toHaveBeenCalledWith('Genesis 1:1')
   })
 
-  it('switches between video and podcast', () => {
-    const events = renderLoaded()
+  it('shows the cover instead of the scenes with audio only on, keeping the controls', () => {
+    const { view } = renderPlayer(
+      aPlayerState(aPlayer({ isAudioOnly: true, episodes: [aRow({ number: 3, thumbnailUrl: 'https://cdn.example/3.webp' })] })),
+    )
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Podcast' }))
-
-    expect(events.handleAudioOnlyToggle).toHaveBeenCalledWith(true)
+    expect(screen.getByText('Audio only')).toBeTruthy()
+    expect(view.container.querySelector('img[src="https://cdn.example/3.webp"]')).not.toBeNull()
+    expect(view.container.querySelector('img[src*="scenes"]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
   })
 
-  it('shows the transcript in podcast mode, marks the line being spoken and jumps to a clicked one', () => {
-    const events = renderLoaded({ isAudioOnly: true })
+  it('shows the open transcript in place of the series, marks the line being spoken and jumps to a clicked one', () => {
+    const events = renderLoaded({ isTranscriptOpen: true })
 
     const transcript = screen.getByRole('region', { name: 'Transcript' })
     expect(within(transcript).getByText('Select a line to jump to it')).toBeTruthy()
@@ -232,6 +235,8 @@ describe('EpisodePlayerContent', () => {
     fireEvent.click(within(transcript).getByRole('button', { name: /In the garden/ }))
 
     expect(events.handleTranscriptLineClick).toHaveBeenCalledWith(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Close transcript' }))
+    expect(events.handleTranscriptClose).toHaveBeenCalledOnce()
   })
 
   it('says a failure without a connection and retries it', () => {
@@ -274,7 +279,6 @@ describe('EpisodePlayerContent', () => {
 
     expect(events.handleNextEpisodeClick).toHaveBeenCalledOnce()
     expect(events.handleReplayClick).toHaveBeenCalledOnce()
-    expect(screen.getByRole('button', { name: /The flood/ }).textContent).toContain('Pro episode')
   })
 
   it('only offers listening again at the end of the last episode', () => {
@@ -287,30 +291,71 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleReplayClick).toHaveBeenCalledOnce()
   })
 
-  it('plays the next episode from its card', () => {
-    const events = renderLoaded()
+  it('lists the series under the details, the episode on screen marked, and plays a row where it is', () => {
+    const events = renderLoaded({
+      episodes: [
+        aRow({ number: 2, title: 'The garden', isFinished: true, firstChapter: 2, lastChapter: 2 }),
+        aRow({ number: 3, title: 'The fall', firstChapter: 3, lastChapter: 3, playback: 'playing' }),
+        aRow({ number: 4, title: 'The flood', isLocked: true, firstChapter: 6, lastChapter: 9 }),
+      ],
+    })
 
-    const card = screen.getByRole('button', { name: /The flood/ })
-    expect(card.textContent).toContain('Genesis 6–9 · 18 min')
-    fireEvent.click(card)
+    const series = screen.getByRole('region', { name: 'Episodes of Genesis' })
+    expect(within(series).getByText('2 / 12 completed')).toBeTruthy()
+    const current = within(series).getByRole('button', { current: true })
+    expect(current.textContent).toContain('Playing')
+    expect(current.textContent).toContain('3. The fall')
+    expect(within(series).getByRole('button', { name: /4\. The flood/ }).textContent).toContain('Genesis 6–9')
+    fireEvent.click(within(series).getByRole('button', { name: /2\. The garden/ }))
 
-    expect(events.handleNextEpisodeClick).toHaveBeenCalledOnce()
+    expect(events.handleEpisodeRowClick).toHaveBeenCalledWith(2)
   })
 
-  it('opens each sheet from the button that says what it is set to', () => {
-    const events = renderLoaded({ speed: 1.25, sleepTimerRemainingSeconds: 754 })
+  it('opens the transcript and marks the episode as completed, or not, from the actions under the title', () => {
+    const events = renderLoaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Transcript' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }))
+    expect(events.handleTranscriptOpen).toHaveBeenCalledOnce()
+    expect(events.handleFinishedToggle).toHaveBeenCalledWith(3, true)
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Speed, 1.25×' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Subtitles' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Audio language, English' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Sleep timer, 12:34' }))
+  it('offers to mark a completed episode as not completed', () => {
+    const events = renderLoaded({ isFinished: true })
 
-    expect(events.handleSheetOpen.mock.calls.map(([sheet]) => sheet)).toEqual([
-      'speed',
-      'subtitles',
-      'audio_language',
-      'sleep_timer',
-    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as not completed' }))
+
+    expect(events.handleFinishedToggle).toHaveBeenCalledWith(3, false)
+  })
+
+  it('turns the subtitles on and off and opens the settings from the stage', () => {
+    const events = renderLoaded()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Subtitles: on' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Player settings' }))
+
+    expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
+    expect(events.handleSheetOpen).toHaveBeenCalledWith('settings')
+  })
+
+  it('lists the settings, opening each choice and turning the rest on and off in place', () => {
+    const events = renderLoaded({ openSheet: 'settings', speed: 1.25, sleepTimerRemainingSeconds: 754 })
+
+    const dialog = screen.getByRole('dialog', { name: 'Player settings' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /Speed/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /Audio language/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: /Sleep timer/ }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Subtitles' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Show who is speaking' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Audio only' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Play the next one by itself' }))
+
+    expect(within(dialog).getByRole('button', { name: /Speed/ }).textContent).toContain('1.25×')
+    expect(within(dialog).getByRole('button', { name: /Sleep timer/ }).textContent).toContain('12:34')
+    expect(events.handleSheetOpen.mock.calls.map(([sheet]) => sheet)).toEqual(['speed', 'audio_language', 'sleep_timer'])
+    expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
+    expect(events.handleSpeakerNameToggle).toHaveBeenCalledWith(true)
+    expect(events.handleAudioOnlyToggle).toHaveBeenCalledWith(true)
+    expect(events.handleAutoPlayNextToggle).toHaveBeenCalledWith(false)
   })
 
   it('picks a speed in its sheet, and closes it with the X', () => {
@@ -349,7 +394,7 @@ describe('EpisodePlayerContent', () => {
     const events = renderLoaded({ openSheet: 'subtitles' })
 
     const dialog = screen.getByRole('dialog', { name: 'Subtitles' })
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Show subtitles' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Subtitles' }))
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Show who is speaking' }))
 
     expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
@@ -388,8 +433,8 @@ describe('EpisodePlayerContent', () => {
   })
 
   it('scrolls the transcript to the line before the spoken one, by its offset within the list', () => {
-    const { events, view } = renderPlayer(aPlayerState(aPlayer({ isAudioOnly: true, currentLineNumber: 1 })))
-    const list = screen.getByRole('list')
+    const { events, view } = renderPlayer(aPlayerState(aPlayer({ isTranscriptOpen: true, currentLineNumber: 1 })))
+    const list = within(screen.getByRole('region', { name: 'Transcript' })).getByRole('list')
     Object.defineProperty(list, 'offsetTop', { value: 300 })
     const scrollTo = vi.fn()
     list.scrollTo = scrollTo
@@ -397,7 +442,7 @@ describe('EpisodePlayerContent', () => {
     if (!previous) throw new Error('No line 2')
     Object.defineProperty(previous, 'offsetTop', { value: 80 })
 
-    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ isAudioOnly: true, currentLineNumber: 3 }))} events={events} />)
+    view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ isTranscriptOpen: true, currentLineNumber: 3 }))} events={events} />)
 
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 80, behavior: 'smooth' })
   })

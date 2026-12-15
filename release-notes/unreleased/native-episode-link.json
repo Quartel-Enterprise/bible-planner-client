@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android", "ios", "mac"],
+      "text": {
+        "en": "A link to an episode now opens it in the app, at the minute the link points to.",
+        "pt": "Um link de episódio agora abre o episódio no app, no minuto para o qual o link aponta.",
+        "es": "Un enlace a un episodio ahora lo abre en la app, en el minuto al que apunta el enlace."
+      }
+    }
+  ]
+}

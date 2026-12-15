@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /*
@@ -38,7 +39,7 @@ internal class EpisodePlaybackStarter(
         preferredLanguage: Language?,
     ): Boolean {
         val session = playbackController.state.value.session
-        if (session != null && session.isOf(bookId, episode) && session.status in toggledStatuses) {
+        if (session != null && isLoaded(bookId, episode)) {
             if (session.isPlaying && isPlayerScreenAvailable()) return true
             playbackController.togglePlayPause()
             trackEvent(
@@ -52,6 +53,64 @@ internal class EpisodePlaybackStarter(
             // Why: resuming can fail to load (offline, expired grant), so the screen watches it as it does a new start.
             return !session.isPlaying
         }
+        return startAt(
+            bookId = bookId,
+            seriesTitle = seriesTitle,
+            episode = episode,
+            appLanguage = appLanguage,
+            preferredLanguage = preferredLanguage,
+            position = null,
+        )
+    }
+
+    // Why: whether the episode is loaded in the player to go on (playing, paused, loading), not ended or failed.
+    fun isLoaded(
+        bookId: BookId,
+        episode: EpisodeModel,
+    ): Boolean {
+        val session = playbackController.state.value.session ?: return false
+        return session.isOf(bookId, episode) && session.status in toggledStatuses
+    }
+
+    /*
+     * Why: a share link's episode already loaded to go on keeps its language and only moves to the link's point within
+     * its take; any other starts afresh there. True when it plays (or stays loaded).
+     */
+    fun startFromLink(
+        bookId: BookId,
+        seriesTitle: String,
+        episode: EpisodeModel,
+        appLanguage: Language,
+        preferredLanguage: Language?,
+        position: Duration?,
+    ): Boolean {
+        val session = playbackController.state.value.session
+        if (session != null && isLoaded(bookId, episode)) {
+            position?.takeIf { linkPosition -> linkPosition < session.duration }?.let(playbackController::seekTo)
+            return true
+        }
+        return startAt(
+            bookId = bookId,
+            seriesTitle = seriesTitle,
+            episode = episode,
+            appLanguage = appLanguage,
+            preferredLanguage = preferredLanguage,
+            position = position,
+        )
+    }
+
+    /*
+     * Why: starts the episode afresh at position (a share link's), or where the person stopped when it is null or past
+     * the end of the take that plays, which a link made from another language's take may be. True when it plays.
+     */
+    fun startAt(
+        bookId: BookId,
+        seriesTitle: String,
+        episode: EpisodeModel,
+        appLanguage: Language,
+        preferredLanguage: Language?,
+        position: Duration?,
+    ): Boolean {
         val language = languagePicker.findPlaybackLanguageOrNull(
             episode = episode,
             preferredLanguage = preferredLanguage,
@@ -66,7 +125,7 @@ internal class EpisodePlaybackStarter(
                 title = details.title,
                 seriesTitle = seriesTitle,
                 duration = details.durationSeconds.seconds,
-                startPosition = null,
+                startPosition = position?.takeIf { start -> start < details.durationSeconds.seconds },
                 media = null,
                 shouldPlay = true,
             ),

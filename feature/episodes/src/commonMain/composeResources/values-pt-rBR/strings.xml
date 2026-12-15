@@ -1,0 +1,4 @@
+<resources>
+    <string name="episode_link_unavailable">Este episódio não está disponível. O link pode estar incompleto, ou o episódio ainda não foi publicado.</string>
+    <string name="episode_link_failed">Não foi possível carregar este episódio. Confira sua conexão e abra o link de novo.</string>
+</resources>

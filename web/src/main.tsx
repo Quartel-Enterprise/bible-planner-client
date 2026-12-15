@@ -4,9 +4,16 @@ import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
 import { ErrorFallback, RootErrorBoundary } from '@/app/RootErrorBoundary'
 import { startShared, startStoreScreenshotsIfAsked } from '@/bridge/shared'
+import { sessionLinkStorage, takeAddressLink } from '@/features/episode-link/link'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { applyDocumentLocale, detectLocale } from '@/i18n/locale'
 import './index.css'
+
+/*
+ * Why: a share link's address (/e/<book>/<number>) is read before anything else, and the address goes back to the
+ * root, so the shared library's resources, fetched relative to the page, and the app's history start from it.
+ */
+const addressLink = takeAddressLink(window.location, window.history, sessionLinkStorage(), Date.now())
 
 const locale = detectLocale()
 applyDocumentLocale(locale)
@@ -28,7 +35,7 @@ try {
   startShared()
   render(
     <RootErrorBoundary>
-      <App />
+      <App addressLink={addressLink} />
     </RootErrorBoundary>,
   )
 } catch (error) {

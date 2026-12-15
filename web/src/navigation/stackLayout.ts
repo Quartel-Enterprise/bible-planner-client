@@ -98,7 +98,7 @@ export function shownScreenIndex(stack: readonly Route[], isWide = false): numbe
 /*
  * The kinds of screen drawn inside the app's frame, with the main tabs around them: the main screen and the screens of
  * the reading flow pushed over it, with the studies of a day and of a chapter, the chat, the paywall, the annotations,
- * the release notes and a series opened from a book's page. The others still fill the page, as they did before the
+ * the release notes, a series opened from a book's page and an episode's watch page. The others still fill the page, as they did before the
  * frame. hasBottomBar says whether the phone keeps the tabs under the screen: the reader, with a bar of its own there,
  * and the chat, whose composer needs the height, don't. The tab a framed screen keeps marked comes from tabsByKind
  * (src/app/mainTabs.ts), so a new framed kind is listed there too when its tab doesn't come from the screens under it.
@@ -114,6 +114,10 @@ const framedKinds: ReadonlyMap<string, { hasBottomBar: boolean }> = new Map([
   ['annotations', { hasBottomBar: true }],
   ['release_notes', { hasBottomBar: true }],
   ['episode_series', { hasBottomBar: true }],
+  // Why: the watch page sits in the frame under its breadcrumb, as on the desktop and phone boards (F9WebWatch).
+  ['episode_player', { hasBottomBar: true }],
+  // Why: a share link drawn over the main screen (useEpisodeLink), where every tab, its own included, leaves it.
+  ['episode_link', { hasBottomBar: true }],
 ])
 
 /** How the frame is drawn around a screen of this kind, undefined for a screen that fills the page. */

@@ -2,9 +2,11 @@ package com.quare.bibleplanner.feature.main.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.AreEpisodesAvailable
+import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.presentation.flow.emitWhenSubscribed
 import com.quare.bibleplanner.core.profile.domain.model.AvatarSource
 import com.quare.bibleplanner.core.profile.domain.model.UserProfile
 import com.quare.bibleplanner.core.profile.domain.usecase.ObserveUserProfile
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -28,6 +31,7 @@ class MainScreenViewModel internal constructor(
     getAppLanguageFlow: GetAppLanguageFlow,
     observeUserProfile: ObserveUserProfile,
     areEpisodesAvailable: AreEpisodesAvailable,
+    mainTabRequests: MainTabRequests,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<MainScreenUiEvent>(trackEvent) {
     val languageState: StateFlow<Language> = getAppLanguageFlow().stateIn(
@@ -56,6 +60,19 @@ class MainScreenViewModel internal constructor(
     }
 
     val actionWatcher: FlowWatcher<MainScreenUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
+
+    init {
+        /*
+         * Why: a tab asked for while no UI watches the actions (a share link at launch, or the main screen covered by
+         * a player that stops its collector) waits for the next watcher instead of being lost.
+         */
+        viewModelScope.launch {
+            mainTabRequests.pending.filterNotNull().collect { tab ->
+                uiAction.emitWhenSubscribed(MainScreenUiAction.NavigateToBottomRoute(tab))
+                mainTabRequests.markApplied(tab)
+            }
+        }
+    }
 
     override fun handleEvent(event: MainScreenUiEvent) {
         when (event) {

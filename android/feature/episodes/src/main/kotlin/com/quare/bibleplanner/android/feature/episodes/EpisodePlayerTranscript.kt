@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ internal fun EpisodeTranscriptList(
     currentLineNumber: Int?,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val listState = rememberLazyListState()
     val currentIndex = lines.indexOfFirst { line -> line.number == currentLineNumber }
@@ -78,6 +80,7 @@ internal fun EpisodeTranscriptList(
         modifier = modifier,
         state = listState,
         verticalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = contentPadding,
     ) {
         item {
             Text(
