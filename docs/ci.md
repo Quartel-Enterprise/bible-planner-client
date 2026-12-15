@@ -149,15 +149,17 @@ framework linked with the macOS 26 SDK of `macos-latest` fails on the symbols th
 the SDK again, move the label of the jobs whose links fail.
 
 When GitHub is short of hosted macOS arm64 runners, a job waits for one for 15 minutes and is then
-cancelled with `The job was not acquired by Runner of type hosted even after multiple attempts`. No step
-ran, but its run completes failed, which reads as a broken build and keeps `merge-when-green` from
+cancelled with `The job was not acquired by Runner of type hosted even after multiple attempts`. No
+step ran, but its run completes failed, which reads as a broken build and keeps `merge-when-green` from
 merging. On 2026-12-15 that was 8 of the 88 `ios-app` runs. `rerun-unassigned-jobs.yml` runs when
-`ios-app` completes failed and re-runs the failed jobs of a run that has such a job, up to three attempts
-in all, and only for the newest run of its branch: a re-run of an older one would cancel the run of the
-push after it, which shares its concurrency group. A pull request whose branch moved on without a new
-`ios-app` run (a push the `paths` filter skipped) is not re-run either. A job that failed on a runner is never the reason for
-a re-run. `release.yml` is left out: re-run its job by hand. A workflow that gains a macOS job joins the
-list of `rerun-unassigned-jobs.yml`.
+`ios-app` completes failed and re-runs the failed jobs of a run that has such a job, at most twice per
+run: it counts the earlier attempts that ended this way, not the re-runs `merge-when-green` and
+`run-checks` make of a run `review-gate` held. Only the newest run of its branch is re-run, since a
+re-run of an older one would cancel the run of the push after it, which shares its concurrency group.
+On a pull request it also has to be open with that commit as its head, which leaves out a closed one
+and one whose branch moved on without a new `ios-app` run (a push the `paths` filter skipped). A job
+that failed on a runner is never the reason for a re-run. `release.yml` is left out: re-run its job by
+hand. A workflow that gains a macOS job joins the list of `rerun-unassigned-jobs.yml`.
 
 A hosted macOS runner has 3 cores and 7 GB of memory, less than `gradle.properties`' 8 GB Gradle heap
 plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`xcode-build` and
