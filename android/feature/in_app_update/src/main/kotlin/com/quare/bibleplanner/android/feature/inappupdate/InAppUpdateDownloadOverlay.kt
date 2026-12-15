@@ -36,9 +36,7 @@ private const val PERCENT_MAX = 100f
 
 /*
  * Why: the download keeps going after the update sheet closes, so its progress card floats over
- * every screen of the root rather than living in the sheet's entry. It copies the behavior of the shared
- * Compose root's InAppUpdateDownloadOverlay and UpdateProgressSnackbar (feature/in_app_update) until that
- * root goes: apply a behavior fix to both. The card's look is the native redesign's and is meant to differ.
+ * every screen of the root rather than living in the sheet's entry. The card's look is the native redesign's.
  */
 @Composable
 fun InAppUpdateDownloadOverlay(modifier: Modifier = Modifier) {

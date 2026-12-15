@@ -18,11 +18,11 @@ class NativeSnackbarMessage internal constructor(
 )
 
 /*
- * Why: what AndroidRootNavDisplay draws over the screens besides the back stack, for the SwiftUI root: the snackbar every
- * screen shows its messages on (AppSnackbarController, which outlives the screen that sends to it), the card that
+ * Why: what AndroidRootNavDisplay draws over the screens besides the back stack, for the SwiftUI root: the snackbar
+ * every screen shows its messages on (AppSnackbarController, which outlives the screen that sends to it), the card that
  * follows the day studies generating in the background, and the mini player of the chapter playing. Swift keeps one
- * for the root's lifetime and disposes it with the root. The in-app update download the Compose root also shows never
- * starts on iOS, which updates through the App Store.
+ * for the root's lifetime and disposes it with the root. The in-app update download Android also shows never starts on
+ * iOS, which updates through the App Store.
  */
 class NativeRootOverlays(
     screenFactory: NativeScreenFactory,

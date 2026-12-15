@@ -91,11 +91,11 @@ class JsPaywallTeaserRoute internal constructor(
 )
 
 /*
- * Why: the web's host of the shared back stack, the JS analogue of AndroidRootNavDisplay: it has AppBackStack follow the
- * Navigator's commands, so the presenters' ViewModels navigate as they do on the other platforms, and reports the
+ * Why: the web's host of the shared back stack, the JS analogue of AndroidRootNavDisplay: it has AppBackStack follow
+ * the Navigator's commands, so the presenters' ViewModels navigate as they do on the other platforms, and reports the
  * entries for React to draw. Only one host per page follows the commands, so React keeps exactly one of these, and
  * dispose() stops following them. The web never reports a wide layout, so the study opens as a screen of its own. It
- * also opens the pending Bible updates prompt when there are new revisions to offer, as the Compose root does.
+ * also opens the pending Bible updates prompt when there are new revisions to offer, as the other roots do.
  */
 class NavigationPresenter {
     private val koin = KoinPlatform.getKoin()

@@ -124,7 +124,7 @@ platform after each one.
    builds one), so the shared screens keep their own Compose strings and the root still reads them only as the
    message shows.
    Android then gets its own root: `:androidApp` binds `NativeAppRoot` (`:shared` `androidMain`), which
-   `MainActivity` drew in place of `AppRoot` (`:androidApp`'s device flows bind it, see [End-to-end flows](../testing/end-to-end-tests.md#on-the-native-android-root)).
+   `MainActivity` draws, in place of the `AppRoot` it drew before (`:androidApp`'s device flows bind it, see [End-to-end flows](../testing/end-to-end-tests.md#on-the-native-android-root)).
    `AndroidAppRoot` follows the theme, language and foreground through `AppViewModel` as `AppRoot` did, and draws
    the native entries through `AndroidRootNavDisplay` (`android/navigation`), the native take on
    `RootAppNavDisplay`: it follows the `Navigator`, tracks destinations, keeps the stack across recreation, lays the
@@ -133,7 +133,7 @@ platform after each one.
    Compose root. The day study background card
    (`android/feature/day_study`), the in-app update download card (`android/feature/in_app_update`) and the pending
    Bible updates prompt (`android/feature/bible_version`) are native, reusing the shared ViewModels, and the root
-   draws the cards below and above the snackbar as the Compose root does.
+   draws the cards below and above the snackbar as the Compose root did.
    Then `android/*` and `:androidApp` stop reading `:ui:utils`. The locals the native root provides and its screens
    read (`LocalIsWideLayout`, the main screen's bottom bar and FAB states, the hosted tab bar's height, offset and
    reveal, `LocalSharedTransitionScope`), the sheet's exit animation and close guard, and `highlightText` are copies

@@ -35,7 +35,7 @@ internal fun CoroutineScope.hostBackStack(
 }
 
 /*
- * Why: what PendingBibleUpdatesPromptOverlay does in the Compose root, for the hosts outside Compose: once per host,
+ * Why: what PendingBibleUpdatesPromptEffect does on Android, for the hosts outside Compose: once per host,
  * it opens the pending Bible updates prompt when there are new revisions to offer.
  */
 internal fun CoroutineScope.promptPendingBibleUpdates(

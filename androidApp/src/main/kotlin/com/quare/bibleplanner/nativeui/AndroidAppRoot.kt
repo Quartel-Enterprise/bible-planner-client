@@ -41,8 +41,9 @@ import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPa
 import org.koin.compose.viewmodel.koinViewModel
 
 /*
- * Why: Android's root: it follows the app's theme, language and foreground through AppViewModel, and draws the native entries through AndroidRootNavDisplay in android/designsystem's AppTheme. Each native
- * entry applies ExpressiveTheme itself.
+ * Why: Android's root: it follows the app's theme, language and foreground through AppViewModel, and draws the
+ * native entries through AndroidRootNavDisplay in android/designsystem's AppTheme. Each native entry applies
+ * ExpressiveTheme itself.
  */
 internal class AndroidAppRoot(
     private val nativeEntries: RequiredNativeEntryProvider,
