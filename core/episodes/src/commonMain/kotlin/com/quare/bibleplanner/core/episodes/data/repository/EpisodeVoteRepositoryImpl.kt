@@ -1,16 +1,20 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeVoteRemoteDataSource
+import com.quare.bibleplanner.core.episodes.data.datasource.KeptEpisodeVoteStore
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodeVoteDto
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeVoteMapper
 import com.quare.bibleplanner.core.episodes.data.model.EpisodePendingVoteModel
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeVoteKeyModel
+import com.quare.bibleplanner.core.episodes.data.model.KeptEpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeVoteRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
+import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.onStart
@@ -30,6 +35,9 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /*
  * Why: a vote is written straight to the server, not through the offline-first sync (the Room database has no room
@@ -45,7 +53,13 @@ internal class EpisodeVoteRepositoryImpl(
     private val languageMapper: EpisodeLanguageMapper,
     private val voteMapper: EpisodeVoteMapper,
     private val applicationScope: ApplicationScope,
+    private val isSignedOut: IsSignedOut,
+    private val keptVoteStore: KeptEpisodeVoteStore,
+    private val currentTimestampProvider: CurrentTimestampProvider,
 ) : EpisodeVoteRepository {
+    // Why: a vote kept for sign-in is saved only by a sign-in soon after the tap, not by one much later.
+    private val signInWindow: Duration = 10.minutes
+
     // Why: a key with a null value is known to have no vote on the server; a missing key wasn't fetched yet.
     private val savedVotes = MutableStateFlow<Map<EpisodeVoteKeyModel, EpisodeVoteModel?>>(emptyMap())
 
@@ -66,7 +80,7 @@ internal class EpisodeVoteRepositoryImpl(
     override fun observeVote(
         bookId: BookId,
         episode: Int,
-    ): Flow<EpisodeVoteModel?> = observeAuthenticatedUserId()
+    ): Flow<EpisodeVoteModel?> = observeVoteOwner()
         .distinctUntilChanged()
         .flatMapLatest { userId ->
             if (userId == null) {
@@ -81,6 +95,15 @@ internal class EpisodeVoteRepositoryImpl(
                 )
             }
         }.distinctUntilChanged()
+
+    // Why: a session whose refresh failed is still the person's, so their votes stay on screen while it heals.
+    private fun observeVoteOwner(): Flow<String?> = flow {
+        var owner: String? = null
+        observeAuthenticatedUserId().collect { userId ->
+            owner = userId ?: owner.takeUnless { isSignedOut() }
+            emit(owner)
+        }
+    }
 
     override suspend fun setVote(
         bookId: BookId,
@@ -127,6 +150,35 @@ internal class EpisodeVoteRepositoryImpl(
                 }
             }.await()
             .getOrThrow()
+    }
+
+    override suspend fun keepVoteForSignIn(
+        bookId: BookId,
+        episode: Int,
+        vote: EpisodeVoteModel?,
+        language: Language,
+    ) {
+        keptVoteStore.keep(
+            KeptEpisodeVoteModel(
+                book = bookSlugMapper.toSlug(bookId),
+                episode = episode,
+                vote = vote?.let(voteMapper::toValue),
+                languageTag = languageMapper.toTag(language),
+                tappedAtMillis = currentTimestampProvider.getCurrentTimestamp(),
+            ),
+        )
+    }
+
+    override suspend fun applyVoteKeptForSignIn() {
+        val kept = keptVoteStore.takeOrNull() ?: return
+        val age = (currentTimestampProvider.getCurrentTimestamp() - kept.tappedAtMillis).milliseconds
+        if (age > signInWindow) return
+        setVote(
+            bookId = bookSlugMapper.fromSlug(kept.book) ?: return,
+            episode = kept.episode,
+            vote = kept.vote?.let { value -> voteMapper.fromValueOrNull(value) ?: return },
+            language = languageMapper.fromTag(kept.languageTag) ?: return,
+        )
     }
 
     // Why: what is known shows at once (nothing yet for an account just signed in) while the server is asked.

@@ -12,6 +12,9 @@ internal class FakeEpisodeVoteRepository : EpisodeVoteRepository {
     val votes = MutableStateFlow<Map<Pair<BookId, Int>, EpisodeVoteModel?>>(emptyMap())
     val setVotes = mutableListOf<EpisodeVoteSetCall>()
     var setVoteError: Throwable? = null
+    val keptVotes = mutableListOf<EpisodeVoteSetCall>()
+    var appliedKeptVoteCount = 0
+    var applyKeptVoteError: Throwable? = null
 
     override fun observeVote(
         bookId: BookId,
@@ -32,5 +35,24 @@ internal class FakeEpisodeVoteRepository : EpisodeVoteRepository {
         )
         setVoteError?.let { throw it }
         votes.value += (bookId to episode) to vote
+    }
+
+    override suspend fun keepVoteForSignIn(
+        bookId: BookId,
+        episode: Int,
+        vote: EpisodeVoteModel?,
+        language: Language,
+    ) {
+        keptVotes += EpisodeVoteSetCall(
+            bookId = bookId,
+            episode = episode,
+            vote = vote,
+            language = language,
+        )
+    }
+
+    override suspend fun applyVoteKeptForSignIn() {
+        appliedKeptVoteCount++
+        applyKeptVoteError?.let { throw it }
     }
 }

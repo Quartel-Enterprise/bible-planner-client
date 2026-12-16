@@ -238,6 +238,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var isAutoPlaySaved: MutableStateFlow<Boolean>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
+    private val keptVotes = mutableListOf<EpisodeVoteModel?>()
     private lateinit var episodeVotes: MutableStateFlow<Map<Int, EpisodeVoteModel?>>
     private lateinit var savedVotes: MutableList<EpisodeVoteRequestModel>
 
@@ -3293,7 +3294,7 @@ internal class EpisodePlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN signed out WHEN tapping like THEN opens the login and saves nothing`() = viewModelStore.runTest {
+    fun `GIVEN signed out WHEN tapping like THEN keeps it for sign in and opens the login`() = viewModelStore.runTest {
         // Given
         prepareScenario(userId = null)
 
@@ -3306,54 +3307,8 @@ internal class EpisodePlayerViewModelTest {
             commands,
         )
         assertTrue(savedVotes.isEmpty())
+        assertEquals(listOf<EpisodeVoteModel?>(EpisodeVoteModel.LIKE), keptVotes)
     }
-
-    @Test
-    fun `GIVEN a like tapped signed out WHEN an account signs in THEN saves the like`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(userId = null)
-        viewModel.onEvent(EpisodePlayerUiEvent.OnVoteClick(EpisodeVoteModel.LIKE))
-
-        // When
-        authenticatedUserId.value = "user-1"
-
-        // Then
-        assertEquals(
-            listOf(
-                EpisodeVoteRequestModel(
-                    bookId = BookId.GEN,
-                    episodeNumber = 1,
-                    vote = EpisodeVoteModel.LIKE,
-                    language = Language.ENGLISH,
-                ),
-            ),
-            savedVotes,
-        )
-    }
-
-    @Test
-    fun `GIVEN a like tapped signed out WHEN an account signs in THEN tracks the vote only for the tap`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(userId = null)
-            viewModel.onEvent(EpisodePlayerUiEvent.OnVoteClick(EpisodeVoteModel.LIKE))
-
-            // When
-            authenticatedUserId.value = "user-1"
-
-            // Then
-            assertEquals(
-                listOf(
-                    mapOf<String, Any>(
-                        "book_id" to "gen",
-                        "episode_number" to 1,
-                        "vote" to "like",
-                        "is_logged_in" to false,
-                    ),
-                ),
-                paramsOf(AnalyticsEventNames.EPISODE_VOTED),
-            )
-        }
 
     private fun endOnScreen() {
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
@@ -3626,10 +3581,10 @@ internal class EpisodePlayerViewModelTest {
                         )
                         true
                     },
+                    keepEpisodeVoteForSignIn = { _, _, vote, _ -> keptVotes += vote },
                     getAuthenticatedUserId = { authenticatedUserId.value },
                     awaitSessionRestored = {},
                     isSignedOut = { authenticatedUserId.value == null },
-                    observeAuthenticatedUserId = { authenticatedUserId },
                     navigator = navigator,
                     appSnackbarController = AppSnackbarController(),
                     trackEvent = trackEvent,

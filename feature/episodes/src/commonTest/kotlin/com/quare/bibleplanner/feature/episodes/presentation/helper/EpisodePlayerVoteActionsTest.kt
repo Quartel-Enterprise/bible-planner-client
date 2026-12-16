@@ -45,8 +45,7 @@ internal class EpisodePlayerVoteActionsTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var messages: MutableList<AppSnackbarMessage>
-    private lateinit var signedInVotes: MutableList<EpisodeVoteRequestModel>
-    private lateinit var isShown: MutableStateFlow<Boolean?>
+    private lateinit var keptVotes: MutableList<EpisodeVoteRequestModel>
     private lateinit var isSessionRestored: MutableStateFlow<Boolean>
 
     @Test
@@ -234,26 +233,27 @@ internal class EpisodePlayerVoteActionsTest {
     }
 
     @Test
-    fun `GIVEN signed out WHEN tapping like THEN opens the login and saves nothing`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(userId = null)
-        val shown = loaded(vote = null)
+    fun `GIVEN signed out WHEN tapping like THEN keeps the like for sign in and opens the login`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = null)
+            val shown = loaded(vote = null)
 
-        // When
-        voteActions.vote(
-            scope = this,
-            state = shown,
-            tapped = EpisodeVoteModel.LIKE,
-        )
+            // When
+            voteActions.vote(
+                scope = this,
+                state = shown,
+                tapped = EpisodeVoteModel.LIKE,
+            )
 
-        // Then
-        assertEquals(
-            listOf<NavigationCommand>(NavigationCommand.Navigate(LoginNavRoute(notifyResultViaSnackbar = true))),
-            commands,
-        )
-        assertTrue(savedVotes.isEmpty())
-        assertTrue(signedInVotes.isEmpty())
-    }
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(LoginNavRoute(notifyResultViaSnackbar = true))),
+                commands,
+            )
+            assertTrue(savedVotes.isEmpty())
+            assertEquals(listOf(likeRequest()), keptVotes)
+        }
 
     @Test
     fun `GIVEN signed out WHEN tapping like THEN tracks the like as signed out`() = runTest(testDispatcher) {
@@ -283,110 +283,9 @@ internal class EpisodePlayerVoteActionsTest {
     }
 
     @Test
-    fun `GIVEN signed in WHEN tapping like THEN leaves nothing to apply at a later sign in`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-            val shown = loaded(vote = null)
-
-            // When
-            voteActions.vote(
-                scope = this,
-                state = shown,
-                tapped = EpisodeVoteModel.LIKE,
-            )
-
-            // Then
-            assertTrue(signedInVotes.isEmpty())
-        }
-
-    @Test
-    fun `GIVEN a like tapped signed out WHEN an account signs in THEN hands out the like once`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(userId = null)
-            voteActions.vote(
-                scope = this,
-                state = loaded(vote = null),
-                tapped = EpisodeVoteModel.LIKE,
-            )
-
-            // When
-            authenticatedUserId.value = USER_ID
-
-            // Then
-            assertEquals(
-                listOf(
-                    EpisodeVoteRequestModel(
-                        bookId = BookId.EXO,
-                        episodeNumber = 3,
-                        vote = EpisodeVoteModel.LIKE,
-                        language = Language.PORTUGUESE_BRAZIL,
-                    ),
-                ),
-                signedInVotes,
-            )
-        }
-
-    @Test
-    fun `GIVEN a like applied at sign in WHEN signing out and in again THEN does not hand it out again`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(userId = null)
-            voteActions.vote(
-                scope = this,
-                state = loaded(vote = null),
-                tapped = EpisodeVoteModel.LIKE,
-            )
-            authenticatedUserId.value = USER_ID
-            authenticatedUserId.value = null
-
-            // When
-            authenticatedUserId.value = OTHER_USER_ID
-
-            // Then
-            assertEquals(1, signedInVotes.size)
-        }
-
-    @Test
-    fun `GIVEN two taps signed out WHEN an account signs in THEN hands out only the last one`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(userId = null)
-            voteActions.vote(
-                scope = this,
-                state = loaded(vote = null),
-                tapped = EpisodeVoteModel.LIKE,
-            )
-            voteActions.vote(
-                scope = this,
-                state = loaded(vote = null),
-                tapped = EpisodeVoteModel.DISLIKE,
-            )
-
-            // When
-            authenticatedUserId.value = USER_ID
-
-            // Then
-            assertEquals(listOf(EpisodeVoteModel.DISLIKE), signedInVotes.map { request -> request.vote })
-        }
-
-    @Test
-    fun `GIVEN no vote tapped WHEN an account signs in THEN hands out nothing`() = runTest(testDispatcher) {
+    fun `GIVEN the server saves the vote WHEN saving it THEN shows no snackbar`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(userId = null)
-
-        // When
-        authenticatedUserId.value = USER_ID
-
-        // Then
-        assertTrue(signedInVotes.isEmpty())
-    }
-
-    @Test
-    fun `GIVEN a like tapped signed out WHEN still signed out THEN hands out nothing`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(userId = null)
+        prepareScenario()
 
         // When
         voteActions.vote(
@@ -396,47 +295,9 @@ internal class EpisodePlayerVoteActionsTest {
         )
 
         // Then
-        assertTrue(signedInVotes.isEmpty())
-    }
-
-    @Test
-    fun `GIVEN the server refuses the vote WHEN saving it THEN shows the vote failed snackbar`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(isSaved = false)
-
-            // When
-            voteActions.save(likeRequest())
-
-            // Then
-            val message = assertIs<AppSnackbarMessage.Resource>(messages.single())
-            assertEquals("episode_vote_failed", message.key)
-            assertTrue(message.isDismissible)
-        }
-
-    @Test
-    fun `GIVEN the server saves the vote WHEN saving it THEN shows no snackbar`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-
-        // When
-        voteActions.save(likeRequest())
-
-        // Then
         assertTrue(messages.isEmpty())
         assertEquals(listOf(likeRequest()), savedVotes)
-    }
-
-    @Test
-    fun `GIVEN a vote applied at sign in WHEN saving it THEN does not track it again`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-
-        // When
-        voteActions.save(likeRequest())
-
-        // Then
-        assertTrue(trackedEvents.isEmpty())
+        assertTrue(keptVotes.isEmpty())
     }
 
     @Test
@@ -643,24 +504,27 @@ internal class EpisodePlayerVoteActionsTest {
         }
 
     @Test
-    fun `GIVEN a like tapped signed out WHEN the login is left and an account signs in later THEN hands out nothing`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(userId = null)
-            voteActions.vote(
-                scope = this,
-                state = loaded(vote = null),
-                tapped = EpisodeVoteModel.LIKE,
-            )
-            isShown.value = false
-            isShown.value = true
+    fun `GIVEN a like tap still being saved WHEN tapping like again THEN clears it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isSessionRestoring = true)
+        val shown = loaded(vote = null)
+        voteActions.vote(
+            scope = this,
+            state = shown,
+            tapped = EpisodeVoteModel.LIKE,
+        )
 
-            // When
-            authenticatedUserId.value = USER_ID
+        // When
+        voteActions.vote(
+            scope = this,
+            state = shown,
+            tapped = EpisodeVoteModel.LIKE,
+        )
+        isSessionRestored.value = true
 
-            // Then
-            assertTrue(signedInVotes.isEmpty())
-        }
+        // Then
+        assertEquals(listOf(EpisodeVoteModel.LIKE, null), savedVotes.map { request -> request.vote })
+    }
 
     private fun TestScope.prepareScenario(
         userId: String? = USER_ID,
@@ -670,13 +534,12 @@ internal class EpisodePlayerVoteActionsTest {
     ) {
         authenticatedUserId = MutableStateFlow(userId)
         isSessionRestored = MutableStateFlow(!isSessionRestoring)
-        isShown = MutableStateFlow(true)
         savedVotes = mutableListOf()
         observedEpisodes = mutableListOf()
         trackedEvents = mutableListOf()
         commands = mutableListOf()
         messages = mutableListOf()
-        signedInVotes = mutableListOf()
+        keptVotes = mutableListOf()
         val navigator = Navigator()
         val appSnackbarController = AppSnackbarController()
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
@@ -697,24 +560,25 @@ internal class EpisodePlayerVoteActionsTest {
                 )
                 isSaved
             },
+            keepEpisodeVoteForSignIn = { bookId, episode, vote, language ->
+                keptVotes += EpisodeVoteRequestModel(
+                    bookId = bookId,
+                    episodeNumber = episode,
+                    vote = vote,
+                    language = language,
+                )
+            },
             getAuthenticatedUserId = { authenticatedUserId.value },
             awaitSessionRestored = { isSessionRestored.first { isRestored -> isRestored } },
             isSignedOut = { authenticatedUserId.value == null && !isRefreshFailing },
-            observeAuthenticatedUserId = { authenticatedUserId },
             navigator = navigator,
             appSnackbarController = appSnackbarController,
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
         )
-        backgroundScope.launch {
-            voteActions.observeSignedInVotes(isShown).collect { request ->
-                signedInVotes += request
-            }
-        }
     }
 
     private companion object {
         const val EPISODE_VOTED = "episode_voted"
         const val USER_ID = "user-1"
-        const val OTHER_USER_ID = "user-2"
     }
 }

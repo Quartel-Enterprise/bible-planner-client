@@ -9,8 +9,9 @@ their vote. There is no counter in the app: this event and the `episode_votes` t
 
 - The thumbs up or the thumbs down under the episode's title is tapped, in every watch page layout (Android, iPhone,
   iPad, Mac, web). Tapping the one already chosen clears the vote; tapping the other one switches it.
-- Signed out, the tap opens the login and fires this event with `is_logged_in` `"false"`; the vote is saved once the
-  person signs in, without a second event.
+- Signed out, the tap opens the login and fires this event with `is_logged_in` `"false"`; the vote is kept on the
+  device and saved if an account signs in within 10 minutes of the tap (on the web too, after the sign-in page
+  reloads), without a second event.
 - A signed-in session whose refresh failed (offline, a server error) also fires it with `is_logged_in` `"false"`, but
   opens no login: the tap shows the failure message and saves nothing.
 

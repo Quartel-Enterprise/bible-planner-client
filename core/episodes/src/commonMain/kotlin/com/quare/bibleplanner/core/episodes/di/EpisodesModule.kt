@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeVoteRemoteDat
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeVoteRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
+import com.quare.bibleplanner.core.episodes.data.datasource.KeptEpisodeVoteStore
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EPISODES_JSON
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
@@ -39,11 +40,13 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeSeriesAchie
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeVoteRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.domain.usecase.ApplyKeptEpisodeVote
 import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.FindEpisodeBookId
 import com.quare.bibleplanner.core.episodes.domain.usecase.GetEpisodeBookSlug
+import com.quare.bibleplanner.core.episodes.domain.usecase.KeepEpisodeVoteForSignIn
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeNotListened
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
@@ -55,11 +58,13 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpis
 import com.quare.bibleplanner.core.episodes.domain.usecase.RunInterruptedEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.SetEpisodeVote
 import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ApplyKeptEpisodeVoteUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.CancelEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteAllEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.FindEpisodeBookIdUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.GetEpisodeBookSlugUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.KeepEpisodeVoteForSignInUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeListenedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeNotListenedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebratedUseCase
@@ -190,6 +195,9 @@ val episodesModule = module {
     singleOf(::EpisodeVoteRepositoryImpl).bind<EpisodeVoteRepository>()
     factoryOf(::ObserveEpisodeVoteUseCase).bind<ObserveEpisodeVote>()
     factoryOf(::SetEpisodeVoteUseCase).bind<SetEpisodeVote>()
+    factoryOf(::KeptEpisodeVoteStore)
+    factoryOf(::KeepEpisodeVoteForSignInUseCase).bind<KeepEpisodeVoteForSignIn>()
+    factoryOf(::ApplyKeptEpisodeVoteUseCase).bind<ApplyKeptEpisodeVote>()
     factoryOf(::EpisodeProgressLocalStore)
     factoryOf(::EpisodeProgressRemoteStore)
     single<Synchronizer>(named("episodeProgressSync")) {

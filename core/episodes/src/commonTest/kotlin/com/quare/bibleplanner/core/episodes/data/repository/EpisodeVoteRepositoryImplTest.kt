@@ -1,13 +1,17 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import androidx.datastore.preferences.core.emptyPreferences
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeVoteRemoteDataSource
+import com.quare.bibleplanner.core.episodes.data.datasource.KeptEpisodeVoteStore
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodeVoteDto
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeVoteMapper
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeVoteKeyModel
+import com.quare.bibleplanner.core.episodes.data.model.KeptEpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
@@ -23,6 +27,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 internal class EpisodeVoteRepositoryImplTest {
     private val userOneKey = EpisodeVoteKeyModel(
@@ -34,6 +41,11 @@ internal class EpisodeVoteRepositoryImplTest {
     private lateinit var repository: EpisodeVoteRepositoryImpl
     private lateinit var remote: FakeEpisodeVoteRemoteDataSource
     private lateinit var userId: MutableStateFlow<String?>
+    private lateinit var keptVoteStore: KeptEpisodeVoteStore
+    private val signInWindow: Duration = 10.minutes
+    private val tappedAtMillis = 1_000_000L
+    private var nowMillis = 0L
+    private var hasRefreshFailed = false
 
     @Test
     fun `GIVEN no account WHEN observing the vote THEN emits null without asking the server`() = runTest {
@@ -549,6 +561,261 @@ internal class EpisodeVoteRepositoryImplTest {
         assertEquals(EpisodeVoteModel.LIKE, observeFirst())
     }
 
+    @Test
+    fun `GIVEN a vote of user one shown WHEN the session refresh fails THEN the vote stays without a new fetch`() =
+        runTest {
+            // Given
+            prepareScenario(
+                serverRows = listOf(
+                    dto(
+                        key = userOneKey,
+                        vote = "like",
+                    ),
+                ),
+            )
+            val emitted = observe()
+            hasRefreshFailed = true
+
+            // When
+            userId.value = null
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<EpisodeVoteModel?>(EpisodeVoteModel.LIKE), emitted)
+            assertEquals(listOf(userOneKey), remote.fetchedKeys)
+        }
+
+    @Test
+    fun `GIVEN a vote of user one shown WHEN signing out THEN emits null`() = runTest {
+        // Given
+        prepareScenario(
+            serverRows = listOf(
+                dto(
+                    key = userOneKey,
+                    vote = "like",
+                ),
+            ),
+        )
+        val emitted = observe()
+
+        // When
+        userId.value = null
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(EpisodeVoteModel.LIKE, null), emitted)
+    }
+
+    @Test
+    fun `GIVEN a cold start whose session refresh failed WHEN observing the vote THEN emits null without a fetch`() =
+        runTest {
+            // Given
+            prepareScenario(
+                serverRows = listOf(
+                    dto(
+                        key = userOneKey,
+                        vote = "like",
+                    ),
+                ),
+                signedInUserId = null,
+                hasRefreshFailed = true,
+            )
+
+            // When
+            val emitted = observe()
+
+            // Then
+            assertEquals(listOf<EpisodeVoteModel?>(null), emitted)
+            assertTrue(remote.fetchedKeys.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN no account WHEN keeping a like for sign in THEN keeps the slug episode like language and tap time`() =
+        runTest {
+            // Given
+            prepareScenario(signedInUserId = null)
+            nowMillis = tappedAtMillis
+
+            // When
+            keepForSignIn(
+                vote = EpisodeVoteModel.LIKE,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // Then
+            assertEquals(
+                KeptEpisodeVoteModel(
+                    book = "1-samuel",
+                    episode = 3,
+                    vote = "like",
+                    languageTag = "pt-BR",
+                    tappedAtMillis = tappedAtMillis,
+                ),
+                keptVoteStore.takeOrNull(),
+            )
+            assertTrue(remote.upserts.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a like kept 9 minutes ago WHEN applying it after a sign in THEN upserts it and shows it`() = runTest {
+        // Given
+        prepareSignInAfterKeeping(
+            vote = EpisodeVoteModel.LIKE,
+            elapsed = 9.minutes,
+        )
+
+        // When
+        repository.applyVoteKeptForSignIn()
+
+        // Then
+        assertEquals(
+            listOf(
+                EpisodeVoteDto(
+                    userId = USER_ONE,
+                    book = "1-samuel",
+                    episode = 3,
+                    vote = "like",
+                    language = "es",
+                ),
+            ),
+            remote.upserts,
+        )
+        assertEquals(EpisodeVoteModel.LIKE, observeFirst())
+    }
+
+    @Test
+    fun `GIVEN a like kept exactly 10 minutes ago WHEN applying it after a sign in THEN upserts it`() = runTest {
+        // Given
+        prepareSignInAfterKeeping(
+            vote = EpisodeVoteModel.LIKE,
+            elapsed = signInWindow,
+        )
+
+        // When
+        repository.applyVoteKeptForSignIn()
+
+        // Then
+        assertEquals(listOf("like"), remote.upserts.map { upserted -> upserted.vote })
+    }
+
+    @Test
+    fun `GIVEN a like kept over 10 minutes ago WHEN applying it after a sign in THEN saves nothing and drops it`() =
+        runTest {
+            // Given
+            prepareSignInAfterKeeping(
+                vote = EpisodeVoteModel.LIKE,
+                elapsed = signInWindow + 1.milliseconds,
+            )
+
+            // When
+            repository.applyVoteKeptForSignIn()
+
+            // Then
+            assertTrue(remote.upserts.isEmpty())
+            assertTrue(remote.deletedKeys.isEmpty())
+            assertNull(keptVoteStore.takeOrNull())
+        }
+
+    @Test
+    fun `GIVEN a cleared vote kept WHEN applying it after a sign in THEN deletes the vote of that account`() = runTest {
+        // Given
+        prepareSignInAfterKeeping(
+            vote = null,
+            elapsed = 1.minutes,
+            serverRows = listOf(
+                dto(
+                    key = userOneKey,
+                    vote = "like",
+                ),
+            ),
+        )
+
+        // When
+        repository.applyVoteKeptForSignIn()
+
+        // Then
+        assertEquals(listOf(userOneKey), remote.deletedKeys)
+        assertTrue(remote.upserts.isEmpty())
+        assertNull(observeFirst())
+    }
+
+    @Test
+    fun `GIVEN nothing kept WHEN applying the kept vote THEN writes nothing`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        repository.applyVoteKeptForSignIn()
+
+        // Then
+        assertTrue(remote.upserts.isEmpty())
+        assertTrue(remote.deletedKeys.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a kept like already applied WHEN applying the kept vote again THEN writes it once`() = runTest {
+        // Given
+        prepareSignInAfterKeeping(
+            vote = EpisodeVoteModel.LIKE,
+            elapsed = 1.minutes,
+        )
+        repository.applyVoteKeptForSignIn()
+
+        // When
+        repository.applyVoteKeptForSignIn()
+
+        // Then
+        assertEquals(1, remote.upserts.size)
+        assertTrue(remote.deletedKeys.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a like then a dislike kept WHEN applying the kept vote after a sign in THEN upserts only the dislike`() =
+        runTest {
+            // Given
+            prepareSignInAfterKeeping(
+                vote = EpisodeVoteModel.LIKE,
+                elapsed = 1.minutes,
+            )
+            keepForSignIn(vote = EpisodeVoteModel.DISLIKE)
+
+            // When
+            repository.applyVoteKeptForSignIn()
+
+            // Then
+            assertEquals(listOf("dislike"), remote.upserts.map { upserted -> upserted.vote })
+        }
+
+    private suspend fun TestScope.prepareSignInAfterKeeping(
+        vote: EpisodeVoteModel?,
+        elapsed: Duration,
+        serverRows: List<EpisodeVoteDto> = emptyList(),
+    ) {
+        prepareScenario(
+            serverRows = serverRows,
+            signedInUserId = null,
+        )
+        nowMillis = tappedAtMillis
+        keepForSignIn(
+            vote = vote,
+            language = Language.SPANISH,
+        )
+        userId.value = USER_ONE
+        nowMillis = tappedAtMillis + elapsed.inWholeMilliseconds
+    }
+
+    private suspend fun keepForSignIn(
+        vote: EpisodeVoteModel?,
+        language: Language = Language.SPANISH,
+    ) {
+        repository.keepVoteForSignIn(
+            bookId = BookId.FIRST_SA,
+            episode = 3,
+            vote = vote,
+            language = language,
+        )
+    }
+
     private fun TestScope.observe(): List<EpisodeVoteModel?> {
         val emitted = mutableListOf<EpisodeVoteModel?>()
         backgroundScope.launch {
@@ -594,10 +861,14 @@ internal class EpisodeVoteRepositoryImplTest {
     private fun TestScope.prepareScenario(
         serverRows: List<EpisodeVoteDto> = emptyList(),
         signedInUserId: String? = USER_ONE,
+        hasRefreshFailed: Boolean = false,
     ) {
         userId = MutableStateFlow(signedInUserId)
         val currentUserId = userId
+        this@EpisodeVoteRepositoryImplTest.hasRefreshFailed = hasRefreshFailed
+        nowMillis = 0L
         remote = FakeEpisodeVoteRemoteDataSource(serverRows)
+        keptVoteStore = KeptEpisodeVoteStore(FakePreferencesDataStore(emptyPreferences()))
         repository = EpisodeVoteRepositoryImpl(
             remoteDataSource = remote,
             observeAuthenticatedUserId = { currentUserId },
@@ -606,6 +877,9 @@ internal class EpisodeVoteRepositoryImplTest {
             languageMapper = EpisodeLanguageMapper(),
             voteMapper = EpisodeVoteMapper(),
             applicationScope = ApplicationScope(backgroundScope),
+            isSignedOut = { currentUserId.value == null && !this@EpisodeVoteRepositoryImplTest.hasRefreshFailed },
+            keptVoteStore = keptVoteStore,
+            currentTimestampProvider = { nowMillis },
         )
     }
 

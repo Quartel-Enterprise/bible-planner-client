@@ -12,7 +12,10 @@ class IsSignedOutUseCaseTest {
     @Test
     fun `GIVEN no account WHEN asking THEN is signed out`() = runTest {
         // Given
-        val useCase = IsSignedOutUseCase(MutableStateFlow(SessionStatus.NotAuthenticated()))
+        val useCase = IsSignedOutUseCase(
+            sessionStatus = MutableStateFlow(SessionStatus.NotAuthenticated()),
+            awaitSessionRestored = {},
+        )
 
         // When
         val isSignedOut = useCase()
@@ -25,7 +28,10 @@ class IsSignedOutUseCaseTest {
     fun `GIVEN a session whose refresh failed WHEN asking THEN is not signed out`() = runTest {
         // Given
         val useCase = IsSignedOutUseCase(
-            MutableStateFlow(SessionStatus.RefreshFailure(RefreshFailureCause.NetworkError(Exception("offline")))),
+            sessionStatus = MutableStateFlow(
+                SessionStatus.RefreshFailure(RefreshFailureCause.NetworkError(Exception("offline"))),
+            ),
+            awaitSessionRestored = {},
         )
 
         // When

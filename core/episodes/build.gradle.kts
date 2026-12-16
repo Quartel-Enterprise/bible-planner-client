@@ -24,6 +24,7 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
             implementation(projects.core.provider.billing)
+            implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.room)
             implementation(projects.core.provider.supabase)
 
@@ -43,6 +44,9 @@ kotlin {
             // Files, for the episodes downloaded for offline
             implementation(libs.kotlinx.io.core)
 
+            // DataStore, for a vote kept while the person signs in
+            implementation(libs.datastore.preferences)
+
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
@@ -56,6 +60,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
 
             // Shared fakes
+            implementation(projects.core.provider.dataStore.testing)
             implementation(projects.core.provider.room.testing)
         }
 

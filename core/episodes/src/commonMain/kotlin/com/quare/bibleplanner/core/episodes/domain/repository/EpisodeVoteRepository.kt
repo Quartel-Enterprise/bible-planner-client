@@ -19,4 +19,14 @@ interface EpisodeVoteRepository {
         vote: EpisodeVoteModel?,
         language: Language,
     )
+
+    suspend fun keepVoteForSignIn(
+        bookId: BookId,
+        episode: Int,
+        vote: EpisodeVoteModel?,
+        language: Language,
+    )
+
+    // Why: saves the vote kept for sign-in when it was tapped a short while ago, and drops an older one either way.
+    suspend fun applyVoteKeptForSignIn()
 }
