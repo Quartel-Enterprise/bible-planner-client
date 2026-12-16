@@ -67,6 +67,9 @@ final class NativeRootController: PlatformViewController {
     private var pages: [NativeRootPageController] = []
     /// Screens whose entries left while their page may still slide away; disposed once the stack settles.
     private var leavingRecords: [RootEntryRecord] = []
+    #if os(iOS)
+    private var isDisposalWaitingForTransition = false
+    #endif
     private var lastState: NativeRootState?
     private var isWide = false
     /// Wide and tall enough for the day to be a dialog; an iPhone on its side is wide, and too short.
@@ -634,8 +637,14 @@ final class NativeRootController: PlatformViewController {
          * ViewModel kept the mini player hidden. So the disposal waits for the transition's real end.
          */
         if let coordinator = stack.transitionCoordinator {
+            // One wait per transition, however many times a pop and its didShow ask during it.
+            guard !isDisposalWaitingForTransition else { return }
+            isDisposalWaitingForTransition = true
             coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-                DispatchQueue.main.async { self?.disposeLeavingRecordsIfSettled() }
+                DispatchQueue.main.async {
+                    self?.isDisposalWaitingForTransition = false
+                    self?.disposeLeavingRecordsIfSettled()
+                }
             }
             return
         }

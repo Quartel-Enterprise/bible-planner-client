@@ -78,7 +78,8 @@ internal fun EpisodeStageDisplay(
     areCaptionsShown: Boolean = true,
     isPictureOnly: Boolean = false,
 ) {
-    Box(modifier = modifier) {
+    // Why: clipped as a whole, so the elements and the subtitle over the picture never draw past the stage either.
+    Box(modifier = modifier.clipToBounds()) {
         EpisodeStageImage(
             scenes = state.frame?.scenes.orEmpty(),
             modifier = Modifier.matchParentSize(),

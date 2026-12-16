@@ -137,28 +137,20 @@ internal class EpisodeWatchMinimizeState {
         return maxOf(target.top - stageBounds.top, with(density) { minimumTravel.toPx() })
     }
 
-    // Why: the stage lands on the mini player's video, which has its shape.
+    /*
+     * Why: the stage lands on the mini player's video, which has its shape. The card's own layout says where it rests,
+     * rather than where it last drew: it slides away whenever the player opens, so its last place is off its spot.
+     */
     fun getMiniVideoRect(
         density: Density,
         baseInsetPx: Float,
-    ): Rect = getReportedVideoRect(baseInsetPx = baseInsetPx) ?: with(EpisodeMiniVideoLayout) {
-        // Why: before the mini player has ever shown, the card's own layout says where its video will be.
+    ): Rect = with(EpisodeMiniVideoLayout) {
         density.getVideoRect(
             contentLeftPx = rootLeftInsetPx,
             contentWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx,
             windowHeightPx = rootHeightPx,
             baseInsetPx = baseInsetPx,
             isRightToLeft = isRightToLeft,
-        )
-    }
-
-    // Why: the card rests on the tab bar over the main screen and lower elsewhere; only its height moves with that.
-    private fun getReportedVideoRect(baseInsetPx: Float): Rect? {
-        val reported = EpisodeMiniVideoBounds.bounds ?: return null
-        if (EpisodeMiniVideoBounds.windowWidthPx != rootWidthPx) return null
-        return reported.translate(
-            translateX = 0f,
-            translateY = EpisodeMiniVideoBounds.baseInsetPx - baseInsetPx,
         )
     }
 

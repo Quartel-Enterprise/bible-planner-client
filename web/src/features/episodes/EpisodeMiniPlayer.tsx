@@ -64,7 +64,7 @@ export function EpisodeMiniPlayer({ player, onEvent, className }: Props) {
       <div
         role="region"
         aria-label={strings.nowPlaying}
-        className="pointer-events-auto relative aspect-video w-[clamp(184px,50%,320px)] overflow-hidden rounded-xl bg-[#0c0e16] font-sans shadow-lg"
+        className="pointer-events-auto relative aspect-video w-[min(100%,clamp(184px,calc(50%+12px),320px))] overflow-hidden rounded-xl bg-[#0c0e16] font-sans shadow-lg"
       >
         <button
           type="button"
