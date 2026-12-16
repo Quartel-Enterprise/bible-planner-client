@@ -104,6 +104,15 @@ platform after each one.
      chapter's slot (`ListeningMiniPlayerOverlayModel` follows both ViewModels; only a chapter goes in the tab bar's
      accessory, the episode's video floats over the tabs) and React as `useRootEpisodeMiniPlayer`, in the one
      `RootMiniPlayerSlot` both share, which only takes clicks on the bar or the video.
+   - Leaving the app while a video plays on the watch page keeps it in the system's Picture-in-Picture window, which
+     shows the stage's scenes alone. Android (`rememberEpisodePictureInPicture`): `MainActivity` supports it and
+     handles the resize as a configuration change, the window enters by itself (`setAutoEnterEnabled` on Android 12+,
+     the user-leave hint before) and carries back 10 s, play/pause and, for an episode the person can play, next as
+     remote actions. iOS (`EpisodePictureInPicture`): the stage isn't an `AVPlayerLayer`, so its scenes are drawn
+     into frames for an `AVSampleBufferDisplayLayer` behind the page, with the system's play/pause and ±10 s; the page
+     stays visible to its ViewModel while the window shows. Both send `OnPictureInPictureChange` and
+     `OnPictureInPictureControlClick`; audio only, a paused or loading episode, or any other page leave the app as
+     before. A window the person closes pauses the episode. The web and the Mac have no system window for it.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and
