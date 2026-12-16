@@ -238,7 +238,8 @@ struct ListeningMiniPlayerTabAccessory: ViewModifier {
 }
 #endif
 
-/// Whichever mini player shows, as the card over the pages or the row of the tab bar's accessory.
+/// Whichever mini player shows, as the card over the pages or the row of the tab bar's accessory, which only ever
+/// holds a chapter: while the audio changes hands it may still be on as the episode's player arrives.
 private struct RootMiniPlayerContent: View {
     let model: ListeningMiniPlayerOverlayModel
     let localization: NativeLocalization
@@ -246,7 +247,7 @@ private struct RootMiniPlayerContent: View {
     let isAccessory: Bool
 
     var body: some View {
-        if model.shownKind == .episode, let episode = model.shownEpisodePlayer {
+        if !isAccessory, model.shownKind == .episode, let episode = model.shownEpisodePlayer {
             EpisodeMiniPlayer(
                 player: episode,
                 strings: EpisodePlayerText(localization: localization),

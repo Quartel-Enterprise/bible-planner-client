@@ -35,7 +35,6 @@ final class NativeRootController: PlatformViewController {
         target: self,
         action: #selector(handleMinimizeEdgePan(_:))
     )
-    /// Where the mini player's card last showed in the window, which its reported artwork frame is measured against.
     /// The room either side of the mini player, where the watch page's minimize lands.
     private var miniPlayerLeading: CGFloat = 0
     private var miniPlayerTrailing: CGFloat = 0

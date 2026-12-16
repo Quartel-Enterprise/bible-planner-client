@@ -11,26 +11,27 @@ const MINIMIZE_MS = 350
 // Why: the page fades in the first part of the flight, so the stage lands over the screen underneath.
 const PAGE_FADE_SHARE = 0.4
 
-export function miniVideoWidth(availableWidth: number): number {
-  return Math.min(
-    Math.max(availableWidth * 0.5, MINI_VIDEO_MIN_WIDTH),
-    MINI_VIDEO_MAX_WIDTH,
-    Math.max(availableWidth - 2 * MINI_VIDEO_MARGIN, 0),
-  )
+// Why: the room inside the card's margins, as the card's CSS clamp measures it.
+function miniVideoWidth(innerWidth: number): number {
+  return Math.min(Math.max(innerWidth * 0.5, MINI_VIDEO_MIN_WIDTH), MINI_VIDEO_MAX_WIDTH, innerWidth)
 }
 
 function cssPixels(variable: string): number {
   return parseFloat(document.documentElement.style.getPropertyValue(variable)) || 0
 }
 
-/** Where the mini player's video will rest: beside the rail, above the phone's bottom navigation, at the end edge. */
+/*
+ * Where the mini player's video will rest: beside the rail, above the phone's bottom navigation, at the end edge. The
+ * card's CSS width is clamp(184px, 50%, 320px) of the slot inside its margins, which this mirrors; clientWidth leaves
+ * out a desktop scrollbar, as the fixed slot does.
+ */
 export function miniVideoRect(isRightToLeft: boolean): DOMRect {
   const left = cssPixels('--rail-width')
-  const availableWidth = window.innerWidth - left
-  const width = miniVideoWidth(availableWidth)
+  const viewportWidth = document.documentElement.clientWidth
+  const width = miniVideoWidth(viewportWidth - left - 2 * MINI_VIDEO_MARGIN)
   const height = (width * 9) / 16
   const bottom = window.innerHeight - cssPixels('--bottom-bar-height') - MINI_VIDEO_BOTTOM_GAP
-  const x = isRightToLeft ? left + MINI_VIDEO_MARGIN : window.innerWidth - MINI_VIDEO_MARGIN - width
+  const x = isRightToLeft ? left + MINI_VIDEO_MARGIN : viewportWidth - MINI_VIDEO_MARGIN - width
   return new DOMRect(x, bottom - height, width, height)
 }
 
