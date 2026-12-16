@@ -165,7 +165,7 @@ class EpisodesViewModel internal constructor(
                 updateVoiceSearchState()
             }
 
-            EpisodesUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancel()) {
+            EpisodesUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancelListening()) {
                 updateVoiceSearchState()
                 emitAction(EpisodesUiAction.StopVoiceRecognition)
             }

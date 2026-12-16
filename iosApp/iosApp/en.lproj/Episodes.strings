@@ -17,6 +17,8 @@
 "state_playing" = "Playing";
 "state_paused" = "Paused";
 "empty_search" = "No series found";
+"search_episodes" = "Episodes";
+"search_episode" = "%1$@ · Ep. %2$ld";
 "failed" = "Couldn't load the episodes. Check your connection.";
 "app_check_failed" = "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.";
 "partial_failed" = "Some series couldn't load.";

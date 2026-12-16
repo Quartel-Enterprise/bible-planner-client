@@ -120,6 +120,11 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         text(isFinished ? "mark_not_listened" : "mark_listened")
     }
 
+    /// "Genesis · Ep. 3", an episode a reference in the Episodes tab's search points at.
+    func searchEpisodeCaption(_ episode: EpisodeSearchEpisodeUiModel) -> String {
+        format("search_episode", episode.bookName, Int(episode.row.number))
+    }
+
     /// "Genesis · Ep. 3", a download in the list of every series' downloads.
     func downloadTitle(_ item: EpisodeDownloadItemUiModel) -> String {
         format("downloads_item", item.bookName, Int(item.episodeNumber))

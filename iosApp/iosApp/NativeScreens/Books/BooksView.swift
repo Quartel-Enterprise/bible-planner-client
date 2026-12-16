@@ -8,36 +8,13 @@ struct BooksView: View {
     @State private var groupTitles: [String: String] = [:]
     @State private var testamentTitles: [String: String] = [:]
     @State private var searchText = ""
-    @State private var shownVoiceSearch: (any BookVoiceSearchState)?
 
     private var searchQuery: String {
-        (model.state as? BooksUiStateSuccess)?.searchQuery ?? ""
+        success?.searchQuery ?? ""
     }
 
-    private var voiceSearch: (any BookVoiceSearchState)? {
-        (model.state as? BooksUiStateSuccess)?.voiceSearch
-    }
-
-    /// Changes whenever the sheet should show something else, including each new transcript.
-    private var voiceSearchKind: String {
-        guard let voiceSearch else { return "" }
-        if let listening = voiceSearch as? BookVoiceSearchStateListening { return "listening:\(listening.transcript)" }
-        return String(describing: type(of: voiceSearch))
-    }
-
-    /// A swipe down closes the sheet as its own dismiss button does; when the ViewModel hides it, SwiftUI sets nothing.
-    private var isVoiceSheetShown: Binding<Bool> {
-        Binding(
-            get: { voiceSearch != nil && !(voiceSearch is BookVoiceSearchStateHidden) },
-            set: { isShown in
-                guard !isShown else { return }
-                if voiceSearch is BookVoiceSearchStateMicrophoneDenied {
-                    model.send(BooksUiEventOnMicrophoneDeniedDismiss.shared)
-                } else {
-                    model.send(BooksUiEventOnVoiceSearchCancel.shared)
-                }
-            }
-        )
+    private var success: BooksUiStateSuccess? {
+        model.state as? BooksUiStateSuccess
     }
 
     var body: some View {
@@ -80,22 +57,12 @@ struct BooksView: View {
         .onChange(of: searchQuery, initial: true) { _, query in
             if query != searchText { searchText = query }
         }
-        // Why: a blocked microphone shows in the same sheet; an alert presented while the sheet leaves never appears.
-        .sheet(isPresented: isVoiceSheetShown) {
-            if let shownVoiceSearch {
-                BooksVoiceSearchSheet(
-                    voiceSearch: shownVoiceSearch,
-                    microphonePicker: (model.state as? BooksUiStateSuccess)?.microphonePicker,
-                    strings: strings,
-                    onEvent: model.send
-                )
-            }
-        }
-        .onChange(of: voiceSearchKind, initial: true) {
-            // Keeps what the sheet showed while it slides away, instead of redrawing it for the hidden state.
-            if let voiceSearch, !(voiceSearch is BookVoiceSearchStateHidden) {
-                shownVoiceSearch = voiceSearch
-            }
+        .voiceSearchSheet(
+            voiceSearch: success?.voiceSearch,
+            microphonePicker: success?.microphonePicker,
+            strings: SearchText(localization: localization)
+        ) { action in
+            model.send(action.booksEvent)
         }
         .environment(\.locale, localization.locale)
         .task(id: localization.languageTag) {
@@ -130,6 +97,10 @@ private struct BooksContent: View {
     let scrollToTopRequest: Int
     let strings: BooksText
     let onEvent: (BooksUiEvent) -> Void
+
+    private var searchStrings: SearchText {
+        SearchText(localization: strings.localization)
+    }
 
     /// Whether the books have a wide screen's room: two columns in the list, and a grid that fits what it can.
     @State private var isWide = false
@@ -310,7 +281,7 @@ private struct BooksContent: View {
             } else {
                 if let notice = state.referenceNotice {
                     Section {
-                        BooksReferenceNoticeView(notice: notice, strings: strings)
+                        SearchReferenceNoticeView(notice: notice, strings: searchStrings)
                             .id(RowID.top)
                     }
                 }
@@ -326,7 +297,7 @@ private struct BooksContent: View {
                 }
                 if let correction = state.searchCorrection {
                     Section {
-                        BooksSearchCorrectionView(correction: correction, strings: strings, onEvent: onEvent)
+                        correctionView(correction)
                             .id(RowID.top)
                     }
                 }
@@ -406,7 +377,7 @@ private struct BooksContent: View {
     @ViewBuilder
     private func reference(state: BooksUiStateSuccess) -> some View {
         if let notice = state.referenceNotice {
-            BooksReferenceNoticeView(notice: notice, strings: strings)
+            SearchReferenceNoticeView(notice: notice, strings: searchStrings)
                 .padding()
                 .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
                 .id(RowID.top)
@@ -428,10 +399,16 @@ private struct BooksContent: View {
     @ViewBuilder
     private func searchCorrection(state: BooksUiStateSuccess) -> some View {
         if let correction = state.searchCorrection {
-            BooksSearchCorrectionView(correction: correction, strings: strings, onEvent: onEvent)
+            correctionView(correction)
                 .padding()
                 .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: GroupedCard.cornerRadius, style: .continuous))
                 .id(RowID.top)
+        }
+    }
+
+    private func correctionView(_ correction: BookSearchCorrectionModel) -> some View {
+        SearchCorrectionView(correction: correction, strings: searchStrings) { suggestion in
+            onEvent(BooksUiEventOnSearchSuggestionClick(suggestion: suggestion))
         }
     }
 
@@ -477,11 +454,9 @@ private struct BooksContent: View {
         ToolbarItemGroup(placement: .trailingBar) {
             // The system search field takes no button of its own, so the microphone sits beside the menus while
             // the search is empty, as the design's in-field button does.
-            if state.searchQuery.isEmpty, BooksVoiceRecognizer.isAvailable(languageTag: strings.localization.appLanguageTag) {
-                Button {
+            if state.searchQuery.isEmpty {
+                VoiceSearchButton(strings: searchStrings) {
                     onEvent(BooksUiEventOnVoiceSearchClick.shared)
-                } label: {
-                    Label(strings.text("voice_search"), systemImage: "mic")
                 }
             }
             filterMenu(state: state)
@@ -560,3 +535,30 @@ extension Notification.Name {
     static let booksGridSmallerCards = Notification.Name("BooksGridSmallerCards")
 }
 #endif
+
+extension VoiceSearchSheetAction {
+    /// The books' event for what the person did in the voice search sheet.
+    var booksEvent: BooksUiEvent {
+        switch self {
+        case .cancel: BooksUiEventOnVoiceSearchCancel.shared
+        case .retry: BooksUiEventOnVoiceSearchRetry.shared
+        case .openSettings: BooksUiEventOnMicrophoneSettingsClick.shared
+        case .dismissDenied: BooksUiEventOnMicrophoneDeniedDismiss.shared
+        case let .selectMicrophone(id): BooksUiEventOnMicrophoneSelect(microphoneId: id)
+        }
+    }
+}
+
+extension VoiceSearchReport {
+    /// The books' event for what a voice search heard.
+    var booksEvent: BooksUiEvent {
+        switch self {
+        case let .transcript(transcript): BooksUiEventOnVoiceSearchTranscript(transcript: transcript)
+        case let .result(transcript): BooksUiEventOnVoiceSearchResult(transcript: transcript)
+        case let .failure(failure): BooksUiEventOnVoiceSearchFailure(failure: failure)
+        case let .microphonesAvailable(microphones, defaultMicrophoneId):
+            BooksUiEventOnMicrophonesAvailable(microphones: microphones, defaultMicrophoneId: defaultMicrophoneId)
+        case .pickedMicrophoneUnavailable: BooksUiEventOnPickedMicrophoneUnavailable.shared
+        }
+    }
+}

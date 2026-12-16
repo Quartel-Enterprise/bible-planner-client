@@ -186,7 +186,7 @@ class BooksViewModel internal constructor(
 
             is BooksUiEvent.OnVoiceSearchFailure -> if (voiceSearch.applyFailure(event.failure)) updateState()
 
-            BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancel()) {
+            BooksUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancelListening()) {
                 updateState()
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.StopVoiceRecognition)

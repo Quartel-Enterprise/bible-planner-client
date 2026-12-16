@@ -7,11 +7,24 @@ import UIKit
 import AppKit
 #endif
 
-/// Runs the Books voice search: asks for speech recognition and the microphone, listens in the app language, and
-/// reports what it hears to the books' ViewModel through `onEvent`. On the Mac it also reports the microphones and
+/// What a voice search reports, which each screen turns into its own ViewModel's voice search events.
+enum VoiceSearchReport {
+    /// What it understood so far, while the person still speaks.
+    case transcript(String)
+    /// What it understood once the person stopped, possibly empty.
+    case result(String)
+    case failure(BookVoiceSearchFailure)
+    /// The Mac's inputs, once the microphone is allowed.
+    case microphonesAvailable([BookMicrophone], defaultMicrophoneId: String?)
+    /// The picked input couldn't be captured, so this session listens on the default one.
+    case pickedMicrophoneUnavailable
+}
+
+/// Runs a voice search (the Books and the Episodes tabs): asks for speech recognition and the microphone, listens in
+/// the app language, and reports what it hears through `onReport`. On the Mac it also reports the microphones and
 /// listens on the one picked.
 @MainActor
-final class BooksVoiceRecognizer {
+final class VoiceSearchRecognizer {
     /// How long a pause in speech ends the session, and how long it waits for the first word.
     private let pauseThatEnds: TimeInterval = 1.5
     private let silenceThatEnds: TimeInterval = 8
@@ -24,11 +37,11 @@ final class BooksVoiceRecognizer {
     private var endTimer: Timer?
     private var hasTap = false
     #if os(macOS)
-    private var microphoneCapture: BooksMicrophoneCapture?
+    private var microphoneCapture: VoiceSearchMicrophoneCapture?
     /// The inputs reported for this session, where the picked one is looked up instead of discovering them again.
     private var microphones: [AVCaptureDevice] = []
     #endif
-    private var onEvent: ((BooksUiEvent) -> Void)?
+    private var onReport: ((VoiceSearchReport) -> Void)?
     /// Goes up on every start and stop, so callbacks of a session that ended (permission prompts still open, a
     /// cancelled task's error) can tell they are stale and do nothing.
     private var session = 0
@@ -65,9 +78,9 @@ final class BooksVoiceRecognizer {
             .min { tag($0) < tag($1) }
     }
 
-    func start(languageTag: String, microphoneId: String?, onEvent: @escaping (BooksUiEvent) -> Void) {
+    func start(languageTag: String, microphoneId: String?, onReport: @escaping (VoiceSearchReport) -> Void) {
         stop()
-        self.onEvent = onEvent
+        self.onReport = onReport
         lastTranscript = ""
         guard let locale = Self.speechLocale(forLanguageTag: languageTag) else {
             fail(.unavailable)
@@ -140,10 +153,10 @@ final class BooksVoiceRecognizer {
 
     private func reportMicrophones() {
         #if os(macOS)
-        microphones = BooksMicrophones.all()
-        onEvent?(BooksUiEventOnMicrophonesAvailable(
-            microphones: microphones.map { BookMicrophone(id: $0.uniqueID, name: $0.localizedName) },
-            defaultMicrophoneId: BooksMicrophones.defaultId
+        microphones = VoiceSearchMicrophones.all()
+        onReport?(.microphonesAvailable(
+            microphones.map { BookMicrophone(id: $0.uniqueID, name: $0.localizedName) },
+            defaultMicrophoneId: VoiceSearchMicrophones.defaultId
         ))
         #endif
     }
@@ -155,10 +168,10 @@ final class BooksVoiceRecognizer {
         request: SFSpeechAudioBufferRecognitionRequest
     ) -> Bool {
         #if os(macOS)
-        guard let microphoneId, microphoneId != BooksMicrophones.defaultId else { return false }
+        guard let microphoneId, microphoneId != VoiceSearchMicrophones.defaultId else { return false }
         if let device = microphones.first(where: { $0.uniqueID == microphoneId }) {
             let current = session
-            microphoneCapture = BooksMicrophoneCapture(device: device, request: request) {
+            microphoneCapture = VoiceSearchMicrophoneCapture(device: device, request: request) {
                 Task { @MainActor [weak self] in
                     guard let self, self.session == current else { return }
                     self.listenOnDefaultInstead(request: request)
@@ -166,7 +179,7 @@ final class BooksVoiceRecognizer {
             }
         }
         if microphoneCapture == nil {
-            onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
+            onReport?(.pickedMicrophoneUnavailable)
         }
         return microphoneCapture != nil
         #else
@@ -180,13 +193,13 @@ final class BooksVoiceRecognizer {
         // Why: the start and the runtime error can both report the same failure.
         guard microphoneCapture != nil else { return }
         stopMicrophoneCapture()
-        onEvent?(BooksUiEventOnPickedMicrophoneUnavailable.shared)
+        onReport?(.pickedMicrophoneUnavailable)
         do {
             if try !startAudioEngine(request: request) {
                 fail(.unavailable)
             }
         } catch {
-            dlog("Voice search could not listen on the default microphone: \(error)", tag: "BOOKS")
+            dlog("Voice search could not listen on the default microphone: \(error)", tag: "VOICE_SEARCH")
             fail(.notunderstood)
         }
     }
@@ -245,19 +258,19 @@ final class BooksVoiceRecognizer {
             }
             scheduleEnd(after: silenceThatEnds)
         } catch {
-            dlog("Voice search could not start listening: \(error)", tag: "BOOKS")
+            dlog("Voice search could not start listening: \(error)", tag: "VOICE_SEARCH")
             fail(.notunderstood)
         }
     }
 
     private func handle(transcript: String?, isFinal: Bool, hasFailed: Bool) {
         if isFinal || hasFailed {
-            report(BooksUiEventOnVoiceSearchResult(transcript: transcript ?? lastTranscript))
+            finish(.result(transcript ?? lastTranscript))
             return
         }
         if let transcript {
             lastTranscript = transcript
-            onEvent?(BooksUiEventOnVoiceSearchTranscript(transcript: transcript))
+            onReport?(.transcript(transcript))
             scheduleEnd(after: pauseThatEnds)
         }
     }
@@ -279,14 +292,15 @@ final class BooksVoiceRecognizer {
     }
 
     private func fail(_ failure: BookVoiceSearchFailure) {
-        report(BooksUiEventOnVoiceSearchFailure(failure: failure))
+        finish(.failure(failure))
     }
 
-    private func report(_ event: BooksUiEvent) {
-        let onEvent = onEvent
-        self.onEvent = nil
+    /// Ends the session with its last report.
+    private func finish(_ report: VoiceSearchReport) {
+        let onReport = onReport
+        self.onReport = nil
         stop()
-        onEvent?(event)
+        onReport?(report)
     }
 
     private func prepareAudioSession() throws {

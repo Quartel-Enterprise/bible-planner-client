@@ -79,7 +79,7 @@ open class BookVoiceSearch(
     }
 
     // Why: false when the sheet had already closed (a late swipe on iOS), which is not the person giving up.
-    fun cancel(): Boolean {
+    fun cancelListening(): Boolean {
         if (state == BookVoiceSearchState.Hidden) return false
         trackEvent(
             name = analytics.cancelledEventName,

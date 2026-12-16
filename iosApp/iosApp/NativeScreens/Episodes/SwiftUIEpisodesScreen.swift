@@ -6,6 +6,11 @@ import SwiftUI
 @Observable
 final class EpisodesScreenModel {
     private(set) var state: (any EpisodesUiState)? = nil
+    /// Set when the ViewModel is about to replace the search text itself (a tapped suggestion, a spoken search), so
+    /// the field takes its next query; typing clears it, so a late state never overwrites what was typed since.
+    @ObservationIgnored var takesNextQuery = false
+
+    @ObservationIgnored private var voiceRecognizer: VoiceSearchRecognizer?
 
     @ObservationIgnored private let connection = ViewModelConnection<EpisodesViewModel> {
         try NativeViewModels.shared.createEpisodes()
@@ -15,22 +20,74 @@ final class EpisodesScreenModel {
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] state in self?.state = state },
-                viewModel.actionWatcher.observe { action in
-                    if action is EpisodesUiActionShowPlaybackFailure {
-                        EpisodesNotice.showPlaybackFailure()
-                    }
-                },
+                viewModel.actionWatcher.observe { [weak self] action in self?.handle(action) },
             ]
         }
     }
 
     func send(_ event: any EpisodesUiEvent) {
+        if event is EpisodesUiEventOnSearchSuggestionClick || event is EpisodesUiEventOnVoiceSearchResult {
+            takesNextQuery = true
+        }
         connection.viewModel?.onEvent(event: event)
     }
 
     /// Ends the tab: stops watching and clears the ViewModel, which cancels its work.
     func clear() {
+        MainActor.assumeIsolated { voiceRecognizer?.stop() }
         connection.clear()
+    }
+
+    private func handle(_ action: any EpisodesUiAction) {
+        switch action {
+        case is EpisodesUiActionShowPlaybackFailure:
+            EpisodesNotice.showPlaybackFailure()
+        case let start as EpisodesUiActionStartVoiceRecognition:
+            // The watchers deliver on the main thread, where the recognizer lives.
+            MainActor.assumeIsolated {
+                let recognizer = voiceRecognizer ?? VoiceSearchRecognizer()
+                voiceRecognizer = recognizer
+                recognizer.start(
+                    languageTag: start.languageTag,
+                    microphoneId: start.microphoneId
+                ) { [weak self] report in
+                    self?.send(report.episodesEvent)
+                }
+            }
+        case is EpisodesUiActionStopVoiceRecognition:
+            MainActor.assumeIsolated { voiceRecognizer?.stop() }
+        case is EpisodesUiActionOpenMicrophoneSettings:
+            MainActor.assumeIsolated { VoiceSearchRecognizer.openMicrophoneSettings() }
+        default:
+            break
+        }
+    }
+}
+
+extension VoiceSearchSheetAction {
+    /// The Episodes tab's event for what the person did in the voice search sheet.
+    var episodesEvent: any EpisodesUiEvent {
+        switch self {
+        case .cancel: EpisodesUiEventOnVoiceSearchCancel.shared
+        case .retry: EpisodesUiEventOnVoiceSearchRetry.shared
+        case .openSettings: EpisodesUiEventOnMicrophoneSettingsClick.shared
+        case .dismissDenied: EpisodesUiEventOnMicrophoneDeniedDismiss.shared
+        case let .selectMicrophone(id): EpisodesUiEventOnMicrophoneSelect(microphoneId: id)
+        }
+    }
+}
+
+extension VoiceSearchReport {
+    /// The Episodes tab's event for what a voice search heard.
+    var episodesEvent: any EpisodesUiEvent {
+        switch self {
+        case let .transcript(transcript): EpisodesUiEventOnVoiceSearchTranscript(transcript: transcript)
+        case let .result(transcript): EpisodesUiEventOnVoiceSearchResult(transcript: transcript)
+        case let .failure(failure): EpisodesUiEventOnVoiceSearchFailure(failure: failure)
+        case let .microphonesAvailable(microphones, defaultMicrophoneId):
+            EpisodesUiEventOnMicrophonesAvailable(microphones: microphones, defaultMicrophoneId: defaultMicrophoneId)
+        case .pickedMicrophoneUnavailable: EpisodesUiEventOnPickedMicrophoneUnavailable.shared
+        }
     }
 }
 

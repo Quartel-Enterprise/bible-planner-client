@@ -4,7 +4,7 @@ import CoreAudio
 import Speech
 
 /// The Mac's audio inputs. Voice search on iPhone and iPad leaves the choice to the system, which routes it.
-enum BooksMicrophones {
+enum VoiceSearchMicrophones {
     static func all() -> [AVCaptureDevice] {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified)
             .devices
@@ -43,7 +43,7 @@ enum BooksMicrophones {
 
 /// Feeds one microphone to a recognition request. Used for an input other than the system's default, which the audio
 /// engine can't be pointed at without its format going stale.
-final class BooksMicrophoneCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
+final class VoiceSearchMicrophoneCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let captureSession = AVCaptureSession()
     private let output = AVCaptureAudioDataOutput()
     // Why: starting and stopping wait for the sample callbacks, which would deadlock on the queue that delivers them.

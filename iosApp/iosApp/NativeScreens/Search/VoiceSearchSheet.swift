@@ -1,13 +1,23 @@
 import Shared
 import SwiftUI
 
+/// What the person does in the voice search sheet, which each screen turns into its own ViewModel's events.
+enum VoiceSearchSheetAction {
+    case cancel
+    case retry
+    case openSettings
+    /// Closes the microphone blocked message.
+    case dismissDenied
+    case selectMicrophone(String)
+}
+
 /// The voice search sheet: listening with what it understood so far, "didn't catch that" with a retry, or the
 /// microphone blocked with a way to the settings. With more than one microphone (the Mac), it also picks one.
-struct BooksVoiceSearchSheet: View {
+struct VoiceSearchSheet: View {
     let voiceSearch: any BookVoiceSearchState
     let microphonePicker: BookMicrophonePickerModel?
-    let strings: BooksText
-    let onEvent: (BooksUiEvent) -> Void
+    let strings: SearchText
+    let onAction: (VoiceSearchSheetAction) -> Void
 
     var body: some View {
         VStack(spacing: 12) {
@@ -36,24 +46,20 @@ struct BooksVoiceSearchSheet: View {
             }
             hint
             microphoneMenu
-            buttons(primaryKey: nil, primaryEvent: nil, cancelEvent: BooksUiEventOnVoiceSearchCancel.shared)
+            buttons(primaryKey: nil, primaryAction: nil, cancelAction: .cancel)
         } else if voiceSearch is BookVoiceSearchStateNotUnderstood {
             title("voice_not_understood")
             message("voice_not_understood_message")
             hint
             microphoneMenu
-            buttons(
-                primaryKey: "voice_retry",
-                primaryEvent: BooksUiEventOnVoiceSearchRetry.shared,
-                cancelEvent: BooksUiEventOnVoiceSearchCancel.shared
-            )
+            buttons(primaryKey: "voice_retry", primaryAction: .retry, cancelAction: .cancel)
         } else if voiceSearch is BookVoiceSearchStateMicrophoneDenied {
             title("microphone_denied_title")
             message("microphone_denied_message")
             buttons(
                 primaryKey: "microphone_open_settings",
-                primaryEvent: BooksUiEventOnMicrophoneSettingsClick.shared,
-                cancelEvent: BooksUiEventOnMicrophoneDeniedDismiss.shared,
+                primaryAction: .openSettings,
+                cancelAction: .dismissDenied,
                 cancelKey: "microphone_not_now"
             )
         }
@@ -83,7 +89,7 @@ struct BooksVoiceSearchSheet: View {
         if let microphonePicker {
             let selection = Binding(
                 get: { microphonePicker.selectedId },
-                set: { onEvent(BooksUiEventOnMicrophoneSelect(microphoneId: $0)) }
+                set: { onAction(.selectMicrophone($0)) }
             )
             Picker(strings.text("microphone"), selection: selection) {
                 ForEach(microphonePicker.microphones, id: \.id) { microphone in
@@ -98,22 +104,104 @@ struct BooksVoiceSearchSheet: View {
 
     private func buttons(
         primaryKey: String?,
-        primaryEvent: BooksUiEvent?,
-        cancelEvent: BooksUiEvent,
+        primaryAction: VoiceSearchSheetAction?,
+        cancelAction: VoiceSearchSheetAction,
         cancelKey: String = "voice_cancel"
     ) -> some View {
         HStack(spacing: 12) {
             Button(strings.text(cancelKey)) {
-                onEvent(cancelEvent)
+                onAction(cancelAction)
             }
             .buttonStyle(.bordered)
-            if let primaryKey, let primaryEvent {
+            if let primaryKey, let primaryAction {
                 Button(strings.text(primaryKey)) {
-                    onEvent(primaryEvent)
+                    onAction(primaryAction)
                 }
                 .buttonStyle(.borderedProminent)
             }
         }
         .padding(.top, 4)
+    }
+}
+
+/// The search field's microphone, shown only where the device recognizes speech in the app language. The system
+/// search field takes no button of its own, so it sits in the bar beside the screen's other buttons.
+struct VoiceSearchButton: View {
+    let strings: SearchText
+    let action: () -> Void
+
+    var body: some View {
+        if VoiceSearchRecognizer.isAvailable(languageTag: strings.localization.appLanguageTag) {
+            Button(action: action) {
+                Label(strings.text("voice_search"), systemImage: "mic")
+            }
+        }
+    }
+}
+
+extension View {
+    /// Presents the voice search sheet while `voiceSearch` is shown. A swipe down closes it as its own dismiss button
+    /// does; when the ViewModel hides it, SwiftUI sets nothing.
+    func voiceSearchSheet(
+        voiceSearch: (any BookVoiceSearchState)?,
+        microphonePicker: BookMicrophonePickerModel?,
+        strings: SearchText,
+        onAction: @escaping (VoiceSearchSheetAction) -> Void
+    ) -> some View {
+        modifier(
+            VoiceSearchSheetPresenter(
+                voiceSearch: voiceSearch,
+                microphonePicker: microphonePicker,
+                strings: strings,
+                onAction: onAction
+            )
+        )
+    }
+}
+
+private struct VoiceSearchSheetPresenter: ViewModifier {
+    let voiceSearch: (any BookVoiceSearchState)?
+    let microphonePicker: BookMicrophonePickerModel?
+    let strings: SearchText
+    let onAction: (VoiceSearchSheetAction) -> Void
+
+    @State private var shownVoiceSearch: (any BookVoiceSearchState)?
+
+    /// Changes whenever the sheet should show something else, including each new transcript.
+    private var voiceSearchKind: String {
+        guard let voiceSearch else { return "" }
+        if let listening = voiceSearch as? BookVoiceSearchStateListening { return "listening:\(listening.transcript)" }
+        return String(describing: type(of: voiceSearch))
+    }
+
+    private var isShown: Binding<Bool> {
+        Binding(
+            get: { voiceSearch != nil && !(voiceSearch is BookVoiceSearchStateHidden) },
+            set: { isShown in
+                guard !isShown else { return }
+                onAction(voiceSearch is BookVoiceSearchStateMicrophoneDenied ? .dismissDenied : .cancel)
+            }
+        )
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // Why: a blocked microphone shows in the same sheet; an alert presented while the sheet leaves never appears.
+            .sheet(isPresented: isShown) {
+                if let shownVoiceSearch {
+                    VoiceSearchSheet(
+                        voiceSearch: shownVoiceSearch,
+                        microphonePicker: microphonePicker,
+                        strings: strings,
+                        onAction: onAction
+                    )
+                }
+            }
+            .onChange(of: voiceSearchKind, initial: true) {
+                // Keeps what the sheet showed while it slides away, instead of redrawing it for the hidden state.
+                if let voiceSearch, !(voiceSearch is BookVoiceSearchStateHidden) {
+                    shownVoiceSearch = voiceSearch
+                }
+            }
     }
 }

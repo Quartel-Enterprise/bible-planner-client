@@ -3,10 +3,10 @@ import SwiftUI
 
 /// Shown above the results when nothing matched the search as typed: which book's results are shown instead, and
 /// the other names just as close, which replace the search text when tapped.
-struct BooksSearchCorrectionView: View {
+struct SearchCorrectionView: View {
     let correction: BookSearchCorrectionModel
-    let strings: BooksText
-    let onEvent: (BooksUiEvent) -> Void
+    let strings: SearchText
+    let onSuggestionClick: (BookSearchSuggestionModel) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -22,7 +22,7 @@ struct BooksSearchCorrectionView: View {
                         .frame(minHeight: 34)
                     ForEach(correction.suggestions, id: \.id) { suggestion in
                         Button(suggestion.name) {
-                            onEvent(BooksUiEventOnSearchSuggestionClick(suggestion: suggestion))
+                            onSuggestionClick(suggestion)
                         }
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
