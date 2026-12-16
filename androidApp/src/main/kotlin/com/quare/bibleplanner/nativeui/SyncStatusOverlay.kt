@@ -54,6 +54,8 @@ fun BoxScope.SyncStatusOverlay(bottomInsetPx: () -> Float) {
     // Why: keeps the last phase on screen while the pill slides away.
     val lastShownPhase = remember { LastShownPhase() }
     if (isVisible) lastShownPhase.value = uiState.phase
+    // Why: the content lambda must capture the phase itself; a read of the plain holder inside it is never tracked.
+    val pillPhase = lastShownPhase.value
     AnimatedVisibility(
         visible = isVisible,
         modifier = Modifier
@@ -63,7 +65,7 @@ fun BoxScope.SyncStatusOverlay(bottomInsetPx: () -> Float) {
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
     ) {
-        SyncStatusPill(phase = lastShownPhase.value)
+        SyncStatusPill(phase = pillPhase)
     }
 }
 

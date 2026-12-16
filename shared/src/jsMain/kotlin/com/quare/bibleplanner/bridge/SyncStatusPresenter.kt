@@ -13,10 +13,8 @@ import org.koin.mp.KoinPlatform
 class SyncStatusPresenter {
     private val holder = ViewModelHolder(SyncStatusViewModel::class) { KoinPlatform.getKoin().get() }
 
-    fun observePhase(onChange: (String) -> Unit): JsWatch {
-        val watch = holder.viewModel.stateWatcher.observe { state -> onChange(state.phase.name) }
-        return JsWatch(watch::cancel)
-    }
+    fun observePhase(onChange: (String) -> Unit): JsWatch =
+        holder.viewModel.stateWatcher.observeJs { state -> onChange(state.phase.name) }
 
     fun dispose() {
         holder.clear()

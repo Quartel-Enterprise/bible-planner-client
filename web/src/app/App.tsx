@@ -1,5 +1,5 @@
 import { NavigationPresenter, type JsRoute } from 'bibleplanner-shared'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { AppFrame } from '@/app/AppFrame'
 import { tabOwning } from '@/app/mainTabs'
@@ -244,10 +244,9 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
     const kinds = stack?.map((route) => route.kind) ?? []
     return tabOwning(isLinkShown ? [...kinds, 'episode_link'] : kinds)
   }, [stack, isLinkShown])
-  const syncStatus = useRootSyncStatus()
   return (
     <AppPreferencesProvider>
-      <RootSnackbarProvider syncStatus={syncStatus}>
+      <SyncStatusSnackbarProvider>
         <div className="min-h-svh bg-background text-foreground">
           {episodeLink.bannerHref !== null && <ContinueInAppBanner href={episodeLink.bannerHref} />}
           {navigation && stack ? (
@@ -291,7 +290,16 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
             <LoadingState />
           )}
         </div>
-      </RootSnackbarProvider>
+      </SyncStatusSnackbarProvider>
     </AppPreferencesProvider>
   )
+}
+
+/*
+ * Why: the first sync's status is watched here rather than in App, so each of its changes re-renders the snackbar
+ * only, not every screen the app keeps mounted.
+ */
+function SyncStatusSnackbarProvider({ children }: { children: ReactNode }) {
+  const syncStatus = useRootSyncStatus()
+  return <RootSnackbarProvider syncStatus={syncStatus}>{children}</RootSnackbarProvider>
 }
