@@ -267,9 +267,9 @@ actions of [Quartel-Enterprise/ai-review](https://github.com/Quartel-Enterprise/
 shared with blitz-split-client. Every `uses:` of them (`ai-review.yml`,
 `ai-review-on-request.yml`, `review-gate.yml`, `run-checks.yml`, `merge-when-green.yml`) pins
 the same exact release: a fix there ships as a release, then a bump of all of them here, which
-`ai-review-refs.yml` checks on every pull request that touches a workflow. Dependabot opens
-that bump as one pull request the day after a release (`.github/dependabot.yml`), and the review
-skips it. What runs comes from
+`ai-review-refs.yml` checks on every pull request that touches a workflow. Renovate opens
+that bump as one pull request as soon as the release ships (see [Dependency updates](#dependency-updates)),
+and the review skips it. What runs comes from
 that release, never from the pull request under review, so a pull request can't change the review
 that judges it. How the review works, which Bash commands it may run and how it keeps the tokens out
 of its comments are in that repository's README.
@@ -690,6 +690,42 @@ filter, also checks the release notes: `scripts/check_release_notes.py` on the b
 the fragments in every job that packs or reads the notes, and run the script that sends a version's
 notes to the site against a site made for the test. Node comes with the runner image, and
 the script has no dependencies. See [release-notes.md](release-notes.md).
+
+## Dependency updates
+
+[Renovate](https://docs.renovatebot.com/) proposes the new releases of every platform: the Gradle catalog, the
+settings plugins and the Gradle wrapper, the npm packages of `web/` and of the Room web worker, the Swift packages of
+the Xcode project (a regex manager in `renovate.json`) and of `iosApp/exportedNativeBridge/`, and the `uses:` of the
+workflows and actions. It runs as the Mend Renovate GitHub App, free, which has to list this repository among the ones
+it can access; `renovate.json` is its whole configuration. It replaced Dependabot, which only bumped the two
+Quartel-Enterprise actions.
+
+- Every minor and patch goes in one pull request a week, `chore: bump the libraries of every platform`, opened on
+  Monday before 9:00 (São Paulo). A major gets a pull request of its own, so its breaking changes are fixed apart from
+  the rest; the packages that must share a version (React, Tailwind, GoogleSignIn) move their major together.
+- The ai-review refs move together in one pull request, the ktlint ruleset and its action in another, and
+  copied-code-check in one of its own, all as soon as a release ships.
+- The stability rule and the pins are those of the `bump-versions` skill: a stable release only moves to a newer
+  stable one; `@js-joda/core` follows kotlinx-datetime by hand; `typescript` and `@types/node` stay on their majors;
+  the CI runtimes, the runner labels and the Android SDK levels change only when the build needs them.
+- Renovate's pull requests get ai-review like a person's: `ai-review.yml` lists `renovate` in the action's
+  `allowed-bots`, without which claude-code-action refuses a run a bot started and the `review` job fails.
+- Renovate never merges. Its pull requests run the checks like any other: read the release notes it links, fix what
+  breaks on the branch (or run the `bump-versions` skill for a major that needs code changes), and add
+  `merge-when-green`. Once anyone (or ai-review's fix commit) pushes to a Renovate branch, Renovate stops rebasing it:
+  merge `main` into it by hand instead, and never tick the pull request's rebase checkbox, which would throw those
+  commits away.
+- Renovate edits `project.pbxproj` but not `Package.resolved`. When a Swift package moves, resolve it on the branch and
+  commit the result: `xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp`.
+- The Dependency Dashboard issue is off (the `:disableDependencyDashboard` preset), so Renovate opens only pull
+  requests, on the schedules above: for a bump now, run the `bump-versions` skill. What Renovate skipped or failed is
+  in the repository's logs on the
+  [Mend Developer Platform](https://developer.mend.io/github/Quartel-Enterprise/bible-planner-client). Only an invalid
+  `renovate.json` still opens an issue, "Action Required: Fix Renovate Configuration", and Renovate stops until it is
+  fixed.
+
+To check a change to `renovate.json` before it merges:
+`npx --package renovate@latest renovate-config-validator --strict renovate.json`.
 
 ## Adding a workflow
 

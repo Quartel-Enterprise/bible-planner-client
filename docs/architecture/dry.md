@@ -264,7 +264,7 @@ shared with the other Quare apps in [copied-code-check](https://github.com/Quart
 `Quartel-Enterprise/copied-code-check@X.Y.Z` line of `duplication.yml` pins (every workflow that uses the action has to
 pin the same one), with the jscpd release it locks. It needs Node.js 18 or later, plus `curl`, `tar` and access to
 github.com the first time it runs a release. A change to how the check counts goes to that repository, then a bump of
-the line here (Dependabot proposes it).
+the line here (Renovate proposes it).
 
 `.jscpd-baseline.json` holds how many lines of code of each file are copied today. Lines of a file, not clones: with the
 same code in three files, which pairs jscpd reports depends on the order it reads them, and an edit inside a long clone
