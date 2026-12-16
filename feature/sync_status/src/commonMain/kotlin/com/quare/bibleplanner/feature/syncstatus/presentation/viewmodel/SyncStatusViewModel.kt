@@ -61,6 +61,8 @@ class SyncStatusViewModel internal constructor(
 
     private suspend fun onBringingData() {
         if (!isIndicatorShown) {
+            // Why: a retry clears the failure note at once rather than leaving it up through the wait.
+            hide()
             delay(showDelay)
         }
         isIndicatorShown = true
