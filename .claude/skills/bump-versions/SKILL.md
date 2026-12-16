@@ -93,6 +93,9 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
 - **`@sqlite.org/sqlite-wasm`** is pinned in two places that must agree: the Room worker
   (`core/provider/room/web-worker/package.json`, which Gradle installs into its local Kotlin lock) and the
   React app (`web/package.json`, exact). Bump both together, then refresh the local lock (below).
+- **`overrides`** in `web/package.json` forces the patched `@grpc/grpc-js` on `@firebase/firestore`
+  4.17, which pins the vulnerable `~1.9.0`. Drop it when `firebase` moves to 13.5 or newer, whose
+  Firestore asks for it itself; Firebase 13 needs Node 24, newer than the CI's `node-version`.
 - **`bibleplanner-shared`** in `web/package.json` is a `file:` dependency on the JS library
   `:shared` builds: never bumped.
 - **GoogleSignIn** on Apple is pinned `exact` in `project.pbxproj` and in
