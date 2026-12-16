@@ -4,18 +4,18 @@
       "kind": "improved",
       "platforms": ["android", "ios", "mac"],
       "text": {
-        "en": "The reading plan's \"Start reading\" button now opens the chapter to read straight away.",
-        "pt": "O botão \"Começar a ler\" do plano de leitura agora abre direto o capítulo a ler.",
-        "es": "El botón \"Empezar a leer\" del plan de lectura ahora abre directamente el capítulo a leer."
+        "en": "The main button of the reading plan card, such as \"Start reading\", now opens the chapter to read straight away instead of the day.",
+        "pt": "O botão principal do cartão do plano de leitura, como \"Começar a ler\", agora abre direto o capítulo a ler em vez do dia.",
+        "es": "El botón principal de la tarjeta del plan de lectura, como \"Empezar a leer\", ahora abre directamente el capítulo a leer en lugar del día."
       }
     },
     {
       "kind": "fixed",
       "platforms": ["ios", "mac", "web"],
       "text": {
-        "en": "A book's synopsis only offers \"Show more\" when there is more to show.",
-        "pt": "A sinopse de um livro só mostra \"Ver mais\" quando há mais para ver.",
-        "es": "La sinopsis de un libro solo muestra \"Ver más\" cuando hay más que ver."
+        "en": "A book's synopsis only offers \"Show More\" when there is more to show.",
+        "pt": "A sinopse de um livro só mostra \"Ver Mais\" quando há mais para ver.",
+        "es": "La sinopsis de un libro solo muestra \"Ver Más\" cuando hay más que ver."
       }
     },
     {

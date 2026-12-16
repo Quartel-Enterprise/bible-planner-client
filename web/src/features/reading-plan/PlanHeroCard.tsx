@@ -28,26 +28,28 @@ function readLabel(mode: string, strings: ReadingPlanMessages): string {
 }
 
 /*
- * Why: as on the other UIs, the hero leads to the reading: its button, the screen's only filled one, opens the day, and
- * a plan that is behind resumes in the reader, on the day's first unread chapter. Marking the day read without opening
+ * Why: as on the other UIs, the hero leads to the reading: its button, the screen's only filled one, opens the reader on
+ * the day's first unread chapter in every mode, while the day's row opens the day. Marking the day read without opening
  * it stays beside it, outlined: where the other UIs draw a circle, and also on a plan that is behind, as the web did
  * before it had a reader.
  */
 function HeroActions({
   readText,
-  onRead,
   day,
   events,
 }: {
   readText: string
-  onRead: () => void
   day: PlanDayRef
   events: ReadingPlanEvents
 }) {
   const { readingPlan: strings } = useMessages()
   return (
     <div className="mt-3.5 flex flex-wrap gap-2">
-      <Button onClick={onRead}>
+      <Button
+        onClick={() => {
+          events.handleResumeReadingClick(day.weekNumber, day.dayNumber)
+        }}
+      >
         <BookOpenText aria-hidden />
         {readText}
       </Button>
@@ -137,9 +139,6 @@ function StandardHero({ status, day, bookNames, events }: Props & { day: PlanDay
       {note && <Note>{note}</Note>}
       <HeroActions
         readText={readLabel(status.mode, strings)}
-        onRead={() => {
-          events.handleResumeReadingClick(day.weekNumber, day.dayNumber)
-        }}
         day={day}
         events={events}
       />
@@ -162,9 +161,6 @@ function BehindHero({ status, day, bookNames, events }: Props & { day: PlanDayRe
       <Note>{strings.daysBehindReassure(status.daysBehind)}</Note>
       <HeroActions
         readText={strings.heroRead.resume}
-        onRead={() => {
-          events.handleResumeReadingClick(day.weekNumber, day.dayNumber)
-        }}
         day={day}
         events={events}
       />

@@ -289,7 +289,7 @@ struct StudyExpandableText: View {
                 .font(.body)
                 .lineLimit(isExpanded ? nil : collapsedLineLimit)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(truncationReader)
+                .lineLimitTruncation(text: text, font: .body, isTruncated: $isTruncated)
             if isTruncated || isExpanded {
                 Button(strings.text(isExpanded ? "show_less" : "show_more")) {
                     withAnimation { isExpanded.toggle() }
@@ -297,19 +297,6 @@ struct StudyExpandableText: View {
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.borderless)
             }
-        }
-    }
-
-    /// Tells whether the collapsed text hides lines: the whole text fits in the collapsed height only when it doesn't.
-    private var truncationReader: some View {
-        ViewThatFits(in: .vertical) {
-            Text(text)
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-                .hidden()
-                .onAppear { isTruncated = false }
-            Color.clear
-                .onAppear { isTruncated = true }
         }
     }
 }

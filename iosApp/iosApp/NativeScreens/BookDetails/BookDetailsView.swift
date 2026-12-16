@@ -154,12 +154,7 @@ private struct BookDetailsList: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
-    @State private var fullSynopsisHeight: CGFloat = 0
-    @State private var collapsedSynopsisHeight: CGFloat = 0
-
-    private var isSynopsisOverflowing: Bool {
-        fullSynopsisHeight > collapsedSynopsisHeight + 1
-    }
+    @State private var isSynopsisTruncated = false
 
     /// An iPhone on its side: the chapters stand beside the progress and the synopsis, which would fill the short
     /// screen by themselves.
@@ -255,9 +250,9 @@ private struct BookDetailsList: View {
             Text(synopsis)
                 .foregroundStyle(.secondary)
                 .lineLimit(state.isSynopsisExpanded ? nil : Self.collapsedSynopsisLines)
-                .background { synopsisOverflowProbe }
+                .lineLimitTruncation(text: synopsis, font: .body, isTruncated: $isSynopsisTruncated)
             // Why: a synopsis that fits in the collapsed lines has nothing more to show.
-            if isSynopsisOverflowing {
+            if isSynopsisTruncated || state.isSynopsisExpanded {
                 Button(state.isSynopsisExpanded ? strings.text("show_less") : strings.text("show_more")) {
                     onEvent(BookDetailsUiEventOnToggleSynopsisExpanded.shared)
                 }
@@ -276,23 +271,6 @@ private struct BookDetailsList: View {
                     .background(.fill.tertiary, in: Capsule())
             }
         }
-    }
-
-    /// Lays the synopsis out twice, hidden, at the shown text's width: in full and cut to the collapsed lines. It
-    /// overflows when the full text is taller, whether or not it is expanded now.
-    private var synopsisOverflowProbe: some View {
-        ZStack(alignment: .topLeading) {
-            Text(synopsis)
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullSynopsisHeight = $0 }
-            Text(synopsis)
-                .lineLimit(Self.collapsedSynopsisLines)
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { collapsedSynopsisHeight = $0 }
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .hidden()
-        .accessibilityHidden(true)
     }
 
     // MARK: Chapters
