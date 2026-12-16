@@ -27,19 +27,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
@@ -61,7 +56,6 @@ internal fun EpisodeMiniPlayerCard(
     onEvent: (EpisodeMiniPlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val baseInsetPx = rememberMiniPlayerBaseInsetPx()
     val openLabel = stringResource(R.string.episode_mini_player_open)
     BoxWithConstraints(
         modifier = modifier
@@ -75,20 +69,7 @@ internal fun EpisodeMiniPlayerCard(
         Surface(
             modifier = Modifier
                 .width(EpisodeMiniVideoLayout.getWidth(maxWidth + EpisodeMiniVideoLayout.horizontalPadding * 2))
-                .aspectRatio(STAGE_ASPECT_RATIO)
-                .onGloballyPositioned { coordinates ->
-                    EpisodeMiniVideoBounds.report(
-                        bounds = Rect(
-                            offset = coordinates.positionInRoot(),
-                            size = coordinates.size.toSize(),
-                        ),
-                        windowWidthPx = coordinates
-                            .findRootCoordinates()
-                            .size.width
-                            .toFloat(),
-                        baseInsetPx = baseInsetPx(),
-                    )
-                },
+                .aspectRatio(STAGE_ASPECT_RATIO),
             shape = RoundedCornerShape(EpisodeMiniVideoLayout.corner),
             color = stageBackground,
             shadowElevation = 6.dp,

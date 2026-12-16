@@ -82,6 +82,8 @@ export function minimizeIntoMiniPlayer(stage: HTMLElement | null, page: HTMLElem
     ],
     { duration: MINIMIZE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' },
   )
+  // Why: the page closes once the flight ends, so meanwhile it takes no clicks or focus that act on a leaving page.
+  page?.setAttribute('inert', '')
   page?.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: MINIMIZE_MS * PAGE_FADE_SHARE,
     fill: 'forwards',

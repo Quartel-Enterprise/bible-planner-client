@@ -85,8 +85,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
                     },
                 )
             }
-        }.distinctUntilChanged()
-        .stateIn(
+        }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
             initialValue = EpisodeMiniPlayerUiState(player = null),

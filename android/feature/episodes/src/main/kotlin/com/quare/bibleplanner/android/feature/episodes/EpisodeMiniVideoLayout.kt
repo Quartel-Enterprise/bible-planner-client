@@ -9,7 +9,7 @@ import com.quare.bibleplanner.android.designsystem.miniplayer.rootMiniPlayerBott
 /*
  * Why: the episode's mini player is a video floating at the end of the screen, as YouTube's is: half the screen's
  * width on a phone, held between a size whose buttons still fit and one that doesn't cover a tablet. The card and the
- * watch page's minimize (before the card has ever shown) both place it from here.
+ * watch page's minimize both place it from here.
  */
 internal object EpisodeMiniVideoLayout {
     val horizontalPadding = 12.dp
@@ -20,7 +20,10 @@ internal object EpisodeMiniVideoLayout {
     private const val WIDTH_FRACTION = 0.5f
 
     fun getWidth(containerWidth: Dp): Dp = (containerWidth * WIDTH_FRACTION)
-        .coerceIn(minWidth, maxWidth)
+        .coerceIn(
+            minimumValue = minWidth,
+            maximumValue = maxWidth,
+        )
         .coerceAtMost(containerWidth - horizontalPadding * 2)
 
     // Why: the video's place in a window of that size, the card resting baseInsetPx above its bottom.
