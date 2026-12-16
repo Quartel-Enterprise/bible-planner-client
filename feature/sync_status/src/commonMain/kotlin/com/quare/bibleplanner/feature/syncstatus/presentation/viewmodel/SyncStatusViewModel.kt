@@ -79,9 +79,10 @@ class SyncStatusViewModel internal constructor(
 
     private suspend fun onFailed() {
         if (!hasReportedFailure) {
-            hasReportedFailure = true
             show(SyncStatusPhase.FAILED)
             delay(failedDuration)
+            // Why: only a note that stayed up counts; a retry queued right behind the failure cancels it before then.
+            hasReportedFailure = true
         }
         hide()
     }

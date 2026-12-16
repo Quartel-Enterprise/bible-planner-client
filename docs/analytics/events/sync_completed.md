@@ -6,11 +6,11 @@ Captures a successful snapshot pull of the user's remote data. Together with [sy
 
 ## When it fires
 
-The `SyncCoordinator` pulls the full remote snapshot successfully — on every realtime `CONNECTED` transition for an authenticated user (right after login, on cold start, and on each reconnection).
+The `SyncCoordinator` pulls the full remote snapshot successfully — on every realtime `CONNECTED` transition for an authenticated user (right after login, on cold start, and on each reconnection), and also right after a sign-in, without waiting for realtime. The pulls of a session take turns, so a sign-in usually sends two: the immediate pull and the `CONNECTED` one.
 
 ## Trigger source
 
-`core/sync/.../SyncCoordinator.kt` — `pullOnConnected()`, when `pullSnapshot()` succeeds for every registered `Synchronizer` (not a ViewModel; this is a session-scoped background pipeline driven by `ObserveSync`)
+`core/sync/.../SnapshotPuller.kt` — `fetchAndApplyAll()`, when every registered `Synchronizer` fetches and applies its snapshot, called from `SyncCoordinator`'s `SessionPuller.pull()` (not a ViewModel; this is a session-scoped background pipeline driven by `ObserveSync`)
 
 ## Parameters
 

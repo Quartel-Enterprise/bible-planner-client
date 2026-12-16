@@ -218,6 +218,25 @@ internal class SyncStatusViewModelTest {
         }
 
     @Test
+    fun `GIVEN a failure note cut short by a queued retry WHEN the retry fails too THEN shows the failure note`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            status.value = InitialSyncStatus.BRINGING_DATA
+            status.value = InitialSyncStatus.FAILED
+            runCurrent()
+            status.value = InitialSyncStatus.BRINGING_DATA
+            runCurrent()
+
+            // When
+            status.value = InitialSyncStatus.FAILED
+            runCurrent()
+
+            // Then
+            assertEquals(SyncStatusPhase.FAILED, viewModel.uiState.value.phase)
+        }
+
+    @Test
     fun `GIVEN a retry showing the bringing data note WHEN it fails again THEN hides the note at once`() =
         runTest(testDispatcher) {
             // Given
