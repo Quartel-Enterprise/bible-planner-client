@@ -48,6 +48,7 @@ import com.quare.bibleplanner.feature.episodes.timeline
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -321,6 +322,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 ),
                 openSheet = null,
                 nextEpisode = null,
+                hasPreviousEpisode = false,
                 episodes = emptyList(),
                 isFinished = false,
                 download = EpisodeRowDownload.Hidden,
@@ -862,6 +864,125 @@ internal class EpisodePlayerUiStateMapperTest {
 
         // Then
         assertNull(assertIs<EpisodePlayerUiState.Loaded>(state).nextEpisode)
+    }
+
+    @Test
+    fun `GIVEN an episode after the introduction playing WHEN mapping THEN shows a previous episode`() {
+        // Given
+        val playback = playback(genesisSession())
+
+        // When
+        val state = map(playback = playback)
+
+        // Then
+        assertTrue(assertIs<EpisodePlayerUiState.Loaded>(state).hasPreviousEpisode)
+    }
+
+    @Test
+    fun `GIVEN the introduction playing WHEN mapping THEN shows no previous episode`() {
+        // Given
+        val playback = playback(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 0,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback,
+            local = local(episodeNumber = 0),
+        )
+
+        // Then
+        assertFalse(assertIs<EpisodePlayerUiState.Loaded>(state).hasPreviousEpisode)
+    }
+
+    @Test
+    fun `GIVEN an episode after a skipped number playing WHEN mapping THEN shows a previous episode`() {
+        // Given
+        val playback = playback(
+            session = session(
+                bookId = BookId.GEN,
+                episode = 3,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback,
+            local = local(episodeNumber = 3),
+        )
+
+        // Then
+        assertTrue(assertIs<EpisodePlayerUiState.Loaded>(state).hasPreviousEpisode)
+    }
+
+    @Test
+    fun `GIVEN the first episode of a series without an introduction WHEN mapping THEN shows no previous episode`() {
+        // Given
+        val playback = playback(genesisSession())
+        val input = input(
+            isPro = true,
+            bookSeries = BookSeriesModel.Loaded(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(episode(1), episode(2)),
+                ),
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback,
+            input = input,
+        )
+
+        // Then
+        assertFalse(assertIs<EpisodePlayerUiState.Loaded>(state).hasPreviousEpisode)
+    }
+
+    @Test
+    fun `GIVEN the series loading WHEN mapping THEN shows no previous episode`() {
+        // Given
+        val playback = playback(genesisSession())
+        val input = input(
+            isPro = true,
+            bookSeries = BookSeriesModel.Loading,
+        )
+
+        // When
+        val state = map(
+            playback = playback,
+            input = input,
+        )
+
+        // Then
+        assertFalse(assertIs<EpisodePlayerUiState.Loaded>(state).hasPreviousEpisode)
+    }
+
+    @Test
+    fun `GIVEN the series loading WHEN it loads THEN shows the previous episode`() {
+        // Given
+        val playback = playback(genesisSession())
+        map(
+            playback = playback,
+            input = input(
+                isPro = true,
+                bookSeries = BookSeriesModel.Loading,
+            ),
+        )
+
+        // When
+        val state = map(
+            playback = playback,
+            input = input(isPro = true),
+        )
+
+        // Then
+        assertTrue(assertIs<EpisodePlayerUiState.Loaded>(state).hasPreviousEpisode)
     }
 
     @Test

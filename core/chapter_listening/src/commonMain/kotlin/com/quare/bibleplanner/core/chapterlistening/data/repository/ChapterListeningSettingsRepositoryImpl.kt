@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterListeningSettingsRepository
 import com.quare.bibleplanner.core.datastore.write
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 internal class ChapterListeningSettingsRepositoryImpl(
@@ -17,6 +18,7 @@ internal class ChapterListeningSettingsRepositoryImpl(
     private val speedKey = floatPreferencesKey("listening_speed")
     private val autoNextEnabledKey = booleanPreferencesKey("listening_auto_next_enabled")
     private val wordHighlightEnabledKey = booleanPreferencesKey("listening_word_highlight_enabled")
+    private val episodeAutoPlayEnabledKey = booleanPreferencesKey("episode_autoplay_enabled")
 
     override fun observe(): Flow<ChapterListeningSettingsModel> = dataStore.data.map { preferences ->
         ChapterListeningSettingsModel(
@@ -45,6 +47,17 @@ internal class ChapterListeningSettingsRepositoryImpl(
     override suspend fun setWordHighlightEnabled(isEnabled: Boolean) {
         dataStore.write(
             key = wordHighlightEnabledKey,
+            value = isEnabled,
+        )
+    }
+
+    override fun observeEpisodeAutoPlayEnabled(): Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[episodeAutoPlayEnabledKey] != false }
+        .distinctUntilChanged()
+
+    override suspend fun setEpisodeAutoPlayEnabled(isEnabled: Boolean) {
+        dataStore.write(
+            key = episodeAutoPlayEnabledKey,
             value = isEnabled,
         )
     }

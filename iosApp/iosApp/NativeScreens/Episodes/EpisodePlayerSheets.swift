@@ -97,9 +97,6 @@ struct EpisodePlayerSettingsSheet: View {
             toggleRow("audio_only", systemImage: "headphones", isOn: state.isAudioOnly) { isEnabled in
                 onEvent(EpisodePlayerUiEventOnAudioOnlyToggle(isEnabled: isEnabled))
             }
-            toggleRow("autoplay_next", systemImage: "text.line.first.and.arrowtriangle.forward", isOn: state.isAutoPlayNextEnabled) { isEnabled in
-                onEvent(EpisodePlayerUiEventOnAutoPlayNextToggle(isEnabled: isEnabled))
-            }
         }
     }
 

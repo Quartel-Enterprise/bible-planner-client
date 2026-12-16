@@ -149,6 +149,7 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     sleepTimerRemainingSeconds = sleepTimer.remaining?.toSeconds(),
     openSheet = openSheet?.key,
     nextEpisode = nextEpisode?.toJs(),
+    hasPreviousEpisode = hasPreviousEpisode,
     episodes = rowsCache.toJsRows(episodes),
     isFinished = isFinished,
     countdownSeconds = countdownSeconds,

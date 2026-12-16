@@ -26,7 +26,7 @@ internal class ListeningAudioFocusTest {
         subtitle = "Episode 1",
         verseNumber = null,
         artwork = null,
-        navigation = NowPlayingNavigationModel.Skip(15.seconds),
+        navigation = NowPlayingNavigationModel.Skip(10.seconds),
         time = ListeningTimeModel(
             elapsed = 10.seconds,
             total = 60.seconds,

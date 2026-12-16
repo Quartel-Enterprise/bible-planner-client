@@ -15,6 +15,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,7 +93,10 @@ internal fun EpisodeWatchSlider(
     }
 }
 
-// Why: subtitles, the skips around play and the settings, as real buttons on the page rather than over the video.
+/*
+ * Why: subtitles, the skips around play, autoplay and the settings, as real buttons on the page rather than over the
+ * video, whose own controls (autoplay's switch among them) don't show in these layouts.
+ */
 @Composable
 internal fun EpisodeWatchTransportRow(
     state: EpisodePlayerUiState.Loaded,
@@ -145,6 +150,19 @@ internal fun EpisodeWatchTransportRow(
             label = stringResource(R.string.episode_player_skip_forward),
             color = MaterialTheme.colorScheme.onSurface,
             onClick = { onEvent(EpisodePlayerUiEvent.OnSkipForwardClick) },
+        )
+        val autoPlayLabel = stringResource(R.string.episode_player_autoplay)
+        Switch(
+            checked = state.isAutoPlayNextEnabled,
+            onCheckedChange = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled)) },
+            thumbContent = {
+                Icon(
+                    imageVector = if (state.isAutoPlayNextEnabled) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                )
+            },
+            modifier = Modifier.semantics { contentDescription = autoPlayLabel },
         )
         IconButton(onClick = { onEvent(EpisodePlayerUiEvent.OnSheetOpen(EpisodePlayerSheet.SETTINGS)) }) {
             Icon(

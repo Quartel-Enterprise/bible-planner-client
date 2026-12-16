@@ -20,6 +20,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareL
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findPreviousEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.helper.loadedSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
@@ -145,6 +146,7 @@ internal class EpisodePlayerUiStateMapper(
             ),
             openSheet = local.openSheet,
             nextEpisode = details.nextEpisode,
+            hasPreviousEpisode = details.hasPreviousEpisode,
             episodes = seriesRows.rows,
             isFinished = currentRow?.isFinished ?: false,
             download = currentRow?.download ?: EpisodeRowDownload.Hidden,
@@ -241,6 +243,7 @@ internal class EpisodePlayerUiStateMapper(
                     )
                 }
             },
+            hasPreviousEpisode = input?.findPreviousEpisodeOrNull(session.episode) != null,
         )
         detailsCache = details
         return details
@@ -386,6 +389,7 @@ private class EpisodeDetails(
     val shareLanguage: Language,
     val shareLink: String,
     val nextEpisode: EpisodeNextUiModel?,
+    val hasPreviousEpisode: Boolean,
 ) {
     fun isFor(
         input: EpisodePlayerInputModel?,

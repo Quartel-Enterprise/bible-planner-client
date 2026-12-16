@@ -248,6 +248,16 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         )
     }
 
+    // Why: the episode before this one, and whether it is locked, are only known to the ViewModel.
+    data object OnPreviousEpisodeClick : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED,
+                AnalyticsEventNames.EPISODE_LOCKED,
+            ),
+        )
+    }
+
     data object OnCountdownCancelClick : EpisodePlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_COUNTDOWN_CANCELLED,

@@ -207,16 +207,27 @@ struct EpisodeWatchTransport: View {
                 onEvent(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: !state.isSubtitlesEnabled))
             }
             Spacer(minLength: 0)
-            symbolButton("gobackward.15", label: strings.text("skip_backward")) {
+            symbolButton("gobackward.10", label: strings.text("skip_backward")) {
                 onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared)
             }
             .disabled(!state.canSkip)
             EpisodePlayPauseButton(state: state, strings: strings, size: 60, background: .accentColor, onEvent: onEvent)
-            symbolButton("goforward.15", label: strings.text("skip_forward")) {
+            symbolButton("goforward.10", label: strings.text("skip_forward")) {
                 onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared)
             }
             .disabled(!state.canSkip)
             Spacer(minLength: 0)
+            // The stage's own controls, autoplay's switch among them, don't show where this row stands in for them.
+            Toggle(
+                strings.text("autoplay"),
+                isOn: Binding(
+                    get: { state.isAutoPlayNextEnabled },
+                    set: { onEvent(EpisodePlayerUiEventOnAutoPlayNextToggle(isEnabled: $0)) }
+                )
+            )
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .fixedSize()
             symbolButton("gearshape", label: strings.text("settings")) {
                 onEvent(EpisodePlayerUiEventOnSheetOpen(sheet: .settings))
             }

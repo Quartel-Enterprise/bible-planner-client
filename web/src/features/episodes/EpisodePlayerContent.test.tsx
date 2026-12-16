@@ -97,18 +97,35 @@ describe('EpisodePlayerContent', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'The fall' })).toBeTruthy()
     expect(screen.getByText('Genesis 3 · Episode 3 of 12 · 10 min')).toBeTruthy()
-    expect(screen.getByText('Leo speaking')).toBeTruthy()
+    expect(screen.getByText('Leo', { selector: 'span' })).toBeTruthy()
+    expect(screen.queryByText('Leo speaking', { selector: '[aria-hidden]' })).toBeNull()
     expect(screen.getByText('Where are we today?').textContent).toBe('Leo: Where are we today?')
     expect(screen.getByRole('slider', { name: 'Position' }).getAttribute('aria-valuetext')).toBe('1:05, 8:55 left')
     expect(screen.queryByRole('region', { name: 'Transcript' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Back 15 seconds' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Forward 15 seconds' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Previous episode' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next episode' }))
 
     expect(events.handlePlayPauseClick).toHaveBeenCalledOnce()
-    expect(events.handleSkipBackwardClick).toHaveBeenCalledOnce()
-    expect(events.handleSkipForwardClick).toHaveBeenCalledOnce()
+    expect(events.handlePreviousEpisodeClick).toHaveBeenCalledOnce()
+    expect(events.handleNextEpisodeClick).toHaveBeenCalledOnce()
+  })
+
+  it('greys out the previous episode on the series first one and the next one on its last', () => {
+    renderLoaded({ hasPreviousEpisode: false, nextEpisode: null })
+
+    expect(screen.getByRole('button', { name: 'Previous episode' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Next episode' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('turns autoplay off from the switch over the video and says so', () => {
+    const events = renderLoaded({ isAutoPlayNextEnabled: true })
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Autoplay' }))
+
+    expect(events.handleAutoPlayNextToggle).toHaveBeenCalledWith(false)
+    expect(screen.getByRole('status').textContent).toBe('Autoplay is off')
   })
 
   it('seeks to where the slider is let go', () => {
@@ -366,7 +383,6 @@ describe('EpisodePlayerContent', () => {
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Subtitles' }))
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Show who is speaking' }))
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Audio only' }))
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Play the next one by itself' }))
 
     expect(within(dialog).getByRole('button', { name: /Speed/ }).textContent).toContain('1.25×')
     expect(within(dialog).getByRole('button', { name: /Sleep timer/ }).textContent).toContain('12:34')
@@ -374,7 +390,7 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleSubtitlesToggle).toHaveBeenCalledWith(false)
     expect(events.handleSpeakerNameToggle).toHaveBeenCalledWith(true)
     expect(events.handleAudioOnlyToggle).toHaveBeenCalledWith(true)
-    expect(events.handleAutoPlayNextToggle).toHaveBeenCalledWith(false)
+    expect(within(dialog).queryByRole('switch', { name: 'Autoplay' })).toBeNull()
   })
 
   it('changes the speed from its panel by a suggestion, a step or the slider, and closes it with Escape', () => {
@@ -459,7 +475,7 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleSheetDismiss).toHaveBeenCalled()
   })
 
-  it('plays or pauses with Space and skips 15 seconds with the arrows', () => {
+  it('plays or pauses with Space and skips 10 seconds with the arrows', () => {
     const events = renderLoaded()
 
     fireEvent.keyDown(document.body, { key: ' ' })

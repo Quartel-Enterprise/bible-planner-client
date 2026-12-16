@@ -59,7 +59,7 @@ internal class EpisodePlaybackControllerImpl(
     observeAuthenticatedUserId: ObserveAuthenticatedUserId,
 ) : EpisodePlaybackController {
     private val followTick: Duration = 200.milliseconds
-    private val skipInterval: Duration = 15.seconds
+    private val skipInterval: Duration = 10.seconds
 
     // Why: URLs whose grant ends within this margin are asked for again before playing, so a long pause can resume.
     private val grantRenewalMargin: Duration = 10.minutes

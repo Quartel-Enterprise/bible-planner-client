@@ -10,6 +10,7 @@ internal class FakeSettingsRepository(
     initial: ChapterListeningSettingsModel,
 ) : ChapterListeningSettingsRepository {
     val settings = MutableStateFlow(initial)
+    val isEpisodeAutoPlayEnabled = MutableStateFlow(true)
 
     override fun observe(): Flow<ChapterListeningSettingsModel> = settings
 
@@ -23,5 +24,11 @@ internal class FakeSettingsRepository(
 
     override suspend fun setWordHighlightEnabled(isEnabled: Boolean) {
         settings.update { it.copy(isWordHighlightEnabled = isEnabled) }
+    }
+
+    override fun observeEpisodeAutoPlayEnabled(): Flow<Boolean> = isEpisodeAutoPlayEnabled
+
+    override suspend fun setEpisodeAutoPlayEnabled(isEnabled: Boolean) {
+        isEpisodeAutoPlayEnabled.value = isEnabled
     }
 }

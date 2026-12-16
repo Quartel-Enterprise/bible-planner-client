@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 internal class ChapterListeningSettingsRepositoryImplTest {
     private val speedKey = floatPreferencesKey("listening_speed")
@@ -55,6 +57,31 @@ internal class ChapterListeningSettingsRepositoryImplTest {
             ),
             repository.observe().first(),
         )
+    }
+
+    @Test
+    fun `GIVEN nothing saved WHEN observing the episode autoplay THEN reads it on`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val isEnabled = repository.observeEpisodeAutoPlayEnabled().first()
+
+        // Then
+        assertTrue(isEnabled)
+    }
+
+    @Test
+    fun `GIVEN episode autoplay turned off WHEN observing THEN reads it off with chapter auto next on`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        repository.setEpisodeAutoPlayEnabled(false)
+
+        // Then
+        assertFalse(repository.observeEpisodeAutoPlayEnabled().first())
+        assertTrue(repository.observe().first().isAutoNextEnabled)
     }
 
     @Test

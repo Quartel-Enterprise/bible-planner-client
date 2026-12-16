@@ -7,3 +7,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 internal fun EpisodeSeriesModel.findEpisodeAfterOrNull(episodeNumber: Int): EpisodeModel? = episodes
     .filter { episode -> episode.number > episodeNumber }
     .minByOrNull(EpisodeModel::number)
+
+internal fun EpisodeSeriesModel.findEpisodeBeforeOrNull(episodeNumber: Int): EpisodeModel? = episodes
+    .filter { episode -> episode.number < episodeNumber }
+    .maxByOrNull(EpisodeModel::number)

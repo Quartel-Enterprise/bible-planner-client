@@ -14,3 +14,6 @@ internal fun EpisodePlayerInputModel.findEpisodeOrNull(episodeNumber: Int): Epis
 
 internal fun EpisodePlayerInputModel.findNextEpisodeOrNull(episodeNumber: Int): EpisodeModel? =
     loadedSeries?.findEpisodeAfterOrNull(episodeNumber)
+
+internal fun EpisodePlayerInputModel.findPreviousEpisodeOrNull(episodeNumber: Int): EpisodeModel? =
+    loadedSeries?.findEpisodeBeforeOrNull(episodeNumber)

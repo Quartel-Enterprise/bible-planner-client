@@ -11,4 +11,9 @@ interface ChapterListeningSettingsRepository {
     suspend fun setAutoNextEnabled(isEnabled: Boolean)
 
     suspend fun setWordHighlightEnabled(isEnabled: Boolean)
+
+    // Why: an episode's autoplay is its own switch, apart from the chapters' "play the next one".
+    fun observeEpisodeAutoPlayEnabled(): Flow<Boolean>
+
+    suspend fun setEpisodeAutoPlayEnabled(isEnabled: Boolean)
 }

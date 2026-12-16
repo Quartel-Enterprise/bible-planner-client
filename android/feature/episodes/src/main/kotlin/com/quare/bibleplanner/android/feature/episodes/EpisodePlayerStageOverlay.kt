@@ -204,7 +204,7 @@ private fun BoxScope.FailureOverlay(
 
 /*
  * Why: a free next episode plays on after a countdown the person can cancel; a locked one offers Pro and listening
- * again instead, and the last episode of the series only offers listening again. With "play the next one by itself"
+ * again instead, and the last episode of the series only offers listening again. With autoplay
  * off there is no countdown, so the next episode waits for a tap.
  */
 @Composable

@@ -41,6 +41,7 @@ import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
@@ -73,6 +74,7 @@ import com.quare.bibleplanner.feature.episodes.timeline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,6 +173,25 @@ internal class EpisodePlayerViewModelTest {
             ),
         ),
     )
+    private val genesisWithoutIntroduction = BookSeriesModel.Loaded(
+        seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(1),
+                episode(2),
+            ),
+        ),
+    )
+    private val genesisSkippingEpisode2 = BookSeriesModel.Loaded(
+        seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(0),
+                episode(1),
+                episode(3),
+            ),
+        ),
+    )
     private val completedGenesis = BookSeriesModel.Loaded(
         genesis.seriesProgress.copy(
             progress = (0..2).map { number ->
@@ -208,6 +229,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var listenedMarks: MutableList<Triple<BookId, Int, Language>>
     private lateinit var notListenedMarks: MutableList<Pair<BookId, Int>>
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
+    private lateinit var isAutoPlaySaved: MutableStateFlow<Boolean>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
 
     @BeforeTest
@@ -1685,6 +1707,286 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN a Pro user WHEN tapping the previous episode THEN tracks it and plays it in place`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 0,
+                        "is_locked" to false,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED),
+            )
+            assertEquals(
+                listOf(
+                    request(
+                        episode = 0,
+                        language = Language.ENGLISH,
+                        title = "Episode 0",
+                        seriesTitle = "Genesis",
+                        duration = ENGLISH_DURATION_SECONDS.seconds,
+                        startPosition = null,
+                    ),
+                ),
+                controller.startedRequests,
+            )
+            assertTrue(commands.isEmpty())
+            assertEquals(0, savedStateHandle.get<Int>("episode_number"))
+        }
+
+    @Test
+    fun `GIVEN a free user WHEN tapping the previous episode to the introduction THEN plays it in place`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = false)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertEquals(listOf(0), controller.startedRequests.map { request -> request.episode })
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                listOf(false),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED).map { params -> params["is_locked"] },
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode playing in Portuguese WHEN tapping the previous episode THEN plays it in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(language = Language.PORTUGUESE_BRAZIL))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertEquals(
+                listOf(Language.PORTUGUESE_BRAZIL),
+                controller.startedRequests.map { request -> request.language },
+            )
+        }
+
+    @Test
+    fun `GIVEN the previous episode played in place WHEN it is in the player THEN shows it without a previous one`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // When
+            controller.setSession(episodeSession(episode = 0))
+
+            // Then
+            val loaded = loadedState()
+            assertEquals(0, loaded.episodeNumber)
+            assertFalse(loaded.hasPreviousEpisode)
+        }
+
+    @Test
+    fun `GIVEN a signed in free user WHEN tapping the locked previous episode THEN opens the paywall only`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = episodeSession(episode = 2),
+                isPro = false,
+                savedState = SavedStateHandle(mapOf("episode_number" to 2)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "is_locked" to true,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED),
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                        "reason" to "not_pro",
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_LOCKED),
+            )
+            assertEquals(2, loadedState().episodeNumber)
+            assertEquals(2, savedStateHandle.get<Int>("episode_number"))
+        }
+
+    @Test
+    fun `GIVEN signed out WHEN tapping the locked previous episode THEN opens the paywall and the login warning`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = episodeSession(episode = 2),
+                isPro = false,
+                userId = null,
+                savedState = SavedStateHandle(mapOf("episode_number" to 2)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(
+                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the introduction WHEN tapping the previous episode THEN neither tracks nor starts anything`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = episodeSession(episode = 0),
+                savedState = SavedStateHandle(mapOf("episode_number" to 0)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED).isEmpty())
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_LOCKED).isEmpty())
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the first episode of a series without an introduction WHEN tapping the previous THEN does nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = genesisWithoutIntroduction)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED).isEmpty())
+            assertTrue(controller.startedRequests.isEmpty())
+            assertFalse(loadedState().hasPreviousEpisode)
+        }
+
+    @Test
+    fun `GIVEN an episode after a skipped number WHEN tapping the previous THEN plays the one before the gap`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = genesisSkippingEpisode2,
+                session = episodeSession(episode = 3),
+                savedState = SavedStateHandle(mapOf("episode_number" to 3)),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertEquals(listOf(1), controller.startedRequests.map { request -> request.episode })
+            assertEquals(
+                listOf(1),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED).map { params ->
+                    params["episode_number"]
+                },
+            )
+        }
+
+    @Test
+    fun `GIVEN the series loading WHEN tapping the previous episode THEN neither tracks nor starts anything`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Loading)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // Then
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_PREVIOUS_CLICKED).isEmpty())
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the previous episode tapped in the countdown WHEN it is in the player THEN shows no countdown`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // When
+            controller.setSession(episodeSession(episode = 0))
+
+            // Then
+            assertNull(loadedState().countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN the previous episode tapped in the countdown WHEN the countdown time passes THEN plays only it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+
+            // When
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            assertEquals(listOf(0), controller.startedRequests.map { request -> request.episode })
+        }
+
+    @Test
+    fun `GIVEN an episode after the introduction WHEN opening the player THEN offers the previous episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertTrue(state.hasPreviousEpisode)
+        }
+
+    @Test
+    fun `GIVEN the series loading WHEN opening the player THEN offers no previous episode`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = BookSeriesModel.Loading)
+
+        // When
+        val state = loadedState()
+
+        // Then
+        assertFalse(state.hasPreviousEpisode)
+    }
+
+    @Test
     fun `GIVEN a reference WHEN tapping it THEN opens it in the reader and tracks its book and chapter`() =
         viewModelStore.runTest {
             // Given
@@ -2649,7 +2951,7 @@ internal class EpisodePlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN play the next one by itself off WHEN the episode ends THEN shows the next one without counting down`() =
+    fun `GIVEN autoplay off WHEN the episode ends THEN shows the next one without counting down`() =
         viewModelStore.runTest {
             // Given
             prepareScenario()
@@ -2668,20 +2970,19 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN the countdown running WHEN turning play the next one by itself off THEN hides the countdown`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+    fun `GIVEN the countdown running WHEN turning autoplay off THEN hides the countdown`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
 
-            // When
-            viewModel.onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled = false))
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled = false))
 
-            // Then
-            assertNull(loadedState().countdownSeconds)
-        }
+        // Then
+        assertNull(loadedState().countdownSeconds)
+    }
 
     @Test
-    fun `GIVEN play the next one by itself turned off in the countdown WHEN its time passes THEN plays nothing`() =
+    fun `GIVEN autoplay turned off in the countdown WHEN its time passes THEN plays nothing`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
@@ -2695,7 +2996,7 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN the episode ended with play the next one by itself off WHEN turning it on THEN counts down from 5`() =
+    fun `GIVEN the episode ended with autoplay off WHEN turning it on THEN counts down from 5`() =
         viewModelStore.runTest {
             // Given
             prepareScenario()
@@ -2707,6 +3008,129 @@ internal class EpisodePlayerViewModelTest {
 
             // Then
             assertEquals(5, loadedState().countdownSeconds)
+        }
+
+    @Test
+    fun `GIVEN autoplay saved on WHEN opening the player THEN shows it on`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isAutoPlayEnabled = true)
+
+        // When
+        val loaded = loadedState()
+
+        // Then
+        assertTrue(loaded.isAutoPlayNextEnabled)
+    }
+
+    @Test
+    fun `GIVEN autoplay saved off WHEN opening the player THEN shows it off`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isAutoPlayEnabled = false)
+
+        // When
+        val loaded = loadedState()
+
+        // Then
+        assertFalse(loaded.isAutoPlayNextEnabled)
+    }
+
+    @Test
+    fun `GIVEN autoplay on WHEN turning it off THEN saves it off`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isAutoPlayEnabled = true)
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled = false))
+
+        // Then
+        assertFalse(isAutoPlaySaved.value)
+        assertFalse(loadedState().isAutoPlayNextEnabled)
+    }
+
+    @Test
+    fun `GIVEN autoplay saved off WHEN turning it on THEN saves it on`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isAutoPlayEnabled = false)
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled = true))
+
+        // Then
+        assertTrue(isAutoPlaySaved.value)
+        assertTrue(loadedState().isAutoPlayNextEnabled)
+    }
+
+    @Test
+    fun `GIVEN saving autoplay still under way WHEN turning it off THEN shows it off at once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isAutoPlaySaveHanging = true)
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled = false))
+
+            // Then
+            assertFalse(loadedState().isAutoPlayNextEnabled)
+            assertTrue(isAutoPlaySaved.value)
+        }
+
+    @Test
+    fun `GIVEN autoplay saved off WHEN the episode ends THEN offers the next without a countdown`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isAutoPlayEnabled = false)
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+            advanceTimeBy(afterCountdown)
+
+            // Then
+            val loaded = loadedState()
+            assertEquals(2, loaded.nextEpisode?.number)
+            assertNull(loaded.countdownSeconds)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN autoplay saved on WHEN another player saves it off THEN shows it off`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(isAutoPlayEnabled = true)
+
+        // When
+        isAutoPlaySaved.value = false
+
+        // Then
+        assertFalse(loadedState().isAutoPlayNextEnabled)
+    }
+
+    @Test
+    fun `GIVEN the countdown running WHEN another player saves autoplay off THEN hides it`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
+
+        // When
+        isAutoPlaySaved.value = false
+
+        // Then
+        assertNull(loadedState().countdownSeconds)
+    }
+
+    @Test
+    fun `GIVEN the episode ended and autoplay saved off WHEN another player saves it on THEN counts down`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.FINISHED),
+                isAutoPlayEnabled = false,
+            )
+
+            // When
+            isAutoPlaySaved.value = true
+
+            // Then
+            val loaded = loadedState()
+            assertTrue(loaded.isAutoPlayNextEnabled)
+            assertEquals(5, loaded.countdownSeconds)
         }
 
     @Test
@@ -2841,6 +3265,16 @@ internal class EpisodePlayerViewModelTest {
         media = media,
     )
 
+    private fun episodeSession(
+        episode: Int,
+        status: EpisodePlaybackStatusModel = EpisodePlaybackStatusModel.PAUSED,
+    ): EpisodePlaybackSessionModel = session(
+        bookId = BookId.GEN,
+        episode = episode,
+        status = status,
+        media = media(englishTimeline),
+    )
+
     @Test
     fun `GIVEN the player WHEN a download of its book fails THEN says the download failed`() = viewModelStore.runTest {
         // Given
@@ -2900,6 +3334,8 @@ internal class EpisodePlayerViewModelTest {
             downloads = emptyList(),
             progressByKey = emptyMap(),
         ),
+        isAutoPlayEnabled: Boolean = true,
+        isAutoPlaySaveHanging: Boolean = false,
     ) {
         bookSeries = MutableStateFlow(series)
         savedStateHandle = savedState
@@ -2915,6 +3351,7 @@ internal class EpisodePlayerViewModelTest {
         trackedEvents = mutableListOf()
         states = mutableListOf()
         downloadEvents = MutableSharedFlow()
+        isAutoPlaySaved = MutableStateFlow(isAutoPlayEnabled)
         actions = mutableListOf()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
@@ -3012,6 +3449,13 @@ internal class EpisodePlayerViewModelTest {
                     shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
                 ),
                 linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
+                autoPlaySetting = EpisodeAutoPlaySetting(
+                    observeEpisodeAutoPlayEnabled = { isAutoPlaySaved },
+                    setEpisodeAutoPlayEnabled = { isEnabled ->
+                        if (isAutoPlaySaveHanging) awaitCancellation()
+                        isAutoPlaySaved.value = isEnabled
+                    },
+                ),
                 trackEvent = trackEvent,
                 observeBookSeries = {
                     seriesObservations++

@@ -75,7 +75,7 @@ export function nextKicker(
   return strings.episode(next.number)
 }
 
-/** Whether the episode can move by 15 seconds: not while it loads nor after a failure, which have no position yet. */
+/** Whether the episode can move by 10 seconds: not while it loads nor after a failure, which have no position yet. */
 export function canSkip(status: string): boolean {
   return status !== 'failed' && status !== 'loading'
 }

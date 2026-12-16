@@ -701,7 +701,7 @@ internal class EpisodePlaybackControllerImplTest {
     }
 
     @Test
-    fun `GIVEN an episode playing WHEN skipping forward THEN seeks 15 seconds past the live position`() =
+    fun `GIVEN an episode playing WHEN skipping forward THEN seeks 10 seconds past the live position`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -712,11 +712,11 @@ internal class EpisodePlaybackControllerImplTest {
             controller.skipForward()
 
             // Then
-            assertEquals(listOf(55.5.seconds), audioPlayer.seeks)
+            assertEquals(listOf(50.5.seconds), audioPlayer.seeks)
         }
 
     @Test
-    fun `GIVEN an episode playing WHEN skipping backward THEN seeks 15 seconds before the live position`() =
+    fun `GIVEN an episode playing WHEN skipping backward THEN seeks 10 seconds before the live position`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -727,31 +727,30 @@ internal class EpisodePlaybackControllerImplTest {
             controller.skipBackward()
 
             // Then
-            assertEquals(listOf(25.seconds), audioPlayer.seeks)
+            assertEquals(listOf(30.seconds), audioPlayer.seeks)
         }
 
     @Test
-    fun `GIVEN an episode 10 seconds in WHEN skipping backward THEN seeks to the beginning`() =
+    fun `GIVEN an episode 5 seconds in WHEN skipping backward THEN seeks to the beginning`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        controller.startEpisode(request)
+        audioPlayer.position = 5.seconds
+
+        // When
+        controller.skipBackward()
+
+        // Then
+        assertEquals(listOf(Duration.ZERO), audioPlayer.seeks)
+    }
+
+    @Test
+    fun `GIVEN an episode 5 seconds from its end WHEN skipping forward THEN seeks to the end`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
             controller.startEpisode(request)
-            audioPlayer.position = 10.seconds
-
-            // When
-            controller.skipBackward()
-
-            // Then
-            assertEquals(listOf(Duration.ZERO), audioPlayer.seeks)
-        }
-
-    @Test
-    fun `GIVEN an episode 10 seconds from its end WHEN skipping forward THEN seeks to the end`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-            controller.startEpisode(request)
-            audioPlayer.position = episodeDuration - 10.seconds
+            audioPlayer.position = episodeDuration - 5.seconds
 
             // When
             controller.skipForward()
@@ -761,7 +760,7 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
-    fun `GIVEN a paused episode WHEN skipping forward THEN moves 15 seconds past the paused position`() =
+    fun `GIVEN a paused episode WHEN skipping forward THEN moves 10 seconds past the paused position`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -773,8 +772,8 @@ internal class EpisodePlaybackControllerImplTest {
             controller.skipForward()
 
             // Then
-            assertEquals(55.seconds, session?.position)
-            assertEquals(listOf(55.seconds), audioPlayer.seeks)
+            assertEquals(50.seconds, session?.position)
+            assertEquals(listOf(50.seconds), audioPlayer.seeks)
         }
 
     @Test
@@ -1459,7 +1458,7 @@ internal class EpisodePlaybackControllerImplTest {
         }
 
     @Test
-    fun `GIVEN an episode playing WHEN the remote next verse command arrives THEN skips 15 seconds forward`() =
+    fun `GIVEN an episode playing WHEN the remote next verse command arrives THEN skips 10 seconds forward`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -1470,11 +1469,11 @@ internal class EpisodePlaybackControllerImplTest {
             mediaSession.commands.tryEmit(ListeningRemoteCommand.NextVerse)
 
             // Then
-            assertEquals(listOf(55.seconds), audioPlayer.seeks)
+            assertEquals(listOf(50.seconds), audioPlayer.seeks)
         }
 
     @Test
-    fun `GIVEN an episode playing WHEN the remote previous verse command arrives THEN skips 15 seconds back`() =
+    fun `GIVEN an episode playing WHEN the remote previous verse command arrives THEN skips 10 seconds back`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -1485,11 +1484,11 @@ internal class EpisodePlaybackControllerImplTest {
             mediaSession.commands.tryEmit(ListeningRemoteCommand.PreviousVerse)
 
             // Then
-            assertEquals(listOf(25.seconds), audioPlayer.seeks)
+            assertEquals(listOf(30.seconds), audioPlayer.seeks)
         }
 
     @Test
-    fun `GIVEN an episode playing WHEN the remote skip forward command arrives THEN skips 15 seconds forward`() =
+    fun `GIVEN an episode playing WHEN the remote skip forward command arrives THEN skips 10 seconds forward`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -1500,11 +1499,11 @@ internal class EpisodePlaybackControllerImplTest {
             mediaSession.commands.tryEmit(ListeningRemoteCommand.SkipForward)
 
             // Then
-            assertEquals(listOf(55.seconds), audioPlayer.seeks)
+            assertEquals(listOf(50.seconds), audioPlayer.seeks)
         }
 
     @Test
-    fun `GIVEN an episode playing WHEN the remote skip backward command arrives THEN skips 15 seconds back`() =
+    fun `GIVEN an episode playing WHEN the remote skip backward command arrives THEN skips 10 seconds back`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
@@ -1515,7 +1514,7 @@ internal class EpisodePlaybackControllerImplTest {
             mediaSession.commands.tryEmit(ListeningRemoteCommand.SkipBackward)
 
             // Then
-            assertEquals(listOf(25.seconds), audioPlayer.seeks)
+            assertEquals(listOf(30.seconds), audioPlayer.seeks)
         }
 
     @Test
@@ -1792,7 +1791,7 @@ internal class EpisodePlaybackControllerImplTest {
                     subtitle = "Genesis",
                     verseNumber = null,
                     artwork = null,
-                    navigation = NowPlayingNavigationModel.Skip(15.seconds),
+                    navigation = NowPlayingNavigationModel.Skip(10.seconds),
                     time = ListeningTimeModel(
                         elapsed = 30.seconds,
                         total = 5.minutes,
@@ -1877,7 +1876,7 @@ internal class EpisodePlaybackControllerImplTest {
 
             // Then
             assertNull(mediaSession.updates.last().artwork)
-            assertEquals(NowPlayingNavigationModel.Skip(15.seconds), mediaSession.updates.last().navigation)
+            assertEquals(NowPlayingNavigationModel.Skip(10.seconds), mediaSession.updates.last().navigation)
         }
 
     @Test

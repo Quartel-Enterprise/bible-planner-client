@@ -102,7 +102,7 @@ describe('the watch page', () => {
     expect(screen.getByRole('button', { name: 'Pause' }).closest('[inert]')).toBeNull()
   })
 
-  it('skips back or forward 15 seconds on a double click on either side of the stage, not in the middle', () => {
+  it('skips back or forward 10 seconds on a double click on either side of the stage, not in the middle', () => {
     const { events } = renderLoaded()
     const stage = stageOf()
     vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 900 } as DOMRect)
@@ -243,7 +243,8 @@ describe('the watch page', () => {
 
     expect(screen.getByRole('button', { name: 'Minimize player' }).closest('[inert]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Player settings' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Back 15 seconds' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Previous episode' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Next episode' })).toBeNull()
   })
 
   it('leaves the keys to an open menu', () => {

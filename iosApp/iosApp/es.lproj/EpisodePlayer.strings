@@ -11,8 +11,8 @@
 "remaining" = "−%@";
 "play" = "Reproducir";
 "pause" = "Pausar";
-"skip_backward" = "Retroceder 15 segundos";
-"skip_forward" = "Avanzar 15 segundos";
+"skip_backward" = "Retroceder 10 segundos";
+"skip_forward" = "Avanzar 10 segundos";
 "speed" = "Velocidad";
 "speed_value" = "%@×";
 "speed_slower" = "Más lento";
@@ -69,7 +69,6 @@
 "series_finished" = "%1$ld / %2$ld completados";
 "audio_only" = "Solo audio";
 "back_to_video" = "Volver al video";
-"autoplay_next" = "Reproducir el siguiente automáticamente";
 "row_title" = "%1$ld. %2$@";
 "episodes" = "Episodios";
 "panel" = "Episodios y transcripción";
@@ -85,3 +84,8 @@
 "share" = "Compartir";
 "copy_link" = "Copiar enlace del episodio";
 "copy_link_at" = "Copiar enlace en este momento (%@)";
+"autoplay" = "Reproducción automática";
+"autoplay_on" = "Reproducción automática activada";
+"autoplay_off" = "Reproducción automática desactivada";
+"previous_episode" = "Episodio anterior";
+"next_episode" = "Episodio siguiente";

@@ -53,7 +53,7 @@ function playLabelOf(status: string, strings: EpisodeMiniPlayerMessages): string
 
 /*
  * Why: the episode's mini player, the chapter's bar with the episode's first scene before its title: the episode and
- * its series with the time left, a tap there opening the player, play or pause, 15 seconds forward and a way to stop.
+ * its series with the time left, a tap there opening the player, play or pause, 10 seconds forward and a way to stop.
  * A failed episode's play button tries again and an ended one's plays it over; a loading one shows a spinner, no button.
  */
 export function EpisodeMiniPlayer({ player, onEvent, className }: Props) {
