@@ -160,13 +160,27 @@ module or area (the reader, the reading plan, day study, Profile, the paywall), 
 the fix is in the backend (`bible-planner-api`) or the landing page (the
 `Quartel-Enterprise/bible-planner-landing-page` repository, checked out next to this one as
 `bible-planner-web-client`, its old name).
-Two pieces that would edit the same file become one piece, or the second is stacked on the first.
-Shared files that many pieces touch (`strings.xml` of a `core` module, the analytics catalog) count
-too. A piece that needs another's result (a client change that needs an API change merged first, a
-screen that builds on another piece's) is stacked too. A stacked piece still starts in step 6 with
-the others, never later: its worktree branches from the other piece's branch (`git worktree add -b
-<its branch> <path> origin/<other branch>`, once the other session pushed it; until then it reads
-and plans), its PR targets that branch, and both its brief and its PR say which piece it builds on.
+Two pieces that would edit the same code become one piece, or the second is stacked on the first.
+Files that pieces only add lines to (a `core` module's `strings.xml`, the analytics catalog) don't
+count: the later PR resolves them by merging `origin/main`, as `create-pr` does. A piece that builds
+on another piece of the same repository (a screen that builds on another piece's) is stacked too.
+
+A stacked piece still starts in step 6 with the others, never later. Pick the branch name of the
+piece it builds on now, and write it in both briefs: the first session uses that name instead of
+making one up. The stacked session runs `worktree-start-task` as usual, so its worktree gets the
+git-ignored config, but once step 7 tells it the other session pushed that branch, it starts its
+branch from it instead of `origin/main` (`git fetch origin <other branch>`, then `git worktree add
+-b <its branch> .claude/worktrees/<name> origin/<other branch>`); until then it reads and plans.
+After each later push to that branch it merges it in again (never a rebase), and it reviews only its
+own commits (`ai-review --base origin/<other branch>`). Its PR targets that branch (`gh pr create
+--base <other branch>`, not `create-pr`'s `--base main`) and goes without `merge-when-green` until
+step 7 retargets it to `main`: with the label, it would merge into the other piece's branch as soon
+as its checks pass. Both its brief and its PR say which piece it builds on.
+
+A piece that needs a PR of another repository merged first (a client change that needs an API
+change) can't branch from it: it starts in step 6 with the others, from `origin/main`, its brief and
+PR name the PR it needs, and its PR goes without `merge-when-green` until step 7 sees that one
+merged (and, for the API, deployed).
 
 Then ask, in one `AskUserQuestion` round (up to four questions; a second round only if the first
 can't hold them all), everything left: each product question with the options and a recommendation,
@@ -182,9 +196,12 @@ repository) and which are stacked on which.
 
 At most three builds fit on this Mac at once (the Gradle, Kotlin and Kotlin/Native daemons of each
 worktree don't fit more). The queue that keeps it so is `./scripts/heavy-check.sh`, which every
-session runs its builds through and which queues them, Blitz Split's builds included. So start
-every session at once in step 6 and let the queue pace the builds: never hold a piece back to
-start it later.
+session runs its builds through and which queues them, Blitz Split's builds included, and a
+worktree's idle Gradle daemon exits after 15 minutes (`org.gradle.daemon.idletimeout` of
+`gradle.properties`), so the worktrees waiting in the queue don't hold its memory for long. So start
+every session at once in step 6 and let the queue pace the builds: never hold a piece back to start
+it later. An emulator or simulator is not queued: each session boots one only when it needs to see
+the screen, and closes it (`scripts/close-task-apps.sh`) as soon as it has.
 
 That is not only about speed. Claude Desktop starts a session only on a turn that comes from the
 person's own message: a turn that a session's note or another event started is refused, and the
@@ -238,6 +255,10 @@ Every brief is self-contained, since the session sees nothing of this conversati
   Its PR description must still say whether its change shows in that image, and on which platforms
   ("The README's image shows this change (iPhone, web)" or "doesn't show this change"): step 8 reads
   that line, and so does the next `create-pr` if this session never gets there.
+- For a stacked piece, or one waiting on another repository's PR: the exceptions of step 4 to that
+  ending (the branch it starts from, the PR's base, the review's base, no `merge-when-green` yet),
+  with the branch or PR it waits for named. For the piece another is stacked on: the branch name
+  picked in step 4.
 - For the backend: say in its PR what a migration does to existing data, and what the client does
   until it is deployed.
 
@@ -250,8 +271,12 @@ Then:
 - Start no session here: every piece started in step 6. If one never did (a refused start, a piece
   found late), propose it as a card and tell the person it waits for their click, in the report too.
 - A session that pushed without its local checks passing: send it back to run them.
-- A stacked PR whose base branch merged (and was deleted): retarget it with `gh pr edit <n> --base
-  main`, or tell its session to.
+- A session that pushed the branch a stacked piece builds on, for the first time or again: tell the
+  stacked session (`SendMessage`) to branch from it now, or to merge it in again.
+- A stacked PR whose base branch merged (and was deleted): tell its session to merge `origin/main`
+  in and retarget its PR (`gh pr edit <n> --base main`), and only then add its `merge-when-green`
+  label. Likewise for a PR that waited for another repository's PR: add its label once that one
+  merged (and, for the API, was deployed).
 - A session asking a product question: forward it to the person as asked, and their answer back with
   their words quoted.
 - Never write the fix here, and never merge a PR yourself unless the person asks. The README's PR
