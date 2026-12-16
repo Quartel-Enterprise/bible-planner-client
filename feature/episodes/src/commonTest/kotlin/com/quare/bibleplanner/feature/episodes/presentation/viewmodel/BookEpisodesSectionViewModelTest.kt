@@ -159,7 +159,7 @@ internal class BookEpisodesSectionViewModelTest {
     @Test
     fun `GIVEN the series failing WHEN opening the book THEN hides the section`() = viewModelStore.runTest {
         // Given
-        val series = BookSeriesModel.Failed
+        val series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE)
         prepareScenario(series = series)
 
         // When

@@ -43,7 +43,10 @@ export interface EpisodeBookGroup {
   readonly books: readonly EpisodeBook[]
 }
 
-/** The tab: status is "loading", "failed" or "loaded", and the rest is only filled while it is "loaded". */
+/**
+ * The tab: status is "loading", "failed", "app_check_failed" (App Check refused the app) or "loaded", and the rest is
+ * only filled while it is "loaded".
+ */
 export interface EpisodesState {
   readonly status: string
   readonly searchQuery: string
@@ -114,7 +117,10 @@ export interface EpisodeSeries {
   readonly parts: readonly EpisodePart[]
 }
 
-/** A series: status is "loading", "loaded", "not_published" or "failed", and series is set while it is "loaded". */
+/**
+ * A series: status is "loading", "loaded", "not_published", "failed" or "app_check_failed" (App Check refused the app),
+ * and series is set while it is "loaded".
+ */
 export interface EpisodeSeriesState {
   readonly status: string
   readonly series: EpisodeSeries | null | undefined

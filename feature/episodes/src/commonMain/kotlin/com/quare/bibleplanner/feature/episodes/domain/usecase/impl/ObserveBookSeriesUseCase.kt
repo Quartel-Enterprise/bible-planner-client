@@ -32,7 +32,7 @@ internal class ObserveBookSeriesUseCase(
 
             EpisodeSeriesResultModel.NotPublished -> emit(BookSeriesModel.NotPublished)
 
-            is EpisodeSeriesResultModel.Failed -> emit(BookSeriesModel.Failed)
+            is EpisodeSeriesResultModel.Failed -> emit(BookSeriesModel.Failed(result.failure))
         }
     }
 }

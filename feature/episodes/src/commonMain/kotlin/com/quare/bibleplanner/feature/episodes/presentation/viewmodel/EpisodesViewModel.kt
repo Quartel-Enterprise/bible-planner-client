@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -139,7 +140,9 @@ class EpisodesViewModel internal constructor(
     ): EpisodesUiState = when (catalog) {
         EpisodeCatalogModel.Loading -> EpisodesUiState.Loading
 
-        EpisodeCatalogModel.Failed -> EpisodesUiState.Failed
+        is EpisodeCatalogModel.Failed -> EpisodesUiState.Failed(
+            isAppCheckRejected = catalog.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+        )
 
         is EpisodeCatalogModel.Loaded -> {
             catalogSeries = catalog.series

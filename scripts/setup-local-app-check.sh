@@ -1,0 +1,154 @@
+#!/bin/bash
+
+# Makes a local debug build talk to the edge functions that require App Check (docs/getting-started.md): the Mac and iOS
+# Debug builds, the Android debug build and the web dev server (`npm run dev`).
+#
+#   1. Puts an APP_CHECK_DEBUG_TOKEN in local.properties, a new UUID when there is none yet.
+#   2. Downloads the gitignored Firebase config files a fresh checkout lacks (the Mac's and the iPhone's
+#      GoogleService-Info.plist, Android's google-services.json); without its own, the Mac app runs with Firebase off,
+#      so with no App Check token, and every episode fails to load.
+#   3. Registers that token as an App Check debug token with each Firebase app (Android, iOS, macOS, web), skipping the
+#      apps that already have it. The token value is never printed nor put on a command line.
+#
+# Usage: scripts/setup-local-app-check.sh [--dry-run]
+#   --dry-run  says what it would do and changes nothing
+#
+# Needs the Firebase CLI signed in (`firebase login`) for step 2 and gcloud signed in (`gcloud auth login`) with an
+# account that can manage the project's App Check for step 3. A step that fails doesn't stop the others; the script
+# then exits non-zero. Run it again whenever a step fails: each one is idempotent.
+# Release builds never read the token, so production is untouched.
+
+set -euo pipefail
+
+dry_run=false
+for argument in "$@"; do
+  case "$argument" in
+    --dry-run) dry_run=true ;;
+    *)
+      echo "Unknown option: $argument" >&2
+      exit 2
+      ;;
+  esac
+done
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+project="bible-planner-98ad6"
+local_properties="$root/local.properties"
+
+read_token() {
+  [ -f "$local_properties" ] || return 0
+  sed -n 's/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]//p' "$local_properties" | tail -n 1 | tr -d '[:space:]'
+}
+
+# 1. The token.
+token="$(read_token)"
+if [ -z "$token" ]; then
+  token="$(uuidgen | tr 'A-Z' 'a-z')"
+  if $dry_run; then
+    echo "Would add a new APP_CHECK_DEBUG_TOKEN to local.properties"
+  elif grep -qE '^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]' "$local_properties" 2>/dev/null; then
+    # Why: the web dev server reads the first APP_CHECK_DEBUG_TOKEN line, so an empty one is filled in place.
+    sed -i '' -E "s/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:].*$/APP_CHECK_DEBUG_TOKEN=$token/" "$local_properties"
+    echo "Filled the empty APP_CHECK_DEBUG_TOKEN of local.properties"
+  else
+    printf '\nAPP_CHECK_DEBUG_TOKEN=%s\n' "$token" >> "$local_properties"
+    echo "Added a new APP_CHECK_DEBUG_TOKEN to local.properties"
+  fi
+else
+  echo "local.properties already has an APP_CHECK_DEBUG_TOKEN"
+fi
+
+# Why: the API never returns a registered token's value, so the display name carries a short hash of it to tell
+# whether this token is already registered with an app.
+token_hash="$(printf '%s' "$token" | shasum -a 256 | cut -c1-12)"
+display_name="local-$token_hash"
+
+failures=0
+
+# 2. The Firebase config files, first: they need only the Firebase CLI, so a registration problem below doesn't keep
+# the Mac's GoogleService-Info.plist away.
+download_config() {
+  local platform="$1" app_id="$2" destination="$3"
+  if [ -f "$root/$destination" ]; then
+    echo "$destination already exists"
+    return
+  fi
+  if $dry_run; then
+    echo "Would download $destination"
+    return
+  fi
+  if firebase apps:sdkconfig "$platform" "$app_id" --project "$project" --out "$root/$destination" > /dev/null 2>&1; then
+    echo "Downloaded $destination"
+  else
+    echo "Couldn't download $destination (is the Firebase CLI signed in? firebase login)" >&2
+    failures=$((failures + 1))
+  fi
+}
+download_config IOS "1:169733566422:ios:2feafdfd34ac7ddc4a7e77" "iosApp/macosApp/GoogleService-Info.plist"
+download_config IOS "1:169733566422:ios:2caa2a8ff08449104a7e77" "iosApp/iosApp/GoogleService-Info.plist"
+download_config ANDROID "1:169733566422:android:27f89679d2191aec4a7e77" "androidApp/google-services.json"
+
+# 3. Register the token with each Firebase app.
+apps=(
+  "Android:1:169733566422:android:27f89679d2191aec4a7e77"
+  "iOS:1:169733566422:ios:2caa2a8ff08449104a7e77"
+  "macOS:1:169733566422:ios:2feafdfd34ac7ddc4a7e77"
+  "Web:1:169733566422:web:3542938d5ec11a004a7e77"
+)
+api="https://firebaseappcheck.googleapis.com/v1/projects/$project/apps"
+
+# Why: the access token and the debug token go to curl in a config file only this user can read, never on its command
+# line, where any process listing processes would see them.
+curl_config="$(mktemp)"
+trap 'rm -f "$curl_config"' EXIT
+chmod 600 "$curl_config"
+
+call_api() {
+  local method="$1" url="$2" body="${3:-}"
+  {
+    printf 'header = "Authorization: Bearer %s"\n' "$access_token"
+    printf 'header = "x-goog-user-project: %s"\n' "$project"
+    printf 'header = "Content-Type: application/json"\n'
+    [ -z "$body" ] || printf 'data = "%s"\n' "$(printf '%s' "$body" | sed 's/["\\]/\\&/g')"
+  } > "$curl_config"
+  curl -sS -X "$method" -K "$curl_config" "$url"
+}
+
+if ! access_token="$(gcloud auth print-access-token 2>/dev/null)"; then
+  echo "gcloud isn't signed in (gcloud auth login): the token isn't registered with Firebase App Check" >&2
+  failures=$((failures + 1))
+  apps=()
+fi
+for entry in ${apps[@]+"${apps[@]}"}; do
+  label="${entry%%:*}"
+  app_id="${entry#*:}"
+  listing="$(call_api GET "$api/$app_id/debugTokens")"
+  if printf '%s' "$listing" | grep -q '"error"'; then
+    echo "$label: couldn't list its debug tokens: $(printf '%s' "$listing" | tr -d '\n' | cut -c1-300)" >&2
+    failures=$((failures + 1))
+    continue
+  fi
+  if printf '%s' "$listing" | grep -q "\"displayName\": \"$display_name\""; then
+    echo "$label: token already registered"
+    continue
+  fi
+  if $dry_run; then
+    echo "$label: would register the token as $display_name"
+    continue
+  fi
+  # Why: a token registered by hand under another name isn't recognised above; registering it again only adds a
+  # second entry for the same value, which Firebase accepts.
+  response="$(call_api POST "$api/$app_id/debugTokens" "{\"displayName\": \"$display_name\", \"token\": \"$token\"}")"
+  if printf '%s' "$response" | grep -q '"error"'; then
+    echo "$label: couldn't register the token: $(printf '%s' "$response" | tr -d '\n' | cut -c1-300)" >&2
+    failures=$((failures + 1))
+    continue
+  fi
+  echo "$label: registered the token as $display_name"
+done
+
+if [ "$failures" -gt 0 ]; then
+  echo "$failures step(s) failed; fix what is reported above and run the script again." >&2
+  exit 1
+fi
+echo "Done. Rebuild the apps and restart npm run dev so they pick up the token."

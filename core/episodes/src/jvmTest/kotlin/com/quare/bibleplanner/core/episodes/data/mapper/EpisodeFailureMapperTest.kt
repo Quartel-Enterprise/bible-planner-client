@@ -57,7 +57,7 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN the function rejects the App Check token WHEN mapping THEN it is unavailable`() = runTest {
+    fun `GIVEN the function rejects the App Check token WHEN mapping THEN it is an App Check rejection`() = runTest {
         // Given
         val exception = functionRefusal("""{"error":"app_check_failed"}""")
 
@@ -65,7 +65,7 @@ internal class EpisodeFailureMapperTest {
         val failure = mapper.toFailure(exception)
 
         // Then
-        assertEquals(EpisodeFailureModel.UNAVAILABLE, failure)
+        assertEquals(EpisodeFailureModel.APP_CHECK_REJECTED, failure)
     }
 
     @Test

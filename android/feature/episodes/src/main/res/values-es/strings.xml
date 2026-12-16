@@ -19,6 +19,7 @@
     <string name="episodes_state_paused">En pausa</string>
     <string name="episodes_empty_search">No se encontró ninguna serie</string>
     <string name="episodes_failed">No se pudieron cargar los episodios. Revisa tu conexión.</string>
+    <string name="episodes_app_check_failed">No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.</string>
     <string name="episodes_partial_failed">Algunas series no se pudieron cargar.</string>
     <string name="episodes_retry">Reintentar</string>
     <string name="episodes_back">Volver</string>

@@ -239,8 +239,9 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
           }}
         />
       </div>
-      {state.status === 'failed' && (
+      {(state.status === 'failed' || state.status === 'app_check_failed') && (
         <EpisodesFailed
+          isAppCheckRejected={state.status === 'app_check_failed'}
           onRetry={() => {
             events.handleRetryClick()
           }}

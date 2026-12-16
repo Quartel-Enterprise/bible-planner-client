@@ -232,31 +232,32 @@ internal class EpisodesRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN the function rejects the App Check token WHEN getting a series THEN it is unavailable`() = runTest {
-        // Given
-        prepareScenario(
-            respond = respondEpisodes(
-                series = {
-                    respondJson(
-                        content = """{"error":"app_check_failed"}""",
-                        status = HttpStatusCode.Unauthorized,
-                    )
-                },
-                catalog = {
-                    respondJson(
-                        content = """{"error":"app_check_failed"}""",
-                        status = HttpStatusCode.Unauthorized,
-                    )
-                },
-            ),
-        )
+    fun `GIVEN the function rejects the App Check token WHEN getting a series THEN it is an App Check rejection`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    series = {
+                        respondJson(
+                            content = """{"error":"app_check_failed"}""",
+                            status = HttpStatusCode.Unauthorized,
+                        )
+                    },
+                    catalog = {
+                        respondJson(
+                            content = """{"error":"app_check_failed"}""",
+                            status = HttpStatusCode.Unauthorized,
+                        )
+                    },
+                ),
+            )
 
-        // When
-        val result = repository.fetchSeries(BookId.GEN)
+            // When
+            val result = repository.fetchSeries(BookId.GEN)
 
-        // Then
-        assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
-    }
+            // Then
+            assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED), result)
+        }
 
     @Test
     fun `GIVEN a series that failed offline WHEN getting it again online THEN asks for the catalog again`() = runTest {

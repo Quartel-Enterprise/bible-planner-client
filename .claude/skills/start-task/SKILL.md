@@ -70,15 +70,19 @@ WT=.claude/worktrees/<short-description>
 cp local.properties "$WT/local.properties"
 cp androidApp/google-services.json "$WT/androidApp/google-services.json"
 cp iosApp/iosApp/GoogleService-Info.plist "$WT/iosApp/iosApp/GoogleService-Info.plist"
+cp iosApp/macosApp/GoogleService-Info.plist "$WT/iosApp/macosApp/GoogleService-Info.plist"
 mkdir -p "$WT/.claude" && cp .claude/settings.local.json "$WT/.claude/settings.local.json"
 ```
 
 - `local.properties` has `sdk.dir` and the local secrets; without it Gradle sync fails.
-- `google-services.json` and `GoogleService-Info.plist` are required by the Android and iOS builds.
+- `google-services.json` and the two `GoogleService-Info.plist` are required by the Android, iOS and
+  Mac builds; without the Mac's, its app runs with Firebase off and edge functions that require App
+  Check (episodes) refuse it.
 - `.claude/settings.local.json` gives the worktree's Claude Code session the same permission
   settings instead of re-prompting for everything.
 
-If one of them doesn't exist in the main checkout, skip it and tell the user which one is missing.
+If one of them doesn't exist in the main checkout, skip it and tell the user which one is missing;
+`scripts/setup-local-app-check.sh` downloads the Firebase files and sets up the App Check token.
 
 Do **not** copy git-ignored build outputs or caches (`.gradle/`, `**/build/`, `.kotlin/`, `.idea/`,
 `.claude/memory/`, `.claude/worktrees/`). Those are regenerated fresh per worktree; copying them can

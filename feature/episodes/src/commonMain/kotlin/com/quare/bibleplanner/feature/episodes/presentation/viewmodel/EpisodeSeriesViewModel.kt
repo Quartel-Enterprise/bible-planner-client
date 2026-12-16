@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
@@ -281,7 +282,9 @@ class EpisodeSeriesViewModel internal constructor(
 
         BookSeriesModel.NotPublished -> EpisodeSeriesUiState.NotPublished
 
-        BookSeriesModel.Failed -> EpisodeSeriesUiState.Failed
+        is BookSeriesModel.Failed -> EpisodeSeriesUiState.Failed(
+            isAppCheckRejected = series.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+        )
 
         is BookSeriesModel.Loaded -> {
             val seriesProgress = series.seriesProgress

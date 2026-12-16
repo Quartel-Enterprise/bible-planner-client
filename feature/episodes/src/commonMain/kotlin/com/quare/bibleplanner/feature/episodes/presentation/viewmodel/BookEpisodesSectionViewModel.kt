@@ -123,7 +123,7 @@ class BookEpisodesSectionViewModel internal constructor(
 
             BookSeriesModel.NotPublished -> BookEpisodesSectionUiState.ComingSoon
 
-            BookSeriesModel.Failed -> BookEpisodesSectionUiState.Hidden
+            is BookSeriesModel.Failed -> BookEpisodesSectionUiState.Hidden
 
             is BookSeriesModel.Loaded -> {
                 val summary = progressSummarizer.calculateSummary(bookSeries.seriesProgress)

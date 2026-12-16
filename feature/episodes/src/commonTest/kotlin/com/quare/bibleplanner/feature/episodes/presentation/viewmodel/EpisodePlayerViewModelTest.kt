@@ -1508,7 +1508,7 @@ internal class EpisodePlayerViewModelTest {
     fun `GIVEN the series failed WHEN retrying THEN asks for the series again`() = viewModelStore.runTest {
         // Given
         prepareScenario(
-            series = BookSeriesModel.Failed,
+            series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE),
             session = null,
         )
 

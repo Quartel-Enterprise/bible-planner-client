@@ -17,6 +17,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinue
 import com.quare.bibleplanner.feature.read.presentation.listening.toClockText
 import kotlin.time.Duration.Companion.seconds
 
+private const val APP_CHECK_FAILED_STATUS = "app_check_failed"
+
 /*
  * Why: the mapping of the episodes presenters lives in a file that isn't @JsExport, so its helpers stay out of the
  * library's exports (and their names can't clash there).
@@ -24,7 +26,10 @@ import kotlin.time.Duration.Companion.seconds
 internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
     EpisodesUiState.Loading -> createEmptyEpisodesState(status = "loading")
 
-    EpisodesUiState.Failed -> createEmptyEpisodesState(status = "failed")
+    // Why: App Check refusing the app has its own status, so the page shows its own message.
+    is EpisodesUiState.Failed -> createEmptyEpisodesState(
+        status = if (isAppCheckRejected) APP_CHECK_FAILED_STATUS else "failed",
+    )
 
     is EpisodesUiState.Loaded -> JsEpisodesState(
         status = "loaded",
@@ -85,8 +90,8 @@ internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
         series = null,
     )
 
-    EpisodeSeriesUiState.Failed -> JsEpisodeSeriesState(
-        status = "failed",
+    is EpisodeSeriesUiState.Failed -> JsEpisodeSeriesState(
+        status = if (isAppCheckRejected) APP_CHECK_FAILED_STATUS else "failed",
         series = null,
     )
 

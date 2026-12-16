@@ -116,7 +116,7 @@ internal class ObserveBookSeriesUseCaseTest {
 
         // Then
         assertEquals(
-            listOf(BookSeriesModel.Loading, BookSeriesModel.Failed),
+            listOf(BookSeriesModel.Loading, BookSeriesModel.Failed(EpisodeFailureModel.NO_CONNECTION)),
             observed,
         )
     }

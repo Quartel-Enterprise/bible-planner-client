@@ -1,4 +1,4 @@
-import { CloudOff, type LucideIcon } from 'lucide-react'
+import { CloudOff, ShieldAlert, type LucideIcon } from 'lucide-react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -28,10 +28,17 @@ export function EpisodesMessage({ Icon, message, onRetry }: MessageProps) {
   )
 }
 
-/** The episodes could not load. */
-export function EpisodesFailed({ onRetry }: { onRetry: () => void }) {
+/**
+ * The episodes could not load. isAppCheckRejected says App Check refused the app, which has its own message, since
+ * checking the connection won't help.
+ */
+export function EpisodesFailed({ isAppCheckRejected, onRetry }: { isAppCheckRejected: boolean; onRetry: () => void }) {
   const { episodes: strings } = useMessages()
-  return <EpisodesMessage Icon={CloudOff} message={strings.failed} onRetry={onRetry} />
+  return isAppCheckRejected ? (
+    <EpisodesMessage Icon={ShieldAlert} message={strings.appCheckFailed} onRetry={onRetry} />
+  ) : (
+    <EpisodesMessage Icon={CloudOff} message={strings.failed} onRetry={onRetry} />
+  )
 }
 
 /** A list of episodes or series while it loads: rows as shapes. */

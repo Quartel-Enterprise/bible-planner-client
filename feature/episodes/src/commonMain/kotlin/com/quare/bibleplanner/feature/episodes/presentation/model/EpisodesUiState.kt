@@ -15,5 +15,8 @@ sealed interface EpisodesUiState {
         val hasFailedSeries: Boolean,
     ) : EpisodesUiState
 
-    data object Failed : EpisodesUiState
+    // Why: App Check refusing the app needs its own message, since checking the connection won't help.
+    data class Failed(
+        val isAppCheckRejected: Boolean,
+    ) : EpisodesUiState
 }

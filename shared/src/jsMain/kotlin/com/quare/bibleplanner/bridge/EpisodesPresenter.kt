@@ -10,7 +10,8 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use the sealed EpisodesUiState, a BookId or a Kotlin List, so the tab crosses as plain values:
- * status is "loading", "failed" or "loaded", and the other fields are only filled while it is "loaded".
+ * status is "loading", "failed", "app_check_failed" (App Check refused the app) or "loaded", and the other fields are
+ * only filled while it is "loaded".
  * continueListening is null while searching, and hasFailedSeries asks for a row to try again the series that didn't
  * load.
  */

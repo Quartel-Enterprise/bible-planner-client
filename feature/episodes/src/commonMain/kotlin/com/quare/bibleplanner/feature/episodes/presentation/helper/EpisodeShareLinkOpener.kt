@@ -73,7 +73,7 @@ class EpisodeShareLinkOpener internal constructor(
 
     private suspend fun open(link: EpisodeShareLinkModel) {
         val bookSeries = observeBookSeries(link.bookId).first { series -> series != BookSeriesModel.Loading }
-        if (bookSeries == BookSeriesModel.Failed) {
+        if (bookSeries is BookSeriesModel.Failed) {
             track(
                 link = link,
                 outcome = EpisodeShareLinkOutcome.FAILED,

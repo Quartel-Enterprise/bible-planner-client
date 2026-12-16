@@ -18,7 +18,7 @@ maintainer for them before the first build:
 | `local.properties` | The Android SDK path plus every secret the app reads: Supabase, RevenueCat, the donation keys and the App Check debug token. |
 | `androidApp/google-services.json` | Firebase for Android — Crashlytics, Analytics and Remote Config. |
 | `iosApp/iosApp/GoogleService-Info.plist` | The same, for iOS. |
-| `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app (`com.quare.bibleplanner.macos`): Crashlytics, Analytics and Remote Config. Optional: without it the Mac app runs with the first two off and reads remote config from the Supabase proxy. |
+| `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app (`com.quare.bibleplanner.macos`): Crashlytics, Analytics, Remote Config and App Check. Without it the Mac app runs with the first two off, reads remote config from the Supabase proxy and sends no App Check token, so episodes don't load. `scripts/setup-local-app-check.sh` downloads it. |
 
 The keys in `local.properties` reach the code through BuildKonfig. A missing one is a warning at
 configuration time, not an error: it compiles to an empty string, and the feature that needs it
@@ -67,10 +67,27 @@ or DeviceCheck (iOS, macOS); a debug build isn't attested by Google or Apple, so
 debug provider, and Firebase accepts its token only once it is registered.
 
 The `get-episode-access` function already requires the token: until yours is registered every
-episode, free episode 0 included, fails as unavailable. The other functions only log it for now,
-but as the backend enforces them one by one (for app versions from `APP_CHECK_MIN_ENFORCED_VERSION`
-on; the JVM desktop app is always exempt), an unregistered debug build is refused by each of them
+episode, free episode 0 included, fails with "Couldn't verify this copy of the app". The other
+functions only log it for now, but as the backend enforces them one by one (for app versions from
+`APP_CHECK_MIN_ENFORCED_VERSION` on; the JVM desktop app is always exempt), an unregistered debug build is refused by each of them
 too: studies, the chat, chapter audio and the rest.
+
+Set it all up with one command, run from the checkout (needs `firebase login` and `gcloud auth login`
+with an account that manages the project's App Check):
+
+```shell
+scripts/setup-local-app-check.sh
+```
+
+It puts a token in `local.properties` when there is none, downloads the gitignored Firebase config
+files a fresh checkout lacks, the Mac's `iosApp/macosApp/GoogleService-Info.plist` included (without
+it the Mac app runs with Firebase off, so it sends no App Check token and every episode fails with
+"Couldn't verify this copy of the app"), and registers the token with the Android, iOS, macOS and
+web Firebase apps, skipping those that already have it under the name `local-<hash>`. A step that
+fails doesn't stop the others. Run it again any time, then rebuild and restart `npm run dev`. When
+App Check refuses an episode request, the app's log says so and names the script, and so does the web console on the dev server.
+
+The rest of this section is what the script does by hand.
 
 Use the team's fixed debug token, so every emulator, simulator and install sends the same one and
 nothing needs registering again: the skills create a fresh emulator per task. It is the
@@ -153,9 +170,10 @@ The native macOS app (see [the macOS app](architecture/native-ui-migration.md#th
 `macosApp` target of `iosApp/iosApp.xcodeproj`, on an Apple silicon Mac with macOS 15 or later. Open the
 project in Xcode, pick the `macosApp` scheme and "My Mac", and run: its "Compile Kotlin Framework" phase
 builds the `Shared` framework for `macosArm64` first, as the iOS target does for the simulator. Its
-`GoogleService-Info.plist` (gitignored, in `iosApp/macosApp`) is optional: without it the app skips Firebase, so
-crash reporting and analytics stay off, remote config comes from the Supabase proxy, and the "Upload Crashlytics
-dSYMs" phase skips the upload. It signs with the team's
+`GoogleService-Info.plist` (gitignored, in `iosApp/macosApp`, downloaded by `scripts/setup-local-app-check.sh`)
+is needed for episodes: without it the app skips Firebase, so it sends no App Check token and `get-episode-access`
+refuses it, crash reporting and analytics stay off, remote config comes from the Supabase proxy, and the "Upload
+Crashlytics dSYMs" phase skips the upload. It signs with the team's
 "Apple Development" identity and the Sign in with Apple entitlement, so running it needs an Xcode account
 in that team. Without one, override `CODE_SIGN_IDENTITY` to `-` (ad hoc) and clear `CODE_SIGN_ENTITLEMENTS`
 locally, without committing it: the app then runs, but signing in to it doesn't work.

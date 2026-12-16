@@ -21,7 +21,7 @@ A lost connection keeps the bytes already downloaded, and the download resumes f
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The episode |
 | `language` | string | `pt-BR` | The language being downloaded |
-| `reason` | string | `no_connection` | `no_connection` \| `login_required` \| `pro_required` \| `not_found` \| `unavailable` \| `no_storage` (not enough space on the device) |
+| `reason` | string | `no_connection` | `no_connection` \| `login_required` \| `pro_required` \| `not_found` \| `unavailable` \| `app_check_rejected` (Firebase App Check refused the app) \| `no_storage` (not enough space on the device) |
 
 ## Notes
 

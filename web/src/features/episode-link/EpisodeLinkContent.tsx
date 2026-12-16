@@ -36,7 +36,7 @@ interface Props {
 export function EpisodeLinkContent({ view, onProClick, onIntroClick, onSeeEpisodes, onRetry }: Props) {
   const { episodeLink: strings } = useMessages()
   if (view.status === 'loading') return <LoadingState />
-  if (view.status === 'failed') return <EpisodesFailed onRetry={onRetry} />
+  if (view.status === 'failed') return <EpisodesFailed isAppCheckRejected={false} onRetry={onRetry} />
   if (view.status === 'unavailable') {
     return (
       <main className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">

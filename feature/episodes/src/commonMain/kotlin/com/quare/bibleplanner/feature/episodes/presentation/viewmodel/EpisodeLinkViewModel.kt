@@ -99,7 +99,7 @@ class EpisodeLinkViewModel internal constructor(
         when {
             latestInput.bookSeries == BookSeriesModel.Loading -> uiState.value = EpisodeLinkUiState.Loading
 
-            latestInput.bookSeries == BookSeriesModel.Failed -> uiState.value = EpisodeLinkUiState.Failed
+            latestInput.bookSeries is BookSeriesModel.Failed -> uiState.value = EpisodeLinkUiState.Failed
 
             episode == null -> uiState.value = EpisodeLinkUiState.Unavailable
 

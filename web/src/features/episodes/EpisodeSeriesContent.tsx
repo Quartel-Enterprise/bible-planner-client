@@ -179,9 +179,10 @@ function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; event
   const { episodes: strings } = useMessages()
   // Why: a screen pushed over the series (the player, the paywall) keeps the celebration for when it is back on top.
   const isTop = useIsTopScreen()
-  if (state?.status === 'failed') {
+  if (state?.status === 'failed' || state?.status === 'app_check_failed') {
     return (
       <EpisodesFailed
+        isAppCheckRejected={state.status === 'app_check_failed'}
         onRetry={() => {
           events.handleRetry()
         }}

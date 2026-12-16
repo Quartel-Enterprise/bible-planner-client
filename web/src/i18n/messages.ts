@@ -1471,6 +1471,7 @@ export const messages: Record<Locale, Messages> = {
       statePaused: 'Paused',
       emptySearch: 'No series found',
       failed: "Couldn't load the episodes. Check your connection.",
+      appCheckFailed: "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.",
       partialFailed: "Some series couldn't load.",
       retry: 'Retry',
       back: 'Back',
@@ -2882,6 +2883,8 @@ export const messages: Record<Locale, Messages> = {
       statePaused: 'Pausado',
       emptySearch: 'Nenhuma série encontrada',
       failed: 'Não foi possível carregar os episódios. Verifique sua conexão.',
+      appCheckFailed:
+        'Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente de novo.',
       partialFailed: 'Algumas séries não puderam ser carregadas.',
       retry: 'Tentar novamente',
       back: 'Voltar',
@@ -4297,6 +4300,8 @@ export const messages: Record<Locale, Messages> = {
       statePaused: 'En pausa',
       emptySearch: 'No se encontró ninguna serie',
       failed: 'No se pudieron cargar los episodios. Revisa tu conexión.',
+      appCheckFailed:
+        'No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.',
       partialFailed: 'Algunas series no se pudieron cargar.',
       retry: 'Reintentar',
       back: 'Volver',
@@ -5024,6 +5029,7 @@ export interface EpisodesMessages {
   statePaused: string
   emptySearch: string
   failed: string
+  appCheckFailed: string
   partialFailed: string
   retry: string
   back: string

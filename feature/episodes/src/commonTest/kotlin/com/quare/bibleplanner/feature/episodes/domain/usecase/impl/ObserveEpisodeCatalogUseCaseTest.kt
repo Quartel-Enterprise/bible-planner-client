@@ -208,7 +208,7 @@ internal class ObserveEpisodeCatalogUseCaseTest {
 
             // Then
             assertEquals(
-                listOf(EpisodeCatalogModel.Loading, EpisodeCatalogModel.Failed),
+                listOf(EpisodeCatalogModel.Loading, EpisodeCatalogModel.Failed(EpisodeFailureModel.NO_CONNECTION)),
                 observed,
             )
         }

@@ -191,15 +191,29 @@ internal class EpisodeSeriesViewModelTest {
     @Test
     fun `GIVEN the series failing WHEN opening it THEN shows Failed`() = viewModelStore.runTest {
         // Given
-        val series = BookSeriesModel.Failed
+        val series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE)
         prepareScenario(series = series)
 
         // When
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(EpisodeSeriesUiState.Failed, state)
+        assertEquals(EpisodeSeriesUiState.Failed(isAppCheckRejected = false), state)
     }
+
+    @Test
+    fun `GIVEN App Check rejected the series WHEN opening it THEN shows the App Check failure`() =
+        viewModelStore.runTest {
+            // Given
+            val series = BookSeriesModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED)
+            prepareScenario(series = series)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodeSeriesUiState.Failed(isAppCheckRejected = true), state)
+        }
 
     @Test
     fun `GIVEN a loaded series WHEN opening it THEN shows the summary the continue action and the parts`() =
@@ -511,7 +525,7 @@ internal class EpisodeSeriesViewModelTest {
     @Test
     fun `GIVEN the series failed WHEN clicking retry THEN fetches the series again`() = viewModelStore.runTest {
         // Given
-        prepareScenario(series = BookSeriesModel.Failed)
+        prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE))
 
         // When
         viewModel.onEvent(EpisodeSeriesUiEvent.OnRetryClick)
