@@ -11,7 +11,14 @@ import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
 import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
 import { continueLabel } from './format'
-import type { EpisodeBook, EpisodesContinue, EpisodesEvents, EpisodesState } from './model'
+import {
+  isAppCheckFailedStatus,
+  isFailedStatus,
+  type EpisodeBook,
+  type EpisodesContinue,
+  type EpisodesEvents,
+  type EpisodesState,
+} from './model'
 import type { OpenSeries } from './openSeries'
 
 function SectionTitle({ id, children }: { id: string; children: string }) {
@@ -239,9 +246,9 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
           }}
         />
       </div>
-      {(state.status === 'failed' || state.status === 'app_check_failed') && (
+      {isFailedStatus(state.status) && (
         <EpisodesFailed
-          isAppCheckRejected={state.status === 'app_check_failed'}
+          isAppCheckRejected={isAppCheckFailedStatus(state.status)}
           onRetry={() => {
             events.handleRetryClick()
           }}

@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -77,11 +75,8 @@ internal fun EpisodesContent(
         when (state) {
             EpisodesUiState.Loading -> EpisodesLoadingContent(modifier = bodyModifier.padding(bottom = bottomPadding))
 
-            is EpisodesUiState.Failed -> EpisodesMessageContent(
-                icon = if (state.isAppCheckRejected) Icons.Default.GppBad else Icons.Default.CloudOff,
-                message = stringResource(
-                    if (state.isAppCheckRejected) R.string.episodes_app_check_failed else R.string.episodes_failed,
-                ),
+            is EpisodesUiState.Failed -> EpisodesFailedContent(
+                isAppCheckRejected = state.isAppCheckRejected,
                 onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
                 modifier = bodyModifier.padding(bottom = bottomPadding),
             )

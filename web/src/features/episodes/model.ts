@@ -390,3 +390,13 @@ export interface EpisodePlayerEvents {
   /** Whether the page is visible; a hidden tab plays the audio on but draws no stage. */
   handleVisibleChange(isVisible: boolean): void
 }
+
+/** Whether a tab's or a series' status is a failure to load, which EpisodesFailed draws. */
+export function isFailedStatus(status: string | undefined): boolean {
+  return status === 'failed' || isAppCheckFailedStatus(status)
+}
+
+/** Whether the failure is App Check refusing the app, which has its own message. */
+export function isAppCheckFailedStatus(status: string | undefined): boolean {
+  return status === 'app_check_failed'
+}

@@ -257,6 +257,8 @@ internal class EpisodesRepositoryImplTest {
 
             // Then
             assertEquals(EpisodeSeriesResultModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED), result)
+            // Why: the book's own call would be refused the same way, so only the catalog was asked for.
+            assertEquals(1, functionRequests().size)
         }
 
     @Test

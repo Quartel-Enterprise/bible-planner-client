@@ -179,8 +179,21 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed, state)
+            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false), state)
             assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN App Check rejected the series WHEN the link resolves THEN it failed for App Check`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED))
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = true), state)
         }
 
     @Test
@@ -378,7 +391,7 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed, state)
+            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false), state)
         }
 
     @Test

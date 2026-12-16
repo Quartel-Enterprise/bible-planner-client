@@ -9,8 +9,11 @@ import { useMessages } from '@/i18n/I18nProvider'
 export type EpisodeLinkView =
   | { readonly status: 'loading' }
   | { readonly status: 'unavailable' }
-  /** The series couldn't load (offline): a retry asks again, so an outage never reads as a missing episode. */
-  | { readonly status: 'failed' }
+  /**
+   * The series couldn't load (offline, or App Check refused the app): a retry asks again, so an outage never reads as a
+   * missing episode.
+   */
+  | { readonly status: 'failed'; readonly isAppCheckRejected: boolean }
   | {
       readonly status: 'locked'
       readonly bookName: string
@@ -36,7 +39,7 @@ interface Props {
 export function EpisodeLinkContent({ view, onProClick, onIntroClick, onSeeEpisodes, onRetry }: Props) {
   const { episodeLink: strings } = useMessages()
   if (view.status === 'loading') return <LoadingState />
-  if (view.status === 'failed') return <EpisodesFailed isAppCheckRejected={false} onRetry={onRetry} />
+  if (view.status === 'failed') return <EpisodesFailed isAppCheckRejected={view.isAppCheckRejected} onRetry={onRetry} />
   if (view.status === 'unavailable') {
     return (
       <main className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">

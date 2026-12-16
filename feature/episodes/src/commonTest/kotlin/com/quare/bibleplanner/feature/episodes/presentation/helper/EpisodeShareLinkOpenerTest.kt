@@ -272,6 +272,21 @@ internal class EpisodeShareLinkOpenerTest {
         }
 
     @Test
+    fun `GIVEN App Check rejected the series WHEN opening its link THEN says the app could not be verified`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED))
+
+            // When
+            opener.open("https://www.bibleplanner.app/e/genesis/1")
+
+            // Then
+            val message = assertIs<AppSnackbarMessage.Resource>(messages.single())
+            assertEquals("episode_link_app_check_failed", message.key)
+            assertEquals("failed", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
+        }
+
+    @Test
     fun `GIVEN a player of the book already open WHEN opening a link THEN shows that player again`() =
         runTest(testDispatcher) {
             // Given

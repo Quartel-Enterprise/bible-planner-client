@@ -47,8 +47,19 @@ if [ -z "$token" ]; then
   if $dry_run; then
     echo "Would add a new APP_CHECK_DEBUG_TOKEN to local.properties"
   elif grep -qE '^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:]' "$local_properties" 2>/dev/null; then
-    # Why: the web dev server reads the first APP_CHECK_DEBUG_TOKEN line, so an empty one is filled in place.
-    sed -i '' -E "s/^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:].*$/APP_CHECK_DEBUG_TOKEN=$token/" "$local_properties"
+    # Why: an empty APP_CHECK_DEBUG_TOKEN line is filled in place rather than shadowed by a second one; the file is
+    # rewritten in the shell, so the token never reaches another process's command line.
+    filled="$(mktemp)"
+    chmod 600 "$filled"
+    while IFS= read -r line || [ -n "$line" ]; do
+      if [[ "$line" =~ ^[[:space:]]*APP_CHECK_DEBUG_TOKEN[[:space:]]*[=:] ]]; then
+        printf 'APP_CHECK_DEBUG_TOKEN=%s\n' "$token"
+      else
+        printf '%s\n' "$line"
+      fi
+    done < "$local_properties" > "$filled"
+    cat "$filled" > "$local_properties"
+    rm -f "$filled"
     echo "Filled the empty APP_CHECK_DEBUG_TOKEN of local.properties"
   else
     printf '\nAPP_CHECK_DEBUG_TOKEN=%s\n' "$token" >> "$local_properties"
@@ -111,7 +122,8 @@ call_api() {
     printf 'header = "Content-Type: application/json"\n'
     [ -z "$body" ] || printf 'data = "%s"\n' "$(printf '%s' "$body" | sed 's/["\\]/\\&/g')"
   } > "$curl_config"
-  curl -sS -X "$method" -K "$curl_config" "$url"
+  # Why: under set -e a failed curl would end the script; it becomes an "error" the caller reports and moves past.
+  curl -sS -X "$method" -K "$curl_config" "$url" 2>&1 || printf '"error": curl exited with status %s' "$?"
 }
 
 if ! access_token="$(gcloud auth print-access-token 2>/dev/null)"; then
