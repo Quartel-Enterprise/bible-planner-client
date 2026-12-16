@@ -15,6 +15,7 @@ internal class EpisodePlaybackFailureWatcher(
         EpisodeFailureModel.NO_CONNECTION,
         EpisodeFailureModel.UNAVAILABLE,
         EpisodeFailureModel.NOT_FOUND,
+        EpisodeFailureModel.APP_CHECK_REJECTED,
     )
     private var startedBookId: BookId? = null
     private var startedEpisodeNumber: Int? = null

@@ -11,7 +11,10 @@ sealed interface EpisodeLinkUiState {
 
     data object Unavailable : EpisodeLinkUiState
 
-    data object Failed : EpisodeLinkUiState
+    // Why: App Check refusing the app needs its own message, since checking the connection won't help.
+    data class Failed(
+        val isAppCheckRejected: Boolean,
+    ) : EpisodeLinkUiState
 
     data class Locked(
         val bookName: String,

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -172,14 +173,27 @@ internal class EpisodeLinkViewModelTest {
     fun `GIVEN a series that failed to load WHEN the link resolves THEN it failed and navigates nowhere`() =
         viewModelStore.runTest {
             // Given
-            prepareScenario(series = BookSeriesModel.Failed)
+            prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE))
 
             // When
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed, state)
+            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false), state)
             assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN App Check rejected the series WHEN the link resolves THEN it failed for App Check`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED))
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = true), state)
         }
 
     @Test
@@ -187,7 +201,7 @@ internal class EpisodeLinkViewModelTest {
         viewModelStore.runTest {
             // Given
             prepareScenario(
-                series = BookSeriesModel.Failed,
+                series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE),
                 seriesOnRetry = genesis,
                 isPro = true,
             )
@@ -369,7 +383,7 @@ internal class EpisodeLinkViewModelTest {
         viewModelStore.runTest {
             // Given
             prepareScenario(
-                series = BookSeriesModel.Failed,
+                series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE),
                 isProFlow = emptyFlow(),
             )
 
@@ -377,7 +391,7 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed, state)
+            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false), state)
         }
 
     @Test

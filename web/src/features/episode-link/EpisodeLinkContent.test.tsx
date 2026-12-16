@@ -41,12 +41,18 @@ describe('EpisodeLinkContent', () => {
   })
 
   it('offers a retry when the series could not load, as the Episodes tab does', () => {
-    const handlers = renderLink({ status: 'failed' })
+    const handlers = renderLink({ status: 'failed', isAppCheckRejected: false })
 
     expect(screen.queryByText("This episode isn't available")).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(handlers.onRetry).toHaveBeenCalledOnce()
+  })
+
+  it('says the app could not be verified when App Check refuses the series', () => {
+    renderLink({ status: 'failed', isAppCheckRejected: true })
+
+    expect(screen.getByRole('status').textContent).toContain("Couldn't verify this copy of the app")
   })
 
   it('offers Pro and the free introduction for a locked episode', () => {

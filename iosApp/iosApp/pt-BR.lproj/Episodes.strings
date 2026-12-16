@@ -18,6 +18,7 @@
 "state_paused" = "Pausado";
 "empty_search" = "Nenhuma série encontrada";
 "failed" = "Não foi possível carregar os episódios. Verifique sua conexão.";
+"app_check_failed" = "Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente de novo.";
 "partial_failed" = "Algumas séries não puderam ser carregadas.";
 "retry" = "Tentar novamente";
 "back" = "Voltar";

@@ -50,11 +50,14 @@ const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properti
  */
 function useLocalDebugToken() {
   if (process.env.VITE_APPCHECK_DEBUG_TOKEN !== undefined || !fs.existsSync(localPropertiesFile)) return
-  const line = fs
+  // Why: read as Gradle and scripts/setup-local-app-check.sh read it, the last line winning and `=` or `:` with spaces
+  // around it, so the dev server sends the token the script registered.
+  const token = fs
     .readFileSync(localPropertiesFile, 'utf8')
     .split(/\r?\n/)
-    .find((entry) => entry.trim().startsWith('APP_CHECK_DEBUG_TOKEN='))
-  const token = line?.slice(line.indexOf('=') + 1).trim()
+    .map((entry) => /^\s*APP_CHECK_DEBUG_TOKEN\s*[=:]\s*(.*)$/.exec(entry)?.[1]?.trim())
+    .filter((value) => value !== undefined)
+    .at(-1)
   if (token !== undefined && token !== '') process.env.VITE_APPCHECK_DEBUG_TOKEN = token
 }
 

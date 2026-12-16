@@ -191,7 +191,7 @@ internal class EpisodePlayerUiStateMapperTest {
             playback = playback,
             input = input(
                 isPro = false,
-                bookSeries = BookSeriesModel.Failed,
+                bookSeries = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE),
             ),
         )
 
@@ -1086,7 +1086,7 @@ internal class EpisodePlayerUiStateMapperTest {
         // Given
         val input = input(
             isPro = true,
-            bookSeries = BookSeriesModel.Failed,
+            bookSeries = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE),
             downloads = supportedDownloads(),
         )
 

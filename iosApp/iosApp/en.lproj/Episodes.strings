@@ -18,6 +18,7 @@
 "state_paused" = "Paused";
 "empty_search" = "No series found";
 "failed" = "Couldn't load the episodes. Check your connection.";
+"app_check_failed" = "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.";
 "partial_failed" = "Some series couldn't load.";
 "retry" = "Retry";
 "back" = "Back";

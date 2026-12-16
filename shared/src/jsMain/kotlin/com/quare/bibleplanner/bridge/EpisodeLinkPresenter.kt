@@ -13,7 +13,8 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use the sealed EpisodeLinkUiState, so status is "loading", "unavailable", "failed" (the
- * series couldn't load: handleRetryClick asks again), "locked" or "opened",
+ * series couldn't load: handleRetryClick asks again), "app_check_failed" (the same, App Check refused the app),
+ * "locked" or "opened",
  * and the locked episode's names are only filled while it is "locked" (introEpisodeNumber null when the book has no
  * free introduction).
  */
@@ -77,7 +78,9 @@ private fun EpisodeLinkUiState.toJs(): JsEpisodeLinkState = when (this) {
 
     EpisodeLinkUiState.Unavailable -> createEmptyLinkState(status = "unavailable")
 
-    EpisodeLinkUiState.Failed -> createEmptyLinkState(status = "failed")
+    is EpisodeLinkUiState.Failed -> createEmptyLinkState(
+        status = if (isAppCheckRejected) "app_check_failed" else "failed",
+    )
 
     EpisodeLinkUiState.Opened -> createEmptyLinkState(status = "opened")
 

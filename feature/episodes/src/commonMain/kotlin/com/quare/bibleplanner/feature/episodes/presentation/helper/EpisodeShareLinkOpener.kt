@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import bibleplanner.feature.episodes.generated.strings.BundledStrings
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
@@ -73,16 +74,23 @@ class EpisodeShareLinkOpener internal constructor(
 
     private suspend fun open(link: EpisodeShareLinkModel) {
         val bookSeries = observeBookSeries(link.bookId).first { series -> series != BookSeriesModel.Loading }
-        if (bookSeries == BookSeriesModel.Failed) {
+        if (bookSeries is BookSeriesModel.Failed) {
             track(
                 link = link,
                 outcome = EpisodeShareLinkOutcome.FAILED,
             )
             showEpisodesTab()
-            showMessage(
-                key = FAILED_MESSAGE_KEY,
-                text = BundledStrings.episode_link_failed,
-            )
+            if (bookSeries.failure == EpisodeFailureModel.APP_CHECK_REJECTED) {
+                showMessage(
+                    key = APP_CHECK_FAILED_MESSAGE_KEY,
+                    text = BundledStrings.episode_link_app_check_failed,
+                )
+            } else {
+                showMessage(
+                    key = FAILED_MESSAGE_KEY,
+                    text = BundledStrings.episode_link_failed,
+                )
+            }
             return
         }
         val episode = (bookSeries as? BookSeriesModel.Loaded)
@@ -214,5 +222,6 @@ class EpisodeShareLinkOpener internal constructor(
     private companion object {
         const val UNAVAILABLE_MESSAGE_KEY = "episode_link_unavailable"
         const val FAILED_MESSAGE_KEY = "episode_link_failed"
+        const val APP_CHECK_FAILED_MESSAGE_KEY = "episode_link_app_check_failed"
     }
 }

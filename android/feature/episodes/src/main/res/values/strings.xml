@@ -19,6 +19,7 @@
     <string name="episodes_state_paused">Paused</string>
     <string name="episodes_empty_search">No series found</string>
     <string name="episodes_failed">Couldn\'t load the episodes. Check your connection.</string>
+    <string name="episodes_app_check_failed">Couldn\'t verify this copy of the app, so the episodes can\'t load. Update the app and try again.</string>
     <string name="episodes_partial_failed">Some series couldn\'t load.</string>
     <string name="episodes_retry">Retry</string>
     <string name="episodes_back">Back</string>

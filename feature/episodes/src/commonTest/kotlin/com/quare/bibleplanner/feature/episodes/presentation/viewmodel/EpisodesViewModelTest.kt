@@ -166,15 +166,29 @@ internal class EpisodesViewModelTest {
     @Test
     fun `GIVEN the catalog failed WHEN opening the tab THEN shows Failed`() = viewModelStore.runTest {
         // Given
-        val catalogModel = EpisodeCatalogModel.Failed
+        val catalogModel = EpisodeCatalogModel.Failed(EpisodeFailureModel.UNAVAILABLE)
         prepareScenario(catalogModel = catalogModel)
 
         // When
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(EpisodesUiState.Failed, state)
+        assertEquals(EpisodesUiState.Failed(isAppCheckRejected = false), state)
     }
+
+    @Test
+    fun `GIVEN App Check rejected the catalog WHEN opening the tab THEN shows the App Check failure`() =
+        viewModelStore.runTest {
+            // Given
+            val catalogModel = EpisodeCatalogModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED)
+            prepareScenario(catalogModel = catalogModel)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(EpisodesUiState.Failed(isAppCheckRejected = true), state)
+        }
 
     @Test
     fun `GIVEN books in any order WHEN opening the tab THEN groups them by Bible group in canonical order`() =
@@ -703,7 +717,7 @@ internal class EpisodesViewModelTest {
     @Test
     fun `GIVEN the catalog failed WHEN clicking retry THEN observes the catalog again`() = viewModelStore.runTest {
         // Given
-        prepareScenario(catalogModel = EpisodeCatalogModel.Failed)
+        prepareScenario(catalogModel = EpisodeCatalogModel.Failed(EpisodeFailureModel.UNAVAILABLE))
 
         // When
         viewModel.onEvent(EpisodesUiEvent.OnRetryClick)

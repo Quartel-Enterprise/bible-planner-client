@@ -35,7 +35,7 @@ internal class ObserveEpisodeCatalogUseCase(
 
             // Why: without the catalog it's unknown which books are coming, so only the downloaded series are listed.
             is EpisodeCatalogResultModel.Failed -> if (result.offlineSeries.isEmpty()) {
-                emit(EpisodeCatalogModel.Failed)
+                emit(EpisodeCatalogModel.Failed(result.failure))
             } else {
                 emitAll(
                     observeProgress(

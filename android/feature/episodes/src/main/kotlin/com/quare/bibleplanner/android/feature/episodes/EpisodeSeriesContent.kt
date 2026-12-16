@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -101,9 +100,8 @@ internal fun EpisodeSeriesContent(
         when (state) {
             EpisodeSeriesUiState.Loading -> EpisodesLoadingContent(modifier = bodyModifier)
 
-            EpisodeSeriesUiState.Failed -> EpisodesMessageContent(
-                icon = Icons.Default.CloudOff,
-                message = stringResource(R.string.episodes_failed),
+            is EpisodeSeriesUiState.Failed -> EpisodesFailedContent(
+                isAppCheckRejected = state.isAppCheckRejected,
                 onRetryClick = { onEvent(EpisodeSeriesUiEvent.OnRetryClick) },
                 modifier = bodyModifier,
             )

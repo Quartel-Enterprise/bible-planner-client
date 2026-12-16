@@ -21,6 +21,8 @@ import { EpisodeSeriesCompletedBadge, EpisodeSeriesCompletedDialog } from './Epi
 import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
 import { continueLabel, partTitle, rowMeta, rowStateText } from './format'
 import {
+  isAppCheckFailedStatus,
+  isFailedStatus,
   SERIES_TITLE_ID,
   type EpisodePart,
   type EpisodeRow,
@@ -179,9 +181,10 @@ function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; event
   const { episodes: strings } = useMessages()
   // Why: a screen pushed over the series (the player, the paywall) keeps the celebration for when it is back on top.
   const isTop = useIsTopScreen()
-  if (state?.status === 'failed') {
+  if (isFailedStatus(state?.status)) {
     return (
       <EpisodesFailed
+        isAppCheckRejected={isAppCheckFailedStatus(state?.status)}
         onRetry={() => {
           events.handleRetry()
         }}

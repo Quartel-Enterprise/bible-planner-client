@@ -102,6 +102,14 @@ describe('EpisodeSeriesContent', () => {
     expect(events.handleRetry).toHaveBeenCalledOnce()
   })
 
+  it('says the app could not be verified when App Check refuses the series', () => {
+    const events = renderContent({ status: 'app_check_failed', series: null })
+
+    expect(screen.getByRole('status').textContent).toContain("Couldn't verify this copy of the app")
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(events.handleRetry).toHaveBeenCalledOnce()
+  })
+
   it('says a series is not out yet', () => {
     renderContent({ status: 'not_published', series: null })
 

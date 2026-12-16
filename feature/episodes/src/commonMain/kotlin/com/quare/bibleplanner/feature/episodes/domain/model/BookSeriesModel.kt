@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.domain.model
 
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+
 sealed interface BookSeriesModel {
     data object Loading : BookSeriesModel
 
@@ -9,5 +11,7 @@ sealed interface BookSeriesModel {
 
     data object NotPublished : BookSeriesModel
 
-    data object Failed : BookSeriesModel
+    data class Failed(
+        val failure: EpisodeFailureModel,
+    ) : BookSeriesModel
 }

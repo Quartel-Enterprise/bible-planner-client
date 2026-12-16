@@ -59,6 +59,11 @@ internal class EpisodesRepositoryImpl(
     // Why: a grant is renewed this long before it expires, so a file requested right after never meets an expired one.
     private val grantRenewalMargin: Duration = 10.minutes
 
+    private val failuresSkippingBookCall = setOf(
+        EpisodeFailureModel.NO_CONNECTION,
+        EpisodeFailureModel.APP_CHECK_REJECTED,
+    )
+
     private val mutex = Mutex()
 
     // Why: two screens asking for the same episode at once share one grant instead of each asking the function.
@@ -150,8 +155,13 @@ internal class EpisodesRepositoryImpl(
             },
             onFailure = failureMapper::toFailure,
         )
-        // Why: with no connection the book's own call would fail the same way, so it isn't made.
-        val result: EpisodeSeriesResultModel = if (catalogFailure == EpisodeFailureModel.NO_CONNECTION) {
+        /*
+         * Why: with no connection, or with App Check refusing the app, the book's own call would fail the same way, so
+         * it isn't made.
+         */
+        val result: EpisodeSeriesResultModel = if (catalogFailure != null &&
+            catalogFailure in failuresSkippingBookCall
+        ) {
             EpisodeSeriesResultModel.Failed(catalogFailure)
         } else {
             fetchBookSeries(bookId)

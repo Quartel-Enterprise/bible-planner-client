@@ -1,5 +1,6 @@
 <resources>
     <string name="episode_link_unavailable">This episode isn't available. The link may be incomplete, or the episode isn't published yet.</string>
     <string name="episode_link_failed">Couldn't load this episode. Check your connection and open the link again.</string>
+    <string name="episode_link_app_check_failed">Couldn\'t verify this copy of the app, so this episode can\'t load. Update the app and open the link again.</string>
     <string name="episode_link_copied">Link copied</string>
 </resources>

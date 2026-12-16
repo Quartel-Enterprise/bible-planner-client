@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.episodes.domain.usecase.FindEpisodeBookId
@@ -99,7 +100,9 @@ class EpisodeLinkViewModel internal constructor(
         when {
             latestInput.bookSeries == BookSeriesModel.Loading -> uiState.value = EpisodeLinkUiState.Loading
 
-            latestInput.bookSeries == BookSeriesModel.Failed -> uiState.value = EpisodeLinkUiState.Failed
+            latestInput.bookSeries is BookSeriesModel.Failed -> uiState.value = EpisodeLinkUiState.Failed(
+                isAppCheckRejected = latestInput.bookSeries.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+            )
 
             episode == null -> uiState.value = EpisodeLinkUiState.Unavailable
 
@@ -148,7 +151,7 @@ class EpisodeLinkViewModel internal constructor(
 
     // Why: only a series that couldn't load is asked for again; one loading or loaded needs nothing.
     private fun retry() {
-        if (uiState.value == EpisodeLinkUiState.Failed) seriesRetryCount.update { count -> count + 1 }
+        if (uiState.value is EpisodeLinkUiState.Failed) seriesRetryCount.update { count -> count + 1 }
     }
 
     private fun onProClick() {

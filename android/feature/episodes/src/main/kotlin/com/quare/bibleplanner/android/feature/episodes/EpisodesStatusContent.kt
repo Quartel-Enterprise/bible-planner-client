@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -25,6 +28,22 @@ import androidx.compose.ui.unit.dp
 private val messageTopPadding = 72.dp
 private val messageSidePadding = 24.dp
 private val messageIconSize = 48.dp
+
+@Composable
+internal fun EpisodesFailedContent(
+    isAppCheckRejected: Boolean,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EpisodesMessageContent(
+        icon = if (isAppCheckRejected) Icons.Default.GppBad else Icons.Default.CloudOff,
+        message = stringResource(
+            if (isAppCheckRejected) R.string.episodes_app_check_failed else R.string.episodes_failed,
+        ),
+        onRetryClick = onRetryClick,
+        modifier = modifier,
+    )
+}
 
 @Composable
 internal fun EpisodesLoadingContent(modifier: Modifier = Modifier) {

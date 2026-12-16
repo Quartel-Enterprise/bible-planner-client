@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -259,7 +260,7 @@ internal class EpisodeShareLinkOpenerTest {
     fun `GIVEN a series that failed to load WHEN opening its link THEN shows the Episodes tab and says so`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(series = BookSeriesModel.Failed)
+            prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.UNAVAILABLE))
 
             // When
             opener.open("https://www.bibleplanner.app/e/genesis/1")
@@ -267,6 +268,21 @@ internal class EpisodeShareLinkOpenerTest {
             // Then
             assertEquals(listOf<MainNavRouteDestination>(MainNavRouteDestination.Episodes), tabs)
             assertEquals(1, messages.size)
+            assertEquals("failed", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
+        }
+
+    @Test
+    fun `GIVEN App Check rejected the series WHEN opening its link THEN says the app could not be verified`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(series = BookSeriesModel.Failed(EpisodeFailureModel.APP_CHECK_REJECTED))
+
+            // When
+            opener.open("https://www.bibleplanner.app/e/genesis/1")
+
+            // Then
+            val message = assertIs<AppSnackbarMessage.Resource>(messages.single())
+            assertEquals("episode_link_app_check_failed", message.key)
             assertEquals("failed", resultOf(AnalyticsEventNames.EPISODE_LINK_OPENED))
         }
 

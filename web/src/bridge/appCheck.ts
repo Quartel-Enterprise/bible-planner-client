@@ -75,7 +75,9 @@ export function startAppCheck(env: AppCheckEnv): AppCheckTokenSource {
       const { token } = await getToken(appCheck, false)
       return token === '' ? null : token
     } catch (error) {
-      console.warn('No App Check token', error)
+      // Why: on the dev server this is almost always a debug token Firebase doesn't know yet.
+      const hint = env.DEV ? ' (dev server: run scripts/setup-local-app-check.sh, then restart npm run dev)' : ''
+      console.warn(`No App Check token${hint}`, error)
       return null
     }
   }

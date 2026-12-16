@@ -38,8 +38,10 @@ internal class EpisodeFailureMapper {
 
             else -> EpisodeFailureModel.UNAVAILABLE
         }
-        if (failure == EpisodeFailureModel.UNAVAILABLE) {
-            logger.e(throwable) { "Could not get the episode" }
+        when (failure) {
+            EpisodeFailureModel.UNAVAILABLE -> logger.e(throwable) { "Could not get the episode" }
+            EpisodeFailureModel.APP_CHECK_REJECTED -> logger.e(throwable) { APP_CHECK_REJECTED_LOG }
+            else -> Unit
         }
         return failure
     }
@@ -49,6 +51,7 @@ internal class EpisodeFailureMapper {
         LOGIN_REQUIRED_CODE -> EpisodeFailureModel.LOGIN_REQUIRED
         PRO_REQUIRED_CODE -> EpisodeFailureModel.PRO_REQUIRED
         NOT_FOUND_CODE -> EpisodeFailureModel.NOT_FOUND
+        APP_CHECK_FAILED_CODE -> EpisodeFailureModel.APP_CHECK_REJECTED
         else -> EpisodeFailureModel.UNAVAILABLE
     }
 
@@ -59,5 +62,10 @@ internal class EpisodeFailureMapper {
         const val LOGIN_REQUIRED_CODE = "login_required"
         const val PRO_REQUIRED_CODE = "pro_required"
         const val NOT_FOUND_CODE = "not_found"
+        const val APP_CHECK_FAILED_CODE = "app_check_failed"
+
+        // Why: in a debug build this is almost always a debug token Firebase doesn't know yet, so it names the fix.
+        const val APP_CHECK_REJECTED_LOG = "App Check refused the episode request. In a debug build, run " +
+            "scripts/setup-local-app-check.sh to register the local debug token, then rebuild"
     }
 }

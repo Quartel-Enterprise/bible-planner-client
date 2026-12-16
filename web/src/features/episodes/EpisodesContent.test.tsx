@@ -45,6 +45,14 @@ describe('EpisodesContent', () => {
     expect(events.handleRetryClick).toHaveBeenCalledOnce()
   })
 
+  it('says the app could not be verified when App Check refuses it', () => {
+    const events = renderContent(anEpisodesState({ status: 'app_check_failed', continueListening: null, groups: [] }))
+
+    expect(screen.getByRole('status').textContent).toContain("Couldn't verify this copy of the app")
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(events.handleRetryClick).toHaveBeenCalledOnce()
+  })
+
   it('lists the series by group, each with how much was heard', () => {
     renderContent(anEpisodesState())
 

@@ -85,8 +85,8 @@ private struct EpisodesContent: View {
         switch state {
         case let loaded as EpisodesUiStateLoaded:
             list(loaded)
-        case is EpisodesUiStateFailed:
-            EpisodesFailureView(strings: strings) {
+        case let failed as EpisodesUiStateFailed:
+            EpisodesFailureView(strings: strings, isAppCheckRejected: failed.isAppCheckRejected) {
                 onEvent(EpisodesUiEventOnRetryClick.shared)
             }
         default:
@@ -246,14 +246,19 @@ private struct EpisodesPartialFailureRow: View {
     }
 }
 
-/// The whole list or the whole series couldn't load: what happened and a way to try again.
+/// The whole list or the whole series couldn't load: what happened and a way to try again. App Check refusing the app
+/// gets its own message, since checking the connection won't help.
 struct EpisodesFailureView: View {
     let strings: EpisodesText
+    let isAppCheckRejected: Bool
     let onRetry: () -> Void
 
     var body: some View {
         ContentUnavailableView {
-            Label(strings.text("failed"), systemImage: "icloud.slash")
+            Label(
+                strings.text(isAppCheckRejected ? "app_check_failed" : "failed"),
+                systemImage: isAppCheckRejected ? "exclamationmark.shield" : "icloud.slash"
+            )
         } actions: {
             Button(strings.text("retry"), action: onRetry)
                 .buttonStyle(.borderedProminent)
