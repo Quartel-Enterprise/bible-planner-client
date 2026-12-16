@@ -235,7 +235,7 @@ struct EpisodeWatchColumnPage: View {
     }
 }
 
-/// The keys a video player answers to: space plays and pauses (not under a status card), and the left and right arrows skip 15 seconds, on the
+/// The keys a video player answers to: space plays and pauses (not under a status card), and the left and right arrows skip 10 seconds, on the
 /// Mac and on an iPad with a keyboard. The page takes keyboard focus for them, and a control focused inside it (a
 /// capsule, a row, the segmented control) answers its own space and arrows first.
 private struct EpisodeWatchKeys: ViewModifier {

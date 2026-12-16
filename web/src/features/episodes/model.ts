@@ -286,7 +286,7 @@ export interface EpisodePlayer {
   readonly currentTimelinePartIndex: number | null | undefined
   readonly isSubtitlesEnabled: boolean
   readonly isSpeakerNameShown: boolean
-  /** "Play the next one by itself"; off, an episode that ends shows the next one without the countdown. */
+  /** Autoplay, the switch over the video, kept on the device; off, an episode that ends shows the next one without the countdown. */
   readonly isAutoPlayNextEnabled: boolean
   readonly language: string
   readonly languages: readonly string[]
@@ -304,6 +304,8 @@ export interface EpisodePlayer {
   readonly sleepTimerRemainingSeconds: number | null | undefined
   readonly openSheet: string | null | undefined
   readonly nextEpisode: EpisodeNext | null | undefined
+  /** False on the series' first episode, where the stage's previous button greys out. */
+  readonly hasPreviousEpisode: boolean
   /** The whole series, empty until it loads; the row whose number is episodeNumber is the episode on screen. */
   readonly episodes: readonly EpisodeRow[]
   /** Whether the episode on screen is completed. */
@@ -374,6 +376,7 @@ export interface EpisodePlayerEvents {
   handleSpeedChange(speed: number, source: EpisodeSpeedChangeSource): void
   handleSleepTimerClick(option: string): void
   handleNextEpisodeClick(): void
+  handlePreviousEpisodeClick(): void
   handleCountdownCancelClick(): void
   /** Sent once the person closes the series' celebration; the next episode's countdown waits for it. */
   handleSeriesCompletedShown(episodeCount: number): void

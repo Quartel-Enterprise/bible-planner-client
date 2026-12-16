@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -216,13 +218,16 @@ private fun SpeakerChip(
             tint = stageAccent,
             modifier = Modifier.size(16.dp),
         )
+        // Why: the chip shows only the name, as the wave beside it already says who speaks; a screen reader says so.
+        val speakingLabel = stringResource(
+            R.string.episode_player_speaking,
+            name,
+        )
         Text(
-            text = stringResource(
-                R.string.episode_player_speaking,
-                name,
-            ),
+            text = name,
             style = MaterialTheme.typography.labelMedium,
             color = onStage,
+            modifier = Modifier.semantics { contentDescription = speakingLabel },
         )
     }
 }

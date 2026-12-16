@@ -47,7 +47,7 @@ describe('EpisodeMiniPlayer', () => {
     const { onEvent } = renderMiniPlayer(anEpisode())
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Forward 15 seconds' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Forward 10 seconds' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pause, The garden' }))
     fireEvent.click(screen.getByRole('button', { name: 'Stop episode' }))
 
@@ -67,7 +67,7 @@ describe('EpisodeMiniPlayer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(onEvent.mock.calls).toEqual([['play_pause']])
-    expect(screen.queryByRole('button', { name: 'Forward 15 seconds' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Forward 10 seconds' })).toBeNull()
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
 

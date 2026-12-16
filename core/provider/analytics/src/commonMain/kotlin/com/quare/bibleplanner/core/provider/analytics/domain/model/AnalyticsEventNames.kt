@@ -366,6 +366,7 @@ object AnalyticsEventNames {
     const val EPISODE_PLAYER_SPEED_CHANGED = "episode_player_speed_changed"
     const val EPISODE_PLAYER_SLEEP_TIMER_SET = "episode_player_sleep_timer_set"
     const val EPISODE_PLAYER_NEXT_CLICKED = "episode_player_next_clicked"
+    const val EPISODE_PLAYER_PREVIOUS_CLICKED = "episode_player_previous_clicked"
     const val EPISODE_PLAYER_COUNTDOWN_CANCELLED = "episode_player_countdown_cancelled"
     const val EPISODE_PLAYER_REFERENCE_CLICKED = "episode_player_reference_clicked"
     const val EPISODE_PLAYER_CLOSED = "episode_player_closed"

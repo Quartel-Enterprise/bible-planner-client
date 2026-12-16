@@ -11,8 +11,8 @@
 "remaining" = "−%@";
 "play" = "Play";
 "pause" = "Pause";
-"skip_backward" = "Back 15 seconds";
-"skip_forward" = "Forward 15 seconds";
+"skip_backward" = "Back 10 seconds";
+"skip_forward" = "Forward 10 seconds";
 "speed" = "Speed";
 "speed_value" = "%@×";
 "speed_slower" = "Slower";
@@ -69,7 +69,6 @@
 "series_finished" = "%1$ld / %2$ld completed";
 "audio_only" = "Audio only";
 "back_to_video" = "Back to video";
-"autoplay_next" = "Play the next one automatically";
 "row_title" = "%1$ld. %2$@";
 "episodes" = "Episodes";
 "panel" = "Episodes and transcript";
@@ -85,3 +84,8 @@
 "share" = "Share";
 "copy_link" = "Copy episode link";
 "copy_link_at" = "Copy link at this moment (%@)";
+"autoplay" = "Autoplay";
+"autoplay_on" = "Autoplay is on";
+"autoplay_off" = "Autoplay is off";
+"previous_episode" = "Previous episode";
+"next_episode" = "Next episode";

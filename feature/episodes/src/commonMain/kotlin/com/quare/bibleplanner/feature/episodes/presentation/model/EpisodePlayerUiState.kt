@@ -23,7 +23,7 @@ sealed interface EpisodePlayerUiState {
     /*
      * Why: frame is null until the episode's files load, episodeCount and finishedCount until the series does, and
      * episodes is empty until then; countdownSeconds counts down to the next episode once this one ends, and is null
-     * when none plays on by itself (none, locked, cancelled, or "play the next one by itself" off). speakerName is the
+     * when none plays on by itself (none, locked, cancelled, or autoplay off). speakerName is the
      * corner's speaker indicator, null while isSpeakerNameShown is off. isFinished and download are the episode on
      * screen's, as its row in episodes shows them. shareLink is the episode's link in the app's language, and
      * shareLinkAtPosition the same link starting at the position, null at the episode's start and once it ended.
@@ -61,6 +61,8 @@ sealed interface EpisodePlayerUiState {
         val sleepTimer: EpisodeSleepTimerUiModel,
         val openSheet: EpisodePlayerSheet?,
         val nextEpisode: EpisodeNextUiModel?,
+        // Why: the stage's previous button greys out on the series' first episode, as a playlist's does.
+        val hasPreviousEpisode: Boolean,
         val episodes: List<EpisodeRowUiModel>,
         val isFinished: Boolean,
         val download: EpisodeRowDownload,

@@ -2,11 +2,11 @@
 
 **Tier:** P2 | **Domain:** Episodes
 
-"Play the next one by itself" (Tocar o próximo sozinho) was turned on or off in the player's settings.
+Autoplay (Reprodução automática) was turned on or off with the switch at the top of the player's stage.
 
 ## When it fires
 
-Tap on Play the next one by itself in the player's settings (the gear).
+Tap on the autoplay switch beside the subtitles and settings buttons over the video, on Android, iOS, iPadOS, macOS and the web.
 
 ## Trigger source
 
@@ -20,4 +20,4 @@ Tap on Play the next one by itself in the player's settings (the gear).
 
 ## Notes
 
-- On by default; the choice lasts while the player is open. Off, an episode that ends shows the next one without the countdown, so [episode_player_countdown_cancelled](episode_player_countdown_cancelled.md) can't follow.
+- On by default; the choice is kept on the device (not synced), so the next player starts as this one was left. Off, an episode that ends shows the next one without the countdown, so [episode_player_countdown_cancelled](episode_player_countdown_cancelled.md) can't follow.

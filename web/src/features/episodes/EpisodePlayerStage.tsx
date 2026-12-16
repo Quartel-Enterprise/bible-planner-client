@@ -10,11 +10,13 @@ import {
   LoaderCircle,
   Maximize,
   Minimize,
+  ChevronsLeft,
+  ChevronsRight,
   Pause,
   Play,
-  RotateCcw,
-  RotateCw,
   Settings,
+  SkipBack,
+  SkipForward,
   TextQuote,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
@@ -124,16 +126,71 @@ function StageIconButton({
   )
 }
 
-/** Back or forward 15 seconds: the arrow with the 15 inside it, as the other players draw it. */
-function SkipIcon({ isForward }: { isForward: boolean }) {
-  const Icon = isForward ? RotateCw : RotateCcw
+/** How long the "-10" or "+10" of a double click and the "Autoplay is on" of the switch stay over the picture. */
+const SKIP_FEEDBACK_MS = 700
+const AUTOPLAY_FEEDBACK_MS = 1500
+
+/** The seconds a run of double clicks on one side skipped, shown on that side until they stop. */
+interface SkipFeedback {
+  readonly side: 'back' | 'forward'
+  readonly seconds: number
+  readonly id: number
+}
+
+/** The previous or next episode in a dark circle, greyed while there is none, as a video app's playlist buttons. */
+function EpisodeStepButton({
+  label,
+  isEnabled,
+  onClick,
+  children,
+}: {
+  label: string
+  isEnabled: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
   return (
-    <>
-      <Icon aria-hidden />
-      <span aria-hidden className="absolute inset-0 flex items-center justify-center pt-0.5 text-[10px] font-bold">
-        15
+    <button
+      type="button"
+      aria-label={label}
+      disabled={!isEnabled}
+      className="flex size-12 items-center justify-center rounded-full bg-episode-stage/45 text-white outline-none hover:bg-episode-stage/65 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-6 [&_svg]:fill-current"
+      onClick={(event) => {
+        if (event.detail > 0) event.currentTarget.blur()
+        onClick()
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** Autoplay as a video app's switch at the top of the stage: a track whose knob plays while it is on. */
+function AutoPlaySwitch({ isOn, onToggle }: { isOn: boolean; onToggle: () => void }) {
+  const { episodePlayer: strings } = useMessages()
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isOn}
+      aria-label={strings.autoplay}
+      className="pointer-events-auto relative flex size-11 flex-none items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-white/60"
+      onClick={(event) => {
+        if (event.detail > 0) event.currentTarget.blur()
+        onToggle()
+      }}
+    >
+      <span aria-hidden className={cn('h-4 w-10 rounded-full', isOn ? 'bg-white/55' : 'bg-white/30')} />
+      <span
+        aria-hidden
+        className={cn(
+          'absolute top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full transition-[left] duration-200 [&_svg]:size-3.5 [&_svg]:fill-current',
+          isOn ? 'left-[18px] bg-white text-black' : 'left-0.5 bg-neutral-600 text-white',
+        )}
+      >
+        {isOn ? <Play /> : <Pause />}
       </span>
-    </>
+    </button>
   )
 }
 
@@ -170,10 +227,13 @@ function StageProgress({
   player,
   events,
   isTimeShown,
+  isLifted,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   isTimeShown: boolean
+  /** Full screen, where the bar sits off the screen's edge rather than on it. */
+  isLifted: boolean
 }) {
   const { episodePlayer: strings } = useMessages()
   const duration = Math.max(Math.round(player.durationSeconds), 1)
@@ -188,7 +248,7 @@ function StageProgress({
       onSeek={(seconds) => {
         events.handleSeek(seconds)
       }}
-      className="absolute inset-x-0 bottom-0 gap-0"
+      className={cn('absolute gap-0', isLifted ? 'inset-x-6 bottom-5' : 'inset-x-0 bottom-0')}
       inputClassName="block h-1.5 accent-episode-stage-accent hover:h-2"
     >
       {(shown) => (
@@ -211,13 +271,14 @@ function StageControls({
   player,
   events,
   actions,
+  onAutoPlayToggle,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   actions: StageActions
+  onAutoPlayToggle: () => void
 }) {
   const { episodePlayer: strings } = useMessages()
-  const isSkippable = canSkip(player.status)
   // Why: a card over the stage (loading, a failure, the end) has its own buttons; the way out stays above it.
   const isCovered = isShowingStatusOverlay(player)
   const { fullScreen } = actions
@@ -236,6 +297,7 @@ function StageControls({
           <ChevronDown aria-hidden />
         </StageIconButton>
         <span className="flex-1" />
+        <AutoPlaySwitch isOn={player.isAutoPlayNextEnabled} onToggle={onAutoPlayToggle} />
         <StageIconButton
           label={player.isSubtitlesEnabled ? strings.subtitlesOn : strings.subtitlesOff}
           onClick={() => {
@@ -256,32 +318,33 @@ function StageControls({
       </div>
       {!isCovered && (
         <div className="absolute inset-0 m-auto flex h-fit w-fit items-center gap-10 sm:gap-14">
-          {isSkippable && (
-            <StageIconButton
-              isLarge
-              label={strings.skipBackward}
-              onClick={() => {
-                events.handleSkipBackwardClick()
-              }}
-            >
-              <SkipIcon isForward={false} />
-            </StageIconButton>
-          )}
+          <EpisodeStepButton
+            label={strings.previousEpisode}
+            isEnabled={player.hasPreviousEpisode}
+            onClick={() => {
+              events.handlePreviousEpisodeClick()
+            }}
+          >
+            <SkipBack aria-hidden />
+          </EpisodeStepButton>
           <PlayPauseButton status={player.status} events={events} />
-          {isSkippable && (
-            <StageIconButton
-              isLarge
-              label={strings.skipForward}
-              onClick={() => {
-                events.handleSkipForwardClick()
-              }}
-            >
-              <SkipIcon isForward />
-            </StageIconButton>
-          )}
+          <EpisodeStepButton
+            label={strings.nextEpisode}
+            isEnabled={player.nextEpisode != null}
+            onClick={() => {
+              events.handleNextEpisodeClick()
+            }}
+          >
+            <SkipForward aria-hidden />
+          </EpisodeStepButton>
         </div>
       )}
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center gap-2 pl-2">
+      <div
+        className={cn(
+          'pointer-events-none absolute inset-x-3 flex items-center gap-2 pl-2',
+          fullScreen.isFullScreen ? 'bottom-10' : 'bottom-3',
+        )}
+      >
         <span className="flex-1" />
         {fullScreen.isSupported && (
           <StageIconButton
@@ -458,6 +521,8 @@ function AudioOnlyCover({ player }: { player: EpisodePlayer }) {
   )
 }
 
+const SKIP_SECONDS = 10
+
 /** Which third of the stage a double click landed in: the left goes back, the right forward, the middle nothing. */
 function skipSide(event: React.MouseEvent<HTMLElement>): 'back' | 'forward' | null {
   const box = event.currentTarget.getBoundingClientRect()
@@ -471,8 +536,9 @@ function skipSide(event: React.MouseEvent<HTMLElement>): 'back' | 'forward' | nu
 /**
  * The 16:9 stage of the watch page: the episode's scenes and the elements the timeline shows over them, who speaks, the
  * subtitle, the controls over them all and the position along the bottom edge. A card covers it while it loads, after a
- * failure and at the end; "Audio only" shows the cover instead of the scenes. A double click on either side skips 15
- * seconds; the right click opens the stage's menu. The browser's full screen shows it alone.
+ * failure and at the end; "Audio only" shows the cover instead of the scenes. A double click on either side skips 10
+ * seconds, with "-10" or "+10" on that side; the right click opens the stage's menu. The browser's full screen shows it
+ * alone, with the position only while the controls show.
  */
 export function EpisodePlayerStage({
   player,
@@ -500,6 +566,26 @@ export function EpisodePlayerStage({
   const lastMoveAt = useRef(Number.NEGATIVE_INFINITY)
   const elements = player.isAudioOnly ? [] : (player.frame?.elements ?? [])
   const isSkippable = canSkip(player.status)
+  const [skipFeedback, setSkipFeedback] = useState<SkipFeedback | null>(null)
+  const [autoPlayFeedback, setAutoPlayFeedback] = useState<{ isOn: boolean; id: number } | null>(null)
+  useEffect(() => {
+    if (skipFeedback === null) return
+    const timer = window.setTimeout(() => {
+      setSkipFeedback(null)
+    }, SKIP_FEEDBACK_MS)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [skipFeedback])
+  useEffect(() => {
+    if (autoPlayFeedback === null) return
+    const timer = window.setTimeout(() => {
+      setAutoPlayFeedback(null)
+    }, AUTOPLAY_FEEDBACK_MS)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [autoPlayFeedback])
   return (
     <div
       ref={fullScreenRef}
@@ -548,7 +634,7 @@ export function EpisodePlayerStage({
           onClick={(event) => {
             // Why: a tap anywhere but on a control or a card's button shows or hides the controls: a touch screen has no
             // hover, and the timeline's elements cover most of the picture.
-            // Why: the clicks of a double click skip 15 s; toggling on each would hide and show the controls around it.
+            // Why: the clicks of a double click skip 10 s; toggling on each would hide and show the controls around it.
             if (event.detail > 1 || isCovered || (event.target as Element).closest('button, input, a')) return
             if (controls.isShown && player.status === 'playing') controls.hide()
             else controls.show()
@@ -556,8 +642,14 @@ export function EpisodePlayerStage({
           onDoubleClick={(event) => {
             if (!isSkippable || (event.target as Element).closest('button, input')) return
             const side = skipSide(event)
+            if (side === null) return
             if (side === 'back') events.handleSkipBackwardClick()
-            if (side === 'forward') events.handleSkipForwardClick()
+            else events.handleSkipForwardClick()
+            setSkipFeedback((previous) => ({
+              side,
+              seconds: (previous?.side === side ? previous.seconds : 0) + SKIP_SECONDS,
+              id: (previous?.id ?? 0) + 1,
+            }))
           }}
           onFocus={() => {
             const isFromPress = isPressing.current
@@ -598,7 +690,9 @@ export function EpisodePlayerStage({
               )}
             >
               <AudioLines aria-hidden className="size-3.5 text-episode-stage-accent" />
-              {strings.speaking(player.speakerName)}
+              {/* Why: the wave already says who speaks, so the chip shows the name alone; a screen reader hears it all. */}
+              <span aria-hidden>{player.speakerName}</span>
+              <span className="sr-only">{strings.speaking(player.speakerName)}</span>
             </p>
           )}
           {/* Why: the controls dim the picture, not the subtitle, which moves up out of their way instead. */}
@@ -635,9 +729,49 @@ export function EpisodePlayerStage({
             )}
             inert={!controls.isShown && !isCovered}
           >
-            <StageControls player={player} events={events} actions={actions} />
+            <StageControls
+              player={player}
+              events={events}
+              actions={actions}
+              onAutoPlayToggle={() => {
+                const isOn = !player.isAutoPlayNextEnabled
+                events.handleAutoPlayNextToggle(isOn)
+                setAutoPlayFeedback((previous) => ({ isOn, id: (previous?.id ?? 0) + 1 }))
+              }}
+            />
           </div>
-          <StageProgress player={player} events={events} isTimeShown={controls.isShown && !isCovered} />
+          {skipFeedback !== null && (
+            <p
+              key={skipFeedback.id}
+              aria-hidden
+              className={cn(
+                'pointer-events-none absolute inset-y-0 flex w-1/3 items-center justify-center gap-1 text-xl font-bold text-white tabular-nums drop-shadow-md animate-in fade-in duration-150',
+                skipFeedback.side === 'back' ? 'left-0' : 'right-0',
+              )}
+            >
+              {skipFeedback.side === 'back' && <ChevronsLeft aria-hidden className="size-6" />}
+              {skipFeedback.side === 'back' ? `-${String(skipFeedback.seconds)}` : `+${String(skipFeedback.seconds)}`}
+              {skipFeedback.side === 'forward' && <ChevronsRight aria-hidden className="size-6" />}
+            </p>
+          )}
+          {autoPlayFeedback !== null && (
+            <p
+              key={autoPlayFeedback.id}
+              role="status"
+              className="pointer-events-none absolute inset-x-0 top-16 text-center text-sm font-semibold text-white drop-shadow-md animate-in fade-in duration-150"
+            >
+              {autoPlayFeedback.isOn ? strings.autoplayOn : strings.autoplayOff}
+            </p>
+          )}
+          {/* Why: full screen shows the position only with the controls, lifted off the screen's edge. */}
+          {(!fullScreen.isFullScreen || controls.isShown || isCovered) && (
+            <StageProgress
+              player={player}
+              events={events}
+              isTimeShown={controls.isShown && !isCovered}
+              isLifted={fullScreen.isFullScreen}
+            />
+          )}
         </div>
       </StageMenu>
     </div>

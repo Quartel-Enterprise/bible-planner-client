@@ -177,6 +177,10 @@ class EpisodePlayerPresenter(
         send(EpisodePlayerUiEvent.OnNextEpisodeClick)
     }
 
+    fun handlePreviousEpisodeClick() {
+        send(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+    }
+
     fun handleCountdownCancelClick() {
         send(EpisodePlayerUiEvent.OnCountdownCancelClick)
     }

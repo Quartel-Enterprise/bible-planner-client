@@ -105,12 +105,14 @@ val featureEpisodesModule = module {
             celebration = get(),
             uiStateMapper = get(),
             linkShareFeedback = get(),
+            setEpisodeAutoPlayEnabled = get(),
             trackEvent = get(),
             observeBookSeries = get(),
             localeObserver = get(),
             observeIsProUser = get(),
             observeEpisodeDownloads = get(),
             observeEpisodeDownloadEvents = get(),
+            observeEpisodeAutoPlayEnabled = get(),
         )
     }
 }

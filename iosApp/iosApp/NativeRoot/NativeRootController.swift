@@ -29,6 +29,8 @@ final class NativeRootController: PlatformViewController {
     private var minimizeInteraction: EpisodeMinimizeInteraction?
     /// The watch page's own back swipe, which shrinks it into the mini player as the stack's own can't (it only drives
     /// the system's slide).
+    /// How far from the leading edge a touch may start and still be the watch page's edge swipe.
+    private static let edgeSwipeZone: CGFloat = 24
     private lazy var minimizeEdgePan = UIScreenEdgePanGestureRecognizer(
         target: self,
         action: #selector(handleMinimizeEdgePan(_:))
@@ -965,6 +967,15 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
     ) -> Bool {
         guard gestureRecognizer === minimizeEdgePan else { return false }
         return (stack.topViewController as? NativeRootPageController)?.main.screen is EpisodeMinimizingScreen
+    }
+
+    /// The edge swipe only takes a touch that starts at the leading edge. Away from it the swipe isn't part of the
+    /// touch, so the page's buttons don't wait for it to fail: SwiftUI puts a page's buttons and drags behind one
+    /// recognizer, and waiting for the swipe kept every button on the watch page from firing.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === minimizeEdgePan, let view = gestureRecognizer.view else { return true }
+        let x = touch.location(in: view).x
+        return view.isRightToLeft ? x >= view.bounds.width - Self.edgeSwipeZone : x <= Self.edgeSwipeZone
     }
 
     // MARK: Minimize

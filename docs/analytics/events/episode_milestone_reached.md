@@ -10,7 +10,7 @@ Playback moves across a quarter of the episode's length, at most once per thresh
 
 A milestone counts only when the audio plays across it:
 
-- A seek (the seek bar, the 15 s skips, the lock screen's or a headset's seek) moves the position without firing the milestones it skips. Seeking from 10% to 80% fires neither `25`, `50` nor `75`; playing on from there fires `100` at the end.
+- A seek (the seek bar, the 10 s skips, the lock screen's or a headset's seek) moves the position without firing the milestones it skips. Seeking from 10% to 80% fires neither `25`, `50` nor `75`; playing on from there fires `100` at the end.
 - A move between two reads of the player's position (taken every 200 ms) longer than that time could play at the fastest speed (2×), plus 1 s, counts as a seek. So a seek the player applies a read or two late, or several seeks in a row, don't fire what they skipped, while reads delayed in the background (a stalled timer) still count what played meanwhile. A scrub shorter than about 1.4 s across a quarter counts as heard.
 - What played between the last read and a pause, a call, a failure, a seek or leaving the episode still counts, except on an account change: the analytics identity has already moved on, so the previous account's last moment isn't sent.
 - A seek straight to the end doesn't fire `100`.

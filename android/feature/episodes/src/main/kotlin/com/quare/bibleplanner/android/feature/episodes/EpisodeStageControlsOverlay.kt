@@ -2,13 +2,16 @@ package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -18,6 +21,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,8 +31,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -41,14 +52,22 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import kotlin.time.Duration
 
+private const val DISABLED_ALPHA = 0.4f
+private const val SWITCH_TRACK_ON_ALPHA = 0.55f
+private const val SWITCH_TRACK_OFF_ALPHA = 0.3f
 private val playButtonBackground = stageSurface.copy(alpha = 0.6f)
+private val circleButtonBackground = stageSurface.copy(alpha = 0.45f)
+private val switchKnobOff = Color(0xFF595959)
+private val switchKnobOffset = 8.dp
 private val playButtonSize = 56.dp
+private val fullScreenBottomRowPadding = 44.dp
 
 /*
- * Why: the controls over the stage, as a video player's: minimize, subtitles and settings at the top, play with the
- * skips in the middle, the time and full screen at the bottom, above the progress bar the stage keeps drawing. Full
- * screen leaves it at the top instead, beside the episode's title, and onPanelClick adds the button that opens the
- * episodes and the transcript beside a phone's full screen stage.
+ * Why: the controls over the stage, as a video player's: minimize, autoplay, subtitles and settings at the top, play
+ * between the previous and next episodes in the middle, the time and full screen at the bottom, above the progress bar
+ * the stage keeps drawing. Full screen leaves it at the top instead, beside the episode's title, lifts the bottom row
+ * over the bar it raises, and onPanelClick adds the button that opens the episodes and the transcript beside a phone's
+ * full screen stage.
  */
 @Composable
 internal fun BoxScope.EpisodeStageControlsOverlay(
@@ -57,6 +76,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
     shownPosition: Duration,
     onFullScreenToggle: () -> Unit,
     onPanelClick: (() -> Unit)?,
+    onAutoPlayToggle: () -> Unit,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
     Row(
@@ -82,6 +102,10 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
             StageMinimizeButton(onEvent = onEvent)
             Spacer(modifier = Modifier.weight(1f))
         }
+        StageAutoPlaySwitch(
+            isOn = state.isAutoPlayNextEnabled,
+            onClick = onAutoPlayToggle,
+        )
         StageIconButton(
             icon = getSubtitlesToggleIcon(state.isSubtitlesEnabled),
             label = stringResource(getSubtitlesToggleLabel(state.isSubtitlesEnabled)),
@@ -95,6 +119,8 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
     }
     StagePlaybackButtonsRow(
         status = state.status,
+        hasPrevious = state.hasPreviousEpisode,
+        hasNext = state.nextEpisode != null,
         onEvent = onEvent,
         modifier = Modifier.align(Alignment.Center),
     )
@@ -105,7 +131,7 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
             .padding(
                 start = 16.dp,
                 end = 6.dp,
-                bottom = 8.dp,
+                bottom = if (isFullScreen) fullScreenBottomRowPadding else 8.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -138,25 +164,26 @@ internal fun BoxScope.EpisodeStageControlsOverlay(
     }
 }
 
+// Why: the previous one greys out on the series' first episode and the next one on its last, as a playlist's do.
 @Composable
 private fun StagePlaybackButtonsRow(
     status: EpisodePlayerStatus,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isPlaying = status == EpisodePlayerStatus.PLAYING
-    val canSkip = status.canSkip
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(32.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EpisodeSkipButton(
-            isForward = false,
-            isEnabled = canSkip,
-            label = stringResource(R.string.episode_player_skip_backward),
-            color = onStage,
-            onClick = { onEvent(EpisodePlayerUiEvent.OnSkipBackwardClick) },
+        StageCircleIconButton(
+            icon = Icons.Rounded.SkipPrevious,
+            label = stringResource(R.string.episode_player_previous_episode),
+            isEnabled = hasPrevious,
+            onClick = { onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick) },
         )
         IconButton(
             modifier = Modifier
@@ -184,13 +211,88 @@ private fun StagePlaybackButtonsRow(
                 )
             }
         }
-        EpisodeSkipButton(
-            isForward = true,
-            isEnabled = canSkip,
-            label = stringResource(R.string.episode_player_skip_forward),
-            color = onStage,
-            onClick = { onEvent(EpisodePlayerUiEvent.OnSkipForwardClick) },
+        StageCircleIconButton(
+            icon = Icons.Rounded.SkipNext,
+            label = stringResource(R.string.episode_player_next_episode),
+            isEnabled = hasNext,
+            onClick = { onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick) },
         )
+    }
+}
+
+@Composable
+private fun StageCircleIconButton(
+    icon: ImageVector,
+    label: String,
+    isEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        enabled = isEnabled,
+        onClick = onClick,
+        modifier = Modifier.background(
+            color = circleButtonBackground,
+            shape = CircleShape,
+        ),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (isEnabled) onStage else onStage.copy(alpha = DISABLED_ALPHA),
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+// Why: autoplay as a video app's switch at the top of the stage, its knob playing while it is on.
+@Composable
+private fun StageAutoPlaySwitch(
+    isOn: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.episode_player_autoplay)
+    val value = stringResource(if (isOn) R.string.episode_player_autoplay_on else R.string.episode_player_autoplay_off)
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .toggleable(
+                value = isOn,
+                role = Role.Switch,
+                onValueChange = { onClick() },
+            ).semantics {
+                contentDescription = label
+                stateDescription = value
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(
+                    width = 40.dp,
+                    height = 16.dp,
+                ).background(
+                    color = onStage.copy(alpha = if (isOn) SWITCH_TRACK_ON_ALPHA else SWITCH_TRACK_OFF_ALPHA),
+                    shape = CircleShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = if (isOn) switchKnobOffset else -switchKnobOffset)
+                .size(24.dp)
+                .background(
+                    color = if (isOn) onStage else switchKnobOff,
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (isOn) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                contentDescription = null,
+                tint = if (isOn) Color.Black else onStage,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
 

@@ -6,7 +6,7 @@ A playback control of the episode player was used.
 
 ## When it fires
 
-Play/pause, the ±15 s buttons, a jump with the progress bar, a tap on a transcript line or on a part of "In this episode", Try again on a failure (or Play on an episode that stopped playing), or Listen again once the episode ended.
+Play/pause, a double tap or click on either side of the stage (±10 s), the ±10 s buttons of the tabletop and landscape transport, a jump with the progress bar, a tap on a transcript line or on a part of "In this episode", Try again on a failure (or Play on an episode that stopped playing), or Listen again once the episode ended.
 
 ## Trigger source
 

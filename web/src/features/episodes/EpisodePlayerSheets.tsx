@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Gauge,
   Globe,
-  ListVideo,
   MoonStar,
   UserRound,
   type LucideIcon,
@@ -112,14 +111,6 @@ function SettingsContent({ player, events }: { player: EpisodePlayer; events: Ep
         checked={player.isAudioOnly}
         onCheckedChange={(checked) => {
           events.handleAudioOnlyToggle(checked)
-        }}
-      />
-      <SwitchCard
-        icon={<ListVideo aria-hidden />}
-        title={strings.autoPlayNext}
-        checked={player.isAutoPlayNextEnabled}
-        onCheckedChange={(checked) => {
-          events.handleAutoPlayNextToggle(checked)
         }}
       />
     </div>

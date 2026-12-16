@@ -1,0 +1,32 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "betaOnly": true,
+      "text": {
+        "en": "Fixed the buttons over an episode's video, such as play, pause and full screen, not responding to taps.",
+        "pt": "Corrigimos os botões sobre o vídeo do episódio, como reproduzir, pausar e tela cheia, que não respondiam ao toque.",
+        "es": "Corregimos los botones sobre el video del episodio, como reproducir, pausar y pantalla completa, que no respondían al toque."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "An episode's video now has buttons for the previous and next episode, a double tap on either side skips 10 seconds, and autoplay is a switch at the top of the video that the app remembers.",
+        "pt": "O vídeo do episódio agora tem botões para o episódio anterior e o próximo, um toque duplo em qualquer lado avança ou volta 10 segundos, e a reprodução automática virou um botão no topo do vídeo que o app lembra.",
+        "es": "El video del episodio ahora tiene botones para el episodio anterior y el siguiente, un toque doble en cualquier lado avanza o retrocede 10 segundos, y la reproducción automática es un interruptor en la parte superior del video que la app recuerda."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "In full screen, an episode's progress bar now shows only with the controls, and its dot is easier to see and drag.",
+        "pt": "Em tela cheia, a barra de progresso do episódio agora só aparece com os controles, e a bolinha dela ficou mais fácil de ver e arrastar.",
+        "es": "En pantalla completa, la barra de progreso del episodio ahora solo aparece con los controles, y su punto es más fácil de ver y arrastrar."
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 /// The episode playing, over every page but its player: the first scene's picture, the episode and its series with the
-/// time left, play or pause, 15 seconds forward, and a way to stop; a tap on the picture or the text opens the player.
+/// time left, play or pause, 10 seconds forward, and a way to stop; a tap on the picture or the text opens the player.
 struct EpisodeMiniPlayer: View {
     /// The root's minimize of the watch page lands the stage on it.
     static let artworkSize: CGFloat = 40
@@ -59,7 +59,7 @@ struct EpisodeMiniPlayer: View {
                 Button {
                     onEvent(EpisodeMiniPlayerUiEventOnSkipForwardClick.shared)
                 } label: {
-                    Image(systemName: "goforward.15")
+                    Image(systemName: "goforward.10")
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)

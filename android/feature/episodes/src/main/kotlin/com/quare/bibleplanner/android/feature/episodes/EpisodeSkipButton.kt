@@ -19,11 +19,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private const val DISABLED_ALPHA = 0.38f
-private const val SKIP_SECONDS_LABEL = "15"
+private const val SKIP_SECONDS_LABEL = "10"
 private val skipIconSize = 27.dp
 
 /*
- * Why: Material has no 15-second skip icon, so the circular arrow carries the seconds over it, mirrored forward; the
+ * Why: Material has no 10-second skip icon, so the circular arrow carries the seconds over it, mirrored forward; the
  * stage draws it in white and the page in its own colors.
  */
 @Composable

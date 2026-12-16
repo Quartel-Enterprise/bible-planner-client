@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.Headphones
@@ -91,12 +90,6 @@ internal fun EpisodePlayerSettingsSheet(
             title = stringResource(R.string.episode_player_audio_only),
             isChecked = state.isAudioOnly,
             onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled)) },
-        )
-        SettingSwitchRow(
-            icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-            title = stringResource(R.string.episode_player_autoplay_next),
-            isChecked = state.isAutoPlayNextEnabled,
-            onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled)) },
         )
     }
 }

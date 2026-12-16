@@ -1519,7 +1519,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pause',
       retry: 'Try again',
       listenAgain: 'Listen again',
-      skipForward: 'Forward 15 seconds',
+      skipForward: 'Forward 10 seconds',
       stop: 'Stop episode',
       loading: 'Loading episode…',
       failed: "Couldn't load this episode",
@@ -1536,8 +1536,8 @@ export const messages: Record<Locale, Messages> = {
       positionValue: (elapsed, remaining) => `${elapsed}, ${remaining} left`,
       play: 'Play',
       pause: 'Pause',
-      skipBackward: 'Back 15 seconds',
-      skipForward: 'Forward 15 seconds',
+      skipBackward: 'Back 10 seconds',
+      skipForward: 'Forward 10 seconds',
       speed: 'Speed',
       speedValue: (speed) => `${speed}×`,
       speedSlower: 'Slower',
@@ -1587,7 +1587,11 @@ export const messages: Record<Locale, Messages> = {
       subtitlesOff: 'Subtitles: off',
       hideSubtitles: 'Hide subtitles',
       audioOnly: 'Audio only',
-      autoPlayNext: 'Play the next one by itself',
+      autoplay: 'Autoplay',
+      autoplayOn: 'Autoplay is on',
+      autoplayOff: 'Autoplay is off',
+      previousEpisode: 'Previous episode',
+      nextEpisode: 'Next episode',
       episodes: 'Episodes',
       episodesOf: (book) => `Episodes of ${book}`,
       finishedCount: (finished, total) => `${String(finished)} / ${String(total)} completed`,
@@ -2930,7 +2934,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pausar',
       retry: 'Tentar de novo',
       listenAgain: 'Ouvir de novo',
-      skipForward: 'Avançar 15 segundos',
+      skipForward: 'Avançar 10 segundos',
       stop: 'Parar episódio',
       loading: 'Carregando episódio…',
       failed: 'Não foi possível carregar este episódio',
@@ -2947,8 +2951,8 @@ export const messages: Record<Locale, Messages> = {
       positionValue: (elapsed, remaining) => `${elapsed}, faltam ${remaining}`,
       play: 'Tocar',
       pause: 'Pausar',
-      skipBackward: 'Voltar 15 segundos',
-      skipForward: 'Avançar 15 segundos',
+      skipBackward: 'Voltar 10 segundos',
+      skipForward: 'Avançar 10 segundos',
       speed: 'Velocidade',
       speedValue: (speed) => `${speed}×`,
       speedSlower: 'Mais devagar',
@@ -2998,7 +3002,11 @@ export const messages: Record<Locale, Messages> = {
       subtitlesOff: 'Legenda: desligada',
       hideSubtitles: 'Ocultar legenda',
       audioOnly: 'Só áudio',
-      autoPlayNext: 'Tocar o próximo sozinho',
+      autoplay: 'Reprodução automática',
+      autoplayOn: 'Reprodução automática ativada',
+      autoplayOff: 'Reprodução automática desativada',
+      previousEpisode: 'Episódio anterior',
+      nextEpisode: 'Próximo episódio',
       episodes: 'Episódios',
       episodesOf: (book) => `Episódios de ${book}`,
       finishedCount: (finished, total) => `${String(finished)} / ${String(total)} concluídos`,
@@ -4345,7 +4353,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pausar',
       retry: 'Intentar de nuevo',
       listenAgain: 'Escuchar de nuevo',
-      skipForward: 'Adelantar 15 segundos',
+      skipForward: 'Adelantar 10 segundos',
       stop: 'Detener episodio',
       loading: 'Cargando episodio…',
       failed: 'No se pudo cargar este episodio',
@@ -4362,8 +4370,8 @@ export const messages: Record<Locale, Messages> = {
       positionValue: (elapsed, remaining) => `${elapsed}, quedan ${remaining}`,
       play: 'Reproducir',
       pause: 'Pausar',
-      skipBackward: 'Retroceder 15 segundos',
-      skipForward: 'Avanzar 15 segundos',
+      skipBackward: 'Retroceder 10 segundos',
+      skipForward: 'Avanzar 10 segundos',
       speed: 'Velocidad',
       speedValue: (speed) => `${speed}×`,
       speedSlower: 'Más lento',
@@ -4413,7 +4421,11 @@ export const messages: Record<Locale, Messages> = {
       subtitlesOff: 'Subtítulos: desactivados',
       hideSubtitles: 'Ocultar subtítulos',
       audioOnly: 'Solo audio',
-      autoPlayNext: 'Reproducir el siguiente solo',
+      autoplay: 'Reproducción automática',
+      autoplayOn: 'Reproducción automática activada',
+      autoplayOff: 'Reproducción automática desactivada',
+      previousEpisode: 'Episodio anterior',
+      nextEpisode: 'Episodio siguiente',
       episodes: 'Episodios',
       episodesOf: (book) => `Episodios de ${book}`,
       finishedCount: (finished, total) => `${String(finished)} / ${String(total)} completados`,
@@ -5142,7 +5154,11 @@ export interface EpisodePlayerMessages {
   subtitlesOff: string
   hideSubtitles: string
   audioOnly: string
-  autoPlayNext: string
+  autoplay: string
+  autoplayOn: string
+  autoplayOff: string
+  previousEpisode: string
+  nextEpisode: string
   episodes: string
   episodesOf: (book: string) => string
   finishedCount: (finished: number, total: number) => string

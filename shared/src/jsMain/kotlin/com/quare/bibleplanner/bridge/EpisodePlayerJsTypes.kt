@@ -76,6 +76,7 @@ class JsEpisodePlayer internal constructor(
     val sleepTimerRemainingSeconds: Double?,
     val openSheet: String?,
     val nextEpisode: JsEpisodeNext?,
+    val hasPreviousEpisode: Boolean,
     val episodes: Array<JsEpisodeRow>,
     val isFinished: Boolean,
     val countdownSeconds: Int?,

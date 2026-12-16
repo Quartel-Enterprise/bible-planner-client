@@ -30,8 +30,8 @@
     <string name="episode_player_chapters">%1$s %2$d–%3$d</string>
     <string name="episode_player_play">Reproducir</string>
     <string name="episode_player_pause">Pausar</string>
-    <string name="episode_player_skip_backward">Retroceder 15 segundos</string>
-    <string name="episode_player_skip_forward">Avanzar 15 segundos</string>
+    <string name="episode_player_skip_backward">Retroceder 10 segundos</string>
+    <string name="episode_player_skip_forward">Avanzar 10 segundos</string>
     <string name="episode_player_speed">Velocidad</string>
     <string name="episode_player_speed_value">%s×</string>
     <string name="episode_player_speed_slower">Más lento</string>
@@ -108,7 +108,6 @@
     <string name="episode_player_series_finished">%1$d / %2$d completados</string>
     <string name="episode_player_audio_only">Solo audio</string>
     <string name="episode_player_back_to_video">Volver al video</string>
-    <string name="episode_player_autoplay_next">Reproducir el siguiente automáticamente</string>
     <string name="episode_player_on">Activados</string>
     <string name="episode_player_off">Desactivados</string>
     <string name="episode_player_row_title">%1$d. %2$s</string>
@@ -129,4 +128,9 @@
     <string name="episode_player_parts_expanded">Abierto</string>
     <string name="episode_player_parts_collapsed">Cerrado</string>
     <string name="episode_player_part_current">Reproduciendo ahora</string>
+    <string name="episode_player_autoplay">Reproducción automática</string>
+    <string name="episode_player_autoplay_on">Reproducción automática activada</string>
+    <string name="episode_player_autoplay_off">Reproducción automática desactivada</string>
+    <string name="episode_player_previous_episode">Episodio anterior</string>
+    <string name="episode_player_next_episode">Episodio siguiente</string>
 </resources>

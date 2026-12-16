@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +43,8 @@ private val thumbRadius = 7.dp
  * Why: the bar on the stage's bottom edge, thin while the controls are hidden and with a thumb while they show; it
  * seeks only then, so a tap near the edge of the picture shows the controls instead. The bar follows a drag until the
  * person lets go, so the playback ticks don't pull it back, and onScrub tells the stage where the drag is (null once
- * it ends), so the time over the stage follows it too. The thumb sits on the stage's edge, cut by it as on the board.
+ * it ends), so the time over the stage follows it too. The track rises while the thumb shows, so the whole thumb fits
+ * inside the stage, which clips what goes past its edges, and is easy to see and grab.
  */
 @Composable
 internal fun EpisodeStageProgressBar(
@@ -140,6 +142,7 @@ internal fun EpisodeStageProgressBar(
     ) {
         Canvas(
             modifier = Modifier
+                .padding(bottom = if (isExpanded) thumbRadius - expandedTrackHeight / 2 else 0.dp)
                 .fillMaxWidth()
                 .height(if (isExpanded) expandedTrackHeight else thinTrackHeight),
         ) {
@@ -164,7 +167,8 @@ internal fun EpisodeStageProgressBar(
                 drawRoundRect(
                     color = stagePrimary,
                     topLeft = Offset(
-                        x = size.width * fraction - thumbRadius.toPx(),
+                        x = (size.width * fraction - thumbRadius.toPx())
+                            .coerceIn(0f, (size.width - thumbRadius.toPx() * 2).coerceAtLeast(0f)),
                         y = trackHeight / 2 - thumbRadius.toPx(),
                     ),
                     size = Size(

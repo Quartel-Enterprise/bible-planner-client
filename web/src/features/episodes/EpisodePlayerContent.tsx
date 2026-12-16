@@ -45,7 +45,7 @@ interface LetterCommands {
 }
 
 /*
- * Why: Space plays or pauses and the arrows skip 15 seconds anywhere on the page but where a control already uses those
+ * Why: Space plays or pauses and the arrows skip 10 seconds anywhere on the page but where a control already uses those
  * keys; F, C, T and I do what the stage's menu lists them for. An open dialog keeps its own keys (Escape closes a
  * sheet), and so does a screen pushed over the player. The arrows wait for a position, as the skip buttons do, so
  * loading or a failure never seeks.

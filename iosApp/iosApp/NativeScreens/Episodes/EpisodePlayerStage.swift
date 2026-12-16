@@ -187,9 +187,11 @@ private struct StageSpeakerChip: View {
 
     var body: some View {
         Label {
-            Text(strings.format("speaking", name))
+            // The wave already says who speaks, so the chip shows the name alone; VoiceOver still reads "speaking".
+            Text(name)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(EpisodeStageColors.text)
+                .accessibilityLabel(strings.format("speaking", name))
         } icon: {
             Image(systemName: "waveform")
                 .font(.caption)

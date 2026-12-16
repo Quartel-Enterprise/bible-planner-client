@@ -90,7 +90,7 @@ platform after each one.
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)).
    - An episode playing keeps a mini player over every screen, as a chapter does: `EpisodeMiniPlayerViewModel`
-     (`feature/episodes`) with the episode's first scene, its title and series, the time left, play or pause, 15 seconds
+     (`feature/episodes`) with the episode's first scene, its title and series, the time left, play or pause, 10 seconds
      forward and a stop; a tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
      and plays or pauses elsewhere. It steps aside while an episode player shows (`ShownEpisodePlayers`, as
      `ShownReaders` for a reader). A chapter and an episode
@@ -806,10 +806,11 @@ An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`
 `F9WebWatch`): the `episode_player` route, a framed screen under its breadcrumb (the tab, the book, the episode), owned
 by the Episodes tab (`tabOfKind`) or by Books when it was opened over a book. The presenter maps the state to plain
 values (times in seconds, enums as lower case keys, languages as locale tags) and takes keys back for the sheets, the
-language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls (minimize, subtitles,
-the gear, play or pause with 15 seconds back and forward, the position and length, full screen): the pointer or a tap
-shows them, and they hide 3 seconds after the last move while the episode plays. A double click on either side skips
-15 seconds, and a right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys
+language and the sleep timer, ignoring one it doesn't know. The 16:9 stage carries its controls (minimize, the autoplay
+switch, subtitles, the gear, play or pause between the previous and next episodes, the position and length, full
+screen): the pointer or a tap shows them, and they hide 3 seconds after the last move while the episode plays. The
+autoplay switch says "Autoplay is on" or "Autoplay is off" over the picture for a moment, and the choice is kept on the
+device. A double click on either side skips 10 seconds, with "-10" or "+10" on that side, and a right click opens the stage's menu (shadcn/ui's `ContextMenu`): the player's commands with their keys
 and the episode's (mark as completed, open its first chapter in the reader). The position runs along the stage's bottom
 edge (the shared `SeekSlider`, which the chapter listening player uses too: a drag keeps its value and seeks once it is
 let go). The stage goes full screen through the browser's Fullscreen API where it allows it, and its text scales with
@@ -822,10 +823,10 @@ Mark as completed. From 1024 pixels wide a card beside the stage holds the Episo
 the player's `isTranscriptOpen`; narrower, one column, the series under the details (with how many are completed) and
 the transcript as a panel over it, and on a phone the stage runs edge to edge and stays at the top while the page
 scrolls. A series row plays its episode in place, or opens the paywall when it is Pro; the transcript follows the
-spoken line, and a click on a line seeks. Space plays or pauses, the arrows skip 15 seconds, and F, C, T and I toggle
+spoken line, and a click on a line seeks. Space plays or pauses, the arrows skip 10 seconds, and F, C, T and I toggle
 the full screen, the subtitles and the transcript and minimize, except where a control uses those keys, a field is
 being typed in or a sheet is open. The gear opens the settings (speed, subtitles, who is speaking, audio language,
-sleep timer, audio only, play the next one by itself) as the app's dialog, or shadcn/ui's `Drawer` on a phone; a choice
+sleep timer, audio only) as the app's dialog, or shadcn/ui's `Drawer` on a phone; a choice
 there replaces them with its own sheet. The sheets belong to the player's state, so Escape, the X, a swipe down and a
 click outside send the dismiss event.
 

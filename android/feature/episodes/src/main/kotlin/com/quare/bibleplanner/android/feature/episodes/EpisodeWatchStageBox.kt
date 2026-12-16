@@ -6,10 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -17,6 +21,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardDoubleArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,25 +40,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val THIRDS = 3
+private const val SKIP_SECONDS = 10
 private val controlsTimeout = 3.seconds
+private val skipFeedbackTimeout = 700.milliseconds
+private val autoPlayFeedbackTimeout = 1500.milliseconds
 private val controlsScrim = Color.Black.copy(alpha = 0.5f)
+private val textShadow = Shadow(
+    color = Color.Black.copy(alpha = 0.6f),
+    blurRadius = 8f,
+)
+private val fullScreenBarInset = 16.dp
 
 /*
  * Why: the watch page's stage, the episode's picture with its controls over it. One tap shows or hides them, and they
- * hide by themselves a moment after the last touch while it plays; a double tap on the left or right third skips. A
+ * hide by themselves a moment after the last touch while it plays; a double tap on the left or right third skips 10
+ * seconds, with "-10" or "+10" on its side, adding up while the taps go on. Full screen shows the bar only with the
+ * controls, lifted off the screen's edge. A
  * card over the stage (loading, a failure, the end) brings its own buttons, so the controls and the bar step aside.
  * overlayModifier keeps what is touched or read clear of the cutout and the bars in full screen, while the scrims
  * still cover the whole picture. onPanelClick adds the episodes and transcript button, and onPanelDismiss, while that
@@ -75,10 +98,25 @@ internal fun EpisodeWatchStageBox(
     // Why: the fraction a drag of the bar is at, shown as the time until the person lets go.
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
     var lastTouch by remember { mutableIntStateOf(0) }
+    var skipFeedback by remember { mutableStateOf<StageSkipFeedback?>(null) }
+    var autoPlayFeedback by remember { mutableStateOf<StageAutoPlayFeedback?>(null) }
+    LaunchedEffect(skipFeedback) {
+        if (skipFeedback != null) {
+            delay(skipFeedbackTimeout)
+            skipFeedback = null
+        }
+    }
+    LaunchedEffect(autoPlayFeedback) {
+        if (autoPlayFeedback != null) {
+            delay(autoPlayFeedbackTimeout)
+            autoPlayFeedback = null
+        }
+    }
     val isCovered = state.isShowingStatusOverlay()
     val isTouchable = hasControls && !isCovered
     // Why: read at the tap, so a new lambda on each playback tick doesn't restart the gesture detection.
     val currentOnPanelDismiss by rememberUpdatedState(onPanelDismiss)
+    val currentCanSkip by rememberUpdatedState(state.status.canSkip)
     // Why: TalkBack moves its focus without touching, so the controls it opened stay until it closes them.
     val isTouchExploring = rememberIsTouchExploring()
     LaunchedEffect(areControlsShown, lastTouch, state.status, scrubFraction != null, isTouchExploring) {
@@ -111,10 +149,27 @@ internal fun EpisodeWatchStageBox(
                         },
                         onDoubleTap = { offset ->
                             val third = size.width / THIRDS
-                            when {
-                                offset.x < third -> onControlEvent(EpisodePlayerUiEvent.OnSkipBackwardClick)
-                                offset.x > size.width - third -> onControlEvent(EpisodePlayerUiEvent.OnSkipForwardClick)
-                                else -> areControlsShown = !areControlsShown
+                            val isForward = when {
+                                offset.x < third -> false
+                                offset.x > size.width - third -> true
+                                else -> null
+                            }
+                            if (isForward == null || !currentCanSkip) {
+                                areControlsShown = !areControlsShown
+                            } else {
+                                val previous = skipFeedback?.takeIf { it.isForward == isForward }?.seconds ?: 0
+                                skipFeedback = StageSkipFeedback(
+                                    isForward = isForward,
+                                    seconds = previous + SKIP_SECONDS,
+                                    id = (skipFeedback?.id ?: 0) + 1,
+                                )
+                                onControlEvent(
+                                    if (isForward) {
+                                        EpisodePlayerUiEvent.OnSkipForwardClick
+                                    } else {
+                                        EpisodePlayerUiEvent.OnSkipBackwardClick
+                                    },
+                                )
                             }
                         },
                     )
@@ -203,35 +258,74 @@ internal fun EpisodeWatchStageBox(
                                     onClick()
                                 }
                             },
+                            onAutoPlayToggle = {
+                                val isEnabled = !state.isAutoPlayNextEnabled
+                                autoPlayFeedback = StageAutoPlayFeedback(
+                                    isEnabled = isEnabled,
+                                    id = (autoPlayFeedback?.id ?: 0) + 1,
+                                )
+                                onControlEvent(EpisodePlayerUiEvent.OnAutoPlayNextToggle(isEnabled))
+                            },
                             onEvent = onControlEvent,
                         )
                     }
                 }
             }
-            EpisodeStageProgressBar(
-                state = state,
-                isExpanded = areControlsVisible,
-                onEvent = onControlEvent,
-                onScrub = { fraction ->
-                    scrubFraction = fraction
-                    lastTouch++
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .then(
-                        if (isFullScreen) {
-                            // Why: with the panel open the stage no longer reaches the window's end, the panel does.
-                            val sides = if (onPanelDismiss != null) {
-                                WindowInsetsSides.Start + WindowInsetsSides.Bottom
-                            } else {
-                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                            }
-                            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+            AnimatedVisibility(
+                visible = !isFullScreen || areControlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.BottomStart),
+            ) {
+                EpisodeStageProgressBar(
+                    state = state,
+                    isExpanded = areControlsVisible,
+                    onEvent = onControlEvent,
+                    onScrub = { fraction ->
+                        scrubFraction = fraction
+                        lastTouch++
+                    },
+                    modifier = if (isFullScreen) {
+                        // Why: with the panel open the stage no longer reaches the window's end, the panel does.
+                        val sides = if (onPanelDismiss != null) {
+                            WindowInsetsSides.Start + WindowInsetsSides.Bottom
                         } else {
-                            Modifier
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                        }
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+                            .padding(
+                                horizontal = fullScreenBarInset,
+                                vertical = fullScreenBarInset,
+                            )
+                    } else {
+                        Modifier
+                    },
+                )
+            }
+            skipFeedback?.let { feedback ->
+                StageSkipFeedbackLabel(
+                    feedback = feedback,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            autoPlayFeedback?.let { feedback ->
+                Text(
+                    text = stringResource(
+                        if (feedback.isEnabled) {
+                            R.string.episode_player_autoplay_on
+                        } else {
+                            R.string.episode_player_autoplay_off
                         },
                     ),
-            )
+                    style = MaterialTheme.typography.titleSmall.copy(shadow = textShadow),
+                    color = onStage,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .then(overlayModifier)
+                        .padding(top = if (isFullScreen) 76.dp else 60.dp),
+                )
+            }
         }
     }
 }
@@ -264,4 +358,44 @@ private fun rememberIsTouchExploring(): Boolean {
         onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
     }
     return isTouchExploring
+}
+
+// Why: "« -10" or "+10 »" in the middle of the third a double tap skipped on, as a video app shows it.
+@Composable
+private fun StageSkipFeedbackLabel(
+    feedback: StageSkipFeedback,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.clearAndSetSemantics {}) {
+        if (feedback.isForward) Spacer(modifier = Modifier.weight(2f))
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!feedback.isForward) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardDoubleArrowLeft,
+                    contentDescription = null,
+                    tint = onStage,
+                )
+            }
+            Text(
+                text = if (feedback.isForward) "+${feedback.seconds}" else "-${feedback.seconds}",
+                style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
+                fontWeight = FontWeight.Bold,
+                color = onStage,
+            )
+            if (feedback.isForward) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
+                    contentDescription = null,
+                    tint = onStage,
+                )
+            }
+        }
+        if (!feedback.isForward) Spacer(modifier = Modifier.weight(2f))
+    }
 }

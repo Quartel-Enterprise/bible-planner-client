@@ -6,7 +6,7 @@ A playback control of the episode's mini player was used.
 
 ## When it fires
 
-Play/pause (Try again while the episode couldn't load, Listen again once it ended) or the +15 s button.
+Play/pause (Try again while the episode couldn't load, Listen again once it ended) or the +10 s button.
 
 ## Trigger source
 
