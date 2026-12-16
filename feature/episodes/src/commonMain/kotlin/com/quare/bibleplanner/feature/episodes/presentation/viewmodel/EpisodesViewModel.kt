@@ -4,12 +4,16 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.VerseModel
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -46,15 +50,21 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiStat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -63,6 +73,7 @@ class EpisodesViewModel internal constructor(
     private val catalogSearcher: EpisodeCatalogSearcher,
     private val voiceSearch: EpisodesVoiceSearch,
     private val booksRepository: BooksRepository,
+    private val playbackController: EpisodePlaybackController,
     private val bookGroupMapper: BookGroupMapper,
     private val progressSummarizer: SeriesProgressSummarizer,
     private val continueSelector: ContinueEpisodeSelector,
@@ -88,6 +99,7 @@ class EpisodesViewModel internal constructor(
     val actionWatcher: FlowWatcher<EpisodesUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private val searchTrackDebounceDelay: Duration = 1.seconds
+    private val voiceResultTrackTimeout: Duration = 10.seconds
     private val searchQuery = MutableStateFlow("")
     private val retryCount = MutableStateFlow(0)
     private var searchTrackJob: Job? = null
@@ -106,10 +118,13 @@ class EpisodesViewModel internal constructor(
                 catalog,
                 localeObserver.observeLocale(),
                 searchQuery,
-                observeIsProUser(),
-                // Why: a reference needs each book's chapters and verses to tell which exist.
-                booksRepository.getBooksFlow(),
-            ) { catalogModel, localeModel, query, isProUser, bibleBooks ->
+                combine(
+                    observeIsProUser(),
+                    observeSessionWithoutPosition(),
+                    ::Pair,
+                ),
+                observeReferenceBooks(),
+            ) { catalogModel, localeModel, query, (isProUser, session), bibleBooks ->
                 locale = localeModel
                 isPro = isProUser
                 toUiState(
@@ -117,6 +132,7 @@ class EpisodesViewModel internal constructor(
                     locale = localeModel,
                     query = query,
                     bibleBooks = bibleBooks,
+                    session = session,
                 )
             },
         ) { state -> uiState.value = state }
@@ -138,6 +154,8 @@ class EpisodesViewModel internal constructor(
             }
 
             is EpisodesUiEvent.OnSearchSuggestionClick -> {
+                // Why: the typed text gave way to the tapped name, so the search it was waiting to track never ended.
+                searchTrackJob?.cancel()
                 catalogSearcher.pin(event.suggestion.id)
                 searchQuery.value = event.suggestion.name
             }
@@ -147,12 +165,18 @@ class EpisodesViewModel internal constructor(
                 episodeNumber = event.episodeNumber,
             )
 
-            EpisodesUiEvent.OnSearchSubmit -> lastSearch?.episodes?.firstOrNull()?.let { episode ->
-                playSearchEpisode(
-                    bookId = episode.bookId,
-                    episodeNumber = episode.row.number,
-                )
-            }
+            // Why: only the results on screen play, not those of a catalog that went back to loading since.
+            EpisodesUiEvent.OnSearchSubmit ->
+                lastSearch
+                    ?.takeIf { uiState.value is EpisodesUiState.Loaded }
+                    ?.episodes
+                    ?.firstOrNull()
+                    ?.let { episode ->
+                        playSearchEpisode(
+                            bookId = episode.bookId,
+                            episodeNumber = episode.row.number,
+                        )
+                    }
 
             EpisodesUiEvent.OnVoiceSearchClick, EpisodesUiEvent.OnVoiceSearchRetry -> startVoiceSearch()
 
@@ -222,6 +246,7 @@ class EpisodesViewModel internal constructor(
         locale: EpisodeLocaleModel,
         query: String,
         bibleBooks: List<BookDataModel>,
+        session: EpisodePlaybackSessionModel?,
     ): EpisodesUiState = when (catalog) {
         EpisodeCatalogModel.Loading -> EpisodesUiState.Loading
 
@@ -247,6 +272,7 @@ class EpisodesViewModel internal constructor(
                 locale = locale,
                 // Why: until the subscription is known a Pro episode shows its lock, as it would for a free account.
                 isPro = isPro == true,
+                session = session,
             )
             lastSearch = search
             EpisodesUiState.Loaded(
@@ -462,7 +488,6 @@ class EpisodesViewModel internal constructor(
     }
 
     private fun onVoiceSearchResult(transcript: String) {
-        if (voiceSearch.state !is BookVoiceSearchState.Listening) return
         val query = voiceSearch.findResultQueryOrNull(transcript)
         if (query == null) {
             updateVoiceSearchState()
@@ -478,12 +503,15 @@ class EpisodesViewModel internal constructor(
         if (searchQuery.value == query) updateVoiceSearchState() else searchQuery.value = query
         // Why: the state is rebuilt by the catalog's collector, so is_corrected is read once it searched the spoken text.
         viewModelScope.launch {
-            val searched = uiState.first { state -> (state as? EpisodesUiState.Loaded)?.searchQuery == query }
+            // Why: a catalog that never loads the spoken search still reports it, as not corrected.
+            val searched = withTimeoutOrNull(voiceResultTrackTimeout) {
+                uiState.first { state -> (state as? EpisodesUiState.Loaded)?.searchQuery == query }
+            }
             trackEvent(
                 name = AnalyticsEventNames.EPISODES_VOICE_SEARCH_RECOGNIZED,
                 params = mapOf(
                     AnalyticsParams.QUERY_LENGTH to query.length,
-                    AnalyticsParams.IS_CORRECTED to ((searched as EpisodesUiState.Loaded).searchCorrection != null),
+                    AnalyticsParams.IS_CORRECTED to ((searched as? EpisodesUiState.Loaded)?.searchCorrection != null),
                 ),
             )
         }
@@ -503,6 +531,41 @@ class EpisodesViewModel internal constructor(
             ) ?: state
         }
     }
+
+    // Why: the player moves the position several times a second, which no row shows, so only other changes rebuild it.
+    private fun observeSessionWithoutPosition(): Flow<EpisodePlaybackSessionModel?> = playbackController.state
+        .map { playbackState -> playbackState.session?.copy(position = Duration.ZERO) }
+        .distinctUntilChanged()
+
+    /*
+     * Why: a reference only needs which chapters and verses exist, so reading a chapter rebuilds nothing; the tab
+     * shows before the books load, and a books error leaves references unsearched instead of the tab loading forever.
+     */
+    private fun observeReferenceBooks(): Flow<List<BookDataModel>> = booksRepository
+        .getBooksFlow()
+        .map { books -> books.map(::toReferenceBook) }
+        .distinctUntilChanged()
+        .onStart { emit(emptyList()) }
+        .catch { emit(emptyList()) }
+
+    private fun toReferenceBook(book: BookDataModel): BookDataModel = BookDataModel(
+        id = book.id,
+        chapters = book.chapters.map { chapter ->
+            BookChapterModel(
+                number = chapter.number,
+                verses = chapter.verses.map { verse ->
+                    VerseModel(
+                        number = verse.number,
+                        isRead = false,
+                    )
+                },
+                isRead = false,
+                readUpdatedAt = null,
+            )
+        },
+        isRead = false,
+        isFavorite = false,
+    )
 
     private fun emitAction(action: EpisodesUiAction) {
         viewModelScope.launch { uiAction.emit(action) }

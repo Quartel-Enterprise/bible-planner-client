@@ -1206,6 +1206,7 @@ internal class EpisodesViewModelTest {
                     trackEvent = trackEvent,
                 ),
                 booksRepository = booksRepository,
+                playbackController = controller,
                 bookGroupMapper = BookGroupMapper(),
                 progressSummarizer = SeriesProgressSummarizer(),
                 continueSelector = continueSelector,

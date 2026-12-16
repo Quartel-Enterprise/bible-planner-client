@@ -65,7 +65,7 @@
     <string name="search_verse_not_found">%1$s %2$d vai até o versículo %3$d. Não existe o versículo %4$d.</string>
     <string name="search_voice_listening">Ouvindo…</string>
     <string name="search_voice_not_understood">Não entendi</string>
-    <string name="search_voice_not_understood_message">Tente de novo e diga o nome de um livro.</string>
+    <string name="search_voice_not_understood_message">Tente de novo, falando com clareza.</string>
     <string name="search_voice_cancel">Cancelar</string>
     <string name="search_voice_retry">Tentar de novo</string>
     <string name="search_microphone_denied_title">Microfone bloqueado</string>

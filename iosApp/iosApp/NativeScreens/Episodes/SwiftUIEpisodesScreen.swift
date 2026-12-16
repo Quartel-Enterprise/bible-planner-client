@@ -26,10 +26,19 @@ final class EpisodesScreenModel {
     }
 
     func send(_ event: any EpisodesUiEvent) {
-        if event is EpisodesUiEventOnSearchSuggestionClick || event is EpisodesUiEventOnVoiceSearchResult {
+        if event is EpisodesUiEventOnSearchSuggestionClick || isSpokenQuery(event) {
             takesNextQuery = true
         }
         connection.viewModel?.onEvent(event: event)
+    }
+
+    /// A result the ViewModel turns into the search: one with words, while the sheet still listens. A blank or late
+    /// one changes no query, so it must not leave the field waiting for one.
+    private func isSpokenQuery(_ event: any EpisodesUiEvent) -> Bool {
+        guard let result = event as? EpisodesUiEventOnVoiceSearchResult,
+              !result.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let loaded = state as? EpisodesUiStateLoaded else { return false }
+        return loaded.voiceSearch is BookVoiceSearchStateListening
     }
 
     /// Ends the tab: stops watching and clears the ViewModel, which cancels its work.

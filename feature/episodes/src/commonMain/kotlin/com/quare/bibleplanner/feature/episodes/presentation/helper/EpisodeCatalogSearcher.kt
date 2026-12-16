@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -48,6 +49,7 @@ internal class EpisodeCatalogSearcher(
         bibleBooks: List<BookDataModel>,
         locale: EpisodeLocaleModel,
         isPro: Boolean,
+        session: EpisodePlaybackSessionModel?,
     ): EpisodeSearchResultModel {
         if (query.isBlank()) return toResult(books)
         val listedNames = books.associate { book -> book.bookId to book.name }
@@ -64,6 +66,7 @@ internal class EpisodeCatalogSearcher(
                 series = series,
                 locale = locale,
                 isPro = isPro,
+                session = session,
             )
         }
         val result = nameSearch.search(
@@ -88,6 +91,7 @@ internal class EpisodeCatalogSearcher(
         series: List<EpisodeSeriesProgressModel>,
         locale: EpisodeLocaleModel,
         isPro: Boolean,
+        session: EpisodePlaybackSessionModel?,
     ): EpisodeSearchResultModel {
         val bookIds = when (reference) {
             is ScriptureReferenceSearch.Passages -> reference.passages.map { passage -> passage.bookId }.toSet()
@@ -104,6 +108,7 @@ internal class EpisodeCatalogSearcher(
                     series = series,
                     locale = locale,
                     isPro = isPro,
+                    session = session,
                 )
             }.distinctBy { episode -> episode.bookId to episode.row.number }
         return EpisodeSearchResultModel(
@@ -122,6 +127,7 @@ internal class EpisodeCatalogSearcher(
         series: List<EpisodeSeriesProgressModel>,
         locale: EpisodeLocaleModel,
         isPro: Boolean,
+        session: EpisodePlaybackSessionModel?,
     ): List<EpisodeSearchEpisodeUiModel> {
         val seriesProgress = series.find { candidate -> candidate.series.bookId == bookId } ?: return emptyList()
         val context = EpisodeRowContextModel(
@@ -129,7 +135,7 @@ internal class EpisodeCatalogSearcher(
             progress = seriesProgress.progress,
             appLanguage = locale.language,
             isPro = isPro,
-            session = null,
+            session = session,
             downloads = noDownloads,
         )
         return seriesProgress.series.episodes

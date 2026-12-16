@@ -160,6 +160,7 @@ internal class EpisodesViewModelSearchTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var actions: MutableList<EpisodesUiAction>
     private lateinit var booksRepository: FakeBooksRepository
+    private lateinit var catalog: MutableStateFlow<EpisodeCatalogModel>
 
     @BeforeTest
     fun setUp() {
@@ -507,6 +508,42 @@ internal class EpisodesViewModelSearchTest {
         }
 
     @Test
+    fun `GIVEN a reference whose catalog went back to loading WHEN submitting the search THEN plays nothing`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = true)
+            viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("genesis 3"))
+            catalog.value = EpisodeCatalogModel.Loading
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnSearchSubmit)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(trackedEvents.none { (name, _) -> name == "episode_clicked" })
+        }
+
+    @Test
+    fun `GIVEN a typed search not tracked yet WHEN clicking a suggestion THEN tracks only the suggestion`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("genesys"))
+            val suggestion = BookSearchSuggestionModel(
+                id = BookId.EXO,
+                name = "Exodus",
+            )
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnSearchSuggestionClick(suggestion))
+            advanceTimeBy(2.seconds)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf("episodes_search_suggestion_clicked"), trackedEvents.map { (name, _) -> name })
+        }
+
+    @Test
     fun `GIVEN a name search without episodes WHEN submitting the search THEN plays nothing`() =
         viewModelStore.runTest {
             // Given
@@ -662,7 +699,7 @@ internal class EpisodesViewModelSearchTest {
         }
 
     @Test
-    fun `GIVEN voice search listening WHEN the result arrives THEN the sheet closes in the state with the spoken text`() =
+    fun `GIVEN voice search listening WHEN the result arrives THEN the sheet closes with the spoken text`() =
         viewModelStore.runTest {
             // Given
             prepareScenario()
@@ -920,6 +957,13 @@ internal class EpisodesViewModelSearchTest {
         trackedEvents = mutableListOf()
         actions = mutableListOf()
         booksRepository = FakeBooksRepository(bibleBooks)
+        catalog = MutableStateFlow(
+            EpisodeCatalogModel.Loaded(
+                series = listOf(genesis, exodus, job, john),
+                comingSoonBookIds = emptyList(),
+                hasFailedSeries = false,
+            ),
+        )
         booksRepository.voiceSearchMicrophoneId.value = storedMicrophoneId
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
@@ -938,6 +982,7 @@ internal class EpisodesViewModelSearchTest {
                     trackEvent = trackEvent,
                 ),
                 booksRepository = booksRepository,
+                playbackController = controller,
                 bookGroupMapper = BookGroupMapper(),
                 progressSummarizer = SeriesProgressSummarizer(),
                 continueSelector = continueSelector,
@@ -963,15 +1008,7 @@ internal class EpisodesViewModelSearchTest {
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
                 trackEvent = trackEvent,
-                observeEpisodeCatalog = {
-                    MutableStateFlow(
-                        EpisodeCatalogModel.Loaded(
-                            series = listOf(genesis, exodus, job, john),
-                            comingSoonBookIds = emptyList(),
-                            hasFailedSeries = false,
-                        ),
-                    )
-                },
+                observeEpisodeCatalog = { catalog },
                 localeObserver = EpisodeLocaleObserver(
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },

@@ -363,7 +363,6 @@ class BooksViewModel internal constructor(
 
     // Why: a result that arrives after the sheet was cancelled changes nothing.
     private fun onVoiceSearchResult(transcript: String) {
-        if (voiceSearch.state !is BookVoiceSearchState.Listening) return
         val query = voiceSearch.findResultQueryOrNull(transcript)
         if (query == null) {
             updateState()

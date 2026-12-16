@@ -65,7 +65,7 @@
     <string name="search_verse_not_found">%1$s %2$d goes up to verse %3$d. There is no verse %4$d.</string>
     <string name="search_voice_listening">Listening…</string>
     <string name="search_voice_not_understood">Didn’t catch that</string>
-    <string name="search_voice_not_understood_message">Try again and say the name of a book.</string>
+    <string name="search_voice_not_understood_message">Try again, speaking clearly.</string>
     <string name="search_voice_cancel">Cancel</string>
     <string name="search_voice_retry">Try again</string>
     <string name="search_microphone_denied_title">Microphone blocked</string>

@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -21,6 +23,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchE
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
+import com.quare.bibleplanner.feature.episodes.session
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -170,6 +173,25 @@ internal class EpisodeCatalogSearcherTest {
             ),
             result,
         )
+    }
+
+    @Test
+    fun `GIVEN the episode a chapter points at playing WHEN searching the chapter THEN its row shows it playing`() {
+        // Given
+        val playing = session(
+            bookId = BookId.GEN,
+            episode = 2,
+            status = EpisodePlaybackStatusModel.PLAYING,
+        )
+
+        // When
+        val result = search(
+            query = "genesis 3",
+            session = playing,
+        )
+
+        // Then
+        assertEquals(listOf(EpisodeRowPlayback.PLAYING), result.episodes.map { episode -> episode.row.playback })
     }
 
     @Test
@@ -547,6 +569,7 @@ internal class EpisodeCatalogSearcherTest {
         bibleBooks: List<BookDataModel> = this.bibleBooks,
         locale: EpisodeLocaleModel = english,
         isPro: Boolean = false,
+        session: EpisodePlaybackSessionModel? = null,
     ): EpisodeSearchResultModel = searcher.search(
         query = query,
         books = books,
@@ -554,5 +577,6 @@ internal class EpisodeCatalogSearcherTest {
         bibleBooks = bibleBooks,
         locale = locale,
         isPro = isPro,
+        session = session,
     )
 }

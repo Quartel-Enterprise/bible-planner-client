@@ -8,7 +8,7 @@
 "voice_search" = "Pesquisar por Voz";
 "voice_listening" = "Ouvindo…";
 "voice_not_understood" = "Não Entendi";
-"voice_not_understood_message" = "Tente de novo e diga o nome de um livro.";
+"voice_not_understood_message" = "Tente de novo, falando com clareza.";
 "voice_cancel" = "Cancelar";
 "voice_retry" = "Tentar de Novo";
 "microphone" = "Microfone";
