@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterVerseTexts
+import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -12,7 +13,6 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
-import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

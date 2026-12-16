@@ -20,8 +20,6 @@
     <string name="books_selected">Seleccionado</string>
     <string name="books_empty_title">No se encontraron libros</string>
     <string name="books_empty_message">Prueba otra búsqueda o desactiva un filtro.</string>
-    <string name="books_search_showing">Mostrando %1$s · escribiste “%2$s”</string>
-    <string name="books_search_did_you_mean">Quizás quisiste decir:</string>
     <plurals name="books_results_count">
         <item quantity="one">%1$d libro</item>
         <item quantity="other">%1$d libros</item>
@@ -29,18 +27,6 @@
     <string name="books_search_go_to">Ir a</string>
     <string name="books_search_passage_chapter">Capítulo %1$d de %2$d</string>
     <string name="books_search_passage_no_version">Descarga una versión de la Biblia para ver aquí el texto del versículo.</string>
-    <string name="books_search_chapter_not_found">%1$s llega hasta el capítulo %2$d. No existe el capítulo %3$d.</string>
-    <string name="books_search_verse_not_found">%1$s %2$d llega hasta el versículo %3$d. No existe el versículo %4$d.</string>
     <string name="books_chapter_read">Capítulo leído</string>
-    <string name="books_voice_search">Buscar por voz</string>
-    <string name="books_voice_listening">Escuchando…</string>
     <string name="books_voice_hint">Di el nombre de un libro, como “Salmos”.</string>
-    <string name="books_voice_not_understood">No te entendí</string>
-    <string name="books_voice_not_understood_message">Inténtalo de nuevo y di el nombre de un libro.</string>
-    <string name="books_voice_cancel">Cancelar</string>
-    <string name="books_voice_retry">Reintentar</string>
-    <string name="books_microphone_denied_title">Micrófono bloqueado</string>
-    <string name="books_microphone_denied_message">Para buscar por voz, permite el acceso al micrófono en los ajustes del dispositivo.</string>
-    <string name="books_microphone_not_now">Ahora no</string>
-    <string name="books_microphone_open_settings">Abrir ajustes</string>
 </resources>

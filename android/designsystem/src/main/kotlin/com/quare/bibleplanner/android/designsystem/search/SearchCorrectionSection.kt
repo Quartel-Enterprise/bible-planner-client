@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.android.feature.books
+package com.quare.bibleplanner.android.designsystem.search
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,14 +24,16 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
-import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
+import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 
+// Why: the closest name to a typo and the names as close as it, on the Books and Episodes tabs alike.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun BooksSearchCorrectionSection(
+fun SearchCorrectionSection(
     correction: BookSearchCorrectionModel,
-    onEvent: (BooksUiEvent) -> Unit,
+    onSuggestionClick: (BookSearchSuggestionModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -62,13 +64,13 @@ internal fun BooksSearchCorrectionSection(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.books_search_did_you_mean),
+                    text = stringResource(R.string.search_did_you_mean),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 correction.suggestions.forEach { suggestion ->
                     SuggestionChip(
-                        onClick = { onEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion)) },
+                        onClick = { onSuggestionClick(suggestion) },
                         label = { Text(text = suggestion.name) },
                     )
                 }
@@ -80,7 +82,7 @@ internal fun BooksSearchCorrectionSection(
 @Composable
 private fun showingText(correction: BookSearchCorrectionModel): AnnotatedString {
     val text = stringResource(
-        R.string.books_search_showing,
+        R.string.search_showing,
         correction.shownName,
         correction.typedQuery,
     )

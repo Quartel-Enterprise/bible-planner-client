@@ -16,26 +16,24 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
+import com.quare.bibleplanner.android.designsystem.search.ReferenceNoticeCard
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
+import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
-import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
 @Composable
@@ -49,7 +47,7 @@ internal fun BooksReferenceSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        notice?.let { safeNotice -> BooksReferenceNoticeCard(safeNotice) }
+        notice?.let { safeNotice -> ReferenceNoticeCard(safeNotice) }
         if (passages.isNotEmpty()) {
             Text(
                 modifier = Modifier
@@ -71,42 +69,6 @@ internal fun BooksReferenceSection(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BooksReferenceNoticeCard(notice: BookReferenceNoticeModel) {
-    val text = when (notice) {
-        is BookReferenceNoticeModel.ChapterNotFound -> stringResource(
-            R.string.books_search_chapter_not_found,
-            notice.bookName,
-            notice.chapterCount,
-            notice.chapterNumber,
-        )
-
-        is BookReferenceNoticeModel.VerseNotFound -> stringResource(
-            R.string.books_search_verse_not_found,
-            notice.bookName,
-            notice.chapterNumber,
-            notice.verseCount,
-            notice.verseNumber,
-        )
-    }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Text(
-            modifier = Modifier.padding(
-                horizontal = 16.dp,
-                vertical = 14.dp,
-            ),
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
 }
 

@@ -1,14 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
-import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
-import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
-import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
@@ -27,11 +25,13 @@ import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind

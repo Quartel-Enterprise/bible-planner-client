@@ -7,6 +7,10 @@ import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleText
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookVoiceSearch
+import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -23,9 +27,6 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
-import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
-import com.quare.bibleplanner.core.books.presentation.search.BookVoiceSearch
-import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
@@ -33,7 +34,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationM
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -365,7 +365,7 @@ class BooksViewModel internal constructor(
     // Why: a result that arrives after the sheet was cancelled changes nothing.
     private fun onVoiceSearchResult(transcript: String) {
         if (voiceSearch.state !is BookVoiceSearchState.Listening) return
-        val query = voiceSearch.acceptResult(transcript)
+        val query = voiceSearch.findResultQueryOrNull(transcript)
         if (query == null) {
             updateState()
             return

@@ -6,7 +6,6 @@ import {
   Heart,
   List,
   ListFilter,
-  Mic,
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react'
@@ -25,6 +24,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import type { SearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
+import { VoiceSearchButton } from '@/features/search/VoiceSearchButton'
 import { useScreenOverlay } from '@/navigation/screenVisibility'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookFilterKey, BookLayoutKey, BookSortKey } from '@/i18n/messages'
@@ -32,7 +33,6 @@ import { labelOf } from '@/lib/format'
 import { DenseGridIcon, MediumGridIcon, SpaciousGridIcon } from './GridDensityIcons'
 import { gridLayoutKeys, isGridLayout, narrowGridColumns } from './gridLayout'
 import type { BooksEvents, BooksState } from './model'
-import { isSpeechRecognitionSupported } from './speechRecognition'
 
 const filterIcons: Record<BookFilterKey, LucideIcon> = {
   only_read: CircleCheck,
@@ -59,31 +59,16 @@ function iconOf(icons: Record<string, LucideIcon>, key: string): LucideIcon | nu
 const layoutKeys: readonly BookLayoutKey[] = ['list', ...gridLayoutKeys]
 const sortKeys: readonly BookSortKey[] = ['alphabetical_ascending', 'alphabetical_descending']
 
-function BooksSearchField({
-  initialQuery,
-  events,
-  isVoiceSearchSupported,
-}: {
-  initialQuery: string
-  events: BooksEvents
-  isVoiceSearchSupported: boolean
-}) {
+function BooksSearchField({ initialQuery, events }: { initialQuery: string; events: BooksEvents }) {
   const strings = useMessages().books
   return (
     <SearchField
       emptyAction={
-        isVoiceSearchSupported && (
-          <button
-            type="button"
-            aria-label={strings.voiceSearch}
-            onClick={() => {
-              events.handleVoiceSearchClick()
-            }}
-            className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <Mic aria-hidden className="size-4" />
-          </button>
-        )
+        <VoiceSearchButton
+          onClick={() => {
+            events.handleVoiceSearchClick()
+          }}
+        />
       }
       initialQuery={initialQuery}
       label={strings.search}
@@ -221,12 +206,6 @@ function ViewOptionsMenu({ state, events, isWide }: { state: BooksState; events:
   )
 }
 
-/** A search text put in the field from outside it, such as a tapped suggestion; version tells two apart. */
-export interface SearchFieldReplacement {
-  version: number
-  query: string
-}
-
 /** The search field and the filter and view options menus above the books. */
 export function BooksToolbar({
   state,
@@ -247,7 +226,6 @@ export function BooksToolbar({
         key={searchReplacement?.version ?? 0}
         initialQuery={searchReplacement?.query ?? state.searchQuery}
         events={events}
-        isVoiceSearchSupported={isSpeechRecognitionSupported()}
       />
       <FilterMenu state={state} events={events} />
       <ViewOptionsMenu state={state} events={events} isWide={isWide} />

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { acceptsAudioTrack, canPickMicrophone, listMicrophones } from './microphones'
 import { createSpeechRecognition, type BrowserSpeechRecognition } from './speechRecognition'
 
-/** The events the browser's recognizer reports to the books' ViewModel. */
+/** The events the browser's recognizer reports to the tab's ViewModel (the Books or the Episodes one). */
 export interface VoiceRecognitionEvents {
   handleVoiceSearchTranscript(transcript: string): void
   handleVoiceSearchResult(transcript: string): void
@@ -41,7 +41,7 @@ async function reportMicrophones(events: VoiceRecognitionEvents, isCurrent: () =
     // Why: without the list there is no picker, and voice search listens all the same.
     return
   }
-  // Why: leaving the Books tab meanwhile disposes the presenter the events go to.
+  // Why: leaving the tab meanwhile disposes the presenter the events go to.
   if (!isCurrent()) return
   const { microphones, defaultId } = listMicrophones(devices)
   events.handleMicrophonesAvailable(
@@ -74,7 +74,7 @@ export function useVoiceRecognition(events: VoiceRecognitionEvents | null) {
     recognition?.abort()
   }
 
-  // Why: leaving the Books tab mid-session turns the microphone off.
+  // Why: leaving the tab mid-session turns the microphone off.
   const stopRef = useRef(stop)
   useEffect(() => {
     stopRef.current = stop

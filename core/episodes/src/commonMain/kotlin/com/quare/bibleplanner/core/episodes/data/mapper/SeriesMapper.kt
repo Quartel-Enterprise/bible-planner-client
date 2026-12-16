@@ -42,6 +42,13 @@ internal class SeriesMapper(
                     )
                 }.filter { episode -> episode.languages.isNotEmpty() }
                 .sortedBy(EpisodeModel::number),
+            coverUrl = baseUrl?.let { origin ->
+                dto.cover
+                    ?.trim()
+                    ?.trim('/')
+                    ?.takeIf(String::isNotEmpty)
+                    ?.let { cover -> "$origin/$PODCASTS_FOLDER/$bookSlug/$cover" }
+            },
         )
     }
 

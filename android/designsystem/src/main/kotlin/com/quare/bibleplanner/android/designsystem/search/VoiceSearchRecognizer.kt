@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.android.feature.books
+package com.quare.bibleplanner.android.designsystem.search
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -8,15 +8,14 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
-import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
 /*
  * Why: each search gets a recognizer of its own, so a late callback of a cancelled one (a busy or cancelled error)
  * never reaches the search that replaced it.
  */
-internal class BooksVoiceRecognizer(
+internal class VoiceSearchRecognizer(
     private val context: Context,
-    private val onEvent: (BooksUiEvent) -> Unit,
+    private val events: () -> VoiceSearchEvents,
 ) {
     private var recognizer: SpeechRecognizer? = null
     private var session: Int = 0
@@ -55,7 +54,7 @@ internal class BooksVoiceRecognizer(
         override fun onPartialResults(partialResults: Bundle?) {
             if (!isCurrent) return
             partialResults.findFirstTranscript()?.let { transcript ->
-                onEvent(BooksUiEvent.OnVoiceSearchTranscript(transcript))
+                events().onTranscript(transcript)
             }
         }
 
@@ -63,13 +62,13 @@ internal class BooksVoiceRecognizer(
             if (!isCurrent) return
             val transcript = results.findFirstTranscript().orEmpty()
             stop()
-            onEvent(BooksUiEvent.OnVoiceSearchResult(transcript))
+            events().onResult(transcript)
         }
 
         override fun onError(error: Int) {
             if (!isCurrent) return
             stop()
-            onEvent(BooksUiEvent.OnVoiceSearchFailure(error.toFailure()))
+            events().onFailure(error.toFailure())
         }
 
         override fun onReadyForSpeech(params: Bundle?) {

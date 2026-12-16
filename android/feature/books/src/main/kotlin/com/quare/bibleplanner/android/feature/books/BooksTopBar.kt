@@ -53,6 +53,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
@@ -208,7 +209,7 @@ private fun BooksSearchField(
                         IconButton(onClick = { onEvent(BooksUiEvent.OnVoiceSearchClick) }) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
-                                contentDescription = stringResource(R.string.books_voice_search),
+                                contentDescription = stringResource(DesignSystemR.string.search_voice_search),
                             )
                         }
                     }

@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.android.feature.books
+package com.quare.bibleplanner.android.designsystem.search
 
 import android.Manifest
 import android.content.Context
@@ -18,14 +18,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
-import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
-// Why: the Books tab's side of voice search: asks for the microphone, runs the recognizer and opens the app settings.
-internal class BooksVoiceSearchController(
+// Why: a tab's side of voice search: asks for the microphone, runs the recognizer and opens the app settings.
+class VoiceSearchController internal constructor(
     private val context: Context,
-    private val recognizer: BooksVoiceRecognizer,
+    private val recognizer: VoiceSearchRecognizer,
     private val requestMicrophone: () -> Unit,
-    private val onEvent: (BooksUiEvent) -> Unit,
+    private val events: () -> VoiceSearchEvents,
 ) {
     val isAvailable: Boolean = SpeechRecognizer.isRecognitionAvailable(context)
     private var languageTag: String? = null
@@ -45,7 +44,7 @@ internal class BooksVoiceSearchController(
         if (isGranted && pendingLanguageTag != null) {
             recognizer.start(pendingLanguageTag)
         } else {
-            onEvent(BooksUiEvent.OnVoiceSearchFailure(BookVoiceSearchFailure.MicrophoneDenied))
+            events().onFailure(BookVoiceSearchFailure.MicrophoneDenied)
         }
     }
 
@@ -67,13 +66,13 @@ internal class BooksVoiceSearchController(
 }
 
 @Composable
-internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit): BooksVoiceSearchController {
+fun rememberVoiceSearchController(events: VoiceSearchEvents): VoiceSearchController {
     val context = LocalContext.current
-    val currentOnEvent by rememberUpdatedState(onEvent)
+    val currentEvents by rememberUpdatedState(events)
     val recognizer = remember(context) {
-        BooksVoiceRecognizer(
+        VoiceSearchRecognizer(
             context = context,
-            onEvent = { event -> currentOnEvent(event) },
+            events = { currentEvents },
         )
     }
     DisposableEffect(recognizer) {
@@ -82,11 +81,11 @@ internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit)
              * Why: the ViewModel outlives the screen (a rotation, a theme or language change), and its sheet would
              * keep "Listening…" with no recognizer behind it, so a session cut short closes it, untracked.
              */
-            if (recognizer.isListening) currentOnEvent(BooksUiEvent.OnVoiceSearchInterrupted)
+            if (recognizer.isListening) currentEvents.onInterrupted()
             recognizer.stop()
         }
     }
-    val controllerHolder = remember { mutableStateOf<BooksVoiceSearchController?>(null) }
+    val controllerHolder = remember { mutableStateOf<VoiceSearchController?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
@@ -97,11 +96,11 @@ internal fun rememberBooksVoiceSearchController(onEvent: (BooksUiEvent) -> Unit)
         recognizer,
         permissionLauncher,
     ) {
-        BooksVoiceSearchController(
+        VoiceSearchController(
             context = context,
             recognizer = recognizer,
             requestMicrophone = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-            onEvent = { event -> currentOnEvent(event) },
+            events = { currentEvents },
         ).also { controller -> controllerHolder.value = controller }
     }
 }

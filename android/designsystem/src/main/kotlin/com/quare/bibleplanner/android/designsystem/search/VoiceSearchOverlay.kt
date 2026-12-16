@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.android.feature.books
+package com.quare.bibleplanner.android.designsystem.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,13 +32,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
-import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
+// Why: the voice search sheet and the blocked microphone dialog of the Books and Episodes tabs.
 @Composable
-internal fun BooksVoiceSearchOverlay(
+fun VoiceSearchOverlay(
     voiceSearch: BookVoiceSearchState,
-    onEvent: (BooksUiEvent) -> Unit,
+    hint: String,
+    events: VoiceSearchEvents,
 ) {
     when (voiceSearch) {
         BookVoiceSearchState.Hidden -> Unit
@@ -47,34 +49,35 @@ internal fun BooksVoiceSearchOverlay(
         is BookVoiceSearchState.Listening, BookVoiceSearchState.NotUnderstood -> {
             val isNotUnderstood = voiceSearch == BookVoiceSearchState.NotUnderstood
             val transcript = (voiceSearch as? BookVoiceSearchState.Listening)?.transcript.orEmpty()
-            BooksVoiceSearchSheet(
+            VoiceSearchSheet(
                 title = if (isNotUnderstood) {
-                    stringResource(R.string.books_voice_not_understood)
+                    stringResource(R.string.search_voice_not_understood)
                 } else {
-                    stringResource(R.string.books_voice_listening)
+                    stringResource(R.string.search_voice_listening)
                 },
                 message = if (isNotUnderstood) {
-                    stringResource(R.string.books_voice_not_understood_message)
+                    stringResource(R.string.search_voice_not_understood_message)
                 } else {
                     transcript.takeIf { it.isNotBlank() }?.let { "“$it”" }
                 },
                 isNotUnderstood = isNotUnderstood,
-                onEvent = onEvent,
+                hint = hint,
+                events = events,
             )
         }
 
         BookVoiceSearchState.MicrophoneDenied -> AlertDialog(
-            onDismissRequest = { onEvent(BooksUiEvent.OnMicrophoneDeniedDismiss) },
-            title = { Text(text = stringResource(R.string.books_microphone_denied_title)) },
-            text = { Text(text = stringResource(R.string.books_microphone_denied_message)) },
+            onDismissRequest = events::onMicrophoneDeniedDismiss,
+            title = { Text(text = stringResource(R.string.search_microphone_denied_title)) },
+            text = { Text(text = stringResource(R.string.search_microphone_denied_message)) },
             dismissButton = {
-                TextButton(onClick = { onEvent(BooksUiEvent.OnMicrophoneDeniedDismiss) }) {
-                    Text(text = stringResource(R.string.books_microphone_not_now))
+                TextButton(onClick = events::onMicrophoneDeniedDismiss) {
+                    Text(text = stringResource(R.string.search_microphone_not_now))
                 }
             },
             confirmButton = {
-                Button(onClick = { onEvent(BooksUiEvent.OnMicrophoneSettingsClick) }) {
-                    Text(text = stringResource(R.string.books_microphone_open_settings))
+                Button(onClick = events::onMicrophoneSettingsClick) {
+                    Text(text = stringResource(R.string.search_microphone_open_settings))
                 }
             },
         )
@@ -83,14 +86,15 @@ internal fun BooksVoiceSearchOverlay(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BooksVoiceSearchSheet(
+private fun VoiceSearchSheet(
     title: String,
     message: String?,
     isNotUnderstood: Boolean,
-    onEvent: (BooksUiEvent) -> Unit,
+    hint: String,
+    events: VoiceSearchEvents,
 ) {
     ModalBottomSheet(
-        onDismissRequest = { onEvent(BooksUiEvent.OnVoiceSearchCancel) },
+        onDismissRequest = events::onCancel,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
@@ -142,18 +146,18 @@ private fun BooksVoiceSearchSheet(
                 )
             }
             Text(
-                text = stringResource(R.string.books_voice_hint),
+                text = hint,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onEvent(BooksUiEvent.OnVoiceSearchCancel) }) {
-                    Text(text = stringResource(R.string.books_voice_cancel))
+                TextButton(onClick = events::onCancel) {
+                    Text(text = stringResource(R.string.search_voice_cancel))
                 }
                 if (isNotUnderstood) {
-                    Button(onClick = { onEvent(BooksUiEvent.OnVoiceSearchRetry) }) {
-                        Text(text = stringResource(R.string.books_voice_retry))
+                    Button(onClick = events::onRetry) {
+                        Text(text = stringResource(R.string.search_voice_retry))
                     }
                 }
             }

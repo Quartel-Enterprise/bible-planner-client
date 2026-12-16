@@ -19,10 +19,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { BooksEvents, BooksState, MicrophonePicker } from './model'
+import type { MicrophonePicker, VoiceSearchEvents, VoiceSearchState } from './model'
 
 /** Which microphone voice search listens on: picking another one listens again, on it. */
-function MicrophoneMenu({ picker, events }: { picker: MicrophonePicker; events: BooksEvents }) {
+function MicrophoneMenu({ picker, events }: { picker: MicrophonePicker; events: VoiceSearchEvents }) {
   const strings = useMessages().books
   const selected = picker.microphones.find((microphone) => microphone.id === picker.selectedId)
   return (
@@ -65,9 +65,17 @@ function MicrophoneMenu({ picker, events }: { picker: MicrophonePicker; events: 
 /*
  * Why: the voice search's sheet, drawn from the ViewModel's state: listening with what it understood so far, or
  * "didn't catch that" with a retry. A blocked microphone has no settings page the web can open, so its dialog only
- * says where to allow it.
+ * says where to allow it. hint says what to say, which differs between the tabs.
  */
-export function BooksVoiceSearchDialog({ state, events }: { state: BooksState; events: BooksEvents }) {
+export function VoiceSearchDialog({
+  state,
+  events,
+  hint,
+}: {
+  state: VoiceSearchState
+  events: VoiceSearchEvents
+  hint: string
+}) {
   const strings = useMessages().books
   if (state.voiceSearch === 'microphone_denied') {
     return (
@@ -115,7 +123,7 @@ export function BooksVoiceSearchDialog({ state, events }: { state: BooksState; e
             </p>
           )
         )}
-        <DialogDescription>{strings.voiceHint}</DialogDescription>
+        <DialogDescription>{hint}</DialogDescription>
         {state.microphonePicker && <MicrophoneMenu picker={state.microphonePicker} events={events} />}
         <div className="flex gap-2">
           <Button

@@ -1,13 +1,13 @@
 package com.quare.bibleplanner.core.books.presentation.search
 
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.flow.first
 
 /*
@@ -121,7 +121,7 @@ open class BookVoiceSearch(
      * Why: the text to search for, or null when there is none: a result after the sheet closed changes nothing, and
      * silence asks the person to try again.
      */
-    fun acceptResult(transcript: String): String? {
+    fun findResultQueryOrNull(transcript: String): String? {
         if (state !is BookVoiceSearchState.Listening) return null
         if (transcript.isBlank()) {
             applyFailure(BookVoiceSearchFailure.NotUnderstood)

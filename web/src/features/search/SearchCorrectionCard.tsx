@@ -1,17 +1,17 @@
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { BookSearchCorrection, BookSuggestion } from './model'
+import type { SearchCorrection, SearchSuggestion } from './model'
 
 /*
- * Why: nothing matched the search as typed, so the books shown are those of the closest name; the card says so, and
- * the other names just as close are buttons that put themselves in the search field.
+ * Why: nothing matched the search as typed, so what is shown is the closest name's; the card says so, and the other
+ * names just as close are buttons that put themselves in the search field.
  */
-export function BooksSearchCorrectionCard({
+export function SearchCorrectionCard({
   correction,
   onSuggestionClick,
 }: {
-  correction: BookSearchCorrection
-  onSuggestionClick: (suggestion: BookSuggestion) => void
+  correction: SearchCorrection
+  onSuggestionClick: (suggestion: SearchSuggestion) => void
 }) {
   const strings = useMessages().books
   return (

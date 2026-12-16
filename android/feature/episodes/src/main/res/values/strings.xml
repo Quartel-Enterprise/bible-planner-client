@@ -134,4 +134,7 @@
     <string name="episode_player_autoplay_off">Autoplay is off</string>
     <string name="episode_player_previous_episode">Previous episode</string>
     <string name="episode_player_next_episode">Next episode</string>
+    <string name="episodes_search_episodes">Episodes</string>
+    <string name="episodes_search_episode_label">%1$s · Ep. %2$d</string>
+    <string name="episodes_voice_hint">Say a book or a chapter, like “Genesis 3”.</string>
 </resources>

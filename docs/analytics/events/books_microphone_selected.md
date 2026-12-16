@@ -10,7 +10,7 @@ The user picks another input in the "Microphone" picker of the voice search shee
 
 ## Trigger source
 
-`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BookVoiceSearch.kt` — `selectMicrophone`, from `BooksUiEvent.OnMicrophoneSelect`
+`core/books/src/commonMain/kotlin/com/quare/bibleplanner/core/books/presentation/search/BookVoiceSearch.kt` — `selectMicrophone`, from `BooksUiEvent.OnMicrophoneSelect`
 
 ## Parameters
 

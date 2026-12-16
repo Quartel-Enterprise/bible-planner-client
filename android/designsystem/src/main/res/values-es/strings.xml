@@ -59,4 +59,18 @@
     <string name="day_reading_complete_day_label">%1$d de %2$s</string>
     <string name="day_reading_complete_offline_message">Ahora mismo no tienes conexión, así que no es posible generar el estudio.</string>
     <string name="day_reading_complete_never_show_confirmation">Ya no verás esta sugerencia. Puedes reactivarla en Perfil › Preferencias.</string>
+    <string name="search_showing">Mostrando %1$s · escribiste “%2$s”</string>
+    <string name="search_did_you_mean">Quizás quisiste decir:</string>
+    <string name="search_chapter_not_found">%1$s llega hasta el capítulo %2$d. No existe el capítulo %3$d.</string>
+    <string name="search_verse_not_found">%1$s %2$d llega hasta el versículo %3$d. No existe el versículo %4$d.</string>
+    <string name="search_voice_listening">Escuchando…</string>
+    <string name="search_voice_not_understood">No te entendí</string>
+    <string name="search_voice_not_understood_message">Inténtalo de nuevo y di el nombre de un libro.</string>
+    <string name="search_voice_cancel">Cancelar</string>
+    <string name="search_voice_retry">Reintentar</string>
+    <string name="search_microphone_denied_title">Micrófono bloqueado</string>
+    <string name="search_microphone_denied_message">Para buscar por voz, permite el acceso al micrófono en los ajustes del dispositivo.</string>
+    <string name="search_microphone_not_now">Ahora no</string>
+    <string name="search_microphone_open_settings">Abrir ajustes</string>
+    <string name="search_voice_search">Buscar por voz</string>
 </resources>

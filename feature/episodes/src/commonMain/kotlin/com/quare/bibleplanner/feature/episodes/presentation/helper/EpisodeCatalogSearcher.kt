@@ -26,6 +26,13 @@ internal class EpisodeCatalogSearcher(
     private val findScripturePassages: FindScripturePassages,
     private val rowMapper: EpisodeRowMapper,
 ) {
+    // Why: a search result plays or opens its episode; downloading stays on the series screen.
+    private val noDownloads = EpisodeDownloadsModel(
+        isSupported = false,
+        downloads = emptyList(),
+        progressByKey = emptyMap(),
+    )
+
     fun pin(bookId: BookId) {
         nameSearch.pin(bookId)
     }
@@ -146,13 +153,4 @@ internal class EpisodeCatalogSearcher(
         correction = null,
         isReference = false,
     )
-
-    private companion object {
-        // Why: a search result plays or opens its episode; downloading stays on the series screen.
-        val noDownloads = EpisodeDownloadsModel(
-            isSupported = false,
-            downloads = emptyList(),
-            progressByKey = emptyMap(),
-        )
-    }
 }

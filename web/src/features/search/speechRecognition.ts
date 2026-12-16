@@ -1,6 +1,6 @@
 /*
  * Why: TypeScript's DOM library types the Web Speech API's events but not the recognizer itself, which Chrome and
- * Safari still ship as webkitSpeechRecognition; this is the part of it the Books search uses.
+ * Safari still ship as webkitSpeechRecognition; this is the part of it the Books and Episodes searches use.
  */
 export interface BrowserSpeechRecognition {
   lang: string
