@@ -6,7 +6,7 @@ Captures the end of the first sync after a sign-in: the pull that brings an acco
 
 ## When it fires
 
-The first snapshot pull after a sign-in (`SessionSource.SignIn`, or `External` for the web's OAuth redirect; not a sign-up, a restored session or a refresh) lands every dataset. If that pull fails (offline, a server error), it fires once a later pull of the same session succeeds, with the time counted from the first attempt.
+The first snapshot pull after a sign-in (`SessionSource.SignIn`, or `External` for the web's OAuth redirect) to an existing account lands every dataset. Not for a brand-new account (created less than 10 seconds before the sign-in, as `IsNewAccountUseCase` reads it), a restored session or a refresh. If that pull fails (offline, a server error), it fires once a later pull of the same session succeeds, with the time counted from the first attempt.
 
 ## Trigger source
 

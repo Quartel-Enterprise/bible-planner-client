@@ -42,7 +42,8 @@ final class NativeRootSnackbarModel {
         isShowingMessages || isSyncStatusHosted
     }
 
-    @ObservationIgnored private var isShowingMessages = false
+    /// True from a message's arrival until the last one has slid away, so the sync status waits for its room.
+    private(set) var isShowingMessages = false
     @ObservationIgnored private var isSyncStatusHosted = false
     @ObservationIgnored private var syncStatusExit: Task<Void, Never>?
     /// The bar's height in points, kept while it slides away.
@@ -147,6 +148,7 @@ final class NativeRootSnackbarModel {
 struct NativeRootSnackbarView: View {
     let model: NativeRootSnackbarModel
     @State private var localization = NativeLocalization.current()
+    @State private var announcedSyncStatus: NativeRootSnackbarModel.SyncStatus?
 
     var body: some View {
         let strings = NativeRootText(localization: localization)
@@ -161,7 +163,7 @@ struct NativeRootSnackbarView: View {
                     }
                     .id(shown.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if let status = model.syncStatus {
+            } else if !model.isShowingMessages, let status = model.syncStatus {
                 SyncStatusBar(status: status, strings: strings)
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { proxy in
@@ -177,11 +179,22 @@ struct NativeRootSnackbarView: View {
         .animation(.snappy, value: model.syncStatus)
         .ignoresSafeArea()
         .followingAppLanguage($localization)
-        .onChange(of: model.syncStatus) { _, status in
-            if let status {
-                AccessibilityNotification.Announcement(SyncStatusBar.text(of: status, strings: strings)).post()
+        .onChange(of: model.syncStatus) { announceSyncStatus(strings: strings) }
+        .onChange(of: model.isShowingMessages) { announceSyncStatus(strings: strings) }
+    }
+
+    /// Announces the sync status only while its bar is on screen, and a status only once: a message covering it and
+    /// going away doesn't make VoiceOver say it again.
+    private func announceSyncStatus(strings: NativeRootText) {
+        guard !model.isShowingMessages, let status = model.syncStatus else {
+            if model.syncStatus == nil {
+                announcedSyncStatus = nil
             }
+            return
         }
+        guard status != announcedSyncStatus else { return }
+        announcedSyncStatus = status
+        AccessibilityNotification.Announcement(SyncStatusBar.text(of: status, strings: strings)).post()
     }
 }
 
@@ -213,6 +226,8 @@ private struct SyncStatusBar: View {
         .padding(.horizontal, 16)
         .floatingBarBackground(cornerRadius: 14)
         .accessibilityElement(children: .combine)
+        // It has no button: taps go to what lies under it.
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder

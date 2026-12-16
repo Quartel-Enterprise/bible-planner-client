@@ -20,6 +20,7 @@ import kotlin.time.Duration.Companion.seconds
  * when it showed, and tells a failure once per sign-in instead of spinning: the next pull retries by itself.
  */
 class SyncStatusViewModel internal constructor(
+    private val memory: SyncStatusMemory,
     observeInitialSyncStatus: ObserveInitialSyncStatus,
 ) : ViewModel() {
     private val showDelay = 1.seconds
@@ -27,7 +28,6 @@ class SyncStatusViewModel internal constructor(
     private val failedDuration = 5.seconds
 
     private var isIndicatorShown = false
-    private var hasReportedFailure = false
 
     val uiState: StateFlow<SyncStatusUiState>
         field = MutableStateFlow(SyncStatusUiState(phase = SyncStatusPhase.HIDDEN))
@@ -55,7 +55,7 @@ class SyncStatusViewModel internal constructor(
     }
 
     private fun onIdle() {
-        hasReportedFailure = false
+        memory.hasReportedFailure = false
         hide()
     }
 
@@ -78,11 +78,11 @@ class SyncStatusViewModel internal constructor(
     }
 
     private suspend fun onFailed() {
-        if (!hasReportedFailure) {
+        if (!memory.hasReportedFailure) {
             show(SyncStatusPhase.FAILED)
             delay(failedDuration)
             // Why: only a note that stayed up counts; a retry queued right behind the failure cancels it before then.
-            hasReportedFailure = true
+            memory.hasReportedFailure = true
         }
         hide()
     }

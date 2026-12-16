@@ -53,8 +53,8 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   if the row was not touched again while the push was in flight (`SyncLocalStore.markSynced`).
 - **Pull** — `fetchSnapshot` fetches the full remote set. `SyncCoordinator` runs it on every realtime `CONNECTED`
   transition, cold start included, which covers offline gaps and triggers `adoptProvisionalDefaults`. Right after a
-  sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source, not a sign-up, a restored
-  session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
+  sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
+  10 seconds before, so not a new account, a restored session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
   the account's data yet. The pulls of a session take turns, so the `CONNECTED` one still covers what changed meanwhile.
   That first sync is `InitialSyncStatus` (`ObserveInitialSyncStatus`): `BRINGING_DATA` while it runs, then
   `COMPLETED`, or `FAILED` until a later pull of the same session completes it; signing out or switching accounts

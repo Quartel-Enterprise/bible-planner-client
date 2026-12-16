@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.nativeui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,15 +19,16 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -50,66 +51,63 @@ private val pillMaxWidth = 600.dp
 fun BoxScope.SyncStatusOverlay(bottomInsetPx: () -> Float) {
     val viewModel = koinViewModel<SyncStatusViewModel>()
     val uiState by viewModel.uiState.collectAsState()
-    val isVisible = uiState.phase != SyncStatusPhase.HIDDEN
-    // Why: keeps the last phase on screen while the pill slides away.
-    val lastShownPhase = remember { LastShownPhase() }
-    if (isVisible) lastShownPhase.value = uiState.phase
-    // Why: the content lambda must capture the phase itself; a read of the plain holder inside it is never tracked.
-    val pillPhase = lastShownPhase.value
-    AnimatedVisibility(
-        visible = isVisible,
+    // Why: AnimatedContent keeps the leaving phase on screen while the pill slides away, and crossfades the others.
+    AnimatedContent(
+        targetState = uiState.phase,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .bottomPadding(heightPx = bottomInsetPx)
             .padding(12.dp),
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-    ) {
-        SyncStatusPill(phase = pillPhase)
+        transitionSpec = {
+            val isEntering = initialState == SyncStatusPhase.HIDDEN
+            val isLeaving = targetState == SyncStatusPhase.HIDDEN
+            val enter = if (isEntering) slideInVertically(initialOffsetY = { it }) + fadeIn() else fadeIn()
+            val exit = if (isLeaving) slideOutVertically(targetOffsetY = { it }) + fadeOut() else fadeOut()
+            enter togetherWith exit
+        },
+        contentAlignment = Alignment.BottomCenter,
+        label = "sync_status_phase",
+    ) { phase ->
+        if (phase != SyncStatusPhase.HIDDEN) {
+            SyncStatusPill(phase = phase)
+        }
     }
 }
 
-private class LastShownPhase {
-    var value: SyncStatusPhase = SyncStatusPhase.BRINGING_DATA
-}
-
+// Why: a plain Box rather than a Material Surface, which would take the taps meant for what lies under the pill.
 @Composable
 private fun SyncStatusPill(phase: SyncStatusPhase) {
-    Surface(
-        modifier = Modifier
-            .widthIn(max = pillMaxWidth)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = 6.dp,
-    ) {
-        AnimatedContent(
-            targetState = phase,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "sync_status_phase",
-        ) { shownPhase ->
-            Row(
-                modifier = Modifier.padding(
+    val shape = MaterialTheme.shapes.extraLarge
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.inverseOnSurface) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = pillMaxWidth)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = shape,
+                ).background(
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    shape = shape,
+                ).semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(
                     start = 14.dp,
                     top = 10.dp,
                     end = 18.dp,
                     bottom = 10.dp,
                 ),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(18.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier.size(18.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PhaseIcon(phase = shownPhase)
-                }
-                Text(
-                    text = stringResource(shownPhase.toTextRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                PhaseIcon(phase = phase)
             }
+            Text(
+                text = stringResource(phase.toTextRes()),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -128,6 +126,7 @@ private fun PhaseIcon(phase: SyncStatusPhase) {
             contentDescription = null,
         )
 
+        // Why: the overlay never draws the pill for HIDDEN; the exhaustive when puts it with the spinner.
         SyncStatusPhase.BRINGING_DATA, SyncStatusPhase.HIDDEN -> CircularProgressIndicator(
             modifier = Modifier.size(16.dp),
             color = MaterialTheme.colorScheme.inversePrimary,

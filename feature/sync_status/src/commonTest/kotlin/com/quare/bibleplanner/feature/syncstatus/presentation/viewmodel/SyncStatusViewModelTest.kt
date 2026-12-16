@@ -32,6 +32,7 @@ internal class SyncStatusViewModelTest {
     private val longAfter = 1.seconds
 
     private lateinit var viewModel: SyncStatusViewModel
+    private lateinit var memory: SyncStatusMemory
     private lateinit var status: MutableStateFlow<InitialSyncStatus>
     private lateinit var phases: MutableList<SyncStatusPhase>
 
@@ -237,6 +238,24 @@ internal class SyncStatusViewModelTest {
         }
 
     @Test
+    fun `GIVEN a failure already reported WHEN a new ViewModel starts on it THEN does not show it again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            reportFailure()
+
+            // When
+            val recreated = SyncStatusViewModel(
+                observeInitialSyncStatus = { status },
+                memory = memory,
+            )
+            advance(failedDuration + longAfter)
+
+            // Then
+            assertEquals(SyncStatusPhase.HIDDEN, recreated.uiState.value.phase)
+        }
+
+    @Test
     fun `GIVEN a retry showing the bringing data note WHEN it fails again THEN hides the note at once`() =
         runTest(testDispatcher) {
             // Given
@@ -418,7 +437,11 @@ internal class SyncStatusViewModelTest {
 
     private fun TestScope.prepareScenario(initialStatus: InitialSyncStatus = InitialSyncStatus.IDLE) {
         status = MutableStateFlow(initialStatus)
-        viewModel = SyncStatusViewModel(observeInitialSyncStatus = { status })
+        memory = SyncStatusMemory()
+        viewModel = SyncStatusViewModel(
+            observeInitialSyncStatus = { status },
+            memory = memory,
+        )
         phases = mutableListOf()
         backgroundScope.launch { viewModel.uiState.collect { phases += it.phase } }
     }

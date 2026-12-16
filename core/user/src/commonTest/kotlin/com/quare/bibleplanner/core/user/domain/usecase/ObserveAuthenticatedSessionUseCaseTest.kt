@@ -14,10 +14,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class ObserveAuthenticatedSessionUseCaseTest {
     private lateinit var sessionStatus: MutableStateFlow<SessionStatus>
     private lateinit var emissions: List<AuthenticatedSession?>
+    private val createdAt: Instant = Instant.fromEpochMilliseconds(1_700_000_000_000)
 
     @Test
     fun `GIVEN a session from an ID token sign in WHEN observing THEN emits it as a sign in`() = runTest {
@@ -35,6 +39,46 @@ class ObserveAuthenticatedSessionUseCaseTest {
         // Then
         assertEquals(listOf<AuthenticatedSession?>(signIn(userId = USER_ID)), emissions)
     }
+
+    @Test
+    fun `GIVEN an ID token sign in that just created the account WHEN observing THEN emits it as not a sign in`() =
+        runTest {
+            // Given
+            prepareScenario(
+                initialStatus = authenticated(
+                    userId = USER_ID,
+                    source = SessionSource.SignIn(provider = IDToken),
+                    createdAt = createdAt,
+                    lastSignInAt = createdAt + 1.seconds,
+                ),
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<AuthenticatedSession?>(notSignIn(userId = USER_ID)), emissions)
+        }
+
+    @Test
+    fun `GIVEN an ID token sign in to an account created days before WHEN observing THEN emits it as a sign in`() =
+        runTest {
+            // Given
+            prepareScenario(
+                initialStatus = authenticated(
+                    userId = USER_ID,
+                    source = SessionSource.SignIn(provider = IDToken),
+                    createdAt = createdAt,
+                    lastSignInAt = createdAt + 3.days,
+                ),
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<AuthenticatedSession?>(signIn(userId = USER_ID)), emissions)
+        }
 
     @Test
     fun `GIVEN a session from the OAuth code exchange WHEN observing THEN emits it as a sign in`() = runTest {
@@ -331,10 +375,14 @@ class ObserveAuthenticatedSessionUseCaseTest {
         userId: String,
         source: SessionSource,
         accessToken: String = "",
+        createdAt: Instant? = null,
+        lastSignInAt: Instant? = null,
     ): SessionStatus.Authenticated = SessionStatus.Authenticated(
         session = userSession(
             userId = userId,
             accessToken = accessToken,
+            createdAt = createdAt,
+            lastSignInAt = lastSignInAt,
         ),
         source = source,
     )
@@ -342,6 +390,8 @@ class ObserveAuthenticatedSessionUseCaseTest {
     private fun userSession(
         userId: String?,
         accessToken: String = "",
+        createdAt: Instant? = null,
+        lastSignInAt: Instant? = null,
     ): UserSession = UserSession(
         accessToken = accessToken,
         refreshToken = "",
@@ -351,6 +401,8 @@ class ObserveAuthenticatedSessionUseCaseTest {
             UserInfo(
                 aud = "",
                 id = id,
+                createdAt = createdAt,
+                lastSignInAt = lastSignInAt,
             )
         },
     )
