@@ -98,7 +98,7 @@ internal fun EpisodeMiniPlayerCard(
                     .clickable(onClickLabel = openLabel) { onEvent(EpisodeMiniPlayerUiEvent.OnClick) }
                     .semantics { contentDescription = "${player.title}, ${player.seriesTitle}" },
             ) {
-                EpisodeStagePicture(
+                EpisodeStageImage(
                     scenes = player.scenes,
                     modifier = Modifier.matchParentSize(),
                 )

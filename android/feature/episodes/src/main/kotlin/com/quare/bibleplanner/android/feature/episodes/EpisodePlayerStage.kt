@@ -79,7 +79,7 @@ internal fun EpisodeStageDisplay(
     isPictureOnly: Boolean = false,
 ) {
     Box(modifier = modifier) {
-        EpisodeStagePicture(
+        EpisodeStageImage(
             scenes = state.frame?.scenes.orEmpty(),
             modifier = Modifier.matchParentSize(),
         )
@@ -123,7 +123,7 @@ internal fun EpisodeStageDisplay(
 
 // Why: the scenes alone, as the watch page's stage and the mini player's video both play them.
 @Composable
-internal fun EpisodeStagePicture(
+internal fun EpisodeStageImage(
     scenes: List<ActiveSceneModel>,
     modifier: Modifier = Modifier,
 ) {

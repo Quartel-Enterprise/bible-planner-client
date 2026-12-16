@@ -33,7 +33,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -42,6 +44,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,6 +64,8 @@ internal class EpisodeMiniPlayerViewModelTest {
         fromSeconds = 300.0,
         toSeconds = 600.0,
     )
+    private val frameTick = 100.milliseconds
+    private val positionInSecondScene = 450.seconds
 
     private lateinit var viewModel: EpisodeMiniPlayerViewModel
     private lateinit var controller: FakeEpisodePlaybackController
@@ -69,6 +74,7 @@ internal class EpisodeMiniPlayerViewModelTest {
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var appBackStack: AppBackStack
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var appForegroundStateHolder: AppForegroundStateHolder
 
     @BeforeTest
     fun setUp() {
@@ -93,33 +99,32 @@ internal class EpisodeMiniPlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN an episode playing WHEN observing THEN shows its titles scene and progress`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+    fun `GIVEN an episode playing WHEN observing THEN shows its titles scene and progress`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
 
-            // When
-            val player = viewModel.uiState.value.player
+        // When
+        val player = viewModel.uiState.value.player
 
-            // Then
-            assertEquals(
-                EpisodeMiniPlayerUiModel(
-                    bookId = BookId.GEN,
-                    episodeNumber = 1,
-                    title = "Episode 1",
-                    seriesTitle = "GEN",
-                    scenes = listOf(
-                        ActiveSceneModel(
-                            scene = firstScene,
-                            progress = 0.5,
-                        ),
+        // Then
+        assertEquals(
+            EpisodeMiniPlayerUiModel(
+                bookId = BookId.GEN,
+                episodeNumber = 1,
+                title = "Episode 1",
+                seriesTitle = "GEN",
+                scenes = listOf(
+                    ActiveSceneModel(
+                        scene = firstScene,
+                        progress = 0.5,
                     ),
-                    status = EpisodePlayerStatus.PLAYING,
-                    progress = 0.25f,
                 ),
-                player,
-            )
-        }
+                status = EpisodePlayerStatus.PLAYING,
+                progress = 0.25f,
+            ),
+            player,
+        )
+    }
 
     @Test
     fun `GIVEN an episode whose files are still loading WHEN observing THEN shows it without scenes`() =
@@ -191,6 +196,206 @@ internal class EpisodeMiniPlayerViewModelTest {
         // Then
         assertNull(viewModel.uiState.value.player)
     }
+
+    @Test
+    fun `GIVEN an episode playing in front WHEN a frame passes THEN shows the progress at the live position`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isForeground = true,
+            )
+            controller.currentPosition = 300.seconds
+
+            // When
+            advanceTimeBy(frameTick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                0.5f,
+                viewModel.uiState.value.player
+                    ?.progress,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing in front WHEN the position passes the first scene THEN shows the second`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isForeground = true,
+            )
+            controller.currentPosition = positionInSecondScene
+
+            // When
+            advanceTimeBy(frameTick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(
+                    ActiveSceneModel(
+                        scene = secondScene,
+                        progress = 0.5,
+                    ),
+                ),
+                viewModel.uiState.value.player
+                    ?.scenes,
+            )
+        }
+
+    @Test
+    fun `GIVEN a live position past the end of the episode WHEN a frame passes THEN clamps the progress to the end`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isForeground = true,
+            )
+            controller.currentPosition = 700.seconds
+
+            // When
+            advanceTimeBy(frameTick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                1f,
+                viewModel.uiState.value.player
+                    ?.progress,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing in the background WHEN the position moves on THEN keeps the last scenes`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            controller.currentPosition = positionInSecondScene
+
+            // When
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(firstScene),
+                viewModel.uiState.value.player
+                    ?.scenes
+                    ?.map(ActiveSceneModel::scene),
+            )
+            assertEquals(
+                0.25f,
+                viewModel.uiState.value.player
+                    ?.progress,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing in front WHEN the app goes to the background THEN stops following the position`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isForeground = true,
+            )
+
+            // When
+            appForegroundStateHolder.onBackgrounded()
+            controller.currentPosition = positionInSecondScene
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(firstScene),
+                viewModel.uiState.value.player
+                    ?.scenes
+                    ?.map(ActiveSceneModel::scene),
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing in the background WHEN the app comes to the front THEN follows the position again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            appForegroundStateHolder.onForegrounded()
+            controller.currentPosition = positionInSecondScene
+
+            // When
+            advanceTimeBy(frameTick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(secondScene),
+                viewModel.uiState.value.player
+                    ?.scenes
+                    ?.map(ActiveSceneModel::scene),
+            )
+        }
+
+    @Test
+    fun `GIVEN a paused episode with the app in front WHEN time passes THEN keeps the scenes it showed`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+                isForeground = true,
+            )
+            controller.currentPosition = positionInSecondScene
+
+            // When
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf(firstScene),
+                viewModel.uiState.value.player
+                    ?.scenes
+                    ?.map(ActiveSceneModel::scene),
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing with the app in front WHEN its player shows THEN hides the mini player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isForeground = true,
+            )
+
+            // When
+            shownEpisodePlayers.show()
+            advanceTimeBy(frameTick)
+            runCurrent()
+
+            // Then
+            assertNull(viewModel.uiState.value.player)
+        }
+
+    @Test
+    fun `GIVEN an episode playing with the app in front WHEN a chapter takes the audio THEN hides the player`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isForeground = true,
+            )
+
+            // When
+            activeOwner.value = ListeningAudioOwner.CHAPTER
+            advanceTimeBy(frameTick)
+            runCurrent()
+
+            // Then
+            assertNull(viewModel.uiState.value.player)
+        }
 
     @Test
     fun `GIVEN an episode playing WHEN tapping the card THEN opens its player and tracks it`() =
@@ -352,6 +557,7 @@ internal class EpisodeMiniPlayerViewModelTest {
         session: EpisodePlaybackSessionModel?,
         isPlayerScreenAvailable: Boolean = true,
         openRoutes: List<EpisodePlayerNavRoute> = emptyList(),
+        isForeground: Boolean = false,
     ) {
         appBackStack = AppBackStack()
         openRoutes.forEach { route -> appBackStack.execute(NavigationCommand.Navigate(route)) }
@@ -361,6 +567,8 @@ internal class EpisodeMiniPlayerViewModelTest {
         shownEpisodePlayers = ShownEpisodePlayers()
         activeOwner = MutableStateFlow(ListeningAudioOwner.EPISODE)
         commands = mutableListOf()
+        appForegroundStateHolder = AppForegroundStateHolder()
+        if (isForeground) appForegroundStateHolder.onForegrounded()
         trackedEvents = mutableListOf()
         val navigator = Navigator()
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
@@ -373,7 +581,7 @@ internal class EpisodeMiniPlayerViewModelTest {
                 shownEpisodePlayers = shownEpisodePlayers,
                 uiModelMapper = EpisodeMiniPlayerUiModelMapper(TimelineResolver()),
                 observeActiveListeningOwner = { activeOwner },
-                appForegroundStateHolder = AppForegroundStateHolder(),
+                appForegroundStateHolder = appForegroundStateHolder,
                 trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
             )
         }

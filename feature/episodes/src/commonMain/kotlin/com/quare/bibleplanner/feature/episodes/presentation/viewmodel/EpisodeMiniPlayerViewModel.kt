@@ -46,7 +46,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
     private val navigator: Navigator,
     private val appBackStack: AppBackStack,
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
-    private val uiModelMapper: EpisodeMiniPlayerUiModelMapper,
+    uiModelMapper: EpisodeMiniPlayerUiModelMapper,
     shownEpisodePlayers: ShownEpisodePlayers,
     observeActiveListeningOwner: ObserveActiveListeningOwner,
     appForegroundStateHolder: AppForegroundStateHolder,
