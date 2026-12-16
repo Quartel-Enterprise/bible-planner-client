@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.nativeui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.quare.bibleplanner.AppViewModel
@@ -103,23 +105,27 @@ internal class AndroidAppRoot(
             readingFractionRange = readingFractionRange,
             onReadingFractionCommit = dayStudyPanelViewModel::onReadingFractionChanged,
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            // Why: hidden rather than removed in the Picture-in-Picture window, so they keep their state for after it.
             overlaysBelowSnackbar = { isWide, bottomInsetPx ->
-                if (isInPictureInPicture) return@AndroidRootNavDisplay
-                ListeningMiniPlayerOverlay()
-                EpisodeMiniPlayerOverlay()
-                DayStudyBackgroundCardOverlay(
-                    isWide = isWide,
-                    bottomInsetPx = bottomInsetPx,
-                )
+                Box(modifier = Modifier.matchParentSize().hiddenWhen(isInPictureInPicture)) {
+                    ListeningMiniPlayerOverlay()
+                    EpisodeMiniPlayerOverlay()
+                    DayStudyBackgroundCardOverlay(
+                        isWide = isWide,
+                        bottomInsetPx = bottomInsetPx,
+                    )
+                }
             },
             overlaysAboveSnackbar = { _, bottomInsetPx ->
-                if (isInPictureInPicture) return@AndroidRootNavDisplay
                 InAppUpdateDownloadOverlay(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .bottomPadding(heightPx = bottomInsetPx),
+                        .bottomPadding(heightPx = bottomInsetPx)
+                        .hiddenWhen(isInPictureInPicture),
                 )
             },
         )
     }
 }
+
+private fun Modifier.hiddenWhen(isHidden: Boolean): Modifier = graphicsLayer { alpha = if (isHidden) 0f else 1f }

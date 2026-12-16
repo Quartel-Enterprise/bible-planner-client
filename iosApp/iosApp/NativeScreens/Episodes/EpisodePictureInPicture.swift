@@ -24,6 +24,10 @@ final class EpisodePictureInPicture: NSObject {
     @ObservationIgnored private var durationSeconds: Double = 0
     @ObservationIgnored private var isRestoring = false
     @ObservationIgnored private var lastFrameKey: String?
+    /// Reused buffers, as the window draws ten frames a second while it shows.
+    @ObservationIgnored private var bufferPool: CVPixelBufferPool?
+    /// Scene pictures being fetched for the window, which the stage may not have loaded with the app away.
+    @ObservationIgnored private var loadingImageKeys: Set<String> = []
 
     override init() {
         super.init()
@@ -93,15 +97,9 @@ final class EpisodePictureInPicture: NSObject {
     private func drawFrame() -> CVPixelBuffer? {
         let size = Self.frameSize
         var buffer: CVPixelBuffer?
-        let attributes = [kCVPixelBufferCGImageCompatibilityKey: true, kCVPixelBufferCGBitmapContextCompatibilityKey: true]
-        CVPixelBufferCreate(
-            kCFAllocatorDefault,
-            Int(size.width),
-            Int(size.height),
-            kCVPixelFormatType_32BGRA,
-            attributes as CFDictionary,
-            &buffer
-        )
+        if let pool = pixelBufferPool(size: size) {
+            CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer)
+        }
         guard let buffer else { return nil }
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
@@ -118,6 +116,7 @@ final class EpisodePictureInPicture: NSObject {
         context.fill(CGRect(origin: .zero, size: size))
         for scene in scenes {
             guard let image = EpisodeSceneImages.shared.cachedImage(forKey: scene.scene.imageCacheKey)?.cgImage else {
+                loadMissingImage(scene)
                 continue
             }
             let motion = SceneMotionKind(scene.scene.motion)
@@ -136,6 +135,36 @@ final class EpisodePictureInPicture: NSObject {
             )
         }
         return buffer
+    }
+
+    private func pixelBufferPool(size: CGSize) -> CVPixelBufferPool? {
+        if let bufferPool { return bufferPool }
+        let attributes: [CFString: Any] = [
+            kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey: Int(size.width),
+            kCVPixelBufferHeightKey: Int(size.height),
+            kCVPixelBufferCGImageCompatibilityKey: true,
+            kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+            kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
+        ]
+        var pool: CVPixelBufferPool?
+        CVPixelBufferPoolCreate(kCFAllocatorDefault, nil, attributes as CFDictionary, &pool)
+        bufferPool = pool
+        return pool
+    }
+
+    /// Fetches a scene's picture the cache lacks, and draws the frame again once it arrives.
+    private func loadMissingImage(_ scene: ActiveSceneModel) {
+        let key = scene.scene.imageCacheKey
+        guard !loadingImageKeys.contains(key) else { return }
+        loadingImageKeys.insert(key)
+        let url = scene.scene.imageUrl
+        Task { [weak self] in
+            _ = await EpisodeSceneImages.shared.image(for: url, key: key)
+            self?.loadingImageKeys.remove(key)
+            self?.lastFrameKey = nil
+            self?.enqueueFrame()
+        }
     }
 
     private static func sampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
@@ -221,11 +250,13 @@ extension EpisodePictureInPicture: @preconcurrency AVPictureInPictureControllerD
         isActive = false
     }
 
-    /// Back to the app (the window's expand button) restores first; a window closed with its own button doesn't, and
-    /// pauses the episode as a closed video stops.
+    /// Back to the app (the window's expand button) restores first; a window closed with its own button, with the app
+    /// still away, doesn't, and pauses the episode as a closed video stops.
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
         isActive = false
-        onEvent(EpisodePlayerUiEventOnPictureInPictureChange(isActive: false, isDismissed: !isRestoring))
+        // Back in the app (through its icon too) is no close, whether or not the system asked to restore first.
+        let isAppActive = UIApplication.shared.applicationState == .active
+        onEvent(EpisodePlayerUiEventOnPictureInPictureChange(isActive: false, isDismissed: !isRestoring && !isAppActive))
         isRestoring = false
     }
 

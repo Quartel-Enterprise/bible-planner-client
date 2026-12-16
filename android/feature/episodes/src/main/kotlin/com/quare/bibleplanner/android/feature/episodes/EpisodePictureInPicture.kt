@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAndroidRect
@@ -39,12 +40,26 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePicture
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlin.time.Duration.Companion.milliseconds
 import android.graphics.Rect as AndroidRect
 
 private const val ACTION_CONTROL = "com.quare.bibleplanner.episodes.PIP_CONTROL"
 private const val EXTRA_CONTROL = "control"
 private const val STAGE_WIDTH_RATIO = 16
 private const val STAGE_HEIGHT_RATIO = 9
+private val stageSettleTime = 250.milliseconds
+
+// Why: the watch page whose settings the window last took; the activity is the app's one window.
+private class WindowSettingsOwner {
+    var params: PictureInPictureParams? = null
+
+    companion object {
+        var current: WindowSettingsOwner? = null
+    }
+}
 
 /*
  * Why: leaving the app while a video plays on the watch page keeps it playing in the system's Picture-in-Picture
@@ -53,10 +68,11 @@ private const val STAGE_HEIGHT_RATIO = 9
  * device without Picture-in-Picture leave the app as before, the audio going on with its notification. Returns whether
  * the activity is in the window now, for the page to draw only its stage.
  */
+@OptIn(FlowPreview::class)
 @Composable
 internal fun rememberEpisodePictureInPicture(
     state: EpisodePlayerUiState,
-    stageBounds: Rect,
+    getStageBounds: () -> Rect,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ): Boolean {
     val activity = LocalActivity.current as? ComponentActivity ?: return false
@@ -79,18 +95,29 @@ internal fun rememberEpisodePictureInPicture(
             hasPlayableNext = hasPlayableNext,
         )
     }
-    val sourceRect = stageBounds.toSourceRect()
-    val params = remember(isEligible, actions, sourceRect) {
-        createParams(
-            sourceRect = sourceRect,
-            isAutoEnterEnabled = isEligible,
-            actions = actions,
-        )
-    }
-    val currentParams by rememberUpdatedState(params)
+    val currentGetStageBounds by rememberUpdatedState(getStageBounds)
     val currentIsEligible by rememberUpdatedState(isEligible)
-    LaunchedEffect(params) {
-        activity.setPictureInPictureParams(params)
+    val owner = remember { WindowSettingsOwner() }
+    /*
+     * Why: the stage's bounds move with every frame of a scroll, so they are read here rather than recompose the page,
+     * and only once they settle do they reach the system, whose settings are a call to another process.
+     */
+    LaunchedEffect(isEligible, actions) {
+        val apply = { sourceRect: AndroidRect? ->
+            val params = createParams(
+                sourceRect = sourceRect,
+                isAutoEnterEnabled = isEligible,
+                actions = actions,
+            )
+            owner.params = params
+            WindowSettingsOwner.current = owner
+            activity.setPictureInPictureParams(params)
+        }
+        apply(currentGetStageBounds().toSourceRect())
+        snapshotFlow { currentGetStageBounds().toSourceRect() }
+            .drop(1)
+            .debounce(stageSettleTime)
+            .collect { sourceRect -> apply(sourceRect) }
     }
     DisposableEffect(activity) {
         val receiver = object : BroadcastReceiver() {
@@ -123,8 +150,9 @@ internal fun rememberEpisodePictureInPicture(
         activity.addOnPictureInPictureModeChangedListener(modeListener)
         // Why: before Android 12 the window can't enter by itself, so the leave hint (home, recents) enters it.
         val leaveHintListener = Runnable {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && currentIsEligible) {
-                activity.enterPictureInPictureMode(currentParams)
+            val params = owner.params
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && currentIsEligible && params != null) {
+                activity.enterPictureInPictureMode(params)
             }
         }
         activity.addOnUserLeaveHintListener(leaveHintListener)
@@ -132,7 +160,12 @@ internal fun rememberEpisodePictureInPicture(
             activity.unregisterReceiver(receiver)
             activity.removeOnPictureInPictureModeChangedListener(modeListener)
             activity.removeOnUserLeaveHintListener(leaveHintListener)
-            // Why: once the watch page leaves, leaving the app no longer opens the window.
+            /*
+             * Why: once the watch page leaves, leaving the app no longer opens the window; but during a transition the
+             * next watch page may already own the settings, which only their owner resets.
+             */
+            if (WindowSettingsOwner.current !== owner) return@onDispose
+            WindowSettingsOwner.current = null
             activity.setPictureInPictureParams(
                 createParams(
                     sourceRect = null,

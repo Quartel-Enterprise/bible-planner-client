@@ -62,7 +62,7 @@ private fun EpisodePlayerEntryContent(route: EpisodePlayerNavRoute) {
     BindEpisodeWatchMinimizeEffect(minimizeState)
     val isInPictureInPicture = rememberEpisodePictureInPicture(
         state = uiState,
-        stageBounds = minimizeState.stageBounds,
+        getStageBounds = { minimizeState.stageBounds },
         onEvent = viewModel::onEvent,
     )
     ExpressiveTheme {
