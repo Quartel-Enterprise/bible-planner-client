@@ -393,13 +393,13 @@ class EpisodesViewModel internal constructor(
         if (query.isBlank()) return
         searchTrackJob = viewModelScope.launch {
             delay(searchTrackDebounceDelay)
-            val state = uiState.value as? EpisodesUiState.Loaded
+            val search = lastSearch
             trackEvent(
                 name = AnalyticsEventNames.EPISODES_SEARCH_USED,
                 params = mapOf(
                     AnalyticsParams.QUERY_LENGTH to query.length,
-                    AnalyticsParams.IS_CORRECTED to (state?.searchCorrection != null),
-                    AnalyticsParams.IS_REFERENCE to (lastSearch?.isReference == true),
+                    AnalyticsParams.IS_CORRECTED to (search?.correction != null),
+                    AnalyticsParams.IS_REFERENCE to (search?.isReference == true),
                 ),
             )
         }
@@ -464,12 +464,18 @@ class EpisodesViewModel internal constructor(
     private fun onVoiceSearchResult(transcript: String) {
         if (voiceSearch.state !is BookVoiceSearchState.Listening) return
         val query = voiceSearch.findResultQueryOrNull(transcript)
-        updateVoiceSearchState()
-        if (query == null) return
+        if (query == null) {
+            updateVoiceSearchState()
+            return
+        }
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
         searchTrackJob?.cancel()
         catalogSearcher.unpin()
-        searchQuery.value = query
+        /*
+         * Why: the sheet closes in the state that searches the spoken text, as the web field takes the query of the
+         * state the sheet closes in; only the same text, which searches nothing new, closes it alone.
+         */
+        if (searchQuery.value == query) updateVoiceSearchState() else searchQuery.value = query
         // Why: the state is rebuilt by the catalog's collector, so is_corrected is read once it searched the spoken text.
         viewModelScope.launch {
             val searched = uiState.first { state -> (state as? EpisodesUiState.Loaded)?.searchQuery == query }

@@ -7,7 +7,6 @@
 "search_verse_not_found" = "%1$@ %2$ld goes up to verse %3$ld. There is no verse %4$ld.";
 "voice_search" = "Search by Voice";
 "voice_listening" = "Listening…";
-"voice_hint" = "Say a book’s name, like “Psalms”.";
 "voice_not_understood" = "Didn’t Catch That";
 "voice_not_understood_message" = "Try again and say the name of a book.";
 "voice_cancel" = "Cancel";

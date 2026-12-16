@@ -61,7 +61,7 @@ struct BooksView: View {
             voiceSearch: success?.voiceSearch,
             microphonePicker: success?.microphonePicker,
             strings: SearchText(localization: localization),
-            hint: SearchText(localization: localization).text("voice_hint")
+            hint: strings.text("voice_hint")
         ) { action in
             model.send(action.booksEvent)
         }

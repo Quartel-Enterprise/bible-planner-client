@@ -662,6 +662,25 @@ internal class EpisodesViewModelSearchTest {
         }
 
     @Test
+    fun `GIVEN voice search listening WHEN the result arrives THEN the sheet closes in the state with the spoken text`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchClick)
+            val states = mutableListOf<EpisodesUiState.Loaded>()
+            backgroundScope.launch {
+                viewModel.uiState.collect { state -> (state as? EpisodesUiState.Loaded)?.let(states::add) }
+            }
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchResult("genesis 3"))
+
+            // Then
+            val firstHidden = states.first { state -> state.voiceSearch == BookVoiceSearchState.Hidden }
+            assertEquals("genesis 3", firstHidden.searchQuery)
+        }
+
+    @Test
     fun `GIVEN voice search listening WHEN a misspelled result arrives THEN tracks it as corrected`() =
         viewModelStore.runTest {
             // Given

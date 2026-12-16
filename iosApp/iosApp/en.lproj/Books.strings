@@ -33,3 +33,4 @@
 "search_passage_chapter" = "Chapter %1$ld of %2$ld";
 "search_passage_no_version" = "Download a Bible version to see the verse text here.";
 "search_chapter_read" = "Chapter read";
+"voice_hint" = "Say a book’s name, like “Psalms”.";

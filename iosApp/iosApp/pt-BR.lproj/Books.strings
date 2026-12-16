@@ -33,3 +33,4 @@
 "search_passage_chapter" = "Capítulo %1$ld de %2$ld";
 "search_passage_no_version" = "Baixe uma versão da Bíblia para ver o texto do versículo aqui.";
 "search_chapter_read" = "Capítulo lido";
+"voice_hint" = "Diga o nome de um livro, como “Salmos”.";

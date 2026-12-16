@@ -7,7 +7,6 @@
 "search_verse_not_found" = "%1$@ %2$ld vai até o versículo %3$ld. Não existe o versículo %4$ld.";
 "voice_search" = "Pesquisar por Voz";
 "voice_listening" = "Ouvindo…";
-"voice_hint" = "Diga o nome de um livro, como “Salmos”.";
 "voice_not_understood" = "Não Entendi";
 "voice_not_understood_message" = "Tente de novo e diga o nome de um livro.";
 "voice_cancel" = "Cancelar";
