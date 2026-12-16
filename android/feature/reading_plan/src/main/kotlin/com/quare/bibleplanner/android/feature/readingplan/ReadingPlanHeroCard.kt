@@ -192,7 +192,7 @@ private fun StandardHeroActionsRow(
             modifier = Modifier.weight(1f),
             text = stringResource(mode.toPrimaryRes()),
             icon = Icons.AutoMirrored.Filled.ArrowForward,
-            onClick = { onEvent(next.toDayClick()) },
+            onClick = { onEvent(next.toResumeReadingClick()) },
         )
         HeroMarkButton(onClick = { onEvent(next.toReadClick()) })
     }
@@ -431,11 +431,6 @@ private fun HeroMarkButton(onClick: () -> Unit) {
         )
     }
 }
-
-private fun PlanDayRef.toDayClick(): ReadingPlanUiEvent = ReadingPlanUiEvent.OnDayClick(
-    dayNumber = dayNumber,
-    weekNumber = weekNumber,
-)
 
 private fun PlanDayRef.toReadClick(): ReadingPlanUiEvent = ReadingPlanUiEvent.OnDayReadClick(
     dayNumber = dayNumber,

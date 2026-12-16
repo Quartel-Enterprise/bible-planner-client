@@ -138,7 +138,7 @@ function StandardHero({ status, day, bookNames, events }: Props & { day: PlanDay
       <HeroActions
         readText={readLabel(status.mode, strings)}
         onRead={() => {
-          events.handleDayClick(day.weekNumber, day.dayNumber)
+          events.handleResumeReadingClick(day.weekNumber, day.dayNumber)
         }}
         day={day}
         events={events}

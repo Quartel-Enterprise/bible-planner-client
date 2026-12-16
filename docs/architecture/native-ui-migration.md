@@ -782,9 +782,9 @@ The Plans tab
 (`src/features/reading-plan`, over `ReadingPlanPresenter`) and the Books tab (`src/features/books`, over
 `BooksPresenter`) and the Profile tab (`src/features/profile`, over `ProfilePresenter`) switch with plain state, which
 unmounts the hidden tab (so its presenter is disposed). The Plans tab's hero leads to the reading as on the other UIs:
-its filled button, named after where the reader is in the plan (Start reading, Read now, Read ahead, Continue reading),
-opens the day, and a plan that is behind resumes in the reader on the day's first unread chapter (Resume reading,
-`OnResumeReadingClick`); marking the day read is the outlined button beside it.
+its filled button, named after where the reader is in the plan (Start reading, Read now, Read ahead, Continue reading,
+or Resume reading when behind), opens the reader on the day's first unread chapter (`OnResumeReadingClick`), while the
+day's row opens the day; marking the day read is the outlined button beside it.
 A day of the plan opens the Day screen (`src/features/day`, over `DayPresenter`), and a book its
 details route (`src/features/book-details`, over `BookDetailsPresenter`), which is a panel route: `NavigationHost`
 hands it to the main screen right below it (`ScreenControls.panel`) instead of drawing it in the main screen's place,

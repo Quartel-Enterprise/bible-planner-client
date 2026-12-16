@@ -192,8 +192,8 @@ struct ListeningMiniPlayerOverlayView: View {
 
 #if os(iOS)
 /// Over the tabs on iOS 26.1 and later, the mini player is the tab bar's bottom accessory, as in the system's own
-/// players: the tab bar places it, tucks it in beside the bar when the bar minimizes, and keeps the tabs' content above
-/// it. Earlier versions, and every other page, get the root's card.
+/// players: the tab bar places it and keeps the tabs' content above it. Earlier versions, and every other page, get
+/// the root's card.
 struct ListeningMiniPlayerTabAccessory: ViewModifier {
     let model: ListeningMiniPlayerOverlayModel?
     @State private var localization = NativeLocalization.current()

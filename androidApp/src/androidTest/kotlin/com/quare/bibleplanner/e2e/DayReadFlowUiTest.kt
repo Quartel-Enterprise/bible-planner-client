@@ -12,6 +12,7 @@ import com.quare.bibleplanner.e2e.harness.E2eWindow
 import com.quare.bibleplanner.e2e.harness.awaitGone
 import com.quare.bibleplanner.e2e.harness.awaitNode
 import com.quare.bibleplanner.e2e.harness.awaitText
+import com.quare.bibleplanner.e2e.harness.click
 import com.quare.bibleplanner.e2e.harness.clickText
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -58,7 +59,7 @@ internal class DayReadFlowUiTest {
         }
 
     private fun ComposeUiTest.markTheDayAsRead() {
-        clickText("Start reading")
+        click(planDayRow(globalDayIndex = 1))
         awaitText("Planned read date")
         clickText("Mark as read")
         (1..DAY_CHAPTERS).forEach { chapter -> awaitNode(chapterCheckbox(chapter) and isOn()) }

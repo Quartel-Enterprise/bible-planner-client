@@ -1,8 +1,9 @@
 import { ChevronDown, Sparkles } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useMessages } from '@/i18n/I18nProvider'
+import { useLineClampOverflow } from '@/lib/useLineClampOverflow'
 import { cn } from '@/lib/utils'
 import type { StudyTopic } from './model'
 
@@ -30,23 +31,7 @@ export function ExpandableText({ text, className }: { text: string; className?: 
   const { study: strings } = useMessages()
   const textRef = useRef<HTMLParagraphElement>(null)
   const [isExpanded, setIsExpanded] = useState(false)
-  const [hasOverflow, setHasOverflow] = useState(false)
-
-  useLayoutEffect(() => {
-    const element = textRef.current
-    if (!element) return
-    const measure = () => {
-      if (!element.classList.contains('line-clamp-3')) return
-      setHasOverflow(element.scrollHeight > element.clientHeight + 1)
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => {
-      observer.disconnect()
-    }
-  }, [text])
+  const hasOverflow = useLineClampOverflow(textRef, !isExpanded, text)
 
   return (
     <div className={className}>

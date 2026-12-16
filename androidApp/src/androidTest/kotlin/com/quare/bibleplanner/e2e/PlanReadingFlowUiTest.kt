@@ -54,9 +54,23 @@ internal class PlanReadingFlowUiTest {
             assertTheFirstDayIsComplete()
         }
 
+    @Test
+    fun `GIVEN a new plan WHEN tapping Start reading THEN opens the reader at the first chapter of the first day`() =
+        runComposeUiTest {
+            // Given
+            prepareScenario(window = E2eWindow.PORTRAIT)
+            awaitText("0 of 364 days")
+
+            // When
+            clickText("Start reading")
+
+            // Then
+            awaitText("WEB Gn 1:1")
+        }
+
     private fun ComposeUiTest.readTheFirstDay() {
         awaitText("0 of 364 days")
-        clickText("Start reading")
+        click(planDayRow(globalDayIndex = 1))
         click(chapterRow(chapter = 1))
         awaitText("WEB Gn 1:1")
         clickText("Mark as Read")

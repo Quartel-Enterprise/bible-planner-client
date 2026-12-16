@@ -78,7 +78,7 @@ internal class VerseNoteFlowUiTest {
             )
 
             // When
-            clickText("Start reading")
+            click(planDayRow(globalDayIndex = 1))
             click(hasSetTextAction())
 
             // Then
@@ -86,7 +86,7 @@ internal class VerseNoteFlowUiTest {
         }
 
     private fun ComposeUiTest.saveANoteAndReopenTheChapter() {
-        clickText("Start reading")
+        click(planDayRow(globalDayIndex = 1))
         openTheFirstChapter()
         clickText(VERSE)
         clickText("Note")
