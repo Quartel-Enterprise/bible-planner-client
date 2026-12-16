@@ -25,11 +25,10 @@ internal class EpisodeMiniPlayerUiModelMapper(
             scenes = session.media
                 ?.timeline
                 ?.let { timeline ->
-                    timelineResolver
-                        .getFrameAt(
-                            timeline = timeline,
-                            seconds = shownPosition.toDouble(DurationUnit.SECONDS),
-                        ).scenes
+                    timelineResolver.getScenesAt(
+                        timeline = timeline,
+                        seconds = shownPosition.toDouble(DurationUnit.SECONDS),
+                    )
                 }.orEmpty(),
             status = status,
             progress = when {

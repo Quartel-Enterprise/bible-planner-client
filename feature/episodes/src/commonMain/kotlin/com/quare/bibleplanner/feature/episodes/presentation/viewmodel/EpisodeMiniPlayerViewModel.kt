@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -60,7 +61,11 @@ class EpisodeMiniPlayerViewModel internal constructor(
         observeActiveListeningOwner(),
     ) { state, isPlayerShown, activeOwner ->
         state.session?.takeIf { !isPlayerShown && activeOwner == ListeningAudioOwner.EPISODE }
-    }
+    }.shareIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        replay = 1,
+    )
 
     /*
      * Why: the card plays the stage's picture, so it follows the position ten times a second, but only while it shows

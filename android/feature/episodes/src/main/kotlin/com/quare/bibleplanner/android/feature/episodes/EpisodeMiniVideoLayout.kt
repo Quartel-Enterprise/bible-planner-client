@@ -23,8 +23,7 @@ internal object EpisodeMiniVideoLayout {
         .coerceIn(
             minimumValue = minWidth,
             maximumValue = maxWidth,
-        )
-        .coerceAtMost(containerWidth - horizontalPadding * 2)
+        ).coerceAtMost(containerWidth - horizontalPadding * 2)
 
     // Why: the video's place in a window of that size, the card resting baseInsetPx above its bottom.
     fun Density.getVideoRect(
