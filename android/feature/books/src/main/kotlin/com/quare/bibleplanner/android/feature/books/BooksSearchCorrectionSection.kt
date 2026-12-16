@@ -24,7 +24,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
+import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
 @OptIn(ExperimentalLayoutApi::class)

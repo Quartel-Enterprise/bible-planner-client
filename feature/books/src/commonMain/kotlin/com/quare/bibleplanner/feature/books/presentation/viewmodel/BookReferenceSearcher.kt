@@ -12,7 +12,7 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
-import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
+import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -69,22 +69,13 @@ internal class BookReferenceSearcher(
 
             is ScriptureReferenceSearch.ChapterNotFound -> BookReferenceResultModel(
                 passages = emptyList(),
-                notice = BookReferenceNoticeModel.ChapterNotFound(
-                    bookName = nameOf(result.bookId),
-                    chapterNumber = result.chapterNumber,
-                    chapterCount = result.chapterCount,
-                ),
+                notice = result.toNoticeOrNull(bookNames),
                 bookIds = setOf(result.bookId),
             )
 
             is ScriptureReferenceSearch.VerseNotFound -> BookReferenceResultModel(
                 passages = emptyList(),
-                notice = BookReferenceNoticeModel.VerseNotFound(
-                    bookName = nameOf(result.bookId),
-                    chapterNumber = result.chapterNumber,
-                    verseNumber = result.verseNumber,
-                    verseCount = result.verseCount,
-                ),
+                notice = result.toNoticeOrNull(bookNames),
                 bookIds = setOf(result.bookId),
             )
         }

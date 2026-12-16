@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedBibleTextSource
-import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
@@ -24,7 +23,9 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
-import com.quare.bibleplanner.feature.books.presentation.mapper.createSearchCorrection
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookVoiceSearch
+import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
@@ -32,8 +33,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationM
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -63,7 +63,7 @@ class BooksViewModel internal constructor(
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
     private val loadBookNames: LoadBookNames,
-    private val searchBooks: SearchBooks,
+    private val nameSearch: BookNameSearch,
     private val bookReferenceSearcher: BookReferenceSearcher,
     private val bookPresentationMapper: BookPresentationMapper,
     private val voiceSearch: BookVoiceSearch,
@@ -140,13 +140,10 @@ class BooksViewModel internal constructor(
     private var sortOrder: BookSortOrder? = null
     private var persistedTestamentValue: BookTestamentFilter? = null
 
-    // Why: a tapped "Jó" shows Jó, not every name containing "jo", until the search text changes again.
-    private var pinnedSuggestionId: BookId? = null
-
     override fun handleEvent(event: BooksUiEvent) {
         when (event) {
             is BooksUiEvent.OnSearchQueryChange -> {
-                pinnedSuggestionId = null
+                nameSearch.unpin()
                 updateState(searchQuery = event.query)
                 val state = uiState.value as? BooksUiState.Success
                 trackSearchUsed(
@@ -174,7 +171,7 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnSearchSuggestionClick -> {
-                pinnedSuggestionId = event.suggestion.id
+                nameSearch.pin(event.suggestion.id)
                 updateState(searchQuery = event.suggestion.name)
                 viewModelScope.launch {
                     uiAction.emit(BooksUiAction.ScrollToTop)
@@ -199,7 +196,10 @@ class BooksViewModel internal constructor(
             BooksUiEvent.OnVoiceSearchInterrupted -> hideVoiceSearch()
 
             is BooksUiEvent.OnMicrophonesAvailable -> {
-                voiceSearch.updateMicrophones(event)
+                voiceSearch.updateMicrophones(
+                    microphones = event.microphones,
+                    defaultMicrophoneId = event.defaultMicrophoneId,
+                )
                 updateState()
             }
 
@@ -300,7 +300,7 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnClearSearch -> {
-                pinnedSuggestionId = null
+                nameSearch.unpin()
                 updateState(searchQuery = "")
             }
 
@@ -365,12 +365,11 @@ class BooksViewModel internal constructor(
     // Why: a result that arrives after the sheet was cancelled changes nothing.
     private fun onVoiceSearchResult(transcript: String) {
         if (voiceSearch.state !is BookVoiceSearchState.Listening) return
-        if (transcript.isBlank()) {
-            if (voiceSearch.applyFailure(BookVoiceSearchFailure.NotUnderstood)) updateState()
+        val query = voiceSearch.acceptResult(transcript)
+        if (query == null) {
+            updateState()
             return
         }
-        voiceSearch.hide()
-        val query = transcript.trim()
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
         searchTrackJob?.cancel()
         updateState(searchQuery = query)
@@ -490,18 +489,14 @@ class BooksViewModel internal constructor(
             bookNames = bookNames,
         )
         loadVerseTexts(reference)
-        val searchResult = searchBooks(
+        val searchResult = nameSearch.search(
             query = currentQuery,
             bookNames = namesById,
         )
-        val pinnedName = pinnedSuggestionId?.let(namesById::get)?.takeIf { it == currentQuery }
-        val matchingBookIds = when {
-            reference != null -> reference.bookIds
-            pinnedName == null -> searchResult.bookIds.toSet()
-            else -> namesById.filterValues { name -> name == pinnedName || name.endsWith(" $pinnedName") }.keys
-        }
+        val pinnedName = searchResult.pinnedName
+        val matchingBookIds = reference?.bookIds ?: searchResult.bookIds
         // Why: a reference names its books exactly, so no closest name stands in for what was typed.
-        val correction = searchResult.correction?.takeIf { pinnedName == null && reference == null }
+        val correction = searchResult.correction?.takeIf { reference == null }
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
             activeFilterTypes.isNotEmpty() ||
             sortOrder != null
@@ -524,12 +519,13 @@ class BooksViewModel internal constructor(
             matchesQuery && isAllowedByFilters(book) && matchesTestament
         }
 
+        val booksById = presentationModels.associateBy { book -> book.id }
         val searchCorrection = createSearchCorrection(
             correction = correction,
             typedQuery = currentQuery,
-            books = presentationModels,
-            filtered = filtered,
-            isAllowedByFilters = ::isAllowedByFilters,
+            bookNames = namesById,
+            shownBookIds = filtered.map { book -> book.id },
+            isAllowed = { bookId -> booksById[bookId]?.let(::isAllowedByFilters) == true },
         )
 
         val filterOptions = activeFilterTypes.toFilterOptions()

@@ -8,7 +8,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresenta
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
 internal val genesis = BookPresentationModel(

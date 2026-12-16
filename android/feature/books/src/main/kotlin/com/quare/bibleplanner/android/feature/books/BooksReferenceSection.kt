@@ -35,7 +35,7 @@ import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
-import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
+import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
 @Composable

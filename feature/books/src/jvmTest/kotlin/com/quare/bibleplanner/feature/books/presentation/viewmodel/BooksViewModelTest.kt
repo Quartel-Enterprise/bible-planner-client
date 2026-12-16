@@ -28,19 +28,22 @@ import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentation
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoom
 import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoomSource
+import com.quare.bibleplanner.feature.books.presentation.model.booksVoiceSearchAnalytics
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
-import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
-import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
+import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
+import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSearchSuggestionModel
+import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
+import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
+import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.BookVoiceSearch
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -3445,7 +3448,7 @@ internal class BooksViewModelTest {
             requestLoginNudgeIfNeeded = { loginNudgeRequests++ },
             navigator = navigator,
             loadBookNames = loadBookNames,
-            searchBooks = SearchBooksUseCase(),
+            nameSearch = BookNameSearch(SearchBooksUseCase()),
             bookPresentationMapper = BookPresentationMapper(),
             bookReferenceSearcher = BookReferenceSearcher(
                 findScripturePassages = FindScripturePassagesUseCase(),
@@ -3458,6 +3461,7 @@ internal class BooksViewModelTest {
             voiceSearch = BookVoiceSearch(
                 booksRepository = booksRepository,
                 trackEvent = { name, params -> recordedEvents += name to params },
+                analytics = booksVoiceSearchAnalytics,
             ),
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),

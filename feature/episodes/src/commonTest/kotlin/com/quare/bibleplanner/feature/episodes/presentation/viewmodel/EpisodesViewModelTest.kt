@@ -1,5 +1,11 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
+import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
@@ -138,6 +144,7 @@ internal class EpisodesViewModelTest {
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var actions: MutableList<EpisodesUiAction>
+    private lateinit var booksRepository: FakeBooksRepository
     private var catalogSubscriptions = 0
 
     @BeforeTest
@@ -384,8 +391,13 @@ internal class EpisodesViewModelTest {
                     searchQuery = "",
                     continueListening = null,
                     groups = emptyList(),
+                    searchEpisodes = emptyList(),
+                    searchNotice = null,
+                    searchCorrection = null,
                     isSearchEmpty = false,
                     hasFailedSeries = false,
+                    voiceSearch = BookVoiceSearchState.Hidden,
+                    microphonePicker = null,
                 ),
                 state,
             )
@@ -501,7 +513,13 @@ internal class EpisodesViewModelTest {
 
             // Then
             assertEquals(
-                listOf("episodes_search_used" to mapOf<String, Any>("query_length" to 3)),
+                listOf(
+                    "episodes_search_used" to mapOf<String, Any>(
+                        "query_length" to 3,
+                        "is_corrected" to false,
+                        "is_reference" to false,
+                    ),
+                ),
                 trackedEvents,
             )
         }
@@ -521,7 +539,13 @@ internal class EpisodesViewModelTest {
 
             // Then
             assertEquals(
-                listOf("episodes_search_used" to mapOf<String, Any>("query_length" to 5)),
+                listOf(
+                    "episodes_search_used" to mapOf<String, Any>(
+                        "query_length" to 5,
+                        "is_corrected" to false,
+                        "is_reference" to false,
+                    ),
+                ),
                 trackedEvents,
             )
         }
@@ -1168,10 +1192,20 @@ internal class EpisodesViewModelTest {
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val languagePicker = EpisodeLanguagePicker()
         val continueSelector = ContinueEpisodeSelector()
+        booksRepository = FakeBooksRepository(emptyList())
         backgroundScope.launch { navigator.commands.collect { command -> commands += command } }
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
             EpisodesViewModel(
-                searchBooks = SearchBooksUseCase(),
+                catalogSearcher = EpisodeCatalogSearcher(
+                    nameSearch = BookNameSearch(SearchBooksUseCase()),
+                    findScripturePassages = FindScripturePassagesUseCase(),
+                    rowMapper = EpisodeRowMapper(languagePicker),
+                ),
+                voiceSearch = EpisodesVoiceSearch(
+                    booksRepository = booksRepository,
+                    trackEvent = trackEvent,
+                ),
+                booksRepository = booksRepository,
                 bookGroupMapper = BookGroupMapper(),
                 progressSummarizer = SeriesProgressSummarizer(),
                 continueSelector = continueSelector,

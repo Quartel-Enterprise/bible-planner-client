@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.feature.books.presentation.model
 
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
+import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames

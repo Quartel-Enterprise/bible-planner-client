@@ -1,24 +1,23 @@
-package com.quare.bibleplanner.feature.books.presentation.viewmodel
+package com.quare.bibleplanner.core.books.presentation.search
 
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.suspendRunCatching
-import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
-import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
-import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
+import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
+import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import kotlinx.coroutines.flow.first
 
 /*
- * Why: what the voice search sheet shows and which microphone it listens on live here, out of the ViewModel. It holds
- * state, so each BooksViewModel gets its own.
+ * Why: what the voice search sheet shows and which microphone it listens on live here, out of the ViewModels, so the
+ * Books and Episodes tabs search by voice alike. It holds state, so each ViewModel gets its own.
  */
-internal class BookVoiceSearch(
+open class BookVoiceSearch(
     private val booksRepository: BooksRepository,
     private val trackEvent: TrackEvent,
+    private val analytics: BookVoiceSearchAnalytics,
 ) {
     var state: BookVoiceSearchState = BookVoiceSearchState.Hidden
         private set
@@ -83,7 +82,7 @@ internal class BookVoiceSearch(
     fun cancel(): Boolean {
         if (state == BookVoiceSearchState.Hidden) return false
         trackEvent(
-            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_CANCELLED,
+            name = analytics.cancelledEventName,
             params = emptyMap(),
         )
         hide()
@@ -94,7 +93,7 @@ internal class BookVoiceSearch(
     fun applyFailure(failure: BookVoiceSearchFailure): Boolean {
         if (state !is BookVoiceSearchState.Listening) return false
         trackEvent(
-            name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_FAILED,
+            name = analytics.failedEventName,
             params = mapOf(AnalyticsParams.REASON to failure.key),
         )
         when (failure) {
@@ -110,9 +109,26 @@ internal class BookVoiceSearch(
         return true
     }
 
-    fun updateMicrophones(event: BooksUiEvent.OnMicrophonesAvailable) {
-        microphones = event.microphones
-        defaultMicrophoneId = event.defaultMicrophoneId
+    fun updateMicrophones(
+        microphones: List<BookMicrophone>,
+        defaultMicrophoneId: String?,
+    ) {
+        this.microphones = microphones
+        this.defaultMicrophoneId = defaultMicrophoneId
+    }
+
+    /*
+     * Why: the text to search for, or null when there is none: a result after the sheet closed changes nothing, and
+     * silence asks the person to try again.
+     */
+    fun acceptResult(transcript: String): String? {
+        if (state !is BookVoiceSearchState.Listening) return null
+        if (transcript.isBlank()) {
+            applyFailure(BookVoiceSearchFailure.NotUnderstood)
+            return null
+        }
+        hide()
+        return transcript.trim()
     }
 
     // Why: an input that couldn't be captured stays remembered: it is only this session that listens on the default.
@@ -129,7 +145,7 @@ internal class BookVoiceSearch(
         if (!isMicrophoneMenuOpen) return
         isMicrophoneMenuOpen = false
         trackEvent(
-            name = AnalyticsEventNames.BOOKS_MICROPHONE_MENU_DISMISSED,
+            name = analytics.microphoneMenuDismissedEventName,
             params = emptyMap(),
         )
     }
@@ -142,7 +158,7 @@ internal class BookVoiceSearch(
         if (!hasPicker || !isOffered || picker.selectedId == microphoneId) return false
         preferredMicrophoneId = microphoneId
         trackEvent(
-            name = AnalyticsEventNames.BOOKS_MICROPHONE_SELECTED,
+            name = analytics.microphoneSelectedEventName,
             params = mapOf(AnalyticsParams.IS_DEFAULT to (microphoneId == defaultMicrophoneId)),
         )
         return true

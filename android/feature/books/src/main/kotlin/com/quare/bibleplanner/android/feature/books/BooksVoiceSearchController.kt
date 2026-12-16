@@ -17,7 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 
 // Why: the Books tab's side of voice search: asks for the microphone, runs the recognizer and opens the app settings.

@@ -1,0 +1,158 @@
+package com.quare.bibleplanner.feature.episodes.presentation.helper
+
+import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
+import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
+import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
+import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
+import com.quare.bibleplanner.core.model.book.BookDataModel
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchEpisodeUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
+
+/*
+ * Why: the Episodes tab searches as the Books tab does: a reference ("gn 3", "genesis 3:16") points at the episodes
+ * that cover its chapter, whichever number they have, and a typo still finds its closest book. It holds the pinned
+ * suggestion, so each ViewModel gets its own.
+ */
+internal class EpisodeCatalogSearcher(
+    private val nameSearch: BookNameSearch,
+    private val findScripturePassages: FindScripturePassages,
+    private val rowMapper: EpisodeRowMapper,
+) {
+    fun pin(bookId: BookId) {
+        nameSearch.pin(bookId)
+    }
+
+    fun unpin() {
+        nameSearch.unpin()
+    }
+
+    fun search(
+        query: String,
+        books: List<EpisodeBookUiModel>,
+        series: List<EpisodeSeriesProgressModel>,
+        bibleBooks: List<BookDataModel>,
+        locale: EpisodeLocaleModel,
+        isPro: Boolean,
+    ): EpisodeSearchResultModel {
+        if (query.isBlank()) return toResult(books)
+        val listedNames = books.associate { book -> book.bookId to book.name }
+        val reference = findScripturePassages(
+            query = query,
+            // Why: only the books the tab lists, so a reference never points at a book with no row.
+            books = bibleBooks.filter { book -> book.id in listedNames },
+            bookNames = listedNames,
+        )
+        if (reference != null) {
+            return searchReference(
+                reference = reference,
+                books = books,
+                series = series,
+                locale = locale,
+                isPro = isPro,
+            )
+        }
+        val result = nameSearch.search(
+            query = query,
+            bookNames = listedNames,
+        )
+        val shownBooks = books.filter { book -> book.bookId in result.bookIds }
+        return toResult(shownBooks).copy(
+            correction = createSearchCorrection(
+                correction = result.correction,
+                typedQuery = query,
+                bookNames = listedNames,
+                shownBookIds = shownBooks.map(EpisodeBookUiModel::bookId),
+                isAllowed = { true },
+            ),
+        )
+    }
+
+    private fun searchReference(
+        reference: ScriptureReferenceSearch,
+        books: List<EpisodeBookUiModel>,
+        series: List<EpisodeSeriesProgressModel>,
+        locale: EpisodeLocaleModel,
+        isPro: Boolean,
+    ): EpisodeSearchResultModel {
+        val bookIds = when (reference) {
+            is ScriptureReferenceSearch.Passages -> reference.passages.map { passage -> passage.bookId }.toSet()
+            is ScriptureReferenceSearch.ChapterNotFound -> setOf(reference.bookId)
+            is ScriptureReferenceSearch.VerseNotFound -> setOf(reference.bookId)
+        }
+        val episodes = (reference as? ScriptureReferenceSearch.Passages)
+            ?.passages
+            .orEmpty()
+            .flatMap { passage ->
+                findEpisodes(
+                    bookId = passage.bookId,
+                    chapterNumber = passage.chapterNumber,
+                    series = series,
+                    locale = locale,
+                    isPro = isPro,
+                )
+            }.distinctBy { episode -> episode.bookId to episode.row.number }
+        return EpisodeSearchResultModel(
+            books = books.filter { book -> book.bookId in bookIds },
+            episodes = episodes,
+            notice = reference.toNoticeOrNull(locale.bookNames),
+            correction = null,
+            isReference = true,
+        )
+    }
+
+    // Why: an introduction covers no chapter, so only the episodes whose chapters hold the one asked for are shown.
+    private fun findEpisodes(
+        bookId: BookId,
+        chapterNumber: Int,
+        series: List<EpisodeSeriesProgressModel>,
+        locale: EpisodeLocaleModel,
+        isPro: Boolean,
+    ): List<EpisodeSearchEpisodeUiModel> {
+        val seriesProgress = series.find { candidate -> candidate.series.bookId == bookId } ?: return emptyList()
+        val context = EpisodeRowContextModel(
+            bookId = bookId,
+            progress = seriesProgress.progress,
+            appLanguage = locale.language,
+            isPro = isPro,
+            session = null,
+            downloads = noDownloads,
+        )
+        return seriesProgress.series.episodes
+            .filter { episode -> chapterNumber in episode.chapters }
+            .map { episode ->
+                EpisodeSearchEpisodeUiModel(
+                    bookId = bookId,
+                    bookName = locale.bookNames[bookId] ?: bookId.name,
+                    row = rowMapper.toRow(
+                        episode = episode,
+                        context = context,
+                    ),
+                )
+            }
+    }
+
+    private fun toResult(books: List<EpisodeBookUiModel>): EpisodeSearchResultModel = EpisodeSearchResultModel(
+        books = books,
+        episodes = emptyList(),
+        notice = null,
+        correction = null,
+        isReference = false,
+    )
+
+    private companion object {
+        // Why: a search result plays or opens its episode; downloading stays on the series screen.
+        val noDownloads = EpisodeDownloadsModel(
+            isSupported = false,
+            downloads = emptyList(),
+            progressByKey = emptyMap(),
+        )
+    }
+}

@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.feature.books.presentation.model
+package com.quare.bibleplanner.core.books.presentation.model
 
 // Why: key is the one name both the analytics reason and the web bridge use for each failure.
 enum class BookVoiceSearchFailure(

@@ -1,11 +1,14 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import com.quare.bibleplanner.core.books.domain.usecase.SearchBooks
+import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
@@ -15,14 +18,18 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
@@ -31,6 +38,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyti
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
@@ -44,13 +52,16 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodesViewModel internal constructor(
-    private val searchBooks: SearchBooks,
+    private val catalogSearcher: EpisodeCatalogSearcher,
+    private val voiceSearch: EpisodesVoiceSearch,
+    private val booksRepository: BooksRepository,
     private val bookGroupMapper: BookGroupMapper,
     private val progressSummarizer: SeriesProgressSummarizer,
     private val continueSelector: ContinueEpisodeSelector,
@@ -85,6 +96,7 @@ class EpisodesViewModel internal constructor(
     private var catalogSeries: List<EpisodeSeriesProgressModel> = emptyList()
     private var comingSoonBookIds: Set<BookId> = emptySet()
     private var locale: EpisodeLocaleModel? = null
+    private var lastSearch: EpisodeSearchResultModel? = null
 
     init {
         val catalog = retryCount.flatMapLatest { observeEpisodeCatalog() }
@@ -94,13 +106,16 @@ class EpisodesViewModel internal constructor(
                 localeObserver.observeLocale(),
                 searchQuery,
                 observeIsProUser(),
-            ) { catalogModel, localeModel, query, isProUser ->
+                // Why: a reference needs each book's chapters and verses to tell which exist.
+                booksRepository.getBooksFlow(),
+            ) { catalogModel, localeModel, query, isProUser, bibleBooks ->
                 locale = localeModel
                 isPro = isProUser
                 toUiState(
                     catalog = catalogModel,
                     locale = localeModel,
                     query = query,
+                    bibleBooks = bibleBooks,
                 )
             },
         ) { state -> uiState.value = state }
@@ -110,13 +125,81 @@ class EpisodesViewModel internal constructor(
     override fun handleEvent(event: EpisodesUiEvent) {
         when (event) {
             is EpisodesUiEvent.OnSearchQueryChange -> {
+                catalogSearcher.unpin()
                 searchQuery.value = event.query
                 trackSearchUsed(event.query)
             }
 
             EpisodesUiEvent.OnSearchClear -> {
                 searchTrackJob?.cancel()
+                catalogSearcher.unpin()
                 searchQuery.value = ""
+            }
+
+            is EpisodesUiEvent.OnSearchSuggestionClick -> {
+                catalogSearcher.pin(event.suggestion.id)
+                searchQuery.value = event.suggestion.name
+            }
+
+            is EpisodesUiEvent.OnSearchEpisodeClick -> playSearchEpisode(
+                bookId = event.bookId,
+                episodeNumber = event.episodeNumber,
+            )
+
+            EpisodesUiEvent.OnSearchSubmit -> lastSearch?.episodes?.firstOrNull()?.let { episode ->
+                playSearchEpisode(
+                    bookId = episode.bookId,
+                    episodeNumber = episode.row.number,
+                )
+            }
+
+            EpisodesUiEvent.OnVoiceSearchClick, EpisodesUiEvent.OnVoiceSearchRetry -> startVoiceSearch()
+
+            is EpisodesUiEvent.OnVoiceSearchTranscript -> if (voiceSearch.updateTranscript(event.transcript)) {
+                updateVoiceSearchState()
+            }
+
+            is EpisodesUiEvent.OnVoiceSearchResult -> onVoiceSearchResult(event.transcript)
+
+            is EpisodesUiEvent.OnVoiceSearchFailure -> if (voiceSearch.applyFailure(event.failure)) {
+                updateVoiceSearchState()
+            }
+
+            EpisodesUiEvent.OnVoiceSearchCancel -> if (voiceSearch.cancel()) {
+                updateVoiceSearchState()
+                emitAction(EpisodesUiAction.StopVoiceRecognition)
+            }
+
+            EpisodesUiEvent.OnVoiceSearchInterrupted, EpisodesUiEvent.OnMicrophoneDeniedDismiss -> hideVoiceSearch()
+
+            is EpisodesUiEvent.OnMicrophonesAvailable -> {
+                voiceSearch.updateMicrophones(
+                    microphones = event.microphones,
+                    defaultMicrophoneId = event.defaultMicrophoneId,
+                )
+                updateVoiceSearchState()
+            }
+
+            EpisodesUiEvent.OnPickedMicrophoneUnavailable -> {
+                voiceSearch.markPreferredMicrophoneUnavailable()
+                updateVoiceSearchState()
+            }
+
+            is EpisodesUiEvent.OnMicrophoneSelect -> if (voiceSearch.selectMicrophone(event.microphoneId)) {
+                // Why: listening again doesn't wait for the write, so a Cancel meanwhile stops what already started.
+                startVoiceSearch()
+                viewModelScope.launch {
+                    booksRepository.setVoiceSearchMicrophoneId(event.microphoneId)
+                }
+            }
+
+            EpisodesUiEvent.OnMicrophoneMenuOpen -> voiceSearch.setMicrophoneMenuOpen(true)
+
+            EpisodesUiEvent.OnMicrophoneMenuDismiss -> voiceSearch.setMicrophoneMenuOpen(false)
+
+            EpisodesUiEvent.OnMicrophoneSettingsClick -> {
+                hideVoiceSearch()
+                emitAction(EpisodesUiAction.OpenMicrophoneSettings)
             }
 
             // Why: a book still coming has no series to open.
@@ -137,6 +220,7 @@ class EpisodesViewModel internal constructor(
         catalog: EpisodeCatalogModel,
         locale: EpisodeLocaleModel,
         query: String,
+        bibleBooks: List<BookDataModel>,
     ): EpisodesUiState = when (catalog) {
         EpisodeCatalogModel.Loading -> EpisodesUiState.Loading
 
@@ -148,7 +232,8 @@ class EpisodesViewModel internal constructor(
             catalogSeries = catalog.series
             comingSoonBookIds = catalog.comingSoonBookIds.toSet()
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
-            val books = filterBySearch(
+            val search = catalogSearcher.search(
+                query = query,
                 books = catalog.series.map { seriesProgress ->
                     toBookUiModel(
                         seriesProgress = seriesProgress,
@@ -156,9 +241,13 @@ class EpisodesViewModel internal constructor(
                     )
                 } +
                     catalog.comingSoonBookIds.map { bookId -> toComingSoonBookUiModel(bookId, locale.bookNames) },
-                bookNames = locale.bookNames,
-                query = query,
+                series = catalog.series,
+                bibleBooks = bibleBooks,
+                locale = locale,
+                // Why: until the subscription is known a Pro episode shows its lock, as it would for a free account.
+                isPro = isPro == true,
             )
+            lastSearch = search
             EpisodesUiState.Loaded(
                 searchQuery = query,
                 continueListening = continueEpisode
@@ -170,25 +259,16 @@ class EpisodesViewModel internal constructor(
                             locale = locale,
                         )
                     },
-                groups = toGroups(books),
-                isSearchEmpty = query.isNotBlank() && books.isEmpty(),
+                groups = toGroups(search.books),
+                searchEpisodes = search.episodes,
+                searchNotice = search.notice,
+                searchCorrection = search.correction,
+                isSearchEmpty = query.isNotBlank() && search.books.isEmpty() && search.notice == null,
                 hasFailedSeries = catalog.hasFailedSeries,
+                voiceSearch = voiceSearch.state,
+                microphonePicker = voiceSearch.microphonePicker,
             )
         }
-    }
-
-    private fun filterBySearch(
-        books: List<EpisodeBookUiModel>,
-        bookNames: Map<BookId, String>,
-        query: String,
-    ): List<EpisodeBookUiModel> {
-        if (query.isBlank()) return books
-        val listedBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
-        val matchingBookIds = searchBooks(
-            query = query,
-            bookNames = bookNames.filterKeys(listedBookIds::contains),
-        ).bookIds.toSet()
-        return books.filter { book -> book.bookId in matchingBookIds }
     }
 
     private fun toBookUiModel(
@@ -306,15 +386,114 @@ class EpisodesViewModel internal constructor(
         navigator.navigate(EpisodeSeriesNavRoute(bookId.name))
     }
 
+    // Why: read when the typing stops, so is_corrected and is_reference describe the search the person ended on.
     private fun trackSearchUsed(query: String) {
         searchTrackJob?.cancel()
         if (query.isBlank()) return
         searchTrackJob = viewModelScope.launch {
             delay(searchTrackDebounceDelay)
+            val state = uiState.value as? EpisodesUiState.Loaded
             trackEvent(
                 name = AnalyticsEventNames.EPISODES_SEARCH_USED,
-                params = mapOf(AnalyticsParams.QUERY_LENGTH to query.length),
+                params = mapOf(
+                    AnalyticsParams.QUERY_LENGTH to query.length,
+                    AnalyticsParams.IS_CORRECTED to (state?.searchCorrection != null),
+                    AnalyticsParams.IS_REFERENCE to (lastSearch?.isReference == true),
+                ),
             )
         }
+    }
+
+    private fun playSearchEpisode(
+        bookId: BookId,
+        episodeNumber: Int,
+    ) {
+        val currentLocale = locale ?: return
+        val isProUser = isPro ?: return
+        val episode = findSeriesOrNull(bookId)
+            ?.episodes
+            ?.find { candidate -> candidate.number == episodeNumber }
+            ?: return
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_CLICKED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.EPISODE_NUMBER to episodeNumber,
+                AnalyticsParams.IS_LOCKED to episode.isLocked(isProUser),
+                AnalyticsParams.SOURCE to EpisodeAnalyticsSources.EPISODES_SEARCH,
+            ),
+        )
+        viewModelScope.launch {
+            val isStarted = playbackRequester.requestPlayback(
+                bookId = bookId,
+                episode = episode,
+                isPro = isProUser,
+                locale = currentLocale,
+                preferredLanguage = null,
+            )
+            if (isStarted) {
+                failureWatcher.watch(
+                    bookId = bookId,
+                    episodeNumber = episodeNumber,
+                )
+            }
+        }
+    }
+
+    private fun findSeriesOrNull(bookId: BookId): EpisodeSeriesModel? =
+        catalogSeries.find { seriesProgress -> seriesProgress.series.bookId == bookId }?.series
+
+    private fun startVoiceSearch() {
+        voiceSearch.listen()
+        val session = voiceSearch.session
+        updateVoiceSearchState()
+        viewModelScope.launch {
+            val microphoneId = voiceSearch.loadPreferredMicrophoneId()
+            // Why: a Cancel, or a newer start, while the preference is read leaves this one nothing to turn on.
+            if (voiceSearch.state !is BookVoiceSearchState.Listening || voiceSearch.session != session) return@launch
+            uiAction.emit(
+                EpisodesUiAction.StartVoiceRecognition(
+                    languageTag = (locale?.language ?: return@launch).toLocaleTag(),
+                    microphoneId = microphoneId,
+                ),
+            )
+        }
+    }
+
+    private fun onVoiceSearchResult(transcript: String) {
+        if (voiceSearch.state !is BookVoiceSearchState.Listening) return
+        val query = voiceSearch.acceptResult(transcript)
+        updateVoiceSearchState()
+        if (query == null) return
+        // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
+        searchTrackJob?.cancel()
+        catalogSearcher.unpin()
+        searchQuery.value = query
+        trackEvent(
+            name = AnalyticsEventNames.EPISODES_VOICE_SEARCH_RECOGNIZED,
+            params = mapOf(
+                AnalyticsParams.QUERY_LENGTH to query.length,
+                AnalyticsParams.IS_CORRECTED to ((uiState.value as? EpisodesUiState.Loaded)?.searchCorrection != null),
+            ),
+        )
+    }
+
+    private fun hideVoiceSearch() {
+        voiceSearch.hide()
+        updateVoiceSearchState()
+    }
+
+    // Why: the sheet changes alone, several times a second while it listens, without searching the catalog again.
+    private fun updateVoiceSearchState() {
+        uiState.update { state ->
+            (state as? EpisodesUiState.Loaded)?.copy(
+                voiceSearch = voiceSearch.state,
+                microphonePicker = voiceSearch.microphonePicker,
+            ) ?: state
+        }
+    }
+
+    private fun emitAction(action: EpisodesUiAction) {
+        viewModelScope.launch { uiAction.emit(action) }
     }
 }
