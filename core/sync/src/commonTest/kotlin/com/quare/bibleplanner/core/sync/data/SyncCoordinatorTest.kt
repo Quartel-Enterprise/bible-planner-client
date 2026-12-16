@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import com.quare.bibleplanner.core.user.domain.model.AuthenticatedSession
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.SupabaseSerializer
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -18,6 +19,7 @@ import io.ktor.client.statement.HttpResponse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -164,7 +166,16 @@ internal class SyncCoordinatorTest {
         trackedEvents = mutableListOf()
         val synchronizers = listOf(first, second)
         val coordinator = SyncCoordinator(
-            observeAuthenticatedUserId = { userId },
+            observeAuthenticatedSession = {
+                userId.map { id ->
+                    id?.let {
+                        AuthenticatedSession(
+                            userId = it,
+                            isSignIn = false,
+                        )
+                    }
+                }
+            },
             synchronizers = synchronizers,
             snapshotPuller = SnapshotPuller(
                 synchronizers = synchronizers,
@@ -173,6 +184,8 @@ internal class SyncCoordinatorTest {
             realtime = realtime,
             currentTimestampProvider = { NOW },
             appForegroundStateHolder = foregroundStateHolder,
+            initialSyncStatusHolder = InitialSyncStatusHolder(),
+            trackEvent = { name, _ -> trackedEvents += name },
         )
         backgroundScope.launch { coordinator() }
     }

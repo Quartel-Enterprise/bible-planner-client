@@ -1,6 +1,8 @@
+import { CircleCheck, CloudOff, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { useMessages } from '@/i18n/I18nProvider'
 
 /** How long a snackbar stays, as Material's short duration plus time to read it. */
 export const SNACKBAR_DURATION_MS = 4000
@@ -11,11 +13,16 @@ export interface SnackbarMessage {
   readonly text: string
 }
 
+/** The first sync after a sign-in, which the app's snackbar shows between messages. */
+export type SyncStatus = 'bringingData' | 'allSet' | 'failed'
+
 interface Props {
   /** The message shown, null when there is none. */
   message: SnackbarMessage | null
   dismissLabel: string
   onDismiss: () => void
+  /** Shown while no message is; it has no button and goes away by itself. */
+  syncStatus?: SyncStatus | null
 }
 
 /*
@@ -28,7 +35,7 @@ interface Props {
  * on it while a chapter plays (--mini-player-height). It starts after --rail-width, so
  * it centers on the content beside the main screen's rail.
  */
-export function Snackbar({ message, dismissLabel, onDismiss }: Props) {
+export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null }: Props) {
   useEffect(() => {
     if (message === null) return
     const timeout = window.setTimeout(onDismiss, SNACKBAR_DURATION_MS)
@@ -59,6 +66,19 @@ export function Snackbar({ message, dismissLabel, onDismiss }: Props) {
           </Button>
         </div>
       )}
+      {message === null && syncStatus !== null && <SyncStatusBar status={syncStatus} />}
+    </div>
+  )
+}
+
+function SyncStatusBar({ status }: { status: SyncStatus }) {
+  const { syncStatus: strings } = useMessages()
+  return (
+    <div className="flex max-w-lg items-center gap-3 rounded-lg bg-foreground py-3 pr-4 pl-4 text-sm text-background shadow-lg">
+      {status === 'bringingData' && <Loader2 aria-hidden className="size-4 shrink-0 animate-spin" />}
+      {status === 'allSet' && <CircleCheck aria-hidden className="size-4 shrink-0" />}
+      {status === 'failed' && <CloudOff aria-hidden className="size-4 shrink-0" />}
+      <span>{strings[status]}</span>
     </div>
   )
 }

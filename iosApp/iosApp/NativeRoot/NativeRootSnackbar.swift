@@ -8,14 +8,23 @@ import AppKit
 #endif
 
 /// The root's snackbar: shows the messages every screen sends to `AppSnackbarController` one at a time, each for a few
-/// seconds, as the Compose root's `SnackbarHost` does. It tells the root whether its view is hosted and how tall it is,
-/// so the root gives the view only that room and the screens below keep their taps.
+/// seconds, as the Compose root's `SnackbarHost` does. Between messages it shows the first sync's status
+/// (`SyncStatusViewModel`) while there is one, a message covering it for a moment as it does on Android. It tells the
+/// root whether its view is hosted and how tall it is, so the root gives the view only that room and the screens below
+/// keep their taps.
 @Observable
 final class NativeRootSnackbarModel {
     struct Shown: Equatable {
         let id: Int
         let text: String
         let isDismissible: Bool
+    }
+
+    /// The first sync after a sign-in, as `SyncStatusPhase` names it while it shows.
+    enum SyncStatus: Equatable {
+        case bringingData
+        case allSet
+        case failed
     }
 
     /// Material's short duration, which the Compose root uses for every message.
@@ -26,9 +35,16 @@ final class NativeRootSnackbarModel {
     private static let exitDuration: Duration = .milliseconds(350)
 
     private(set) var shown: Shown?
+    private(set) var syncStatus: SyncStatus?
 
-    /// Whether the root hosts the view: while a message shows and while it slides away.
-    @ObservationIgnored private(set) var isHosted = false
+    /// Whether the root hosts the view: while a message or the sync status shows and while it slides away.
+    var isHosted: Bool {
+        isShowingMessages || isSyncStatusHosted
+    }
+
+    @ObservationIgnored private var isShowingMessages = false
+    @ObservationIgnored private var isSyncStatusHosted = false
+    @ObservationIgnored private var syncStatusExit: Task<Void, Never>?
     /// The bar's height in points, kept while it slides away.
     @ObservationIgnored private(set) var height: CGFloat = 0
     /// Runs when `isHosted` or `height` changes, so the root lays the view out again.
@@ -40,8 +56,26 @@ final class NativeRootSnackbarModel {
 
     func enqueue(_ message: NativeSnackbarMessage) {
         queue.append(message)
-        if !isHosted {
+        if !isShowingMessages {
             showNext()
+        }
+    }
+
+    /// The sync status to show between messages, or nil once it is over; the view announces each new one.
+    func setSyncStatus(_ status: SyncStatus?) {
+        guard status != syncStatus else { return }
+        syncStatusExit?.cancel()
+        syncStatus = status
+        if status != nil {
+            isSyncStatusHosted = true
+            onLayoutChange?()
+            return
+        }
+        syncStatusExit = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.exitDuration)
+            guard !Task.isCancelled, let self else { return }
+            isSyncStatusHosted = false
+            releaseRoomIfIdle()
         }
     }
 
@@ -61,19 +95,27 @@ final class NativeRootSnackbarModel {
     func clear() {
         timer?.cancel()
         timer = nil
+        syncStatusExit?.cancel()
+        syncStatusExit = nil
         queue = []
+    }
+
+    private func releaseRoomIfIdle() {
+        if !isHosted {
+            height = 0
+        }
+        onLayoutChange?()
     }
 
     private func showNext() {
         guard !queue.isEmpty else {
-            isHosted = false
-            height = 0
-            onLayoutChange?()
+            isShowingMessages = false
+            releaseRoomIfIdle()
             return
         }
         let message = queue.removeFirst()
         nextId += 1
-        isHosted = true
+        isShowingMessages = true
         onLayoutChange?()
         shown = Shown(id: nextId, text: message.text, isDismissible: message.isDismissible)
         AccessibilityNotification.Announcement(message.text).post()
@@ -107,9 +149,10 @@ struct NativeRootSnackbarView: View {
     @State private var localization = NativeLocalization.current()
 
     var body: some View {
+        let strings = NativeRootText(localization: localization)
         VStack(spacing: 0) {
             if let shown = model.shown {
-                SnackbarBar(shown: shown, strings: NativeRootText(localization: localization), onDismiss: model.dismiss)
+                SnackbarBar(shown: shown, strings: strings, onDismiss: model.dismiss)
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.height
@@ -118,12 +161,75 @@ struct NativeRootSnackbarView: View {
                     }
                     .id(shown.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let status = model.syncStatus {
+                SyncStatusBar(status: status, strings: strings)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        model.reportHeight(height)
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .animation(.snappy, value: model.shown)
+        .animation(.snappy, value: model.syncStatus)
         .ignoresSafeArea()
         .followingAppLanguage($localization)
+        .onChange(of: model.syncStatus) { _, status in
+            if let status {
+                AccessibilityNotification.Announcement(SyncStatusBar.text(of: status, strings: strings)).post()
+            }
+        }
+    }
+}
+
+/// The first sync's status on the snackbar's bar: a spinner while the account's data comes in, a check once it is all
+/// here, a note when it couldn't come yet. No button: it goes away by itself.
+private struct SyncStatusBar: View {
+    let status: NativeRootSnackbarModel.SyncStatus
+    let strings: NativeRootText
+
+    static func text(of status: NativeRootSnackbarModel.SyncStatus, strings: NativeRootText) -> String {
+        switch status {
+        case .bringingData: strings.text("sync_status_bringing_data")
+        case .allSet: strings.text("sync_status_all_set")
+        case .failed: strings.text("sync_status_failed")
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon
+                .frame(width: 20, height: 20)
+            Text(Self.text(of: status, strings: strings))
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentTransition(.opacity)
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .floatingBarBackground(cornerRadius: 14)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        switch status {
+        case .bringingData:
+            ProgressView()
+                .controlSize(.small)
+        case .allSet:
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+        case .failed:
+            Image(systemName: "exclamationmark.icloud")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
     }
 }
 

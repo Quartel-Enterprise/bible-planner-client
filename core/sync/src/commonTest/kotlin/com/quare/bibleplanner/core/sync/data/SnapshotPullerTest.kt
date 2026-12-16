@@ -24,7 +24,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_COMPLETED), trackedEvents)
@@ -42,7 +42,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
@@ -60,7 +60,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
@@ -81,7 +81,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
@@ -99,7 +99,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf("succeeding"), appliedNames)
@@ -117,7 +117,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf("succeeding"), appliedNames)
@@ -142,7 +142,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(FETCH_DELAY_MILLIS, currentTime)
@@ -165,7 +165,7 @@ internal class SnapshotPullerTest {
             )
 
             // When
-            puller.pullAll()
+            puller.fetchAndApplyAll()
 
             // Then
             assertEquals(listOf("chapters", "verses"), appliedNames)
@@ -188,7 +188,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertTrue(events.indexOf("fetched:second") < events.indexOf("applied:first"))

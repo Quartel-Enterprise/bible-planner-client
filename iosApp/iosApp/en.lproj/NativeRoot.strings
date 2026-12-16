@@ -4,3 +4,6 @@
 "unsupported_route_message" = "This screen isn't available in the new interface yet.";
 "unsupported_route_close" = "Close";
 "snackbar_dismiss" = "Dismiss";
+"sync_status_bringing_data" = "Bringing your data…";
+"sync_status_all_set" = "All set";
+"sync_status_failed" = "Couldn’t bring all your data yet. We’ll keep trying.";

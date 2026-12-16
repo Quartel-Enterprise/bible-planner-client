@@ -80,6 +80,7 @@ import com.quare.bibleplanner.feature.releasenotes.presentation.viewmodel.Releas
 import com.quare.bibleplanner.feature.studysuggestion.presentation.viewmodel.StudySuggestionViewModel
 import com.quare.bibleplanner.feature.studyunlock.presentation.viewmodel.StudyUnlockViewModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmodel.SubscriptionDetailsViewModel
+import com.quare.bibleplanner.feature.syncstatus.presentation.viewmodel.SyncStatusViewModel
 import com.quare.bibleplanner.feature.themeselection.presentation.ThemeSelectionViewModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.VerseNoteViewModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.viewmodel.AnnotationsViewModel
@@ -181,6 +182,11 @@ object NativeViewModels {
 
     @Throws(Exception::class)
     fun createCongrats(): ViewModelHolder<CongratsViewModel> = ViewModelHolder(CongratsViewModel::class) {
+        KoinPlatform.getKoin().get()
+    }
+
+    @Throws(Exception::class)
+    fun createSyncStatus(): ViewModelHolder<SyncStatusViewModel> = ViewModelHolder(SyncStatusViewModel::class) {
         KoinPlatform.getKoin().get()
     }
 

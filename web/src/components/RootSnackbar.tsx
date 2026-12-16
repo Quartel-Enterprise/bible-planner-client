@@ -1,6 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { Snackbar, type SnackbarMessage } from '@/components/Snackbar'
+import { Snackbar, type SnackbarMessage, type SyncStatus } from '@/components/Snackbar'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useSnackbarMessage } from '@/lib/useSnackbarMessage'
 
@@ -24,7 +24,14 @@ const ShowMessageContext = createContext<((text: string) => void) | null>(null)
  * is open (account details, under the rename it opened) the message shows inside that dialog instead of at the root.
  * The root's snackbar stays in the page meanwhile, empty, so its live region is there to announce the next message.
  */
-export function RootSnackbarProvider({ children }: { children: ReactNode }) {
+export function RootSnackbarProvider({
+  children,
+  syncStatus = null,
+}: {
+  children: ReactNode
+  /** The first sync after a sign-in, shown at the root between messages (never inside a dialog). */
+  syncStatus?: SyncStatus | null
+}) {
   const { account: strings } = useMessages()
   const [message, show, dismiss] = useSnackbarMessage()
   const [hosts, setHosts] = useState<readonly symbol[]>([])
@@ -39,7 +46,12 @@ export function RootSnackbarProvider({ children }: { children: ReactNode }) {
     <ShowMessageContext value={show}>
       <RootSnackbarContext value={value}>
         {children}
-        <Snackbar message={hosts.length === 0 ? message : null} dismissLabel={strings.ok} onDismiss={dismiss} />
+        <Snackbar
+          message={hosts.length === 0 ? message : null}
+          dismissLabel={strings.ok}
+          onDismiss={dismiss}
+          syncStatus={syncStatus}
+        />
       </RootSnackbarContext>
     </ShowMessageContext>
   )

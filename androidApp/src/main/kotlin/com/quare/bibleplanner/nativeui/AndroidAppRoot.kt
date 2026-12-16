@@ -108,6 +108,7 @@ internal class AndroidAppRoot(
                     isWide = isWide,
                     bottomInsetPx = bottomInsetPx,
                 )
+                SyncStatusOverlay(bottomInsetPx = bottomInsetPx)
             },
             overlaysAboveSnackbar = { _, bottomInsetPx ->
                 InAppUpdateDownloadOverlay(

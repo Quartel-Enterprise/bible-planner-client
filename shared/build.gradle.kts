@@ -90,6 +90,7 @@ kotlin {
             export(projects.feature.studyUnlock)
             export(projects.feature.addNotesFreeWarning)
             export(projects.feature.congrats)
+            export(projects.feature.syncStatus)
             export(projects.feature.accountDetails)
             export(projects.feature.editProfile)
             export(projects.feature.logout)
@@ -287,6 +288,7 @@ kotlin {
             api(projects.feature.studyUnlock)
             api(projects.feature.addNotesFreeWarning)
             api(projects.feature.congrats)
+            api(projects.feature.syncStatus)
             api(projects.feature.verse.selectionMenu)
             api(projects.feature.verse.share)
 
