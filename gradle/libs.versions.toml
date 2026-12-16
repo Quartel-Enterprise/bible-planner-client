@@ -231,6 +231,8 @@ javazoom-jlayer = { module = "javazoom:jlayer", version.ref = "javazoom-jlayer" 
 # Quare
 quare-connectivity = { module = "software.quare:connectivity", version.ref = "quare-connectivity" }
 quare-loadable = { module = "software.quare:loadable", version.ref = "quare-loadable" }
+# Unused by Gradle; it lets Renovate propose new releases of the ktlint ruleset
+quare-ktlint-rules = { module = "software.quare:ktlint-rules", version.ref = "quare-ktlint-rules" }
 
 # RevenueCat
 revenuecat-core = { module = "com.revenuecat.purchases:purchases-kmp-core", version.ref = "revenuecat" }

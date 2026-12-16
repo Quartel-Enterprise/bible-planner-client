@@ -1,0 +1,209 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Weekly dependency bumps of every platform, including the Swift packages of the Xcode project (a regex manager below). The pins and the stability rule are those of .claude/skills/bump-versions/SKILL.md; docs/ci.md explains the setup.",
+  "extends": [
+    "config:recommended",
+    ":disableDependencyDashboard"
+  ],
+  "ignorePresets": [
+    "group:monorepos",
+    ":semanticPrefixFixDepsChoreOthers"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "schedule": [
+    "before 9am on monday"
+  ],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": null,
+  "commitMessageAction": "bump",
+  "ignoreUnstable": true,
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 0,
+  "rangeStrategy": "auto",
+  "customManagers": [
+    {
+      "description": "Renovate has no manager for the Swift packages an Xcode project declares.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^iosApp/iosApp\\.xcodeproj/project\\.pbxproj$/"
+      ],
+      "matchStrings": [
+        "repositoryURL = \"https://github\\.com/(?<depName>[^\"]+?)(?:\\.git)?\";\\s*requirement = \\{\\s*kind = \\w+;\\s*(?:minimumVersion|version) = (?<currentValue>[^;]+);"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Every minor and patch of every platform in one pull request a week. group:monorepos is ignored above, since its groups would split this one; the families that must share a major are grouped below. :semanticPrefixFixDepsChoreOthers is ignored so every title starts with chore:.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "the libraries of every platform",
+      "groupSlug": "libraries"
+    },
+    {
+      "description": "A major gets a pull request of its own, so its breaking changes are read and fixed apart from the rest.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": null
+    },
+    {
+      "description": "The Compose BOM's major is the year of the release, not a breaking change.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "matchPackageNames": [
+        "androidx.compose:compose-bom"
+      ],
+      "groupName": "the libraries of every platform",
+      "groupSlug": "libraries"
+    },
+    {
+      "description": "Without this, the Compose BOM's major still gets a branch of its own. Apart from the rule above, since Renovate refuses separateMajorMinor beside matchUpdateTypes.",
+      "matchPackageNames": [
+        "androidx.compose:compose-bom"
+      ],
+      "separateMajorMinor": false
+    },
+    {
+      "description": "The react packages must share a version: their major moves in one pull request.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "groupName": "react major",
+      "groupSlug": "react-major"
+    },
+    {
+      "description": "The tailwind packages must share a version: their major moves in one pull request.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "matchPackageNames": [
+        "tailwindcss",
+        "@tailwindcss/**"
+      ],
+      "groupName": "tailwind major",
+      "groupSlug": "tailwind-major"
+    },
+    {
+      "description": "GoogleSignIn is declared by the Xcode project and by iosApp/exportedNativeBridge/Package.swift, at the same exact version.",
+      "matchPackageNames": [
+        "/GoogleSignIn-iOS/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "GoogleSignIn major",
+      "groupSlug": "google-sign-in-major"
+    },
+    {
+      "description": "Every uses: of ai-review must pin the same release (ai-review-refs.yml), so they move together, as soon as a release ships.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "Quartel-Enterprise/ai-review{/,}**"
+      ],
+      "groupName": "ai-review",
+      "groupSlug": "ai-review",
+      "schedule": [
+        "at any time"
+      ]
+    },
+    {
+      "description": "copied-code-check's uses: in duplication.yml is also what scripts/cpd.sh runs: a pull request of its own, as soon as a release ships.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "Quartel-Enterprise/copied-code-check"
+      ],
+      "groupName": null,
+      "schedule": [
+        "at any time"
+      ]
+    },
+    {
+      "description": "The ktlint ruleset in the catalog and its action in static-analysis.yml are one release. A new one may add rules the code doesn't follow yet: a pull request of its own.",
+      "matchPackageNames": [
+        "software.quare:ktlint-rules",
+        "Quartel-Enterprise/ktlint-rules{/,}**"
+      ],
+      "groupName": "ktlint-rules",
+      "groupSlug": "ktlint-rules",
+      "schedule": [
+        "at any time"
+      ]
+    },
+    {
+      "description": "@js-joda/core is the exact version kotlinx-datetime's JS target depends on: bumped by hand with kotlinx-datetime, never to npm's latest.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "@js-joda/core"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Every sqlite-wasm release ends in -buildN, which semver reads as a pre-release. bump moves the worker's caret range with web/'s exact pin, so the two stay equal.",
+      "matchPackageNames": [
+        "@sqlite.org/sqlite-wasm"
+      ],
+      "ignoreUnstable": false,
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "@types/node follows the Node major the CI runs, not the newest one.",
+      "matchPackageNames": [
+        "@types/node"
+      ],
+      "allowedVersions": "<23"
+    },
+    {
+      "description": "TypeScript stays on the line typescript-eslint accepts (its peerDependencies): drop this once it accepts 7.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "The CI runtimes (java-version, node-version, ruby-version), the runner labels and web's engines follow the project's toolchain, not the newest release: changed by hand when the build needs it.",
+      "matchDepTypes": [
+        "uses-with",
+        "github-runner",
+        "engines"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "kotlinx-datetime publishes -0.6.x-compat builds for libraries still on the old API: never ours.",
+      "matchPackageNames": [
+        "org.jetbrains.kotlinx:kotlinx-datetime"
+      ],
+      "allowedVersions": "!/-compat$/"
+    }
+  ]
+}

@@ -8,9 +8,11 @@ description: "Bump the libraries, plugins and tools of every platform to their n
 Updates every dependency of the repository to the newest release the stability rule allows, checks
 each platform still builds, and opens one `chore` pull request.
 
-Dependabot (`.github/dependabot.yml`) only bumps the Quartel-Enterprise actions; everything else is
-bumped by this skill. Before starting, look for an open bump with `gh pr list --search "chore: bump"`,
-so two pull requests don't touch the same lines.
+Renovate already opens these bumps every week (`renovate.json`, see "Dependency updates" in
+`docs/ci.md`). Use this skill when the user asks for a bump now, or to finish a Renovate pull
+request that needs code changes. Before starting, look for an open bump with
+`gh pr list --author app/renovate` and `gh pr list --search "chore: bump"`, so two pull requests
+don't touch the same lines. When a pin below changes, change its rule in `renovate.json` too.
 
 ## The stability rule
 
@@ -81,7 +83,7 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   `Quartel-Enterprise/ktlint-rules/.github/actions/ktlint@<version>` in `static-analysis.yml` must
   pin the same release: bump both together.
 - **`Quartel-Enterprise/ai-review`** and **`Quartel-Enterprise/copied-code-check`** are bumped by
-  Dependabot in pull requests of their own. Leave those two out unless the user asks. Every `uses:`
+  Renovate in pull requests of their own as soon as they release. Leave those two out unless the user asks. Every `uses:`
   of ai-review must pin the same release (`ai-review-refs.yml` fails otherwise), and
   copied-code-check's `uses:` in `duplication.yml` is also what `scripts/cpd.sh` runs.
 - **`typescript`** in `web/package.json` stays on the line `typescript-eslint` accepts (its
