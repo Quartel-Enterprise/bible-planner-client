@@ -144,9 +144,6 @@ private struct EpisodeSeriesPaneHeader: View {
 }
 #endif
 
-/// Keeps the episodes from stretching across a wide screen.
-private let seriesMaxWidth: CGFloat = 760
-
 private struct EpisodeSeriesContent: View {
     let state: (any EpisodeSeriesUiState)?
     let strings: EpisodesText
@@ -164,10 +161,7 @@ private struct EpisodeSeriesContent: View {
             ContentUnavailableView(strings.text("not_published"), systemImage: "play.tv")
                 .background(Color(uiColor: .systemGroupedBackground))
         default:
-            SkeletonPage(label: strings.text("loading"), maxWidth: seriesMaxWidth, spacing: 20) {
-                SkeletonBlock(height: 170, cornerRadius: GroupedCard.cornerRadius)
-                SkeletonBlock(height: 320, cornerRadius: GroupedCard.cornerRadius)
-            }
+            EpisodeSeriesSkeleton(label: strings.text("loading"))
         }
     }
 
@@ -187,7 +181,7 @@ private struct EpisodeSeriesContent: View {
             }
         }
         .groupedList()
-        .readableColumn(maxWidth: seriesMaxWidth)
+        .readableColumn(maxWidth: episodesMaxWidth)
     }
 }
 
@@ -246,8 +240,6 @@ private struct EpisodeRow: View {
     let strings: EpisodesText
     let onEvent: (any EpisodeSeriesUiEvent) -> Void
 
-    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 104
-
     private var playback: EpisodeRowPlaybackKind {
         EpisodeRowPlaybackKind(row.playback)
     }
@@ -279,33 +271,7 @@ private struct EpisodeRow: View {
 
     private var playButton: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                EpisodeTile(
-                    episodeNumber: row.number,
-                    progressPercent: row.progressPercent,
-                    isFinished: row.isFinished,
-                    isLocked: row.isLocked,
-                    imageUrl: row.thumbnailUrl
-                )
-                .frame(width: tileWidth)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(strings.episodeNumber(row.number))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(row.title)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                    Text(strings.rowDetails(row))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                trailingSymbol
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, 2)
-            .contentShape(Rectangle())
+            EpisodeRowLabel(row: row, caption: strings.episodeNumber(row.number), strings: strings)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -323,24 +289,6 @@ private struct EpisodeRow: View {
                     systemImage: row.isFinished ? "circle.dashed" : "checkmark.circle"
                 )
             }
-        }
-    }
-
-    @ViewBuilder
-    private var trailingSymbol: some View {
-        if playback == .loading {
-            ProgressView()
-                .controlSize(.small)
-        } else if playback == .playing {
-            // A tap on the playing row opens the player rather than pausing it, so the row shows that it plays.
-            Image(systemName: "waveform")
-                .foregroundStyle(Color.accentColor)
-        } else if row.isLocked {
-            Image(systemName: "lock.fill")
-                .foregroundStyle(.secondary)
-        } else {
-            Image(systemName: "play.fill")
-                .foregroundStyle(Color.accentColor)
         }
     }
 }

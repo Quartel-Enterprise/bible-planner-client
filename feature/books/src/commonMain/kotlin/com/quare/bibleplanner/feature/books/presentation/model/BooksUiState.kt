@@ -1,5 +1,10 @@
 package com.quare.bibleplanner.feature.books.presentation.model
 
+import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
+import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
+import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+
 sealed interface BooksUiState {
     data object Loading : BooksUiState
 

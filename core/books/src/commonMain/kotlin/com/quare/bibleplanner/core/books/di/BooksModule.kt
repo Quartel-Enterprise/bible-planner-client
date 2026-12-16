@@ -75,6 +75,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.UpdateSpecificRangeChapt
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeBookReadStatusIfNeededUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeChapterReadStatusUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.provider.supabase.CONTENT_BUCKET
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
@@ -167,6 +168,7 @@ val booksModule = module {
     factoryOf(::FindScripturePassagesUseCase).bind<FindScripturePassages>()
     factoryOf(::ObserveSelectedBibleTextSourceUseCase).bind<ObserveSelectedBibleTextSource>()
     factoryOf(::SearchBooksUseCase).bind<SearchBooks>()
+    factoryOf(::BookNameSearch)
     factoryOf(::GetSelectedBibleFlowUseCase)
     factoryOf(::ObserveBibleVersionDownloadProgressUseCase).bind<ObserveBibleVersionDownloadProgress>()
     factoryOf(::GetSelectedBibleNameFlowUseCase)

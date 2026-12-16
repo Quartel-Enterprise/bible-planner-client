@@ -9,7 +9,7 @@ final class BooksScreenModel {
     /// Goes up by one on each `ScrollToTop` action, so the view scrolls its list back to the first row.
     private(set) var scrollToTopRequest = 0
 
-    @ObservationIgnored private var voiceRecognizer: BooksVoiceRecognizer?
+    @ObservationIgnored private var voiceRecognizer: VoiceSearchRecognizer?
 
     @ObservationIgnored private let connection = ViewModelConnection<BooksViewModel> {
         try NativeViewModels.shared.createBooks()
@@ -41,19 +41,19 @@ final class BooksScreenModel {
         case let start as BooksUiActionStartVoiceRecognition:
             // The watchers deliver on the main thread, where the recognizer lives.
             MainActor.assumeIsolated {
-                let recognizer = voiceRecognizer ?? BooksVoiceRecognizer()
+                let recognizer = voiceRecognizer ?? VoiceSearchRecognizer()
                 voiceRecognizer = recognizer
                 recognizer.start(
                     languageTag: start.languageTag,
                     microphoneId: start.microphoneId
-                ) { [weak self] event in
-                    self?.send(event)
+                ) { [weak self] report in
+                    self?.send(report.booksEvent)
                 }
             }
         case is BooksUiActionStopVoiceRecognition:
             MainActor.assumeIsolated { voiceRecognizer?.stop() }
         case is BooksUiActionOpenMicrophoneSettings:
-            MainActor.assumeIsolated { BooksVoiceRecognizer.openMicrophoneSettings() }
+            MainActor.assumeIsolated { VoiceSearchRecognizer.openMicrophoneSettings() }
         default:
             break
         }

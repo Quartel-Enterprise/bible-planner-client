@@ -2,7 +2,7 @@ import { ArrowRight, CircleCheck } from 'lucide-react'
 import { useId } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
-import type { BooksMessages } from '@/i18n/messages'
+import { ReferenceNoticeCard } from '@/features/search/ReferenceNotice'
 import { cn } from '@/lib/utils'
 import type { BookPassage, BookReferenceNotice } from './model'
 
@@ -24,12 +24,6 @@ function PassageSubtitle({ passage }: { passage: BookPassage }) {
   }
 }
 
-function noticeText(notice: BookReferenceNotice, strings: BooksMessages): string {
-  return notice.kind === 'chapter'
-    ? strings.chapterNotFound(notice.bookName, notice.count, notice.chapterNumber)
-    : strings.verseNotFound(notice.bookName, notice.chapterNumber, notice.count, notice.verseNumber ?? 0)
-}
-
 /*
  * Why: the search text names a passage ("gn 1:13"), so the passages it can mean come first under "Go to", each
  * opening the reader there; a chapter or verse that doesn't exist gets a short notice instead.
@@ -47,11 +41,7 @@ export function BooksReferenceSection({
   const titleId = useId()
   return (
     <div className="flex flex-col gap-3">
-      {notice && (
-        <p role="status" className="rounded-xl bg-muted px-4 py-3 text-sm leading-5">
-          {noticeText(notice, strings)}
-        </p>
-      )}
+      {notice && <ReferenceNoticeCard notice={notice} />}
       {passages.length > 0 && (
         <section aria-labelledby={titleId} className="flex flex-col gap-2">
           <h2 id={titleId} className="text-sm leading-5 font-semibold text-muted-foreground">

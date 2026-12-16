@@ -808,7 +808,7 @@ export const messages: Record<Locale, Messages> = {
       voiceListening: 'Listening…',
       voiceHint: 'Say a book’s name, like “Psalms”.',
       voiceNotUnderstood: 'Didn’t catch that',
-      voiceNotUnderstoodMessage: 'Try again and say the name of a book.',
+      voiceNotUnderstoodMessage: 'Try again, speaking clearly.',
       voiceCancel: 'Cancel',
       voiceRetry: 'Try again',
       microphone: 'Microphone',
@@ -1477,6 +1477,8 @@ export const messages: Record<Locale, Messages> = {
       statePlaying: 'Playing',
       statePaused: 'Paused',
       emptySearch: 'No series found',
+      searchEpisodes: 'Episodes',
+      voiceHint: 'Say a book or a chapter, like “Genesis 3”.',
       failed: "Couldn't load the episodes. Check your connection.",
       appCheckFailed: "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.",
       partialFailed: "Some series couldn't load.",
@@ -2211,7 +2213,7 @@ export const messages: Record<Locale, Messages> = {
       voiceListening: 'Ouvindo…',
       voiceHint: 'Diga o nome de um livro, como “Salmos”.',
       voiceNotUnderstood: 'Não entendi',
-      voiceNotUnderstoodMessage: 'Tente de novo e diga o nome de um livro.',
+      voiceNotUnderstoodMessage: 'Tente de novo, falando com clareza.',
       voiceCancel: 'Cancelar',
       voiceRetry: 'Tentar de novo',
       microphone: 'Microfone',
@@ -2893,6 +2895,8 @@ export const messages: Record<Locale, Messages> = {
       statePlaying: 'Tocando',
       statePaused: 'Pausado',
       emptySearch: 'Nenhuma série encontrada',
+      searchEpisodes: 'Episódios',
+      voiceHint: 'Diga um livro ou um capítulo, como “Gênesis 3”.',
       failed: 'Não foi possível carregar os episódios. Verifique sua conexão.',
       appCheckFailed:
         'Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente de novo.',
@@ -3630,7 +3634,7 @@ export const messages: Record<Locale, Messages> = {
       voiceListening: 'Escuchando…',
       voiceHint: 'Di el nombre de un libro, como “Salmos”.',
       voiceNotUnderstood: 'No te entendí',
-      voiceNotUnderstoodMessage: 'Inténtalo de nuevo y di el nombre de un libro.',
+      voiceNotUnderstoodMessage: 'Inténtalo de nuevo, hablando con claridad.',
       voiceCancel: 'Cancelar',
       voiceRetry: 'Reintentar',
       microphone: 'Micrófono',
@@ -4314,6 +4318,8 @@ export const messages: Record<Locale, Messages> = {
       statePlaying: 'Reproduciendo',
       statePaused: 'En pausa',
       emptySearch: 'No se encontró ninguna serie',
+      searchEpisodes: 'Episodios',
+      voiceHint: 'Di un libro o un capítulo, como “Génesis 3”.',
       failed: 'No se pudieron cargar los episodios. Revisa tu conexión.',
       appCheckFailed:
         'No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.',
@@ -5042,6 +5048,10 @@ export interface EpisodesMessages {
   statePlaying: string
   statePaused: string
   emptySearch: string
+  /** The title of the episodes a reference in the search points at. */
+  searchEpisodes: string
+  /** What to say to search by voice: a book, or a chapter whose episodes play. */
+  voiceHint: string
   failed: string
   appCheckFailed: string
   partialFailed: string

@@ -1,31 +1,24 @@
-import { ArrowLeft, AudioLines, CircleCheck, CircleDashed, LoaderCircle, Lock, MonitorPlay, MoreVertical, Play, X } from 'lucide-react'
+import { ArrowLeft, MonitorPlay, Play, X } from 'lucide-react'
 import { useId } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
-import { cn, itemHoverTint, stretchedButton } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
+import { EpisodeSeriesTile } from './EpisodeArt'
+import { EpisodeRowItem } from './EpisodeRowItem'
 import { EpisodeSeriesCompletedBadge, EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
-import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
-import { continueLabel, partTitle, rowMeta, rowStateText } from './format'
+import { EpisodeSeriesSkeleton, EpisodesFailed, EpisodesMessage } from './EpisodesStatus'
+import { continueLabel, partTitle } from './format'
 import {
   isAppCheckFailedStatus,
   isFailedStatus,
   SERIES_TITLE_ID,
   type EpisodePart,
-  type EpisodeRow,
   type EpisodeSeries,
   type EpisodeSeriesEvents,
   type EpisodeSeriesState,
@@ -62,95 +55,6 @@ function SeriesHeader({ series, events }: { series: EpisodeSeries; events: Episo
   )
 }
 
-/*
- * Why: a tap on the playing row opens the player rather than pausing it, so it shows that it plays (as the SwiftUI row
- * does), not a pause; loading shows a spinner, a Pro episode its lock, and any other a play button.
- */
-function TrailingIcon({ row }: { row: EpisodeRow }) {
-  if (row.playback === 'loading') return <LoaderCircle aria-hidden className="size-5 animate-spin text-primary" />
-  if (row.playback === 'playing') return <AudioLines aria-hidden className="size-5 text-primary" />
-  if (row.isLocked) return <Lock aria-hidden className="size-5 text-muted-foreground" />
-  return <Play aria-hidden className="size-5 fill-current text-primary" />
-}
-
-/** The row's menu: marks the episode as listened, or as not listened once it is. */
-function EpisodeRowMenu({ row, onListenedToggle }: { row: EpisodeRow; onListenedToggle: (isListened: boolean) => void }) {
-  const { episodes: strings } = useMessages()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`${strings.moreOptions}, ${strings.episodeNumber(row.number)}`}
-          className="relative shrink-0 text-muted-foreground"
-        >
-          <MoreVertical aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          onSelect={() => {
-            onListenedToggle(!row.isFinished)
-          }}
-        >
-          {row.isFinished ? <CircleDashed aria-hidden /> : <CircleCheck aria-hidden />}
-          {row.isFinished ? strings.markNotListened : strings.markListened}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** An episode: its tile, number, title, chapters and length; the row plays it, opens its player, or the paywall. */
-function EpisodeRowItem({
-  row,
-  onClick,
-  onListenedToggle,
-}: {
-  row: EpisodeRow
-  onClick: () => void
-  onListenedToggle: (isListened: boolean) => void
-}) {
-  const { episodes: strings } = useMessages()
-  const state = rowStateText(row, strings)
-  const isActive = row.playback !== 'none'
-  return (
-    <li
-      className={cn(
-        'relative flex items-center gap-3.5 overflow-hidden border-x border-b py-2.5 ps-3 pe-1 first:rounded-t-xl first:border-t last:rounded-b-xl',
-        isActive
-          ? 'bg-secondary text-secondary-foreground'
-          : cn('bg-card text-card-foreground', itemHoverTint),
-      )}
-    >
-      <EpisodeTile
-        episodeNumber={row.number}
-        progressPercent={row.progressPercent}
-        isFinished={row.isFinished}
-        isLocked={row.isLocked}
-        imageUrl={row.thumbnailUrl}
-        className="w-24 sm:w-28"
-      />
-      <button
-        type="button"
-        aria-busy={row.playback === 'loading'}
-        className={cn(stretchedButton, 'min-w-0 flex-1')}
-        onClick={onClick}
-      >
-        <span className="block text-xs text-muted-foreground">{strings.episodeNumber(row.number)}</span>
-        <span className="line-clamp-2 text-sm font-semibold">{row.title}</span>
-        <span className="block text-xs text-muted-foreground">{rowMeta(row, strings)}</span>
-        {state && <span className="sr-only">, {state}</span>}
-      </button>
-      <span className="flex size-10 shrink-0 items-center justify-center">
-        <TrailingIcon row={row} />
-      </span>
-      <EpisodeRowMenu row={row} onListenedToggle={onListenedToggle} />
-    </li>
-  )
-}
-
 function PartSection({ part, events }: { part: EpisodePart; events: EpisodeSeriesEvents }) {
   const { episodes: strings } = useMessages()
   const titleId = useId()
@@ -164,6 +68,7 @@ function PartSection({ part, events }: { part: EpisodePart; events: EpisodeSerie
           <EpisodeRowItem
             key={row.number}
             row={row}
+            label={strings.episodeNumber(row.number)}
             onClick={() => {
               events.handleEpisodeClick(row.number)
             }}
@@ -193,7 +98,7 @@ function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; event
   }
   if (state?.status === 'not_published') return <EpisodesMessage Icon={MonitorPlay} message={strings.notPublished} />
   const series = state?.status === 'loaded' ? state.series : null
-  if (!series) return <EpisodesSkeleton />
+  if (!series) return <EpisodeSeriesSkeleton />
   return (
     <>
       <SeriesHeader series={series} events={events} />

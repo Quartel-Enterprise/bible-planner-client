@@ -17,11 +17,15 @@ internal class EpisodeLanguagePicker {
         else -> episode.languages.keys.firstOrNull()
     }
 
-    // Why: a series' cover is its first episode's thumbnail (the introduction, when it has one) in the row's language.
+    /*
+     * Why: a series' cover is its own picture with no text, so the list doesn't repeat one title on every row; a series
+     * published without one falls back to its first episode's thumbnail in the row's language.
+     */
     fun findCoverUrlOrNull(
         series: EpisodeSeriesModel,
         appLanguage: Language,
     ): String? {
+        series.coverUrl?.let { coverUrl -> return coverUrl }
         val episode = series.episodes.firstOrNull() ?: return null
         val language = findLanguageOrNull(
             episode = episode,

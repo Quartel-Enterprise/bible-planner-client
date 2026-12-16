@@ -5,6 +5,13 @@
  * real classes in the app.
  */
 
+import type {
+  ReferenceNotice,
+  SearchCorrection,
+  VoiceSearchEvents,
+  VoiceSearchState,
+} from '@/features/search/model'
+
 /** The id of the open series' title, which names the panel the main screen draws it in. One series shows at a time. */
 export const SERIES_TITLE_ID = 'open-series-title'
 
@@ -43,25 +50,44 @@ export interface EpisodeBookGroup {
   readonly books: readonly EpisodeBook[]
 }
 
+/** An episode a Bible reference in the search points at ("genesis 3"), with its book. */
+export interface EpisodeSearchEpisode {
+  readonly bookId: string
+  readonly bookName: string
+  readonly row: EpisodeRow
+}
+
 /**
  * The tab: status is "loading", "failed", "app_check_failed" (App Check refused the app) or "loaded", and the rest is
  * only filled while it is "loaded".
  */
-export interface EpisodesState {
+export interface EpisodesState extends VoiceSearchState {
   readonly status: string
   readonly searchQuery: string
   /** null while searching, and when there is nothing to continue. */
   readonly continueListening: EpisodesContinue | null | undefined
   readonly groups: readonly EpisodeBookGroup[]
+  /** The episodes a reference in the search points at, listed above the series. */
+  readonly searchEpisodes: readonly EpisodeSearchEpisode[]
+  /** The search names a chapter or verse its book doesn't have. */
+  readonly searchNotice: ReferenceNotice | null | undefined
+  /** Nothing matched the search as typed, so the series shown are the closest name's. */
+  readonly searchCorrection: SearchCorrection | null | undefined
   readonly isSearchEmpty: boolean
   /** Whether some series couldn't load beside the ones that did. */
   readonly hasFailedSeries: boolean
 }
 
 /** The events the tab sends: EpisodesPresenter's handle methods, or a test's fake. */
-export interface EpisodesEvents {
+export interface EpisodesEvents extends VoiceSearchEvents {
   handleSearchQueryChange(query: string): void
   handleSearchClear(): void
+  /** False when the suggestion is no longer current and was ignored. */
+  handleSearchSuggestionClick(bookId: string): boolean
+  /** Plays an episode a reference in the search points at. */
+  handleSearchEpisodeClick(bookId: string, episodeNumber: number): void
+  /** Enter in the search field: plays the first episode a reference points at. */
+  handleSearchSubmit(): void
   /** openBookId is the series open beside the list, which the ViewModel closes before opening another. */
   handleBookClick(bookId: string, openBookId: string | null): void
   handleContinueClick(): void

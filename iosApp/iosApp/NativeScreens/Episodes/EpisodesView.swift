@@ -11,9 +11,13 @@ struct EpisodesView: View {
     /// writing back every state would let a late one overwrite what was typed since.
     @State private var hasRestoredQuery = false
 
+    private var loaded: EpisodesUiStateLoaded? {
+        model.state as? EpisodesUiStateLoaded
+    }
+
     /// Nil until the catalog loads, so a query typed or cleared meanwhile is still sent, and a retry doesn't blank it.
     private var searchQuery: String? {
-        (model.state as? EpisodesUiStateLoaded)?.searchQuery
+        loaded?.searchQuery
     }
 
     var body: some View {
@@ -32,8 +36,13 @@ struct EpisodesView: View {
                         prompt: Text(strings.text("search_prompt"))
                     )
             }
+            // Return in the search field plays the first episode a reference points at.
+            .onSubmit(of: .search) {
+                model.send(EpisodesUiEventOnSearchSubmit.shared)
+            }
             .onChange(of: searchText) { previous, query in
                 guard query != searchQuery else { return }
+                model.takesNextQuery = false
                 // The field's own clear and Cancel buttons empty it, which is a clear like Android's.
                 if query.isEmpty && !previous.isEmpty {
                     model.send(EpisodesUiEventOnSearchClear.shared)
@@ -42,9 +51,23 @@ struct EpisodesView: View {
                 }
             }
             .onChange(of: searchQuery, initial: true) { _, query in
-                guard !hasRestoredQuery, let query else { return }
-                hasRestoredQuery = true
+                guard let query else { return }
+                if hasRestoredQuery {
+                    // A tapped suggestion or a spoken search, which the ViewModel writes into the search itself.
+                    guard model.takesNextQuery else { return }
+                    model.takesNextQuery = false
+                } else {
+                    hasRestoredQuery = true
+                }
                 if query != searchText { searchText = query }
+            }
+            .voiceSearchSheet(
+                voiceSearch: loaded?.voiceSearch,
+                microphonePicker: loaded?.microphonePicker,
+                strings: SearchText(localization: localization),
+                hint: EpisodesText(localization: localization, groupTitles: groupTitles).text("voice_hint")
+            ) { action in
+                model.send(action.episodesEvent)
             }
             .environment(\.locale, localization.locale)
             .task(id: localization.languageTag) {
@@ -72,9 +95,6 @@ struct EpisodesView: View {
     }
 }
 
-/// Keeps the list from stretching across a wide screen.
-private let episodesMaxWidth: CGFloat = 760
-
 private struct EpisodesContent: View {
     let state: (any EpisodesUiState)?
     let strings: EpisodesText
@@ -90,12 +110,12 @@ private struct EpisodesContent: View {
                 onEvent(EpisodesUiEventOnRetryClick.shared)
             }
         default:
-            SkeletonPage(label: strings.text("loading"), maxWidth: episodesMaxWidth, spacing: 20) {
-                SkeletonBlock(height: 110, cornerRadius: GroupedCard.cornerRadius)
-                SkeletonBlock(height: 240, cornerRadius: GroupedCard.cornerRadius)
-                SkeletonBlock(height: 240, cornerRadius: GroupedCard.cornerRadius)
-            }
+            EpisodesSkeleton(label: strings.text("loading"))
         }
+    }
+
+    private var searchStrings: SearchText {
+        SearchText(localization: strings.localization)
     }
 
     private func list(_ state: EpisodesUiStateLoaded) -> some View {
@@ -107,6 +127,7 @@ private struct EpisodesContent: View {
                     }
                 }
             }
+            searchSections(state)
             if state.hasFailedSeries {
                 Section {
                     EpisodesPartialFailureRow(strings: strings) {
@@ -137,6 +158,75 @@ private struct EpisodesContent: View {
                 ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
             }
         }
+        .pageBar { bar in
+            bar.toolbar {
+                ToolbarItemGroup(placement: .trailingBar) {
+                    // While the search is empty, as on the Books tab.
+                    if state.searchQuery.isEmpty {
+                        VoiceSearchButton(strings: searchStrings) {
+                            onEvent(EpisodesUiEventOnVoiceSearchClick.shared)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// What a search adds above the series: a reference's notice, the episodes it points at, and the corrected
+    /// search's card with the other close names.
+    @ViewBuilder
+    private func searchSections(_ state: EpisodesUiStateLoaded) -> some View {
+        if let notice = state.searchNotice {
+            Section {
+                SearchReferenceNoticeView(notice: notice, strings: searchStrings)
+            }
+        }
+        if !state.searchEpisodes.isEmpty {
+            Section(strings.text("search_episodes")) {
+                ForEach(state.searchEpisodes, id: \.searchId) { episode in
+                    EpisodesSearchEpisodeRow(episode: episode, strings: strings) {
+                        onEvent(EpisodesUiEventOnSearchEpisodeClick(bookId: episode.bookId, episodeNumber: episode.row.number))
+                    }
+                }
+            }
+        }
+        if let correction = state.searchCorrection {
+            Section {
+                SearchCorrectionView(correction: correction, strings: searchStrings) { suggestion in
+                    onEvent(EpisodesUiEventOnSearchSuggestionClick(suggestion: suggestion))
+                }
+            }
+        }
+    }
+}
+
+/// An episode a reference in the search points at ("genesis 3"): its book and number, title, chapters and length,
+/// played with a tap.
+private struct EpisodesSearchEpisodeRow: View {
+    let episode: EpisodeSearchEpisodeUiModel
+    let strings: EpisodesText
+    let action: () -> Void
+
+    var body: some View {
+        let row = episode.row
+        let caption = strings.searchEpisodeCaption(episode)
+        Button(action: action) {
+            EpisodeRowLabel(row: row, caption: caption, strings: strings)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(caption), \(row.title)")
+        .accessibilityValue(strings.rowState(row))
+        .accessibilityHint(strings.rowDetails(row))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
+    }
+}
+
+extension EpisodeSearchEpisodeUiModel {
+    /// A reference can point at episodes of more than one book, so the book is part of the identity.
+    var searchId: String {
+        "\(bookId.name)-\(row.number)"
     }
 }
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.LocalWindowFold
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
+import com.quare.bibleplanner.android.designsystem.search.SearchCorrectionSection
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.feature.books.presentation.model.BookGridZoomSource
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
@@ -233,9 +234,9 @@ private fun LazyGridScope.booksGridItems(
                 key = "search_correction_item",
                 span = { GridItemSpan(columnCount) },
             ) {
-                BooksSearchCorrectionSection(
+                SearchCorrectionSection(
                     correction = correction,
-                    onEvent = onEvent,
+                    onSuggestionClick = { suggestion -> onEvent(BooksUiEvent.OnSearchSuggestionClick(suggestion)) },
                     modifier = Modifier.padding(bottom = state.layoutFormat.toTitleSpacing()),
                 )
             }

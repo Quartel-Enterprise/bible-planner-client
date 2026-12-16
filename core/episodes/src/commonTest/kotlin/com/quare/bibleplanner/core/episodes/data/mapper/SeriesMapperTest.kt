@@ -533,14 +533,51 @@ internal class SeriesMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN a series with a cover and a known origin WHEN mapping THEN points the cover at the media Worker`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(
+            episodes = emptyList(),
+            cover = "/00/v1/cover.webp",
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals("$MEDIA_ORIGIN/podcasts/genesis/00/v1/cover.webp", model.coverUrl)
+    }
+
+    @Test
+    fun `GIVEN a series published without a cover WHEN mapping THEN has no cover`() {
+        // Given
+        mediaOrigin.update(MEDIA_ORIGIN)
+        val dto = series(episodes = emptyList())
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(null, model.coverUrl)
+    }
+
     private fun series(
         parts: List<SeriesPartDto> = emptyList(),
         episodes: List<SeriesEpisodeDto>,
+        cover: String? = null,
     ): SeriesDto = SeriesDto(
         book = "genesis",
         parts = parts,
         episodeCount = 16,
         episodes = episodes,
+        cover = cover,
     )
 
     private fun episode(

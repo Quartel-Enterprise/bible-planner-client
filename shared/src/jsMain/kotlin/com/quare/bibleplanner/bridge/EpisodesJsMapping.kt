@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
@@ -34,8 +35,21 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
         searchQuery = searchQuery,
         continueListening = continueListening?.toJs(),
         groups = groups.map { it.toJs() }.toTypedArray(),
+        searchEpisodes = searchEpisodes
+            .map { episode ->
+                JsEpisodeSearchEpisode(
+                    bookId = episode.bookId.name,
+                    bookName = episode.bookName,
+                    row = episode.row.toJs(),
+                )
+            }.toTypedArray(),
+        searchNotice = searchNotice?.toJs(),
+        searchCorrection = searchCorrection?.toJs(),
         isSearchEmpty = isSearchEmpty,
         hasFailedSeries = hasFailedSeries,
+        voiceSearch = voiceSearch.toJsKey(),
+        voiceTranscript = voiceSearch.toJsTranscript(),
+        microphonePicker = microphonePicker?.toJs(),
     )
 }
 
@@ -44,8 +58,14 @@ private fun createEmptyEpisodesState(status: String): JsEpisodesState = JsEpisod
     searchQuery = "",
     continueListening = null,
     groups = emptyArray(),
+    searchEpisodes = emptyArray(),
+    searchNotice = null,
+    searchCorrection = null,
     isSearchEmpty = false,
     hasFailedSeries = false,
+    voiceSearch = BookVoiceSearchState.Hidden.toJsKey(),
+    voiceTranscript = "",
+    microphonePicker = null,
 )
 
 private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesContinue(

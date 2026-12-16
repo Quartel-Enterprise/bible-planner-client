@@ -1,17 +1,18 @@
 import { BookX } from 'lucide-react'
-import { useId, useState, type CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import type { BookTitles } from '@/bridge/useBookTitles'
+import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
+import { useSearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
+import { VoiceSearchDialog } from '@/features/search/VoiceSearchDialog'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookGridLayoutKey } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { BookCard, BookRow } from './BookItem'
 import { BooksReferenceSection } from './BooksReferenceSection'
-import { BooksSearchCorrectionCard } from './BooksSearchCorrection'
-import { BooksToolbar, type SearchFieldReplacement } from './BooksToolbar'
-import { BooksVoiceSearchDialog } from './BooksVoiceSearchDialog'
+import { BooksToolbar } from './BooksToolbar'
 import { gridClassNames, isGridLayout } from './gridLayout'
 import type { Book, BooksEvents, BooksState, BookSuggestion } from './model'
 import type { OpenBook } from './openBook'
@@ -165,7 +166,7 @@ function BookSections({
           />
         )}
         {state.searchCorrection && (
-          <BooksSearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
+          <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
         )}
         {state.filteredBooks.length > 0 && (
           <BookSection title={strings.booksCount(state.filteredBooks.length)} books={state.filteredBooks} {...section} />
@@ -218,23 +219,12 @@ interface Props {
  * events; BooksScreen connects it to the shared ViewModel.
  */
 export function BooksContent({ state, titles, events, openBook }: Props) {
-  const [searchReplacement, setSearchReplacement] = useState<SearchFieldReplacement | null>(null)
-  const [seenVoiceSearch, setSeenVoiceSearch] = useState(state?.voiceSearch)
+  const { replacement: searchReplacement, replace: replaceSearch } = useSearchFieldReplacement(state)
   const [containerRef, isWide] = useIsWideBooks()
-  /*
-   * Why: the field keeps its own text, so when a voice search ends with the spoken text as the search, the field is
-   * replaced with one that starts from it, as for a tapped suggestion.
-   */
-  if (state && state.voiceSearch !== seenVoiceSearch) {
-    setSeenVoiceSearch(state.voiceSearch)
-    if (seenVoiceSearch === 'listening' && state.voiceSearch === 'hidden') {
-      setSearchReplacement({ version: (searchReplacement?.version ?? 0) + 1, query: state.searchQuery })
-    }
-  }
+  const strings = useMessages().books
   if (!state || !titles) return <BooksSkeleton />
   const onSuggestionClick = (suggestion: BookSuggestion) => {
-    if (!events.handleSearchSuggestionClick(suggestion.id)) return
-    setSearchReplacement({ version: (searchReplacement?.version ?? 0) + 1, query: suggestion.name })
+    if (events.handleSearchSuggestionClick(suggestion.id)) replaceSearch(suggestion.name)
   }
   /*
    * Why: the ViewModel pushes a book on every click. With one already open beside the books, the open one is popped
@@ -269,7 +259,7 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
         onSuggestionClick={onSuggestionClick}
         events={events}
       />
-      <BooksVoiceSearchDialog state={state} events={events} />
+      <VoiceSearchDialog state={state} events={events} hint={strings.voiceHint} />
     </div>
   )
 }

@@ -248,9 +248,14 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   `followingAppLanguage` (`AppLanguageObserver.swift`). SwiftUI's `Menu` and `Picker` don't report opening or
   closing, so the SwiftUI screens never send a ViewModel's menu open and dismiss events, and their analytics events
   say so.
-- The Books voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
+- The Books and Episodes tabs search alike: the name search with its typo correction (`BookNameSearch`), Bible
+  references (`FindScripturePassages`; on Episodes "genesis 3" lists the episodes whose chapters include 3) and voice
+  search (`BookVoiceSearch`) live in `:core:books` (`presentation/search`), and each platform draws the voice sheet,
+  the correction card and the reference notice from one shared piece (Android `designsystem/search`, SwiftUI
+  `NativeScreens/Search`, web `features/search`) that reports through the tab's own events.
+- The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
   browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the
-  system. The platform lists the inputs (`OnMicrophonesAvailable`), `BooksViewModel` decides whether there is a
+  system. The platform lists the inputs (`OnMicrophonesAvailable`), `BookVoiceSearch` decides whether there is a
   choice and keeps the pick on the device, and each `StartVoiceRecognition` carries it.
 - Kotlin enums reach Swift as classes, so the screen mirrors each one by `name` in a Swift enum
   (`PlanModeKind`) to map it to text and an SF Symbol with an exhaustive `switch`.
