@@ -12,9 +12,11 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,16 +24,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
+import com.quare.bibleplanner.android.designsystem.layout.rememberIsInPictureInPicture
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
-import kotlin.math.roundToInt
+import android.graphics.Rect as AndroidRect
 
 private const val ACTION_CONTROL = "com.quare.bibleplanner.episodes.PIP_CONTROL"
 private const val EXTRA_CONTROL = "control"
@@ -51,12 +59,12 @@ internal fun rememberEpisodePictureInPicture(
     stageBounds: Rect,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ): Boolean {
-    val activity = LocalContext.current as? ComponentActivity ?: return false
+    val activity = LocalActivity.current as? ComponentActivity ?: return false
     val isSupported = remember(activity) {
         activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
     }
-    var isInPictureInPicture by remember(activity) { mutableStateOf(activity.isInPictureInPictureMode) }
     if (!isSupported) return false
+    val isInPictureInPicture = rememberIsInPictureInPicture()
     val currentOnEvent by rememberUpdatedState(onEvent)
     val loaded = state as? EpisodePlayerUiState.Loaded
     val isPlaying = loaded?.status == EpisodePlayerStatus.PLAYING
@@ -81,9 +89,8 @@ internal fun rememberEpisodePictureInPicture(
     }
     val currentParams by rememberUpdatedState(params)
     val currentIsEligible by rememberUpdatedState(isEligible)
-    DisposableEffect(params) {
+    LaunchedEffect(params) {
         activity.setPictureInPictureParams(params)
-        onDispose { }
     }
     DisposableEffect(activity) {
         val receiver = object : BroadcastReceiver() {
@@ -103,7 +110,6 @@ internal fun rememberEpisodePictureInPicture(
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         val modeListener = Consumer<PictureInPictureModeChangedInfo> { info ->
-            isInPictureInPicture = info.isInPictureInPictureMode
             // Why: a closed window leaves the activity stopped, while an expanded one brings it back to the front.
             val isDismissed = !info.isInPictureInPictureMode &&
                 activity.lifecycle.currentState == Lifecycle.State.CREATED
@@ -140,17 +146,41 @@ internal fun rememberEpisodePictureInPicture(
 }
 
 // Why: whole pixels, so a stage moving by fractions (a scroll) doesn't send the window new settings each frame.
-private fun Rect.toSourceRect(): android.graphics.Rect? = takeUnless { it.isEmpty }?.let { bounds ->
-    android.graphics.Rect(
-        bounds.left.roundToInt(),
-        bounds.top.roundToInt(),
-        bounds.right.roundToInt(),
-        bounds.bottom.roundToInt(),
-    )
+private fun Rect.toSourceRect(): AndroidRect? = takeUnless { it.isEmpty }?.roundToIntRect()?.toAndroidRect()
+
+/*
+ * Why: the small window resizes the activity, and the page under it would lay itself out again for that size (a 16:9
+ * window reads as a phone on its side, which goes full screen), losing its layout's state and moving its stage. It
+ * keeps the size it had, from its top start corner, so expanding the window finds it as it was.
+ */
+@Composable
+internal fun Modifier.keepPageSizeInPictureInPicture(isInPictureInPicture: Boolean): Modifier {
+    var pageSize by remember { mutableStateOf(IntSize.Zero) }
+    return if (isInPictureInPicture && pageSize != IntSize.Zero) {
+        layout { measurable, constraints ->
+            val placeable = measurable.measure(
+                Constraints.fixed(
+                    width = pageSize.width,
+                    height = pageSize.height,
+                ),
+            )
+            layout(
+                width = constraints.maxWidth,
+                height = constraints.maxHeight,
+            ) {
+                placeable.place(
+                    x = 0,
+                    y = 0,
+                )
+            }
+        }
+    } else {
+        onSizeChanged { size -> pageSize = size }
+    }
 }
 
 private fun createParams(
-    sourceRect: android.graphics.Rect?,
+    sourceRect: AndroidRect?,
     isAutoEnterEnabled: Boolean,
     actions: List<RemoteAction>,
 ): PictureInPictureParams {

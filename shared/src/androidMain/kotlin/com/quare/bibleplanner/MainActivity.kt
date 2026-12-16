@@ -48,7 +48,11 @@ class MainActivity : ComponentActivity() {
         if (localeTag != null) {
             val locale = Locale.forLanguageTag(localeTag)
             Locale.setDefault(locale)
-            val config = Configuration(newBase.resources.configuration)
+            /*
+             * Why: only the locale is overridden. A copy of the whole configuration would pin the orientation and the
+             * screen size the activity started with, which it now keeps through a rotation and Picture-in-Picture.
+             */
+            val config = Configuration()
             config.setLocale(locale)
             super.attachBaseContext(newBase.createConfigurationContext(config))
         } else {
@@ -61,7 +65,7 @@ class MainActivity : ComponentActivity() {
         currentActivityProvider.activity = this
         supabaseDeeplinkHandler.handle(intent)
         handleNotificationIntent(intent)
-        // Why: an activity recreated (rotation, process restored) keeps its intent, whose link was opened already.
+        // Why: an activity recreated (a theme change, process restored) keeps its intent, whose link was opened already.
         if (savedInstanceState == null) handleEpisodeShareLink(intent)
 
         setContent {

@@ -43,8 +43,9 @@ internal class PlayerOrientation(
     }
 
     /*
-     * Why: turning the screen recreates the activity and disposes the player with it, which must keep the rotation it
-     * asked for; only leaving the player gives it back, and only a rotation the player asked for.
+     * Why: a configuration change the activity doesn't handle (a theme change) recreates it and disposes the
+     * player with it, which must keep the rotation it asked for; only leaving the player gives it back, and only a
+     * rotation the player asked for.
      */
     fun release() {
         val safeActivity = activity ?: return
@@ -67,9 +68,9 @@ internal fun rememberPlayerOrientation(): PlayerOrientation {
 
 /*
  * Why: the stage's black strip sits under the status bar, so its icons turn light while the player shows. The root
- * sets them from the theme in a side effect of its own, after every recreation (a rotation) too, so the player sets
- * them in a side effect as well, which runs after the root's. Leaving gives back what the theme asks for, not what the
- * window had: right after a recreation the root hasn't set its own yet.
+ * sets them from the theme in a side effect of its own, after every recreation (a theme change) too, so the player
+ * sets them in a side effect as well, which runs after the root's. Leaving gives back what the theme asks for, not what
+ * the window had: right after a recreation the root hasn't set its own yet.
  */
 @Composable
 internal fun LightStatusBarIconsEffect() {

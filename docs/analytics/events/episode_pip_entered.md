@@ -7,8 +7,8 @@ The episode's watch page went into the system's Picture-in-Picture window.
 ## When it fires
 
 Android: the person leaves the app (home, recents, another app) while a video plays on the watch page, which enters
-the system window by itself. iOS: the same when leaving the app, or the system's Picture-in-Picture button. Leaving the
-window (expanding it back or closing it) is not tracked.
+the system window by itself. iOS: the same, as the page has no Picture-in-Picture button of its own. Leaving the window
+(expanding it back or closing it) is not tracked.
 
 ## Trigger source
 

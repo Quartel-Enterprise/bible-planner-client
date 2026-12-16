@@ -1,10 +1,13 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,20 +67,32 @@ private fun EpisodePlayerEntryContent(route: EpisodePlayerNavRoute) {
     )
     ExpressiveTheme {
         CompositionLocalProvider(LocalEpisodeWatchMinimize provides minimizeState) {
-            EpisodePlayerContent(
-                state = uiState,
-                onEvent = viewModel::onEvent,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .keepPageSizeInPictureInPicture(isInPictureInPicture),
+            ) {
+                EpisodePlayerContent(
+                    state = uiState,
+                    onEvent = viewModel::onEvent,
+                )
+            }
         }
         val loaded = uiState as? EpisodePlayerUiState.Loaded
-        // Why: the celebration waits for a settings sheet to close, and the next episode's countdown waits for it.
-        loaded?.pendingCelebrationEpisodeCount?.takeIf { loaded.openSheet == null }?.let { episodeCount ->
-            EpisodeSeriesCompletedDialog(
-                bookName = loaded.bookName,
-                episodeCount = episodeCount,
-                onDismiss = { viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(episodeCount)) },
-            )
-        }
+        /*
+         * Why: the celebration waits for a settings sheet to close, and the next episode's countdown waits for it. It
+         * waits for the small window to expand too, where a dialog would cover the video with no way to close it.
+         */
+        loaded
+            ?.pendingCelebrationEpisodeCount
+            ?.takeIf { loaded.openSheet == null && !isInPictureInPicture }
+            ?.let { episodeCount ->
+                EpisodeSeriesCompletedDialog(
+                    bookName = loaded.bookName,
+                    episodeCount = episodeCount,
+                    onDismiss = { viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(episodeCount)) },
+                )
+            }
         /*
          * Why: the system's small window shows the video alone, as the mini player does, over the page, which stays
          * composed under it so expanding the window brings it back as it was (full screen, panels, orientation).
