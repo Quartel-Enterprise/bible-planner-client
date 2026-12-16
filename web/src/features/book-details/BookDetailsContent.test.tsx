@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { BookDetailsContent } from './BookDetailsContent'
 import type { BookDetailsEvents, BookDetailsState } from './model'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 function fakeEvents() {
   return {
@@ -129,7 +133,15 @@ describe('BookDetailsContent', () => {
     expect(events.handleToggleFavorite).toHaveBeenCalledOnce()
   })
 
-  it('expands and collapses the synopsis', () => {
+  it('offers no toggle for a synopsis that fits', () => {
+    renderContent(aState())
+
+    expect(screen.queryByRole('button', { name: 'Show More' })).toBeNull()
+  })
+
+  it('expands and collapses a synopsis longer than four lines', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(120)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(88)
     const events = renderContent(aState())
 
     const toggle = screen.getByRole('button', { name: 'Show More' })

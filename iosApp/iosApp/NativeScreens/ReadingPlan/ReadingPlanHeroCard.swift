@@ -51,7 +51,7 @@ struct ReadingPlanHeroCard: View {
             }
             HStack(spacing: 12) {
                 Button {
-                    onEvent(ReadingPlanUiEventOnDayClick(dayNumber: next.dayNumber, weekNumber: next.weekNumber))
+                    onEvent(ReadingPlanUiEventOnResumeReadingClick(dayNumber: next.dayNumber, weekNumber: next.weekNumber))
                 } label: {
                     primaryLabel(title: strings.heroPrimaryTitle(mode), systemImage: "arrow.forward")
                 }

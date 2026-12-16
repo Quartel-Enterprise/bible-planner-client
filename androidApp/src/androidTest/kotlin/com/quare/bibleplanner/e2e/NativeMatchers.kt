@@ -4,12 +4,20 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 
 private const val READ_COUNT_SEPARATOR = " / "
+private const val PLAN_DAY_TAG = "plan_day"
+
+/** A day row of the reading plan, found by its read toggle's "Day 1 read", which opens the Day screen. */
+internal fun planDayRow(globalDayIndex: Int): SemanticsMatcher =
+    hasTestTag(PLAN_DAY_TAG) and hasAnyDescendant(hasContentDescription("Day $globalDayIndex read"))
 
 /** A chapter row of the native day, which lists a chapter as one "Genesis 1" headline. */
 internal fun dayChapterRow(

@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Heart, X } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
+import { useLineClampOverflow } from '@/lib/useLineClampOverflow'
 import { cn } from '@/lib/utils'
 import { useDismissWhenCovered } from '@/navigation/screenVisibility'
 import { BOOK_TITLE_ID, type BookChapter, type BookDetailsEvents, type BookDetailsState } from './model'
@@ -76,6 +77,8 @@ function SynopsisSection({
   const { bookDetails: strings } = useMessages()
   const headingId = useId()
   const textId = useId()
+  const textRef = useRef<HTMLParagraphElement>(null)
+  const hasOverflow = useLineClampOverflow(textRef, !state.isSynopsisExpanded, synopsis)
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex min-h-8 items-center justify-between gap-3">
@@ -86,22 +89,25 @@ function SynopsisSection({
       </div>
       <Card className="items-start gap-1 p-4">
         <p
+          ref={textRef}
           id={textId}
           className={cn('text-sm leading-[22px] text-muted-foreground', !state.isSynopsisExpanded && 'line-clamp-4')}
         >
           {synopsis}
         </p>
-        <Button
-          variant="link"
-          className="h-8 p-0"
-          aria-expanded={state.isSynopsisExpanded}
-          aria-controls={textId}
-          onClick={() => {
-            events.handleToggleSynopsis()
-          }}
-        >
-          {state.isSynopsisExpanded ? strings.showLess : strings.showMore}
-        </Button>
+        {(hasOverflow || state.isSynopsisExpanded) && (
+          <Button
+            variant="link"
+            className="h-8 p-0"
+            aria-expanded={state.isSynopsisExpanded}
+            aria-controls={textId}
+            onClick={() => {
+              events.handleToggleSynopsis()
+            }}
+          >
+            {state.isSynopsisExpanded ? strings.showLess : strings.showMore}
+          </Button>
+        )}
       </Card>
     </section>
   )

@@ -104,7 +104,7 @@ describe('ReadingPlanContent', () => {
       expect(events.handleDayReadClick).toHaveBeenCalledWith(3, 2)
     })
 
-    it('opens the day from its only filled button, named after where the reader is in the plan', () => {
+    it('opens the reader from its only filled button, named after where the reader is in the plan', () => {
       const day = aDayRef({ weekNumber: 3, dayNumber: 2 })
       const labels: [mode: string, label: string][] = [
         ['on_track', 'Read now'],
@@ -117,8 +117,8 @@ describe('ReadingPlanContent', () => {
 
         fireEvent.click(screen.getByRole('button', { name: label }))
 
-        expect(events.handleDayClick).toHaveBeenCalledWith(3, 2)
-        expect(events.handleResumeReadingClick).not.toHaveBeenCalled()
+        expect(events.handleResumeReadingClick).toHaveBeenCalledWith(3, 2)
+        expect(events.handleDayClick).not.toHaveBeenCalled()
         unmount()
       }
     })

@@ -1,0 +1,32 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android", "ios", "mac"],
+      "text": {
+        "en": "The main button of the reading plan card, such as \"Start reading\", now opens the chapter to read straight away instead of the day.",
+        "pt": "O botão principal do cartão do plano de leitura, como \"Começar a ler\", agora abre direto o capítulo a ler em vez do dia.",
+        "es": "El botón principal de la tarjeta del plan de lectura, como \"Empezar a leer\", ahora abre directamente el capítulo a leer en lugar del día."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["ios", "mac", "web"],
+      "text": {
+        "en": "A book's synopsis only offers \"Show More\" when there is more to show.",
+        "pt": "A sinopse de um livro só mostra \"Ver Mais\" quando há mais para ver.",
+        "es": "La sinopsis de un libro solo muestra \"Ver Más\" cuando hay más que ver."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "The tab bar stays whole while you scroll.",
+        "pt": "A barra de abas fica inteira enquanto você rola a tela.",
+        "es": "La barra de pestañas se mantiene completa mientras te desplazas."
+      },
+      "betaOnly": true
+    }
+  ]
+}

@@ -2,11 +2,11 @@
 
 **Tier:** P2 | **Domain:** Books
 
-Captures tapping "Resume reading" on the reading-plan hero when the user is behind. The tap opens the reader at the first unread chapter of the next day, so it is a distinct funnel signal from a day card tap that opens the Day screen.
+Captures tapping the primary button of the reading-plan hero (Start reading, Read now, Read ahead, Continue reading, or Resume reading when behind). The tap opens the reader at the first unread chapter of the hero's day (its first chapter when none is unread), so it is a distinct funnel signal from a day card tap that opens the Day screen.
 
 ## When it fires
 
-User taps the primary "Resume reading" button of the behind-schedule hero card on the reading-plan screen.
+User taps the primary button of the hero card on the reading-plan screen, in any plan mode but done (which has no button).
 
 ## Trigger source
 
@@ -24,3 +24,4 @@ User taps the primary "Resume reading" button of the behind-schedule hero card o
 - Opens the reader directly; the Day screen is skipped, so [day_card_clicked](day_card_clicked.md) is not fired for this tap.
 - Falls back to opening the Day screen when the first unread chapter cannot be resolved.
 - Related: [plan_shortcut_used](plan_shortcut_used.md).
+- Before the first release after 2.15.0 (Dec/26), the hero's button outside the behind mode opened the Day screen and counted as [day_card_clicked](day_card_clicked.md), so this event rises and that one drops across that release.

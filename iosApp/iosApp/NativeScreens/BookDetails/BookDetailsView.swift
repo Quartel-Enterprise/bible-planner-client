@@ -148,9 +148,13 @@ private struct BookDetailsList: View {
     let episodes: BookEpisodesSection
     let onEvent: (any BookDetailsUiEvent) -> Void
 
+    private static let collapsedSynopsisLines = 4
+
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+
+    @State private var isSynopsisTruncated = false
 
     /// An iPhone on its side: the chapters stand beside the progress and the synopsis, which would fill the short
     /// screen by themselves.
@@ -245,9 +249,13 @@ private struct BookDetailsList: View {
         Section {
             Text(synopsis)
                 .foregroundStyle(.secondary)
-                .lineLimit(state.isSynopsisExpanded ? nil : 4)
-            Button(state.isSynopsisExpanded ? strings.text("show_less") : strings.text("show_more")) {
-                onEvent(BookDetailsUiEventOnToggleSynopsisExpanded.shared)
+                .lineLimit(state.isSynopsisExpanded ? nil : Self.collapsedSynopsisLines)
+                .lineLimitTruncation(text: synopsis, font: .body, isTruncated: $isSynopsisTruncated)
+            // Why: a synopsis that fits in the collapsed lines has nothing more to show.
+            if isSynopsisTruncated || state.isSynopsisExpanded {
+                Button(state.isSynopsisExpanded ? strings.text("show_less") : strings.text("show_more")) {
+                    onEvent(BookDetailsUiEventOnToggleSynopsisExpanded.shared)
+                }
             }
         } header: {
             HStack {

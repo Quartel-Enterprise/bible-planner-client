@@ -6,7 +6,7 @@ Captures tapping a day card on the reading plan screen to open that day. Click-t
 
 ## When it fires
 
-User taps a day card in the reading plan list, or the primary button of the hero when the plan isn't behind (Start reading, Read now, Read ahead, Continue reading).
+User taps a day card in the reading plan list. The hero's primary button opens the reader instead and fires [plan_resume_reading_clicked](plan_resume_reading_clicked.md).
 
 ## Trigger source
 
@@ -23,3 +23,4 @@ User taps a day card in the reading plan list, or the primary button of the hero
 
 - The subsequent Day screen impression is separately captured by [screen_view](screen_view.md); this event only covers the card tap itself.
 - Distinct from [day_read_toggled](day_read_toggled.md), which marks the day as read via the checkbox, not the card tap.
+- Before the first release after 2.15.0 (Dec/26), the hero's filled button outside the behind mode fired this event too; it now fires [plan_resume_reading_clicked](plan_resume_reading_clicked.md).
