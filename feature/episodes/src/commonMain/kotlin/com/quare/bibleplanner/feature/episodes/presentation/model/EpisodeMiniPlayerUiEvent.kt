@@ -20,13 +20,6 @@ sealed interface EpisodeMiniPlayerUiEvent : UiEvent {
         )
     }
 
-    data object OnSkipForwardClick : EpisodeMiniPlayerUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.EPISODE_MINI_PLAYER_CONTROL_CLICKED,
-            params = mapOf(AnalyticsParams.CONTROL to EpisodeMiniPlayerControl.SKIP_FORWARD),
-        )
-    }
-
     data object OnCloseClick : EpisodeMiniPlayerUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_MINI_PLAYER_CLOSED,

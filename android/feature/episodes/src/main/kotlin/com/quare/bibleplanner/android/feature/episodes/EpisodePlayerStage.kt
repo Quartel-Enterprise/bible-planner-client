@@ -78,18 +78,11 @@ internal fun EpisodeStageDisplay(
     areCaptionsShown: Boolean = true,
     isPictureOnly: Boolean = false,
 ) {
-    Box(
-        modifier = modifier
-            .clipToBounds()
-            .background(stageBackground),
-    ) {
-        state.frame?.scenes?.forEach { scene ->
-            // Why: keyed without the grant, so a renewed grant on the same picture doesn't fade it in again.
-            key(scene.scene.imageCacheKey, scene.scene.fromSeconds) {
-                StageSceneImage(scene = scene)
-            }
-        }
-        StageVignetteBox()
+    Box(modifier = modifier) {
+        EpisodeStagePicture(
+            scenes = state.frame?.scenes.orEmpty(),
+            modifier = Modifier.matchParentSize(),
+        )
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -125,6 +118,27 @@ internal fun EpisodeStageDisplay(
                 )
             }
         }
+    }
+}
+
+// Why: the scenes alone, as the watch page's stage and the mini player's video both play them.
+@Composable
+internal fun EpisodeStagePicture(
+    scenes: List<ActiveSceneModel>,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .background(stageBackground),
+    ) {
+        scenes.forEach { scene ->
+            // Why: keyed without the grant, so a renewed grant on the same picture doesn't fade it in again.
+            key(scene.scene.imageCacheKey, scene.scene.fromSeconds) {
+                StageSceneImage(scene = scene)
+            }
+        }
+        StageVignetteBox()
     }
 }
 

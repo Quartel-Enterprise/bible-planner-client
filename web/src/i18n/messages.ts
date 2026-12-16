@@ -1520,12 +1520,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pause',
       retry: 'Try again',
       listenAgain: 'Listen again',
-      skipForward: 'Forward 10 seconds',
       stop: 'Stop episode',
-      loading: 'Loading episode…',
-      failed: "Couldn't load this episode",
-      finished: 'Episode finished',
-      subtitle: (series, remaining) => `${series} · ${remaining} left`,
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episode ${String(episode)}`,
@@ -2937,12 +2932,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pausar',
       retry: 'Tentar de novo',
       listenAgain: 'Ouvir de novo',
-      skipForward: 'Avançar 10 segundos',
       stop: 'Parar episódio',
-      loading: 'Carregando episódio…',
-      failed: 'Não foi possível carregar este episódio',
-      finished: 'Episódio terminado',
-      subtitle: (series, remaining) => `${series} · faltam ${remaining}`,
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episódio ${String(episode)}`,
@@ -4358,12 +4348,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pausar',
       retry: 'Intentar de nuevo',
       listenAgain: 'Escuchar de nuevo',
-      skipForward: 'Adelantar 10 segundos',
       stop: 'Detener episodio',
-      loading: 'Cargando episodio…',
-      failed: 'No se pudo cargar este episodio',
-      finished: 'Episodio terminado',
-      subtitle: (series, remaining) => `${series} · quedan ${remaining}`,
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episodio ${String(episode)}`,
@@ -5088,12 +5073,7 @@ export interface EpisodeMiniPlayerMessages {
   pause: string
   retry: string
   listenAgain: string
-  skipForward: string
   stop: string
-  loading: string
-  failed: string
-  finished: string
-  subtitle: (series: string, remaining: string) => string
 }
 
 /*

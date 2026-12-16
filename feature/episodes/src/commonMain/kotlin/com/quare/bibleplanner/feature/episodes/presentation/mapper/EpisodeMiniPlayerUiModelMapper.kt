@@ -1,37 +1,42 @@
 package com.quare.bibleplanner.feature.episodes.presentation.mapper
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeArtworkUiModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
-internal class EpisodeMiniPlayerUiModelMapper {
-    fun map(session: EpisodePlaybackSessionModel): EpisodeMiniPlayerUiModel {
-        val position = session.position.coerceIn(Duration.ZERO, session.duration)
+internal class EpisodeMiniPlayerUiModelMapper(
+    private val timelineResolver: TimelineResolver,
+) {
+    // Why: position is the player's live one, which moves between the session's own, coarser updates.
+    fun map(
+        session: EpisodePlaybackSessionModel,
+        position: Duration,
+    ): EpisodeMiniPlayerUiModel {
+        val shownPosition = position.coerceIn(Duration.ZERO, session.duration)
         val status = session.status.toPlayerStatus()
         return EpisodeMiniPlayerUiModel(
             bookId = session.bookId,
             episodeNumber = session.episode,
             title = session.title,
             seriesTitle = session.seriesTitle,
-            artwork = session.media
+            scenes = session.media
                 ?.timeline
-                ?.scenes
-                ?.firstOrNull()
-                ?.let { scene ->
-                    EpisodeArtworkUiModel(
-                        imageUrl = scene.imageUrl,
-                        cacheKey = scene.imageCacheKey,
-                    )
-                },
+                ?.let { timeline ->
+                    timelineResolver
+                        .getFrameAt(
+                            timeline = timeline,
+                            seconds = shownPosition.toDouble(DurationUnit.SECONDS),
+                        ).scenes
+                }.orEmpty(),
             status = status,
             progress = when {
                 status == EpisodePlayerStatus.FAILED -> null
-                session.duration > Duration.ZERO -> (position / session.duration).toFloat()
+                session.duration > Duration.ZERO -> (shownPosition / session.duration).toFloat()
                 else -> 0f
             },
-            remainingSeconds = (session.duration - position).inWholeSeconds.toInt(),
         )
     }
 }

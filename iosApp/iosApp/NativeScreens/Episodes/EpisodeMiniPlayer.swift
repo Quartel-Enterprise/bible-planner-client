@@ -1,83 +1,116 @@
 import Shared
 import SwiftUI
 
-/// The episode playing, over every page but its player: the first scene's picture, the episode and its series with the
-/// time left, play or pause, 10 seconds forward, and a way to stop; a tap on the picture or the text opens the player.
+/// The episode playing, over every page but its player, as YouTube's mini player: the stage itself, playing in a small
+/// card at the trailing end of the window, with play or pause and stop over the video and a thin line for the
+/// progress; a tap anywhere else opens the player.
 struct EpisodeMiniPlayer: View {
-    /// The root's minimize of the watch page lands the stage on it.
-    static let artworkSize: CGFloat = 40
+    /// The room between the card and the window's trailing edge.
+    static let trailingMargin: CGFloat = 12
+    static let cornerRadius: CGFloat = 12
+    private static let minWidth: CGFloat = 184
+    private static let maxWidth: CGFloat = 320
+    private static let controlSize: CGFloat = 40
 
     let player: EpisodeMiniPlayerUiModel
     let strings: EpisodePlayerText
     let onEvent: (any EpisodeMiniPlayerUiEvent) -> Void
+    /// The root measures the card's height at its width, so the height follows the width rather than an aspect ratio,
+    /// which would shrink to whatever height it is offered first.
+    @State private var width: CGFloat = 0
 
-    var body: some View {
-        MiniPlayerCard(progress: player.progress?.floatValue) {
-            controlsRow(isAccessory: false)
-        }
+    /// Half the window's width on a phone, held between a size whose buttons still fit and one that doesn't cover an
+    /// iPad or a Mac window. The root lays the card out at this width and lands the watch page's stage on it.
+    static func videoWidth(availableWidth: CGFloat) -> CGFloat {
+        min(max(availableWidth * 0.5, minWidth), maxWidth, max(availableWidth - 2 * trailingMargin, 0))
     }
 
-    /// The row alone, for the tab bar's accessory, which draws the glass capsule around it.
-    var accessory: some View {
-        controlsRow(isAccessory: true)
+    static func videoHeight(width: CGFloat) -> CGFloat {
+        width * 9 / 16
+    }
+
+    var body: some View {
+        ZStack {
+            Button {
+                onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
+            } label: {
+                EpisodeStagePicture(scenes: player.scenes)
+                    .overlay {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black.opacity(0.5), location: 0),
+                                .init(color: .clear, location: 0.6),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(player.title), \(player.seriesTitle)")
+            .accessibilityHint(strings.text("mini_open_player"))
+            HStack(spacing: 0) {
+                playButton
+                Spacer(minLength: 0)
+                Button {
+                    onEvent(EpisodeMiniPlayerUiEventOnCloseClick.shared)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: Self.controlSize, height: Self.controlSize)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(strings.text("mini_stop"))
+            }
+            .foregroundStyle(EpisodeStageColors.text)
+            .frame(maxHeight: .infinity, alignment: .top)
+            if let progress = player.progress?.floatValue {
+                progressLine(CGFloat(progress))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.videoHeight(width: width))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
     }
 
     private var status: EpisodePlayerStatusKind {
         EpisodePlayerStatusKind(player.status)
     }
 
-    private func controlsRow(isAccessory: Bool) -> some View {
-        MiniPlayerRow(closeLabel: strings.text("mini_stop")) {
-            onEvent(EpisodeMiniPlayerUiEventOnCloseClick.shared)
-        } content: {
-            Button {
-                onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
-            } label: {
-                EpisodeMiniPlayerArtwork(artwork: player.artwork, size: Self.artworkSize)
-                    #if os(iOS)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                        if isAccessory {
-                            EpisodeMiniPlayerArtworkFrame.accessory = frame
-                        } else {
-                            EpisodeMiniPlayerArtworkFrame.card = frame
-                        }
-                    }
-                    #endif
-            }
-            .buttonStyle(.plain)
-            .accessibilityHidden(true)
-            MiniPlayerTitleButton(
-                title: player.title,
-                subtitle: subtitle,
-                isPlaying: status == .playing || status == .paused ? status == .playing : nil,
-                openHint: strings.text("mini_open_player")
-            ) {
-                onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
-            }
-            playButton
-            if status == .playing || status == .paused {
-                Button {
-                    onEvent(EpisodeMiniPlayerUiEventOnSkipForwardClick.shared)
-                } label: {
-                    Image(systemName: "goforward.10")
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(strings.text("skip_forward"))
-            }
-        }
-    }
-
     @ViewBuilder
     private var playButton: some View {
         if status == .loading {
             ProgressView()
-                .frame(width: MiniPlayerPlayButton.size, height: MiniPlayerPlayButton.size)
+                .tint(EpisodeStageColors.text)
+                .frame(width: Self.controlSize, height: Self.controlSize)
         } else {
-            MiniPlayerPlayButton(systemImage: playSymbol, label: strings.text(playLabelKey)) {
+            Button {
                 onEvent(EpisodeMiniPlayerUiEventOnPlayPauseClick.shared)
+            } label: {
+                Image(systemName: playSymbol)
+                    .font(.body.weight(.semibold))
+                    .frame(width: Self.controlSize, height: Self.controlSize)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(strings.text(playLabelKey))
+        }
+    }
+
+    private func progressLine(_ progress: CGFloat) -> some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Color.white.opacity(0.3)
+                EpisodeStageColors.progress
+                    .frame(width: proxy.size.width * min(max(progress, 0), 1))
             }
         }
+        .frame(height: 3)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .accessibilityHidden(true)
     }
 
     private var playSymbol: String {
@@ -95,48 +128,6 @@ struct EpisodeMiniPlayer: View {
         case .failed: "retry"
         case .ended: "listen_again"
         case .loading, .paused: "play"
-        }
-    }
-
-    private var subtitle: String {
-        switch status {
-        case .loading: strings.text("loading")
-        case .failed: strings.text("failed_title")
-        case .ended: strings.text("finished")
-        case .playing, .paused:
-            strings.format("mini_subtitle", player.seriesTitle, strings.clock(Double(player.remainingSeconds)))
-        }
-    }
-}
-
-/// The episode's first scene, kept by its URL without the grant as the player keeps it, so the picture the player
-/// already showed draws at once; a wash of the accent until it loads, or before the episode's files have.
-private struct EpisodeMiniPlayerArtwork: View {
-    let artwork: EpisodeArtworkUiModel?
-    let size: CGFloat
-    @State private var image: PlatformImage?
-
-    var body: some View {
-        ZStack {
-            Color.accentColor.opacity(0.2)
-            if let image {
-                Image(platformImage: image)
-                    .resizable()
-                    .scaledToFill()
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        // Keyed by the URL, so a renewed grant tries a failed download again; a cached picture still shows at once.
-        .task(id: artwork?.imageUrl) {
-            guard let artwork else {
-                image = nil
-                return
-            }
-            image = EpisodeSceneImages.shared.cachedImage(forKey: artwork.cacheKey)
-            if image == nil {
-                image = await EpisodeSceneImages.shared.image(for: artwork.imageUrl, key: artwork.cacheKey)
-            }
         }
     }
 }

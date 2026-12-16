@@ -3,8 +3,11 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
 import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
+import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -19,7 +22,6 @@ import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeArtworkUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
@@ -39,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,13 +53,13 @@ internal class EpisodeMiniPlayerViewModelTest {
         imageCacheKey = "episodes/garden.webp",
         motion = SceneMotionModel.ZOOM_IN,
         fromSeconds = 0.0,
-        toSeconds = 10.0,
+        toSeconds = 300.0,
     )
     private val secondScene = firstScene.copy(
         imageUrl = "https://example.test/river.webp?grant=abc",
         imageCacheKey = "episodes/river.webp",
-        fromSeconds = 10.0,
-        toSeconds = 20.0,
+        fromSeconds = 300.0,
+        toSeconds = 600.0,
     )
 
     private lateinit var viewModel: EpisodeMiniPlayerViewModel
@@ -90,7 +93,7 @@ internal class EpisodeMiniPlayerViewModelTest {
     }
 
     @Test
-    fun `GIVEN an episode playing WHEN observing THEN shows its titles artwork and progress`() =
+    fun `GIVEN an episode playing WHEN observing THEN shows its titles scene and progress`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
@@ -105,20 +108,21 @@ internal class EpisodeMiniPlayerViewModelTest {
                     episodeNumber = 1,
                     title = "Episode 1",
                     seriesTitle = "GEN",
-                    artwork = EpisodeArtworkUiModel(
-                        imageUrl = firstScene.imageUrl,
-                        cacheKey = firstScene.imageCacheKey,
+                    scenes = listOf(
+                        ActiveSceneModel(
+                            scene = firstScene,
+                            progress = 0.5,
+                        ),
                     ),
                     status = EpisodePlayerStatus.PLAYING,
                     progress = 0.25f,
-                    remainingSeconds = 450,
                 ),
                 player,
             )
         }
 
     @Test
-    fun `GIVEN an episode whose files are still loading WHEN observing THEN shows it without artwork`() =
+    fun `GIVEN an episode whose files are still loading WHEN observing THEN shows it without scenes`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
@@ -129,7 +133,7 @@ internal class EpisodeMiniPlayerViewModelTest {
             val player = viewModel.uiState.value.player
 
             // Then
-            assertNull(player?.artwork)
+            assertEquals(emptyList(), player?.scenes)
             assertEquals(EpisodePlayerStatus.LOADING, player?.status)
         }
 
@@ -323,26 +327,6 @@ internal class EpisodeMiniPlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN an episode playing WHEN skipping forward THEN skips and tracks it`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
-
-        // When
-        viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnSkipForwardClick)
-
-        // Then
-        assertEquals(1, controller.skipForwardCount)
-        assertEquals(
-            listOf(
-                AnalyticsEventNames.EPISODE_MINI_PLAYER_CONTROL_CLICKED to mapOf<String, Any>(
-                    AnalyticsParams.CONTROL to "skip_forward",
-                ),
-            ),
-            trackedEvents,
-        )
-    }
-
-    @Test
     fun `GIVEN an episode playing WHEN closing the mini player THEN stops the episode and tracks it`() =
         viewModelStore.runTest {
             // Given
@@ -373,6 +357,7 @@ internal class EpisodeMiniPlayerViewModelTest {
         openRoutes.forEach { route -> appBackStack.execute(NavigationCommand.Navigate(route)) }
         controller = FakeEpisodePlaybackController()
         controller.setSession(session)
+        controller.currentPosition = session?.position ?: Duration.ZERO
         shownEpisodePlayers = ShownEpisodePlayers()
         activeOwner = MutableStateFlow(ListeningAudioOwner.EPISODE)
         commands = mutableListOf()
@@ -386,8 +371,9 @@ internal class EpisodeMiniPlayerViewModelTest {
                 appBackStack = appBackStack,
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 shownEpisodePlayers = shownEpisodePlayers,
-                uiModelMapper = EpisodeMiniPlayerUiModelMapper(),
+                uiModelMapper = EpisodeMiniPlayerUiModelMapper(TimelineResolver()),
                 observeActiveListeningOwner = { activeOwner },
+                appForegroundStateHolder = AppForegroundStateHolder(),
                 trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
             )
         }

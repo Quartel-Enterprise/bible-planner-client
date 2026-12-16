@@ -56,14 +56,11 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.quare.bibleplanner.android.designsystem.layout.LocalRootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.RootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.rememberNavigationBarBottomPx
-import com.quare.bibleplanner.android.designsystem.miniplayer.getMiniPlayerRowCenterYPx
-import com.quare.bibleplanner.android.designsystem.miniplayer.getMiniPlayerRowStartPx
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import kotlin.math.abs
 
 private const val MINIMIZE_DURATION_MILLIS = 350
-private const val STAGE_FADE_START = 0.8f
-private val miniArtworkCorner = 8.dp
+private const val STAGE_FADE_START = 0.9f
 private val flingVelocityPerSecond = 1000.dp
 private val stageBarZone = 32.dp
 
@@ -71,7 +68,7 @@ private val stageBarZone = 32.dp
  * Why: the watch page shrinks into the mini player the same way whether its stage is dragged down, the system back
  * gesture (predictive back) pulls it or the minimize button closes it, so all three pop the route through the root's
  * NavDisplay and the pop transition, seeked by the gesture, drives the progress. The stage flies to the mini player's
- * artwork while the rest of the page fades, and the screen underneath shows through. Leaving forward (the reader, the
+ * video while the rest of the page fades, and the screen underneath shows through. Leaving forward (the reader, the
  * paywall) keeps the root's usual transition, as only this entry's pop sets isPopping. With animations removed in the
  * system settings, the page only fades.
  */
@@ -133,55 +130,35 @@ internal class EpisodeWatchMinimizeState {
         density: Density,
         baseInsetPx: Float,
     ): Float {
-        val target = getMiniArtworkRect(
+        val target = getMiniVideoRect(
             density = density,
             baseInsetPx = baseInsetPx,
         )
         return maxOf(target.top - stageBounds.top, with(density) { minimumTravel.toPx() })
     }
 
-    // Why: the stage keeps its shape, as tall as the episode's artwork at the start of the mini player's row.
-    fun getMiniArtworkRect(
+    // Why: the stage lands on the mini player's video, which has its shape.
+    fun getMiniVideoRect(
         density: Density,
         baseInsetPx: Float,
-    ): Rect = with(density) {
-        getReportedArtworkRect(baseInsetPx = baseInsetPx)?.let { reported -> return@with reported }
-        // Why: before the mini player has ever shown, the card's own layout says where its artwork will be.
-        val contentWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx
-        val rowStartPx = getMiniPlayerRowStartPx(containerWidthPx = contentWidthPx)
-        val centerY = getMiniPlayerRowCenterYPx(
+    ): Rect = getReportedVideoRect(baseInsetPx = baseInsetPx) ?: with(EpisodeMiniVideoLayout) {
+        // Why: before the mini player has ever shown, the card's own layout says where its video will be.
+        density.getVideoRect(
+            contentLeftPx = rootLeftInsetPx,
+            contentWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx,
             windowHeightPx = rootHeightPx,
             baseInsetPx = baseInsetPx,
-        )
-        val height = episodeMiniPlayerArtworkSize.toPx()
-        val width = height * STAGE_ASPECT
-        // Why: in a right-to-left language the card's row, and its artwork, start at its right edge.
-        val left = if (isRightToLeft) {
-            rootLeftInsetPx + contentWidthPx - rowStartPx - width
-        } else {
-            rootLeftInsetPx + rowStartPx
-        }
-        Rect(
-            left = left,
-            top = centerY - height / 2,
-            right = left + width,
-            bottom = centerY + height / 2,
+            isRightToLeft = isRightToLeft,
         )
     }
 
     // Why: the card rests on the tab bar over the main screen and lower elsewhere; only its height moves with that.
-    private fun getReportedArtworkRect(baseInsetPx: Float): Rect? {
-        val reported = EpisodeMiniPlayerArtworkBounds.bounds ?: return null
-        if (EpisodeMiniPlayerArtworkBounds.windowWidthPx != rootWidthPx) return null
-        val height = reported.height
-        val width = height * STAGE_ASPECT
-        val centerY = reported.center.y - (baseInsetPx - EpisodeMiniPlayerArtworkBounds.baseInsetPx)
-        val left = if (isRightToLeft) reported.right - width else reported.left
-        return Rect(
-            left = left,
-            top = centerY - height / 2,
-            right = left + width,
-            bottom = centerY + height / 2,
+    private fun getReportedVideoRect(baseInsetPx: Float): Rect? {
+        val reported = EpisodeMiniVideoBounds.bounds ?: return null
+        if (EpisodeMiniVideoBounds.windowWidthPx != rootWidthPx) return null
+        return reported.translate(
+            translateX = 0f,
+            translateY = EpisodeMiniVideoBounds.baseInsetPx - baseInsetPx,
         )
     }
 
@@ -189,7 +166,6 @@ internal class EpisodeWatchMinimizeState {
         const val EXPAND_DURATION_MILLIS = 300
         const val CONTENT_FADE_SPEED = 2.5f
         const val EXPAND_OFFSET_DIVISOR = 4
-        const val STAGE_ASPECT = 16f / 9f
     }
 }
 
@@ -306,7 +282,7 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
         val progress = state.progress
         val stage = state.stageBounds
         if (progress == 0f || stage.height == 0f) return@graphicsLayer
-        val target = state.getMiniArtworkRect(
+        val target = state.getMiniVideoRect(
             density = this,
             baseInsetPx = baseInsetPx(),
         )
@@ -332,8 +308,8 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
             fraction = progress,
         )
         alpha = 1f - ((progress - STAGE_FADE_START) / (1f - STAGE_FADE_START)).coerceIn(0f, 1f)
-        // Why: divided by the scale, so the corners reach the artwork's once the stage is its size.
-        shape = RoundedCornerShape(miniArtworkCorner.toPx() * progress / scale)
+        // Why: divided by the scale, so the corners reach the video's once the stage is its size.
+        shape = RoundedCornerShape(EpisodeMiniVideoLayout.corner.toPx() * progress / scale)
         clip = true
     }
 }
