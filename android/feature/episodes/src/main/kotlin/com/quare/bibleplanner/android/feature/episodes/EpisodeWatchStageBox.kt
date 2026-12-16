@@ -5,7 +5,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -27,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -34,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,16 +47,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -130,6 +138,25 @@ internal fun EpisodeWatchStageBox(
         lastTouch++
         onEvent(event)
     }
+    /*
+     * Why: a tap waits a double tap's time before it shows or hides the controls, so a second tap on a side third skips
+     * instead, and every further quick tap there skips again, adding up as a video app does.
+     */
+    val tapScope = rememberCoroutineScope()
+    var tapRun by remember { mutableStateOf<StageTapRun?>(null) }
+    var pendingToggle by remember { mutableStateOf<Job?>(null) }
+    val skip = { isForward: Boolean ->
+        val previous = skipFeedback?.takeIf { it.isForward == isForward }?.seconds ?: 0
+        skipFeedback = StageSkipFeedback(
+            isForward = isForward,
+            seconds = previous + SKIP_SECONDS,
+            id = (skipFeedback?.id ?: 0) + 1,
+        )
+        onControlEvent(
+            if (isForward) EpisodePlayerUiEvent.OnSkipForwardClick else EpisodePlayerUiEvent.OnSkipBackwardClick,
+        )
+    }
+    val currentSkip by rememberUpdatedState(skip)
     val showControlsLabel = stringResource(R.string.episode_player_show_controls)
     val closePanelLabel = stringResource(R.string.episode_player_close_panel)
     val hideControlsLabel = stringResource(R.string.episode_player_hide_controls)
@@ -137,42 +164,46 @@ internal fun EpisodeWatchStageBox(
         modifier = modifier
             .pointerInput(isTouchable) {
                 if (isTouchable) {
-                    detectTapGestures(
-                        onTap = {
-                            val dismissPanel = currentOnPanelDismiss
-                            if (dismissPanel != null) {
-                                dismissPanel()
-                            } else {
-                                areControlsShown = !areControlsShown
-                                lastTouch++
-                            }
-                        },
-                        onDoubleTap = { offset ->
-                            val third = size.width / THIRDS
-                            val isForward = when {
-                                offset.x < third -> false
-                                offset.x > size.width - third -> true
-                                else -> null
-                            }
-                            if (isForward == null || !currentCanSkip) {
-                                areControlsShown = !areControlsShown
-                            } else {
-                                val previous = skipFeedback?.takeIf { it.isForward == isForward }?.seconds ?: 0
-                                skipFeedback = StageSkipFeedback(
-                                    isForward = isForward,
-                                    seconds = previous + SKIP_SECONDS,
-                                    id = (skipFeedback?.id ?: 0) + 1,
-                                )
-                                onControlEvent(
-                                    if (isForward) {
-                                        EpisodePlayerUiEvent.OnSkipForwardClick
-                                    } else {
-                                        EpisodePlayerUiEvent.OnSkipBackwardClick
-                                    },
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                        up.consume()
+                        val third = size.width / THIRDS
+                        val isForward = when {
+                            up.position.x < third -> false
+                            up.position.x > size.width - third -> true
+                            else -> null
+                        }
+                        val run = tapRun
+                        val timeout = viewConfiguration.doubleTapTimeoutMillis
+                        pendingToggle?.cancel()
+                        if (isForward != null && currentCanSkip && run?.isForward == isForward &&
+                            up.uptimeMillis - run.lastUptimeMillis < timeout
+                        ) {
+                            tapRun = StageTapRun(
+                                isForward = isForward,
+                                lastUptimeMillis = up.uptimeMillis,
+                            )
+                            currentSkip(isForward)
+                        } else {
+                            tapRun = isForward?.let { side ->
+                                StageTapRun(
+                                    isForward = side,
+                                    lastUptimeMillis = up.uptimeMillis,
                                 )
                             }
-                        },
-                    )
+                            pendingToggle = tapScope.launch {
+                                delay(timeout)
+                                val dismissPanel = currentOnPanelDismiss
+                                if (dismissPanel != null) {
+                                    dismissPanel()
+                                } else {
+                                    areControlsShown = !areControlsShown
+                                    lastTouch++
+                                }
+                            }
+                        }
+                    }
                 }
             }.semantics {
                 // Why: a screen reader can't tap the picture, so the stage itself offers to show or hide the controls.
@@ -366,36 +397,39 @@ private fun StageSkipFeedbackLabel(
     feedback: StageSkipFeedback,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier.clearAndSetSemantics {}) {
-        if (feedback.isForward) Spacer(modifier = Modifier.weight(2f))
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!feedback.isForward) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardDoubleArrowLeft,
-                    contentDescription = null,
-                    tint = onStage,
+    // Why: the label goes on the side that was tapped, which a right-to-left layout would otherwise mirror.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier = modifier.clearAndSetSemantics {}) {
+            if (feedback.isForward) Spacer(modifier = Modifier.weight(2f))
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!feedback.isForward) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardDoubleArrowLeft,
+                        contentDescription = null,
+                        tint = onStage,
+                    )
+                }
+                Text(
+                    text = if (feedback.isForward) "+${feedback.seconds}" else "-${feedback.seconds}",
+                    style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
+                    fontWeight = FontWeight.Bold,
+                    color = onStage,
                 )
+                if (feedback.isForward) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
+                        contentDescription = null,
+                        tint = onStage,
+                    )
+                }
             }
-            Text(
-                text = if (feedback.isForward) "+${feedback.seconds}" else "-${feedback.seconds}",
-                style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
-                fontWeight = FontWeight.Bold,
-                color = onStage,
-            )
-            if (feedback.isForward) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
-                    contentDescription = null,
-                    tint = onStage,
-                )
-            }
+            if (!feedback.isForward) Spacer(modifier = Modifier.weight(2f))
         }
-        if (!feedback.isForward) Spacer(modifier = Modifier.weight(2f))
     }
 }

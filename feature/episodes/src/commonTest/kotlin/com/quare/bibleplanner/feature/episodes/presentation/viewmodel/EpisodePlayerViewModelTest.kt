@@ -41,6 +41,7 @@ import com.quare.bibleplanner.feature.episodes.languageDetails
 import com.quare.bibleplanner.feature.episodes.line
 import com.quare.bibleplanner.feature.episodes.media
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
@@ -3448,10 +3449,13 @@ internal class EpisodePlayerViewModelTest {
                     shareLinkBuilder = EpisodeShareLinkBuilder { bookId -> bookId.name.lowercase() },
                 ),
                 linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
-                setEpisodeAutoPlayEnabled = { isEnabled ->
-                    if (isAutoPlaySaveHanging) awaitCancellation()
-                    isAutoPlaySaved.value = isEnabled
-                },
+                autoPlaySetting = EpisodeAutoPlaySetting(
+                    observeEpisodeAutoPlayEnabled = { isAutoPlaySaved },
+                    setEpisodeAutoPlayEnabled = { isEnabled ->
+                        if (isAutoPlaySaveHanging) awaitCancellation()
+                        isAutoPlaySaved.value = isEnabled
+                    },
+                ),
                 trackEvent = trackEvent,
                 observeBookSeries = {
                     seriesObservations++
@@ -3464,7 +3468,6 @@ internal class EpisodePlayerViewModelTest {
                 observeIsProUser = { isProUser },
                 observeEpisodeDownloads = { MutableStateFlow(downloads) },
                 observeEpisodeDownloadEvents = { downloadEvents },
-                observeEpisodeAutoPlayEnabled = { isAutoPlaySaved },
             )
         }
         backgroundScope.launch { viewModel.uiState.collect { state -> states += state } }

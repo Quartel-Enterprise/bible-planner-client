@@ -8,6 +8,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSe
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveEpisodeCatalogUseCase
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
@@ -55,6 +56,7 @@ val featureEpisodesModule = module {
     factory { LoadEpisodeBookNames { getBookNames() } }
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodeLanguagePicker)
+    factoryOf(::EpisodeAutoPlaySetting)
     factoryOf(::EpisodePlayerLineSeeker)
     factoryOf(::SeriesProgressSummarizer)
     factoryOf(::ContinueEpisodeSelector)
@@ -105,14 +107,13 @@ val featureEpisodesModule = module {
             celebration = get(),
             uiStateMapper = get(),
             linkShareFeedback = get(),
-            setEpisodeAutoPlayEnabled = get(),
+            autoPlaySetting = get(),
             trackEvent = get(),
             observeBookSeries = get(),
             localeObserver = get(),
             observeIsProUser = get(),
             observeEpisodeDownloads = get(),
             observeEpisodeDownloadEvents = get(),
-            observeEpisodeAutoPlayEnabled = get(),
         )
     }
 }

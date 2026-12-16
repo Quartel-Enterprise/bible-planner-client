@@ -2,11 +2,11 @@
 
 **Tier:** P2 | **Domain:** Episodes
 
-Autoplay (Reprodução automática) was turned on or off with the switch at the top of the player's stage.
+Autoplay (Reprodução automática) was turned on or off with a switch of the player.
 
 ## When it fires
 
-Tap on the autoplay switch beside the subtitles and settings buttons over the video, on Android, iOS, iPadOS, macOS and the web.
+Tap on the autoplay switch beside the subtitles and settings buttons over the video, on Android, iOS, iPadOS, macOS and the web, or on the autoplay switch of the button row under the video where the video draws no controls of its own (Android half folded and audio-only landscape, the iPhone Duo and the iPhone landscape row).
 
 ## Trigger source
 

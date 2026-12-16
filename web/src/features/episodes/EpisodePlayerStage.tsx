@@ -154,7 +154,7 @@ function EpisodeStepButton({
       type="button"
       aria-label={label}
       disabled={!isEnabled}
-      className="flex size-12 items-center justify-center rounded-full bg-episode-stage/45 text-white outline-none hover:bg-episode-stage/65 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-6 [&_svg]:fill-current"
+      className="flex size-12 items-center justify-center rounded-full bg-episode-stage/45 text-white outline-none enabled:hover:bg-episode-stage/65 focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-40 [&_svg]:size-6 [&_svg]:fill-current"
       onClick={(event) => {
         if (event.detail > 0) event.currentTarget.blur()
         onClick()
@@ -754,15 +754,16 @@ export function EpisodePlayerStage({
               {skipFeedback.side === 'forward' && <ChevronsRight aria-hidden className="size-6" />}
             </p>
           )}
-          {autoPlayFeedback !== null && (
-            <p
-              key={autoPlayFeedback.id}
-              role="status"
-              className="pointer-events-none absolute inset-x-0 top-16 text-center text-sm font-semibold text-white drop-shadow-md animate-in fade-in duration-150"
-            >
-              {autoPlayFeedback.isOn ? strings.autoplayOn : strings.autoplayOff}
-            </p>
-          )}
+          {/* Why: always there, so a screen reader announces the text when it changes rather than miss a filled one. */}
+          <p
+            role="status"
+            className={cn(
+              'pointer-events-none absolute inset-x-0 top-16 text-center text-sm font-semibold text-white drop-shadow-md transition-opacity duration-150',
+              autoPlayFeedback === null ? 'opacity-0' : 'opacity-100',
+            )}
+          >
+            {autoPlayFeedback === null ? '' : autoPlayFeedback.isOn ? strings.autoplayOn : strings.autoplayOff}
+          </p>
           {/* Why: full screen shows the position only with the controls, lifted off the screen's edge. */}
           {(!fullScreen.isFullScreen || controls.isShown || isCovered) && (
             <StageProgress

@@ -230,6 +230,8 @@ struct EpisodeWatchStage: View {
                    now.timeIntervalSince(lastTap.date) < Self.doubleTapWindow {
                     areControlsShown = lastTap.wereControlsShown
                     self.lastTap = StageTap(date: now, side: side, wereControlsShown: lastTap.wereControlsShown)
+                    // The run of taps goes on, so the controls keep leaving the next tap to the stage.
+                    pendingSideTap = (pendingSideTap ?? 0) + 1
                     skip(side)
                 } else {
                     self.lastTap = StageTap(date: now, side: side, wereControlsShown: areControlsShown)
@@ -357,7 +359,7 @@ private struct StageControls: View {
                 state: state,
                 strings: strings,
                 size: 56,
-                background: Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255).opacity(0.6),
+                background: EpisodeStageColors.buttonSurface.opacity(0.6),
                 onEvent: onEvent
             )
             StageCircleButton(systemImage: "forward.end.fill", label: strings.text("next_episode")) {
@@ -628,6 +630,7 @@ private struct AutoPlaySwitch: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue(value)
+        .accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -645,7 +648,7 @@ private struct StageCircleButton: View {
                 .font(.title3)
                 .foregroundStyle(EpisodeStageColors.text.opacity(isEnabled ? 1 : 0.4))
                 .frame(width: 44, height: 44)
-                .background(Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255).opacity(0.45), in: Circle())
+                .background(EpisodeStageColors.buttonSurface.opacity(0.45), in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

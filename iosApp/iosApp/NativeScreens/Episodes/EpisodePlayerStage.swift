@@ -8,6 +8,8 @@ enum EpisodeStageColors {
     static let mutedText = Color.white.opacity(0.72)
     static let accent = Color(red: 1, green: 215 / 255, blue: 0)
     static let scrim = Color.black.opacity(0.62)
+    /// The circles behind play and the previous and next episodes over the stage.
+    static let buttonSurface = Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255)
     /// The played part of the stage's bar and the audio only mark: state is drawn in the tint, its dark value here since
     /// the stage is always dark.
     static let progress = Color.accentColor

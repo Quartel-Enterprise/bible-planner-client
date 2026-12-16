@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeAutoPlayEnabled
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeAutoPlayEnabled
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
@@ -24,6 +22,8 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCountdown
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeEndingTracker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
@@ -54,7 +54,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,18 +92,16 @@ class EpisodePlayerViewModel internal constructor(
     private val celebration: EpisodePlayerCelebration,
     private val uiStateMapper: EpisodePlayerUiStateMapper,
     private val linkShareFeedback: EpisodeLinkShareFeedback,
-    private val setEpisodeAutoPlayEnabled: SetEpisodeAutoPlayEnabled,
+    private val autoPlaySetting: EpisodeAutoPlaySetting,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
     observeEpisodeDownloads: ObserveEpisodeDownloads,
     observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
-    observeEpisodeAutoPlayEnabled: ObserveEpisodeAutoPlayEnabled,
 ) : TrackedViewModel<EpisodePlayerUiEvent>(trackEvent) {
     // Why: the stage's scenes and elements move between the controller's 200 ms ticks, so they follow a finer one.
     private val frameTick: Duration = 100.milliseconds
-    private val countdownStep: Duration = 1.seconds
 
     // Why: a screen left in the background stops ticking a while after nothing draws it.
     private val stopTimeout: Duration = 5.seconds
@@ -128,7 +125,9 @@ class EpisodePlayerViewModel internal constructor(
     )
     private val input = MutableStateFlow<EpisodePlayerInputModel?>(null)
     private val seriesRetryCount = MutableStateFlow(0)
-    private var countdownJob: Job? = null
+    private val countdown = EpisodeCountdown(viewModelScope) { secondsLeft ->
+        localState.update { it.copy(countdownSeconds = secondsLeft) }
+    }
     private var switchLanguageJob: Job? = null
     private val isVisible = MutableStateFlow(true)
 
@@ -155,6 +154,12 @@ class EpisodePlayerViewModel internal constructor(
                 )
         }
 
+    // Why: autoplay is the device's saved choice, so the screen waits for it rather than show or count down on a default.
+    private val localWithAutoPlay: Flow<EpisodePlayerLocalStateModel> = combine(
+        localState,
+        autoPlaySetting.observe(),
+    ) { local, isAutoPlayEnabled -> local.copy(isAutoPlayNextEnabled = isAutoPlayEnabled) }
+
     // Why: audio plays on unseen (screen off, background, covered), where no frame is drawn to follow it.
     val uiState: StateFlow<EpisodePlayerUiState> = combine(
         isVisible,
@@ -179,7 +184,7 @@ class EpisodePlayerViewModel internal constructor(
         ending,
         playbackController.observeFrameTicks(frameTick),
         input,
-        localState,
+        localWithAutoPlay,
     ) { latestEnding, _, latestInput, local ->
         uiStateMapper.toUiState(
             bookId = bookId,
@@ -223,18 +228,14 @@ class EpisodePlayerViewModel internal constructor(
         observe(observeEpisodeDownloadEvents.observeFailures(bookId)) { event ->
             uiAction.emit(EpisodePlayerUiAction.ShowDownloadFailure(event.isNoStorage))
         }
-        // Why: autoplay is remembered on the device, as a video app does, so the next player starts as this one was left.
-        observe(observeEpisodeAutoPlayEnabled()) { isEnabled ->
-            localState.update { it.copy(isAutoPlayNextEnabled = isEnabled) }
-        }
         val countdownTarget = celebration.observeCountdownTarget(
             ending = ending,
-            local = localState,
+            local = localWithAutoPlay,
             input = input,
             bookId = bookId,
         )
         observe(countdownTarget) { nextEpisode ->
-            if (nextEpisode == null) cancelCountdown() else startCountdown(nextEpisode)
+            if (nextEpisode == null) countdown.cancel() else startCountdown(nextEpisode)
         }
     }
 
@@ -262,9 +263,8 @@ class EpisodePlayerViewModel internal constructor(
 
             EpisodePlayerUiEvent.OnTranscriptClose -> localState.update { it.copy(isTranscriptOpen = false) }
 
-            is EpisodePlayerUiEvent.OnAutoPlayNextToggle -> {
-                localState.update { it.copy(isAutoPlayNextEnabled = event.isEnabled) }
-                viewModelScope.launch { setEpisodeAutoPlayEnabled(event.isEnabled) }
+            is EpisodePlayerUiEvent.OnAutoPlayNextToggle -> viewModelScope.launch {
+                autoPlaySetting.set(event.isEnabled)
             }
 
             is EpisodePlayerUiEvent.OnSheetOpen -> localState.update { it.copy(openSheet = event.sheet) }
@@ -298,7 +298,7 @@ class EpisodePlayerViewModel internal constructor(
                 findNeighbour = EpisodePlayerInputModel::findPreviousEpisodeOrNull,
             )
 
-            EpisodePlayerUiEvent.OnCountdownCancelClick -> cancelCountdown()
+            EpisodePlayerUiEvent.OnCountdownCancelClick -> countdown.cancel()
 
             is EpisodePlayerUiEvent.OnEpisodeRowClick -> onEpisodeRowClick(event.episodeNumber)
 
@@ -310,15 +310,7 @@ class EpisodePlayerViewModel internal constructor(
                 )
             }
 
-            is EpisodePlayerUiEvent.OnReferenceClick -> viewModelScope.launch {
-                referenceOpener.open(
-                    reference = event.reference,
-                    bookNames = input.value
-                        ?.locale
-                        ?.bookNames
-                        .orEmpty(),
-                )
-            }
+            is EpisodePlayerUiEvent.OnReferenceClick -> openReference(event.reference)
 
             is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
 
@@ -555,7 +547,7 @@ class EpisodePlayerViewModel internal constructor(
             }
             return
         }
-        cancelCountdown()
+        countdown.cancel()
         val language = currentSessionOrNull()?.language
         viewModelScope.launch {
             play(
@@ -572,13 +564,8 @@ class EpisodePlayerViewModel internal constructor(
     }
 
     private fun startCountdown(next: EpisodeModel) {
-        countdownJob?.cancel()
-        countdownJob = viewModelScope.launch {
-            for (secondsLeft in COUNTDOWN_SECONDS downTo 1) {
-                localState.update { it.copy(countdownSeconds = secondsLeft) }
-                delay(countdownStep)
-            }
-            val latestInput = input.value ?: return@launch
+        countdown.start {
+            val latestInput = input.value ?: return@start
             playInPlace(
                 episode = next,
                 latestInput = latestInput,
@@ -586,14 +573,20 @@ class EpisodePlayerViewModel internal constructor(
         }
     }
 
-    private fun cancelCountdown() {
-        countdownJob?.cancel()
-        countdownJob = null
-        localState.update { it.copy(countdownSeconds = null) }
+    private fun openReference(reference: String) {
+        val bookNames = input.value
+            ?.locale
+            ?.bookNames
+            .orEmpty()
+        viewModelScope.launch {
+            referenceOpener.open(
+                reference = reference,
+                bookNames = bookNames,
+            )
+        }
     }
 
     private companion object {
-        const val COUNTDOWN_SECONDS = 5
         const val EPISODE_NUMBER_KEY = "episode_number"
     }
 }
