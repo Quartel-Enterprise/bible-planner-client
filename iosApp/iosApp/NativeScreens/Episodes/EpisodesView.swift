@@ -64,7 +64,8 @@ struct EpisodesView: View {
             .voiceSearchSheet(
                 voiceSearch: loaded?.voiceSearch,
                 microphonePicker: loaded?.microphonePicker,
-                strings: SearchText(localization: localization)
+                strings: SearchText(localization: localization),
+                hint: EpisodesText(localization: localization, groupTitles: groupTitles).text("voice_hint")
             ) { action in
                 model.send(action.episodesEvent)
             }
@@ -219,8 +220,6 @@ private struct EpisodesSearchEpisodeRow: View {
         .accessibilityHint(strings.rowDetails(row))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
-        // The episode on the player is marked in the list, playing or paused.
-        .listRowBackground(EpisodeRowPlaybackKind(row.playback) == .idle ? nil : Color.accentColor.opacity(0.12))
     }
 }
 

@@ -17,6 +17,8 @@ struct VoiceSearchSheet: View {
     let voiceSearch: any BookVoiceSearchState
     let microphonePicker: BookMicrophonePickerModel?
     let strings: SearchText
+    /// What to say, from the screen: a book's name on Books, a book or a chapter on Episodes.
+    let hint: String
     let onAction: (VoiceSearchSheetAction) -> Void
 
     var body: some View {
@@ -44,13 +46,13 @@ struct VoiceSearchSheet: View {
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.updatesFrequently)
             }
-            hint
+            hintText
             microphoneMenu
             buttons(primaryKey: nil, primaryAction: nil, cancelAction: .cancel)
         } else if voiceSearch is BookVoiceSearchStateNotUnderstood {
             title("voice_not_understood")
             message("voice_not_understood_message")
-            hint
+            hintText
             microphoneMenu
             buttons(primaryKey: "voice_retry", primaryAction: .retry, cancelAction: .cancel)
         } else if voiceSearch is BookVoiceSearchStateMicrophoneDenied {
@@ -77,8 +79,8 @@ struct VoiceSearchSheet: View {
             .multilineTextAlignment(.center)
     }
 
-    private var hint: some View {
-        Text(strings.text("voice_hint"))
+    private var hintText: some View {
+        Text(hint)
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
@@ -146,6 +148,7 @@ extension View {
         voiceSearch: (any BookVoiceSearchState)?,
         microphonePicker: BookMicrophonePickerModel?,
         strings: SearchText,
+        hint: String,
         onAction: @escaping (VoiceSearchSheetAction) -> Void
     ) -> some View {
         modifier(
@@ -153,6 +156,7 @@ extension View {
                 voiceSearch: voiceSearch,
                 microphonePicker: microphonePicker,
                 strings: strings,
+                hint: hint,
                 onAction: onAction
             )
         )
@@ -163,6 +167,7 @@ private struct VoiceSearchSheetPresenter: ViewModifier {
     let voiceSearch: (any BookVoiceSearchState)?
     let microphonePicker: BookMicrophonePickerModel?
     let strings: SearchText
+    let hint: String
     let onAction: (VoiceSearchSheetAction) -> Void
 
     @State private var shownVoiceSearch: (any BookVoiceSearchState)?
@@ -193,6 +198,7 @@ private struct VoiceSearchSheetPresenter: ViewModifier {
                         voiceSearch: shownVoiceSearch,
                         microphonePicker: microphonePicker,
                         strings: strings,
+                        hint: hint,
                         onAction: onAction
                     )
                 }

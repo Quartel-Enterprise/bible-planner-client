@@ -9,7 +9,6 @@ import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
-import com.quare.bibleplanner.core.books.presentation.search.BookVoiceSearch
 import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
@@ -66,7 +65,7 @@ class BooksViewModel internal constructor(
     private val nameSearch: BookNameSearch,
     private val bookReferenceSearcher: BookReferenceSearcher,
     private val bookPresentationMapper: BookPresentationMapper,
-    private val voiceSearch: BookVoiceSearch,
+    private val voiceSearch: BooksVoiceSearch,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,

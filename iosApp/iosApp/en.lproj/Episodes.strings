@@ -56,3 +56,4 @@
 "series_completed_ok" = "Amen";
 "coming_soon" = "Coming soon";
 "coming_soon_body" = "This book's episodes are on the way.";
+"voice_hint" = "Say a book or a chapter, like “Genesis 3”.";

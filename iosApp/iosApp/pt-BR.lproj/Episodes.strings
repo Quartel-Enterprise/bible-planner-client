@@ -56,3 +56,4 @@
 "series_completed_ok" = "Amém";
 "coming_soon" = "Em breve";
 "coming_soon_body" = "Os episódios deste livro estão a caminho.";
+"voice_hint" = "Diga um livro ou um capítulo, como “Gênesis 3”.";

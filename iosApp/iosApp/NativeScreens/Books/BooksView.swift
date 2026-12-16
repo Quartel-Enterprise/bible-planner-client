@@ -60,7 +60,8 @@ struct BooksView: View {
         .voiceSearchSheet(
             voiceSearch: success?.voiceSearch,
             microphonePicker: success?.microphonePicker,
-            strings: SearchText(localization: localization)
+            strings: SearchText(localization: localization),
+            hint: SearchText(localization: localization).text("voice_hint")
         ) { action in
             model.send(action.booksEvent)
         }

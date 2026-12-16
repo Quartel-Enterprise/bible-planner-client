@@ -16,7 +16,6 @@ import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestion
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
-import com.quare.bibleplanner.core.books.presentation.search.BookVoiceSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.core.model.NavigationCommand
@@ -46,7 +45,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
-import com.quare.bibleplanner.feature.books.presentation.model.booksVoiceSearchAnalytics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -3458,10 +3456,9 @@ internal class BooksViewModelTest {
                     chapterVerseTexts[chapter].orEmpty()
                 },
             ),
-            voiceSearch = BookVoiceSearch(
+            voiceSearch = BooksVoiceSearch(
                 booksRepository = booksRepository,
                 trackEvent = { name, params -> recordedEvents += name to params },
-                analytics = booksVoiceSearchAnalytics,
             ),
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),

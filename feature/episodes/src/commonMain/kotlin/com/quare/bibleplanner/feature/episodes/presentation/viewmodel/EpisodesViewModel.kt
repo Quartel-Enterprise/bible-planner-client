@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -469,13 +470,17 @@ class EpisodesViewModel internal constructor(
         searchTrackJob?.cancel()
         catalogSearcher.unpin()
         searchQuery.value = query
-        trackEvent(
-            name = AnalyticsEventNames.EPISODES_VOICE_SEARCH_RECOGNIZED,
-            params = mapOf(
-                AnalyticsParams.QUERY_LENGTH to query.length,
-                AnalyticsParams.IS_CORRECTED to ((uiState.value as? EpisodesUiState.Loaded)?.searchCorrection != null),
-            ),
-        )
+        // Why: the state is rebuilt by the catalog's collector, so is_corrected is read once it searched the spoken text.
+        viewModelScope.launch {
+            val searched = uiState.first { state -> (state as? EpisodesUiState.Loaded)?.searchQuery == query }
+            trackEvent(
+                name = AnalyticsEventNames.EPISODES_VOICE_SEARCH_RECOGNIZED,
+                params = mapOf(
+                    AnalyticsParams.QUERY_LENGTH to query.length,
+                    AnalyticsParams.IS_CORRECTED to ((searched as EpisodesUiState.Loaded).searchCorrection != null),
+                ),
+            )
+        }
     }
 
     private fun hideVoiceSearch() {
