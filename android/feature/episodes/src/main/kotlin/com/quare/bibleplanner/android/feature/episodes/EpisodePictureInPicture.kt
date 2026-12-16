@@ -60,18 +60,23 @@ internal fun rememberEpisodePictureInPicture(
     val currentOnEvent by rememberUpdatedState(onEvent)
     val loaded = state as? EpisodePlayerUiState.Loaded
     val isPlaying = loaded?.status == EpisodePlayerStatus.PLAYING
-    val isEligible = isPlaying && loaded?.isAudioOnly == false
+    // Why: a sheet over the page would show in the small window over the video.
+    val isEligible = isPlaying && loaded?.isAudioOnly == false && loaded.openSheet == null
     val hasPlayableNext = loaded?.nextEpisode?.isLocked == false
     // Why: the page recomposes ten times a second, while the window's settings only change with these.
-    val params = remember(isEligible, isPlaying, hasPlayableNext, stageBounds) {
+    val actions = remember(isPlaying, hasPlayableNext) {
+        createActions(
+            context = activity,
+            isPlaying = isPlaying,
+            hasPlayableNext = hasPlayableNext,
+        )
+    }
+    val sourceRect = stageBounds.toSourceRect()
+    val params = remember(isEligible, actions, sourceRect) {
         createParams(
-            stageBounds = stageBounds,
+            sourceRect = sourceRect,
             isAutoEnterEnabled = isEligible,
-            actions = createActions(
-                context = activity,
-                isPlaying = isPlaying,
-                hasPlayableNext = hasPlayableNext,
-            ),
+            actions = actions,
         )
     }
     val currentParams by rememberUpdatedState(params)
@@ -124,7 +129,7 @@ internal fun rememberEpisodePictureInPicture(
             // Why: once the watch page leaves, leaving the app no longer opens the window.
             activity.setPictureInPictureParams(
                 createParams(
-                    stageBounds = Rect.Zero,
+                    sourceRect = null,
                     isAutoEnterEnabled = false,
                     actions = emptyList(),
                 ),
@@ -134,8 +139,18 @@ internal fun rememberEpisodePictureInPicture(
     return isInPictureInPicture
 }
 
+// Why: whole pixels, so a stage moving by fractions (a scroll) doesn't send the window new settings each frame.
+private fun Rect.toSourceRect(): android.graphics.Rect? = takeUnless { it.isEmpty }?.let { bounds ->
+    android.graphics.Rect(
+        bounds.left.roundToInt(),
+        bounds.top.roundToInt(),
+        bounds.right.roundToInt(),
+        bounds.bottom.roundToInt(),
+    )
+}
+
 private fun createParams(
-    stageBounds: Rect,
+    sourceRect: android.graphics.Rect?,
     isAutoEnterEnabled: Boolean,
     actions: List<RemoteAction>,
 ): PictureInPictureParams {
@@ -143,16 +158,7 @@ private fun createParams(
         .Builder()
         .setAspectRatio(Rational(STAGE_WIDTH_RATIO, STAGE_HEIGHT_RATIO))
         .setActions(actions)
-    if (!stageBounds.isEmpty) {
-        builder.setSourceRectHint(
-            android.graphics.Rect(
-                stageBounds.left.roundToInt(),
-                stageBounds.top.roundToInt(),
-                stageBounds.right.roundToInt(),
-                stageBounds.bottom.roundToInt(),
-            ),
-        )
-    }
+    sourceRect?.let(builder::setSourceRectHint)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         builder
             .setAutoEnterEnabled(isAutoEnterEnabled)

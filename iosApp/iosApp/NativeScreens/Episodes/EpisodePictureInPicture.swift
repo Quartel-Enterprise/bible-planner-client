@@ -57,7 +57,12 @@ final class EpisodePictureInPicture: NSObject {
         let isEligible = isPlaying && state?.isAudioOnly == false
         controller?.canStartPictureInPictureAutomaticallyFromInline = isEligible
         scenes = state?.frame?.scenes ?? []
-        durationSeconds = state?.durationSeconds ?? 0
+        let durationSeconds = state?.durationSeconds ?? 0
+        // Another episode playing in place has its own length, which the window's progress asks for again.
+        if self.durationSeconds != durationSeconds {
+            self.durationSeconds = durationSeconds
+            controller?.invalidatePlaybackState()
+        }
         let positionSeconds = state?.positionSeconds ?? 0
         if let timebase = displayLayer.controlTimebase {
             CMTimebaseSetTime(timebase, time: CMTime(seconds: positionSeconds, preferredTimescale: 600))
@@ -70,9 +75,13 @@ final class EpisodePictureInPicture: NSObject {
         enqueueFrame()
     }
 
-    /// The scenes on now, each zoomed or panned as the stage draws it, the later ones over the earlier.
+    /// The scenes on now, each zoomed or panned as the stage draws it, the later ones over the earlier. Until the window
+    /// shows, only a change of scene draws a frame, ready for its start, rather than ten a second behind the page.
     private func enqueueFrame() {
-        let frameKey = scenes.map { "\($0.scene.imageCacheKey)@\($0.progress)" }.joined(separator: "|")
+        let frameKey = scenes.map { scene in
+            let isLoaded = EpisodeSceneImages.shared.cachedImage(forKey: scene.scene.imageCacheKey) != nil
+            return isActive ? "\(scene.scene.imageCacheKey)@\(scene.progress)" : "\(scene.scene.imageCacheKey)@\(isLoaded)"
+        }.joined(separator: "|")
         guard frameKey != lastFrameKey, let pixelBuffer = drawFrame() else { return }
         lastFrameKey = frameKey
         if displayLayer.status == .failed { displayLayer.flush() }
@@ -197,8 +206,19 @@ extension EpisodePictureInPicture: @preconcurrency AVPictureInPictureSampleBuffe
 extension EpisodePictureInPicture: @preconcurrency AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(_ controller: AVPictureInPictureController) {
         isRestoring = false
+    }
+
+    /// Only once the window shows: one that fails to start ends there, without having kept the page visible.
+    func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {
         isActive = true
         onEvent(EpisodePlayerUiEventOnPictureInPictureChange(isActive: true, isDismissed: false))
+    }
+
+    func pictureInPictureController(
+        _ controller: AVPictureInPictureController,
+        failedToStartPictureInPictureWithError error: any Error
+    ) {
+        isActive = false
     }
 
     /// Back to the app (the window's expand button) restores first; a window closed with its own button doesn't, and

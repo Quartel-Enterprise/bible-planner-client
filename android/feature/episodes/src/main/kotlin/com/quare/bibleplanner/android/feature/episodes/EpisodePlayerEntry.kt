@@ -62,11 +62,6 @@ private fun EpisodePlayerEntryContent(route: EpisodePlayerNavRoute) {
         stageBounds = minimizeState.stageBounds,
         onEvent = viewModel::onEvent,
     )
-    // Why: the system's small window shows the video alone, as the mini player does, without the page's controls.
-    if (isInPictureInPicture) {
-        EpisodePictureInPictureStageBox(state = uiState)
-        return
-    }
     ExpressiveTheme {
         CompositionLocalProvider(LocalEpisodeWatchMinimize provides minimizeState) {
             EpisodePlayerContent(
@@ -83,5 +78,10 @@ private fun EpisodePlayerEntryContent(route: EpisodePlayerNavRoute) {
                 onDismiss = { viewModel.onEvent(EpisodePlayerUiEvent.OnSeriesCompletedShown(episodeCount)) },
             )
         }
+        /*
+         * Why: the system's small window shows the video alone, as the mini player does, over the page, which stays
+         * composed under it so expanding the window brings it back as it was (full screen, panels, orientation).
+         */
+        if (isInPictureInPicture) EpisodePictureInPictureStageBox(state = uiState)
     }
 }

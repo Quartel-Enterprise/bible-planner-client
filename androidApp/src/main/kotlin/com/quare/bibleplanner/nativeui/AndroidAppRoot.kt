@@ -27,6 +27,7 @@ import com.quare.bibleplanner.android.designsystem.layout.MainBottomBarState
 import com.quare.bibleplanner.android.designsystem.layout.MainFabVisibilityState
 import com.quare.bibleplanner.android.designsystem.layout.RootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
+import com.quare.bibleplanner.android.designsystem.layout.rememberIsInPictureInPicture
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.feature.bibleversion.PendingBibleUpdatesPromptEffect
 import com.quare.bibleplanner.android.feature.daystudy.background.DayStudyBackgroundCardOverlay
@@ -95,6 +96,7 @@ internal class AndroidAppRoot(
     private fun RootNavDisplay() {
         val dayStudyPanelViewModel = koinViewModel<DayStudyPanelViewModel>()
         val readingFraction by dayStudyPanelViewModel.readingFraction.collectAsState()
+        val isInPictureInPicture = rememberIsInPictureInPicture()
         AndroidRootNavDisplay(
             entryFor = nativeEntries::entryFor,
             readingFraction = readingFraction,
@@ -102,6 +104,7 @@ internal class AndroidAppRoot(
             onReadingFractionCommit = dayStudyPanelViewModel::onReadingFractionChanged,
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             overlaysBelowSnackbar = { isWide, bottomInsetPx ->
+                if (isInPictureInPicture) return@AndroidRootNavDisplay
                 ListeningMiniPlayerOverlay()
                 EpisodeMiniPlayerOverlay()
                 DayStudyBackgroundCardOverlay(
@@ -110,6 +113,7 @@ internal class AndroidAppRoot(
                 )
             },
             overlaysAboveSnackbar = { _, bottomInsetPx ->
+                if (isInPictureInPicture) return@AndroidRootNavDisplay
                 InAppUpdateDownloadOverlay(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

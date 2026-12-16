@@ -22,3 +22,4 @@ play). iOS: the window's play/pause or skip ±10 s buttons. The system's own exp
 ## Notes
 
 - The same controls on the watch page are `episode_player_control_clicked` and `episode_player_next_clicked`.
+- `next` plays through the watch page's own next button, so it also logs `episode_player_next_clicked` (with its `is_locked`).
