@@ -39,22 +39,7 @@ struct EpisodeStageView: View {
     }
 
     private var picture: some View {
-        ZStack {
-            EpisodeStageColors.background
-            ForEach(StageScene.of(state.frame)) { scene in
-                StageSceneImage(scene: scene.model)
-            }
-            EllipticalGradient(
-                stops: [
-                    .init(color: .clear, location: 0.55),
-                    .init(color: .black.opacity(0.55), location: 1),
-                ],
-                center: .center,
-                startRadiusFraction: 0,
-                endRadiusFraction: 0.75
-            )
-        }
-        .accessibilityHidden(true)
+        EpisodeStagePicture(scenes: state.frame?.scenes ?? [])
     }
 
     private var overlays: some View {
@@ -89,14 +74,38 @@ struct EpisodeStageView: View {
     }
 }
 
+/// The scenes alone, as the watch page's stage and the mini player's video both play them.
+struct EpisodeStagePicture: View {
+    let scenes: [ActiveSceneModel]
+
+    var body: some View {
+        ZStack {
+            EpisodeStageColors.background
+            ForEach(StageScene.of(scenes)) { scene in
+                StageSceneImage(scene: scene.model)
+            }
+            EllipticalGradient(
+                stops: [
+                    .init(color: .clear, location: 0.55),
+                    .init(color: .black.opacity(0.55), location: 1),
+                ],
+                center: .center,
+                startRadiusFraction: 0,
+                endRadiusFraction: 0.75
+            )
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// A scene with a stable identity: its picture without the grant and when it starts, so the same scene keeps its view
 /// (and its fade) as its progress moves, and a renewed grant doesn't fade the picture in again.
 private struct StageScene: Identifiable {
     let id: String
     let model: ActiveSceneModel
 
-    static func of(_ frame: TimelineFrameModel?) -> [StageScene] {
-        (frame?.scenes ?? []).map { scene in
+    static func of(_ scenes: [ActiveSceneModel]) -> [StageScene] {
+        scenes.map { scene in
             StageScene(
                 id: "\(scene.scene.imageCacheKey)@\(scene.scene.fromSeconds)",
                 model: scene

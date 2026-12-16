@@ -49,6 +49,11 @@ final class ListeningMiniPlayerOverlayModel {
         player != nil || episodePlayer != nil
     }
 
+    /// Only a chapter goes in the tab bar's accessory: an episode's video floats over the tabs as on any other page.
+    var isChapterVisible: Bool {
+        player != nil
+    }
+
     var isCardVisible: Bool {
         isVisible && !isSuppressed
     }
@@ -158,8 +163,9 @@ final class SwiftUIListeningMiniPlayerScreen: NativeScreen {
     }
 }
 
-/// The chapter playing, over every page but a reader's, which shows its own, or the episode playing, over every page
-/// but its player: the same card as the reader's, sliding up when listening starts and away once it stops.
+/// The chapter playing, over every page but a reader's, which shows its own, as the reader's card; or the episode
+/// playing, over every page but its player, as a small video at the window's trailing end. Either slides up when
+/// listening starts and away once it stops.
 struct ListeningMiniPlayerOverlayView: View {
     /// The room under the card, which the root's minimize of the watch page counts too.
     static let bottomPadding: CGFloat = 8
@@ -191,9 +197,9 @@ struct ListeningMiniPlayerOverlayView: View {
 }
 
 #if os(iOS)
-/// Over the tabs on iOS 26.1 and later, the mini player is the tab bar's bottom accessory, as in the system's own
-/// players: the tab bar places it and keeps the tabs' content above it. Earlier versions, and every other page, get
-/// the root's card.
+/// Over the tabs on iOS 26.1 and later, the chapter's mini player is the tab bar's bottom accessory, as in the system's
+/// own players: the tab bar places it and keeps the tabs' content above it. Earlier versions, every other page and an
+/// episode's video get the root's card.
 struct ListeningMiniPlayerTabAccessory: ViewModifier {
     let model: ListeningMiniPlayerOverlayModel?
     @State private var localization = NativeLocalization.current()
@@ -209,7 +215,7 @@ struct ListeningMiniPlayerTabAccessory: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.1, *), let model {
             content
-                .tabViewBottomAccessory(isEnabled: model.isVisible) {
+                .tabViewBottomAccessory(isEnabled: model.isChapterVisible) {
                     RootMiniPlayerContent(
                         model: model,
                         localization: localization,
@@ -232,7 +238,8 @@ struct ListeningMiniPlayerTabAccessory: ViewModifier {
 }
 #endif
 
-/// Whichever mini player shows, as the card over the pages or the row of the tab bar's accessory.
+/// Whichever mini player shows, as the card over the pages or the row of the tab bar's accessory, which only ever
+/// holds a chapter: while the audio changes hands it may still be on as the episode's player arrives.
 private struct RootMiniPlayerContent: View {
     let model: ListeningMiniPlayerOverlayModel
     let localization: NativeLocalization
@@ -240,17 +247,12 @@ private struct RootMiniPlayerContent: View {
     let isAccessory: Bool
 
     var body: some View {
-        if model.shownKind == .episode, let episode = model.shownEpisodePlayer {
-            let player = EpisodeMiniPlayer(
+        if !isAccessory, model.shownKind == .episode, let episode = model.shownEpisodePlayer {
+            EpisodeMiniPlayer(
                 player: episode,
                 strings: EpisodePlayerText(localization: localization),
                 onEvent: model.send
             )
-            if isAccessory {
-                player.accessory
-            } else {
-                player
-            }
         } else if let chapter = model.shownPlayer {
             let player = ListeningMiniPlayer(
                 player: chapter,

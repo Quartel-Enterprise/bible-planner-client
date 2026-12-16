@@ -160,22 +160,21 @@ export interface BookEpisodesSectionEvents {
 
 /**
  * The episode playing, for the mini player over every screen (JsEpisodeMiniPlayer): status is "loading", "playing",
- * "paused", "ended" or "failed", remainingText a clock text ("12:05"), artworkUrl null until the episode's files load.
+ * "paused", "ended" or "failed", scenes the stage's pictures on at the position, empty until the episode's files load.
  */
 export interface EpisodeMiniPlayer {
   readonly bookId: string
   readonly episodeNumber: number
   readonly title: string
   readonly seriesTitle: string
-  readonly artworkUrl: string | null | undefined
+  readonly scenes: readonly EpisodeScene[]
   readonly status: string
   /** null while the episode can't load. */
   readonly progress: number | null | undefined
-  readonly remainingText: string
 }
 
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
-export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'skip_forward' | 'close'
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close'
 
 /** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
 export interface EpisodeScene {

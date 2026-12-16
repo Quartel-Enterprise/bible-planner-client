@@ -18,6 +18,7 @@ import { EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
 import { EpisodeWatchDetails } from './EpisodeWatchDetails'
 import { EpisodeWatchSeriesSection, EpisodeWatchSideCard } from './EpisodeWatchSeries'
 import { exitFullScreen } from './fullScreen'
+import { minimizeIntoMiniPlayer } from './miniVideo'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
 import { canSkip, isSheetKey, PHONE_WIDTH_QUERY } from './playerFormat'
 
@@ -242,7 +243,16 @@ export function EpisodePlayerContent({ state, events }: Props) {
   const player = state?.status === 'loaded' ? state.player : null
   const openSheet = player?.openSheet
   const { ref: fullScreenRef, ...fullScreen } = useFullScreen()
-  const actions: StageActions = { fullScreen, onMinimize: close }
+  const pageRef = useRef<HTMLDivElement>(null)
+  const minimize = () => {
+    once(() => {
+      const page = pageRef.current
+      minimizeIntoMiniPlayer(page?.querySelector<HTMLElement>('[data-stage-surface]') ?? null, page, () => {
+        events.handleCloseClick()
+      })
+    })
+  }
+  const actions: StageActions = { fullScreen, onMinimize: minimize }
   usePlayerShortcuts(isTop && player != null && !isSheetKey(openSheet), player != null && canSkip(player.status), events, {
     onFullScreen: () => {
       if (fullScreen.isSupported) fullScreen.toggle()
@@ -257,7 +267,7 @@ export function EpisodePlayerContent({ state, events }: Props) {
     },
     onMinimize: () => {
       exitFullScreen()
-      close()
+      minimize()
     },
   })
   // Why: the dialog can't show over a sheet or a screen covering the player, nor inside the stage's full screen.
@@ -272,7 +282,7 @@ export function EpisodePlayerContent({ state, events }: Props) {
   const parents = useScreenParents()
   const groups = bookName && !parents.some((parent) => parent.label === bookName) ? [bookName] : []
   return (
-    <div className="flex min-h-full flex-col">
+    <div ref={pageRef} className="flex min-h-full flex-col">
       <FrameHeader>
         <ScreenBreadcrumb groups={groups} current={current} />
       </FrameHeader>

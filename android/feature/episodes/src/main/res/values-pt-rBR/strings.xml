@@ -90,7 +90,7 @@
     <string name="episodes_downloads_remove_all_message">Os episódios baixados vão precisar de conexão para tocar de novo.</string>
     <string name="episodes_series_completed_title">Você concluiu %s!</string>
     <string name="episodes_series_completed_ok">Amém</string>
-    <string name="episode_mini_player_subtitle">%1$s · faltam %2$s</string>
+    <string name="episode_mini_player_open">Abrir o player</string>
     <string name="episode_mini_player_stop">Parar episódio</string>
     <string name="episode_mini_player_replay">Ouvir de novo</string>
     <string name="episode_player_minimize">Minimizar player</string>

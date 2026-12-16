@@ -24,8 +24,8 @@ import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
 import com.quare.bibleplanner.android.designsystem.layout.rememberNavigationBarBottomPx
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 
-// Why: the gap under the root's card, which getMiniPlayerRowCenterYPx counts too.
-internal val rootMiniPlayerBottomGap = 4.dp
+// Why: the gap under the root's card, which the episode's minimize counts too.
+val rootMiniPlayerBottomGap = 4.dp
 
 /*
  * Why: what plays stays a tap away over every screen of the root: above the tab bar on the main screen, and under any

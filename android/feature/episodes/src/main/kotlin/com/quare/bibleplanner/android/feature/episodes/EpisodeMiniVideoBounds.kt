@@ -3,11 +3,11 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.ui.geometry.Rect
 
 /*
- * Why: where the episode's mini player last drew its artwork, the window's width and how high the card rested then, so
- * the watch page's minimize lands on the artwork itself (any font size, any change to the card) rather than on a copy of
+ * Why: where the episode's mini player last drew its video, the window's width and how high the card rested then, so
+ * the watch page's minimize lands on the video itself (any font size, any change to the card) rather than on a copy of
  * the card's layout. Only one mini player shows at a time, in the app's one window.
  */
-internal object EpisodeMiniPlayerArtworkBounds {
+internal object EpisodeMiniVideoBounds {
     var bounds: Rect? = null
         private set
     var windowWidthPx = 0f

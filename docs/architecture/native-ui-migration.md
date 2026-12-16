@@ -90,16 +90,20 @@ platform after each one.
     card), and so do iOS and macOS in SwiftUI (`Episodes/`, see [The SwiftUI root](#the-swiftui-root)) and the React
     app (see [The React web app](#the-react-web-app)).
    - An episode playing keeps a mini player over every screen, as a chapter does: `EpisodeMiniPlayerViewModel`
-     (`feature/episodes`) with the episode's first scene, its title and series, the time left, play or pause, 10 seconds
-     forward and a stop; a tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
+     (`feature/episodes`) gives the stage's scenes at the position, ten times a second while the card shows with the
+     app in front, and every UI draws them as a small video at the window's end, YouTube's way: play or pause and a
+     stop over the video, a thin progress line, half the window's width held between 184 and 320 points
+     (`EpisodeMiniVideoLayout`, `EpisodeMiniPlayer.videoWidth`, `miniVideo.ts`). The watch page's minimize lands its
+     stage on that video. A tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
      and plays or pauses elsewhere. It steps aside while an episode player shows (`ShownEpisodePlayers`, as
      `ShownReaders` for a reader). A chapter and an episode
      can both keep a paused session, so `ObserveActiveListeningOwner` (`core/chapter_listening`) picks the one mini
      player that shows: the one that last took the audio, or a paused episode once neither owns it. A reader draws its
      own (`ReadListeningUiState.miniPlayer`) by the same rule, while its verse tint keeps following `player`. Android draws it
      beside the chapter's (`EpisodeMiniPlayerOverlay`, both through `RootMiniPlayerOverlay`), the SwiftUI root in the
-     chapter's slot (`ListeningMiniPlayerOverlayModel` follows both ViewModels) and React as `useRootEpisodeMiniPlayer`,
-     in the one `RootMiniPlayerSlot` both share.
+     chapter's slot (`ListeningMiniPlayerOverlayModel` follows both ViewModels; only a chapter goes in the tab bar's
+     accessory, the episode's video floats over the tabs) and React as `useRootEpisodeMiniPlayer`, in the one
+     `RootMiniPlayerSlot` both share, which only takes clicks on the bar or the video.
    - On a wide and tall window an item picked from a tab's list opens in a panel beside it: a book from Books, a series
      from Episodes. Its entry carries `getListDetailPane(itemId, route, ownerTab)`, `ListDetailPanelSceneStrategy` lays
      the two out together and provides `LocalListDetailPane` (and `LocalSidePanelItemId`, which the list marks), and

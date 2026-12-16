@@ -6,5 +6,4 @@ internal object EpisodeMiniPlayerControl {
     const val PAUSE = "pause"
     const val RETRY = "retry"
     const val REPLAY = "replay"
-    const val SKIP_FORWARD = "skip_forward"
 }

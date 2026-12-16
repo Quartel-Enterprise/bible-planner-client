@@ -14,8 +14,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
-import com.quare.bibleplanner.feature.read.presentation.listening.toClockText
-import kotlin.time.Duration.Companion.seconds
 
 private const val APP_CHECK_FAILED_STATUS = "app_check_failed"
 
@@ -189,16 +187,14 @@ internal fun EpisodeMiniPlayerUiModel.toJs(): JsEpisodeMiniPlayer = JsEpisodeMin
     episodeNumber = episodeNumber,
     title = title,
     seriesTitle = seriesTitle,
-    artworkUrl = artwork?.imageUrl,
+    scenes = scenes.map { scene -> scene.toJs() }.toTypedArray(),
     status = status.name.lowercase(),
     progress = progress?.toDouble(),
-    remainingText = remainingSeconds.seconds.toClockText(),
 )
 
 internal fun toEpisodeMiniPlayerEvent(key: String): EpisodeMiniPlayerUiEvent? = when (key) {
     "open" -> EpisodeMiniPlayerUiEvent.OnClick
     "play_pause" -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
-    "skip_forward" -> EpisodeMiniPlayerUiEvent.OnSkipForwardClick
     "close" -> EpisodeMiniPlayerUiEvent.OnCloseClick
     else -> null
 }

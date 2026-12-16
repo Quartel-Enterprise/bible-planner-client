@@ -15,18 +15,27 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
  * repo's player preview, so Compose, SwiftUI and React only draw the state it returns.
  */
 class TimelineResolver {
+    // Why: the scenes alone, for what draws only the picture (the episode's mini player) ten times a second.
+    fun getScenesAt(
+        timeline: EpisodeTimelineModel,
+        seconds: Double,
+    ): List<ActiveSceneModel> = timeline.scenes
+        .filter { scene -> scene.isOnAt(seconds) }
+        .map { scene ->
+            ActiveSceneModel(
+                scene = scene,
+                progress = scene.getProgressAt(seconds),
+            )
+        }
+
     fun getFrameAt(
         timeline: EpisodeTimelineModel,
         seconds: Double,
     ): TimelineFrameModel = TimelineFrameModel(
-        scenes = timeline.scenes
-            .filter { scene -> scene.isOnAt(seconds) }
-            .map { scene ->
-                ActiveSceneModel(
-                    scene = scene,
-                    progress = scene.getProgressAt(seconds),
-                )
-            },
+        scenes = getScenesAt(
+            timeline = timeline,
+            seconds = seconds,
+        ),
         elements = timeline.elements
             .filter { element -> seconds >= element.fromSeconds && seconds < element.toSeconds }
             .map { element -> element.toActiveElement(seconds) },

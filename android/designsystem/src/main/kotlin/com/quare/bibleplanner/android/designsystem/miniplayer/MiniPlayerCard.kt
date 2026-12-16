@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
 private val rowMinHeight = 48.dp
@@ -182,16 +181,3 @@ fun MiniPlayerCloseButton(
         )
     }
 }
-
-// Why: how far from its container's start edge the root's card starts its row, for a screen shrinking into it.
-fun Density.getMiniPlayerRowStartPx(containerWidthPx: Float): Float {
-    val cardWidth = minOf(containerWidthPx - 2 * cardHorizontalPadding.toPx(), contentMaxWidth.toPx())
-    return (containerWidthPx - cardWidth) / 2 + contentStartPadding.toPx()
-}
-
-// Why: the middle of the root's card row, resting baseInsetPx above the window's bottom (RootMiniPlayerState).
-fun Density.getMiniPlayerRowCenterYPx(
-    windowHeightPx: Float,
-    baseInsetPx: Float,
-): Float = windowHeightPx - baseInsetPx - rootMiniPlayerBottomGap.toPx() - cardVerticalPadding.toPx() -
-    contentVerticalPadding.toPx() - rowMinHeight.toPx() / 2

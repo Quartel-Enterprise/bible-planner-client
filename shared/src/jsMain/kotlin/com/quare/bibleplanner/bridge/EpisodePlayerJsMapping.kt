@@ -188,7 +188,7 @@ private fun TimelineFrameModel.toJs(): JsEpisodeFrame = JsEpisodeFrame(
     elements = elements.map { it.toJs() }.toTypedArray(),
 )
 
-private fun ActiveSceneModel.toJs(): JsEpisodeScene = JsEpisodeScene(
+internal fun ActiveSceneModel.toJs(): JsEpisodeScene = JsEpisodeScene(
     imageUrl = scene.imageUrl,
     imageCacheKey = scene.imageCacheKey,
     motion = scene.motion.name.lowercase(),
