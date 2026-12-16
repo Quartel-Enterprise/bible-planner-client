@@ -18,6 +18,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedCo
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeVoteRequestModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -46,6 +47,7 @@ internal class EpisodePlayerVoteActionsTest {
     private lateinit var messages: MutableList<AppSnackbarMessage>
     private lateinit var signedInVotes: MutableList<EpisodeVoteRequestModel>
     private lateinit var isShown: MutableStateFlow<Boolean?>
+    private lateinit var isSessionRestored: MutableStateFlow<Boolean>
 
     @Test
     fun `GIVEN the player loading WHEN tapping a thumb THEN neither saves tracks nor navigates`() =
@@ -607,6 +609,40 @@ internal class EpisodePlayerVoteActionsTest {
         }
 
     @Test
+    fun `GIVEN the saved session still loading WHEN tapping like THEN saves it once the account is restored`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                userId = null,
+                isSessionRestoring = true,
+            )
+            voteActions.vote(
+                scope = this,
+                state = loaded(vote = null),
+                tapped = EpisodeVoteModel.LIKE,
+            )
+
+            // When
+            authenticatedUserId.value = USER_ID
+            isSessionRestored.value = true
+
+            // Then
+            assertEquals(
+                listOf(
+                    EpisodeVoteRequestModel(
+                        bookId = BookId.EXO,
+                        episodeNumber = 3,
+                        vote = EpisodeVoteModel.LIKE,
+                        language = Language.PORTUGUESE_BRAZIL,
+                    ),
+                ),
+                savedVotes,
+            )
+            assertTrue(commands.isEmpty())
+            assertTrue(messages.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a like tapped signed out WHEN the login is left and an account signs in later THEN hands out nothing`() =
         runTest(testDispatcher) {
             // Given
@@ -630,8 +666,10 @@ internal class EpisodePlayerVoteActionsTest {
         userId: String? = USER_ID,
         isSaved: Boolean = true,
         isRefreshFailing: Boolean = false,
+        isSessionRestoring: Boolean = false,
     ) {
         authenticatedUserId = MutableStateFlow(userId)
+        isSessionRestored = MutableStateFlow(!isSessionRestoring)
         isShown = MutableStateFlow(true)
         savedVotes = mutableListOf()
         observedEpisodes = mutableListOf()
@@ -660,6 +698,7 @@ internal class EpisodePlayerVoteActionsTest {
                 isSaved
             },
             getAuthenticatedUserId = { authenticatedUserId.value },
+            awaitSessionRestored = { isSessionRestored.first { isRestored -> isRestored } },
             isSignedOut = { authenticatedUserId.value == null && !isRefreshFailing },
             observeAuthenticatedUserId = { authenticatedUserId },
             navigator = navigator,

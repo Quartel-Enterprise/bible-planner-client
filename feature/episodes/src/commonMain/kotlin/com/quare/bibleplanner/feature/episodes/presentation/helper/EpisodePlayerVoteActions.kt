@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestored
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
@@ -40,6 +41,7 @@ internal class EpisodePlayerVoteActions(
     private val observeEpisodeVote: ObserveEpisodeVote,
     private val setEpisodeVote: SetEpisodeVote,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
+    private val awaitSessionRestored: AwaitSessionRestored,
     private val isSignedOut: IsSignedOut,
     private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
     private val navigator: Navigator,
@@ -99,6 +101,8 @@ internal class EpisodePlayerVoteActions(
             vote = if (tapped == shown.vote) null else tapped,
             language = shown.language,
         )
+        // Why: at launch the saved session loads after the page; a signed-in tap then isn't taken for a signed-out one.
+        awaitSessionRestored()
         val isLoggedIn = getAuthenticatedUserId() != null
         trackEvent(
             name = AnalyticsEventNames.EPISODE_VOTED,

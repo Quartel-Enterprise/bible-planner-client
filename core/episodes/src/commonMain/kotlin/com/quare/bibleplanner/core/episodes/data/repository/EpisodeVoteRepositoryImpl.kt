@@ -60,6 +60,9 @@ internal class EpisodeVoteRepositoryImpl(
     // Why: two quick taps reach the server in the order they were made, so the last one is what stays.
     private val writeMutex = Mutex()
 
+    // Why: a save the server accepted can't land between a fetch's check of the counts and its update, and be lost.
+    private val stateMutex = Mutex()
+
     override fun observeVote(
         bookId: BookId,
         episode: Int,
@@ -112,8 +115,10 @@ internal class EpisodeVoteRepositoryImpl(
                                 language = language,
                             )
                         }.onSuccess {
-                            savedVotes.update { latest -> latest + (key to vote) }
-                            savedWriteCounts.update { counts -> counts + (key to (counts[key] ?: 0) + 1) }
+                            stateMutex.withLock {
+                                savedVotes.update { latest -> latest + (key to vote) }
+                                savedWriteCounts.update { counts -> counts + (key to (counts[key] ?: 0) + 1) }
+                            }
                         }
                     }
                 } finally {
@@ -166,8 +171,11 @@ internal class EpisodeVoteRepositoryImpl(
         try {
             val writeCountBefore = savedWriteCounts.value[key]
             suspendRunCatching { remoteDataSource.fetchVoteOrNull(key) }.onSuccess { dto ->
-                if (savedWriteCounts.value[key] != writeCountBefore) return@onSuccess
-                savedVotes.update { latest -> latest + (key to dto?.vote?.let(voteMapper::fromValueOrNull)) }
+                stateMutex.withLock {
+                    if (savedWriteCounts.value[key] == writeCountBefore) {
+                        savedVotes.update { latest -> latest + (key to dto?.vote?.let(voteMapper::fromValueOrNull)) }
+                    }
+                }
             }
         } finally {
             fetchingKeys.update { keys -> keys - key }
