@@ -93,6 +93,9 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
 - **`@sqlite.org/sqlite-wasm`** is pinned in two places that must agree: the Room worker
   (`core/provider/room/web-worker/package.json`, which Gradle installs into its local Kotlin lock) and the
   React app (`web/package.json`, exact). Bump both together, then refresh the local lock (below).
+- **`overrides`** in `web/package.json` forces the patched `@grpc/grpc-js` on `@firebase/firestore`
+  4.17, which pins the vulnerable `~1.9.0`. Drop it when `firebase` moves to 13.5 or newer, whose
+  Firestore asks for it itself; Firebase 13 needs Node 24, newer than the CI's `node-version`.
 - **`bibleplanner-shared`** in `web/package.json` is a `file:` dependency on the JS library
   `:shared` builds: never bumped.
 - **GoogleSignIn** on Apple is pinned `exact` in `project.pbxproj` and in
@@ -133,12 +136,15 @@ Run, in parallel:
     const deps = Object.entries({ ...p.dependencies, ...p.devDependencies }).filter(([, range]) => !range.startsWith("file:"));
     Promise.all(deps.map(([name, range]) => new Promise((done) =>
       exec(`npm view ${name} dist-tags.latest`, (_, out) => done(`${name.padEnd(32)} ${range.padEnd(16)} ${String(out).trim()}`))
-    ))).then((lines) => console.log(`${process.argv[1]}\n${lines.join("\n")}`))' "$p"; done
+    ))).then((lines) => console.log([process.argv[1], ...lines, p.overrides ? `overrides ${JSON.stringify(p.overrides)}` : ""].join("\n")))' "$p"; done
   ```
 
 - `gh api .../releases/latest` for each Swift package of `project.pbxproj`
   (`grep -A3 repositoryURL iosApp/iosApp.xcodeproj/project.pbxproj`) and each `uses:` of the
   workflows (`git grep -h "uses: " -- .github | sort | uniq -c` lists them).
+
+The npm check also prints `overrides`: remove each one whose reason the new versions end (see the
+pins above).
 
 Apply the stability rule and the pins above to the list, then show the user a short table of what
 moves (current → new, a ⚠ on the majors) before editing.
