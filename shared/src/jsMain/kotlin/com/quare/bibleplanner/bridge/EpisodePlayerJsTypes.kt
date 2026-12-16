@@ -79,6 +79,8 @@ class JsEpisodePlayer internal constructor(
     val hasPreviousEpisode: Boolean,
     val episodes: Array<JsEpisodeRow>,
     val isFinished: Boolean,
+    // Why: "like" or "dislike", null with no vote.
+    val vote: String?,
     val countdownSeconds: Int?,
     val shareLink: String,
     val shareLinkAtPosition: String?,

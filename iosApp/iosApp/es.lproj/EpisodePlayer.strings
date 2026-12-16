@@ -82,6 +82,8 @@
 "parts_collapsed" = "Cerrado";
 "part_current" = "Reproduciendo ahora";
 "share" = "Compartir";
+"like" = "Me gusta";
+"dislike" = "No me gusta";
 "copy_link" = "Copiar enlace del episodio";
 "copy_link_at" = "Copiar enlace en este momento (%@)";
 "autoplay" = "Reproducción automática";

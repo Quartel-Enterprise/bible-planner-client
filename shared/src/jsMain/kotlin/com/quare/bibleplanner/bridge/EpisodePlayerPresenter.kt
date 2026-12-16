@@ -2,6 +2,7 @@
 
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -111,6 +112,12 @@ class EpisodePlayerPresenter(
                 isFinished = isFinished,
             ),
         )
+    }
+
+    // Why: vote is "like" or "dislike", as the state's vote names it; tapping the chosen one again clears it.
+    fun handleVoteClick(vote: String) {
+        val tapped = EpisodeVoteModel.entries.firstOrNull { entry -> entry.name.lowercase() == vote } ?: return
+        send(EpisodePlayerUiEvent.OnVoteClick(tapped))
     }
 
     // Why: method and source are their analytics values ("copy", "share_popover"); the page shares the link itself.

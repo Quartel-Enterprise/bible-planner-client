@@ -18,6 +18,7 @@ import type {
   EpisodePlayer,
   EpisodePlayerEvents,
   EpisodeLinkShareMethod,
+  EpisodeVote,
   EpisodeLinkShareSource,
   EpisodePlayerSheetKey,
   EpisodeSpeedChangeSource,
@@ -245,6 +246,7 @@ export function aPlayer(overrides: Partial<EpisodePlayer> = {}): EpisodePlayer {
     isFinished: false,
     countdownSeconds: null,
     shareLink: 'https://www.bibleplanner.app/e/genesis/1?lang=en',
+    vote: null,
     shareLinkAtPosition: 'https://www.bibleplanner.app/e/genesis/1?t=65&lang=en',
     pendingCelebrationEpisodeCount: null,
     ...overrides,
@@ -272,6 +274,7 @@ export function fakePlayerEvents() {
     handleAutoPlayNextToggle: vi.fn<(isEnabled: boolean) => void>(),
     handleEpisodeRowClick: vi.fn<(episodeNumber: number) => void>(),
     handleFinishedToggle: vi.fn<(episodeNumber: number, isFinished: boolean) => void>(),
+    handleVoteClick: vi.fn<(vote: EpisodeVote) => void>(),
     handleLinkShare:
       vi.fn<
         (

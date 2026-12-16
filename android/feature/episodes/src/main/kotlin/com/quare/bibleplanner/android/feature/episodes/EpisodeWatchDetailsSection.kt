@@ -108,9 +108,32 @@ internal fun EpisodeWatchHeadingColumn(
  * Why: none is filled, as the page keeps one accent (the progress); downloading, the transcript and sharing are icons
  * alone, and marking as completed keeps its words, since what it does is less obvious from a picture. Beside a tabs
  * column the transcript button switches to its tab. Sharing hands the episode's link, Pro or not, to the system sheet.
+ * The thumbs sit at the row's end, on its first line, as YouTube places them.
  */
 @Composable
 internal fun EpisodeWatchActionsRow(
+    state: EpisodePlayerUiState.Loaded,
+    onEvent: (EpisodePlayerUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        EpisodeWatchActionsLayout(
+            state = state,
+            onEvent = onEvent,
+            modifier = Modifier.weight(1f),
+        )
+        EpisodeWatchVotePill(
+            vote = state.vote,
+            onEvent = onEvent,
+        )
+    }
+}
+
+@Composable
+private fun EpisodeWatchActionsLayout(
     state: EpisodePlayerUiState.Loaded,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -65,6 +66,8 @@ sealed interface EpisodePlayerUiState {
         val hasPreviousEpisode: Boolean,
         val episodes: List<EpisodeRowUiModel>,
         val isFinished: Boolean,
+        // Why: the person's thumbs up or down on the episode on screen; null with none, signed out, or not known yet.
+        val vote: EpisodeVoteModel?,
         val download: EpisodeRowDownload,
         val countdownSeconds: Int?,
         val shareLink: String,

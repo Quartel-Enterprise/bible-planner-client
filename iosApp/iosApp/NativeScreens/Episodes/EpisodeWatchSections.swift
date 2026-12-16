@@ -22,7 +22,8 @@ struct EpisodeWatchDetails: View {
 /// The episode's actions as capsules: the download, the transcript and sharing as symbols, as the design draws them on
 /// a phone, and marking it completed in words. Sharing hands the episode's link, Pro or not, to the system's share sheet
 /// (the Mac's share picker), without the position: the stage's menu copies the link at this moment. They wrap onto a
-/// second line rather than shrink when the text is large.
+/// second line rather than shrink when the text is large. The thumbs sit at the end of the first line, as YouTube places
+/// them.
 struct EpisodeWatchActions: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
@@ -39,6 +40,31 @@ struct EpisodeWatchActions: View {
 
     var body: some View {
         let episodesText = EpisodesText(localization: strings.localization)
+        HStack(alignment: .top, spacing: 8) {
+            capsules(episodesText)
+            EpisodeWatchVoteCapsule(vote: state.vote, strings: strings, onEvent: onEvent)
+        }
+        .removalConfirmation(
+            title: episodesText.text("download_remove_title"),
+            message: episodesText.format("download_remove_message", Int(state.episodeNumber)),
+            isPresented: $isConfirmingRemoval,
+            strings: episodesText,
+            onRemove: { onEvent(EpisodePlayerUiEventOnDeleteDownloadClick(episodeNumber: state.episodeNumber)) }
+        )
+        // The question was about the episode the capsule showed, so it goes when another one comes on.
+        .onChange(of: state.episodeNumber) { _, _ in
+            isConfirmingRemoval = false
+        }
+        // The player's celebration waits while it is up: no alert shows over it.
+        .onChange(of: isConfirmingRemoval) { _, isShown in
+            isRowDialogShown.wrappedValue = isShown
+        }
+        .onDisappear {
+            if isConfirmingRemoval { isRowDialogShown.wrappedValue = false }
+        }
+    }
+
+    private func capsules(_ episodesText: EpisodesText) -> some View {
         FlowCapsules {
             if isBackToVideoShown, state.isAudioOnly {
                 WatchCapsule(title: strings.text("back_to_video"), systemImage: "play.rectangle", isSelected: false) {
@@ -71,24 +97,6 @@ struct EpisodeWatchActions: View {
                 )
             }
             .accessibilityHint(episodesText.listenedToggleLabel(isFinished: state.isFinished))
-        }
-        .removalConfirmation(
-            title: episodesText.text("download_remove_title"),
-            message: episodesText.format("download_remove_message", Int(state.episodeNumber)),
-            isPresented: $isConfirmingRemoval,
-            strings: episodesText,
-            onRemove: { onEvent(EpisodePlayerUiEventOnDeleteDownloadClick(episodeNumber: state.episodeNumber)) }
-        )
-        // The question was about the episode the capsule showed, so it goes when another one comes on.
-        .onChange(of: state.episodeNumber) { _, _ in
-            isConfirmingRemoval = false
-        }
-        // The player's celebration waits while it is up: no alert shows over it.
-        .onChange(of: isConfirmingRemoval) { _, isShown in
-            isRowDialogShown.wrappedValue = isShown
-        }
-        .onDisappear {
-            if isConfirmingRemoval { isRowDialogShown.wrappedValue = false }
         }
     }
 

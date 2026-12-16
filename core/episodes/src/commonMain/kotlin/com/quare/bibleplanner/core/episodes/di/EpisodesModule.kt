@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodePendingDownloadStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeVoteRemoteDataSource
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeVoteRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSource
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
@@ -17,6 +19,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeProgressMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeVoteMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
@@ -24,6 +27,7 @@ import com.quare.bibleplanner.core.episodes.data.repository.EpisodeAccessRequest
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodeDownloadRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodeProgressRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodeSeriesAchievementRepositoryImpl
+import com.quare.bibleplanner.core.episodes.data.repository.EpisodeVoteRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodesRepositoryImpl
 import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressLocalStore
 import com.quare.bibleplanner.core.episodes.data.sync.EpisodeProgressRemoteStore
@@ -32,6 +36,7 @@ import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCo
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeSeriesAchievementRepository
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeVoteRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
@@ -45,8 +50,10 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeVote
 import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.RunInterruptedEpisodeDownload
+import com.quare.bibleplanner.core.episodes.domain.usecase.SetEpisodeVote
 import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.CancelEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.DeleteAllEpisodeDownloadsUseCase
@@ -59,8 +66,10 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebr
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveCelebratedEpisodeCountUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadEventsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadsUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeVoteUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ResumeInterruptedEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.RunInterruptedEpisodeDownloadUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.SetEpisodeVoteUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.StartEpisodeDownloadUseCase
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
@@ -175,6 +184,12 @@ val episodesModule = module {
     factoryOf(::MarkEpisodeListenedUseCase).bind<MarkEpisodeListened>()
     factoryOf(::MarkEpisodeNotListenedUseCase).bind<MarkEpisodeNotListened>()
     factoryOf(::EpisodeProgressRepositoryImpl).bind<EpisodeProgressRepository>()
+    factoryOf(::EpisodeVoteMapper)
+    factoryOf(::EpisodeVoteRemoteDataSourceImpl).bind<EpisodeVoteRemoteDataSource>()
+    // Why: one instance keeps the votes the server answered and the ones being saved, whichever screen asks.
+    singleOf(::EpisodeVoteRepositoryImpl).bind<EpisodeVoteRepository>()
+    factoryOf(::ObserveEpisodeVoteUseCase).bind<ObserveEpisodeVote>()
+    factoryOf(::SetEpisodeVoteUseCase).bind<SetEpisodeVote>()
     factoryOf(::EpisodeProgressLocalStore)
     factoryOf(::EpisodeProgressRemoteStore)
     single<Synchronizer>(named("episodeProgressSync")) {
