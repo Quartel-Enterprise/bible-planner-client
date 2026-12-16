@@ -30,7 +30,9 @@ struct EpisodePlayerView: View {
     @State private var isSpeedPanelShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var pictureInPicture = EpisodePictureInPicture()
     #endif
+    @State private var isAppVisible = true
 
     /// An iPhone on its side: too short for the stage and the page one under the other. An open Duo on its side is
     /// short too, but has room for its own split.
@@ -108,6 +110,16 @@ struct EpisodePlayerView: View {
         #else
         false
         #endif
+    }
+
+    /// The window of Picture-in-Picture keeps the stage moving while the app is away.
+    private func sendVisible() {
+        #if os(iOS)
+        let isVisible = isAppVisible || pictureInPicture.isActive
+        #else
+        let isVisible = isAppVisible
+        #endif
+        model.send(EpisodePlayerUiEventOnVisibleChange(isVisible: isVisible))
     }
 
     var body: some View {
@@ -200,8 +212,20 @@ struct EpisodePlayerView: View {
                 }
             }
             .reportsAppVisible { isVisible in
-                model.send(EpisodePlayerUiEventOnVisibleChange(isVisible: isVisible))
+                isAppVisible = isVisible
+                sendVisible()
             }
+            #if os(iOS)
+            // The system's Picture-in-Picture window takes its video from here, only while this page is the one shown.
+            .background { EpisodePictureInPictureLayer(pictureInPicture: pictureInPicture) }
+            .onChange(of: loaded.map(ObjectIdentifier.init), initial: true) {
+                pictureInPicture.update(state: isShown ? loaded : nil, onEvent: model.send)
+            }
+            .onChange(of: isShown) {
+                pictureInPicture.update(state: isShown ? loaded : nil, onEvent: model.send)
+            }
+            .onChange(of: pictureInPicture.isActive) { sendVisible() }
+            #endif
             .sheet(item: sheetBinding, onDismiss: showSpeedPanelIfOpen) { sheet in
                 if let loaded {
                     EpisodePlayerSettingsSheet(sheet: sheet, state: loaded, strings: strings, onEvent: model.send)

@@ -57,6 +57,16 @@ private fun EpisodePlayerEntryContent(route: EpisodePlayerNavRoute) {
         onStopOrDispose { viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = false)) }
     }
     BindEpisodeWatchMinimizeEffect(minimizeState)
+    val isInPictureInPicture = rememberEpisodePictureInPicture(
+        state = uiState,
+        stageBounds = minimizeState.stageBounds,
+        onEvent = viewModel::onEvent,
+    )
+    // Why: the system's small window shows the video alone, as the mini player does, without the page's controls.
+    if (isInPictureInPicture) {
+        EpisodePictureInPictureStageBox(state = uiState)
+        return
+    }
     ExpressiveTheme {
         CompositionLocalProvider(LocalEpisodeWatchMinimize provides minimizeState) {
             EpisodePlayerContent(
