@@ -45,6 +45,7 @@ internal class EpisodePlayerVoteActionsTest {
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var messages: MutableList<AppSnackbarMessage>
     private lateinit var signedInVotes: MutableList<EpisodeVoteRequestModel>
+    private lateinit var isShown: MutableStateFlow<Boolean?>
 
     @Test
     fun `GIVEN the player loading WHEN tapping a thumb THEN neither saves tracks nor navigates`() =
@@ -583,11 +584,55 @@ internal class EpisodePlayerVoteActionsTest {
         pendingCelebrationEpisodeCount = null,
     )
 
+    @Test
+    fun `GIVEN a session whose refresh failed WHEN tapping a thumb THEN says it failed without a login`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                userId = null,
+                isRefreshFailing = true,
+            )
+
+            // When
+            voteActions.vote(
+                scope = this,
+                state = loaded(vote = null),
+                tapped = EpisodeVoteModel.LIKE,
+            )
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertTrue(savedVotes.isEmpty())
+            assertEquals("episode_vote_failed", assertIs<AppSnackbarMessage.Resource>(messages.single()).key)
+        }
+
+    @Test
+    fun `GIVEN a like tapped signed out WHEN the login is left and an account signs in later THEN hands out nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(userId = null)
+            voteActions.vote(
+                scope = this,
+                state = loaded(vote = null),
+                tapped = EpisodeVoteModel.LIKE,
+            )
+            isShown.value = false
+            isShown.value = true
+
+            // When
+            authenticatedUserId.value = USER_ID
+
+            // Then
+            assertTrue(signedInVotes.isEmpty())
+        }
+
     private fun TestScope.prepareScenario(
         userId: String? = USER_ID,
         isSaved: Boolean = true,
+        isRefreshFailing: Boolean = false,
     ) {
         authenticatedUserId = MutableStateFlow(userId)
+        isShown = MutableStateFlow(true)
         savedVotes = mutableListOf()
         observedEpisodes = mutableListOf()
         trackedEvents = mutableListOf()
@@ -615,12 +660,17 @@ internal class EpisodePlayerVoteActionsTest {
                 isSaved
             },
             getAuthenticatedUserId = { authenticatedUserId.value },
+            isSignedOut = { authenticatedUserId.value == null && !isRefreshFailing },
             observeAuthenticatedUserId = { authenticatedUserId },
             navigator = navigator,
             appSnackbarController = appSnackbarController,
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
         )
-        backgroundScope.launch { voteActions.observeSignedInVotes().collect { request -> signedInVotes += request } }
+        backgroundScope.launch {
+            voteActions.observeSignedInVotes(isShown).collect { request ->
+                signedInVotes += request
+            }
+        }
     }
 
     private companion object {

@@ -232,7 +232,7 @@ class EpisodePlayerViewModel internal constructor(
         }
         // Why: a sheet belongs to the episode on screen, so it closes when the episode stops or another one plays.
         observe(observeHasSession()) { hasSession -> if (!hasSession) closeSheet() }
-        observe(voteActions.observeSignedInVotes(), voteActions::save)
+        observe(voteActions.observeSignedInVotes(isShown), voteActions::save)
         observe(observeEpisodeDownloadEvents.observeFailures(bookId)) { event ->
             uiAction.emit(EpisodePlayerUiAction.ShowDownloadFailure(event.isNoStorage))
         }

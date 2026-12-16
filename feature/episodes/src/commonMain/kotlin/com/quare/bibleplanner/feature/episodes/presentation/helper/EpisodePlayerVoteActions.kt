@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
+import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeVoteRequestModel
@@ -21,20 +22,25 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
 /*
  * Why: the thumbs under the episode's title. Tapping the chosen one clears it and the other one switches; signed out,
- * the tap opens the login and the vote is saved once an account signs in, while this screen is still there.
+ * the tap opens the login and the vote is saved once an account signs in, while this screen is still there. A session
+ * whose refresh failed is still the person's: no login is offered over it (it could mix two accounts' data).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodePlayerVoteActions(
     private val observeEpisodeVote: ObserveEpisodeVote,
     private val setEpisodeVote: SetEpisodeVote,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
+    private val isSignedOut: IsSignedOut,
     private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
     private val navigator: Navigator,
     private val appSnackbarController: AppSnackbarController,
@@ -52,13 +58,21 @@ internal class EpisodePlayerVoteActions(
         )
     }
 
-    // Why: the vote tapped signed out, once an account signed in; it is handed out once.
-    fun observeSignedInVotes(): Flow<EpisodeVoteRequestModel> = combine(
-        waitingForSignIn,
-        observeAuthenticatedUserId(),
-    ) { request, userId -> request?.takeIf { userId != null } }
-        .filterNotNull()
-        .onEach { waitingForSignIn.value = null }
+    /*
+     * Why: the vote tapped signed out, once an account signed in; it is handed out once. The screen shown again while
+     * still signed out means the login was left, so that vote is dropped rather than saved at some later sign-in.
+     */
+    fun observeSignedInVotes(isShown: Flow<Boolean?>): Flow<EpisodeVoteRequestModel> = merge(
+        combine(
+            waitingForSignIn,
+            observeAuthenticatedUserId(),
+        ) { request, userId -> request?.takeIf { userId != null } }
+            .filterNotNull()
+            .onEach { waitingForSignIn.value = null },
+        isShown
+            .filter { isScreenShown -> isScreenShown == true && waitingForSignIn.value != null && isSignedOut() }
+            .transform<Boolean?, EpisodeVoteRequestModel> { waitingForSignIn.value = null },
+    )
 
     // Why: the vote is for the episode on screen, in the language it plays.
     fun vote(
@@ -95,11 +109,15 @@ internal class EpisodePlayerVoteActions(
                 AnalyticsParams.IS_LOGGED_IN to isLoggedIn,
             ),
         )
-        if (isLoggedIn) {
-            save(voteRequest)
-        } else {
-            waitingForSignIn.value = voteRequest
-            navigator.navigate(LoginNavRoute(notifyResultViaSnackbar = true))
+        when {
+            isLoggedIn -> save(voteRequest)
+
+            isSignedOut() -> {
+                waitingForSignIn.value = voteRequest
+                navigator.navigate(LoginNavRoute(notifyResultViaSnackbar = true))
+            }
+
+            else -> showFailure()
         }
     }
 
@@ -111,7 +129,10 @@ internal class EpisodePlayerVoteActions(
             vote = request.vote,
             language = request.language,
         )
-        if (isSaved) return
+        if (!isSaved) showFailure()
+    }
+
+    private fun showFailure() {
         appSnackbarController.show(
             AppSnackbarMessage.Resource(
                 key = FAILED_MESSAGE_KEY,

@@ -3627,6 +3627,7 @@ internal class EpisodePlayerViewModelTest {
                         true
                     },
                     getAuthenticatedUserId = { authenticatedUserId.value },
+                    isSignedOut = { authenticatedUserId.value == null },
                     observeAuthenticatedUserId = { authenticatedUserId },
                     navigator = navigator,
                     appSnackbarController = AppSnackbarController(),

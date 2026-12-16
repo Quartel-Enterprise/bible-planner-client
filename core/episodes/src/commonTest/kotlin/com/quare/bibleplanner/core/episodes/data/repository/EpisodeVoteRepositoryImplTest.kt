@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeVoteMapper
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeVoteKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,24 +101,30 @@ internal class EpisodeVoteRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a vote already fetched WHEN observing it again THEN the server is not asked again`() = runTest {
+    fun `GIVEN a vote changed on another device WHEN observing it again THEN the server is asked again`() = runTest {
         // Given
         prepareScenario(
             serverRows = listOf(
                 dto(
                     key = userOneKey,
-                    vote = "dislike",
+                    vote = "like",
                 ),
             ),
         )
         observe()
+        remote.replaceRow(
+            dto(
+                key = userOneKey,
+                vote = "dislike",
+            ),
+        )
 
         // When
         val emitted = observe()
 
         // Then
-        assertEquals(listOf<EpisodeVoteModel?>(EpisodeVoteModel.DISLIKE), emitted)
-        assertEquals(listOf(userOneKey), remote.fetchedKeys)
+        assertEquals(EpisodeVoteModel.DISLIKE, emitted.last())
+        assertEquals(listOf(userOneKey, userOneKey), remote.fetchedKeys)
     }
 
     @Test
@@ -489,11 +496,58 @@ internal class EpisodeVoteRepositoryImplTest {
             // When
             remote.writeGate?.complete(Unit)
             advanceUntilIdle()
+            // Why: the saves run on the application scope, which advanceUntilIdle leaves alone once the taps wait.
+            runCurrent()
 
             // Then
             assertEquals(listOf<String?>("like"), startedBeforeTheFirstAnswered)
             assertEquals(listOf("like", "dislike"), remote.upserts.map { upserted -> upserted.vote })
         }
+
+    @Test
+    fun `GIVEN a fetch whose screen closed WHEN the server answers THEN another screen shows the vote`() = runTest {
+        // Given
+        prepareScenario(
+            serverRows = listOf(
+                dto(
+                    key = userOneKey,
+                    vote = "like",
+                ),
+            ),
+        )
+        remote.fetchGate = CompletableDeferred()
+        val closedScreen = launch { observeFirst() }
+        runCurrent()
+        val otherScreen = observe()
+        closedScreen.cancel()
+        runCurrent()
+
+        // When
+        remote.fetchGate?.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(userOneKey), remote.fetchedKeys)
+        assertEquals(EpisodeVoteModel.LIKE, otherScreen.last())
+    }
+
+    @Test
+    fun `GIVEN a save whose screen closed WHEN the server answers THEN the vote is saved and settles`() = runTest {
+        // Given
+        prepareScenario()
+        remote.writeGate = CompletableDeferred()
+        val closedScreen = launch { vote(EpisodeVoteModel.LIKE) }
+        runCurrent()
+
+        // When
+        closedScreen.cancel()
+        remote.writeGate?.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("like"), remote.upserts.map { upserted -> upserted.vote })
+        assertEquals(EpisodeVoteModel.LIKE, observeFirst())
+    }
 
     private fun TestScope.observe(): List<EpisodeVoteModel?> {
         val emitted = mutableListOf<EpisodeVoteModel?>()
@@ -537,7 +591,7 @@ internal class EpisodeVoteRepositoryImplTest {
         language = "en",
     )
 
-    private fun prepareScenario(
+    private fun TestScope.prepareScenario(
         serverRows: List<EpisodeVoteDto> = emptyList(),
         signedInUserId: String? = USER_ONE,
     ) {
@@ -551,6 +605,7 @@ internal class EpisodeVoteRepositoryImplTest {
             bookSlugMapper = BookSlugMapper(),
             languageMapper = EpisodeLanguageMapper(),
             voteMapper = EpisodeVoteMapper(),
+            applicationScope = ApplicationScope(backgroundScope),
         )
     }
 
@@ -580,6 +635,16 @@ private class FakeEpisodeVoteRemoteDataSource(
     var fetchError: Throwable? = null
     var fetchGate: CompletableDeferred<Unit>? = null
     var writeGate: CompletableDeferred<Unit>? = null
+
+    fun replaceRow(dto: EpisodeVoteDto) {
+        rows[
+            EpisodeVoteKeyModel(
+                userId = dto.userId,
+                book = dto.book,
+                episode = dto.episode,
+            ),
+        ] = dto
+    }
 
     override suspend fun fetchVoteOrNull(key: EpisodeVoteKeyModel): EpisodeVoteDto? {
         fetchedKeys += key

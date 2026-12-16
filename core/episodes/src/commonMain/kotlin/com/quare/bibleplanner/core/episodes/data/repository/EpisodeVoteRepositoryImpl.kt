@@ -12,17 +12,19 @@ import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeVoteReposit
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -42,6 +44,7 @@ internal class EpisodeVoteRepositoryImpl(
     private val bookSlugMapper: BookSlugMapper,
     private val languageMapper: EpisodeLanguageMapper,
     private val voteMapper: EpisodeVoteMapper,
+    private val applicationScope: ApplicationScope,
 ) : EpisodeVoteRepository {
     // Why: a key with a null value is known to have no vote on the server; a missing key wasn't fetched yet.
     private val savedVotes = MutableStateFlow<Map<EpisodeVoteKeyModel, EpisodeVoteModel?>>(emptyMap())
@@ -49,6 +52,9 @@ internal class EpisodeVoteRepositoryImpl(
     // Why: the last tap of each key the server hasn't answered yet, which shows over the saved vote.
     private val pendingVotes = MutableStateFlow<Map<EpisodeVoteKeyModel, EpisodePendingVoteModel>>(emptyMap())
     private val fetchingKeys = MutableStateFlow<Set<EpisodeVoteKeyModel>>(emptySet())
+
+    // Why: how many saves of each key the server accepted, so a fetch that a save overtook drops its older answer.
+    private val savedWriteCounts = MutableStateFlow<Map<EpisodeVoteKeyModel, Int>>(emptyMap())
     private val lastTapId = MutableStateFlow(0L)
 
     // Why: two quick taps reach the server in the order they were made, so the last one is what stays.
@@ -94,30 +100,40 @@ internal class EpisodeVoteRepositoryImpl(
                 )
             )
         }
-        val result = writeMutex.withLock {
-            suspendRunCatching {
-                write(
-                    key = key,
-                    vote = vote,
-                    language = language,
-                )
-            }.onSuccess { savedVotes.update { latest -> latest + (key to vote) } }
-        }
-        // Why: a later tap still waiting for the server keeps showing; only this tap's own vote stops.
-        pendingVotes.update { latest -> if (latest[key]?.tapId == tapId) latest - key else latest }
-        result.getOrThrow()
+        // Why: the save outlives the screen that asked for it, so a page closed mid-save still settles the vote.
+        applicationScope
+            .async {
+                try {
+                    writeMutex.withLock {
+                        suspendRunCatching {
+                            write(
+                                key = key,
+                                vote = vote,
+                                language = language,
+                            )
+                        }.onSuccess {
+                            savedVotes.update { latest -> latest + (key to vote) }
+                            savedWriteCounts.update { counts -> counts + (key to (counts[key] ?: 0) + 1) }
+                        }
+                    }
+                } finally {
+                    // Why: a later tap still waiting for the server keeps showing; only this tap's own vote stops.
+                    pendingVotes.update { latest -> if (latest[key]?.tapId == tapId) latest - key else latest }
+                }
+            }.await()
+            .getOrThrow()
     }
 
     // Why: what is known shows at once (nothing yet for an account just signed in) while the server is asked.
-    private fun observeKey(key: EpisodeVoteKeyModel): Flow<EpisodeVoteModel?> = channelFlow {
-        launch { fetchIfMissing(key) }
-        combine(
-            savedVotes,
-            pendingVotes,
-        ) { saved, pending ->
-            val tapped = pending[key]
-            if (tapped == null) saved[key] else tapped.vote
-        }.collect(::send)
+    private fun observeKey(key: EpisodeVoteKeyModel): Flow<EpisodeVoteModel?> = combine(
+        savedVotes,
+        pendingVotes,
+    ) { saved, pending ->
+        val tapped = pending[key]
+        if (tapped == null) saved[key] else tapped.vote
+    }.onStart {
+        // Why: the fetch belongs to no one screen, so a screen closed mid-fetch leaves the answer to the others.
+        applicationScope.launch { fetch(key) }
     }
 
     private suspend fun write(
@@ -140,16 +156,22 @@ internal class EpisodeVoteRepositoryImpl(
         }
     }
 
-    // Why: a vote the server saved while this fetch ran is newer than the fetch's answer, so the answer is dropped.
-    private suspend fun fetchIfMissing(key: EpisodeVoteKeyModel) {
-        if (key in savedVotes.value) return
+    /*
+     * Why: each new look asks the server again, so a vote changed on another device shows; a save the server accepted
+     * while the fetch ran is newer than the fetch's answer, which is then dropped.
+     */
+    private suspend fun fetch(key: EpisodeVoteKeyModel) {
         val isAlreadyFetching = key in fetchingKeys.getAndUpdate { keys -> keys + key }
         if (isAlreadyFetching) return
-        suspendRunCatching { remoteDataSource.fetchVoteOrNull(key) }.onSuccess { dto ->
-            val vote = dto?.vote?.let(voteMapper::fromValueOrNull)
-            savedVotes.update { latest -> if (key in latest) latest else latest + (key to vote) }
+        try {
+            val writeCountBefore = savedWriteCounts.value[key]
+            suspendRunCatching { remoteDataSource.fetchVoteOrNull(key) }.onSuccess { dto ->
+                if (savedWriteCounts.value[key] != writeCountBefore) return@onSuccess
+                savedVotes.update { latest -> latest + (key to dto?.vote?.let(voteMapper::fromValueOrNull)) }
+            }
+        } finally {
+            fetchingKeys.update { keys -> keys - key }
         }
-        fetchingKeys.update { keys -> keys - key }
     }
 
     private fun createKey(
