@@ -564,6 +564,8 @@ export interface Messages {
   back: string
   /** Said to screen readers after the text of a link that opens in a new tab. */
   opensInNewTab: string
+  /** The first sync after a sign-in, from androidApp's sync_status_* strings. */
+  syncStatus: { bringingData: string; allSet: string; failed: string }
   tabs: {
     plans: string
     books: string
@@ -655,6 +657,11 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'You are here',
     back: 'Back',
     opensInNewTab: '(opens in a new tab)',
+    syncStatus: {
+      bringingData: 'Bringing your data…',
+      allSet: 'All set',
+      failed: 'Couldn’t bring all your data yet. We’ll keep trying.',
+    },
     tabs: { plans: 'Plans', books: 'Books', episodes: 'Episodes', profile: 'Profile' },
     error: { message: 'Something went wrong. Please try again.', retry: 'Try again' },
     readingPlan: {
@@ -2053,6 +2060,11 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'Você está em',
     back: 'Voltar',
     opensInNewTab: '(abre em uma nova aba)',
+    syncStatus: {
+      bringingData: 'Trazendo seus dados…',
+      allSet: 'Tudo pronto',
+      failed: 'Ainda não deu para trazer todos os seus dados. Vamos continuar tentando.',
+    },
     tabs: { plans: 'Planos', books: 'Livros', episodes: 'Episódios', profile: 'Perfil' },
     error: { message: 'Algo deu errado. Por favor, tente novamente.', retry: 'Tentar novamente' },
     readingPlan: {
@@ -3462,6 +3474,11 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'Estás en',
     back: 'Volver',
     opensInNewTab: '(se abre en una pestaña nueva)',
+    syncStatus: {
+      bringingData: 'Trayendo tus datos…',
+      allSet: 'Todo listo',
+      failed: 'Aún no pudimos traer todos tus datos. Seguiremos intentándolo.',
+    },
     tabs: { plans: 'Planes', books: 'Libros', episodes: 'Episodios', profile: 'Perfil' },
     error: { message: 'Algo salió mal. Por favor, inténtalo de nuevo.', retry: 'Intentar de nuevo' },
     readingPlan: {

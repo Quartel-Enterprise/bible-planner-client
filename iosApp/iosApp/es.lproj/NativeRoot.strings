@@ -4,3 +4,6 @@
 "unsupported_route_message" = "Esta pantalla aún no está disponible en la nueva interfaz.";
 "unsupported_route_close" = "Cerrar";
 "snackbar_dismiss" = "Descartar";
+"sync_status_bringing_data" = "Trayendo tus datos…";
+"sync_status_all_set" = "Todo listo";
+"sync_status_failed" = "Aún no pudimos traer todos tus datos. Seguiremos intentándolo.";

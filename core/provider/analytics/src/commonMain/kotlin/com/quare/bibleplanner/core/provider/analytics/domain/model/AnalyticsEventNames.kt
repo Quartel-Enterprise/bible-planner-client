@@ -155,6 +155,7 @@ object AnalyticsEventNames {
     const val LOGIN_WARNING_DISMISSED = "login_warning_dismissed"
     const val SYNC_COMPLETED = "sync_completed"
     const val SYNC_FAILED = "sync_failed"
+    const val INITIAL_SYNC_COMPLETED = "initial_sync_completed"
     const val SESSION_LOST = "session_lost"
     const val CURRENT_DEVICE_REVOKED = "current_device_revoked"
     const val CONNECTED_DEVICES_TOGGLED = "connected_devices_toggled"

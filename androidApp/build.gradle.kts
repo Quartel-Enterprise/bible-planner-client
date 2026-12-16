@@ -205,6 +205,7 @@ dependencies {
     implementation(projects.feature.preferences.editPlanStartDate)
     implementation(projects.feature.login)
     implementation(projects.feature.dayStudy)
+    implementation(projects.feature.syncStatus)
 
     // Core
     implementation(projects.core.books)
@@ -240,6 +241,7 @@ dependencies {
     // Compose: the app's own Android code takes it from androidx, as the native screens do
     implementation(project.dependencies.platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.materialIconsCore)
     implementation(libs.androidx.compose.ui.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtimeCompose)

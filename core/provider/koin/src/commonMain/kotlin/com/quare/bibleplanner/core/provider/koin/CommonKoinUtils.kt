@@ -74,6 +74,7 @@ import com.quare.bibleplanner.feature.releasenotes.di.releaseNotesModule
 import com.quare.bibleplanner.feature.studysuggestion.di.featureStudySuggestionModule
 import com.quare.bibleplanner.feature.studyunlock.di.featureStudyUnlockModule
 import com.quare.bibleplanner.feature.subscriptiondetails.di.subscriptionDetailsModule
+import com.quare.bibleplanner.feature.syncstatus.di.syncStatusModule
 import com.quare.bibleplanner.feature.themeselection.di.featureThemeSelectionModule
 import com.quare.bibleplanner.feature.verse.addnote.di.verseNoteModule
 import com.quare.bibleplanner.feature.verse.annotations.di.annotationsModule
@@ -132,6 +133,7 @@ object CommonKoinUtils {
         crashlyticsModule,
         adsModule,
         congratsModule,
+        syncStatusModule,
         mainModule,
         featureProfileModule,
         featureBooksModule,

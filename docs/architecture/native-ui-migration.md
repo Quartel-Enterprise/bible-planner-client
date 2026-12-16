@@ -136,7 +136,9 @@ platform after each one.
    Compose root. The day study background card
    (`android/feature/day_study`), the in-app update download card (`android/feature/in_app_update`) and the pending
    Bible updates prompt (`android/feature/bible_version`) are native, reusing the shared ViewModels, and the root
-   draws the cards below and above the snackbar as the Compose root did.
+   draws the cards below and above the snackbar as the Compose root did. Below the snackbar it also draws
+   `SyncStatusOverlay`, the first sync's compact note over `SyncStatusViewModel`, which a message simply covers; the
+   SwiftUI root and the web's `Snackbar` show the same status in their snackbar's place between messages.
    Then `android/*` and `:androidApp` stop reading `:ui:utils`. The locals the native root provides and its screens
    read (`LocalIsWideLayout`, the main screen's bottom bar and FAB states, the hosted tab bar's height, offset and
    reveal, `LocalSharedTransitionScope`), the sheet's exit animation and close guard, and `highlightText` are copies
@@ -537,7 +539,8 @@ with the SwiftUI screens, without Compose:
   `AppSnackbarController` (`snackbarWatcher`, a string resource of a shared Compose screen read as it shows) and the
   background day study card with its `NativeOverlayCardHost`. `NativeRootController` draws them over the pages and
   under the sheets: the snackbar (`NativeRootSnackbar`, one message at a time, a few seconds each, announced to
-  VoiceOver, a dismissible one closed by its button or a swipe down) stays above the tab bar on the main page (the tab's safe area,
+  VoiceOver, a dismissible one closed by its button or a swipe down, and between messages the first sync's status from
+  `SyncStatusViewModel`) stays above the tab bar on the main page (the tab's safe area,
   `NativeRootTabsModel.bottomInset`) and above the bar of the screen on top, which the screen
   reports to the root through `NativeHeightHost`; the card sits where `DayStudyBackgroundCardLayout` puts it. Each view
   only takes the room its content reports, so the screens below keep their taps. `NativeRootNavigation` opens the

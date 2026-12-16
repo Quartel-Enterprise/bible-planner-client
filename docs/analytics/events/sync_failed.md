@@ -6,11 +6,11 @@ Captures a failed snapshot pull: a logged-in, connected user did not receive (pa
 
 ## When it fires
 
-A `Synchronizer.pullSnapshot()` throws during the `SyncCoordinator`'s pull-on-connect cycle.
+A `Synchronizer`'s snapshot fetch or apply throws during one of the `SyncCoordinator`'s pulls: on each realtime `CONNECTED`, or right after a sign-in. One event per pull, however many datasets failed.
 
 ## Trigger source
 
-`core/sync/.../SyncCoordinator.kt` — `pullOnConnected()`, the `onFailure` branch of `suspendRunCatching { synchronizer.pullSnapshot() }` (not a ViewModel; background pipeline)
+`core/sync/.../SnapshotPuller.kt` — `fetchAndApplyAll()`, when any fetch or apply fails, called from `SyncCoordinator`'s `SessionPuller.pull()` (not a ViewModel; background pipeline)
 
 ## Parameters
 
