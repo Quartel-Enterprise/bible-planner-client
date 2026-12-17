@@ -4,11 +4,6 @@ import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
-import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.core.utils.locale.toLocaleTag
-
-// Why: the language param's value when the filter goes back to every language.
-private const val ALL_LANGUAGES = "all"
 
 sealed interface BibleVersionUiEvent : UiEvent {
     data class OnDownload(
@@ -85,18 +80,26 @@ sealed interface BibleVersionUiEvent : UiEvent {
         )
     }
 
-    data class OnLanguageFilterSelect(
-        val language: Language?,
-    ) : BibleVersionUiEvent {
+    data object OnToggleFilterMenu : BibleVersionUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.BIBLE_VERSION_LANGUAGE_FILTER_CHANGED,
-            params = mapOf(AnalyticsParams.LANGUAGE to (language?.toLocaleTag() ?: ALL_LANGUAGES)),
+            name = AnalyticsEventNames.BIBLE_VERSION_FILTER_MENU_OPENED,
+            params = emptyMap(),
         )
     }
 
-    data object OnDownloadedFilterToggle : BibleVersionUiEvent {
+    data object OnDismissFilterMenu : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BIBLE_VERSION_FILTER_MENU_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
+    // Why: the ViewModel reports whether the filter ended on or off, which picking another language changes.
+    data class OnToggleFilter(
+        val filterType: BibleVersionFilterType,
+    ) : BibleVersionUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            AnalyticsEventNames.BIBLE_VERSION_DOWNLOADED_FILTER_TOGGLED,
+            AnalyticsEventNames.BIBLE_VERSION_FILTER_TOGGLED,
         )
     }
 

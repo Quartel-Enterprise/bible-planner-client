@@ -222,36 +222,36 @@ struct BibleVersionView: View {
         .listRowBackground(Color.clear)
     }
 
-    /// The downloaded toggle and the language, each with its symbol; the bar's symbol fills while one hides versions.
+    /// The shared filter menu: the downloaded toggle, then the languages, which exclude each other; the bar's symbol
+    /// fills while a filter hides versions.
     private func filterMenu(strings: BibleVersionText) -> some View {
-        let isFiltering = success?.isFiltering == true
-        let selectedLanguage = success?.selectedLanguage
+        let options = success?.filterOptions ?? []
+        let types = options.map(\.type)
+        let selected = Set(options.filter(\.isSelected).map(\.type))
         let languageNames = PreferencesText(localization: localization)
+        let onToggle: (BibleVersionFilterType) -> Void = { type in
+            model.send(BibleVersionUiEventOnToggleFilter(filterType: type))
+        }
         return Menu {
-            Toggle(isOn: Binding(
-                get: { success?.isDownloadedOnly == true },
-                set: { _ in model.send(BibleVersionUiEventOnDownloadedFilterToggle.shared) }
-            )) {
-                Label(strings.text("filter_downloaded"), systemImage: "arrow.down.circle")
-            }
-            Picker(strings.text("filter_language"), selection: Binding<Language?>(
-                get: { selectedLanguage },
-                set: { language in
-                    if language != selectedLanguage {
-                        model.send(BibleVersionUiEventOnLanguageFilterSelect(language: language))
-                    }
-                }
-            )) {
-                Label(strings.text("filter_all_languages"), systemImage: "globe")
-                    .tag(Language?.none)
-                ForEach(success?.languageOptions ?? [], id: \.self) { language in
-                    Label(languageNames.languageName(language), systemImage: "character.bubble")
-                        .tag(Language?.some(language))
-                }
-            }
-            .pickerStyle(.inline)
+            ListFilterSection(
+                title: nil,
+                options: types.filter { $0 is BibleVersionFilterTypeDownloaded },
+                isSelected: selected.contains,
+                label: { _ in Label(strings.text("filter_downloaded"), systemImage: "arrow.down.circle") },
+                onToggle: onToggle
+            )
+            ListFilterSection(
+                title: strings.text("filter_language"),
+                options: types.filter { $0 is BibleVersionFilterTypeByLanguage },
+                isSelected: selected.contains,
+                label: { type in
+                    let language = (type as? BibleVersionFilterTypeByLanguage)?.language
+                    return Label(language.map(languageNames.languageName) ?? "", systemImage: "character.bubble")
+                },
+                onToggle: onToggle
+            )
         } label: {
-            Label(strings.text("filter"), systemImage: BarSymbol.filter(isActive: isFiltering))
+            Label(strings.text("filter"), systemImage: BarSymbol.filter(isActive: success?.isFiltering == true))
         }
         .disabled(success == nil)
     }

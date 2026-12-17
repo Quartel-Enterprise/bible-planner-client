@@ -3,6 +3,8 @@
  * BibleVersionPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
+import type { ListFilterOption } from '@/features/search/ListMenus'
+
 export interface BibleVersion {
   readonly id: string
   readonly name: string
@@ -31,11 +33,8 @@ export interface BibleVersionsState {
   /** Only the versions the search and the filters keep; empty while loading, on an error or when nothing matches. */
   readonly groups: readonly BibleVersionGroup[]
   readonly searchQuery: string
-  /** Every language there is a version of, as locale tags, the app's language first. */
-  readonly languageOptions: readonly string[]
-  /** The language filter's locale tag, null while every language shows. */
-  readonly selectedLanguage: string | null | undefined
-  readonly isDownloadedOnly: boolean
+  /** "downloaded", then a locale tag for every language there is a version of, the app's language first. */
+  readonly filterOptions: readonly ListFilterOption[]
   /** Whether a filter (not the search) hides versions, which the filter button shows. */
   readonly isFiltering: boolean
   /** Nothing matches the search and the filters, so the screen offers to clear them. */
@@ -51,9 +50,9 @@ export interface BibleVersionEvents {
   handleUpdate(versionId: string): void
   handleDelete(versionId: string): void
   handleSearchQueryChange(query: string): void
-  /** languageTag is one of languageOptions, or null for every language. */
-  handleLanguageFilterSelect(languageTag: string | null): void
-  handleDownloadedFilterToggle(): void
+  /** filter is one of filterOptions' types. */
+  handleFilterToggle(filter: string): void
+  handleFilterMenuOpenChange(isOpen: boolean): void
   handleClearFilters(): void
   handleRetry(): void
   handleDismiss(): void

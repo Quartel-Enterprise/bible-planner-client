@@ -33,7 +33,6 @@
 "search" = "Buscar versiones";
 "filter" = "Filtrar";
 "filter_downloaded" = "Descargadas";
-"filter_all_languages" = "Todos los idiomas";
 "filter_language" = "Idioma";
 "no_results_title" = "No se encontraron versiones";
 "no_results_query" = "Nada coincide con “%@”.";

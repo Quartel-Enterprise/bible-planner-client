@@ -1,4 +1,4 @@
-import { Download, Globe, Languages, ListFilter, Pause, Play, RefreshCw, SearchX, Trash2, X } from 'lucide-react'
+import { Download, Languages, Pause, Play, RefreshCw, SearchX, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
@@ -8,26 +8,19 @@ import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Progress } from '@/components/ui/progress'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { ListFilterMenu } from '@/features/search/ListMenus'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
-import { useScreenOverlay } from '@/navigation/screenVisibility'
 import { languageName, statusText } from './format'
 import type { BibleVersion, BibleVersionEvents, BibleVersionsState } from './model'
 import { VersionAbbreviation } from './VersionAbbreviation'
+
+/** The downloaded filter's type; the other filters are the languages' locale tags. */
+const DOWNLOADED = 'downloaded'
 
 function ActionButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -168,57 +161,32 @@ function VersionGroups({ state, events }: { state: BibleVersionsState; events: B
   )
 }
 
-/** Every language, or one; the radio item's value for "All languages", since a radio group's values are strings. */
-const ALL_LANGUAGES = 'all'
-
-/** Downloaded, toggled on its own, and the language, one at a time; each with its icon, as on the other UIs. */
+/** The shared filter menu: Downloaded, then the languages, which exclude each other, each with its icon. */
 function FilterMenu({ state, events }: { state: BibleVersionsState; events: BibleVersionEvents }) {
   const { bibleVersion: strings, languageNames } = useMessages()
-  const menu = useScreenOverlay(() => undefined)
+  const languageTypes = state.filterOptions.map((option) => option.type).filter((type) => type !== DOWNLOADED)
+  const labels: Record<string, string> = { [DOWNLOADED]: strings.filterDownloaded }
+  const icons: Record<string, LucideIcon> = { [DOWNLOADED]: Download }
+  for (const language of languageTypes) {
+    labels[language] = languageName(language, languageNames)
+    icons[language] = Languages
+  }
   return (
-    <DropdownMenu {...menu}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant={state.isFiltering ? 'secondary' : 'outline'}
-          size="icon"
-          aria-label={strings.filter}
-          title={strings.filter}
-          className={state.isFiltering ? undefined : 'bg-background'}
-        >
-          <ListFilter aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuCheckboxItem
-          checked={state.isDownloadedOnly}
-          onCheckedChange={() => {
-            events.handleDownloadedFilterToggle()
-          }}
-        >
-          <Download aria-hidden />
-          {strings.filterDownloaded}
-        </DropdownMenuCheckboxItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>{strings.filterLanguage}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={state.selectedLanguage ?? ALL_LANGUAGES}
-          onValueChange={(value) => {
-            events.handleLanguageFilterSelect(value === ALL_LANGUAGES ? null : value)
-          }}
-        >
-          <DropdownMenuRadioItem value={ALL_LANGUAGES}>
-            <Globe aria-hidden />
-            {strings.filterAllLanguages}
-          </DropdownMenuRadioItem>
-          {state.languageOptions.map((language) => (
-            <DropdownMenuRadioItem key={language} value={language}>
-              <Languages aria-hidden />
-              {languageName(language, languageNames)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ListFilterMenu
+      options={state.filterOptions}
+      labels={labels}
+      icons={icons}
+      groups={[
+        { title: '', types: [DOWNLOADED] },
+        { title: strings.filterLanguage, types: languageTypes },
+      ]}
+      onToggle={(type) => {
+        events.handleFilterToggle(type)
+      }}
+      onOpenChange={(isOpen) => {
+        events.handleFilterMenuOpenChange(isOpen)
+      }}
+    />
   )
 }
 

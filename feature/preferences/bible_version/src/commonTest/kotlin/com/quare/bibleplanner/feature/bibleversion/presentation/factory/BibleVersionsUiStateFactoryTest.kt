@@ -1,10 +1,13 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation.factory
 
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
@@ -27,7 +30,16 @@ internal class BibleVersionsUiStateFactoryTest {
         )
 
         // When
-        val state = factory.create(flowOf(BibleVersionFilters.none)).first()
+        val state = factory
+            .create(
+                flowOf(
+                    BibleVersionFilters(
+                        query = "",
+                        activeFilters = emptySet(),
+                        isFilterMenuVisible = false,
+                    ),
+                ),
+            ).first()
 
         // Then
         assertEquals(
@@ -39,9 +51,17 @@ internal class BibleVersionsUiStateFactoryTest {
                     ),
                 ),
                 searchQuery = "",
-                languageOptions = listOf(Language.PORTUGUESE_BRAZIL),
-                selectedLanguage = null,
-                isDownloadedOnly = false,
+                filterOptions = listOf(
+                    FilterOptionModel(
+                        type = BibleVersionFilterType.Downloaded,
+                        isSelected = false,
+                    ),
+                    FilterOptionModel(
+                        type = BibleVersionFilterType.ByLanguage(Language.PORTUGUESE_BRAZIL),
+                        isSelected = false,
+                    ),
+                ),
+                isFilterMenuVisible = false,
             ),
             actual = state,
         )
@@ -58,7 +78,16 @@ internal class BibleVersionsUiStateFactoryTest {
         )
 
         // When
-        val state = factory.create(flowOf(BibleVersionFilters.none)).first()
+        val state = factory
+            .create(
+                flowOf(
+                    BibleVersionFilters(
+                        query = "",
+                        activeFilters = emptySet(),
+                        isFilterMenuVisible = false,
+                    ),
+                ),
+            ).first()
 
         // Then
         assertEquals(
@@ -73,6 +102,6 @@ internal class BibleVersionsUiStateFactoryTest {
                 repository = repository,
                 getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
             ),
-            matcher = BibleVersionMatcher(),
+            matcher = BibleVersionMatcher(MatchNamesUseCase()),
         )
 }

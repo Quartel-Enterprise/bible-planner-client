@@ -24,6 +24,5 @@ query.
 
 ## Notes
 
-- Related: [bible_version_language_filter_changed](bible_version_language_filter_changed.md),
-  [bible_version_downloaded_filter_toggled](bible_version_downloaded_filter_toggled.md),
+- Related: [bible_version_filter_toggled](bible_version_filter_toggled.md),
   [bible_version_filters_cleared](bible_version_filters_cleared.md).

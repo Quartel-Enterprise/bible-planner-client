@@ -12,12 +12,17 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
+import com.quare.bibleplanner.core.search.presentation.FilterSelection
+import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.toAnalyticsValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +45,11 @@ class BibleVersionViewModel internal constructor(
     uiStateFactory: BibleVersionsUiStateFactory,
 ) : TrackedViewModel<BibleVersionUiEvent>(trackEvent) {
     private val searchTrackDebounceDelay: Duration = 1.seconds
-    private val filters = MutableStateFlow(BibleVersionFilters.none)
+    private val filterSelection = FilterSelection(
+        options = listOf(BibleVersionFilterType.Downloaded) + Language.entries.map(BibleVersionFilterType::ByLanguage),
+        exclusiveGroups = listOf(Language.entries.map(BibleVersionFilterType::ByLanguage).toSet()),
+    )
+    private val filters = MutableStateFlow(createFilters(query = ""))
     private var searchTrackJob: Job? = null
 
     val uiState: StateFlow<BibleVersionsUiState> = uiStateFactory
@@ -72,11 +81,13 @@ class BibleVersionViewModel internal constructor(
 
             is BibleVersionUiEvent.OnSearchQueryChange -> changeQuery(event.query)
 
-            is BibleVersionUiEvent.OnLanguageFilterSelect -> filters.update { it.copy(language = event.language) }
+            BibleVersionUiEvent.OnToggleFilterMenu -> updateFilterSelection(filterSelection::toggleMenu)
 
-            BibleVersionUiEvent.OnDownloadedFilterToggle -> toggleDownloadedFilter()
+            BibleVersionUiEvent.OnDismissFilterMenu -> updateFilterSelection(filterSelection::dismissMenu)
 
-            BibleVersionUiEvent.OnClearFiltersClick -> filters.value = BibleVersionFilters.none
+            is BibleVersionUiEvent.OnToggleFilter -> toggleFilter(event.filterType)
+
+            BibleVersionUiEvent.OnClearFiltersClick -> clearFilters()
 
             BibleVersionUiEvent.TryToDownloadBibleVersionsAgain -> {
                 viewModelScope.launch {
@@ -111,14 +122,37 @@ class BibleVersionViewModel internal constructor(
         }
     }
 
-    private fun toggleDownloadedFilter() {
-        val isDownloadedOnly = !filters.value.isDownloadedOnly
-        filters.update { it.copy(isDownloadedOnly = isDownloadedOnly) }
+    private fun toggleFilter(filterType: BibleVersionFilterType) {
+        val isActive = filterSelection.toggle(filterType)
+        filters.update { createFilters(query = it.query) }
         trackEvent(
-            name = AnalyticsEventNames.BIBLE_VERSION_DOWNLOADED_FILTER_TOGGLED,
-            params = mapOf(AnalyticsParams.IS_ACTIVE to isDownloadedOnly),
+            name = AnalyticsEventNames.BIBLE_VERSION_FILTER_TOGGLED,
+            params = buildMap {
+                put(AnalyticsParams.FILTER_TYPE, filterType.toAnalyticsValue())
+                put(AnalyticsParams.IS_ACTIVE, isActive)
+                if (filterType is BibleVersionFilterType.ByLanguage) {
+                    put(AnalyticsParams.LANGUAGE, filterType.language.toLocaleTag())
+                }
+            },
         )
     }
+
+    private fun clearFilters() {
+        filterSelection.activeTypes.forEach(filterSelection::toggle)
+        filterSelection.dismissMenu()
+        filters.value = createFilters(query = "")
+    }
+
+    private fun updateFilterSelection(change: () -> Unit) {
+        change()
+        filters.update { createFilters(query = it.query) }
+    }
+
+    private fun createFilters(query: String): BibleVersionFilters = BibleVersionFilters(
+        query = query,
+        activeFilters = filterSelection.activeTypes,
+        isFilterMenuVisible = filterSelection.isMenuVisible,
+    )
 
     private fun downloadVersion(id: String) {
         downloaderFacade.downloadVersion(id)

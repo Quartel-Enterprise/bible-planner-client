@@ -24,9 +24,8 @@
     <string name="bible_version_close">Close</string>
     <string name="bible_version_search">Search versions</string>
     <string name="bible_version_clear_search">Clear search</string>
-    <string name="bible_version_filter">Filter</string>
     <string name="bible_version_filter_downloaded">Downloaded</string>
-    <string name="bible_version_filter_all_languages">All languages</string>
+    <string name="bible_version_filter_language">Language</string>
     <string name="bible_version_no_results_title">No versions found</string>
     <string name="bible_version_no_results_query">Nothing matches “%1$s”.</string>
     <string name="bible_version_no_results_filters">No version matches the filters you picked.</string>

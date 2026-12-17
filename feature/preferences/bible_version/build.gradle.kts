@@ -25,6 +25,7 @@ kotlin {
             implementation(projects.core.model)
             api(projects.core.presentation)
             implementation(projects.core.books)
+            api(projects.core.search)
             implementation(projects.core.network)
             implementation(projects.core.utils)
 

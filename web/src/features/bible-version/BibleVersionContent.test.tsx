@@ -134,32 +134,40 @@ describe('BibleVersionContent', () => {
     expect(events.handleSearchQueryChange.mock.calls).toEqual([['a'], ['ar'], ['']])
   })
 
-  it('marks the active filters and sends the ones picked', () => {
+  it('marks the active filters, grouping the languages, and reports opening the menu', () => {
     const events = fakeEvents()
     render(
       <BibleVersionContent
-        state={aState({ isDownloadedOnly: true, selectedLanguage: 'en', isFiltering: true })}
+        state={aState({
+          filterOptions: [
+            { type: 'downloaded', isSelected: true },
+            { type: 'pt-BR', isSelected: false },
+            { type: 'en', isSelected: true },
+          ],
+          isFiltering: true,
+        })}
         events={events}
       />,
     )
     const menu = openFilterMenu()
 
+    expect(events.handleFilterMenuOpenChange).toHaveBeenCalledWith(true)
     expect(within(menu).getByRole('menuitemcheckbox', { name: 'Downloaded' }).getAttribute('aria-checked')).toBe('true')
-    expect(within(menu).getByRole('menuitemradio', { name: 'English' }).getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'All languages' }))
-
-    expect(events.handleLanguageFilterSelect).toHaveBeenCalledWith(null)
+    const languages = within(menu).getByRole('group', { name: 'Language' })
+    expect(within(languages).getByRole('menuitemcheckbox', { name: 'English' }).getAttribute('aria-checked')).toBe('true')
+    expect(
+      within(languages).getByRole('menuitemcheckbox', { name: 'Portuguese (Brazil)' }).getAttribute('aria-checked'),
+    ).toBe('false')
   })
 
-  it('toggles the downloaded filter and picks a language from the menu', () => {
+  it('toggles the downloaded filter and a language from the menu', () => {
     const events = fakeEvents()
     render(<BibleVersionContent state={aState()} events={events} />)
 
     fireEvent.click(within(openFilterMenu()).getByRole('menuitemcheckbox', { name: 'Downloaded' }))
-    fireEvent.click(within(openFilterMenu()).getByRole('menuitemradio', { name: 'Portuguese (Brazil)' }))
+    fireEvent.click(within(openFilterMenu()).getByRole('menuitemcheckbox', { name: 'Portuguese (Brazil)' }))
 
-    expect(events.handleDownloadedFilterToggle).toHaveBeenCalledOnce()
-    expect(events.handleLanguageFilterSelect).toHaveBeenCalledWith('pt-BR')
+    expect(events.handleFilterToggle.mock.calls).toEqual([['downloaded'], ['pt-BR']])
   })
 
   it('offers to clear a search that matches nothing, which also empties the field', () => {
@@ -178,7 +186,7 @@ describe('BibleVersionContent', () => {
   it('says the filters, not the search, hide every version', () => {
     render(
       <BibleVersionContent
-        state={aState({ groups: [], isDownloadedOnly: true, isFiltering: true, hasNoResults: true })}
+        state={aState({ groups: [], isFiltering: true, hasNoResults: true })}
         events={fakeEvents()}
       />,
     )

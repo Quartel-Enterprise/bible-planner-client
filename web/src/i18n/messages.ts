@@ -1149,9 +1149,7 @@ export const messages: Record<Locale, Messages> = {
       close: 'Close',
       search: 'Search versions',
       clearSearch: 'Clear search',
-      filter: 'Filter',
       filterDownloaded: 'Downloaded',
-      filterAllLanguages: 'All languages',
       filterLanguage: 'Language',
       noResultsTitle: 'No versions found',
       noResultsQuery: (query) => `Nothing matches “${query}”.`,
@@ -2583,9 +2581,7 @@ export const messages: Record<Locale, Messages> = {
       close: 'Fechar',
       search: 'Buscar versões',
       clearSearch: 'Limpar busca',
-      filter: 'Filtrar',
       filterDownloaded: 'Baixadas',
-      filterAllLanguages: 'Todos os idiomas',
       filterLanguage: 'Idioma',
       noResultsTitle: 'Nenhuma versão encontrada',
       noResultsQuery: (query) => `Nada corresponde a “${query}”.`,
@@ -4033,9 +4029,7 @@ export const messages: Record<Locale, Messages> = {
       close: 'Cerrar',
       search: 'Buscar versiones',
       clearSearch: 'Borrar búsqueda',
-      filter: 'Filtrar',
       filterDownloaded: 'Descargadas',
-      filterAllLanguages: 'Todos los idiomas',
       filterLanguage: 'Idioma',
       noResultsTitle: 'No se encontraron versiones',
       noResultsQuery: (query) => `Nada coincide con “${query}”.`,
@@ -5055,9 +5049,7 @@ export interface BibleVersionMessages {
   close: string
   search: string
   clearSearch: string
-  filter: string
   filterDownloaded: string
-  filterAllLanguages: string
   filterLanguage: string
   noResultsTitle: string
   noResultsQuery: (query: string) => string

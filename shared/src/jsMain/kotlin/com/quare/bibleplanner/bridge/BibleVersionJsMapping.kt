@@ -2,8 +2,12 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
+import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
+
+private const val DOWNLOADED_FILTER_KEY = "downloaded"
 
 /*
  * Why: the mapping of BibleVersionPresenter lives in a file that isn't @JsExport, so its helpers stay out of the
@@ -24,9 +28,13 @@ internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
                 )
             }.toTypedArray(),
         searchQuery = searchQuery,
-        languageOptions = languageOptions.map { language -> language.toLocaleTag() }.toTypedArray(),
-        selectedLanguage = selectedLanguage?.toLocaleTag(),
-        isDownloadedOnly = isDownloadedOnly,
+        filterOptions = filterOptions
+            .map { option ->
+                JsFilterOption(
+                    type = option.type.toJsKey(),
+                    isSelected = option.isSelected,
+                )
+            }.toTypedArray(),
         isFiltering = isFiltering,
         hasNoResults = hasNoResults,
     )
@@ -36,12 +44,22 @@ private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVe
     status = status,
     groups = emptyArray(),
     searchQuery = "",
-    languageOptions = emptyArray(),
-    selectedLanguage = null,
-    isDownloadedOnly = false,
+    filterOptions = emptyArray(),
     isFiltering = false,
     hasNoResults = false,
 )
+
+private fun BibleVersionFilterType.toJsKey(): String = when (this) {
+    BibleVersionFilterType.Downloaded -> DOWNLOADED_FILTER_KEY
+    is BibleVersionFilterType.ByLanguage -> language.toLocaleTag()
+}
+
+// Why: the key handleFilterToggle gets back, null for one that names no filter.
+internal fun String.toBibleVersionFilterType(): BibleVersionFilterType? = if (this == DOWNLOADED_FILTER_KEY) {
+    BibleVersionFilterType.Downloaded
+} else {
+    toLanguageOrNull()?.let(BibleVersionFilterType::ByLanguage)
+}
 
 private fun BibleModel.toJs(): JsBibleVersion = JsBibleVersion(
     id = version.id,

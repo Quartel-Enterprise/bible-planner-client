@@ -1,34 +1,22 @@
 package com.quare.bibleplanner.android.feature.bibleversion
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,7 +24,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
+import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
+import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
+import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
 import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 
@@ -122,87 +114,39 @@ private fun BibleVersionFilterButton(
     state: BibleVersionsUiState.Success,
     onEvent: (BibleVersionUiEvent) -> Unit,
 ) {
-    var isMenuOpen by rememberSaveable { mutableStateOf(false) }
-    Box {
-        val filterIcon: @Composable () -> Unit = {
-            Icon(
-                imageVector = Icons.Default.FilterList,
-                contentDescription = stringResource(R.string.bible_version_filter),
-            )
-        }
-        // Why: the filled button says a filter hides versions while the menu is closed.
-        if (state.isFiltering) {
-            FilledTonalIconButton(
-                onClick = { isMenuOpen = true },
-                content = filterIcon,
-            )
-        } else {
-            IconButton(
-                onClick = { isMenuOpen = true },
-                content = filterIcon,
-            )
-        }
-        DropdownMenu(
-            expanded = isMenuOpen,
-            onDismissRequest = { isMenuOpen = false },
-        ) {
-            FilterMenuItem(
-                title = stringResource(R.string.bible_version_filter_downloaded),
-                icon = Icons.Default.DownloadDone,
-                isSelected = state.isDownloadedOnly,
-                onClick = { onEvent(BibleVersionUiEvent.OnDownloadedFilterToggle) },
-            )
-            HorizontalDivider()
-            FilterMenuItem(
-                title = stringResource(R.string.bible_version_filter_all_languages),
-                icon = Icons.Default.Language,
-                isSelected = state.selectedLanguage == null,
-                onClick = {
-                    isMenuOpen = false
-                    onEvent(BibleVersionUiEvent.OnLanguageFilterSelect(null))
-                },
-            )
-            state.languageOptions.forEach { language ->
-                FilterMenuItem(
-                    title = stringResource(language.toNameRes()),
-                    icon = Icons.Default.Translate,
-                    isSelected = state.selectedLanguage == language,
-                    onClick = {
-                        isMenuOpen = false
-                        onEvent(BibleVersionUiEvent.OnLanguageFilterSelect(language))
-                    },
-                )
-            }
-        }
+    val options = state.filterOptions.map { option ->
+        option.type to ListMenuOption(
+            title = option.type.toTitle(),
+            icon = option.type.toIcon(),
+            isSelected = option.isSelected,
+            onClick = { onEvent(BibleVersionUiEvent.OnToggleFilter(option.type)) },
+        )
     }
+    ListFilterButton(
+        isActive = state.isFiltering,
+        isMenuVisible = state.isFilterMenuVisible,
+        groups = listOf(
+            ListMenuGroup(
+                title = null,
+                options = options.filter { (type, _) -> type is BibleVersionFilterType.Downloaded }.map { it.second },
+            ),
+            ListMenuGroup(
+                title = stringResource(R.string.bible_version_filter_language),
+                options = options.filter { (type, _) -> type is BibleVersionFilterType.ByLanguage }.map { it.second },
+            ),
+        ),
+        onToggleMenu = { onEvent(BibleVersionUiEvent.OnToggleFilterMenu) },
+        onDismissMenu = { onEvent(BibleVersionUiEvent.OnDismissFilterMenu) },
+    )
 }
 
 @Composable
-private fun FilterMenuItem(
-    title: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(text = title) },
-        onClick = onClick,
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-            )
-        },
-        trailingIcon = if (isSelected) {
-            {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        } else {
-            null
-        },
-    )
+private fun BibleVersionFilterType.toTitle(): String = when (this) {
+    BibleVersionFilterType.Downloaded -> stringResource(R.string.bible_version_filter_downloaded)
+    is BibleVersionFilterType.ByLanguage -> stringResource(language.toNameRes())
+}
+
+private fun BibleVersionFilterType.toIcon(): ImageVector = when (this) {
+    BibleVersionFilterType.Downloaded -> Icons.Default.DownloadDone
+    is BibleVersionFilterType.ByLanguage -> Icons.Default.Translate
 }

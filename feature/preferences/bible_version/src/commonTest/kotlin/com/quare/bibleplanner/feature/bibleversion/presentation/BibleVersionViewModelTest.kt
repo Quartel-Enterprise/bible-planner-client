@@ -11,6 +11,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
+import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVersionDownloadUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
@@ -22,6 +24,7 @@ import com.quare.bibleplanner.feature.bibleversion.fake.RecordingNotificationPer
 import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
@@ -87,9 +90,17 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     searchQuery = "",
-                    languageOptions = listOf(Language.PORTUGUESE_BRAZIL),
-                    selectedLanguage = null,
-                    isDownloadedOnly = false,
+                    filterOptions = listOf(
+                        FilterOptionModel(
+                            type = BibleVersionFilterType.Downloaded,
+                            isSelected = false,
+                        ),
+                        FilterOptionModel(
+                            type = BibleVersionFilterType.ByLanguage(Language.PORTUGUESE_BRAZIL),
+                            isSelected = false,
+                        ),
+                    ),
+                    isFilterMenuVisible = false,
                 ),
                 actual = state,
             )
@@ -290,9 +301,17 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     searchQuery = "",
-                    languageOptions = listOf(Language.PORTUGUESE_BRAZIL),
-                    selectedLanguage = null,
-                    isDownloadedOnly = false,
+                    filterOptions = listOf(
+                        FilterOptionModel(
+                            type = BibleVersionFilterType.Downloaded,
+                            isSelected = false,
+                        ),
+                        FilterOptionModel(
+                            type = BibleVersionFilterType.ByLanguage(Language.PORTUGUESE_BRAZIL),
+                            isSelected = false,
+                        ),
+                    ),
+                    isFilterMenuVisible = false,
                 ),
                 actual = watchedStates.last(),
             )
@@ -345,7 +364,7 @@ internal class BibleVersionViewModelTest {
                     repository = bibleRepository,
                     getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
                 ),
-                matcher = BibleVersionMatcher(),
+                matcher = BibleVersionMatcher(MatchNamesUseCase()),
             ),
         )
         backgroundScope.launch { navigator.commands.collect { commands += it } }

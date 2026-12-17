@@ -3,7 +3,6 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
-import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.feature.bibleversion.presentation.BibleVersionViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import org.koin.mp.KoinPlatform
@@ -11,16 +10,14 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't use the sealed BibleVersionsUiState, an enum or a Long, so the versions cross as plain
  * values: status is "loading", "error" or "success", and groups (empty until it succeeds, or when nothing matches)
- * keep the order the ViewModel gives the languages. languageOptions and selectedLanguage (null for every language)
- * are locale tags, as group.language is.
+ * keep the order the ViewModel gives the languages. A filter option's type is "downloaded" or a language's locale tag,
+ * as group.language is.
  */
 class JsBibleVersionsState internal constructor(
     val status: String,
     val groups: Array<JsBibleVersionGroup>,
     val searchQuery: String,
-    val languageOptions: Array<String>,
-    val selectedLanguage: String?,
-    val isDownloadedOnly: Boolean,
+    val filterOptions: Array<JsFilterOption>,
     val isFiltering: Boolean,
     val hasNoResults: Boolean,
 )
@@ -91,13 +88,12 @@ class BibleVersionPresenter {
         send(BibleVersionUiEvent.OnSearchQueryChange(query))
     }
 
-    // Why: languageTag is a locale tag from languageOptions, or null for every language.
-    fun handleLanguageFilterSelect(languageTag: String?) {
-        send(BibleVersionUiEvent.OnLanguageFilterSelect(languageTag?.toLanguageOrNull()))
+    fun handleFilterToggle(filter: String) {
+        send(BibleVersionUiEvent.OnToggleFilter(filter.toBibleVersionFilterType() ?: return))
     }
 
-    fun handleDownloadedFilterToggle() {
-        send(BibleVersionUiEvent.OnDownloadedFilterToggle)
+    fun handleFilterMenuOpenChange(isOpen: Boolean) {
+        send(if (isOpen) BibleVersionUiEvent.OnToggleFilterMenu else BibleVersionUiEvent.OnDismissFilterMenu)
     }
 
     fun handleClearFilters() {
