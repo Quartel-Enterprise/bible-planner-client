@@ -354,7 +354,7 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   look before they go anywhere, so the release no longer renders them: App Store Connect copies the
   previous version's screenshots onto a new version, which the release creates right after its
   gate (`ios-prepare-version`), and `ios-submit` submits with those. To refresh them, while the
-  version is editable (before the release submits it, or with `submit_ios_for_review` off):
+  version is editable (before the release submits it, or with `submit_for_review` off):
   `APP_VERSION=X.Y.Z fastlane ios prepare_version` if the release hasn't created it yet, then
   `APP_VERSION=X.Y.Z fastlane ios upload_screenshots`, which captures, draws, stages and uploads
   every locale, then tidies the shelves. A submitted version's screenshots are locked, and the

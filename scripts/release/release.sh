@@ -51,20 +51,22 @@ if [ -n "$version" ] && ! printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0
 fi
 echo
 
+# A pre-release always ships both phone apps (the workflow refuses one without them).
+android="true"
+ios="true"
 if [ "$prerelease" = "true" ]; then
-  platforms="all"
   track="internal"
-  submit_ios="false"
+  submit="false"
 else
   # --- platforms ----------------------------------------------------------
-  echo "Platforms to release:"
-  echo "  1) all      (default: android + ios)"
+  echo "Phone platforms to release:"
+  echo "  1) android + ios (default)"
   echo "  2) android"
   echo "  3) ios"
   case "$(ask 'choose [1]: ')" in
-    ""|1) platforms="all" ;;
-    2)    platforms="android" ;;
-    3)    platforms="ios" ;;
+    ""|1) ;;
+    2)    ios="false" ;;
+    3)    android="false" ;;
     *)    echo "Invalid option." >&2; exit 1 ;;
   esac
   echo
@@ -85,6 +87,22 @@ else
   echo
 fi
 
+# --- macos ----------------------------------------------------------------
+# Only with both phone apps: the workflow refuses the Mac without them, since only then does
+# finalize commit the build number the Mac build takes.
+macos="false"
+if [ "$android" = "true" ] && [ "$ios" = "true" ]; then
+  if [ "$MACOS_DEFAULT" = "true" ]; then macos_hint="Y/n"; else macos_hint="y/N"; fi
+  echo "Release the Mac app to the Mac App Store too?"
+  case "$(ask "macOS? [$macos_hint]: ")" in
+    "")       macos="$MACOS_DEFAULT" ;;
+    [Yy]*)    macos="true" ;;
+    [Nn]*)    macos="false" ;;
+    *)        echo "Invalid option." >&2; exit 1 ;;
+  esac
+  echo
+fi
+
 # --- complete_android_release --------------------------------------------
 echo "Roll out the Android release? (No = upload to the track as a draft)"
 case "$(ask 'roll out? [Y/n]: ')" in
@@ -95,11 +113,11 @@ esac
 echo
 
 if [ "$prerelease" != "true" ]; then
-  # --- submit_ios_for_review ----------------------------------------------
-  echo "Submit the iOS build for App Store review? (No = upload to TestFlight only)"
+  # --- submit_for_review --------------------------------------------------
+  echo "Submit the iOS and macOS builds for App Store review? (No = upload to TestFlight only)"
   case "$(ask 'submit? [Y/n]: ')" in
-    ""|[Yy]*) submit_ios="true" ;;
-    [Nn]*)    submit_ios="false" ;;
+    ""|[Yy]*) submit="true" ;;
+    [Nn]*)    submit="false" ;;
     *)        echo "Invalid option." >&2; exit 1 ;;
   esac
   echo
@@ -109,14 +127,16 @@ fi
 echo "Review:"
 echo "  release type             : $([ "$prerelease" = "true" ] && echo "pre-release (beta)" || echo "production")"
 echo "  version                  : ${version:-(from the release notes)}"
-echo "  platforms                : $platforms"
+echo "  android                  : $android"
+echo "  ios                      : $ios"
+echo "  macos                    : $macos"
 echo "  track                    : $track"
 echo "  complete_android_release : $complete_android"
-echo "  submit_ios_for_review    : $submit_ios"
+echo "  submit_for_review        : $submit"
 echo
 case "$(ask 'Trigger this release? [y/N]: ')" in
   [Yy]*) ;;
   *) echo "Cancelled."; exit 0 ;;
 esac
 
-dispatch_release "$version" "$platforms" "$track" "$complete_android" "$submit_ios" "$prerelease"
+dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease"

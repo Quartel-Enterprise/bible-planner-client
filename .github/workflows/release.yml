@@ -9,12 +9,16 @@ name: release
 #   2. The run pauses on the `Production` environment. Review the planned
 #      version in the summary, then approve to continue (or reject and start a
 #      new run with the `version` input to override).
-#   3. Android and iOS are built and uploaded to the stores. A full release
+#   3. The platforms the run picks — Android, iOS and macOS, each an input of
+#      its own — are built and uploaded to their stores. The Mac app is an App
+#      Store Connect app of its own (com.quare.bibleplanner.macos), released
+#      with the same version and build number as iOS. A full release
 #      also refreshes the Play listing's screenshots; a pre-release leaves
-#      them alone. The App Store's are captured on a Mac and uploaded by hand
-#      (`fastlane ios upload_screenshots`, see docs/store-listing-screenshots.md):
+#      them alone. The App Store's and the Mac App Store's are captured on a Mac
+#      and uploaded by hand (`fastlane ios upload_screenshots`, `fastlane mac
+#      upload_screenshots`, see docs/store-listing-screenshots.md):
 #      App Store Connect copies the previous version's onto the new one.
-#      A stable release of both apps (`all`) also deploys the website,
+#      A stable release of both phone apps also deploys the website,
 #      web.bibleplanner.app, from the same commit, version and notes.
 #      The builds check out the commit `plan` read, so the code that ships is
 #      the code the version was resolved from. Each job that packs or reads the
@@ -29,19 +33,22 @@ name: release
 #      version, its notes folded into the JSON files and the fragments it told
 #      removed — opens and squash-merges the merge-back PR into main, and
 #      publishes the GitHub release. It runs
-#      for the `all` platform selection only — the store release of both apps
-#      is what the tag and the version bump record.
+#      only when the run released both Android and iOS — the store release of
+#      both apps is what the tag and the version bump record — and, when the run
+#      also picked macOS, only once the Mac build is in too.
 #   5. `site-release-notes` sends a stable version's notes to the site, whose
 #      feed the apps read. Nothing waits on it: the release is in the stores
 #      and tagged by then, and the job can be run again on its own.
 #
 # Pre-release mode (`prerelease: true`) ships a beta build that never reaches
 # the public: Android goes to the Play internal track, iOS to TestFlight only
-# (no review submission). The release is named
+# (no review submission), and the Mac app, when picked, to TestFlight for
+# macOS too. The release is named
 # X.Y.Z-beta-N (N auto-incremented from the existing beta tags) — the suffix
 # lands on the Android versionName, the tag and the GitHub release, which is
 # published with the pre-release flag. Apple rejects suffixed version strings,
-# so the iOS build keeps the plain X.Y.Z and is told apart by its build number.
+# so the iOS and macOS builds keep the plain X.Y.Z and are told apart by their
+# build number.
 # `finalize` still runs, committing only the versionCode (the versionName in
 # version.xcconfig stays at the last stable until the real release, and the
 # fragments stay for it).
@@ -55,14 +62,21 @@ on:
         description: "Version X.Y.Z — leave blank to take it from the release notes' fragments"
         type: string
         required: false
-      platforms:
-        description: "Platforms to release"
-        type: choice
-        options:
-          - all
-          - android
-          - ios
-        default: all
+      android:
+        description: "Android, Google Play"
+        type: boolean
+        default: true
+      ios:
+        description: "iOS, App Store"
+        type: boolean
+        default: true
+      # Off until the Mac App Store app record and its signing are set up (docs/release-process.md,
+      # "Mac App Store"): a release that picks the Mac before then fails its macOS jobs, and finalize
+      # with them.
+      macos:
+        description: "macOS, Mac App Store"
+        type: boolean
+        default: false
       track:
         description: "Android Play Store track (ignored for pre-releases — forced to internal)"
         type: choice
@@ -76,12 +90,12 @@ on:
         description: "Roll out the Android release (uncheck to upload it as a draft)"
         type: boolean
         default: true
-      submit_ios_for_review:
-        description: "Submit the iOS build for App Store review (uncheck for a test run; ignored for pre-releases — forced off)"
+      submit_for_review:
+        description: "Submit the iOS and macOS builds for App Store review (uncheck for a test run; ignored for pre-releases — forced off)"
         type: boolean
         default: true
       prerelease:
-        description: "Pre-release (beta): Play internal track, TestFlight without review, GitHub pre-release tagged X.Y.Z-beta-N"
+        description: "Pre-release (beta): Play internal track, TestFlight (iOS and macOS) without review, GitHub pre-release tagged X.Y.Z-beta-N"
         type: boolean
         default: false
 
@@ -105,13 +119,28 @@ jobs:
       prerelease: ${{ steps.resolve.outputs.prerelease }}
       notes_ref: ${{ steps.resolve.outputs.notes_ref }}
     steps:
-      # A single-platform pre-release would skip finalize, leaving its
+      # A pre-release without both phone apps would skip finalize, leaving its
       # versionCode uncommitted — the next run would reuse it and Google Play
       # rejects duplicate codes.
       - name: Validate pre-release inputs
-        if: ${{ inputs.prerelease && inputs.platforms != 'all' }}
+        if: ${{ inputs.prerelease && !(inputs.android && inputs.ios) }}
         run: |
-          echo "::error::A pre-release must run with platforms 'all' so finalize can commit the versionCode bump."
+          echo "::error::A pre-release must release both Android and iOS so finalize can commit the versionCode bump."
+          exit 1
+
+      - name: Validate the platforms
+        if: ${{ !inputs.android && !inputs.ios && !inputs.macos }}
+        run: |
+          echo "::error::Pick at least one platform to release."
+          exit 1
+
+      # The Mac build takes the run's build number, and only finalize commits it, which needs both
+      # phone apps. A Mac run without them would leave main's versionCode behind, and the next
+      # release would reuse a build number the Mac App Store already holds.
+      - name: Validate the Mac inputs
+        if: ${{ inputs.macos && !(inputs.android && inputs.ios) }}
+        run: |
+          echo "::error::The Mac app is released with both Android and iOS, so finalize can commit the versionCode bump."
           exit 1
 
       - name: Checkout code
@@ -129,7 +158,7 @@ jobs:
   android-build:
     name: Android — build the AAB
     needs: plan
-    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'android' }}
+    if: ${{ inputs.android }}
     runs-on: ubuntu-latest
     environment: Production
     steps:
@@ -193,7 +222,7 @@ jobs:
   android-upload:
     name: Android — upload to Google Play
     needs: [plan, android-build]
-    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'android' }}
+    if: ${{ inputs.android }}
     runs-on: ubuntu-latest
     environment: Production
     steps:
@@ -261,7 +290,7 @@ jobs:
     # completed production rollout advances it. A beta, a test track or a draft would put next
     # version's screenshots on this version's public listing; dispatch the store-screenshots
     # workflow by hand when one of those graduates.
-    if: ${{ !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release && (inputs.platforms == 'all' || inputs.platforms == 'android') }}
+    if: ${{ !inputs.prerelease && inputs.track == 'production' && inputs.complete_android_release && inputs.android }}
     uses: ./.github/workflows/store-screenshots.yml
     with:
       validate_only: false
@@ -270,7 +299,7 @@ jobs:
   ios-build:
     name: iOS — build the IPA
     needs: plan
-    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'ios' }}
+    if: ${{ inputs.ios }}
     runs-on: macos-latest
     environment: Production
     steps:
@@ -380,7 +409,7 @@ jobs:
   ios-prepare-version:
     name: iOS — create the App Store version
     needs: [plan]
-    if: ${{ !inputs.prerelease && (inputs.platforms == 'all' || inputs.platforms == 'ios') }}
+    if: ${{ !inputs.prerelease && inputs.ios }}
     runs-on: ubuntu-latest
     environment: Production
     continue-on-error: true
@@ -410,7 +439,7 @@ jobs:
   ios-upload:
     name: iOS — upload to App Store Connect
     needs: [plan, ios-build]
-    if: ${{ inputs.platforms == 'all' || inputs.platforms == 'ios' }}
+    if: ${{ inputs.ios }}
     runs-on: macos-latest
     environment: Production
     steps:
@@ -491,16 +520,242 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
-          SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_ios_for_review }}
+          SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
+
+  # The Mac app, the native macosApp target, on the Mac App Store: an App Store Connect app of its own,
+  # com.quare.bibleplanner.macos, with the version and the build number iOS ships. The same four stages as
+  # iOS, each a job of its own for "Re-run failed jobs". None of them holds Android or iOS back; finalize
+  # waits for macos-submit when the run picked the Mac.
+  macos-build:
+    name: macOS — build the package
+    needs: plan
+    if: ${{ inputs.macos }}
+    # Kotlin 2.5's macOS platform libraries are built against the macOS 27 SDK, which macos-latest
+    # (Xcode 26.x) lacks: see ios-app.yml's macos-app job.
+    runs-on: xcode-27
+    environment: Production
+    env:
+      # fastlane reads the signing identity's name, "Antônio Vieira", with a US-ASCII regex otherwise.
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.notes_ref }}
+          fetch-depth: 1
+
+      - name: Select the latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      # As iOS: Apple refuses a suffixed version string, so a beta keeps the plain X.Y.Z.
+      - name: Bump version
+        run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
+
+      - name: Fold the release notes
+        run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
+
+      # No fit-macos-runner, as for ios-build: the release link needs the larger heap.
+      - name: Setup Gradle and Java
+        uses: ./.github/actions/gradle
+
+      - name: Read the Kotlin version
+        id: kotlin
+        run: echo "version=$(sed -nE 's/^kotlin = "(.*)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+      # ios-app.yml's macos-app entry, restore only, as ios-build reads xcode-build's.
+      - name: Restore the Kotlin/Native toolchain and macOS library caches
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-macos-target-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-macos-target-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      - name: Prepare SSH access to the certificates repo
+        env:
+          MATCH_SSH_PRIVATE_KEY: ${{ secrets.MATCH_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MATCH_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/match_ci_ssh"
+          chmod 600 "$RUNNER_TEMP/match_ci_ssh"
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
+
+      # The Mac's own Firebase app (bundle id com.quare.bibleplanner.macos), not the placeholder
+      # ios-app.yml writes: this build ships, and Crashlytics and Analytics read it. An empty secret
+      # would decode to an empty file and only fail inside xcodebuild, after the Kotlin link.
+      - name: Decode Firebase config and local properties
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_MACOS: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_MACOS }}
+          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST_MACOS" ]; then
+            echo "::error::The GOOGLE_SERVICE_INFO_PLIST_MACOS secret is missing (docs/release-process.md, \"Mac App Store\")."
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICE_INFO_PLIST_MACOS" | base64 --decode > iosApp/macosApp/GoogleService-Info.plist
+          plutil -lint iosApp/macosApp/GoogleService-Info.plist
+          printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
+
+      - name: Build the signed package
+        run: fastlane mac build
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/match_ci_ssh -o IdentitiesOnly=yes
+
+      - name: Upload the package as a build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-pkg
+          path: build/macos/
+          # Signed binaries are downloadable by anyone on a public repo — keep them short-lived.
+          retention-days: 1
+          if-no-files-found: error
+
+  # As ios-prepare-version, on the Mac app's own record: created early, so App Store Connect is done
+  # copying the previous version's screenshots long before macos-submit, and the version is editable
+  # for the screenshots uploaded by hand (`fastlane mac upload_screenshots`). Should this fail,
+  # macos-submit creates the version as before.
+  macos-prepare-version:
+    name: macOS — create the Mac App Store version
+    needs: [plan]
+    if: ${{ !inputs.prerelease && inputs.macos }}
+    runs-on: ubuntu-latest
+    environment: Production
+    continue-on-error: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      - name: Create the Mac App Store version
+        run: fastlane mac prepare_version
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_VERSION: ${{ needs.plan.outputs.version }}
+
+  # The binary only, as ios-upload: the lane skips a build App Store Connect already holds.
+  macos-upload:
+    name: macOS — upload to App Store Connect
+    needs: [plan, macos-build]
+    if: ${{ inputs.macos }}
+    runs-on: macos-latest
+    environment: Production
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Bump version
+        run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      - name: Download the package build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: macos-pkg
+          path: build/macos/
+
+      - name: Upload to App Store Connect
+        run: fastlane mac upload
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+
+  # As ios-submit, on the Mac app's own version: "What's New" from the notes' common and Mac
+  # ("desktop") buckets, then the review submission. The rest of the Mac listing stays as App Store
+  # Connect has it. A Mac version with no screenshots in a locale is left unsubmitted.
+  macos-submit:
+    name: macOS — update What's New and submit for review
+    needs: [plan, macos-prepare-version, macos-upload]
+    if: ${{ !cancelled() && needs.macos-upload.result == 'success' }}
+    runs-on: macos-latest
+    environment: Production
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Bump version
+        run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
+
+      - name: Fold the release notes
+        run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      # Not uploaded again: the lane reads the version and the build number off it.
+      - name: Download the package build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: macos-pkg
+          path: build/macos/
+
+      - name: Update What's New and submit for review
+        run: fastlane mac submit
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
 
   # The website, deployed with the stores so web.bibleplanner.app tells the same version: it bakes the
   # versionName into the shared library (BuildKonfig's APP_VERSION) and shows the notes from the bundled
   # JSON files, so it is built from the commit `plan` read, bumped and with that commit's notes folded, as
   # the store builds are. Public releases of both apps only: a beta, a testing track, a draft Android
-  # rollout or an iOS build left unsubmitted never reaches the public site, and a single-store run is a
-  # retry or a test, not a release. It waits for both stores to take the build, as
+  # rollout or an iOS build left unsubmitted never reaches the public site, and a run without both phone apps is a
+  # retry or a test, not a release. It waits for both phone stores to take the build, as
   # finalize does, so a release that failed on the way never leaves the site telling a version no store
-  # has. Nothing waits on it, finalize included, and "Re-run failed jobs" deploys it again on its own.
+  # has. The Mac app is not waited on: the site is a release of the phone apps' version either way. Nothing
+  # waits on it, finalize included, and "Re-run failed jobs" deploys it again on its own.
   #
   # Named like web.yml's and web-site.yml's job, since setup-gradle keys the Gradle cache by the job id.
   react:
@@ -508,11 +763,12 @@ jobs:
     needs: [plan, android-upload, ios-submit]
     if: >-
       ${{ !cancelled()
-      && inputs.platforms == 'all'
+      && inputs.android
+      && inputs.ios
       && !inputs.prerelease
       && inputs.track == 'production'
       && inputs.complete_android_release
-      && inputs.submit_ios_for_review
+      && inputs.submit_for_review
       && needs.android-upload.result == 'success'
       && needs.ios-submit.result == 'success' }}
     runs-on: ubuntu-latest
@@ -550,7 +806,7 @@ jobs:
 
   finalize:
     name: Tag, release notes and merge-back
-    needs: [plan, android-upload, ios-submit]
+    needs: [plan, android-upload, ios-submit, macos-submit]
     # The condition carries a status check function, !cancelled(), which
     # replaces the implicit success(), so that the explicit result checks below
     # decide instead. Without them a failed upload would still be finalized.
@@ -558,14 +814,17 @@ jobs:
     # Both stores are asked for success by name, not just for the absence of a
     # failure: a job whose own dependency failed is skipped, not failed, so a
     # build that broke would otherwise reach this job as a harmless "skipped"
-    # upload and be tagged as released.
+    # upload and be tagged as released. The Mac is asked for the same way when
+    # the run picked it; left out, its jobs are skipped and nothing waits on them.
     if: >-
       ${{ !cancelled()
       && (inputs.prerelease || inputs.track == 'production')
-      && (inputs.platforms == 'all')
+      && inputs.android
+      && inputs.ios
       && needs.plan.result == 'success'
       && needs.android-upload.result == 'success'
       && needs.ios-submit.result == 'success'
+      && (!inputs.macos || needs.macos-submit.result == 'success')
       && !contains(needs.*.result, 'failure')
       && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest

@@ -4,7 +4,7 @@
 # on every platform — no prompts, no menu.
 #
 # Version is taken from the release notes' fragments. Android rolls out to production,
-# and iOS is submitted for App Store review.
+# and iOS is submitted for App Store review; so is macOS when MACOS_DEFAULT (_common.sh) says so.
 #
 # Requires the GitHub CLI (gh), installed and authenticated:
 #   https://cli.github.com
@@ -16,7 +16,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../_common.sh
 source "$SCRIPT_DIR/../_common.sh"
 
-echo "Bible Planner — production release (android + ios)"
+platforms="android + ios"
+[ "$MACOS_DEFAULT" = "true" ] && platforms="$platforms + macos"
+echo "Bible Planner — production release ($platforms)"
 echo "=================================================="
 
-dispatch_release "" "all" "production" "true" "true" "false"
+dispatch_release "" "true" "true" "$MACOS_DEFAULT" "production" "true" "true" "false"
