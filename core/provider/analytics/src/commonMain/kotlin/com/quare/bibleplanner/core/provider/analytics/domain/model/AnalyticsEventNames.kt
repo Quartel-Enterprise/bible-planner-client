@@ -406,6 +406,8 @@ object AnalyticsEventNames {
     const val EPISODE_MINI_PLAYER_CLICKED = "episode_mini_player_clicked"
     const val EPISODE_MINI_PLAYER_CONTROL_CLICKED = "episode_mini_player_control_clicked"
     const val EPISODE_MINI_PLAYER_CLOSED = "episode_mini_player_closed"
+    const val EPISODE_MINI_PLAYER_MOVED = "episode_mini_player_moved"
+    const val EPISODE_MINI_PLAYER_UNDOCKED = "episode_mini_player_undocked"
     const val EPISODE_PIP_ENTERED = "episode_pip_entered"
     const val EPISODE_PIP_CONTROL_CLICKED = "episode_pip_control_clicked"
     const val EPISODE_STARTED = "episode_started"

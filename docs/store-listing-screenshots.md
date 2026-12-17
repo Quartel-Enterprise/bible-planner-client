@@ -187,15 +187,16 @@ SKIP_MAC_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-mac.sh   # 
    the other apps asks itself to reopen, or it would get no window.
 3. **The defaults.** The seed sets the app's language and the window keeps its frame, both in the app's own defaults,
    the ones the developer's installed Bible Planner reads. So `capture-mac.sh` exports that domain
-   (`defaults export com.quare.bibleplanner.macos`) before the first launch and, once the app has quit, however the run
+   (`defaults export com.quare.bibleplanner.BiblePlanner`) before the first launch and, once the app has quit, however the run
    ends, empties the domain and imports the export back, since `defaults import` only adds keys. When the import
    fails, the export stays in `build/store-screenshots/mac-app-defaults.plist` to import by hand.
 4. **The art.** `frame-mac.sh` runs `capture-mac.sh`, draws the `mac` canvas with `ART_STORE=mac node compose.mjs`
    and stages it with `listing-art/stage-mac.mjs` in `fastlane/screenshots_mac/<locale>/<file>_mac.png`, apart
-   from the iOS app's, since the Mac app (`com.quare.bibleplanner.macos`) is an App Store Connect app of its own.
+   from the iOS app's, since they go to the Mac App Store platform of the same record.
 
-What it takes: whatever runs the script needs the Screen Recording permission (System Settings > Privacy &
-Security), and the window has to be on a Retina display: the script stops at the first capture narrower than 2880
+What it takes: whatever runs the script needs the Screen Recording and Full Disk Access permissions (System
+Settings > Privacy & Security), the second to save and restore the sandboxed app's defaults in its container, and the
+window has to be on a Retina display: the script stops at the first capture narrower than 2880
 pixels. Leave the keyboard and mouse alone while it runs, about ten seconds a capture.
 
 None of this has been checked on a Mac yet. Look at the first run's captures for the window's size and title bar, a

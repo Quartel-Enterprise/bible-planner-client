@@ -22,6 +22,7 @@ internal class ProPlanTypeMapper {
     private companion object {
         const val APPLE_MONTHLY_PRODUCT_ID = "com.quare.bibleplanner.premium.monthly"
         const val APPLE_ANNUAL_PRODUCT_ID = "com.quare.bibleplanner.premium.annual"
+
         const val PLAY_MONTHLY_PRODUCT_ID = "bibleplanner.premium:bibleplanner-premium-month"
         const val PLAY_ANNUAL_PRODUCT_ID = "bibleplanner.premium:bibleplanner-premium-year"
         const val WEB_MONTHLY_PRODUCT_ID = "prod_web_2"

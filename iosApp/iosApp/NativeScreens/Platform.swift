@@ -14,6 +14,7 @@ typealias PlatformViewController = UIViewController
 typealias PlatformHostingController<Content: View> = UIHostingController<Content>
 typealias PlatformView = UIView
 typealias PlatformPanGestureRecognizer = UIPanGestureRecognizer
+typealias PlatformEdgeInsets = UIEdgeInsets
 typealias PlatformImage = UIImage
 typealias PlatformFont = UIFont
 #else
@@ -21,6 +22,7 @@ typealias PlatformViewController = NSViewController
 typealias PlatformHostingController<Content: View> = NSHostingController<Content>
 typealias PlatformView = NSView
 typealias PlatformPanGestureRecognizer = NSPanGestureRecognizer
+typealias PlatformEdgeInsets = NSEdgeInsets
 typealias PlatformImage = NSImage
 typealias PlatformFont = NSFont
 

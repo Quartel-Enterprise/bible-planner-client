@@ -12,6 +12,9 @@ struct RootOverlayCard<Card: View>: View {
     let reportHeight: (CGFloat) -> Void
     /// Runs each time the card comes back.
     var onShow: () -> Void = {}
+    /// Asked as the card shows: true when something already flew to its place (the watch page's minimize), so it shows
+    /// there at once rather than slide up again.
+    var isEntranceSkipped: () -> Bool = { false }
     @ViewBuilder let card: () -> Card
 
     @State private var cardHeight: CGFloat = 0
@@ -36,6 +39,14 @@ struct RootOverlayCard<Card: View>: View {
             guard height > 0 else { return }
             reportHeight(height)
             guard !isEntered else { return }
+            if isEntranceSkipped() {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    isEntered = true
+                }
+                return
+            }
             withAnimation(.snappy) {
                 isEntered = true
             }

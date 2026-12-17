@@ -449,7 +449,7 @@ internal class EpisodeProgressRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN an episode finished in two languages WHEN marking it not listened THEN all restart unfinished`() =
+    fun `GIVEN an episode finished in two languages WHEN marking it not listened THEN unfinishes all in place`() =
         runTest {
             // Given
             prepareScenario(
@@ -473,12 +473,15 @@ internal class EpisodeProgressRepositoryImplTest {
 
             // Then
             assertEquals(
-                listOf("en", "pt-BR").map { language ->
+                listOf(
+                    "en" to 800.0,
+                    "pt-BR" to 700.0,
+                ).map { (language, positionSeconds) ->
                     EpisodeProgressEntity(
                         book = "genesis",
                         episode = 1,
                         language = language,
-                        positionSeconds = 0.0,
+                        positionSeconds = positionSeconds,
                         isFinished = false,
                         updatedAtEpochMillis = NOW,
                         finishedAtEpochMillis = 1_000L,

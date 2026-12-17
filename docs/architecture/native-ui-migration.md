@@ -93,8 +93,17 @@ platform after each one.
      (`feature/episodes`) gives the stage's scenes at the position, ten times a second while the card shows with the
      app in front, and every UI draws them as a small video at the window's end, YouTube's way: play or pause and a
      stop over the video, a thin progress line, half the window's width held between 184 and 320 points
-     (`EpisodeMiniVideoLayout`, `EpisodeMiniPlayer.videoWidth`, `miniVideo.ts`). The watch page's minimize lands its
-     stage on that video. A tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
+     (`EpisodeMiniVideoLayout`, `EpisodeMiniPlayer.videoWidth`, `miniVideo.ts`). The video can be dragged (touch, or
+     the mouse on the Mac and the web): let go, it goes to the nearest corner of where it was heading, and flung past a
+     side it docks there as a small tab ("Show the mini player") that brings it back, while the episode plays on. Each
+     UI reports the drag in its own units as `EpisodeMiniPlayerUiEvent.OnDragEnd`; `EpisodeMiniPlayerPlacementResolver`
+     picks the corner and the dock, and `EpisodeMiniPlayerUiState.placement` says where it rests (in memory; a hidden
+     mini player comes back undocked). Its room ends above the tab bar, the gesture bar, the rail and an iPad's top tab
+     bar (Android `getMiniVideoArea`, iOS and the Mac `episodeVideoArea`, the web `miniVideoArea`), and only a video in
+     a bottom corner keeps the pages' bottom clear. The watch page's minimize lands its stage on that video, in its
+     corner, whole: the video shows in its place rather than enter again (`EpisodeMiniVideoArrival`, the root holding
+     the landed stage on iOS until the video shows). On iOS 26 and later the floating tab bar leaves the tabs' safe
+     area at zero, so the root measures the `UITabBar` itself (`tabsBottomInset`). A tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
      and plays or pauses elsewhere. It steps aside while an episode player shows (`ShownEpisodePlayers`, as
      `ShownReaders` for a reader). A chapter and an episode
      can both keep a paused session, so `ObserveActiveListeningOwner` (`core/chapter_listening`) picks the one mini
@@ -461,10 +470,11 @@ name:
   retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, whose `OpenLink` action the
   screen opens, so both taps are tracked. A
   short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
-  unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. While the Mac waits
-  for the browser checkout (`billingOperation` is `PURCHASE`, not a restore), the screen says where to finish it and
-  offers "Open again", a link that sends `OnReopenCheckoutClick`. Subscribe spins only for a purchase; a restore
-  spins beside its own link.
+  unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. The Mac buys through
+  StoreKit, as iOS does, with RevenueCat's Apple SDK behind a Swift bridge (`RevenueCatMacStoreBilling`, see
+  [Mac billing](../setup_revenuecat.md#4-mac-billing)), so its paywall shows the Mac App Store's prices and its own
+  purchase sheet; the browser checkout and its "Open again" are the web's alone. Subscribe spins only for a purchase;
+  a restore spins beside its own link.
 - A sheet that asks for a decision (the paywall teaser, the study unlock, Pro unlocked, donating) has its symbol in
   the tint on a neutral tile (`AccentIconTile`), one filled capsule (`sheetMainButtonStyle()`), a tonal one for the
   second action (`sheetSecondaryButtonStyle()`) and a borderless dismissal. The donation methods take the tint, not
@@ -1052,8 +1062,8 @@ page opens from the `OpenLink` action the ViewModel answers with). While the sta
 `"purchase"`, a notice says to finish the payment in the browser's tab, with an "Open again" button that sends
 `OnReopenCheckoutClick` for a tab that was closed or blocked; a restore shows none. When the plans don't
 load, the error offers a retry, which sends `PaywallUiEvent.OnRetryClick` and moves the focus to the card's heading,
-since the skeleton takes the button away. The web graph's billing is the Mac app's
-(RevenueCat's REST API, with the checkout in a new tab), so the paywall names Stripe as where the payment goes. The
+since the skeleton takes the button away. The web graph's billing goes through RevenueCat's REST API, with the
+checkout in a new tab, so the paywall names Stripe as where the payment goes. The
 paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`, `src/features/congrats`) are
 `PromptDialog`s, short centered sheets whose buttons are the way out (the teaser's icon on a muted tile,
 `PromptIconTile`, the congratulations' a bare check, never gold, and one filled button), as is the donation dialog
@@ -1232,12 +1242,11 @@ Kotlin side comes first:
   bindings that were already the same, the notification permission (`AppleNotificationPermissionRequester`) and the
   download's end notifications with their tap routing (`DownloadResultNotifications`, `NotificationTapRouter`, which
   the shared `NotificationDelegate` in Swift calls). `macosMain` holds what differs: files in the app's own Application Support
-  and Caches folders (`resolveAppDataDirectory`, named after the bundle, since an app that isn't sandboxed shares
-  those folders), the computer name from the system configuration store, the sharing picker for `shareContent`, and
+  and Caches folders (`resolveAppDataDirectory`, in the sandbox's container, under a folder named after the
+  bundle), the computer name from the system configuration store, the sharing picker for `shareContent`, and
   `Platform.Desktop.MacOs`, so the shared code treats the Mac as the desktop it replaces.
 - Firebase Crashlytics, Analytics and Remote Config come from Swift as on iOS (see below). The rest of what the iOS
-  app gets from Swift or from a mobile SDK takes the desktop and web fallback: ads are unsupported, in-app updates are left to the Mac App Store, and purchases go through the RevenueCat web checkout (`nonMobileMain` of
-  `:core:provider:billing`, with `NSWorkspace` opening it and `NSNumberFormatter` pricing it). The in-app review is StoreKit's, as on iOS (`createAppleReviewModule`).
+  app gets from Swift or from a mobile SDK takes the desktop and web fallback: ads are unsupported and in-app updates are left to the Mac App Store. Purchases go through StoreKit with RevenueCat's Apple SDK, which the Mac app hands Kotlin as `MacStoreBilling` (`RevenueCatMacStoreBilling`, see [Mac billing](../setup_revenuecat.md#4-mac-billing)), since RevenueCat's Kotlin SDK has no macOS artifact. The in-app review is StoreKit's, as on iOS (`createAppleReviewModule`).
 - The macOS app signs in as the iOS app does, without compose-auth (which has no macOS artifact): the sign-in starter
   answers `IN_UI` and the SwiftUI sheet gets the Apple or Google ID token itself (see the login sheet above). The
   photo crop works too: `MacosAvatarImageCropper` does the iOS cropper's steps with AppKit.
@@ -1292,7 +1301,7 @@ the target links Firebase's `FirebaseCore`, `FirebaseCrashlytics`, `FirebaseAnal
 products and compiles the iOS app's `IosCrashReporter`, `IosAnalyticsService` and `IosRemoteConfigService`, and crashkios
 (`appleMain` of `:core:provider:crashlytics`) installs the hook for unhandled Kotlin exceptions on both. `MacApp`
 configures Firebase only when the bundle has a `GoogleService-Info.plist` (`iosApp/macosApp`, gitignored like iOS's,
-for the `com.quare.bibleplanner.macos` Firebase app); without one it hands Kotlin none of these services, which binds
+the iOS app's Firebase app, which the Mac shares as it has the same bundle id); without one it hands Kotlin none of these services, which binds
 `SilentCrashReporter`, keeping crash reporting off as in a debug build, `SilentAnalyticsService`, and
 `remoteConfigProxyModule`, the Supabase proxy the web reads remote config from (the Mac's own module in
 `:core:remote_config` binds nothing, so `initializeKoinForMacos` picks one or the other). On the Mac,
@@ -1302,28 +1311,21 @@ so one attempt answers the first reads at once, and it fetches again once the ne
 carry on. The build uploads its dSYMs with Crashlytics' run script, as iOS does, and skips it without the
 plist. Firebase Performance Monitoring and App Distribution, which the iOS app links, have no macOS version.
 
-On its first launch, the Mac app takes over what the JVM desktop app (removed since) left on the same Mac
-(`importDesktopAppDataOnce`, in `macosMain` of `:shared`, before Koin starts):
-
-- If the desktop user is signed out, it copies the Room database from `Application Support/com.quare.bibleplanner`,
-  as one consistent `VACUUM INTO` snapshot even while the desktop app runs, and then the DataStore file. It removes
-  the keys that describe the desktop install from the copied DataStore: the device id, the session audit's last save
-  and the install attribution flag. It skips this when the Mac app already has its own database.
-- If the desktop user is signed in (Java's root preferences node holds supabase-kt's `session`), it copies neither.
-  The Mac app starts signed out, so it mustn't show that account's data, and the session isn't copied, since two
-  apps refreshing the same rotating refresh token would sign each other out. The user signs in and the server
-  restores their data.
-- From Java's preferences (the `com.quare.bibleplanner` domain) it copies RevenueCat's anonymous id. The analytics
-  client id stays behind, since the Mac app reports through Firebase Analytics, under its own app instance id.
-
-The desktop app's files stay as they were. A flag in the Mac app's defaults marks the import done once every step
-succeeded, or after three launches. The import reads outside the Mac app's own folders, which works because the app
-isn't sandboxed. A sandboxed build, as the Mac App Store requires, would need read-only temporary exceptions for that
-folder and those preference domains, or it would find nothing to import.
+The Mac app runs in the App Sandbox, as the Mac App Store requires, so it keeps its database, DataStore and caches in
+its container (`~/Library/Containers/com.quare.bibleplanner.BiblePlanner`). That is the container the iPhone and iPad
+app has on an Apple silicon Mac, since the two share the bundle id: the Mac app replaces that install, and keeps Room
+and DataStore in the container's Documents, where iOS keeps them (`resolveSharedWithIosDataDirectory`), so it opens
+what the iPad app left there. It doesn't take over what the JVM desktop app
+(removed since) left on the same Mac: a sandboxed app could read that only through temporary exceptions, which App
+Review questions. A desktop user who signs in gets their data back from the server; what the desktop app kept only
+locally stays behind, a Pro purchase made there while signed out (tied to RevenueCat's anonymous id in Java's
+preferences) included, unless support moves it to the user's account in RevenueCat. Nor does it move what a build
+from before the sandbox left outside the container (`Application Support/com.quare.bibleplanner.macos` and its
+defaults): those builds were never released.
 
 The Mac app signs in with the iOS app's Google client (`GOOGLE_CLIENT` in `Config.xcconfig`, which both apps'
 `Info.plist` read for `GIDClientID` and the callback scheme that Google Sign-In opens in an
 `ASWebAuthenticationSession`) and with Sign in with Apple. `macosApp/macosApp.entitlements` holds Sign in with Apple
-and the keychain access group Google Sign-In keeps its session in on the Mac. Apple signs its token for the Mac app's
-own bundle id, `com.quare.bibleplanner.macos`, so supabase's Apple provider has to accept that id, and running the
-app signed needs the Sign in with Apple capability on that App ID.
+and the keychain access group Google Sign-In keeps its session in on the Mac. The Mac app has the iOS app's bundle id,
+`com.quare.bibleplanner.BiblePlanner` (it is the macOS platform of the iOS record, a universal purchase), so Apple signs its token
+for the id supabase's Apple provider already accepts, and the App ID's Sign in with Apple capability serves both.

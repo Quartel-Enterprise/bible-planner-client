@@ -576,13 +576,14 @@ screens for the Mac and links the debug `Shared` framework for `macosArm64`. Bef
 compileKotlinMacosArm64` compiles every module's main sources for the Mac, so a macOS actual that is missing or no
 longer compiles fails with Gradle's own error rather than inside the Xcode build. The modules' tests stay JVM-only
 there: some use JVM-only APIs (`synchronized`, `MutableList.replaceAll`) and never compiled for an Apple target. The
-one exception is `./gradlew :core:image:macosArm64Test`, which runs `:core:image`'s `appleTest`: the photo size
-reader is ImageIO code only Apple runs, so no JVM test reaches it. The job keeps a
+exceptions are `:core:image:macosArm64Test`, which runs `:core:image`'s `appleTest` (the photo size reader is
+ImageIO code only Apple runs), and `:core:provider:billing:macosArm64Test`, which runs the Mac's billing over its
+StoreKit bridge (`macosMain` sits on `MacStoreBilling`, which only the Mac app implements): no JVM test reaches either. The job keeps a
 `~/.konan` entry of its own (`konan-macos-target-…`), saved on `main` only, since the iOS jobs' entries hold
 library caches built for the simulator. It restores `xcode-build`'s Swift packages. As `xcode-build` does for
 iOS, it writes a placeholder `iosApp/macosApp/GoogleService-Info.plist` with made-up values before the Xcode
 build, for the "Upload Crashlytics dSYMs" phase; it is never committed. The release's `macos-build` restores
-this job's `~/.konan` entry and decodes the Mac's real plist from the `GOOGLE_SERVICE_INFO_PLIST_MACOS` secret
+this job's `~/.konan` entry and decodes the real plist, iOS's, from the `GOOGLE_SERVICE_INFO_PLIST` secret
 instead (see [the Mac App Store](release-process.md#mac-app-store)); it is the only build that signs the Mac
 app.
 

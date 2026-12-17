@@ -6,7 +6,7 @@ The speaker's name before each subtitle, and the speaker indicator in the corner
 
 ## When it fires
 
-Tap on Show who is speaking in the subtitles sheet.
+Tap on the Show who is speaking switch in the gear's Player settings sheet.
 
 ## Trigger source
 

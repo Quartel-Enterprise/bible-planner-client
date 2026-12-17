@@ -321,7 +321,6 @@ private struct PaywallPurchase: View {
         .frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder
     private var subscribeButton: some View {
             Button {
                 onEvent(PaywallUiEventOnStartProJourneyClick.shared)
@@ -343,24 +342,6 @@ private struct PaywallPurchase: View {
             .controlSize(.large)
             .disabled(state.isPurchasing)
             .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
-            #if os(macOS)
-            if state.billingOperation == .purchase {
-                // The checkout is a browser tab: say where to finish it, since this window only waits, and offer
-                // the tab again for whoever closed it.
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(strings.text("browser_checkout_waiting"), systemImage: "safari")
-                        .foregroundStyle(.secondary)
-                    Button(strings.text("browser_checkout_open_again")) {
-                        onEvent(PaywallUiEventOnReopenCheckoutClick.shared)
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.tint)
-                    .accessibilityAddTraits(.isLink)
-                }
-                .font(.footnote)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            #endif
     }
 
     private var restoreButton: some View {

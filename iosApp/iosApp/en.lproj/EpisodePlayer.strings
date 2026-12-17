@@ -19,7 +19,6 @@
 "speed_faster" = "Faster";
 "speed_normal" = "Normal";
 "speed_normal_value" = "%1$@, %2$@";
-"subtitles" = "Subtitles";
 "show_subtitles" = "Show subtitles";
 "show_speaker" = "Show who is speaking";
 "audio_language" = "Audio language";
@@ -54,6 +53,7 @@
 "transcript_hint" = "Tap a line to jump to it";
 "mini_stop" = "Stop episode";
 "mini_open_player" = "Opens the episode player";
+"mini_show" = "Show the mini player";
 "minimize" = "Minimize player";
 "show_controls" = "Show the player controls";
 "hide_controls" = "Hide the player controls";

@@ -252,9 +252,10 @@ jobs:
       - name: Compile every module for macOS
         run: ./gradlew compileKotlinMacosArm64
 
-      # Why: the photo size reader is ImageIO code that only Apple runs, so its tests run on this Mac.
+      # Why: the photo size reader is ImageIO code, and the Mac's billing sits on its StoreKit bridge: only Apple runs
+      # them, so their tests run on this Mac.
       - name: Run the Apple-only tests
-        run: ./gradlew :core:image:macosArm64Test
+        run: ./gradlew :core:image:macosArm64Test :core:provider:billing:macosArm64Test
 
       # As for iosApp above: the Mac's real file is gitignored, and with one in the folder the "Upload Crashlytics
       # dSYMs" phase runs Crashlytics' script, which validates it. These values point at no Firebase project: this
@@ -273,7 +274,7 @@ jobs:
             <key>PLIST_VERSION</key>
             <string>1</string>
             <key>BUNDLE_ID</key>
-            <string>com.quare.bibleplanner.macos</string>
+            <string>com.quare.bibleplanner.BiblePlanner</string>
             <key>PROJECT_ID</key>
             <string>placeholder</string>
             <key>GOOGLE_APP_ID</key>

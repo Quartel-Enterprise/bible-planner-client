@@ -39,12 +39,31 @@ After updating `local.properties`, you must sync your Gradle project to regenera
 - **Android Studio / IntelliJ**: Click "Sync Project with Gradle Files" (Elephant icon).
 - **Command Line**: Run `./gradlew clean build`.
 
-## 4. Mac and web billing
+## 4. Mac billing
 
-`purchases-kmp` has no macOS or web target, so those apps (`nonMobileMain` of `:core:provider:billing`) talk
-to RevenueCat over its public REST API and delegate the checkout to a Web Purchase Link opened in the browser:
+The Mac app buys from the Mac App Store, as App Store Review Guideline 3.1.1 requires of digital content.
+`purchases-kmp` has no macOS target, so the Mac uses RevenueCat's Apple SDK (`purchases-ios`, a Swift package
+of the `macosApp` target only) in Swift: `RevenueCatMacStoreBilling` (`iosApp/macosApp`) implements the Kotlin
+`MacStoreBilling` (`macosMain` of `:core:provider:billing`), which `initializeKoinForMacos` receives, and the
+`macosMain` use cases sit on it. Kotlin keeps the decisions (which entitlement is Pro, the error mapping, the
+subscription status); Swift only translates RevenueCat's types.
 
-| Concern | How the Mac and the web solve it |
+- The Mac is the macOS platform of the iOS app's App Store Connect record, with its bundle id
+  (`com.quare.bibleplanner.BiblePlanner`): a universal purchase. It shares the iOS RevenueCat **App Store** app, its public key
+  `REVENUECAT_APP_STORE_API_KEY` and its products, `com.quare.bibleplanner.premium.monthly` and `.annual`, so a
+  subscription bought on the iPhone is the Mac's too: at once for a signed-in user, whose App User ID is the same,
+  and after a restore of purchases for a signed-out one. A debug build uses
+  `REVENUECAT_TEST_API_KEY`, as the other apps do (`configureMacStoreBilling`).
+- The RevenueCat App User ID is the Supabase `user.id`, as on iOS and Android (`SyncBillingUserIdUseCase`), so
+  a subscription bought on any store unlocks Pro on the Mac for the same account, and the other way round.
+
+## 5. Web billing
+
+`purchases-kmp` has no web target, so the web app (`nonMobileMain` of `:core:provider:billing`) talks
+to RevenueCat over its public REST API and delegates the checkout to a Web Purchase Link opened in the browser
+(the `jvm` target, which only tests and the agent CLI run, shares this path):
+
+| Concern | How the web solves it |
 |---|---|
 | Entitlement / subscription status | `GET /v1/subscribers/{app_user_id}` with the **Web Billing public key** (`rcb_…`) |
 | Paywall packages and prices | `GET /v1/subscribers/{app_user_id}/offerings` + `GET /rcbilling/v1/subscribers/{app_user_id}/products` |
@@ -71,9 +90,9 @@ When either value is blank the app treats the user as **Free** and purchases fai
 `BillingUnavailableException`, so a build shipped without the keys never hands out Pro for free.
 
 Because the entitlement is store-agnostic, a subscription bought on Google Play or the App Store unlocks
-Pro on the Mac and the web for the same account (the RevenueCat `app_user_id` is the Supabase `user.id`).
+Pro on the web for the same account (the RevenueCat `app_user_id` is the Supabase `user.id`).
 
-## 5. Firebase (GA4) revenue integration
+## 6. Firebase (GA4) revenue integration
 
 iOS purchase revenue reaches Google Analytics through RevenueCat, not through the app — see
 [Purchase revenue](analytics/README.md#purchase-revenue) for why. The app half is already wired:
@@ -100,7 +119,7 @@ If iOS revenue stops arriving, suspect `$firebaseAppInstanceId` first — a cust
 stale value is dropped silently. It is visible per customer in the RevenueCat dashboard under
 **Attributes**.
 
-## 6. Custom paywall impressions
+## 7. Custom paywall impressions
 
 The paywall is a custom Compose screen, not a RevenueCat paywall, so RevenueCat sees none of the three
 paywall events it collects on its own (`IMPRESSION`, `CANCEL`, `CLOSE` — those need RevenueCatUI). The

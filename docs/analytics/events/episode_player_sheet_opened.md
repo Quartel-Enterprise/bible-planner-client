@@ -6,7 +6,7 @@ A settings sheet of the episode player was opened.
 
 ## When it fires
 
-Tap on the gear (`settings`), or on Speed, Subtitles, the audio language or Sleep timer, under the controls today and inside the settings once the watch page ships.
+Tap on the gear (`settings`), or on Speed, the audio language or Sleep timer inside the gear's Player settings sheet.
 
 ## Trigger source
 
@@ -16,4 +16,4 @@ Tap on the gear (`settings`), or on Speed, Subtitles, the audio language or Slee
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `type` | string | `audio_language` | `settings` \| `subtitles` \| `audio_language` \| `speed` \| `sleep_timer` |
+| `type` | string | `audio_language` | `settings` \| `audio_language` \| `speed` \| `sleep_timer` |

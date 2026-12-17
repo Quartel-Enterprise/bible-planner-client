@@ -60,7 +60,6 @@ import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import kotlin.math.abs
 
 private const val MINIMIZE_DURATION_MILLIS = 350
-private const val STAGE_FADE_START = 0.9f
 private val flingVelocityPerSecond = 1000.dp
 private val stageBarZone = 32.dp
 
@@ -68,7 +67,8 @@ private val stageBarZone = 32.dp
  * Why: the watch page shrinks into the mini player the same way whether its stage is dragged down, the system back
  * gesture (predictive back) pulls it or the minimize button closes it, so all three pop the route through the root's
  * NavDisplay and the pop transition, seeked by the gesture, drives the progress. The stage flies to the mini player's
- * video while the rest of the page fades, and the screen underneath shows through. Leaving forward (the reader, the
+ * video, in whichever corner it rests, while the rest of the page fades, and the screen underneath shows through; it
+ * stays whole to the end, where the video shows in its place (EpisodeMiniVideoArrival) rather than enter again. Leaving forward (the reader, the
  * paywall) keeps the root's usual transition, as only this entry's pop sets isPopping. With animations removed in the
  * system settings, the page only fades.
  */
@@ -90,6 +90,7 @@ internal class EpisodeWatchMinimizeState {
     // Why: the root lays its screens and the mini player out between the window's side insets (AndroidAppRoot).
     var rootLeftInsetPx by mutableFloatStateOf(0f)
     var rootRightInsetPx by mutableFloatStateOf(0f)
+    var rootTopInsetPx by mutableFloatStateOf(0f)
     var isRightToLeft by mutableStateOf(false)
 
     val progress: Float
@@ -120,6 +121,7 @@ internal class EpisodeWatchMinimizeState {
             )
         }
         isPopping = true
+        EpisodeMiniVideoArrival.land()
         return ContentTransform(
             targetContentEnter = EnterTransition.None,
             initialContentExit = createHoldExit(MINIMIZE_DURATION_MILLIS),
@@ -128,28 +130,41 @@ internal class EpisodeWatchMinimizeState {
 
     fun getTravelPx(
         density: Density,
+        miniPlayerState: RootMiniPlayerState,
         baseInsetPx: Float,
     ): Float {
         val target = getMiniVideoRect(
             density = density,
+            miniPlayerState = miniPlayerState,
             baseInsetPx = baseInsetPx,
         )
-        return maxOf(target.top - stageBounds.top, with(density) { minimumTravel.toPx() })
+        return maxOf(abs(target.top - stageBounds.top), with(density) { minimumTravel.toPx() })
     }
 
     /*
-     * Why: the stage lands on the mini player's video, which has its shape. The card's own layout says where it rests,
-     * rather than where it last drew: it slides away whenever the player opens, so its last place is off its spot.
+     * Why: the stage lands on the mini player's video, which has its shape, in the corner the person last moved it to.
+     * The video's own layout says where it rests, rather than where it last drew: it leaves whenever the player opens.
+     * The root lays the video out between the window's side insets, so its room is moved by the left one.
      */
     fun getMiniVideoRect(
         density: Density,
+        miniPlayerState: RootMiniPlayerState,
         baseInsetPx: Float,
     ): Rect = with(EpisodeMiniVideoLayout) {
-        density.getVideoRect(
-            contentLeftPx = rootLeftInsetPx,
-            contentWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx,
-            windowHeightPx = rootHeightPx,
+        val area = getMiniVideoArea(
+            rootWidthPx = rootWidthPx - rootLeftInsetPx - rootRightInsetPx,
+            rootHeightPx = rootHeightPx,
+            topInsetPx = rootTopInsetPx,
+            startClearancePx = miniPlayerState.getStartClearancePx(),
             baseInsetPx = baseInsetPx,
+            isRightToLeft = isRightToLeft,
+        ).translate(
+            translateX = rootLeftInsetPx,
+            translateY = 0f,
+        )
+        density.getVideoRect(
+            area = area,
+            placement = EpisodeMiniVideoPlacement.placement.copy(isDocked = false),
             isRightToLeft = isRightToLeft,
         )
     }
@@ -211,7 +226,14 @@ internal fun BindEpisodeWatchMinimizeEffect(state: EpisodeWatchMinimizeState) {
     val isSettledVisible = transition.currentState == EnterExitState.Visible &&
         transition.targetState == EnterExitState.Visible
     LaunchedEffect(isSettledVisible) {
-        if (isSettledVisible) state.isPopping = false
+        if (isSettledVisible) {
+            state.isPopping = false
+            EpisodeMiniVideoArrival.cancel()
+        }
+    }
+    // Why: the page leaves the composition once its stage has landed, which is when the video takes its place.
+    DisposableEffect(state) {
+        onDispose { EpisodeMiniVideoArrival.landed() }
     }
 }
 
@@ -237,6 +259,7 @@ internal fun Modifier.episodeMinimizeBackground(color: Color): Modifier {
 @Composable
 internal fun Modifier.episodeMinimizeStage(): Modifier {
     val state = LocalEpisodeWatchMinimize.current
+    val miniPlayerState = LocalRootMiniPlayerState.current
     val baseInsetPx = rememberMiniPlayerBaseInsetPx()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -251,7 +274,9 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
             density = density,
             layoutDirection = layoutDirection,
         ).toFloat()
+    val topInsetPx = sideInsets.getTop(density).toFloat()
     SideEffect {
+        state.rootTopInsetPx = topInsetPx
         state.rootLeftInsetPx = leftInsetPx
         state.rootRightInsetPx = rightInsetPx
         state.isRightToLeft = layoutDirection == LayoutDirection.Rtl
@@ -276,6 +301,7 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
         if (progress == 0f || stage.height == 0f) return@graphicsLayer
         val target = state.getMiniVideoRect(
             density = this,
+            miniPlayerState = miniPlayerState,
             baseInsetPx = baseInsetPx(),
         )
         val scale = lerp(
@@ -299,7 +325,6 @@ internal fun Modifier.episodeMinimizeStage(): Modifier {
             stop = target.top - stage.top,
             fraction = progress,
         )
-        alpha = 1f - ((progress - STAGE_FADE_START) / (1f - STAGE_FADE_START)).coerceIn(0f, 1f)
         // Why: divided by the scale, so the corners reach the video's once the stage is its size.
         shape = RoundedCornerShape(EpisodeMiniVideoLayout.corner.toPx() * progress / scale)
         clip = true
@@ -327,6 +352,7 @@ internal fun Modifier.episodeMinimizeDrag(): Modifier {
         }
     }
     val baseInsetPx by rememberUpdatedState(rememberMiniPlayerBaseInsetPx())
+    val miniPlayerState = LocalRootMiniPlayerState.current
     val density by rememberUpdatedState(LocalDensity.current)
     val flingPx = with(density) { flingVelocityPerSecond.toPx() }
     val barZonePx = with(density) { stageBarZone.toPx() }
@@ -356,6 +382,7 @@ internal fun Modifier.episodeMinimizeDrag(): Modifier {
                 // Why: once, as the target rises when the screen underneath composes, and progress must not jump.
                 val travelPx = state.getTravelPx(
                     density = density,
+                    miniPlayerState = miniPlayerState,
                     baseInsetPx = baseInsetPx(),
                 )
                 val onDrag = { change: PointerInputChange ->

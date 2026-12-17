@@ -16,7 +16,7 @@ Captures a successful "restore purchases" on the paywall — an existing subscri
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `store` | string | `app_store` | `app_store` \| `play_store` \| `desktop` \| `web` |
+| `store` | string | `app_store` | `app_store` (iOS, iPadOS and macOS) \| `play_store` \| `desktop` (the `jvm` target, which ships nowhere) \| `web` |
 
 ## Notes
 

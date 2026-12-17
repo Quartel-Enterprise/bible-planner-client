@@ -39,7 +39,6 @@
     <string name="episode_player_speed_faster">Mais rápido</string>
     <string name="episode_player_speed_normal">Normal</string>
     <string name="episode_player_speed_normal_value">%1$s, %2$s</string>
-    <string name="episode_player_subtitles">Legenda</string>
     <string name="episode_player_show_subtitles">Mostrar legenda</string>
     <string name="episode_player_show_speaker">Mostrar quem está falando</string>
     <string name="episode_player_audio_language">Idioma do áudio</string>
@@ -93,6 +92,7 @@
     <string name="episode_mini_player_open">Abrir o player</string>
     <string name="episode_mini_player_stop">Parar episódio</string>
     <string name="episode_mini_player_replay">Ouvir de novo</string>
+    <string name="episode_mini_player_show">Mostrar o mini player</string>
     <string name="episode_player_minimize">Minimizar player</string>
     <string name="episode_player_show_controls">Mostrar os controles do player</string>
     <string name="episode_player_hide_controls">Esconder os controles do player</string>
@@ -111,8 +111,6 @@
     <string name="episode_player_series_finished">%1$d / %2$d concluídos</string>
     <string name="episode_player_audio_only">Só áudio</string>
     <string name="episode_player_back_to_video">Voltar ao vídeo</string>
-    <string name="episode_player_on">Ligada</string>
-    <string name="episode_player_off">Desligada</string>
     <string name="episode_player_row_title">%1$d. %2$s</string>
     <string name="episode_player_episodes">Episódios</string>
     <string name="episode_player_panel">Episódios e transcrição</string>

@@ -6,7 +6,7 @@ The subtitles over the video were turned on or off.
 
 ## When it fires
 
-Tap on Show subtitles in the subtitles sheet.
+Tap on the Show subtitles switch in the gear's Player settings sheet, on Android, iOS, iPadOS, macOS and the web, or on the subtitles button over the video (or in the button row under it where the video draws no controls of its own).
 
 ## Trigger source
 

@@ -115,4 +115,6 @@ object AnalyticsParams {
     const val EPISODE_COUNT = "episode_count"
     const val START_PERCENT = "start_percent"
     const val DURATION_SECONDS = "duration_seconds"
+    const val CORNER = "corner"
+    const val IS_DOCKED = "is_docked"
 }

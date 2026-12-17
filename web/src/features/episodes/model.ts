@@ -216,8 +216,29 @@ export interface EpisodeMiniPlayer {
   readonly progress: number | null | undefined
 }
 
+/** A corner of the room the mini player's video may use; start and end follow the language's direction. */
+export type EpisodeMiniPlayerCorner = 'top_start' | 'top_end' | 'bottom_start' | 'bottom_end'
+
+/** Where the mini player's video rests: a corner, or docked at that corner's side as a small tab. */
+export interface EpisodeMiniPlayerPlacement {
+  readonly corner: EpisodeMiniPlayerCorner
+  readonly isDocked: boolean
+}
+
+/** A drag of the video let go, in CSS pixels within the room it may use (EpisodeMiniPlayerPresenter.handleDragEnd). */
+export interface EpisodeMiniPlayerDrag {
+  readonly centerX: number
+  readonly centerY: number
+  readonly velocityX: number
+  readonly velocityY: number
+  readonly areaWidth: number
+  readonly areaHeight: number
+  readonly videoWidth: number
+  readonly isRightToLeft: boolean
+}
+
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
-export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close'
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close' | 'undock'
 
 /** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
 export interface EpisodeScene {
@@ -301,7 +322,7 @@ export interface EpisodeNext {
 
 /**
  * The loaded player. status is "loading", "playing", "paused", "ended" or "failed", failure the reason of a failure in
- * lower case ("no_connection"), openSheet "settings", "subtitles", "audio_language", "speed" or "sleep_timer",
+ * lower case ("no_connection"), openSheet "settings", "audio_language", "speed" or "sleep_timer",
  * language and languages locale tags, and the times are seconds.
  */
 export interface EpisodePlayer {
@@ -387,7 +408,7 @@ export interface EpisodePlayerState {
 export type EpisodeSpeedChangeSource = 'preset' | 'step' | 'slider'
 
 /** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
-export type EpisodePlayerSheetKey = 'settings' | 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
+export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 'sleep_timer'
 
 /** How a link left the page and where from, as EpisodeLinkShareMethod's and EpisodeLinkShareSource's values. */
 export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'
