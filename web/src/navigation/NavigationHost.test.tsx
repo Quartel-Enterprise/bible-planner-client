@@ -128,14 +128,13 @@ describe('NavigationHost', () => {
   it('draws the preference sheets over the screen below them', () => {
     renderHost([
       aRoute('main'),
-      aRoute('bible_version'),
       aRoute('edit_plan_start_date'),
       aRoute('study_suggestion'),
       aRoute('reader_appearance'),
     ])
 
     expect(visibleHeadings()).toEqual(['main'])
-    for (const kind of ['bible_version', 'edit_plan_start_date', 'study_suggestion', 'reader_appearance']) {
+    for (const kind of ['edit_plan_start_date', 'study_suggestion', 'reader_appearance']) {
       expect(screen.getByRole('dialog', { name: kind })).toBeTruthy()
     }
   })
@@ -305,5 +304,25 @@ describe('NavigationHost', () => {
 
     expect(visibleHeadings()).toContain('read')
     expect(screen.getByText('day is covered')).toBeTruthy()
+  })
+
+  it('draws the Bible versions as a screen on a narrow window and over the screen below on a wide one', () => {
+    const stack = [aRoute('main'), aRoute('bible_version')]
+    const host = (isWide: boolean) => (
+      <NavigationHost
+        stack={stack}
+        isWide={isWide}
+        renderScreen={(route, controls) => <Screen route={route} controls={controls} />}
+        renderDialog={(route) => <Dialog route={route} />}
+        onBack={vi.fn()}
+      />
+    )
+    const view = render(host(false))
+
+    expect(visibleHeadings()).toEqual(['bible_version'])
+
+    view.rerender(host(true))
+
+    expect(visibleHeadings()).toEqual(['main', 'bible_version'])
   })
 })

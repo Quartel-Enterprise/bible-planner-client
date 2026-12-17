@@ -180,7 +180,7 @@ describe('BibleVersionContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
     expect(events.handleClearFilters).toHaveBeenCalledOnce()
-    expect((screen.getByRole('searchbox', { name: 'Search versions' }) as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search versions' }).value).toBe('')
   })
 
   it('says the filters, not the search, hide every version', () => {
