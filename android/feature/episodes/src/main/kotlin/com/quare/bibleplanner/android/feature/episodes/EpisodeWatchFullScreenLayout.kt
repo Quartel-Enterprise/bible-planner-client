@@ -20,7 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 
@@ -42,6 +46,7 @@ internal fun EpisodeWatchFullScreenLayout(
     controlsShownState: MutableState<Boolean>,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
 ) {
+    val minimizeState = LocalEpisodeWatchMinimize.current
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -62,13 +67,22 @@ internal fun EpisodeWatchFullScreenLayout(
                 onPanelClick = { onPanelOpenChange(true) },
                 onPanelDismiss = if (isPanelOpen) ({ onPanelOpenChange(false) }) else null,
                 onEvent = onEvent,
-                modifier = if (isPanelOpen) {
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(STAGE_ASPECT_RATIO)
-                } else {
-                    Modifier.fillMaxSize()
-                },
+                // Why: the stage's place full screen, where the Picture-in-Picture window shrinks it from.
+                modifier = Modifier
+                    .onGloballyPositioned { coordinates ->
+                        minimizeState.stageBounds = Rect(
+                            offset = coordinates.positionInRoot(),
+                            size = coordinates.size.toSize(),
+                        )
+                    }.then(
+                        if (isPanelOpen) {
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(STAGE_ASPECT_RATIO)
+                        } else {
+                            Modifier.fillMaxSize()
+                        },
+                    ),
                 overlayModifier = if (isPanelOpen) {
                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
                 } else {

@@ -19,7 +19,8 @@ internal fun Context.openEpisodeShareSheet(
         putExtra(Intent.EXTRA_TITLE, title)
     }
     return try {
-        startActivity(Intent.createChooser(send, null))
+        // Why: no user leave hint, which would put a playing episode into Picture-in-Picture behind the chooser.
+        startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION))
         true
     } catch (_: ActivityNotFoundException) {
         false

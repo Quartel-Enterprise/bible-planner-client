@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.nativeui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.quare.bibleplanner.AppViewModel
@@ -27,6 +29,7 @@ import com.quare.bibleplanner.android.designsystem.layout.MainBottomBarState
 import com.quare.bibleplanner.android.designsystem.layout.MainFabVisibilityState
 import com.quare.bibleplanner.android.designsystem.layout.RootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.bottomPadding
+import com.quare.bibleplanner.android.designsystem.layout.rememberIsInPictureInPicture
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.feature.bibleversion.PendingBibleUpdatesPromptEffect
 import com.quare.bibleplanner.android.feature.daystudy.background.DayStudyBackgroundCardOverlay
@@ -95,28 +98,35 @@ internal class AndroidAppRoot(
     private fun RootNavDisplay() {
         val dayStudyPanelViewModel = koinViewModel<DayStudyPanelViewModel>()
         val readingFraction by dayStudyPanelViewModel.readingFraction.collectAsState()
+        val isInPictureInPicture = rememberIsInPictureInPicture()
         AndroidRootNavDisplay(
             entryFor = nativeEntries::entryFor,
             readingFraction = readingFraction,
             readingFractionRange = readingFractionRange,
             onReadingFractionCommit = dayStudyPanelViewModel::onReadingFractionChanged,
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            // Why: hidden rather than removed in the Picture-in-Picture window, so they keep their state for after it.
             overlaysBelowSnackbar = { isWide, bottomInsetPx ->
-                ListeningMiniPlayerOverlay()
-                EpisodeMiniPlayerOverlay()
-                DayStudyBackgroundCardOverlay(
-                    isWide = isWide,
-                    bottomInsetPx = bottomInsetPx,
-                )
-                SyncStatusOverlay(bottomInsetPx = bottomInsetPx)
+                Box(modifier = Modifier.matchParentSize().hiddenWhen(isInPictureInPicture)) {
+                    ListeningMiniPlayerOverlay()
+                    EpisodeMiniPlayerOverlay()
+                    DayStudyBackgroundCardOverlay(
+                        isWide = isWide,
+                        bottomInsetPx = bottomInsetPx,
+                    )
+                    SyncStatusOverlay(bottomInsetPx = bottomInsetPx)
+                }
             },
             overlaysAboveSnackbar = { _, bottomInsetPx ->
                 InAppUpdateDownloadOverlay(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .bottomPadding(heightPx = bottomInsetPx),
+                        .bottomPadding(heightPx = bottomInsetPx)
+                        .hiddenWhen(isInPictureInPicture),
                 )
             },
         )
     }
 }
+
+private fun Modifier.hiddenWhen(isHidden: Boolean): Modifier = graphicsLayer { alpha = if (isHidden) 0f else 1f }

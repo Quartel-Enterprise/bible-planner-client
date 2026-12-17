@@ -1,0 +1,14 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android", "ios"],
+      "betaOnly": true,
+      "text": {
+        "en": "Leave the app while an episode's video plays and it keeps playing in a small floating window over your other apps, with play, pause and skip buttons.",
+        "pt": "Saia do app enquanto o vídeo de um episódio toca e ele continua em uma pequena janela flutuante sobre seus outros apps, com botões de tocar, pausar e pular.",
+        "es": "Sal de la app mientras se reproduce el video de un episodio y seguirá en una pequeña ventana flotante sobre tus otras apps, con botones para reproducir, pausar y saltar."
+      }
+    }
+  ]
+}

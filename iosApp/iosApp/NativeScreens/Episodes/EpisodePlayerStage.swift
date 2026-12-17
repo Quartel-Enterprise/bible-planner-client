@@ -116,9 +116,10 @@ private struct StageScene: Identifiable {
 
 /// A scene's picture, which fades in over the one before it (the timeline keeps that one on for a moment, so the two
 /// cross-fade) once it has loaded, and zooms or pans slowly with the scene's progress.
-private struct StageSceneImage: View {
+struct StageSceneImage: View {
     private static let kenBurnsZoom = 0.12
-    private static let panShift = 0.04
+    /// The share of the width a pan travels each way, which the Picture-in-Picture window's frames follow too.
+    static let panShift = 0.04
 
     let scene: ActiveSceneModel
     @State private var image: PlatformImage?
@@ -162,7 +163,7 @@ private struct StageSceneImage: View {
             }
     }
 
-    private static func zoom(motion: SceneMotionKind, progress: Double) -> Double {
+    static func zoom(motion: SceneMotionKind, progress: Double) -> Double {
         switch motion {
         case .zoomIn: 1 + kenBurnsZoom * progress
         case .zoomOut: 1 + kenBurnsZoom * (1 - progress)

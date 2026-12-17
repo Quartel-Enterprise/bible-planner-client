@@ -31,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayba
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerCelebration
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLanguageSwitcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerPlaybackControls
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
@@ -45,7 +46,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFrameT
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeEndingModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLineSeekUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
@@ -104,6 +104,10 @@ class EpisodePlayerViewModel internal constructor(
 ) : TrackedViewModel<EpisodePlayerUiEvent>(trackEvent) {
     // Why: the stage's scenes and elements move between the controller's 200 ms ticks, so they follow a finer one.
     private val frameTick: Duration = 100.milliseconds
+    private val playbackControls = EpisodePlayerPlaybackControls(
+        playbackController = playbackController,
+        trackEvent = trackEvent,
+    )
 
     // Why: a screen left in the background stops ticking a while after nothing draws it.
     private val stopTimeout: Duration = 5.seconds
@@ -248,8 +252,6 @@ class EpisodePlayerViewModel internal constructor(
 
     override fun handleEvent(event: EpisodePlayerUiEvent) {
         when (event) {
-            EpisodePlayerUiEvent.OnPlayPauseClick -> onPlayPauseClick()
-
             EpisodePlayerUiEvent.OnSkipForwardClick -> playbackController.skipForward()
 
             EpisodePlayerUiEvent.OnSkipBackwardClick -> playbackController.skipBackward()
@@ -333,6 +335,17 @@ class EpisodePlayerViewModel internal constructor(
             is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
 
             is EpisodePlayerUiEvent.OnVisibleChange -> isVisible.value = event.isVisible
+
+            EpisodePlayerUiEvent.OnPlayPauseClick,
+            is EpisodePlayerUiEvent.OnPictureInPictureChange,
+            is EpisodePlayerUiEvent.OnPictureInPictureControlClick,
+            -> playbackControls.onEvent(
+                event = event,
+                session = currentSessionOrNull(),
+                bookId = bookId,
+                episodeNumber = localState.value.episodeNumber,
+                playNext = { onEvent(EpisodePlayerUiEvent.OnNextEpisodeClick) },
+            )
 
             EpisodePlayerUiEvent.OnCloseClick -> navigator.navigateBackFrom(route)
 
@@ -455,16 +468,6 @@ class EpisodePlayerViewModel internal constructor(
     // Why: playing a finished episode starts it over; a second tap once it plays again must not pause it.
     private fun replay() {
         if (currentSessionOrNull()?.status == EpisodePlaybackStatusModel.FINISHED) playbackController.togglePlayPause()
-    }
-
-    private fun onPlayPauseClick() {
-        val session = currentSessionOrNull() ?: return
-        val control = if (session.isPlaying) EpisodePlayerControl.PAUSE else EpisodePlayerControl.PLAY
-        trackEvent(
-            name = AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED,
-            params = mapOf(AnalyticsParams.CONTROL to control),
-        )
-        playbackController.togglePlayPause()
     }
 
     private fun onSheetDismiss() {

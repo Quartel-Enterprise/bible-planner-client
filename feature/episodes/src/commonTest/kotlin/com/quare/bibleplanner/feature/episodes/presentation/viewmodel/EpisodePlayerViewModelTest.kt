@@ -64,6 +64,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodeP
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -3212,6 +3213,266 @@ internal class EpisodePlayerViewModelTest {
 
             // Then
             assertEquals("Curious", loadedState().speakerName)
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN entering Picture in Picture THEN tracks its book and episode`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnPictureInPictureChange(
+                    isActive = true,
+                    isDismissed = false,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 1,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PIP_ENTERED),
+            )
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN the previous episode played in place WHEN entering Picture in Picture THEN tracks the episode shown`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPreviousEpisodeClick)
+            controller.setSession(episodeSession(episode = 0))
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnPictureInPictureChange(
+                    isActive = true,
+                    isDismissed = false,
+                ),
+            )
+
+            // Then
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 0,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PIP_ENTERED),
+            )
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN the window is closed THEN pauses it`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+        // When
+        viewModel.onEvent(
+            EpisodePlayerUiEvent.OnPictureInPictureChange(
+                isActive = false,
+                isDismissed = true,
+            ),
+        )
+
+        // Then
+        assertEquals(1, controller.toggleCount)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the episode playing WHEN the window expands back THEN keeps it playing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+        // When
+        viewModel.onEvent(
+            EpisodePlayerUiEvent.OnPictureInPictureChange(
+                isActive = false,
+                isDismissed = false,
+            ),
+        )
+
+        // Then
+        assertEquals(0, controller.toggleCount)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode of another book playing WHEN the window is closed THEN does not pause it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.EXO,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnPictureInPictureChange(
+                    isActive = false,
+                    isDismissed = true,
+                ),
+            )
+
+            // Then
+            assertEquals(0, controller.toggleCount)
+        }
+
+    @Test
+    fun `GIVEN the episode playing WHEN tapping play pause in the window THEN pauses and tracks the window control`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.PLAY_PAUSE),
+            )
+
+            // Then
+            assertEquals(1, controller.toggleCount)
+            assertEquals(
+                listOf(mapOf("control" to "pause")),
+                paramsOf(AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED),
+            )
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_CONTROL_CLICKED).isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode in the player WHEN skipping forward in the window THEN skips forward and tracks it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.SKIP_FORWARD),
+            )
+
+            // Then
+            assertEquals(1, controller.skipForwardCount)
+            assertEquals(
+                listOf(mapOf("control" to "skip_forward")),
+                paramsOf(AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN a Pro user WHEN tapping next in the window THEN starts the next episode as the next button does`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.NEXT))
+
+            // Then
+            assertEquals(listOf(2), controller.startedRequests.map { request -> request.episode })
+            assertEquals(
+                listOf(mapOf("control" to "next")),
+                paramsOf(AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED),
+            )
+            assertEquals(
+                listOf(
+                    mapOf(
+                        "book_id" to "gen",
+                        "episode_number" to 2,
+                        "is_locked" to false,
+                    ),
+                ),
+                paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED),
+            )
+        }
+
+    @Test
+    fun `GIVEN a free user and a locked next episode WHEN tapping next in the window THEN opens the paywall only`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isPro = false,
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.NEXT))
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals<List<NavigationCommand>>(
+                listOf(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+            assertEquals(
+                listOf(mapOf("control" to "next")),
+                paramsOf(AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED),
+            )
+            assertEquals(1, paramsOf(AnalyticsEventNames.EPISODE_LOCKED).size)
+        }
+
+    @Test
+    fun `GIVEN the last episode WHEN tapping next in the window THEN starts nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(
+            series = genesisWithoutNext,
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+        )
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.NEXT))
+
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+        assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED).isEmpty())
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode of another book playing WHEN tapping next in the window THEN neither tracks nor plays it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.EXO,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.NEXT))
+
+            // Then
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED).isEmpty())
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PLAYER_NEXT_CLICKED).isEmpty())
+            assertTrue(controller.startedRequests.none { request -> request.episode == 2 })
+        }
+
+    @Test
+    fun `GIVEN nothing playing WHEN tapping play pause in the window THEN neither tracks nor toggles anything`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = null)
+
+            // When
+            viewModel.onEvent(
+                EpisodePlayerUiEvent.OnPictureInPictureControlClick(EpisodePictureInPictureControl.PLAY_PAUSE),
+            )
+
+            // Then
+            assertEquals(0, controller.toggleCount)
+            assertTrue(paramsOf(AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED).isEmpty())
         }
 
     @Test

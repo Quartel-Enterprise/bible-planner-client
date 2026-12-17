@@ -33,8 +33,12 @@
             android:value="${admobAppId}" />
 
         <!-- Compose owns the keyboard inset through Modifier.imePadding(); without adjustResize the
-             system pans the whole window as well, stacking a second keyboard's worth of space. -->
+             system pans the whole window as well, stacking a second keyboard's worth of space.
+             An episode's watch page goes into the system's Picture-in-Picture window, which resizes the activity
+             (and may turn it landscape): the configChanges keep it alive through that instead of recreating it. -->
         <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:supportsPictureInPicture="true"
             android:exported="true"
             android:launchMode="singleTask"
             android:name="com.quare.bibleplanner.MainActivity"

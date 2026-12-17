@@ -299,6 +299,28 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
+    /*
+     * Why: the episode is the ViewModel's; only entering the system's window is tracked. isDismissed says the window
+     * left because the person closed it rather than expanded it, which pauses the episode, as a closed video stops.
+     */
+    data class OnPictureInPictureChange(
+        val isActive: Boolean,
+        val isDismissed: Boolean,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PIP_ENTERED,
+        )
+    }
+
+    // Why: whether play/pause plays or pauses, and whether a next episode can play, are only known from the state.
+    data class OnPictureInPictureControlClick(
+        val control: EpisodePictureInPictureControl,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_PIP_CONTROL_CLICKED,
+        )
+    }
+
     // Why: sent once the person closes the series' celebration, which only then is saved and counted as unlocked.
     data class OnSeriesCompletedShown(
         val episodeCount: Int,

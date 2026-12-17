@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.model
 
-// Why: the values of the control parameter of episode_player_control_clicked.
+// Why: the values of the control parameter of episode_player_control_clicked and episode_pip_control_clicked.
 internal object EpisodePlayerControl {
     const val PLAY = "play"
     const val PAUSE = "pause"
@@ -11,4 +11,5 @@ internal object EpisodePlayerControl {
     const val TIMELINE_PART = "timeline_part"
     const val RETRY = "retry"
     const val REPLAY = "replay"
+    const val NEXT = "next"
 }
