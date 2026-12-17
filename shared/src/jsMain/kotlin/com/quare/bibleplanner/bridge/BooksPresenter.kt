@@ -121,6 +121,8 @@ class JsBookReferenceNotice internal constructor(
 class JsFilterOption internal constructor(
     val type: String,
     val isSelected: Boolean,
+    // Why: the titled group the menu shows the option in, null where the menu has one run of options.
+    val group: String?,
 )
 
 /*

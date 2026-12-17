@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -45,6 +46,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -841,7 +843,14 @@ internal class EpisodesViewModelListOptionsTest {
                 listOptions = EpisodeListOptions(trackEvent),
                 catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
-                observeEpisodeDownloads = { downloadsFlow ?: downloads },
+                observeEpisodeDownloadedBooks = {
+                    (downloadsFlow ?: downloads).map { model ->
+                        EpisodeDownloadedBooksModel(
+                            isSupported = model.isSupported,
+                            bookIds = model.downloads.map { download -> download.key.bookId }.toSet(),
+                        )
+                    }
+                },
                 observeEpisodeCatalog = { MutableStateFlow(catalogModel) },
                 localeObserver = EpisodeLocaleObserver(
                     getAppLanguageFlow = { appLanguage },

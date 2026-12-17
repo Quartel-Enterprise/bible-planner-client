@@ -303,9 +303,9 @@ describe('EpisodesContent', () => {
       const events = renderContent(
         anEpisodesState({
           filters: [
-            { type: 'old_testament', isSelected: false },
-            { type: 'new_testament', isSelected: true },
-            { type: 'in_progress', isSelected: false },
+            { type: 'old_testament', isSelected: false, group: 'testament' },
+            { type: 'new_testament', isSelected: true, group: 'testament' },
+            { type: 'in_progress', isSelected: false, group: 'progress' },
           ],
         }),
       )

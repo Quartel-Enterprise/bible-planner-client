@@ -4,9 +4,11 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
+import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 // A download runs downloadBehavior, which by default never ends until it is cancelled.
 internal class FakeEpisodeDownloadRepository(
@@ -20,6 +22,10 @@ internal class FakeEpisodeDownloadRepository(
         { _, _ -> awaitCancellation() }
 
     override fun observeDownloads(): Flow<List<EpisodeDownloadModel>> = downloads
+
+    override fun observeDownloadedBookIds(): Flow<Set<BookId>> = downloads.map { models ->
+        models.map { model -> model.key.bookId }.toSet()
+    }
 
     override suspend fun download(
         key: EpisodeDownloadKeyModel,

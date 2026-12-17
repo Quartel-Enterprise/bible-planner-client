@@ -45,6 +45,7 @@ import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
 import com.quare.bibleplanner.android.designsystem.search.ListSortButton
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterGroup
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
@@ -54,16 +55,6 @@ private const val PLACEHOLDER_ALPHA = 0.6f
 private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
 private val barSidePadding = 16.dp
-// Why: one testament, one progress and the downloads, each kind under its title, as the ViewModel keeps one of a kind on.
-private val filterGroups = listOf(
-    R.string.episodes_filter_testament to setOf(EpisodeFilterType.OldTestament, EpisodeFilterType.NewTestament),
-    R.string.episodes_filter_progress to setOf(
-        EpisodeFilterType.NotStarted,
-        EpisodeFilterType.InProgress,
-        EpisodeFilterType.Completed,
-    ),
-    R.string.episodes_filter_downloads to setOf(EpisodeFilterType.Downloaded),
-)
 
 // Why: the tab has no title, like Books: the search field is its top bar.
 @Composable
@@ -120,11 +111,10 @@ internal fun EpisodesTopBar(
                     ListFilterButton(
                         isActive = loaded.filterOptions.any { option -> option.isSelected },
                         isMenuVisible = loaded.isFilterMenuVisible,
-                        groups = filterGroups.map { (titleRes, types) ->
+                        groups = loaded.filterOptions.groupBy { option -> option.type.group }.map { (group, options) ->
                             ListMenuGroup(
-                                title = stringResource(titleRes),
-                                options = loaded.filterOptions
-                                    .filter { option -> option.type in types }
+                                title = stringResource(group.toTitleRes()),
+                                options = options
                                     .map { option ->
                                         ListMenuOption(
                                             title = stringResource(option.type.toLabelRes()),
@@ -221,4 +211,10 @@ private fun EpisodeFilterType.toIcon(): ImageVector = when (this) {
     EpisodeFilterType.InProgress -> Icons.Default.Timelapse
     EpisodeFilterType.Completed -> Icons.Default.CheckCircle
     EpisodeFilterType.Downloaded -> Icons.Default.DownloadDone
+}
+
+private fun EpisodeFilterGroup.toTitleRes(): Int = when (this) {
+    EpisodeFilterGroup.Testament -> R.string.episodes_filter_testament
+    EpisodeFilterGroup.Progress -> R.string.episodes_filter_progress
+    EpisodeFilterGroup.Downloads -> R.string.episodes_filter_downloads
 }

@@ -6,6 +6,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSe
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterGroup
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
@@ -56,6 +57,7 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
                 JsFilterOption(
                     type = option.type.toJsKey(),
                     isSelected = option.isSelected,
+                    group = option.type.group.toJsKey(),
                 )
             }.toTypedArray(),
         hasFailedSeries = hasFailedSeries,
@@ -241,4 +243,10 @@ internal fun EpisodeFilterType.toJsKey(): String = when (this) {
     EpisodeFilterType.InProgress -> "in_progress"
     EpisodeFilterType.Completed -> "completed"
     EpisodeFilterType.Downloaded -> "downloaded"
+}
+
+internal fun EpisodeFilterGroup.toJsKey(): String = when (this) {
+    EpisodeFilterGroup.Testament -> "testament"
+    EpisodeFilterGroup.Progress -> "progress"
+    EpisodeFilterGroup.Downloads -> "downloads"
 }

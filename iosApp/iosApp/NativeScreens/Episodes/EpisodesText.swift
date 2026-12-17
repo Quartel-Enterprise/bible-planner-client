@@ -46,9 +46,9 @@ enum EpisodeRowDownloadKind: Equatable {
 }
 
 /// Maps the Episodes tab, a series and a book's series card to text in the in-app language.
-/// Mirrors the shared EpisodeFilterType by `name`, in the menu's groups; a new filter stays out of the menu until it
-/// gets its text and symbol here.
-enum EpisodeFilterKind: String, CaseIterable {
+/// Mirrors the shared EpisodeFilterType by `name`; a new filter stays out of the menu until it gets its text and
+/// symbol here.
+enum EpisodeFilterKind: String {
     case oldTestament = "OldTestament"
     case newTestament = "NewTestament"
     case notStarted = "NotStarted"
@@ -59,10 +59,6 @@ enum EpisodeFilterKind: String, CaseIterable {
     init?(_ type: EpisodeFilterType) {
         self.init(rawValue: type.name)
     }
-
-    static let testaments: [EpisodeFilterKind] = [.oldTestament, .newTestament]
-    static let progress: [EpisodeFilterKind] = [.notStarted, .inProgress, .completed]
-    static let downloads: [EpisodeFilterKind] = [.downloaded]
 }
 
 struct EpisodesText: Equatable, LocalizedStringTable {
@@ -98,6 +94,16 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         case .inProgress: text("filter_in_progress")
         case .completed: text("filter_completed")
         case .downloaded: text("filter_downloaded")
+        }
+    }
+
+    /// A group the shared EpisodeFilterGroup names, by `name`; one Kotlin adds later shows untitled until named here.
+    func filterGroupTitle(_ group: EpisodeFilterGroup) -> String {
+        switch group.name {
+        case "Testament": text("filter_testament")
+        case "Progress": text("filter_progress")
+        case "Downloads": text("filter_downloads")
+        default: ""
         }
     }
 

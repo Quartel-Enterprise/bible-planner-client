@@ -52,6 +52,7 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeNotListene
 import com.quare.bibleplanner.core.episodes.domain.usecase.MarkSeriesCelebrated
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveCelebratedEpisodeCount
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeVote
 import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
@@ -70,6 +71,7 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkEpisodeNotLi
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.MarkSeriesCelebratedUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveCelebratedEpisodeCountUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadEventsUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadedBooksUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeDownloadsUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ObserveEpisodeVoteUseCase
 import com.quare.bibleplanner.core.episodes.domain.usecase.impl.ResumeInterruptedEpisodeDownloadsUseCase
@@ -170,6 +172,7 @@ val episodesModule = module {
     // Why: one instance holds the downloads under way, whichever screen started them.
     singleOf(::EpisodeDownloadCoordinatorImpl).bind<EpisodeDownloadCoordinator>()
     factoryOf(::ObserveEpisodeDownloadsUseCase).bind<ObserveEpisodeDownloads>()
+    factoryOf(::ObserveEpisodeDownloadedBooksUseCase).bind<ObserveEpisodeDownloadedBooks>()
     factoryOf(::StartEpisodeDownloadUseCase).bind<StartEpisodeDownload>()
     factoryOf(::ResumeInterruptedEpisodeDownloadsUseCase).bind<ResumeInterruptedEpisodeDownloads>()
     factoryOf(::RunInterruptedEpisodeDownloadUseCase).bind<RunInterruptedEpisodeDownload>()

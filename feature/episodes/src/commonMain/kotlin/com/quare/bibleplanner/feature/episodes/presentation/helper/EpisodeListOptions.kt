@@ -20,10 +20,11 @@ internal class EpisodeListOptions(
 ) {
     private val filterSelection = FilterSelection(
         options = EpisodeFilterType.entries,
-        exclusiveGroups = listOf(
-            setOf(EpisodeFilterType.OldTestament, EpisodeFilterType.NewTestament),
-            setOf(EpisodeFilterType.NotStarted, EpisodeFilterType.InProgress, EpisodeFilterType.Completed),
-        ),
+        exclusiveGroups = EpisodeFilterType.entries
+            .filter { filterType -> filterType.group.isExclusive }
+            .groupBy(EpisodeFilterType::group)
+            .values
+            .map(List<EpisodeFilterType>::toSet),
     )
     private val sortSelection = SortSelection()
     private val mutableState = MutableStateFlow(createSnapshot())
@@ -76,6 +77,7 @@ internal class EpisodeListOptions(
 
     private fun createSnapshot(): EpisodeListOptionsModel = EpisodeListOptionsModel(
         activeFilters = filterSelection.activeTypes,
+        filterOptions = filterSelection.toOptions(),
         sortOrder = sortSelection.sortOrder,
         isFilterMenuVisible = filterSelection.isMenuVisible,
         isSortMenuVisible = sortSelection.isMenuVisible,

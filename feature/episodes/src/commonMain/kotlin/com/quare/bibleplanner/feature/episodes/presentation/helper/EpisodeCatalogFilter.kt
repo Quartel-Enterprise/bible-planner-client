@@ -2,10 +2,11 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.feature.episodes.domain.model.publishedEpisodeNumbers
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 
 /*
@@ -44,20 +45,14 @@ internal class EpisodeCatalogFilter(
     }
 
     fun toOptions(
-        activeFilters: Set<EpisodeFilterType>,
+        options: List<FilterOptionModel<EpisodeFilterType>>,
         downloaded: EpisodeDownloadedBooksModel,
-    ): List<FilterOptionModel<EpisodeFilterType>> = EpisodeFilterType.entries
-        .filter { filterType ->
-            isOffered(
-                filterType = filterType,
-                downloaded = downloaded,
-            )
-        }.map { filterType ->
-            FilterOptionModel(
-                type = filterType,
-                isSelected = filterType in activeFilters,
-            )
-        }
+    ): List<FilterOptionModel<EpisodeFilterType>> = options.filter { option ->
+        isOffered(
+            filterType = option.type,
+            downloaded = downloaded,
+        )
+    }
 
     // Why: Downloaded is offered only where episodes can be downloaded.
     private fun isOffered(
@@ -82,9 +77,7 @@ internal class EpisodeCatalogFilter(
         get() = bookGroupMapper.fromBookId(bookId).testament
 
     private fun isStarted(seriesProgress: EpisodeSeriesProgressModel): Boolean {
-        val publishedNumbers = seriesProgress.series.episodes
-            .map { episode -> episode.number }
-            .toSet()
+        val publishedNumbers = seriesProgress.publishedEpisodeNumbers
         return seriesProgress.progress.any { progress ->
             progress.episode in publishedNumbers && (progress.isFinished || progress.positionSeconds > 0)
         }
