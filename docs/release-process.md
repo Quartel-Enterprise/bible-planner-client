@@ -79,7 +79,7 @@ picks up from the job that failed:
 | `macos-submit` | "What's New" and the review submission | The package build, the binary upload |
 | `react` | The website's build and deploy | Every store job |
 
-The jobs that depend on the retried one run again after it. Three of them are built for that:
+The jobs that depend on the retried one run again after it. Four of them are built for that:
 
 - `ios-upload` and `macos-upload` look the build up on App Store Connect first and skip the upload
   when it is already there, since App Store Connect refuses a build number it has already taken.
@@ -285,7 +285,8 @@ At release time the pipeline reads the entry for the version being shipped:
   Store Connect API, and the notes are matched by language.
 - **Mac App Store** — `common` + `desktop` (the Mac app's bucket), matched to the Mac listing's
   locales the same way. Only "What's New" is sent: the Mac listing's other text is kept as App
-  Store Connect has it.
+  Store Connect has it. The Mac record's first version has no "What's New", so it is submitted
+  without one.
 - **GitHub Release** — the English notes of every bucket, one section per platform
   ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)), above GitHub's
   generated list of pull requests.

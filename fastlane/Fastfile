@@ -724,30 +724,42 @@ platform :mac do
   desc "finish processing that build before selecting it. Only \"What's New\" is sent: the rest of the Mac"
   desc "listing is kept as App Store Connect has it."
   lane :submit do
-    require "tmpdir"
-
     repo_root = File.expand_path("..")
     api_key = app_store_api_key
     connect_platform = Spaceship::ConnectAPI::Platform::MAC_OS
 
+    # Why: App Store Connect has no "What's New" on an app's first version and refuses one sent to it
+    # ("The attribute 'whatsNew' can not be edited at this time"), so the Mac record's first release
+    # is submitted without notes. When the lookup fails, the notes are sent as for any later version.
+    first_version = begin
+      Spaceship::ConnectAPI::App.find(MAC_BUNDLE_ID).get_live_app_store_version(platform: connect_platform).nil?
+    rescue => e
+      UI.error("Could not look the live Mac App Store version up, treating this one as a later version: #{e.message}")
+      false
+    end
+
     Dir.mktmpdir("mac-metadata-") do |metadata|
       # Non-fatal, as for iOS: a failure here must not block shipping the build.
       has_release_notes = false
-      begin
-        has_release_notes = stage_release_notes(
-          repo_root,
-          metadata_root: metadata,
-          bucket: RELEASE_NOTES_MAC_BUCKET,
-          app_identifier: MAC_BUNDLE_ID,
-          platform: connect_platform,
-        )
-      rescue => e
-        UI.error("Could not prepare the Mac release notes, continuing without them: #{e.message}")
+      if first_version
+        UI.message("First Mac App Store version — no \"What's New\" to send.")
+      else
+        begin
+          has_release_notes = stage_release_notes(
+            repo_root,
+            metadata_root: metadata,
+            bucket: RELEASE_NOTES_MAC_BUCKET,
+            app_identifier: MAC_BUNDLE_ID,
+            platform: connect_platform,
+          )
+        rescue => e
+          UI.error("Could not prepare the Mac release notes, continuing without them: #{e.message}")
+        end
       end
 
       submit_requested = ENV.fetch("SUBMIT_FOR_REVIEW", "true").strip.downcase == "true"
-      submit = submit_requested && has_release_notes
-      if submit_requested && !has_release_notes
+      submit = submit_requested && (has_release_notes || first_version)
+      if submit_requested && !submit
         UI.important("No release notes staged — leaving the Mac build without submitting it for review.")
       end
 
