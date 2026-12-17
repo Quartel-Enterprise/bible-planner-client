@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.provider.billing.data.source.MacStoreCustomer
 import com.quare.bibleplanner.core.provider.billing.data.storekit.FakeMacStoreBilling
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreFetchPolicy
+import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_MONTHLY_PRODUCT_ID
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createProCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
@@ -39,7 +40,7 @@ internal class ObserveStoreSubscriptionStatusMacUseCaseTest {
                 SubscriptionStatus.Free,
                 SubscriptionStatus.Pro(
                     planType = ProPlanType.MONTHLY,
-                    productIdentifier = "bibleplanner.premium:bibleplanner-premium-month",
+                    productIdentifier = TEST_MONTHLY_PRODUCT_ID,
                     purchaseDate = null,
                     expirationDate = null,
                     willRenew = true,
