@@ -38,3 +38,4 @@
 "no_results_query" = "Nothing matches “%@”.";
 "no_results_filters" = "No version matches the filters you picked.";
 "clear_filters" = "Clear filters";
+"back" = "Back";

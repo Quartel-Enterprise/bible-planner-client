@@ -138,6 +138,8 @@ class BibleVersionViewModel internal constructor(
     }
 
     private fun clearFilters() {
+        // Why: a search still waiting to be tracked would report the whole list as its result count.
+        searchTrackJob?.cancel()
         filterSelection.activeTypes.forEach(filterSelection::toggle)
         filterSelection.dismissMenu()
         filters.value = createFilters(query = "")

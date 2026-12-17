@@ -535,6 +535,23 @@ internal class BibleVersionViewModelListOptionsTest {
             assertTrue(trackedEvents.isEmpty())
         }
 
+    @Test
+    fun `GIVEN a search waiting to be tracked WHEN clearing the filters THEN does not track the search`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchQueryChange("xyz"))
+            advanceTimeBy(justBeforeSearchTrackDelay)
+            viewModel.onEvent(BibleVersionUiEvent.OnClearFiltersClick)
+
+            // When
+            advanceTimeBy(searchTrackDelay)
+            runCurrent()
+
+            // Then
+            assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BIBLE_VERSION_SEARCH_USED })
+        }
+
     private fun BibleVersionsUiState.Success.selectedTypes(): Set<BibleVersionFilterType> = filterOptions
         .filter(FilterOptionModel<BibleVersionFilterType>::isSelected)
         .map(FilterOptionModel<BibleVersionFilterType>::type)

@@ -21,6 +21,17 @@ final class BibleVersionScreenModel {
         connection.viewModel?.onEvent(event: event)
     }
 
+    /// The back arrow and the X: the ViewModel's dismissal, or, when Koin couldn't build it, the route's own pop.
+    func dismiss() {
+        connection.send(orLeave: BibleVersionSelectorRoute.shared) { viewModel in
+            viewModel.onEvent(event: BibleVersionUiEventOnDismiss.shared)
+        }
+    }
+
+    var hasViewModel: Bool {
+        connection.hasViewModel
+    }
+
     func clear() {
         connection.clear()
     }
@@ -44,7 +55,9 @@ final class SwiftUIBibleVersionScreen: NativeScreen, WideDialogScreen {
         let presenter = dialog ?? NativeSheetPresenter(
             rootView: BibleVersionView(model: model, isDialog: true),
             style: .sheet(detents: [.large()]),
-            onUserDismiss: { [weak model] in model?.send(BibleVersionUiEventOnDismiss.shared) }
+            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) { [weak model] in
+                model?.send(BibleVersionUiEventOnDismiss.shared)
+            }
         )
         dialog = presenter
         presenter.present(from: host, popRoute: popRoute)
@@ -106,6 +119,14 @@ struct BibleVersionView: View {
                         .inlineNavigationTitle()
                         .searchable(text: $searchText, prompt: Text(strings.text("search")))
                         .toolbar {
+                            ToolbarItem(placement: .leadingBar) {
+                                Button {
+                                    model.dismiss()
+                                } label: {
+                                    Image(systemName: "chevron.backward")
+                                }
+                                .accessibilityLabel(strings.text("back"))
+                            }
                             ToolbarItem(placement: .trailingBar) {
                                 filterMenu(strings: strings)
                             }
@@ -129,7 +150,7 @@ struct BibleVersionView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         SheetCloseButton(label: strings.text("close")) {
-                            model.send(BibleVersionUiEventOnDismiss.shared)
+                            model.dismiss()
                         }
                     }
                     ToolbarItem(placement: .trailingBar) {
@@ -149,7 +170,7 @@ struct BibleVersionView: View {
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 SheetCloseButton(label: strings.text("close")) {
-                    model.send(BibleVersionUiEventOnDismiss.shared)
+                    model.dismiss()
                 }
                 .buttonStyle(.borderless)
                 .keyboardShortcut(.defaultAction)
@@ -235,17 +256,17 @@ struct BibleVersionView: View {
         return Menu {
             ListFilterSection(
                 title: nil,
-                options: types.filter { $0 is BibleVersionFilterTypeDownloaded },
+                options: types.filter { $0 is BibleVersionFilterType.Downloaded },
                 isSelected: selected.contains,
                 label: { _ in Label(strings.text("filter_downloaded"), systemImage: "arrow.down.circle") },
                 onToggle: onToggle
             )
             ListFilterSection(
                 title: strings.text("filter_language"),
-                options: types.filter { $0 is BibleVersionFilterTypeByLanguage },
+                options: types.filter { $0 is BibleVersionFilterType.ByLanguage },
                 isSelected: selected.contains,
                 label: { type in
-                    let language = (type as? BibleVersionFilterTypeByLanguage)?.language
+                    let language = (type as? BibleVersionFilterType.ByLanguage)?.language
                     return Label(language.map(languageNames.languageName) ?? "", systemImage: "character.bubble")
                 },
                 onToggle: onToggle
