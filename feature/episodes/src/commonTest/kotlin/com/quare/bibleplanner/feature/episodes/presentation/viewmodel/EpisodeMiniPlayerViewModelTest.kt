@@ -20,8 +20,12 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.media
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeMiniPlayerPlacementResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerCorner
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerDragModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerPlacement
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
@@ -545,6 +549,277 @@ internal class EpisodeMiniPlayerViewModelTest {
             assertEquals(listOf(AnalyticsEventNames.EPISODE_MINI_PLAYER_CLOSED), trackedEvents.map { it.first })
         }
 
+    @Test
+    fun `GIVEN a new mini player WHEN observing THEN rests undocked in the bottom end corner`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            val placement = viewModel.uiState.value.placement
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_END,
+                    isDocked = false,
+                ),
+                placement,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN letting go of a drag in the top start THEN rests there and tracks the move`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            val drag = topStartDrag()
+
+            // When
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(drag))
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.TOP_START,
+                    isDocked = false,
+                ),
+                viewModel.uiState.value.placement,
+            )
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.EPISODE_MINI_PLAYER_MOVED to mapOf<String, Any>(
+                        AnalyticsParams.CORNER to "top_start",
+                        AnalyticsParams.IS_DOCKED to "false",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode playing WHEN flinging the video past the left edge THEN docks it and tracks the move`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            val drag = leftDockDrag()
+
+            // When
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(drag))
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = true,
+                ),
+                viewModel.uiState.value.placement,
+            )
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.EPISODE_MINI_PLAYER_MOVED to mapOf<String, Any>(
+                        AnalyticsParams.CORNER to "bottom_start",
+                        AnalyticsParams.IS_DOCKED to "true",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the video in the bottom end WHEN a drag lets it go back there THEN still tracks the move`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            val drag = dragModel(
+                centerX = 300f,
+                centerY = 600f,
+            )
+
+            // When
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(drag))
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_END,
+                    isDocked = false,
+                ),
+                viewModel.uiState.value.placement,
+            )
+            assertEquals(
+                listOf(
+                    AnalyticsEventNames.EPISODE_MINI_PLAYER_MOVED to mapOf<String, Any>(
+                        AnalyticsParams.CORNER to "bottom_end",
+                        AnalyticsParams.IS_DOCKED to "false",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a docked video WHEN tapping its tab THEN brings it back to its corner and tracks it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+            trackedEvents.clear()
+
+            // When
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDockedTabClick)
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = false,
+                ),
+                viewModel.uiState.value.placement,
+            )
+            assertEquals(
+                listOf(AnalyticsEventNames.EPISODE_MINI_PLAYER_UNDOCKED to emptyMap<String, Any>()),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a docked video WHEN the episode stops THEN keeps it docked while it leaves`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+        viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+
+        // When
+        controller.setSession(null)
+
+        // Then
+        assertEquals(
+            EpisodeMiniPlayerPlacement(
+                corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                isDocked = true,
+            ),
+            viewModel.uiState.value.placement,
+        )
+    }
+
+    @Test
+    fun `GIVEN a docked video WHEN the watch page shows THEN keeps it docked while it leaves`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+
+            // When
+            shownEpisodePlayers.show()
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = true,
+                ),
+                viewModel.uiState.value.placement,
+            )
+        }
+
+    @Test
+    fun `GIVEN a docked video WHEN a chapter takes the audio THEN keeps it docked while it leaves`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+
+            // When
+            activeOwner.value = ListeningAudioOwner.CHAPTER
+
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = true,
+                ),
+                viewModel.uiState.value.placement,
+            )
+        }
+
+    @Test
+    fun `GIVEN a docked video hidden by the watch page WHEN the mini player shows again THEN shows it undocked`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+            shownEpisodePlayers.show()
+
+            // When
+            shownEpisodePlayers.hide()
+
+            // Then
+            assertEquals(
+                1,
+                viewModel.uiState.value.player
+                    ?.episodeNumber,
+            )
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = false,
+                ),
+                viewModel.uiState.value.placement,
+            )
+        }
+
+    @Test
+    fun `GIVEN the video moved to the top start WHEN the episode stops and another starts THEN keeps the corner`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(topStartDrag()))
+            controller.setSession(null)
+
+            // When
+            controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // Then
+            assertEquals(
+                1,
+                viewModel.uiState.value.player
+                    ?.episodeNumber,
+            )
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.TOP_START,
+                    isDocked = false,
+                ),
+                viewModel.uiState.value.placement,
+            )
+        }
+
+    private fun topStartDrag(): EpisodeMiniPlayerDragModel = dragModel(
+        centerX = 100f,
+        centerY = 200f,
+    )
+
+    private fun leftDockDrag(): EpisodeMiniPlayerDragModel = dragModel(
+        centerX = 60f,
+        centerY = 600f,
+        velocityX = -1_000f,
+    )
+
+    private fun dragModel(
+        centerX: Float,
+        centerY: Float,
+        velocityX: Float = 0f,
+    ): EpisodeMiniPlayerDragModel = EpisodeMiniPlayerDragModel(
+        centerX = centerX,
+        centerY = centerY,
+        velocityX = velocityX,
+        velocityY = 0f,
+        areaWidth = 400f,
+        areaHeight = 800f,
+        videoWidth = 120f,
+        isRightToLeft = false,
+    )
+
     private fun genesisSession(status: EpisodePlaybackStatusModel): EpisodePlaybackSessionModel = session(
         bookId = BookId.GEN,
         episode = 1,
@@ -578,6 +853,7 @@ internal class EpisodeMiniPlayerViewModelTest {
                 navigator = navigator,
                 appBackStack = appBackStack,
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
+                placementResolver = EpisodeMiniPlayerPlacementResolver(),
                 shownEpisodePlayers = shownEpisodePlayers,
                 uiModelMapper = EpisodeMiniPlayerUiModelMapper(TimelineResolver()),
                 observeActiveListeningOwner = { activeOwner },

@@ -216,5 +216,6 @@ internal fun toEpisodeMiniPlayerEvent(key: String): EpisodeMiniPlayerUiEvent? = 
     "open" -> EpisodeMiniPlayerUiEvent.OnClick
     "play_pause" -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
     "close" -> EpisodeMiniPlayerUiEvent.OnCloseClick
+    "undock" -> EpisodeMiniPlayerUiEvent.OnDockedTabClick
     else -> null
 }

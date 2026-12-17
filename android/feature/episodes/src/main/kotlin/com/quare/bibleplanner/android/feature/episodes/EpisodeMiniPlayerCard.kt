@@ -4,13 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -47,8 +43,8 @@ private val controlScrim = Brush.verticalGradient(
 )
 
 /*
- * Why: the episode's mini player is the stage itself, playing in a small card at the end of the screen as YouTube's
- * does: play or pause and stop over the video, a thin line for the progress, and a tap anywhere else opens the player.
+ * Why: the episode's mini player is the stage itself, playing in a small card as YouTube's does: play or pause and stop
+ * over the video, a thin line for the progress, and a tap anywhere else opens the player. The overlay sizes and moves it.
  */
 @Composable
 internal fun EpisodeMiniPlayerCard(
@@ -57,67 +53,55 @@ internal fun EpisodeMiniPlayerCard(
     modifier: Modifier = Modifier,
 ) {
     val openLabel = stringResource(R.string.episode_mini_player_open)
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = EpisodeMiniVideoLayout.horizontalPadding,
-                vertical = EpisodeMiniVideoLayout.verticalPadding,
-            ),
-        contentAlignment = Alignment.BottomEnd,
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(EpisodeMiniVideoLayout.corner),
+        color = stageBackground,
+        shadowElevation = 6.dp,
     ) {
-        Surface(
+        Box(
             modifier = Modifier
-                .width(EpisodeMiniVideoLayout.getWidth(maxWidth + EpisodeMiniVideoLayout.horizontalPadding * 2))
-                .aspectRatio(STAGE_ASPECT_RATIO),
-            shape = RoundedCornerShape(EpisodeMiniVideoLayout.corner),
-            color = stageBackground,
-            shadowElevation = 6.dp,
+                .clickable(onClickLabel = openLabel) { onEvent(EpisodeMiniPlayerUiEvent.OnClick) }
+                .semantics { contentDescription = "${player.title}, ${player.seriesTitle}" },
         ) {
+            EpisodeStageImage(
+                scenes = player.scenes,
+                modifier = Modifier.matchParentSize(),
+            )
             Box(
                 modifier = Modifier
-                    .clickable(onClickLabel = openLabel) { onEvent(EpisodeMiniPlayerUiEvent.OnClick) }
-                    .semantics { contentDescription = "${player.title}, ${player.seriesTitle}" },
+                    .matchParentSize()
+                    .background(controlScrim),
+            )
+            EpisodeMiniPlayPauseButton(
+                status = player.status,
+                onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnPlayPauseClick) },
+            )
+            IconButton(
+                onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnCloseClick) },
+                colors = IconButtonDefaults.iconButtonColors(contentColor = onStage),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(controlSize),
             ) {
-                EpisodeStageImage(
-                    scenes = player.scenes,
-                    modifier = Modifier.matchParentSize(),
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.episode_mini_player_stop),
                 )
-                Box(
+            }
+            player.progress?.let { progress ->
+                LinearProgressIndicator(
+                    progress = { progress },
                     modifier = Modifier
-                        .matchParentSize()
-                        .background(controlScrim),
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(progressHeight),
+                    color = stagePrimary,
+                    trackColor = Color.White.copy(alpha = 0.3f),
+                    strokeCap = StrokeCap.Butt,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
-                EpisodeMiniPlayPauseButton(
-                    status = player.status,
-                    onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnPlayPauseClick) },
-                )
-                IconButton(
-                    onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnCloseClick) },
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = onStage),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(controlSize),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.episode_mini_player_stop),
-                    )
-                }
-                player.progress?.let { progress ->
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(progressHeight),
-                        color = stagePrimary,
-                        trackColor = Color.White.copy(alpha = 0.3f),
-                        strokeCap = StrokeCap.Butt,
-                        gapSize = 0.dp,
-                        drawStopIndicator = {},
-                    )
-                }
             }
         }
     }

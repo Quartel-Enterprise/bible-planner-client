@@ -20,6 +20,12 @@ final class ListeningMiniPlayerOverlayModel {
     private(set) var shownEpisodePlayer: EpisodeMiniPlayerUiModel?
     /// The one that showed last, so the card keeps drawing it while it slides away.
     private(set) var shownKind: RootMiniPlayerKind = .chapter
+    /// Where the episode's video rests: a corner, or docked at a side as a small tab. The root lays it out there.
+    private(set) var episodePlacement: EpisodeMiniPlayerPlacement?
+    /// Runs when the episode's video moves to another place, so the root lays it out there.
+    @ObservationIgnored var onEpisodePlacementChange: (() -> Void)?
+    /// Set as the watch page's stage flies onto the video, which then shows in place rather than slide up again.
+    @ObservationIgnored private var isLanding = false
 
     @ObservationIgnored private let host: NativeOverlayCardHost
     @ObservationIgnored private let connection: ViewModelConnection<ListeningMiniPlayerViewModel>
@@ -56,6 +62,24 @@ final class ListeningMiniPlayerOverlayModel {
 
     var isCardVisible: Bool {
         isVisible && !isSuppressed
+    }
+
+    /// Whether the card shows the episode docked at a side, as its small tab.
+    var isEpisodeDocked: Bool {
+        shownKind == .episode && episodePlacement?.isDocked == true
+    }
+
+    func landNextEntrance() {
+        isLanding = true
+    }
+
+    func cancelLanding() {
+        isLanding = false
+    }
+
+    func consumeLanding() -> Bool {
+        defer { isLanding = false }
+        return isLanding
     }
 
     func setSuppressed(_ isSuppressed: Bool) {
@@ -97,6 +121,11 @@ final class ListeningMiniPlayerOverlayModel {
     }
 
     private func receive(_ state: EpisodeMiniPlayerUiState) {
+        // The state comes ten times a second; only a new place is set, so the card isn't drawn again for nothing.
+        if state.placement != episodePlacement {
+            episodePlacement = state.placement
+            onEpisodePlacementChange?()
+        }
         episodePlayer = state.player
         if let player = state.player {
             shownEpisodePlayer = player
@@ -179,7 +208,8 @@ struct ListeningMiniPlayerOverlayView: View {
             isVisible: model.isCardVisible,
             // Listening started again, or the reader left, meanwhile keeps the card.
             isStillVisible: { model.isCardVisible },
-            reportHeight: model.reportHeight
+            reportHeight: model.reportHeight,
+            isEntranceSkipped: model.consumeLanding
         ) {
             RootMiniPlayerContent(model: model, localization: localization, bookNames: bookNames, isAccessory: false)
                 .padding(.bottom, Self.bottomPadding)
@@ -247,7 +277,13 @@ private struct RootMiniPlayerContent: View {
     let isAccessory: Bool
 
     var body: some View {
-        if !isAccessory, model.shownKind == .episode, let episode = model.shownEpisodePlayer {
+        if !isAccessory, model.isEpisodeDocked, let placement = model.episodePlacement {
+            EpisodeMiniDockTab(
+                corner: placement.corner,
+                strings: EpisodePlayerText(localization: localization),
+                onTap: { model.send(EpisodeMiniPlayerUiEventOnDockedTabClick.shared) }
+            )
+        } else if !isAccessory, model.shownKind == .episode, let episode = model.shownEpisodePlayer {
             EpisodeMiniPlayer(
                 player: episode,
                 strings: EpisodePlayerText(localization: localization),

@@ -2,10 +2,10 @@ import Shared
 import SwiftUI
 
 /// The episode playing, over every page but its player, as YouTube's mini player: the stage itself, playing in a small
-/// card at the trailing end of the window, with play or pause and stop over the video and a thin line for the
-/// progress; a tap anywhere else opens the player.
+/// card in a corner of the window (the root drags it and places it), with play or pause and stop over the video and a
+/// thin line for the progress; a tap anywhere else opens the player.
 struct EpisodeMiniPlayer: View {
-    /// The room between the card and the window's trailing edge.
+    /// The room between the card and the window's side.
     static let trailingMargin: CGFloat = 12
     static let cornerRadius: CGFloat = 12
     private static let minWidth: CGFloat = 184
@@ -129,5 +129,44 @@ struct EpisodeMiniPlayer: View {
         case .ended: "listen_again"
         case .loading, .paused: "play"
         }
+    }
+}
+
+/// As YouTube's, the episode's video flung past a side docks there as a small tab on the edge, pointing back in, while
+/// the episode goes on; a tap brings the video back. The root places it on the side and height of its corner.
+struct EpisodeMiniDockTab: View {
+    static let width: CGFloat = 28
+    static let height: CGFloat = 64
+
+    let corner: EpisodeMiniPlayerCorner
+    let strings: EpisodePlayerText
+    let onTap: () -> Void
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    var body: some View {
+        // The start side is the left one, or the right one in a right-to-left language.
+        let isOnLeft = corner.isStart == (layoutDirection == .leftToRight)
+        let radius = EpisodeMiniPlayer.cornerRadius
+        Button(action: onTap) {
+            Image(systemName: isOnLeft ? "chevron.right" : "chevron.left")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(EpisodeStageColors.text)
+                .frame(width: Self.width, height: Self.height)
+                .background(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: isOnLeft ? 0 : radius,
+                        bottomLeadingRadius: isOnLeft ? 0 : radius,
+                        bottomTrailingRadius: isOnLeft ? radius : 0,
+                        topTrailingRadius: isOnLeft ? radius : 0,
+                        style: .continuous
+                    )
+                    .fill(EpisodeStageColors.background)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .environment(\.layoutDirection, .leftToRight)
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+        .accessibilityLabel(strings.text("mini_show"))
     }
 }

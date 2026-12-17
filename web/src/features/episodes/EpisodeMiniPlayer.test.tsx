@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { EpisodeMiniPlayer } from './EpisodeMiniPlayer'
-import type { EpisodeMiniPlayer as EpisodeMiniPlayerModel, EpisodeMiniPlayerEventKey } from './model'
+import type {
+  EpisodeMiniPlayerDrag,
+  EpisodeMiniPlayer as EpisodeMiniPlayerModel,
+  EpisodeMiniPlayerEventKey,
+  EpisodeMiniPlayerPlacement,
+} from './model'
 
 function anEpisode(overrides: Partial<EpisodeMiniPlayerModel> = {}): EpisodeMiniPlayerModel {
   return {
@@ -25,10 +30,15 @@ function anEpisode(overrides: Partial<EpisodeMiniPlayerModel> = {}): EpisodeMini
   }
 }
 
-function renderMiniPlayer(player: EpisodeMiniPlayerModel) {
+const bottomEnd: EpisodeMiniPlayerPlacement = { corner: 'bottom_end', isDocked: false }
+
+function renderMiniPlayer(player: EpisodeMiniPlayerModel, placement: EpisodeMiniPlayerPlacement = bottomEnd) {
   const onEvent = vi.fn<(key: EpisodeMiniPlayerEventKey) => void>()
-  const { container } = render(<EpisodeMiniPlayer player={player} onEvent={onEvent} />)
-  return { onEvent, container }
+  const onDragEnd = vi.fn<(drag: EpisodeMiniPlayerDrag) => void>()
+  const { container } = render(
+    <EpisodeMiniPlayer player={player} placement={placement} onEvent={onEvent} onDragEnd={onDragEnd} />,
+  )
+  return { onEvent, onDragEnd, container }
 }
 
 describe('EpisodeMiniPlayer', () => {
@@ -76,5 +86,45 @@ describe('EpisodeMiniPlayer', () => {
     renderMiniPlayer(anEpisode({ status: 'ended', progress: 1 }))
 
     expect(screen.getByRole('button', { name: 'Listen again' })).toBeTruthy()
+  })
+
+  it('docked, shows only its tab, which brings the video back', () => {
+    const { onEvent } = renderMiniPlayer(anEpisode(), { corner: 'bottom_end', isDocked: true })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show the mini player' }))
+
+    expect(onEvent.mock.calls).toEqual([['undock']])
+    expect(screen.queryByRole('button', { name: 'Stop episode' })).toBeNull()
+  })
+
+  it('has no tab while it rests in a corner', () => {
+    renderMiniPlayer(anEpisode(), { corner: 'top_start', isDocked: false })
+
+    expect(screen.queryByRole('button', { name: 'Show the mini player' })).toBeNull()
+  })
+
+  it('sends where a drag of the video was let go, and swallows the click that ends it', () => {
+    const { onEvent, onDragEnd } = renderMiniPlayer(anEpisode())
+    const video = screen.getByRole('region', { name: 'Episode playing' })
+
+    fireEvent.pointerDown(video, { pointerId: 1, button: 0, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(video, { pointerId: 1, clientX: 60, clientY: 40 })
+    fireEvent.pointerUp(video, { pointerId: 1, clientX: 60, clientY: 40 })
+    fireEvent.click(screen.getByRole('button', { name: 'Open the episode player, The garden' }))
+
+    expect(onDragEnd).toHaveBeenCalledTimes(1)
+    expect(onEvent).not.toHaveBeenCalled()
+  })
+
+  it("takes a press that doesn't move as a click", () => {
+    const { onEvent, onDragEnd } = renderMiniPlayer(anEpisode())
+    const open = screen.getByRole('button', { name: 'Open the episode player, The garden' })
+
+    fireEvent.pointerDown(open, { pointerId: 1, button: 0, clientX: 100, clientY: 100 })
+    fireEvent.pointerUp(open, { pointerId: 1, clientX: 102, clientY: 101 })
+    fireEvent.click(open)
+
+    expect(onDragEnd).not.toHaveBeenCalled()
+    expect(onEvent.mock.calls).toEqual([['open']])
   })
 })

@@ -1,27 +1,34 @@
 #if os(iOS)
 import UIKit
 
-/// The watch page's way out: its stage flies to where the mini player's video rests while the rest of the page fades,
-/// over the page underneath. Run as the pop of a page whose screen is an `EpisodeMinimizingScreen`, however it leaves:
+/// The watch page's way out: its stage flies to where the mini player's video rests, in whichever corner, while the
+/// rest of the page fades, over the page underneath; it lands whole, and the video shows in its place. Run as the pop of a page whose screen is an `EpisodeMinimizingScreen`, however it leaves:
 /// the stage dragged down, the back swipe or its minimize button. Interactive, it follows the drag's
 /// `UIPercentDrivenInteractiveTransition`. With Reduce Motion the page only fades.
 final class EpisodeMinimizeAnimator: NSObject, UIViewControllerAnimatedTransitioning {
     private static let duration: TimeInterval = 0.35
     /// The share of the flight the rest of the page takes to fade, so the stage lands over the page underneath.
     private static let fadeShare = 0.4
-    /// Where in the flight the stage starts fading into the mini player's video, which has its shape.
-    private static let stageFadeStart = 0.9
 
     /// The stage's frame in the window, or nil to fly the whole page.
     private let stageFrame: CGRect?
     /// The mini player's video in the window.
     private let targetFrame: CGRect
     private let isReducedMotion: Bool
+    /// Gets the stage once it lands (nil without one), and whether the pop was let go, to remove it: the root holds a
+    /// landed stage over the mini player until its video shows, so the stage never fades before the video is there.
+    private let onLanded: (_ flyingView: UIView?, _ isCancelled: Bool) -> Void
 
-    init(stageFrame: CGRect?, targetFrame: CGRect, isReducedMotion: Bool) {
+    init(
+        stageFrame: CGRect?,
+        targetFrame: CGRect,
+        isReducedMotion: Bool,
+        onLanded: @escaping (_ flyingView: UIView?, _ isCancelled: Bool) -> Void
+    ) {
         self.stageFrame = stageFrame
         self.targetFrame = targetFrame
         self.isReducedMotion = isReducedMotion
+        self.onLanded = onLanded
     }
 
     func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
@@ -51,18 +58,16 @@ final class EpisodeMinimizeAnimator: NSObject, UIViewControllerAnimatedTransitio
                     flyingView.frame = target
                     flyingView.layer.cornerRadius = EpisodeMiniPlayer.cornerRadius
                 }
-                UIView.addKeyframe(withRelativeStartTime: Self.stageFadeStart, relativeDuration: 1 - Self.stageFadeStart) {
-                    flyingView.alpha = 0
-                }
             } else {
                 UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1) {
                     fromView.alpha = 0
                 }
             }
         } completion: { _ in
-            flyingView?.removeFromSuperview()
             fromView.alpha = 1
-            transitionContext.completeTransition(!transitionContext.transitionWasCancelled)
+            let isCancelled = transitionContext.transitionWasCancelled
+            transitionContext.completeTransition(!isCancelled)
+            self.onLanded(flyingView, isCancelled)
         }
     }
 

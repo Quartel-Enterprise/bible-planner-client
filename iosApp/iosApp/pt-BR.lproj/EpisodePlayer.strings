@@ -53,6 +53,7 @@
 "transcript_hint" = "Toque numa frase para ir até ela";
 "mini_stop" = "Parar episódio";
 "mini_open_player" = "Abre o player do episódio";
+"mini_show" = "Mostrar o mini player";
 "minimize" = "Minimizar player";
 "show_controls" = "Mostrar os controles do player";
 "hide_controls" = "Esconder os controles do player";
