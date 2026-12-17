@@ -4,10 +4,11 @@ import { use, useEffect, useRef } from 'react'
 import { useBookTitles } from '@/bridge/useBookTitles'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useRootSnackbar } from '@/components/RootSnackbar'
+import { useVoiceSearchActions } from '@/features/search/useVoiceSearchActions'
 import { useMessages } from '@/i18n/I18nProvider'
 import { scrollBehavior } from '@/lib/utils'
 import { EpisodesContent } from './EpisodesContent'
-import { EpisodesSkeleton } from './EpisodesStatus'
+import { EpisodesScreenSkeleton } from './EpisodesStatus'
 import { OpenSeriesContext } from './openSeries'
 
 /** A new search shows its results from the top; the first query seen (coming back to the tab) keeps the scroll. */
@@ -34,10 +35,11 @@ export function EpisodesScreen() {
       showMessage(strings.playbackFailed)
     },
   )
+  useVoiceSearchActions(presenter)
   useScrollToTopOnSearch(state?.status === 'loaded' ? state.searchQuery : null)
   const titles = useBookTitles(loadBookTitles)
   const openSeries = use(OpenSeriesContext)
   // Why: until the presenter exists there is nothing to send events to, and no state to draw anyway.
-  if (!presenter) return <EpisodesSkeleton />
+  if (!presenter) return <EpisodesScreenSkeleton />
   return <EpisodesContent state={state} titles={titles} events={presenter} openSeries={openSeries} />
 }

@@ -2,11 +2,11 @@ import { BooksPresenter, loadBookTitles, type JsBooksState } from 'bibleplanner-
 import { use } from 'react'
 
 import { useBookTitles } from '@/bridge/useBookTitles'
+import { useVoiceSearchActions } from '@/features/search/useVoiceSearchActions'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { scrollBehavior } from '@/lib/utils'
 import { BooksContent, BooksSkeleton } from './BooksContent'
 import { OpenBookContext } from './openBook'
-import { useVoiceRecognition } from './useVoiceRecognition'
 
 /** Shows the books from the top after a search, filter, sort, testament or layout change, as the ViewModel asks. */
 function scrollBooksToTop() {
@@ -20,24 +20,7 @@ export function BooksScreen() {
     p.observeState(onChange),
   )
   useAction(presenter, (p, onAction) => p.observeScrollToTop(onAction), scrollBooksToTop)
-  const voiceRecognition = useVoiceRecognition(presenter)
-  useAction(
-    presenter,
-    // Why: a request asks to listen, in its language and on its microphone; null asks to stop.
-    (p, onAction: (request: { languageTag: string; microphoneId: string | null } | null) => void) =>
-      p.observeVoiceRecognition(
-        (languageTag, microphoneId) => {
-          onAction({ languageTag, microphoneId: microphoneId ?? null })
-        },
-        () => {
-          onAction(null)
-        },
-      ),
-    (request) => {
-      if (request === null) voiceRecognition.stop()
-      else voiceRecognition.start(request.languageTag, request.microphoneId)
-    },
-  )
+  useVoiceSearchActions(presenter)
   const titles = useBookTitles(loadBookTitles)
   const openBook = use(OpenBookContext)
   // Why: until the presenter exists there is nothing to send events to, and no state to draw anyway.

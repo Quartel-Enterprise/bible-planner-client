@@ -3,178 +3,152 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import com.quare.bibleplanner.android.designsystem.date.toClockText
-import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerCard
-import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerCloseButton
-import com.quare.bibleplanner.android.designsystem.miniplayer.MiniPlayerTitleColumn
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeArtworkUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
-import kotlin.time.Duration.Companion.seconds
 
-// Why: the watch page's stage lands on it when the page shrinks into the mini player.
-internal val episodeMiniPlayerArtworkSize = 44.dp
-private val playSize = 40.dp
-private val artworkShape = RoundedCornerShape(10.dp)
+private val progressHeight = 3.dp
+private val controlSize = 40.dp
+private val controlScrim = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.5f),
+    0.6f to Color.Transparent,
+)
 
-// Why: the chapter's mini player's card, with the episode's first scene where it shows its play button.
+/*
+ * Why: the episode's mini player is the stage itself, playing in a small card at the end of the screen as YouTube's
+ * does: play or pause and stop over the video, a thin line for the progress, and a tap anywhere else opens the player.
+ */
 @Composable
 internal fun EpisodeMiniPlayerCard(
     player: EpisodeMiniPlayerUiModel,
     onEvent: (EpisodeMiniPlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    MiniPlayerCard(
-        progress = player.progress,
-        modifier = modifier,
+    val openLabel = stringResource(R.string.episode_mini_player_open)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = EpisodeMiniVideoLayout.horizontalPadding,
+                vertical = EpisodeMiniVideoLayout.verticalPadding,
+            ),
+        contentAlignment = Alignment.BottomEnd,
     ) {
-        EpisodeMiniPlayerArtworkImage(
-            artwork = player.artwork,
-            onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnClick) },
-        )
-        MiniPlayerTitleColumn(
-            title = player.title,
-            subtitle = episodeMiniPlayerSubtitle(player),
-            isAnimating = player.status
-                .takeIf { it == EpisodePlayerStatus.PLAYING || it == EpisodePlayerStatus.PAUSED }
-                ?.let { it == EpisodePlayerStatus.PLAYING },
-            onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnClick) },
-        )
-        EpisodePlayPauseButton(
-            status = player.status,
-            onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnPlayPauseClick) },
-        )
-        if (player.status == EpisodePlayerStatus.PLAYING || player.status == EpisodePlayerStatus.PAUSED) {
-            IconButton(onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnSkipForwardClick) }) {
-                Icon(
-                    imageVector = Icons.Rounded.FastForward,
-                    contentDescription = stringResource(R.string.episode_player_skip_forward),
+        Surface(
+            modifier = Modifier
+                .width(EpisodeMiniVideoLayout.getWidth(maxWidth + EpisodeMiniVideoLayout.horizontalPadding * 2))
+                .aspectRatio(STAGE_ASPECT_RATIO),
+            shape = RoundedCornerShape(EpisodeMiniVideoLayout.corner),
+            color = stageBackground,
+            shadowElevation = 6.dp,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clickable(onClickLabel = openLabel) { onEvent(EpisodeMiniPlayerUiEvent.OnClick) }
+                    .semantics { contentDescription = "${player.title}, ${player.seriesTitle}" },
+            ) {
+                EpisodeStageImage(
+                    scenes = player.scenes,
+                    modifier = Modifier.matchParentSize(),
                 )
-            }
-        }
-        MiniPlayerCloseButton(
-            contentDescription = stringResource(R.string.episode_mini_player_stop),
-            onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnCloseClick) },
-        )
-    }
-}
-
-@Composable
-private fun episodeMiniPlayerSubtitle(player: EpisodeMiniPlayerUiModel): String = when (player.status) {
-    EpisodePlayerStatus.LOADING -> stringResource(R.string.episode_player_loading)
-
-    EpisodePlayerStatus.FAILED -> stringResource(R.string.episode_player_failed_title)
-
-    EpisodePlayerStatus.ENDED -> stringResource(R.string.episode_player_finished)
-
-    EpisodePlayerStatus.PLAYING, EpisodePlayerStatus.PAUSED -> stringResource(
-        R.string.episode_mini_player_subtitle,
-        player.seriesTitle,
-        player.remainingSeconds.seconds.toClockText(),
-    )
-}
-
-// Why: decorative, as the title beside it names the episode; it opens the player as the titles do.
-@Composable
-private fun EpisodeMiniPlayerArtworkImage(
-    artwork: EpisodeArtworkUiModel?,
-    onClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    val baseInsetPx = rememberMiniPlayerBaseInsetPx()
-    Box(
-        modifier = Modifier
-            .onGloballyPositioned { coordinates ->
-                EpisodeMiniPlayerArtworkBounds.report(
-                    bounds = Rect(
-                        offset = coordinates.positionInRoot(),
-                        size = coordinates.size.toSize(),
-                    ),
-                    windowWidthPx = coordinates
-                        .findRootCoordinates()
-                        .size.width
-                        .toFloat(),
-                    baseInsetPx = baseInsetPx(),
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(controlScrim),
                 )
-            }.size(episodeMiniPlayerArtworkSize)
-            .clip(artworkShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = onClick)
-            .clearAndSetSemantics {},
-    ) {
-        artwork?.let { shown ->
-            val request = remember(shown.imageUrl) {
-                ImageRequest
-                    .Builder(context)
-                    .data(shown.imageUrl)
-                    .memoryCacheKey(shown.cacheKey)
-                    .diskCacheKey(shown.cacheKey)
-                    .build()
+                EpisodeMiniPlayPauseButton(
+                    status = player.status,
+                    onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnPlayPauseClick) },
+                )
+                IconButton(
+                    onClick = { onEvent(EpisodeMiniPlayerUiEvent.OnCloseClick) },
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = onStage),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(controlSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.episode_mini_player_stop),
+                    )
+                }
+                player.progress?.let { progress ->
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(progressHeight),
+                        color = stagePrimary,
+                        trackColor = Color.White.copy(alpha = 0.3f),
+                        strokeCap = StrokeCap.Butt,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
             }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(episodeMiniPlayerArtworkSize),
-            )
         }
     }
 }
 
 @Composable
-private fun RowScope.EpisodePlayPauseButton(
+private fun BoxScope.EpisodeMiniPlayPauseButton(
     status: EpisodePlayerStatus,
     onClick: () -> Unit,
 ) {
+    val modifier = Modifier
+        .align(Alignment.TopStart)
+        .size(controlSize)
     if (status == EpisodePlayerStatus.LOADING) {
         Box(
-            modifier = Modifier.size(playSize),
+            modifier = modifier,
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
+                color = onStage,
                 strokeWidth = 2.5.dp,
             )
         }
         return
     }
     val (icon, label) = status.toPlayPauseIcon()
-    FilledTonalIconButton(
-        modifier = Modifier.size(playSize),
+    IconButton(
         onClick = onClick,
+        colors = IconButtonDefaults.iconButtonColors(contentColor = onStage),
+        modifier = modifier,
     ) {
         Icon(
             imageVector = icon,

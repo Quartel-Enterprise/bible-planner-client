@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
@@ -14,8 +15,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
-import com.quare.bibleplanner.feature.read.presentation.listening.toClockText
-import kotlin.time.Duration.Companion.seconds
 
 private const val APP_CHECK_FAILED_STATUS = "app_check_failed"
 
@@ -36,8 +35,21 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
         searchQuery = searchQuery,
         continueListening = continueListening?.toJs(),
         groups = groups.map { it.toJs() }.toTypedArray(),
+        searchEpisodes = searchEpisodes
+            .map { episode ->
+                JsEpisodeSearchEpisode(
+                    bookId = episode.bookId.name,
+                    bookName = episode.bookName,
+                    row = episode.row.toJs(),
+                )
+            }.toTypedArray(),
+        searchNotice = searchNotice?.toJs(),
+        searchCorrection = searchCorrection?.toJs(),
         isSearchEmpty = isSearchEmpty,
         hasFailedSeries = hasFailedSeries,
+        voiceSearch = voiceSearch.toJsKey(),
+        voiceTranscript = voiceSearch.toJsTranscript(),
+        microphonePicker = microphonePicker?.toJs(),
     )
 }
 
@@ -46,8 +58,14 @@ private fun createEmptyEpisodesState(status: String): JsEpisodesState = JsEpisod
     searchQuery = "",
     continueListening = null,
     groups = emptyArray(),
+    searchEpisodes = emptyArray(),
+    searchNotice = null,
+    searchCorrection = null,
     isSearchEmpty = false,
     hasFailedSeries = false,
+    voiceSearch = BookVoiceSearchState.Hidden.toJsKey(),
+    voiceTranscript = "",
+    microphonePicker = null,
 )
 
 private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesContinue(
@@ -189,16 +207,14 @@ internal fun EpisodeMiniPlayerUiModel.toJs(): JsEpisodeMiniPlayer = JsEpisodeMin
     episodeNumber = episodeNumber,
     title = title,
     seriesTitle = seriesTitle,
-    artworkUrl = artwork?.imageUrl,
+    scenes = scenes.map { scene -> scene.toJs() }.toTypedArray(),
     status = status.name.lowercase(),
     progress = progress?.toDouble(),
-    remainingText = remainingSeconds.seconds.toClockText(),
 )
 
 internal fun toEpisodeMiniPlayerEvent(key: String): EpisodeMiniPlayerUiEvent? = when (key) {
     "open" -> EpisodeMiniPlayerUiEvent.OnClick
     "play_pause" -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
-    "skip_forward" -> EpisodeMiniPlayerUiEvent.OnSkipForwardClick
     "close" -> EpisodeMiniPlayerUiEvent.OnCloseClick
     else -> null
 }

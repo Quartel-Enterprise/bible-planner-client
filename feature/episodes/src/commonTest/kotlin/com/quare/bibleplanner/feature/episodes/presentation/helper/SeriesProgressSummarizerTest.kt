@@ -139,6 +139,7 @@ internal class SeriesProgressSummarizerTest {
                 episodeCount = 20,
                 parts = emptyList(),
                 episodes = listOf(episode(0), episode(1)),
+                coverUrl = null,
             ),
             progress = listOf(
                 progress(

@@ -37,6 +37,33 @@ function LeavingRoute() {
 }
 
 describe('RootSnackbar', () => {
+  it('shows the first sync status while no message shows', () => {
+    render(
+      <RootSnackbarProvider syncStatus="bringingData">
+        <ShowButton text="Copied" />
+      </RootSnackbarProvider>,
+    )
+
+    expect(screen.getByText('Bringing your data…')).toBeTruthy()
+  })
+
+  it('keeps the first sync status in its own region, unchanged, while a message comes and goes', () => {
+    render(
+      <RootSnackbarProvider syncStatus="bringingData">
+        <ShowButton text="Copied" />
+      </RootSnackbarProvider>,
+    )
+
+    const statusRegion = screen.getByText('Bringing your data…').closest('[role="status"]')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
+    expect(statusRegion?.className).toContain('opacity-0')
+    expect(statusRegion?.textContent).toBe('Bringing your data…')
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    expect(statusRegion?.className).not.toContain('opacity-0')
+    expect(statusRegion?.textContent).toBe('Bringing your data…')
+  })
+
   it('keeps the message of a route that left', () => {
     render(
       <RootSnackbarProvider>

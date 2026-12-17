@@ -393,6 +393,17 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_mini_player_closed](events/episode_mini_player_closed.md) | P2 | Episodes |
 | [episodes_search_used](events/episodes_search_used.md) | P2 | Episodes |
 | [episodes_search_cleared](events/episodes_search_cleared.md) | P2 | Episodes |
+| [episodes_search_suggestion_clicked](events/episodes_search_suggestion_clicked.md) | P2 | Episodes |
+| [episodes_voice_search_started](events/episodes_voice_search_started.md) | P2 | Episodes |
+| [episodes_voice_search_retried](events/episodes_voice_search_retried.md) | P2 | Episodes |
+| [episodes_voice_search_recognized](events/episodes_voice_search_recognized.md) | P2 | Episodes |
+| [episodes_voice_search_failed](events/episodes_voice_search_failed.md) | P2 | Episodes |
+| [episodes_voice_search_cancelled](events/episodes_voice_search_cancelled.md) | P2 | Episodes |
+| [episodes_microphone_settings_opened](events/episodes_microphone_settings_opened.md) | P2 | Episodes |
+| [episodes_microphone_denied_dismissed](events/episodes_microphone_denied_dismissed.md) | P2 | Episodes |
+| [episodes_microphone_selected](events/episodes_microphone_selected.md) | P2 | Episodes |
+| [episodes_microphone_menu_opened](events/episodes_microphone_menu_opened.md) | P2 | Episodes |
+| [episodes_microphone_menu_dismissed](events/episodes_microphone_menu_dismissed.md) | P2 | Episodes |
 | [episodes_retry_clicked](events/episodes_retry_clicked.md) | P2 | Episodes |
 | [episode_download_started](events/episode_download_started.md) | P1 | Episodes |
 | [episode_download_completed](events/episode_download_completed.md) | P1 | Episodes |
@@ -558,6 +569,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [login_warning_dismissed](events/login_warning_dismissed.md) | P2 | Auth |
 | [sync_completed](events/sync_completed.md) | P2 | Auth |
 | [sync_failed](events/sync_failed.md) | P2 | Auth |
+| [initial_sync_completed](events/initial_sync_completed.md) | P2 | Auth |
 | [session_lost](events/session_lost.md) | P1 | Auth |
 | [current_device_revoked](events/current_device_revoked.md) | P1 | Auth |
 | [rename_device_clicked](events/rename_device_clicked.md) | P2 | Auth |

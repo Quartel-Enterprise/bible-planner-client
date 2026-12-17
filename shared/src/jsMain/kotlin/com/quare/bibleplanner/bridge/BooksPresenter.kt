@@ -5,10 +5,8 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
-import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -186,9 +184,8 @@ class BooksPresenter {
         send(BooksUiEvent.OnVoiceSearchResult(transcript))
     }
 
-    // Why: failure is "not_understood", "microphone_denied" or "unavailable"; an unknown one is ignored.
     fun handleVoiceSearchFailure(failure: String) {
-        val type = BookVoiceSearchFailure.entries.find { it.key == failure } ?: return
+        val type = toVoiceSearchFailureOrNull(failure) ?: return
         send(BooksUiEvent.OnVoiceSearchFailure(type))
     }
 
@@ -196,7 +193,6 @@ class BooksPresenter {
         send(BooksUiEvent.OnVoiceSearchCancel)
     }
 
-    // Why: ids and names are parallel arrays, since TypeScript can't build a Kotlin BookMicrophone.
     fun handleMicrophonesAvailable(
         ids: Array<String>,
         names: Array<String>,
@@ -204,12 +200,10 @@ class BooksPresenter {
     ) {
         send(
             BooksUiEvent.OnMicrophonesAvailable(
-                microphones = ids.zip(names) { id, name ->
-                    BookMicrophone(
-                        id = id,
-                        name = name,
-                    )
-                },
+                microphones = toBookMicrophones(
+                    ids = ids,
+                    names = names,
+                ),
                 defaultMicrophoneId = defaultId,
             ),
         )

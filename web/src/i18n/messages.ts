@@ -564,6 +564,8 @@ export interface Messages {
   back: string
   /** Said to screen readers after the text of a link that opens in a new tab. */
   opensInNewTab: string
+  /** The first sync after a sign-in, from androidApp's sync_status_* strings. */
+  syncStatus: { bringingData: string; allSet: string; failed: string }
   tabs: {
     plans: string
     books: string
@@ -655,6 +657,11 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'You are here',
     back: 'Back',
     opensInNewTab: '(opens in a new tab)',
+    syncStatus: {
+      bringingData: 'Bringing your data…',
+      allSet: 'All set',
+      failed: 'Couldn’t bring all your data yet. We’ll keep trying.',
+    },
     tabs: { plans: 'Plans', books: 'Books', episodes: 'Episodes', profile: 'Profile' },
     error: { message: 'Something went wrong. Please try again.', retry: 'Try again' },
     readingPlan: {
@@ -801,7 +808,7 @@ export const messages: Record<Locale, Messages> = {
       voiceListening: 'Listening…',
       voiceHint: 'Say a book’s name, like “Psalms”.',
       voiceNotUnderstood: 'Didn’t catch that',
-      voiceNotUnderstoodMessage: 'Try again and say the name of a book.',
+      voiceNotUnderstoodMessage: 'Try again, speaking clearly.',
       voiceCancel: 'Cancel',
       voiceRetry: 'Try again',
       microphone: 'Microphone',
@@ -1470,6 +1477,8 @@ export const messages: Record<Locale, Messages> = {
       statePlaying: 'Playing',
       statePaused: 'Paused',
       emptySearch: 'No series found',
+      searchEpisodes: 'Episodes',
+      voiceHint: 'Say a book or a chapter, like “Genesis 3”.',
       failed: "Couldn't load the episodes. Check your connection.",
       appCheckFailed: "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.",
       partialFailed: "Some series couldn't load.",
@@ -1520,12 +1529,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pause',
       retry: 'Try again',
       listenAgain: 'Listen again',
-      skipForward: 'Forward 10 seconds',
       stop: 'Stop episode',
-      loading: 'Loading episode…',
-      failed: "Couldn't load this episode",
-      finished: 'Episode finished',
-      subtitle: (series, remaining) => `${series} · ${remaining} left`,
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episode ${String(episode)}`,
@@ -2060,6 +2064,11 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'Você está em',
     back: 'Voltar',
     opensInNewTab: '(abre em uma nova aba)',
+    syncStatus: {
+      bringingData: 'Trazendo seus dados…',
+      allSet: 'Tudo pronto',
+      failed: 'Ainda não deu para trazer todos os seus dados. Vamos continuar tentando.',
+    },
     tabs: { plans: 'Planos', books: 'Livros', episodes: 'Episódios', profile: 'Perfil' },
     error: { message: 'Algo deu errado. Por favor, tente novamente.', retry: 'Tentar novamente' },
     readingPlan: {
@@ -2206,7 +2215,7 @@ export const messages: Record<Locale, Messages> = {
       voiceListening: 'Ouvindo…',
       voiceHint: 'Diga o nome de um livro, como “Salmos”.',
       voiceNotUnderstood: 'Não entendi',
-      voiceNotUnderstoodMessage: 'Tente de novo e diga o nome de um livro.',
+      voiceNotUnderstoodMessage: 'Tente de novo, falando com clareza.',
       voiceCancel: 'Cancelar',
       voiceRetry: 'Tentar de novo',
       microphone: 'Microfone',
@@ -2888,6 +2897,8 @@ export const messages: Record<Locale, Messages> = {
       statePlaying: 'Tocando',
       statePaused: 'Pausado',
       emptySearch: 'Nenhuma série encontrada',
+      searchEpisodes: 'Episódios',
+      voiceHint: 'Diga um livro ou um capítulo, como “Gênesis 3”.',
       failed: 'Não foi possível carregar os episódios. Verifique sua conexão.',
       appCheckFailed:
         'Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente de novo.',
@@ -2939,12 +2950,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pausar',
       retry: 'Tentar de novo',
       listenAgain: 'Ouvir de novo',
-      skipForward: 'Avançar 10 segundos',
       stop: 'Parar episódio',
-      loading: 'Carregando episódio…',
-      failed: 'Não foi possível carregar este episódio',
-      finished: 'Episódio terminado',
-      subtitle: (series, remaining) => `${series} · faltam ${remaining}`,
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episódio ${String(episode)}`,
@@ -3476,6 +3482,11 @@ export const messages: Record<Locale, Messages> = {
     breadcrumb: 'Estás en',
     back: 'Volver',
     opensInNewTab: '(se abre en una pestaña nueva)',
+    syncStatus: {
+      bringingData: 'Trayendo tus datos…',
+      allSet: 'Todo listo',
+      failed: 'Aún no pudimos traer todos tus datos. Seguiremos intentándolo.',
+    },
     tabs: { plans: 'Planes', books: 'Libros', episodes: 'Episodios', profile: 'Perfil' },
     error: { message: 'Algo salió mal. Por favor, inténtalo de nuevo.', retry: 'Intentar de nuevo' },
     readingPlan: {
@@ -3627,7 +3638,7 @@ export const messages: Record<Locale, Messages> = {
       voiceListening: 'Escuchando…',
       voiceHint: 'Di el nombre de un libro, como “Salmos”.',
       voiceNotUnderstood: 'No te entendí',
-      voiceNotUnderstoodMessage: 'Inténtalo de nuevo y di el nombre de un libro.',
+      voiceNotUnderstoodMessage: 'Inténtalo de nuevo, hablando con claridad.',
       voiceCancel: 'Cancelar',
       voiceRetry: 'Reintentar',
       microphone: 'Micrófono',
@@ -4311,6 +4322,8 @@ export const messages: Record<Locale, Messages> = {
       statePlaying: 'Reproduciendo',
       statePaused: 'En pausa',
       emptySearch: 'No se encontró ninguna serie',
+      searchEpisodes: 'Episodios',
+      voiceHint: 'Di un libro o un capítulo, como “Génesis 3”.',
       failed: 'No se pudieron cargar los episodios. Revisa tu conexión.',
       appCheckFailed:
         'No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.',
@@ -4362,12 +4375,7 @@ export const messages: Record<Locale, Messages> = {
       pause: 'Pausar',
       retry: 'Intentar de nuevo',
       listenAgain: 'Escuchar de nuevo',
-      skipForward: 'Adelantar 10 segundos',
       stop: 'Detener episodio',
-      loading: 'Cargando episodio…',
-      failed: 'No se pudo cargar este episodio',
-      finished: 'Episodio terminado',
-      subtitle: (series, remaining) => `${series} · quedan ${remaining}`,
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episodio ${String(episode)}`,
@@ -5046,6 +5054,10 @@ export interface EpisodesMessages {
   statePlaying: string
   statePaused: string
   emptySearch: string
+  /** The title of the episodes a reference in the search points at. */
+  searchEpisodes: string
+  /** What to say to search by voice: a book, or a chapter whose episodes play. */
+  voiceHint: string
   failed: string
   appCheckFailed: string
   partialFailed: string
@@ -5094,12 +5106,7 @@ export interface EpisodeMiniPlayerMessages {
   pause: string
   retry: string
   listenAgain: string
-  skipForward: string
   stop: string
-  loading: string
-  failed: string
-  finished: string
-  subtitle: (series: string, remaining: string) => string
 }
 
 /*

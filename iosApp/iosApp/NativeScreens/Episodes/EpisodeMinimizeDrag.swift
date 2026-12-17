@@ -21,13 +21,6 @@ protocol EpisodeMinimizingScreen: AnyObject {
     var landsInMiniPlayer: Bool { get }
 }
 
-/// Where the episode's mini player last drew its artwork in the window, in its card and in the tab bar's accessory, so
-/// the root's minimize lands on the artwork itself rather than on a copy of the card's layout.
-enum EpisodeMiniPlayerArtworkFrame {
-    static var card: CGRect?
-    static var accessory: CGRect?
-}
-
 private struct EpisodeMinimizeDragKey: EnvironmentKey {
     static let defaultValue: ((EpisodeMinimizeDrag) -> Bool)? = nil
 }

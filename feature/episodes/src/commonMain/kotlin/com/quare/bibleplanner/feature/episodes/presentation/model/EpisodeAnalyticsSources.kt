@@ -9,4 +9,5 @@ internal object EpisodeAnalyticsSources {
     const val DOWNLOADS = "downloads"
     const val DOWNLOAD = "download"
     const val EPISODE_LINK = "episode_link"
+    const val EPISODES_SEARCH = "episodes_search"
 }

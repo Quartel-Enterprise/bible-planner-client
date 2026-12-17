@@ -56,8 +56,14 @@ export function anEpisodesState(overrides: Partial<EpisodesState> = {}): Episode
       { key: 'pentateuch', books: [aBook(), aBook({ bookId: 'EXO', name: 'Exodus', listenedCount: 0, percent: 0 })] },
       { key: 'gospels', books: [aBook({ bookId: 'JHN', name: 'John', listenedCount: 10, episodeCount: 10, percent: 100, isCompleted: true })] },
     ],
+    searchEpisodes: [],
+    searchNotice: null,
+    searchCorrection: null,
     isSearchEmpty: false,
     hasFailedSeries: false,
+    voiceSearch: 'hidden',
+    voiceTranscript: '',
+    microphonePicker: null,
     ...overrides,
   }
 }
@@ -77,6 +83,15 @@ export function fakeEpisodesEvents() {
     handleBookClick: vi.fn<(bookId: string, openBookId: string | null) => void>(),
     handleContinueClick: vi.fn<() => void>(),
     handleRetryClick: vi.fn<() => void>(),
+    handleSearchSuggestionClick: vi.fn<(bookId: string) => boolean>(() => true),
+    handleSearchEpisodeClick: vi.fn<(bookId: string, episodeNumber: number) => void>(),
+    handleSearchSubmit: vi.fn<() => void>(),
+    handleVoiceSearchClick: vi.fn<() => void>(),
+    handleVoiceSearchRetry: vi.fn<() => void>(),
+    handleVoiceSearchCancel: vi.fn<() => void>(),
+    handleMicrophoneDeniedDismiss: vi.fn<() => void>(),
+    handleMicrophoneSelect: vi.fn<(microphoneId: string) => void>(),
+    handleMicrophoneMenuOpenChange: vi.fn<(isOpen: boolean) => void>(),
   } satisfies EpisodesEvents
 }
 

@@ -90,7 +90,7 @@
     <string name="episodes_downloads_remove_all_message">Los episodios descargados necesitarán conexión para volver a reproducirse.</string>
     <string name="episodes_series_completed_title">¡Terminaste %s!</string>
     <string name="episodes_series_completed_ok">Amén</string>
-    <string name="episode_mini_player_subtitle">%1$s · quedan %2$s</string>
+    <string name="episode_mini_player_open">Abrir el reproductor</string>
     <string name="episode_mini_player_stop">Detener episodio</string>
     <string name="episode_mini_player_replay">Escuchar de nuevo</string>
     <string name="episode_player_minimize">Minimizar reproductor</string>
@@ -136,4 +136,7 @@
     <string name="episode_player_autoplay_off">Reproducción automática desactivada</string>
     <string name="episode_player_previous_episode">Episodio anterior</string>
     <string name="episode_player_next_episode">Episodio siguiente</string>
+    <string name="episodes_search_episodes">Episodios</string>
+    <string name="episodes_search_episode_label">%1$s · Ep. %2$d</string>
+    <string name="episodes_voice_hint">Di un libro o un capítulo, como “Génesis 3”.</string>
 </resources>

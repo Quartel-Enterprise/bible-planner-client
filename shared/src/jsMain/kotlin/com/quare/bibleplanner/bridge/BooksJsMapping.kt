@@ -6,15 +6,11 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
-import com.quare.bibleplanner.feature.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
-import com.quare.bibleplanner.feature.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
 /*
@@ -36,7 +32,7 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     passages = referencePassages.map { it.toJs() }.toTypedArray(),
     referenceNotice = referenceNotice?.toJs(),
     voiceSearch = voiceSearch.toJsKey(),
-    voiceTranscript = (voiceSearch as? BookVoiceSearchState.Listening)?.transcript.orEmpty(),
+    voiceTranscript = voiceSearch.toJsTranscript(),
     microphonePicker = microphonePicker?.toJs(),
     showsTestamentToggle = shouldShowTestamentToggle,
     groups = visibleGroups.map { it.toJs() }.toTypedArray(),
@@ -60,36 +56,6 @@ private fun BookPassageModel.toJs(): JsBookPassage = JsBookPassage(
         is BookPassageVerseText.Loaded -> "loaded"
     },
     verseText = (verseText as? BookPassageVerseText.Loaded)?.text,
-)
-
-private fun BookReferenceNoticeModel.toJs(): JsBookReferenceNotice = when (this) {
-    is BookReferenceNoticeModel.ChapterNotFound -> JsBookReferenceNotice(
-        kind = "chapter",
-        bookName = bookName,
-        chapterNumber = chapterNumber,
-        verseNumber = null,
-        count = chapterCount,
-    )
-
-    is BookReferenceNoticeModel.VerseNotFound -> JsBookReferenceNotice(
-        kind = "verse",
-        bookName = bookName,
-        chapterNumber = chapterNumber,
-        verseNumber = verseNumber,
-        count = verseCount,
-    )
-}
-
-private fun BookSearchCorrectionModel.toJs(): JsBookSearchCorrection = JsBookSearchCorrection(
-    shownName = shownName,
-    typedQuery = typedQuery,
-    suggestions = suggestions
-        .map { suggestion ->
-            JsBookSuggestion(
-                id = suggestion.id.name,
-                name = suggestion.name,
-            )
-        }.toTypedArray(),
 )
 
 private fun BookGroupPresentationModel.toJs(): JsBookGroup = JsBookGroup(
@@ -139,22 +105,3 @@ internal fun BookLayoutFormat.toJsKey(): String = when (this) {
     BookLayoutFormat.GridMedium -> "grid_medium"
     BookLayoutFormat.GridDense -> "grid_dense"
 }
-
-// Why: the sheet the web draws: "hidden", "listening", "not_understood" or "microphone_denied".
-internal fun BookVoiceSearchState.toJsKey(): String = when (this) {
-    BookVoiceSearchState.Hidden -> "hidden"
-    is BookVoiceSearchState.Listening -> "listening"
-    BookVoiceSearchState.NotUnderstood -> "not_understood"
-    BookVoiceSearchState.MicrophoneDenied -> "microphone_denied"
-}
-
-private fun BookMicrophonePickerModel.toJs(): JsMicrophonePicker = JsMicrophonePicker(
-    microphones = microphones
-        .map { microphone ->
-            JsMicrophone(
-                id = microphone.id,
-                name = microphone.name,
-            )
-        }.toTypedArray(),
-    selectedId = selectedId,
-)

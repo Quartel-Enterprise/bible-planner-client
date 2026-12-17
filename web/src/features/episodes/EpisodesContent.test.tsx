@@ -1,20 +1,24 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { BookTitles } from '@/bridge/useBookTitles'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { EpisodesContent } from './EpisodesContent'
 import type { EpisodesState } from './model'
 import type { OpenSeries } from './openSeries'
-import { aBook, anEpisodesState, aContinue, fakeEpisodesEvents, titles } from './testData'
+import { aBook, anEpisodesState, aContinue, aRow, fakeEpisodesEvents, titles } from './testData'
 
 function renderContent(
   state: EpisodesState | null,
   { openSeries = null, bookTitles = titles }: { openSeries?: OpenSeries | null; bookTitles?: BookTitles | null } = {},
 ) {
   const events = fakeEpisodesEvents()
-  render(<EpisodesContent state={state} titles={bookTitles} events={events} openSeries={openSeries} />)
-  return events
+  const view = render(<EpisodesContent state={state} titles={bookTitles} events={events} openSeries={openSeries} />)
+  return Object.assign(events, { rerender: view.rerender })
+}
+
+function searchState(overrides: Partial<EpisodesState> = {}): EpisodesState {
+  return anEpisodesState({ searchQuery: 'genesis 3', continueListening: null, ...overrides })
 }
 
 function sectionTitles(): string[] {
@@ -158,5 +162,134 @@ describe('EpisodesContent', () => {
     const badges = screen.getAllByText('Series complete')
     expect(badges).toHaveLength(1)
     expect(badges[0]?.closest('li')?.textContent).toContain('John')
+  })
+
+  describe('search', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('lists the episodes a reference points at above the series, named with their book, and plays one', () => {
+      const events = renderContent(
+        searchState({
+          searchEpisodes: [{ bookId: 'GEN', bookName: 'Genesis', row: aRow({ number: 3, title: 'The fall' }) }],
+        }),
+      )
+
+      expect(sectionTitles()).toEqual(['Episodes', 'Pentateuch', 'Gospels'])
+      const results = screen.getByRole('region', { name: 'Episodes' })
+      const episode = within(results).getByRole('button', { name: /The fall/ })
+      expect(episode.textContent).toContain('Genesis · Ep. 3')
+      expect(within(results).queryByRole('button', { name: /More options/ })).toBeNull()
+      fireEvent.click(episode)
+      expect(events.handleSearchEpisodeClick).toHaveBeenCalledWith('GEN', 3)
+    })
+
+    it('plays the first episode a reference points at on Enter', () => {
+      const events = renderContent(anEpisodesState())
+
+      fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' })
+
+      expect(events.handleSearchSubmit).toHaveBeenCalledOnce()
+    })
+
+    it('says a chapter the book does not have', () => {
+      renderContent(
+        searchState({
+          searchQuery: 'genesis 51',
+          groups: [],
+          searchNotice: { kind: 'chapter', bookName: 'Genesis', chapterNumber: 51, verseNumber: null, count: 50 },
+        }),
+      )
+
+      expect(screen.getByRole('status').textContent).toContain('Genesis')
+      expect(screen.getByRole('status').textContent).toContain('51')
+    })
+
+    it('shows the closest book to a typo, and a suggestion puts itself in the search field', () => {
+      const events = renderContent(
+        searchState({
+          searchQuery: 'jo',
+          searchCorrection: {
+            shownName: 'John',
+            typedQuery: 'jo',
+            suggestions: [{ id: 'JOB', name: 'Job' }],
+          },
+        }),
+      )
+
+      expect(screen.getByRole('status').textContent).toBe('Showing John · you typed “jo”')
+      fireEvent.click(screen.getByRole('button', { name: 'Job' }))
+
+      expect(events.handleSearchSuggestionClick).toHaveBeenCalledWith('JOB')
+      expect(screen.getByRole('searchbox')).toHaveProperty('value', 'Job')
+    })
+
+    it('leaves the search field alone when the suggestion is no longer current', () => {
+      const events = fakeEpisodesEvents()
+      events.handleSearchSuggestionClick.mockReturnValue(false)
+      render(
+        <EpisodesContent
+          state={searchState({
+            searchQuery: 'jo',
+            searchCorrection: { shownName: 'John', typedQuery: 'jo', suggestions: [{ id: 'JOB', name: 'Job' }] },
+          })}
+          titles={titles}
+          events={events}
+          openSeries={null}
+        />,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Job' }))
+
+      expect(screen.getByRole('searchbox')).toHaveProperty('value', 'jo')
+    })
+
+    it('has a microphone only in a browser that recognizes speech, and sends a tap on it', () => {
+      const withoutSpeech = render(
+        <EpisodesContent state={anEpisodesState()} titles={titles} events={fakeEpisodesEvents()} openSeries={null} />,
+      )
+      expect(screen.queryByRole('button', { name: 'Search by voice' })).toBeNull()
+      withoutSpeech.unmount()
+      vi.stubGlobal('webkitSpeechRecognition', vi.fn())
+
+      const events = renderContent(anEpisodesState())
+      fireEvent.click(screen.getByRole('button', { name: 'Search by voice' }))
+
+      expect(events.handleVoiceSearchClick).toHaveBeenCalledOnce()
+    })
+
+    it('shows what it heard while listening with the episodes hint, and Cancel stops it', () => {
+      const events = renderContent(anEpisodesState({ voiceSearch: 'listening', voiceTranscript: 'Gênesis 3' }))
+      const dialog = screen.getByRole('dialog')
+
+      expect(within(dialog).getByText('“Gênesis 3”')).toBeTruthy()
+      expect(within(dialog).getByText('Say a book or a chapter, like “Genesis 3”.')).toBeTruthy()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(events.handleVoiceSearchCancel).toHaveBeenCalledOnce()
+    })
+
+    it('puts the spoken text in the search field when it ends', () => {
+      const events = renderContent(anEpisodesState({ voiceSearch: 'listening', voiceTranscript: 'Gênesis 3' }))
+
+      events.rerender(
+        <EpisodesContent
+          state={searchState({ searchQuery: 'Gênesis 3' })}
+          titles={titles}
+          events={events}
+          openSeries={null}
+        />,
+      )
+
+      expect(screen.getByRole('searchbox')).toHaveProperty('value', 'Gênesis 3')
+    })
+
+    it('says where to allow a blocked microphone', () => {
+      const events = renderContent(anEpisodesState({ voiceSearch: 'microphone_denied' }))
+
+      expect(screen.getByRole('alertdialog').textContent).toContain('Microphone blocked')
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+      expect(events.handleMicrophoneDeniedDismiss).toHaveBeenCalledOnce()
+    })
   })
 })

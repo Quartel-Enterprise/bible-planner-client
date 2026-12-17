@@ -10,6 +10,6 @@ internal class ObserveAuthenticatedUserIdUseCase(
     private val sessionStatus: StateFlow<SessionStatus>,
 ) : ObserveAuthenticatedUserId {
     override fun invoke(): Flow<String?> = sessionStatus
-        .map { status -> (status as? SessionStatus.Authenticated)?.session?.user?.id }
+        .map { status -> status.toAuthenticatedUser()?.id }
         .distinctUntilChanged()
 }

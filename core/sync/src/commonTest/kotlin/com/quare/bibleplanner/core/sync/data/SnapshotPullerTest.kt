@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class SnapshotPullerTest {
@@ -24,7 +25,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_COMPLETED), trackedEvents)
@@ -42,7 +43,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
@@ -60,7 +61,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
@@ -81,7 +82,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
@@ -99,7 +100,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf("succeeding"), appliedNames)
@@ -117,7 +118,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(listOf("succeeding"), appliedNames)
@@ -142,7 +143,7 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertEquals(FETCH_DELAY_MILLIS, currentTime)
@@ -165,7 +166,7 @@ internal class SnapshotPullerTest {
             )
 
             // When
-            puller.pullAll()
+            puller.fetchAndApplyAll()
 
             // Then
             assertEquals(listOf("chapters", "verses"), appliedNames)
@@ -188,10 +189,75 @@ internal class SnapshotPullerTest {
         )
 
         // When
-        puller.pullAll()
+        puller.fetchAndApplyAll()
 
         // Then
         assertTrue(events.indexOf("fetched:second") < events.indexOf("applied:first"))
+    }
+
+    @Test
+    fun `GIVEN every fetch and apply succeed WHEN pulling THEN returns true`() = runTest {
+        // Given
+        prepareScenario(
+            FakeSynchronizer(name = "first"),
+            FakeSynchronizer(name = "second"),
+        )
+
+        // When
+        val isComplete = puller.fetchAndApplyAll()
+
+        // Then
+        assertTrue(isComplete)
+    }
+
+    @Test
+    fun `GIVEN one fetch fails WHEN pulling THEN returns false and still applies the rest`() = runTest {
+        // Given
+        prepareScenario(
+            FakeSynchronizer(
+                name = "failing",
+                shouldFailFetch = true,
+            ),
+            FakeSynchronizer(name = "succeeding"),
+        )
+
+        // When
+        val isComplete = puller.fetchAndApplyAll()
+
+        // Then
+        assertFalse(isComplete)
+        assertEquals(listOf("succeeding"), appliedNames)
+    }
+
+    @Test
+    fun `GIVEN one apply fails WHEN pulling THEN returns false and still applies the rest`() = runTest {
+        // Given
+        prepareScenario(
+            FakeSynchronizer(
+                name = "failing",
+                shouldFailApply = true,
+            ),
+            FakeSynchronizer(name = "succeeding"),
+        )
+
+        // When
+        val isComplete = puller.fetchAndApplyAll()
+
+        // Then
+        assertFalse(isComplete)
+        assertEquals(listOf("succeeding"), appliedNames)
+    }
+
+    @Test
+    fun `GIVEN no datasets WHEN pulling THEN returns true`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val isComplete = puller.fetchAndApplyAll()
+
+        // Then
+        assertTrue(isComplete)
     }
 
     private fun prepareScenario(vararg synchronizers: FakeSynchronizer) {

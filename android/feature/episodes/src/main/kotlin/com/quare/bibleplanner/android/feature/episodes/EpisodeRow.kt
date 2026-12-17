@@ -171,7 +171,7 @@ private fun EpisodeRowMenu(
 }
 
 @Composable
-private fun EpisodeRowTrailingIcon(row: EpisodeRowUiModel) {
+internal fun EpisodeRowTrailingIcon(row: EpisodeRowUiModel) {
     Box(
         modifier = Modifier.size(trailingSize),
         contentAlignment = Alignment.Center,
@@ -205,7 +205,7 @@ private fun EpisodeRowTrailingIcon(row: EpisodeRowUiModel) {
 }
 
 @Composable
-private fun EpisodeRowUiModel.toMetaText(): String {
+internal fun EpisodeRowUiModel.toMetaText(): String {
     val duration = stringResource(
         R.string.episodes_duration_minutes,
         durationMinutes,

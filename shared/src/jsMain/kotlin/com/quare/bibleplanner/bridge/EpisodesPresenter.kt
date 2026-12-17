@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import org.koin.mp.KoinPlatform
 
@@ -13,15 +14,29 @@ import org.koin.mp.KoinPlatform
  * status is "loading", "failed", "app_check_failed" (App Check refused the app) or "loaded", and the other fields are
  * only filled while it is "loaded".
  * continueListening is null while searching, and hasFailedSeries asks for a row to try again the series that didn't
- * load.
+ * load. searchEpisodes, searchNotice and searchCorrection are the Books tab's reference, notice and typo correction,
+ * and voiceSearch, voiceTranscript and microphonePicker its voice search sheet, with the same values.
  */
 class JsEpisodesState internal constructor(
     val status: String,
     val searchQuery: String,
     val continueListening: JsEpisodesContinue?,
     val groups: Array<JsEpisodeBookGroup>,
+    val searchEpisodes: Array<JsEpisodeSearchEpisode>,
+    val searchNotice: JsBookReferenceNotice?,
+    val searchCorrection: JsBookSearchCorrection?,
     val isSearchEmpty: Boolean,
     val hasFailedSeries: Boolean,
+    val voiceSearch: String,
+    val voiceTranscript: String,
+    val microphonePicker: JsMicrophonePicker?,
+)
+
+// Why: an episode a Bible reference points at ("genesis 3"); bookId is the BookId name and bookName is localized.
+class JsEpisodeSearchEpisode internal constructor(
+    val bookId: String,
+    val bookName: String,
+    val row: JsEpisodeRow,
 )
 
 /*
@@ -76,13 +91,120 @@ class EpisodesPresenter {
         val watch = holder.viewModel.actionWatcher.observe { action ->
             when (action) {
                 EpisodesUiAction.ShowPlaybackFailure -> onFailure()
+
+                is EpisodesUiAction.StartVoiceRecognition,
+                EpisodesUiAction.StopVoiceRecognition,
+                EpisodesUiAction.OpenMicrophoneSettings,
+                -> Unit
             }
         }
         return JsWatch(watch::cancel)
     }
 
+    /*
+     * Why: the browser's speech recognition runs in TypeScript, which starts and stops it when the ViewModel asks. A
+     * blocked microphone has no settings page the web can open, so that action is left out.
+     */
+    fun observeVoiceRecognition(
+        onStart: (languageTag: String, microphoneId: String?) -> Unit,
+        onStop: () -> Unit,
+    ): JsWatch {
+        val watch = holder.viewModel.actionWatcher.observe { action ->
+            when (action) {
+                is EpisodesUiAction.StartVoiceRecognition -> onStart(action.languageTag, action.microphoneId)
+                EpisodesUiAction.StopVoiceRecognition -> onStop()
+                EpisodesUiAction.ShowPlaybackFailure, EpisodesUiAction.OpenMicrophoneSettings -> Unit
+            }
+        }
+        return JsWatch(watch::cancel)
+    }
+
+    fun handleVoiceSearchClick() {
+        send(EpisodesUiEvent.OnVoiceSearchClick)
+    }
+
+    fun handleVoiceSearchRetry() {
+        send(EpisodesUiEvent.OnVoiceSearchRetry)
+    }
+
+    fun handleVoiceSearchTranscript(transcript: String) {
+        send(EpisodesUiEvent.OnVoiceSearchTranscript(transcript))
+    }
+
+    fun handleVoiceSearchResult(transcript: String) {
+        send(EpisodesUiEvent.OnVoiceSearchResult(transcript))
+    }
+
+    fun handleVoiceSearchFailure(failure: String) {
+        val type = toVoiceSearchFailureOrNull(failure) ?: return
+        send(EpisodesUiEvent.OnVoiceSearchFailure(type))
+    }
+
+    fun handleVoiceSearchCancel() {
+        send(EpisodesUiEvent.OnVoiceSearchCancel)
+    }
+
+    fun handleMicrophonesAvailable(
+        ids: Array<String>,
+        names: Array<String>,
+        defaultId: String?,
+    ) {
+        send(
+            EpisodesUiEvent.OnMicrophonesAvailable(
+                microphones = toBookMicrophones(
+                    ids = ids,
+                    names = names,
+                ),
+                defaultMicrophoneId = defaultId,
+            ),
+        )
+    }
+
+    fun handlePickedMicrophoneUnavailable() {
+        send(EpisodesUiEvent.OnPickedMicrophoneUnavailable)
+    }
+
+    fun handleMicrophoneSelect(microphoneId: String) {
+        send(EpisodesUiEvent.OnMicrophoneSelect(microphoneId))
+    }
+
+    fun handleMicrophoneMenuOpenChange(isOpen: Boolean) {
+        send(if (isOpen) EpisodesUiEvent.OnMicrophoneMenuOpen else EpisodesUiEvent.OnMicrophoneMenuDismiss)
+    }
+
+    fun handleMicrophoneDeniedDismiss() {
+        send(EpisodesUiEvent.OnMicrophoneDeniedDismiss)
+    }
+
     fun handleSearchQueryChange(query: String) {
         send(EpisodesUiEvent.OnSearchQueryChange(query))
+    }
+
+    // Why: a suggestion no longer on screen (the search changed meanwhile) is ignored, and false tells the field so.
+    fun handleSearchSuggestionClick(bookId: String): Boolean {
+        val state = holder.viewModel.uiState.value as? EpisodesUiState.Loaded ?: return false
+        val suggestion = state.searchCorrection?.suggestions?.find { it.id.name == bookId } ?: return false
+        send(EpisodesUiEvent.OnSearchSuggestionClick(suggestion))
+        return true
+    }
+
+    // Why: plays an episode a reference points at; an unknown book id is ignored rather than guessed.
+    fun handleSearchEpisodeClick(
+        bookId: String,
+        episodeNumber: Int,
+    ) {
+        val id = bookId.toBookIdOrNull() ?: return
+        send(
+            EpisodesUiEvent.OnSearchEpisodeClick(
+                bookId = id,
+                episodeNumber = episodeNumber,
+            ),
+        )
+    }
+
+    // Why: the Enter key plays the first episode a reference points at, if any.
+    fun handleSearchSubmit() {
+        send(EpisodesUiEvent.OnSearchSubmit)
     }
 
     fun handleSearchClear() {

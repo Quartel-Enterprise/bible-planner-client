@@ -52,7 +52,6 @@
 "see_pro" = "See Pro";
 "duration_minutes" = "%ld min";
 "transcript_hint" = "Tap a line to jump to it";
-"mini_subtitle" = "%1$@ · %2$@ left";
 "mini_stop" = "Stop episode";
 "mini_open_player" = "Opens the episode player";
 "minimize" = "Minimize player";
