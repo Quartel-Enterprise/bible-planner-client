@@ -40,7 +40,7 @@ function ChoiceRow({ icon: Icon, title, value, onClick }: { icon: LucideIcon; ti
   )
 }
 
-/** The subtitles and who speaks: in the gear's settings, and in the subtitles sheet the shared player can still open. */
+/** The subtitles and who speaks, switched in place in the gear's settings. */
 function SubtitleSwitches({ player, events }: { player: EpisodePlayer; events: EpisodePlayerEvents }) {
   const { episodePlayer: strings } = useMessages()
   return (
@@ -129,13 +129,6 @@ function SheetContent({
   const { episodePlayer: strings } = useMessages()
   const languageName = useLanguageName()
   if (sheet === 'settings') return <SettingsContent player={player} events={events} />
-  if (sheet === 'subtitles') {
-    return (
-      <div className="flex flex-col gap-2">
-        <SubtitleSwitches player={player} events={events} />
-      </div>
-    )
-  }
   if (sheet === 'audio_language') {
     return (
       <>
@@ -210,7 +203,6 @@ export function EpisodePlayerSheet({
   const isPhone = useMediaQuery(PHONE_WIDTH_QUERY)
   const titles: Record<EpisodePlayerSheetKey, string> = {
     settings: strings.settings,
-    subtitles: strings.subtitles,
     audio_language: strings.audioLanguage,
     speed: strings.speed,
     sleep_timer: strings.sleepTimer,

@@ -324,7 +324,7 @@ internal class EpisodeRowMapperTest {
     }
 
     @Test
-    fun `GIVEN a position past the end WHEN mapping THEN caps the progress at full`() {
+    fun `GIVEN an unfinished position at or past the end WHEN mapping THEN shows it not started`() {
         // Given
         val savedProgress = listOf(
             progress(
@@ -340,7 +340,7 @@ internal class EpisodeRowMapperTest {
         )
 
         // Then
-        assertEquals(100, row.progressPercent)
+        assertEquals(0, row.progressPercent)
         assertFalse(row.isFinished)
     }
 

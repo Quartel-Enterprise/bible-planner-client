@@ -39,7 +39,6 @@
     <string name="episode_player_speed_faster">Más rápido</string>
     <string name="episode_player_speed_normal">Normal</string>
     <string name="episode_player_speed_normal_value">%1$s, %2$s</string>
-    <string name="episode_player_subtitles">Subtítulos</string>
     <string name="episode_player_show_subtitles">Mostrar subtítulos</string>
     <string name="episode_player_show_speaker">Mostrar quién habla</string>
     <string name="episode_player_audio_language">Idioma del audio</string>
@@ -111,8 +110,6 @@
     <string name="episode_player_series_finished">%1$d / %2$d completados</string>
     <string name="episode_player_audio_only">Solo audio</string>
     <string name="episode_player_back_to_video">Volver al video</string>
-    <string name="episode_player_on">Activados</string>
-    <string name="episode_player_off">Desactivados</string>
     <string name="episode_player_row_title">%1$d. %2$s</string>
     <string name="episode_player_episodes">Episodios</string>
     <string name="episode_player_panel">Episodios y transcripción</string>

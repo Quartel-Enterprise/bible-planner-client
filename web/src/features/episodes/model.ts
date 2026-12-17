@@ -287,7 +287,7 @@ export interface EpisodeNext {
 
 /**
  * The loaded player. status is "loading", "playing", "paused", "ended" or "failed", failure the reason of a failure in
- * lower case ("no_connection"), openSheet "settings", "subtitles", "audio_language", "speed" or "sleep_timer",
+ * lower case ("no_connection"), openSheet "settings", "audio_language", "speed" or "sleep_timer",
  * language and languages locale tags, and the times are seconds.
  */
 export interface EpisodePlayer {
@@ -373,7 +373,7 @@ export interface EpisodePlayerState {
 export type EpisodeSpeedChangeSource = 'preset' | 'step' | 'slider'
 
 /** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
-export type EpisodePlayerSheetKey = 'settings' | 'subtitles' | 'audio_language' | 'speed' | 'sleep_timer'
+export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 'sleep_timer'
 
 /** How a link left the page and where from, as EpisodeLinkShareMethod's and EpisodeLinkShareSource's values. */
 export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'

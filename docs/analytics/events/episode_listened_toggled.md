@@ -27,4 +27,4 @@ Captures the person marking an episode as completed, or as not completed, by han
 
 - Marking the last unheard episode completes the series, which then sends [episode_series_completed](episode_series_completed.md) once the celebration is shown, as when the last episode ends. Marked from the player, the celebration waits for the series screen: the player only celebrates an episode it saw end.
 - The name keeps "listened" from before the copy said "completed"; it is the same action.
-- Marking as not completed clears the episode in every language and sends it back to the start; a series celebrated before is not celebrated again.
+- Marking as not completed clears the episode in every language and keeps where it was (in the player and in the saved progress); only an episode that has ended goes back to the start. A series celebrated before is not celebrated again.

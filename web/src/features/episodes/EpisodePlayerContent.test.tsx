@@ -476,10 +476,10 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleSleepTimerClick).toHaveBeenCalledWith('end_of_chapter')
   })
 
-  it('turns the subtitles and the speaker names on and off in their sheet', () => {
-    const events = renderLoaded({ openSheet: 'subtitles' })
+  it('turns the subtitles and the speaker names on and off in the settings', () => {
+    const events = renderLoaded({ openSheet: 'settings' })
 
-    const dialog = screen.getByRole('dialog', { name: 'Subtitles' })
+    const dialog = screen.getByRole('dialog', { name: 'Player settings' })
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Subtitles' }))
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Show who is speaking' }))
 
@@ -488,7 +488,7 @@ describe('EpisodePlayerContent', () => {
   })
 
   it('sends the dismiss when Escape closes a sheet', () => {
-    const events = renderLoaded({ openSheet: 'subtitles' })
+    const events = renderLoaded({ openSheet: 'settings' })
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 

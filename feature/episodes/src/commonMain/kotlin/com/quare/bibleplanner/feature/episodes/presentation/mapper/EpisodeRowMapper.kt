@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.isAtEndOf
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
@@ -87,7 +88,7 @@ internal class EpisodeRowMapper(
             ?: episodeProgress.maxByOrNull(EpisodeProgressModel::updatedAtEpochMillis)
             ?: return 0
         val durationSeconds = episode.languages[saved.language]?.durationSeconds ?: return 0
-        if (durationSeconds <= 0) return 0
+        if (durationSeconds <= 0 || saved.isAtEndOf(episode)) return 0
         return (saved.positionSeconds * FULL_PERCENT / durationSeconds).toInt().coerceIn(0, FULL_PERCENT)
     }
 

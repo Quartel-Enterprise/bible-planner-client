@@ -1410,7 +1410,7 @@ internal class EpisodeSeriesViewModelTest {
         }
 
     @Test
-    fun `GIVEN the episode paused in the player WHEN marking it not listened THEN restarts the player`() =
+    fun `GIVEN the episode paused midway in the player WHEN marking it not listened THEN keeps its position`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(series = BookSeriesModel.Loaded(completedGenesis))
@@ -1419,6 +1419,7 @@ internal class EpisodeSeriesViewModelTest {
                     bookId = BookId.GEN,
                     episode = 0,
                     status = EpisodePlaybackStatusModel.PAUSED,
+                    position = 90.seconds,
                 ),
             )
 
@@ -1431,7 +1432,7 @@ internal class EpisodeSeriesViewModelTest {
             )
 
             // Then
-            assertEquals(listOf(Duration.ZERO), controller.seekPositions)
+            assertTrue(controller.seekPositions.isEmpty())
         }
 
     @Test

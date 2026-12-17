@@ -2,13 +2,15 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.isAtEndOf
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 
 /*
- * Why: the episode last heard partway goes on first; with none, the first one not heard to the end starts; once every
- * episode was heard, the first one plays again. A series is given in canonical order, so ties go to the earlier book.
+ * Why: the episode last heard partway (not at its very end, which starts over) goes on first; with none, the first
+ * one not heard to the end starts; once every episode was heard, the first one plays again. A series is given in
+ * canonical order, so ties go to the earlier book.
  */
 internal class ContinueEpisodeSelector {
     fun findContinueEpisodeOrNull(seriesProgress: List<EpisodeSeriesProgressModel>): ContinueEpisodeModel? =
@@ -26,6 +28,7 @@ internal class ContinueEpisodeSelector {
                     }.mapNotNull { progress ->
                         bookSeries.series.episodes
                             .find { episode -> episode.number == progress.episode }
+                            ?.takeUnless { episode -> progress.isAtEndOf(episode) }
                             ?.let { episode ->
                                 progress.updatedAtEpochMillis to ContinueEpisodeModel(
                                     bookId = bookSeries.series.bookId,
