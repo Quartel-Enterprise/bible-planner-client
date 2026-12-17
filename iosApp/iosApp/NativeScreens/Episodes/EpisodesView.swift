@@ -155,9 +155,12 @@ private struct EpisodesContent: View {
                 }
             }
             // Below the retry row, so neither covers the other on a short screen.
-            if state.isSearchEmpty && state.hasFailedSeries {
+            if (state.isSearchEmpty || state.isFilterEmpty) && state.hasFailedSeries {
                 Section {
-                    ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
+                    ContentUnavailableView(
+                        strings.text("empty_search"),
+                        systemImage: state.isFilterEmpty ? "line.3.horizontal.decrease.circle" : "magnifyingglass"
+                    )
                 }
             }
         }

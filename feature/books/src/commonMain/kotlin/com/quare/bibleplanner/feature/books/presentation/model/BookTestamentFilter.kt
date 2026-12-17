@@ -1,6 +1,7 @@
-package com.quare.bibleplanner.core.books.presentation.model
+package com.quare.bibleplanner.feature.books.presentation.model
 
-// Why: the testament a list of books shows, both for the Books tab and the Episodes tab; All keeps both.
+import com.quare.bibleplanner.core.books.presentation.model.BookTestament
+
 enum class BookTestamentFilter(
     val testament: BookTestament?,
 ) {

@@ -165,6 +165,26 @@ internal class NameSearchTest {
     }
 
     @Test
+    fun `GIVEN a pinned item a filter hid WHEN the filter shows it again THEN keeps it pinned`() {
+        // Given
+        nameSearch.pin("job")
+        nameSearch.search(
+            query = "Jó",
+            names = names - "job",
+        )
+
+        // When
+        val result = nameSearch.search(
+            query = "Jó",
+            names = names,
+        )
+
+        // Then
+        assertEquals(setOf("job"), result.ids)
+        assertEquals("Jó", result.pinnedName)
+    }
+
+    @Test
     fun `GIVEN a pinned id WHEN searching another text THEN searches as if nothing were pinned`() {
         // Given
         nameSearch.pin("job")

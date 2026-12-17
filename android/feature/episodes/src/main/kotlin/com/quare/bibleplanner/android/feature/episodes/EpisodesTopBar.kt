@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
+import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
 import com.quare.bibleplanner.android.designsystem.search.ListSortButton
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
@@ -97,27 +98,39 @@ internal fun EpisodesTopBar(
                     onEvent = onEvent,
                     modifier = Modifier.weight(1f),
                 )
-                ListSortButton(
-                    sortOrder = loaded?.sortOrder,
-                    isMenuVisible = loaded?.isSortMenuVisible == true,
-                    onToggleMenu = { onEvent(EpisodesUiEvent.OnToggleSortMenu) },
-                    onDismissMenu = { onEvent(EpisodesUiEvent.OnDismissSortMenu) },
-                    onSelect = { order -> onEvent(EpisodesUiEvent.OnSortOrderSelect(order)) },
-                )
-                ListFilterButton(
-                    isActive = loaded?.filterOptions?.any { option -> option.isSelected } == true,
-                    isMenuVisible = loaded?.isFilterMenuVisible == true,
-                    options = loaded?.filterOptions.orEmpty().map { option ->
-                        ListMenuOption(
-                            title = stringResource(option.type.toLabelRes()),
-                            icon = option.type.toIcon(),
-                            isSelected = option.isSelected,
-                            onClick = { onEvent(EpisodesUiEvent.OnToggleFilter(option.type)) },
-                        )
-                    },
-                    onToggleMenu = { onEvent(EpisodesUiEvent.OnToggleFilterMenu) },
-                    onDismissMenu = { onEvent(EpisodesUiEvent.OnDismissFilterMenu) },
-                )
+                // Why: the menus only act on a loaded catalog, so a tap while it loads opens nothing later.
+                if (loaded != null) {
+                    ListSortButton(
+                        sortOrder = loaded.sortOrder,
+                        isMenuVisible = loaded.isSortMenuVisible,
+                        onToggleMenu = { onEvent(EpisodesUiEvent.OnToggleSortMenu) },
+                        onDismissMenu = { onEvent(EpisodesUiEvent.OnDismissSortMenu) },
+                        onSelect = { order -> onEvent(EpisodesUiEvent.OnSortOrderSelect(order)) },
+                    )
+                    ListFilterButton(
+                        isActive = loaded.filterOptions.any { option -> option.isSelected },
+                        isMenuVisible = loaded.isFilterMenuVisible,
+                        groups = getFilterGroups().map { (titleRes, types) ->
+                            ListMenuGroup(
+                                title = stringResource(titleRes),
+                                options = loaded
+                                    ?.filterOptions
+                                    .orEmpty()
+                                    .filter { option -> option.type in types }
+                                    .map { option ->
+                                        ListMenuOption(
+                                            title = stringResource(option.type.toLabelRes()),
+                                            icon = option.type.toIcon(),
+                                            isSelected = option.isSelected,
+                                            onClick = { onEvent(EpisodesUiEvent.OnToggleFilter(option.type)) },
+                                        )
+                                    },
+                            )
+                        },
+                        onToggleMenu = { onEvent(EpisodesUiEvent.OnToggleFilterMenu) },
+                        onDismissMenu = { onEvent(EpisodesUiEvent.OnDismissFilterMenu) },
+                    )
+                }
             }
         }
     }
@@ -201,3 +214,14 @@ private fun EpisodeFilterType.toIcon(): ImageVector = when (this) {
     EpisodeFilterType.Completed -> Icons.Default.CheckCircle
     EpisodeFilterType.Downloaded -> Icons.Default.DownloadDone
 }
+
+// Why: one testament, one progress and the downloads, each kind under its title, as the ViewModel keeps one of a kind on.
+private fun getFilterGroups(): List<Pair<Int, Set<EpisodeFilterType>>> = listOf(
+    R.string.episodes_filter_testament to setOf(EpisodeFilterType.OldTestament, EpisodeFilterType.NewTestament),
+    R.string.episodes_filter_progress to setOf(
+        EpisodeFilterType.NotStarted,
+        EpisodeFilterType.InProgress,
+        EpisodeFilterType.Completed,
+    ),
+    R.string.episodes_filter_downloads to setOf(EpisodeFilterType.Downloaded),
+)

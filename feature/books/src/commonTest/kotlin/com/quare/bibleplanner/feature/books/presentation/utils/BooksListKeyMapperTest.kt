@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.feature.books.presentation.utils
 
-import com.quare.bibleplanner.core.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.fixture.booksUiState
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
+import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksListKey
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlin.test.Test

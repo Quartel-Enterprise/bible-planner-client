@@ -294,12 +294,11 @@ class EpisodesViewModel internal constructor(
             val isFiltering = options.activeFilters.isNotEmpty()
             val search = catalogSearcher.search(
                 query = query,
-                // Why: the search only reaches the series the filters keep, so a correction never names a hidden one.
-                books = catalogFilter.filter(
-                    books = bookUiMapper.toBooks(
-                        catalog = catalog,
-                        locale = locale,
-                    ),
+                books = bookUiMapper.toBooks(
+                    catalog = catalog,
+                    locale = locale,
+                ),
+                isAllowed = catalogFilter.createPredicate(
                     series = catalog.series,
                     activeFilters = options.activeFilters,
                     downloaded = list.downloaded,

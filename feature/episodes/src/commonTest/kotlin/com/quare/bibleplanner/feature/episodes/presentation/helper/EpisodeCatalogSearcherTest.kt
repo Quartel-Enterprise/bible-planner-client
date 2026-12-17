@@ -199,6 +199,31 @@ internal class EpisodeCatalogSearcherTest {
     }
 
     @Test
+    fun `GIVEN a name the filters hide WHEN searching it THEN finds nothing instead of correcting to a shown name`() {
+        // Given
+        val books = listOf(
+            bookRow(BookId.JOB),
+            bookRow(BookId.JOL),
+        )
+
+        // When
+        val result = searcher.search(
+            query = "joel",
+            books = books,
+            isAllowed = { book -> book.bookId != BookId.JOL },
+            series = emptyList(),
+            bibleBooks = emptyList(),
+            locale = english,
+            isPro = false,
+            session = null,
+        )
+
+        // Then
+        assertEquals(emptyList(), result.books)
+        assertNull(result.correction)
+    }
+
+    @Test
     fun `GIVEN the episode a chapter points at playing WHEN searching the chapter THEN its row shows it playing`() {
         // Given
         val playing = session(
@@ -596,6 +621,7 @@ internal class EpisodeCatalogSearcherTest {
     ): EpisodeSearchResultModel = searcher.search(
         query = query,
         books = books,
+        isAllowed = { true },
         series = series,
         bibleBooks = bibleBooks,
         locale = locale,

@@ -230,4 +230,20 @@ internal class BookNameSearchTest {
             result.ids,
         )
     }
+
+    @Test
+    fun `GIVEN the names in reverse order WHEN correcting a typo THEN breaks ties as the Bible order does`() {
+        // Given
+        val reversedNames = portugueseBookNames.entries.reversed().associate { it.key to it.value }
+
+        // When
+        val result = bookNameSearch.search(
+            query = "jao",
+            names = reversedNames,
+        )
+
+        // Then
+        assertEquals(BookId.JHN, result.correction?.id)
+        assertEquals(listOf(BookId.JOB, BookId.JOS, BookId.JOL, BookId.JON), result.correction?.alternatives)
+    }
 }

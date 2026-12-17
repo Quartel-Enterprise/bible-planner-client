@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
-import com.quare.bibleplanner.core.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
@@ -11,6 +10,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
 /*

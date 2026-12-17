@@ -61,7 +61,11 @@ struct ListSortMenu: View {
         Menu {
             NameSortSection(strings: strings, selectedOrder: selectedOrder, onSelect: onSelect)
         } label: {
-            Label(strings.text("sort"), systemImage: "arrow.up.arrow.down")
+            // Filled while an order is on, as the filter's symbol is while a filter is.
+            Label(
+                strings.text("sort"),
+                systemImage: selectedOrder == nil ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill"
+            )
         }
     }
 }

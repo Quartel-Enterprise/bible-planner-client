@@ -12,7 +12,7 @@ import com.quare.bibleplanner.android.designsystem.R
 fun ListFilterButton(
     isActive: Boolean,
     isMenuVisible: Boolean,
-    options: List<ListMenuOption>,
+    groups: List<ListMenuGroup>,
     onToggleMenu: () -> Unit,
     onDismissMenu: () -> Unit,
 ) {
@@ -23,10 +23,10 @@ fun ListFilterButton(
             isSelected = isActive,
             onClick = onToggleMenu,
         )
-        ListDropdownMenu(
+        ListGroupedDropdownMenu(
             isExpanded = isMenuVisible,
             onDismissRequest = onDismissMenu,
-            options = options,
+            groups = groups,
         )
     }
 }

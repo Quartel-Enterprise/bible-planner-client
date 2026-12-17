@@ -11,7 +11,6 @@ import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.books.BooksContent
 import com.quare.bibleplanner.android.feature.books.rememberBooksLazyGridStates
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
-import com.quare.bibleplanner.core.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.model.book.BookId
@@ -20,6 +19,7 @@ import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlin.math.roundToInt
 

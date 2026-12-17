@@ -1,0 +1,24 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "betaOnly": true,
+      "text": {
+        "en": "On the Episodes tab you can now sort the series by name and filter them by testament, by how far you got, or by the ones with downloaded episodes, as on the Books tab.",
+        "pt": "Na aba Episódios agora você pode ordenar as séries pelo nome e filtrá-las por testamento, pelo quanto já assistiu ou pelas que têm episódios baixados, como na aba Livros.",
+        "es": "En la pestaña Episodios ahora puedes ordenar las series por nombre y filtrarlas por testamento, por cuánto avanzaste o por las que tienen episodios descargados, como en la pestaña Libros."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "betaOnly": true,
+      "text": {
+        "en": "Searching a chapter on the Episodes tab, like \"Genesis 7\", now finds the episode that covers it even when the chapter is in the middle of the episode.",
+        "pt": "Pesquisar um capítulo na aba Episódios, como \"Gênesis 7\", agora encontra o episódio que o aborda mesmo quando o capítulo fica no meio do episódio.",
+        "es": "Buscar un capítulo en la pestaña Episodios, como \"Génesis 7\", ahora encuentra el episodio que lo cubre aunque el capítulo esté en medio del episodio."
+      }
+    }
+  ]
+}

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
+import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
 import com.quare.bibleplanner.android.designsystem.search.ListSortButton
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
@@ -116,14 +117,19 @@ internal fun BooksTopBar(
                     ListFilterButton(
                         isActive = successState?.filterOptions?.any { option -> option.isSelected } == true,
                         isMenuVisible = successState?.isFilterMenuVisible == true,
-                        options = successState?.filterOptions.orEmpty().map { option ->
-                            ListMenuOption(
-                                title = stringResource(option.type.toLabelRes()),
-                                icon = option.type.toIcon(),
-                                isSelected = option.isSelected,
-                                onClick = { onEvent(BooksUiEvent.OnToggleFilter(option.type)) },
-                            )
-                        },
+                        groups = listOf(
+                            ListMenuGroup(
+                                title = null,
+                                options = successState?.filterOptions.orEmpty().map { option ->
+                                    ListMenuOption(
+                                        title = stringResource(option.type.toLabelRes()),
+                                        icon = option.type.toIcon(),
+                                        isSelected = option.isSelected,
+                                        onClick = { onEvent(BooksUiEvent.OnToggleFilter(option.type)) },
+                                    )
+                                },
+                            ),
+                        ),
                         onToggleMenu = { onEvent(BooksUiEvent.OnToggleFilterMenu) },
                         onDismissMenu = { onEvent(BooksUiEvent.OnDismissFilterMenu) },
                     )

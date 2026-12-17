@@ -21,5 +21,6 @@ None.
 
 ## Notes
 
+- On the React web app the menu also closes after a pick, so it sends this event then too, as [books_sort_menu_dismissed](books_sort_menu_dismissed.md) does.
 - Related: [episodes_sort_menu_opened](episodes_sort_menu_opened.md).
 - The iOS and macOS apps draw this menu with SwiftUI's native `Menu`, which doesn't report opening or closing, so they never send it.

@@ -45,13 +45,19 @@ internal class EpisodeCatalogSearcher(
     fun search(
         query: String,
         books: List<EpisodeBookUiModel>,
+        isAllowed: (EpisodeBookUiModel) -> Boolean,
         series: List<EpisodeSeriesProgressModel>,
         bibleBooks: List<BookDataModel>,
         locale: EpisodeLocaleModel,
         isPro: Boolean,
         session: EpisodePlaybackSessionModel?,
     ): EpisodeSearchResultModel {
-        if (query.isBlank()) return toResult(books)
+        /*
+         * Why: names and references are matched against every listed series and the filters apply after, so a name a
+         * filter hides finds nothing instead of being "corrected" to a series it shows, as on the Books tab.
+         */
+        val allowedBooks = books.filter(isAllowed)
+        if (query.isBlank()) return toResult(allowedBooks)
         val listedNames = books.associate { book -> book.bookId to book.name }
         val reference = findScripturePassages(
             query = query,
@@ -62,7 +68,7 @@ internal class EpisodeCatalogSearcher(
         if (reference != null) {
             return searchReference(
                 reference = reference,
-                books = books,
+                books = allowedBooks,
                 series = series,
                 locale = locale,
                 isPro = isPro,
@@ -73,14 +79,15 @@ internal class EpisodeCatalogSearcher(
             query = query,
             names = listedNames,
         )
-        val shownBooks = books.filter { book -> book.bookId in result.ids }
+        val shownBooks = allowedBooks.filter { book -> book.bookId in result.ids }
+        val allowedBookIds = allowedBooks.map(EpisodeBookUiModel::bookId).toSet()
         return toResult(shownBooks).copy(
             correction = createSearchCorrection(
                 correction = result.correction,
                 typedQuery = query,
                 bookNames = listedNames,
                 shownBookIds = shownBooks.map(EpisodeBookUiModel::bookId),
-                isAllowed = { true },
+                isAllowed = { bookId -> bookId in allowedBookIds },
             ),
         )
     }
@@ -98,9 +105,11 @@ internal class EpisodeCatalogSearcher(
             is ScriptureReferenceSearch.ChapterNotFound -> setOf(reference.bookId)
             is ScriptureReferenceSearch.VerseNotFound -> setOf(reference.bookId)
         }
+        val shownBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
         val episodes = (reference as? ScriptureReferenceSearch.Passages)
             ?.passages
             .orEmpty()
+            .filter { passage -> passage.bookId in shownBookIds }
             .flatMap { passage ->
                 findEpisodes(
                     bookId = passage.bookId,

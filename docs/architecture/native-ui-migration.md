@@ -259,7 +259,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   say so.
 - The Books and Episodes tabs search, sort and filter alike. What any searchable list shares lives in `:core:search`:
   the name matching with its typo correction (`MatchNames`, `NameSearch`, `buildSearchCorrection`), the name orders
-  (`NameSortOrder`, `sortedByName`, `SortSelection`) and the filter menu's state (`FilterSelection`, whose exclusive
+  (`NameSortOrder`, `sortByName`, `SortSelection`) and the filter menu's state (`FilterSelection`, whose exclusive
   groups keep one option of a kind on, and `FilterOptionModel`), keyed by whatever identifies an item so a list of
   Bible versions can reuse it. What is about books stays in `:core:books` (`presentation/search`): `BookNameSearch`
   (ties go to the earlier book), the book correction card, Bible references (`FindScripturePassages`; on Episodes

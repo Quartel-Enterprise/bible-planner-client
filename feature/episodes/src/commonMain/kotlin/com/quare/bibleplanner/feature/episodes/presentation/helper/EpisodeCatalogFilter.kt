@@ -20,13 +20,25 @@ internal class EpisodeCatalogFilter(
         series: List<EpisodeSeriesProgressModel>,
         activeFilters: Set<EpisodeFilterType>,
         downloaded: EpisodeDownloadedBooksModel,
-    ): List<EpisodeBookUiModel> {
-        if (activeFilters.isEmpty()) return books
+    ): List<EpisodeBookUiModel> = books.filter(
+        createPredicate(
+            series = series,
+            activeFilters = activeFilters,
+            downloaded = downloaded,
+        ),
+    )
+
+    fun createPredicate(
+        series: List<EpisodeSeriesProgressModel>,
+        activeFilters: Set<EpisodeFilterType>,
+        downloaded: EpisodeDownloadedBooksModel,
+    ): (EpisodeBookUiModel) -> Boolean {
+        if (activeFilters.isEmpty()) return { true }
         val startedBookIds = series
             .filter(::isStarted)
             .map { seriesProgress -> seriesProgress.series.bookId }
             .toSet()
-        return books.filter { book ->
+        return { book ->
             activeFilters.all { filterType ->
                 book.matches(
                     filterType = filterType,

@@ -145,4 +145,7 @@
     <string name="episodes_filter_in_progress">En curso</string>
     <string name="episodes_filter_completed">Completadas</string>
     <string name="episodes_filter_downloaded">Descargadas</string>
+    <string name="episodes_filter_testament">Testamento</string>
+    <string name="episodes_filter_progress">Progreso</string>
+    <string name="episodes_filter_downloads">Descargas</string>
 </resources>
