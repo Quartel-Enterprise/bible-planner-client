@@ -1145,6 +1145,18 @@ export const messages: Record<Locale, Messages> = {
       loadError:
         'We were unable to download the Bible versions to your device. Please check your internet connection and try again.',
       tryAgain: 'Try Again',
+      back: 'Back',
+      close: 'Close',
+      search: 'Search versions',
+      clearSearch: 'Clear search',
+      filter: 'Filter',
+      filterDownloaded: 'Downloaded',
+      filterAllLanguages: 'All languages',
+      filterLanguage: 'Language',
+      noResultsTitle: 'No versions found',
+      noResultsQuery: (query) => `Nothing matches “${query}”.`,
+      noResultsFilters: 'No version matches the filters you picked.',
+      clearFilters: 'Clear filters',
     },
     editPlanStartDate: { title: 'Plan start date', ok: 'OK', cancel: 'Cancel' },
     studySuggestion: {
@@ -2567,6 +2579,18 @@ export const messages: Record<Locale, Messages> = {
       loadError:
         'Não foi possível baixar as versões da Bíblia para o seu dispositivo. Verifique sua conexão com a internet e tente novamente.',
       tryAgain: 'Tentar Novamente',
+      back: 'Voltar',
+      close: 'Fechar',
+      search: 'Buscar versões',
+      clearSearch: 'Limpar busca',
+      filter: 'Filtrar',
+      filterDownloaded: 'Baixadas',
+      filterAllLanguages: 'Todos os idiomas',
+      filterLanguage: 'Idioma',
+      noResultsTitle: 'Nenhuma versão encontrada',
+      noResultsQuery: (query) => `Nada corresponde a “${query}”.`,
+      noResultsFilters: 'Nenhuma versão corresponde aos filtros escolhidos.',
+      clearFilters: 'Limpar filtros',
     },
     editPlanStartDate: { title: 'Data de início do plano', ok: 'OK', cancel: 'Cancelar' },
     studySuggestion: {
@@ -4005,6 +4029,18 @@ export const messages: Record<Locale, Messages> = {
       loadError:
         'No pudimos descargar las versiones de la Biblia a su dispositivo. Verifique su conexión a Internet e intente nuevamente.',
       tryAgain: 'Intentar Nuevamente',
+      back: 'Volver',
+      close: 'Cerrar',
+      search: 'Buscar versiones',
+      clearSearch: 'Borrar búsqueda',
+      filter: 'Filtrar',
+      filterDownloaded: 'Descargadas',
+      filterAllLanguages: 'Todos los idiomas',
+      filterLanguage: 'Idioma',
+      noResultsTitle: 'No se encontraron versiones',
+      noResultsQuery: (query) => `Nada coincide con “${query}”.`,
+      noResultsFilters: 'Ninguna versión coincide con los filtros elegidos.',
+      clearFilters: 'Borrar filtros',
     },
     editPlanStartDate: { title: 'Fecha de inicio del plan', ok: 'Aceptar', cancel: 'Cancelar' },
     studySuggestion: {
@@ -5015,6 +5051,18 @@ export interface BibleVersionMessages {
   megabytes: (whole: number, tenth: number) => string
   loadError: string
   tryAgain: string
+  back: string
+  close: string
+  search: string
+  clearSearch: string
+  filter: string
+  filterDownloaded: string
+  filterAllLanguages: string
+  filterLanguage: string
+  noResultsTitle: string
+  noResultsQuery: (query: string) => string
+  noResultsFilters: string
+  clearFilters: string
 }
 
 /** The plan start date editor: its title is the Profile row's (profile_start_date), the buttons its strings.xml's. */

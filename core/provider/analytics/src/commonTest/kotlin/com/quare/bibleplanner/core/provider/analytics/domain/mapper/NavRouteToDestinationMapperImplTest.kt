@@ -92,7 +92,7 @@ class NavRouteToDestinationMapperImplTest {
             ) to
                 ("add_notes_free_warning" to DestinationType.DIALOG),
             AppLanguageNavRoute to ("app_language" to DestinationType.RESPONSIVE),
-            BibleVersionSelectorRoute to ("bible_version_selector" to DestinationType.RESPONSIVE),
+            BibleVersionSelectorRoute to ("bible_version_selector" to DestinationType.SCREEN),
             BookDetailsNavRoute(bookId = "genesis") to ("book_details" to DestinationType.SCREEN),
             EpisodeSeriesNavRoute(bookId = "GEN") to ("episode_series" to DestinationType.SCREEN),
             EpisodePlayerNavRoute(

@@ -20,4 +20,15 @@
     <string name="bible_version_updates_description">New revisions for versions you downloaded. Choose which to update.</string>
     <string name="bible_version_update_count">Update (%1$d)</string>
     <string name="bible_version_id_with_status">%1$s · %2$s</string>
+    <string name="bible_version_back">Back</string>
+    <string name="bible_version_close">Close</string>
+    <string name="bible_version_search">Search versions</string>
+    <string name="bible_version_clear_search">Clear search</string>
+    <string name="bible_version_filter">Filter</string>
+    <string name="bible_version_filter_downloaded">Downloaded</string>
+    <string name="bible_version_filter_all_languages">All languages</string>
+    <string name="bible_version_no_results_title">No versions found</string>
+    <string name="bible_version_no_results_query">Nothing matches “%1$s”.</string>
+    <string name="bible_version_no_results_filters">No version matches the filters you picked.</string>
+    <string name="bible_version_clear_filters">Clear filters</string>
 </resources>

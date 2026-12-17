@@ -10,7 +10,6 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'theme',
   'app_language',
   'contact_support',
-  'bible_version',
   'edit_plan_start_date',
   'study_suggestion',
   'reader_appearance',
@@ -44,10 +43,11 @@ const dialogKinds: ReadonlySet<string> = new Set([
 ])
 
 /*
- * The kinds that are a dialog on a wide window only, and a screen on a phone: a day holds too little to take a wide
- * window. The host draws them in the same place either way, so resizing across the width keeps their state.
+ * The kinds that are a dialog on a wide window only, and a screen on a phone: a day, or the Bible versions, hold too
+ * little to take a wide window. The host draws them in the same place either way, so resizing across the width keeps
+ * their state.
  */
-const wideDialogKinds: ReadonlySet<string> = new Set(['day'])
+const wideDialogKinds: ReadonlySet<string> = new Set(['day', 'bible_version'])
 
 /*
  * The window from which those kinds are dialogs: as wide as the one from which the app shows its sidebar, and tall
@@ -98,7 +98,7 @@ export function shownScreenIndex(stack: readonly Route[], isWide = false): numbe
 /*
  * The kinds of screen drawn inside the app's frame, with the main tabs around them: the main screen and the screens of
  * the reading flow pushed over it, with the studies of a day and of a chapter, the chat, the paywall, the annotations,
- * the release notes, a series opened from a book's page and an episode's watch page. The others still fill the page, as they did before the
+ * the release notes, the Bible versions, a series opened from a book's page and an episode's watch page. The others still fill the page, as they did before the
  * frame. hasBottomBar says whether the phone keeps the tabs under the screen: the reader, with a bar of its own there,
  * and the chat, whose composer needs the height, don't. The tab a framed screen keeps marked comes from tabsByKind
  * (src/app/mainTabs.ts), so a new framed kind is listed there too when its tab doesn't come from the screens under it.
@@ -113,6 +113,7 @@ const framedKinds: ReadonlyMap<string, { hasBottomBar: boolean }> = new Map([
   ['paywall', { hasBottomBar: true }],
   ['annotations', { hasBottomBar: true }],
   ['release_notes', { hasBottomBar: true }],
+  ['bible_version', { hasBottomBar: true }],
   ['episode_series', { hasBottomBar: true }],
   // Why: the watch page sits in the frame under its breadcrumb, as on the desktop and phone boards (F9WebWatch).
   ['episode_player', { hasBottomBar: true }],

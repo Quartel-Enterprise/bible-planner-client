@@ -4,6 +4,9 @@ import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
+import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -24,11 +27,22 @@ internal class BibleVersionsUiStateFactoryTest {
         )
 
         // When
-        val state = factory.create().first()
+        val state = factory.create(flowOf(BibleVersionFilters.none)).first()
 
         // Then
         assertEquals(
-            expected = BibleVersionsUiState.Success(mapOf(Language.PORTUGUESE_BRAZIL to listOf(acf))),
+            expected = BibleVersionsUiState.Success(
+                groups = listOf(
+                    BibleVersionGroupUiModel(
+                        language = Language.PORTUGUESE_BRAZIL,
+                        versions = listOf(acf),
+                    ),
+                ),
+                searchQuery = "",
+                languageOptions = listOf(Language.PORTUGUESE_BRAZIL),
+                selectedLanguage = null,
+                isDownloadedOnly = false,
+            ),
             actual = state,
         )
     }
@@ -44,7 +58,7 @@ internal class BibleVersionsUiStateFactoryTest {
         )
 
         // When
-        val state = factory.create().first()
+        val state = factory.create(flowOf(BibleVersionFilters.none)).first()
 
         // Then
         assertEquals(
@@ -55,9 +69,10 @@ internal class BibleVersionsUiStateFactoryTest {
 
     private fun createFactory(repository: FakeBibleRepository): BibleVersionsUiStateFactory =
         BibleVersionsUiStateFactory(
-            GetBibleVersionsByLanguageUseCase(
+            getBibleVersions = GetBibleVersionsByLanguageUseCase(
                 repository = repository,
                 getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
             ),
+            matcher = BibleVersionMatcher(),
         )
 }

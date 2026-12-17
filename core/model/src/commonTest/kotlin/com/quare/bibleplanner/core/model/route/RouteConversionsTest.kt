@@ -161,7 +161,7 @@ internal class RouteConversionsTest {
     fun `GIVEN the pane metadata WHEN building it THEN flags only its own pane`() {
         // Given
         val keys = listOf(
-            DayDialogPaneKey,
+            WideDialogPaneKey,
             ReaderPaneKey,
             VerseSelectionPaneKey,
             ChapterStudyPaneKey,
@@ -170,7 +170,7 @@ internal class RouteConversionsTest {
 
         // When
         val metadata = listOf(
-            getDayDialogPane(),
+            getWideDialogPane(),
             getReaderPane(),
             getVerseSelectionPane(),
             getChapterStudyPane(),

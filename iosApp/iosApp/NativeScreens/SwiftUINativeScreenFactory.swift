@@ -66,7 +66,7 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         NotificationPermissionScreens.notificationPermission()
     }
 
-    func createBibleVersionScreen() -> any NativeSheetScreen {
+    func createBibleVersionScreen() -> any NativeScreen {
         BibleVersionScreens.bibleVersion()
     }
 

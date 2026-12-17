@@ -10,27 +10,38 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersi
  * library's exports (and their names can't clash there).
  */
 internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
-    BibleVersionsUiState.Loading -> JsBibleVersionsState(
-        status = "loading",
-        groups = emptyArray(),
-    )
+    BibleVersionsUiState.Loading -> createEmptyJsState(status = "loading")
 
-    BibleVersionsUiState.Error -> JsBibleVersionsState(
-        status = "error",
-        groups = emptyArray(),
-    )
+    BibleVersionsUiState.Error -> createEmptyJsState(status = "error")
 
     is BibleVersionsUiState.Success -> JsBibleVersionsState(
         status = "success",
-        groups = data
-            .map { (language, versions) ->
+        groups = groups
+            .map { group ->
                 JsBibleVersionGroup(
-                    language = language.toLocaleTag(),
-                    versions = versions.map { version -> version.toJs() }.toTypedArray(),
+                    language = group.language.toLocaleTag(),
+                    versions = group.versions.map { version -> version.toJs() }.toTypedArray(),
                 )
             }.toTypedArray(),
+        searchQuery = searchQuery,
+        languageOptions = languageOptions.map { language -> language.toLocaleTag() }.toTypedArray(),
+        selectedLanguage = selectedLanguage?.toLocaleTag(),
+        isDownloadedOnly = isDownloadedOnly,
+        isFiltering = isFiltering,
+        hasNoResults = hasNoResults,
     )
 }
+
+private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVersionsState(
+    status = status,
+    groups = emptyArray(),
+    searchQuery = "",
+    languageOptions = emptyArray(),
+    selectedLanguage = null,
+    isDownloadedOnly = false,
+    isFiltering = false,
+    hasNoResults = false,
+)
 
 private fun BibleModel.toJs(): JsBibleVersion = JsBibleVersion(
     id = version.id,

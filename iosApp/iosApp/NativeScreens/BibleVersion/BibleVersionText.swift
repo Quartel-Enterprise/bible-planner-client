@@ -73,15 +73,8 @@ struct BibleVersionText: Equatable, LocalizedStringTable {
 
 /// Builds the Bible version sheet and the pending updates sheet, each with its own screen model.
 enum BibleVersionScreens {
-    static func bibleVersion() -> any NativeSheetScreen {
-        let model = BibleVersionScreenModel()
-        return SwiftUISheetScreen(
-            rootView: BibleVersionView(model: model),
-            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
-                model.send(BibleVersionUiEventOnDismiss.shared)
-            },
-            onDispose: model.clear
-        )
+    static func bibleVersion() -> any NativeScreen {
+        SwiftUIBibleVersionScreen()
     }
 
     static func pendingUpdates() -> any NativeSheetScreen {

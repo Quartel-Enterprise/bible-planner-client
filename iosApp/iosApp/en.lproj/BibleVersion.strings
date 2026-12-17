@@ -30,3 +30,12 @@
 "live_activity_progress" = "%@ Complete";
 "live_activity_seconds_left" = "Est. %lds left";
 "live_activity_minutes_left" = "Est. %ldm left";
+"search" = "Search versions";
+"filter" = "Filter";
+"filter_downloaded" = "Downloaded";
+"filter_all_languages" = "All languages";
+"filter_language" = "Language";
+"no_results_title" = "No versions found";
+"no_results_query" = "Nothing matches “%@”.";
+"no_results_filters" = "No version matches the filters you picked.";
+"clear_filters" = "Clear filters";

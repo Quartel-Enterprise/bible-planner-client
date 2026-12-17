@@ -2,6 +2,7 @@ package com.quare.bibleplanner.nativeui.root
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
+import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
@@ -31,14 +32,14 @@ internal class NativeRootScreens(
     private val sheetEntries = NativeSheetEntries(screenFactory)
 
     /*
-     * Why: the listening player presents its own sheet, so it is an overlay too, though not a NativeSheetScreen. So is
-     * the day on a large window, which shows as a dialog over the screen below it.
+     * Why: the listening player presents its own sheet, so it is an overlay too, though not a NativeSheetScreen. So are
+     * the day and the Bible versions on a large window, which show as a dialog over the screen below them.
      */
     fun isOverlay(
         route: NavKey,
         fitsWideDialog: Boolean,
     ): Boolean = route is ChapterListeningPlayerNavRoute ||
-        (fitsWideDialog && route is DayNavRoute) ||
+        (fitsWideDialog && (route is DayNavRoute || route is BibleVersionSelectorRoute)) ||
         sheetEntries.hasSheet(route)
 
     // Why: the player presents from its own view, which UIKit refuses while a sheet below it is still presented.
@@ -88,6 +89,8 @@ internal class NativeRootScreens(
         is CropPhotoNavRoute -> screenFactory.createCropPhotoScreen(route)
 
         is ReleaseNotesNavRoute -> screenFactory.createReleaseNotesScreen()
+
+        BibleVersionSelectorRoute -> screenFactory.createBibleVersionScreen()
 
         else -> sheetEntries.createSheetOrNull(route)
     }

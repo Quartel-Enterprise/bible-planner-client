@@ -21,6 +21,8 @@ import com.quare.bibleplanner.feature.bibleversion.fake.RecordingDownloadNotifie
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingNotificationPermissionRequester
 import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
+import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +80,16 @@ internal class BibleVersionViewModelTest {
             // Then
             assertEquals(
                 expected = BibleVersionsUiState.Success(
-                    mapOf(Language.PORTUGUESE_BRAZIL to listOf(selectedVersion, otherVersion)),
+                    groups = listOf(
+                        BibleVersionGroupUiModel(
+                            language = Language.PORTUGUESE_BRAZIL,
+                            versions = listOf(selectedVersion, otherVersion),
+                        ),
+                    ),
+                    searchQuery = "",
+                    languageOptions = listOf(Language.PORTUGUESE_BRAZIL),
+                    selectedLanguage = null,
+                    isDownloadedOnly = false,
                 ),
                 actual = state,
             )
@@ -272,7 +283,16 @@ internal class BibleVersionViewModelTest {
             // Then
             assertEquals(
                 expected = BibleVersionsUiState.Success(
-                    mapOf(Language.PORTUGUESE_BRAZIL to listOf(selectedVersion, otherVersion)),
+                    groups = listOf(
+                        BibleVersionGroupUiModel(
+                            language = Language.PORTUGUESE_BRAZIL,
+                            versions = listOf(selectedVersion, otherVersion),
+                        ),
+                    ),
+                    searchQuery = "",
+                    languageOptions = listOf(Language.PORTUGUESE_BRAZIL),
+                    selectedLanguage = null,
+                    isDownloadedOnly = false,
                 ),
                 actual = watchedStates.last(),
             )
@@ -321,10 +341,11 @@ internal class BibleVersionViewModelTest {
             navigator = navigator,
             trackEvent = trackEvent,
             uiStateFactory = BibleVersionsUiStateFactory(
-                GetBibleVersionsByLanguageUseCase(
+                getBibleVersions = GetBibleVersionsByLanguageUseCase(
                     repository = bibleRepository,
                     getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
                 ),
+                matcher = BibleVersionMatcher(),
             ),
         )
         backgroundScope.launch { navigator.commands.collect { commands += it } }

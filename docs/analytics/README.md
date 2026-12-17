@@ -127,8 +127,8 @@ Every route (`core/model/.../route/*.kt`) implements the sealed `NavRoute : NavK
 - `bottom_sheet` for a route that renders as a `ModalBottomSheet`.
 - `responsive` for a route that renders as a dialog on wide layouts and a bottom sheet on narrow ones, as each native UI draws it — the actual shape depends on window width at render time, which the NavKey mapping can't see, so these get their own value instead of being forced into `dialog` or `bottom_sheet`.
 
-`DayNavRoute` stays `screen` although wide windows draw it as a dialog over the plan: the mapping can't see the window,
-and one value keeps day views comparable across window sizes.
+`DayNavRoute` and `BibleVersionSelectorRoute` stay `screen` although wide windows draw them as a dialog over the screen below: the mapping can't see the window,
+and one value keeps their views comparable across window sizes.
 
 ### NavKey → screen_name / screen_class mapping
 
@@ -143,7 +143,7 @@ and one value keeps day views comparable across window sizes.
 | `AnnotationsNavRoute` | `annotations` | `screen` | — |
 | `AddNotesFreeWarningNavRoute` | `add_notes_free_warning` | `dialog` | `max_free_notes`, `type` (`day` \| `verse`) |
 | `AppLanguageNavRoute` | `app_language` | `responsive` | — |
-| `BibleVersionSelectorRoute` | `bible_version_selector` | `responsive` | — |
+| `BibleVersionSelectorRoute` | `bible_version_selector` | `screen` | — |
 | `BookDetailsNavRoute` | `book_details` | `screen` | `book_id` |
 | `EpisodeSeriesNavRoute` | `episode_series` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`) |
 | `EpisodePlayerNavRoute` | `episode_player` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`), `episode_number` |
@@ -509,6 +509,10 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [bible_version_manager_dismissed](events/bible_version_manager_dismissed.md) | P2 | BibleVersions |
 | [bible_version_download_retry_clicked](events/bible_version_download_retry_clicked.md) | P2 | BibleVersions |
 | [bible_version_update_clicked](events/bible_version_update_clicked.md) | P1 | BibleVersions |
+| [bible_version_search_used](events/bible_version_search_used.md) | P2 | BibleVersions |
+| [bible_version_language_filter_changed](events/bible_version_language_filter_changed.md) | P2 | BibleVersions |
+| [bible_version_downloaded_filter_toggled](events/bible_version_downloaded_filter_toggled.md) | P2 | BibleVersions |
+| [bible_version_filters_cleared](events/bible_version_filters_cleared.md) | P2 | BibleVersions |
 | [bible_update_prompt_update_clicked](events/bible_update_prompt_update_clicked.md) | P1 | BibleVersions |
 | [bible_update_prompt_dismissed](events/bible_update_prompt_dismissed.md) | P2 | BibleVersions |
 | [bible_update_prompt_version_toggled](events/bible_update_prompt_version_toggled.md) | P2 | BibleVersions |

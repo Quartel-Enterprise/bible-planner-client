@@ -13,7 +13,7 @@ import { AccountDetailsDialog } from '@/features/account-details/AccountDetailsD
 import { RenameDeviceDialog } from '@/features/account-details/RenameDeviceDialog'
 import { AddNotesFreeWarningDialog } from '@/features/add-notes-free-warning/AddNotesFreeWarningDialog'
 import { AnnotationsScreen } from '@/features/annotations/AnnotationsScreen'
-import { BibleVersionDialog } from '@/features/bible-version/BibleVersionDialog'
+import { BibleVersionScreen } from '@/features/bible-version/BibleVersionScreen'
 import { PendingBibleUpdatesDialog } from '@/features/bible-version/PendingBibleUpdatesDialog'
 import { BookDetailsScreen } from '@/features/book-details/BookDetailsScreen'
 import { ChapterStudyScreen } from '@/features/chapter-study/ChapterStudyScreen'
@@ -76,6 +76,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 function renderScreen(route: JsRoute, controls: ScreenControls<JsRoute>) {
   if (route.kind === 'main') return <MainScreen panel={controls.panel ?? null} onPanelClose={controls.onBack} />
   if (route.kind === 'day' && route.day) return <DayScreen route={route.day} isDialog={controls.isDialog ?? false} />
+  if (route.kind === 'bible_version') return <BibleVersionScreen isDialog={controls.isDialog ?? false} />
   if (route.kind === 'read' && route.read) return <ReadScreen route={route.read} />
   if (route.kind === 'release_notes') return <ReleaseNotesScreen />
   if (route.kind === 'annotations') return <AnnotationsScreen />
@@ -110,7 +111,6 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'theme') return <ThemeSelectionDialog />
   if (route.kind === 'app_language') return <AppLanguageDialog />
   if (route.kind === 'contact_support') return <ContactSupportDialog />
-  if (route.kind === 'bible_version') return <BibleVersionDialog />
   if (route.kind === 'edit_plan_start_date') return <EditPlanStartDateDialog />
   if (route.kind === 'study_suggestion') return <StudySuggestionDialog />
   if (route.kind === 'reader_appearance') return <ReaderAppearanceDialog />
