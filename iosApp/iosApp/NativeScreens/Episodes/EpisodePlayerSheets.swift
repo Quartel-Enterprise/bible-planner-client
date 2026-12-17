@@ -31,7 +31,6 @@ struct EpisodePlayerSettingsSheet: View {
     private var title: String {
         switch sheet {
         case .settings: strings.text("settings")
-        case .subtitles: strings.text("subtitles")
         case .audioLanguage: strings.text("audio_language")
         case .speed: strings.text("speed")
         case .sleepTimer: strings.text("sleep_timer")
@@ -43,8 +42,6 @@ struct EpisodePlayerSettingsSheet: View {
         switch sheet {
         case .settings:
             settings
-        case .subtitles:
-            subtitles
         case .audioLanguage:
             Section {
                 ForEach(state.languages, id: \.self) { language in
@@ -143,16 +140,5 @@ struct EpisodePlayerSettingsSheet: View {
             Label(strings.text(key), systemImage: systemImage)
         }
         .tint(.accentColor)
-    }
-
-    @ViewBuilder
-    private var subtitles: some View {
-        Section {
-            Toggle(strings.text("show_subtitles"), isOn: Binding(
-                get: { state.isSubtitlesEnabled },
-                set: { isEnabled in onEvent(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: isEnabled)) }
-            ))
-            .tint(.accentColor)
-        }
     }
 }

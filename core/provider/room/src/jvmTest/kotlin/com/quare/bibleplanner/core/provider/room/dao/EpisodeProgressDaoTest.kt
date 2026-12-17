@@ -370,7 +370,7 @@ internal class EpisodeProgressDaoTest {
         }
 
     @Test
-    fun `GIVEN finished rows in two languages WHEN marking as not listened THEN resets both as pending`() = runTest {
+    fun `GIVEN finished rows in two languages WHEN marking as not listened THEN unfinishes both in place`() = runTest {
         // Given
         listOf(
             LANGUAGE,
@@ -403,7 +403,7 @@ internal class EpisodeProgressDaoTest {
                 OTHER_LANGUAGE,
             ).map { language ->
                 row(
-                    positionSeconds = 0.0,
+                    positionSeconds = 600.0,
                     isFinished = false,
                     updatedAt = NEWER,
                     finishedAt = OLDER,
@@ -445,7 +445,7 @@ internal class EpisodeProgressDaoTest {
         // Then
         assertEquals(
             row(
-                positionSeconds = 0.0,
+                positionSeconds = 600.0,
                 isFinished = false,
                 updatedAt = NEWER + 1,
                 finishedAt = NEWER,

@@ -24,7 +24,7 @@ interface EpisodeProgressRepository {
         language: Language,
     )
 
-    // Why: clears every language and the position, since a row finished in any language still counts as listened.
+    // Why: unmarks every language, since a row finished in any of them counts as listened; the position stays.
     suspend fun markNotListened(
         bookId: BookId,
         episode: Int,

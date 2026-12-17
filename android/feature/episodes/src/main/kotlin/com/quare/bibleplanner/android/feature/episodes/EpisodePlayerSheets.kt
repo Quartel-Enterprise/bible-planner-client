@@ -21,7 +21,6 @@ import com.quare.bibleplanner.android.designsystem.list.SegmentedListColumn
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListDefaults
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListRow
 import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
-import com.quare.bibleplanner.android.designsystem.sheet.SheetSwitchRow
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -36,12 +35,6 @@ internal fun EpisodePlayerSheetsContent(
     val sheet = state.openSheet ?: return
     val onDismiss = { onEvent(EpisodePlayerUiEvent.OnSheetDismiss) }
     when (sheet) {
-        EpisodePlayerSheet.SUBTITLES -> SubtitlesSheet(
-            state = state,
-            onEvent = onEvent,
-            onDismiss = onDismiss,
-        )
-
         EpisodePlayerSheet.AUDIO_LANGUAGE -> AudioLanguageSheet(
             state = state,
             onEvent = onEvent,
@@ -65,25 +58,6 @@ internal fun EpisodePlayerSheetsContent(
             state = state,
             onEvent = onEvent,
             onDismiss = onDismiss,
-        )
-    }
-}
-
-@Composable
-private fun SubtitlesSheet(
-    state: EpisodePlayerUiState.Loaded,
-    onEvent: (EpisodePlayerUiEvent) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AppModalBottomSheet(
-        title = stringResource(R.string.episode_player_subtitles),
-        onDismiss = onDismiss,
-    ) {
-        SheetSwitchRow(
-            title = stringResource(R.string.episode_player_show_subtitles),
-            subtitle = null,
-            isChecked = state.isSubtitlesEnabled,
-            onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(isEnabled)) },
         )
     }
 }

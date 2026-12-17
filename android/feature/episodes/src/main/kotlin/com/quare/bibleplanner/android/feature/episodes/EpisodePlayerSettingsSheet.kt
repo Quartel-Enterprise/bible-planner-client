@@ -59,13 +59,11 @@ internal fun EpisodePlayerSettingsSheet(
             value = speedText(state.speed),
             onClick = { openSheet(EpisodePlayerSheet.SPEED) },
         )
-        SettingValueRow(
+        SettingSwitchRow(
             icon = Icons.Rounded.ClosedCaption,
-            title = stringResource(R.string.episode_player_subtitles),
-            value = stringResource(
-                if (state.isSubtitlesEnabled) R.string.episode_player_on else R.string.episode_player_off,
-            ),
-            onClick = { openSheet(EpisodePlayerSheet.SUBTITLES) },
+            title = stringResource(R.string.episode_player_show_subtitles),
+            isChecked = state.isSubtitlesEnabled,
+            onToggle = { isEnabled -> onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(isEnabled)) },
         )
         SettingSwitchRow(
             icon = Icons.Rounded.RecordVoiceOver,

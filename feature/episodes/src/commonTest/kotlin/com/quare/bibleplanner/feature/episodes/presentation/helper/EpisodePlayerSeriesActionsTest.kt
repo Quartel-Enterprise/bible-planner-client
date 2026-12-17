@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodePlayerSeriesActionsTest {
@@ -452,7 +453,7 @@ internal class EpisodePlayerSeriesActionsTest {
         }
 
     @Test
-    fun `GIVEN the episode in the player WHEN marking it not finished THEN clears it and seeks it back to the start`() =
+    fun `GIVEN the episode ended WHEN marking it not finished THEN clears it and seeks it back to the start`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -489,6 +490,35 @@ internal class EpisodePlayerSeriesActionsTest {
                 ),
                 paramsOf(AnalyticsEventNames.EPISODE_LISTENED_TOGGLED),
             )
+        }
+
+    @Test
+    fun `GIVEN the episode playing midway WHEN marking it not finished THEN clears it and keeps its position`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                    position = 90.seconds,
+                ),
+            )
+            val input = input()
+
+            // When
+            actions.handle(
+                event = EpisodePlayerUiEvent.OnFinishedToggle(
+                    episodeNumber = 1,
+                    isFinished = false,
+                ),
+                input = input,
+                bookId = BookId.GEN,
+            )
+
+            // Then
+            assertEquals(listOf(BookId.GEN to 1), notListenedMarks)
+            assertTrue(controller.seekPositions.isEmpty())
         }
 
     @Test

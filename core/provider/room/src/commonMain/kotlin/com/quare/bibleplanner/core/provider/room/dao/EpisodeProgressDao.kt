@@ -151,7 +151,10 @@ interface EpisodeProgressDao {
         )
     }
 
-    // Why: every language, since a row finished in any of them still counts the episode as listened.
+    /*
+     * Why: every language, since a row finished in any of them still counts the episode as listened; the position
+     * stays, so the episode still resumes where the reader stopped.
+     */
     @Transaction
     suspend fun markLocalUnfinished(
         book: String,
@@ -170,7 +173,6 @@ interface EpisodeProgressDao {
             upsertProgress(
                 saved
                     .copy(
-                        positionSeconds = 0.0,
                         updatedAtEpochMillis = stamp,
                         isPendingSync = true,
                     ).withMergedStamps(
