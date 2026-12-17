@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.isNearEpisodeEnd
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
@@ -14,6 +15,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowCont
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
+import kotlin.time.Duration.Companion.seconds
 
 internal class EpisodeRowMapper(
     private val languagePicker: EpisodeLanguagePicker,
@@ -88,6 +90,14 @@ internal class EpisodeRowMapper(
             ?: return 0
         val durationSeconds = episode.languages[saved.language]?.durationSeconds ?: return 0
         if (durationSeconds <= 0) return 0
+        // Why: a saved position at the very end (an episode unmarked after it ended) starts over when played.
+        if (isNearEpisodeEnd(
+                position = saved.positionSeconds.seconds,
+                duration = durationSeconds.seconds,
+            )
+        ) {
+            return 0
+        }
         return (saved.positionSeconds * FULL_PERCENT / durationSeconds).toInt().coerceIn(0, FULL_PERCENT)
     }
 

@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
+import com.quare.bibleplanner.core.episodes.domain.model.isNearEpisodeEnd
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
@@ -63,9 +64,6 @@ internal class EpisodePlaybackControllerImpl(
 
     // Why: URLs whose grant ends within this margin are asked for again before playing, so a long pause can resume.
     private val grantRenewalMargin: Duration = 10.minutes
-
-    // Why: an episode stopped this close to its end starts over instead of resuming for a few seconds.
-    private val resumeEndMargin: Duration = 5.seconds
 
     private val unloadedStatuses = setOf(
         EpisodePlaybackStatusModel.PREPARING,
@@ -312,9 +310,16 @@ internal class EpisodePlaybackControllerImpl(
             .find { progress -> progress.episode == request.episode && progress.language == request.language }
             ?: return Duration.ZERO
         val position = saved.positionSeconds.seconds
-        val isNearEnd = position >= request.duration - resumeEndMargin
         // Why: an episode heard to the end once still resumes where a replay stopped; finishing saves its full length.
-        return if (isNearEnd) Duration.ZERO else position
+        return if (isNearEpisodeEnd(
+                position = position,
+                duration = request.duration,
+            )
+        ) {
+            Duration.ZERO
+        } else {
+            position
+        }
     }
 
     private suspend fun loadAndPlay(isFetchForced: Boolean) {
