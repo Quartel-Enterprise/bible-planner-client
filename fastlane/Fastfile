@@ -731,7 +731,7 @@ platform :mac do
     connect_platform = Spaceship::ConnectAPI::Platform::MAC_OS
 
     # Why: App Store Connect has no "What's New" on an app's first version and refuses one sent to it
-    # ("The attribute 'whatsNew' can not be edited at this time"), so the Mac record's first release
+    # ("The attribute 'whatsNew' can not be edited at this time"), so the macOS platform's first release
     # is submitted without notes. When the lookup fails, the notes are sent as for any later version.
     first_version = begin
       Spaceship::ConnectAPI::App.find(MAC_BUNDLE_ID).get_live_app_store_version(platform: connect_platform).nil?

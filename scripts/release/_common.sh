@@ -7,7 +7,7 @@ REPO="Quartel-Enterprise/bible-planner-client"
 WORKFLOW="release.yml"
 
 # Whether a release picks the Mac app (the workflow's `macos` input) unless asked otherwise. Matches the
-# workflow's default: off until the Mac App Store app record and signing are set up
+# workflow's default: off until the record's macOS platform and its signing are set up
 # (docs/release-process.md, "Mac App Store").
 # shellcheck disable=SC2034 # Why: read by the scripts that source this file.
 MACOS_DEFAULT="false"

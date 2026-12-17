@@ -80,7 +80,8 @@ failures=0
 # the Mac's GoogleService-Info.plist away.
 download_config() {
   local platform="$1" app_id="$2" destination="$3"
-  if [ -f "$root/$destination" ]; then
+  # Why: a file of another Firebase app (the Mac's own one, before the Mac took the iOS app's bundle id) is replaced.
+  if [ -f "$root/$destination" ] && grep -qF "$app_id" "$root/$destination"; then
     echo "$destination already exists"
     return
   fi
@@ -88,9 +89,14 @@ download_config() {
     echo "Would download $destination"
     return
   fi
-  if firebase apps:sdkconfig "$platform" "$app_id" --project "$project" --out "$root/$destination" > /dev/null 2>&1; then
+  # Why: the CLI won't overwrite a file without asking, and a failed download must leave the one there in place.
+  local download="$root/$destination.download"
+  rm -f "$download"
+  if firebase apps:sdkconfig "$platform" "$app_id" --project "$project" --out "$download" > /dev/null 2>&1 \
+    && mv -f "$download" "$root/$destination"; then
     echo "Downloaded $destination"
   else
+    rm -f "$download"
     echo "Couldn't download $destination (is the Firebase CLI signed in? firebase login)" >&2
     failures=$((failures + 1))
   fi
