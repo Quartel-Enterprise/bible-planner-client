@@ -60,7 +60,7 @@ internal class EpisodeCatalogFilter(
         EpisodeFilterType.NotStarted -> !isComingSoon && !isStarted
         EpisodeFilterType.InProgress -> !isComingSoon && isStarted && !isCompleted
         EpisodeFilterType.Completed -> !isComingSoon && isCompleted
-        EpisodeFilterType.Downloaded -> bookId in downloaded.bookIds
+        EpisodeFilterType.Downloaded -> !isComingSoon && bookId in downloaded.bookIds
     }
 
     private val EpisodeBookUiModel.testament: BookTestament
