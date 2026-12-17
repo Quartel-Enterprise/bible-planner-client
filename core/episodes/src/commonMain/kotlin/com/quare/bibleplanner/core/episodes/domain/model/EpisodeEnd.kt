@@ -10,3 +10,12 @@ fun isNearEpisodeEnd(
     position: Duration,
     duration: Duration,
 ): Boolean = position >= duration - endMargin
+
+// Why: a saved position at the end (an episode unmarked after it ended) is not heard partway; it starts over.
+fun EpisodeProgressModel.isAtEndOf(episode: EpisodeModel): Boolean {
+    val durationSeconds = episode.languages[language]?.durationSeconds ?: return false
+    return isNearEpisodeEnd(
+        position = positionSeconds.seconds,
+        duration = durationSeconds.seconds,
+    )
+}

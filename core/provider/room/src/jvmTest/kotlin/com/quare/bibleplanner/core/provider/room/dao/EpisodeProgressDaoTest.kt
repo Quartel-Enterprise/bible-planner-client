@@ -421,6 +421,56 @@ internal class EpisodeProgressDaoTest {
     }
 
     @Test
+    fun `GIVEN a row heard partway in another language WHEN marking as not listened THEN keeps its update time`() =
+        runTest {
+            // Given
+            dao.upsertProgress(
+                row(
+                    positionSeconds = 600.0,
+                    isFinished = true,
+                    updatedAt = OLDER,
+                    finishedAt = OLDER,
+                    unfinishedAt = null,
+                    isPendingSync = false,
+                    language = LANGUAGE,
+                ),
+            )
+            dao.upsertProgress(
+                row(
+                    positionSeconds = 300.0,
+                    isFinished = false,
+                    updatedAt = OLDER,
+                    finishedAt = null,
+                    unfinishedAt = null,
+                    isPendingSync = false,
+                    language = OTHER_LANGUAGE,
+                ),
+            )
+
+            // When
+            dao.markLocalUnfinished(
+                book = BOOK,
+                episode = EPISODE,
+                unfinishedAt = NEWER,
+            )
+
+            // Then
+            assertEquals(NEWER, getRow(language = LANGUAGE)?.updatedAtEpochMillis)
+            assertEquals(
+                row(
+                    positionSeconds = 300.0,
+                    isFinished = false,
+                    updatedAt = OLDER,
+                    finishedAt = null,
+                    unfinishedAt = NEWER,
+                    isPendingSync = true,
+                    language = OTHER_LANGUAGE,
+                ),
+                getRow(language = OTHER_LANGUAGE),
+            )
+        }
+
+    @Test
     fun `GIVEN a finish stamped ahead of this clock WHEN marking as not listened THEN clears it`() = runTest {
         // Given
         dao.upsertProgress(

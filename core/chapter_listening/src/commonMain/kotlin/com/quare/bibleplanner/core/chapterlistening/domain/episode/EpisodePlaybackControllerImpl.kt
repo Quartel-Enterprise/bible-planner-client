@@ -311,15 +311,12 @@ internal class EpisodePlaybackControllerImpl(
             ?: return Duration.ZERO
         val position = saved.positionSeconds.seconds
         // Why: an episode heard to the end once still resumes where a replay stopped; finishing saves its full length.
-        return if (isNearEpisodeEnd(
-                position = position,
+        return position.takeUnless {
+            isNearEpisodeEnd(
+                position = it,
                 duration = request.duration,
             )
-        ) {
-            Duration.ZERO
-        } else {
-            position
-        }
+        } ?: Duration.ZERO
     }
 
     private suspend fun loadAndPlay(isFetchForced: Boolean) {
