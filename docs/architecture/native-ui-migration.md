@@ -93,8 +93,17 @@ platform after each one.
      (`feature/episodes`) gives the stage's scenes at the position, ten times a second while the card shows with the
      app in front, and every UI draws them as a small video at the window's end, YouTube's way: play or pause and a
      stop over the video, a thin progress line, half the window's width held between 184 and 320 points
-     (`EpisodeMiniVideoLayout`, `EpisodeMiniPlayer.videoWidth`, `miniVideo.ts`). The watch page's minimize lands its
-     stage on that video. A tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
+     (`EpisodeMiniVideoLayout`, `EpisodeMiniPlayer.videoWidth`, `miniVideo.ts`). The video can be dragged (touch, or
+     the mouse on the Mac and the web): let go, it goes to the nearest corner of where it was heading, and flung past a
+     side it docks there as a small tab ("Show the mini player") that brings it back, while the episode plays on. Each
+     UI reports the drag in its own units as `EpisodeMiniPlayerUiEvent.OnDragEnd`; `EpisodeMiniPlayerPlacementResolver`
+     picks the corner and the dock, and `EpisodeMiniPlayerUiState.placement` says where it rests (in memory; a hidden
+     mini player comes back undocked). Its room ends above the tab bar, the gesture bar, the rail and an iPad's top tab
+     bar (Android `getMiniVideoArea`, iOS and the Mac `episodeVideoArea`, the web `miniVideoArea`), and only a video in
+     a bottom corner keeps the pages' bottom clear. The watch page's minimize lands its stage on that video, in its
+     corner, whole: the video shows in its place rather than enter again (`EpisodeMiniVideoArrival`, the root holding
+     the landed stage on iOS until the video shows). On iOS 26 and later the floating tab bar leaves the tabs' safe
+     area at zero, so the root measures the `UITabBar` itself (`tabsBottomInset`). A tap opens the episode player where the platform draws it (`IsEpisodePlayerScreenAvailable`)
      and plays or pauses elsewhere. It steps aside while an episode player shows (`ShownEpisodePlayers`, as
      `ShownReaders` for a reader). A chapter and an episode
      can both keep a paused session, so `ObserveActiveListeningOwner` (`core/chapter_listening`) picks the one mini

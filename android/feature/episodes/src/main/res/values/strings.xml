@@ -93,6 +93,7 @@
     <string name="episode_mini_player_open">Open the player</string>
     <string name="episode_mini_player_stop">Stop episode</string>
     <string name="episode_mini_player_replay">Listen again</string>
+    <string name="episode_mini_player_show">Show the mini player</string>
     <string name="episode_player_minimize">Minimize player</string>
     <string name="episode_player_show_controls">Show the player controls</string>
     <string name="episode_player_hide_controls">Hide the player controls</string>

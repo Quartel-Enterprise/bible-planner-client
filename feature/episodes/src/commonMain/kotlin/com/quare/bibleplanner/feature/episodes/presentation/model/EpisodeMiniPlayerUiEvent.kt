@@ -25,4 +25,21 @@ sealed interface EpisodeMiniPlayerUiEvent : UiEvent {
             params = emptyMap(),
         )
     }
+
+    // Why: where the video goes, a corner or docked at a side, is only known once the ViewModel resolves the drag.
+    data class OnDragEnd(
+        val drag: EpisodeMiniPlayerDragModel,
+    ) : EpisodeMiniPlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODE_MINI_PLAYER_MOVED,
+        )
+    }
+
+    // Why: the tab a docked video leaves brings it back to its corner.
+    data object OnDockedTabClick : EpisodeMiniPlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODE_MINI_PLAYER_UNDOCKED,
+            params = emptyMap(),
+        )
+    }
 }

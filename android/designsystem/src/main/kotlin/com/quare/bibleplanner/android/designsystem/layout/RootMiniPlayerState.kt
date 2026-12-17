@@ -36,6 +36,9 @@ class RootMiniPlayerState {
 
     internal var tabBarClearancePx: (() -> Float)? by mutableStateOf(null)
 
+    // Why: the main screen's rail on a wide window, which the episode's video keeps clear of when moved to its side.
+    internal var railWidthPx: (() -> Float)? by mutableStateOf(null)
+
     fun reportHeightPx(
         reporter: Any,
         heightPx: Float,
@@ -48,6 +51,9 @@ class RootMiniPlayerState {
 
     // Why: where the mini player rests: on the main screen's bar, or on the gesture bar under any other screen.
     fun getBaseInsetPx(navigationBarBottomPx: Float): Float = tabBarClearancePx?.invoke() ?: navigationBarBottomPx
+
+    // Why: how much of the root's start side the main screen's rail takes, zero without one.
+    fun getStartClearancePx(): Float = railWidthPx?.invoke() ?: 0f
 
     /*
      * Why: where the snackbar and the cards over the screens go. A screen laid out above the mini player reserves its
@@ -84,6 +90,20 @@ fun ProvideTabBarClearanceToMiniPlayerEffect(clearancePx: () -> Float) {
         state.tabBarClearancePx = provided
         onDispose {
             if (state.tabBarClearancePx === provided) state.tabBarClearancePx = null
+        }
+    }
+}
+
+// Why: the main screen hands over its rail's width while it shows, so a video moved to its side stays beside it.
+@Composable
+fun ProvideRailClearanceToMiniPlayerEffect(widthPx: () -> Float) {
+    val state = LocalRootMiniPlayerState.current
+    val currentWidthPx by rememberUpdatedState(widthPx)
+    DisposableEffect(state) {
+        val provided: () -> Float = { currentWidthPx() }
+        state.railWidthPx = provided
+        onDispose {
+            if (state.railWidthPx === provided) state.railWidthPx = null
         }
     }
 }

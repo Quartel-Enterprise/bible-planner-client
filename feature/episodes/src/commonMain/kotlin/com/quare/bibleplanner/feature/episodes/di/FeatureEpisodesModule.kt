@@ -15,6 +15,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLangua
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeMiniPlayerPlacementResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
@@ -84,6 +85,7 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlayerVoteActions)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
+    factoryOf(::EpisodeMiniPlayerPlacementResolver)
     factoryOf(::EpisodeShareLinkParser)
     factoryOf(::EpisodeShareLinkBuilder)
     factoryOf(::EpisodeLinkShareFeedback)

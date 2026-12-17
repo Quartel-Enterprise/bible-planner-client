@@ -46,6 +46,15 @@ final class NativeRootController: PlatformViewController {
     private var pendingPageRemovals = 0
     #endif
     private var overlays: NativeRootOverlays?
+    /// Drags the episode's video, or its docked tab, around the window.
+    private lazy var miniPlayerPan = PlatformPanGestureRecognizer(
+        target: self,
+        action: #selector(handleMiniPlayerPan(_:))
+    )
+    /// How far the video is dragged from its place, nil while it rests there.
+    private var miniPlayerDrag: CGPoint?
+    /// The speed it was let go at, until it settles in its new place.
+    private var miniPlayerReleaseVelocity: CGPoint?
     private let snackbar = NativeRootSnackbarModel()
     /// The first sync after a sign-in, which the snackbar shows between messages.
     private var syncStatus: ViewModelConnection<SyncStatusViewModel>?
@@ -682,6 +691,10 @@ final class NativeRootController: PlatformViewController {
         }
         self.overlays = overlays
         embedOverlay(overlays.miniPlayer.viewController)
+        overlays.miniPlayer.viewController.view.addGestureRecognizer(miniPlayerPan)
+        (overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model.onEpisodePlacementChange = { [weak self] in
+            self?.settleMiniPlayer()
+        }
         embedOverlay(overlays.card.viewController)
         snackbar.onLayoutChange = { [weak self] in self?.view.invalidateLayout() }
         let snackbarController = PlatformHostingController(rootView: NativeRootSnackbarView(model: snackbar))
@@ -703,7 +716,7 @@ final class NativeRootController: PlatformViewController {
     private var overlayBottomInset: CGFloat {
         let covered: CGFloat
         if let top = pages.last {
-            covered = top.main.entry.isMain ? tabsModel?.bottomInset ?? 0 : top.bottomOverlayHeight
+            covered = top.main.entry.isMain ? tabsBottomInset : top.bottomOverlayHeight
         } else {
             covered = 0
         }
@@ -772,7 +785,11 @@ final class NativeRootController: PlatformViewController {
         miniPlayerScreen?.setSuppressed(isInTabBar)
         let isShown = miniPlayerHost.isHosted && !isInTabBar
         miniPlayerView.isHidden = !isShown
-        let height = isShown ? CGFloat(miniPlayerHost.heightPoints) : 0
+        miniPlayerPan.isEnabled = isShown && isEpisode
+        let placement = isEpisode ? miniPlayerScreen?.model.episodePlacement : nil
+        // The episode's video only keeps the pages' bottom clear where it covers it: in a bottom corner, not docked.
+        let coversBottom = placement.map { !$0.corner.isTop && !$0.isDocked } ?? true
+        let height = isShown && coversBottom ? CGFloat(miniPlayerHost.heightPoints) : 0
         tabsModel?.setMiniPlayerInset(isMainOnTop ? height : 0)
         for page in pages {
             let isTop = page === top
@@ -782,24 +799,191 @@ final class NativeRootController: PlatformViewController {
         // Sized even while hidden, so the card is measured at its width before it shows. At least a point until SwiftUI
         // reports its height, so the hosted view is laid out to measure.
         let frameHeight = max(CGFloat(miniPlayerHost.heightPoints), 1)
-        let horizontal = isEpisode
-            ? episodeVideoHorizontalFrame(leading: leading, trailing: trailing)
-            : miniPlayerHorizontalFrame(leading: leading, trailing: trailing)
-        miniPlayerView.frame = CGRect(
-            x: horizontal.x,
-            y: bounds.height - base - frameHeight,
-            width: horizontal.width,
-            height: frameHeight
-        )
+        if isEpisode {
+            let area = episodeVideoArea(leading: leading, trailing: trailing, isMainOnTop: isMainOnTop)
+            var frame = episodeFrame(in: area, placement: placement, frameHeight: frameHeight)
+            if let drag = miniPlayerDrag {
+                frame = frame.offsetBy(dx: drag.x, dy: drag.y)
+            }
+            miniPlayerView.frame = frame
+        } else {
+            let horizontal = miniPlayerHorizontalFrame(leading: leading, trailing: trailing)
+            miniPlayerView.frame = CGRect(
+                x: horizontal.x,
+                y: bounds.height - base - frameHeight,
+                width: horizontal.width,
+                height: frameHeight
+            )
+        }
         guard isShown else { return bottomInset }
         return max(bottomInset, base + height)
+    }
+
+    /// The room the episode's video may use: inside the window's safe area and beside the Mac's sidebar, and above the
+    /// tab bar over the tabs or the window's bottom edge under any other page (`miniPlayerBase`), so it never covers
+    /// the navigation.
+    private func episodeVideoArea(leading: CGFloat, trailing: CGFloat, isMainOnTop: Bool) -> CGRect {
+        var top = view.safeAreaInsets.top
+        #if os(iOS)
+        // An iPad's tab bar floats at the top of the tabs, which the video keeps clear of too.
+        if isMainOnTop, let bar = shownTabBarFrame, bar.midY < view.bounds.midY {
+            top = max(top, bar.maxY)
+        }
+        #endif
+        let bottom = view.bounds.height - miniPlayerBase(isMainOnTop: isMainOnTop)
+        return CGRect(
+            x: leading,
+            y: top,
+            width: max(view.bounds.width - leading - trailing, 0),
+            height: max(bottom - top, 0)
+        )
+    }
+
+    /// The episode's video in its corner of the room, with the room under it the card keeps
+    /// (`ListeningMiniPlayerOverlayView.bottomPadding`). Start and end follow the language, so the end is the left
+    /// side in a right-to-left one.
+    private func episodeVideoRect(in area: CGRect, corner: EpisodeMiniPlayerCorner) -> CGRect {
+        let width = EpisodeMiniPlayer.videoWidth(availableWidth: area.width)
+        let height = EpisodeMiniPlayer.videoHeight(width: width)
+        let margin = EpisodeMiniPlayer.trailingMargin
+        let gap = ListeningMiniPlayerOverlayView.bottomPadding
+        let isLeft = corner.isStart != view.isRightToLeft
+        return CGRect(
+            x: isLeft ? area.minX + margin : area.maxX - margin - width,
+            y: corner.isTop ? area.minY + gap : area.maxY - gap - height,
+            width: width,
+            height: height
+        )
+    }
+
+    /// The card's frame: the video with the room under it, or, docked, its tab on the side's edge as high as the video.
+    private func episodeFrame(in area: CGRect, placement: EpisodeMiniPlayerPlacement?, frameHeight: CGFloat) -> CGRect {
+        let corner = placement?.corner ?? .bottomEnd
+        let video = episodeVideoRect(in: area, corner: corner)
+        guard placement?.isDocked == true else {
+            return CGRect(x: video.minX, y: video.minY, width: video.width, height: frameHeight)
+        }
+        let isLeft = corner.isStart != view.isRightToLeft
+        let width = EpisodeMiniDockTab.width
+        return CGRect(
+            x: isLeft ? area.minX : area.maxX - width,
+            y: video.midY - EpisodeMiniDockTab.height / 2,
+            width: width,
+            height: frameHeight
+        )
+    }
+
+    // MARK: Mini player drag
+
+    @objc private func handleMiniPlayerPan(_ pan: PlatformPanGestureRecognizer) {
+        switch pan.state {
+        case .began, .changed:
+            miniPlayerReleaseVelocity = nil
+            miniPlayerDrag = pan.translation(in: view)
+            layoutOverlays()
+        case .ended:
+            releaseMiniPlayer(velocity: pan.velocity(in: view))
+        default:
+            releaseMiniPlayer(velocity: .zero)
+        }
+    }
+
+    /// Tells the ViewModel where the video was let go, which picks its corner or docks it; it settles there once the
+    /// new place comes back, or where it was if the place stays.
+    private func releaseMiniPlayer(velocity: CGPoint) {
+        guard let drag = miniPlayerDrag, let overlays,
+              let model = (overlays.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model
+        else { return }
+        let isMainOnTop = pages.last?.main.entry.isMain ?? true
+        let (leading, trailing) = overlaySideInsets
+        let area = episodeVideoArea(leading: leading, trailing: trailing, isMainOnTop: isMainOnTop)
+        let placement = model.episodePlacement
+        let video = episodeVideoRect(in: area, corner: placement?.corner ?? .bottomEnd)
+        let isLeft = (placement?.corner.isStart ?? false) != view.isRightToLeft
+        // Docked, the tab stands for the video centered on the side's edge, half of it out of the room.
+        let center = placement?.isDocked == true
+            ? CGPoint(x: isLeft ? area.minX : area.maxX, y: video.midY)
+            : CGPoint(x: video.midX, y: video.midY)
+        miniPlayerReleaseVelocity = velocity
+        model.send(
+            EpisodeMiniPlayerUiEventOnDragEnd(
+                drag: EpisodeMiniPlayerDragModel(
+                    centerX: Float(center.x + drag.x - area.minX),
+                    centerY: Float(center.y + drag.y - area.minY),
+                    velocityX: Float(velocity.x),
+                    velocityY: Float(velocity.y),
+                    areaWidth: Float(area.width),
+                    areaHeight: Float(area.height),
+                    videoWidth: Float(video.width),
+                    isRightToLeft: view.isRightToLeft
+                )
+            )
+        )
+        // A drag that lands where it began brings no new place to settle on.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard self?.miniPlayerReleaseVelocity != nil else { return }
+            self?.settleMiniPlayer()
+        }
+    }
+
+    /// Springs the video from where it was let go into its place, the drag's speed carried on.
+    private func settleMiniPlayer() {
+        guard let velocity = miniPlayerReleaseVelocity else {
+            view.invalidateLayout()
+            return
+        }
+        miniPlayerReleaseVelocity = nil
+        miniPlayerDrag = nil
+        #if os(iOS)
+        let distance = max(hypot(velocity.x, velocity.y), 1)
+        UIView.animate(
+            withDuration: 0.45,
+            delay: 0,
+            usingSpringWithDamping: 0.82,
+            initialSpringVelocity: min(distance / 400, 4),
+            options: [.allowUserInteraction, .beginFromCurrentState]
+        ) {
+            self.layoutOverlays()
+        }
+        #else
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.3
+            context.allowsImplicitAnimation = true
+            self.layoutOverlays()
+        }
+        #endif
+        view.invalidateLayout()
     }
 
     /// How far above the window's bottom edge the mini player rests: on the tab bar over the tabs, on the edge under
     /// any other page.
     private func miniPlayerBase(isMainOnTop: Bool) -> CGFloat {
-        isMainOnTop ? max(view.safeAreaInsets.bottom, tabsModel?.bottomInset ?? 0) : view.safeAreaInsets.bottom
+        isMainOnTop ? max(view.safeAreaInsets.bottom, tabsBottomInset) : view.safeAreaInsets.bottom
     }
+
+    /// How far the tabs' bottom is covered: what they report, or the tab bar itself where it floats over them. On iOS
+    /// 26 and later the floating bar leaves the tabs' safe area at zero, which let the episode's video and the snackbar
+    /// sit on it.
+    private var tabsBottomInset: CGFloat {
+        let reported = tabsModel?.bottomInset ?? 0
+        #if os(iOS)
+        if let bar = shownTabBarFrame, bar.midY > view.bounds.midY {
+            return max(reported, view.bounds.height - bar.minY)
+        }
+        #endif
+        return reported
+    }
+
+    #if os(iOS)
+    /// The tab bar's frame in the root's view while it shows: at the bottom on an iPhone, at the top on an iPad.
+    private var shownTabBarFrame: CGRect? {
+        guard let tabsView = tabsController?.view, tabsView.window != nil,
+              let bar = tabsView.firstDescendant(of: UITabBar.self),
+              !bar.isHidden, bar.alpha > 0.01, bar.bounds.height > 0
+        else { return nil }
+        return bar.convert(bar.bounds, to: view)
+    }
+    #endif
 
     /// The mini player's card, only as wide as `miniPlayerMaxWidth`, centered between the room either side.
     private func miniPlayerHorizontalFrame(leading: CGFloat, trailing: CGFloat) -> (x: CGFloat, width: CGFloat) {
@@ -808,28 +992,27 @@ final class NativeRootController: PlatformViewController {
         return (leading + (availableWidth - width) / 2, width)
     }
 
-    /// The episode's video, at the trailing end of the room either side, which is the leading end in a right-to-left
-    /// language.
-    private func episodeVideoHorizontalFrame(leading: CGFloat, trailing: CGFloat) -> (x: CGFloat, width: CGFloat) {
-        let availableWidth = view.bounds.width - leading - trailing
-        let width = EpisodeMiniPlayer.videoWidth(availableWidth: availableWidth)
-        let margin = EpisodeMiniPlayer.trailingMargin
-        let isRightToLeft = view.isRightToLeft
-        return (isRightToLeft ? leading + margin : view.bounds.width - trailing - margin - width, width)
+    /// The window's safe area with the sidebar, which sits on the leading side, counted as that side's.
+    private var overlaySafeArea: PlatformEdgeInsets {
+        var safeArea = view.safeAreaInsets
+        if view.isRightToLeft {
+            safeArea.right += overlayLeadingInset
+        } else {
+            safeArea.left += overlayLeadingInset
+        }
+        return safeArea
+    }
+
+    private var overlaySideInsets: (left: CGFloat, right: CGFloat) {
+        let safeArea = overlaySafeArea
+        return (safeArea.left, safeArea.right)
     }
 
     private func layoutOverlays() {
         guard let overlays else { return }
         let bounds = view.bounds
-        let leadingInset = overlayLeadingInset
         let isRightToLeft = view.isRightToLeft
-        // The sidebar sits on the leading side, so it counts as that side's safe area.
-        var safeArea = view.safeAreaInsets
-        if isRightToLeft {
-            safeArea.right += leadingInset
-        } else {
-            safeArea.left += leadingInset
-        }
+        let safeArea = overlaySafeArea
         var bottomInset = overlayBottomInset
 
         // The card and the snackbar stay above the mini player, so what a tab floats over its list reads only their room.
@@ -1026,11 +1209,24 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
                   let screen = leaving.main.screen as? EpisodeMinimizingScreen
             else { return nil }
             let isMainBelow = (toVC as? NativeRootPageController)?.main.entry.isMain ?? false
+            // A stopped episode leaves no mini player to land on, so its page only fades.
+            let isFlying = !isReducedMotion && screen.landsInMiniPlayer
+            let miniPlayer = (overlays?.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model
+            if isFlying {
+                miniPlayer?.landNextEntrance()
+            }
             return EpisodeMinimizeAnimator(
                 stageFrame: screen.stageFrame,
                 targetFrame: miniPlayerVideoFrame(isMainBelow: isMainBelow),
-                // A stopped episode leaves no mini player to land on, so its page only fades.
-                isReducedMotion: isReducedMotion || !screen.landsInMiniPlayer
+                isReducedMotion: !isFlying,
+                onLanded: { [weak self] flyingView, isCancelled in
+                    guard !isCancelled else {
+                        miniPlayer?.cancelLanding()
+                        flyingView?.removeFromSuperview()
+                        return
+                    }
+                    self?.holdLandedStage(flyingView)
+                }
             )
         case .push:
             guard let arriving = toVC as? NativeRootPageController, arriving.main.screen is EpisodeMinimizingScreen
@@ -1046,6 +1242,21 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
         interactionControllerFor animationController: UIViewControllerAnimatedTransitioning
     ) -> UIViewControllerInteractiveTransitioning? {
         animationController is EpisodeMinimizeAnimator ? minimizeInteraction : nil
+    }
+
+    /// The stage that flew onto the mini player stays over its spot a moment, until the video, which the page's leaving
+    /// brings back, shows under it, then fades: otherwise the spot stays empty for the few frames between.
+    private func holdLandedStage(_ flyingView: UIView?) {
+        guard let flyingView else { return }
+        let frame = flyingView.convert(flyingView.bounds, to: view)
+        flyingView.removeFromSuperview()
+        flyingView.frame = frame
+        view.addSubview(flyingView)
+        UIView.animate(withDuration: 0.15, delay: 0.2, options: [.curveEaseOut]) {
+            flyingView.alpha = 0
+        } completion: { _ in
+            flyingView.removeFromSuperview()
+        }
     }
 
     /// The stage's drag: its start pops the page under the drag's control; its end, past the way or flung, finishes
@@ -1105,19 +1316,13 @@ extension NativeRootController: UINavigationControllerDelegate, UIGestureRecogni
         return true
     }
 
-    /// Where the mini player's video rests once the page underneath shows, in the window: on the tab bar over the tabs,
-    /// on the window's bottom edge under any other page (`layoutMiniPlayer`), at the window's trailing end
-    /// (`episodeVideoHorizontalFrame`), above the card's bottom room.
+    /// Where the mini player's video rests once the page underneath shows, in the window: in the corner the person last
+    /// moved it to, within the room the page underneath leaves it (`episodeVideoArea`). Never docked: the mini player
+    /// comes back as a video once the watch page opens.
     private func miniPlayerVideoFrame(isMainBelow: Bool) -> CGRect {
-        let horizontal = episodeVideoHorizontalFrame(leading: miniPlayerLeading, trailing: miniPlayerTrailing)
-        let height = EpisodeMiniPlayer.videoHeight(width: horizontal.width)
-        let frame = CGRect(
-            x: horizontal.x,
-            y: view.bounds.height - miniPlayerBase(isMainOnTop: isMainBelow) -
-                ListeningMiniPlayerOverlayView.bottomPadding - height,
-            width: horizontal.width,
-            height: height
-        )
+        let model = (overlays?.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model
+        let area = episodeVideoArea(leading: miniPlayerLeading, trailing: miniPlayerTrailing, isMainOnTop: isMainBelow)
+        let frame = episodeVideoRect(in: area, corner: model?.episodePlacement?.corner ?? .bottomEnd)
         return view.convert(frame, to: nil)
     }
 
@@ -1203,3 +1408,20 @@ private extension NativeRootSnackbarModel.SyncStatus {
         }
     }
 }
+
+#if os(iOS)
+private extension UIView {
+    /// The first view of that type in this one's tree, breadth first.
+    func firstDescendant<T: UIView>(of type: T.Type) -> T? {
+        var queue = subviews
+        while !queue.isEmpty {
+            let next = queue.removeFirst()
+            if let match = next as? T {
+                return match
+            }
+            queue.append(contentsOf: next.subviews)
+        }
+        return nil
+    }
+}
+#endif

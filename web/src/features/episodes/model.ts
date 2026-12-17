@@ -202,8 +202,29 @@ export interface EpisodeMiniPlayer {
   readonly progress: number | null | undefined
 }
 
+/** A corner of the room the mini player's video may use; start and end follow the language's direction. */
+export type EpisodeMiniPlayerCorner = 'top_start' | 'top_end' | 'bottom_start' | 'bottom_end'
+
+/** Where the mini player's video rests: a corner, or docked at that corner's side as a small tab. */
+export interface EpisodeMiniPlayerPlacement {
+  readonly corner: EpisodeMiniPlayerCorner
+  readonly isDocked: boolean
+}
+
+/** A drag of the video let go, in CSS pixels within the room it may use (EpisodeMiniPlayerPresenter.handleDragEnd). */
+export interface EpisodeMiniPlayerDrag {
+  readonly centerX: number
+  readonly centerY: number
+  readonly velocityX: number
+  readonly velocityY: number
+  readonly areaWidth: number
+  readonly areaHeight: number
+  readonly videoWidth: number
+  readonly isRightToLeft: boolean
+}
+
 /** The keys EpisodeMiniPlayerPresenter.handleEvent reads. */
-export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close'
+export type EpisodeMiniPlayerEventKey = 'open' | 'play_pause' | 'close' | 'undock'
 
 /** A scene of the stage: motion is "zoom_in", "zoom_out" or "pan", progress runs from 0 to 1 across it. */
 export interface EpisodeScene {

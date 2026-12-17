@@ -15,24 +15,33 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeMiniPlayerPlacementResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.IsEpisodePlayerScreenAvailable
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFrameTicks
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerControl
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerCorner
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerDragModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerPlacement
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -47,6 +56,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
     private val navigator: Navigator,
     private val appBackStack: AppBackStack,
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
+    private val placementResolver: EpisodeMiniPlayerPlacementResolver,
     uiModelMapper: EpisodeMiniPlayerUiModelMapper,
     shownEpisodePlayers: ShownEpisodePlayers,
     observeActiveListeningOwner: ObserveActiveListeningOwner,
@@ -54,6 +64,14 @@ class EpisodeMiniPlayerViewModel internal constructor(
     trackEvent: TrackEvent,
 ) : TrackedViewModel<EpisodeMiniPlayerUiEvent>(trackEvent) {
     private val frameTick: Duration = 100.milliseconds
+
+    // Why: in memory, as the app keeps this ViewModel for its lifetime; a new launch starts at the bottom end again.
+    private val placement = MutableStateFlow(
+        EpisodeMiniPlayerPlacement(
+            corner = EpisodeMiniPlayerCorner.BOTTOM_END,
+            isDocked = false,
+        ),
+    )
 
     private val shownSession: Flow<EpisodePlaybackSessionModel?> = combine(
         playbackController.state,
@@ -79,8 +97,9 @@ class EpisodeMiniPlayerViewModel internal constructor(
         .flatMapLatest { isSeen ->
             combine(
                 shownSession,
+                placement,
                 if (isSeen) playbackController.observeFrameTicks(frameTick) else flowOf(Unit),
-            ) { session, _ ->
+            ) { session, shownPlacement, _ ->
                 EpisodeMiniPlayerUiState(
                     player = session?.let { shown ->
                         uiModelMapper.map(
@@ -88,13 +107,30 @@ class EpisodeMiniPlayerViewModel internal constructor(
                             position = playbackController.currentPosition,
                         )
                     },
+                    placement = shownPlacement,
                 )
             }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = EpisodeMiniPlayerUiState(player = null),
+            initialValue = EpisodeMiniPlayerUiState(
+                player = null,
+                placement = placement.value,
+            ),
         )
+
+    /*
+     * Why: a docked video comes back to its corner once the mini player hides (the watch page opened, the episode
+     * stopped), so the watch page minimizes onto a video and the next episode doesn't start out of sight.
+     */
+    init {
+        shownSession
+            .map { session -> session != null }
+            .distinctUntilChanged()
+            .filter { isShown -> !isShown }
+            .onEach { placement.update { current -> current.copy(isDocked = false) } }
+            .launchIn(viewModelScope)
+    }
 
     // Why: SwiftUI can't collect a Flow; it observes the mini player through this, built only when it asks for it.
     val stateWatcher: FlowWatcher<EpisodeMiniPlayerUiState> by lazy {
@@ -109,6 +145,8 @@ class EpisodeMiniPlayerViewModel internal constructor(
             EpisodeMiniPlayerUiEvent.OnClick -> onClick()
             EpisodeMiniPlayerUiEvent.OnPlayPauseClick -> onPlayPauseClick()
             EpisodeMiniPlayerUiEvent.OnCloseClick -> playbackController.stop()
+            is EpisodeMiniPlayerUiEvent.OnDragEnd -> onDragEnd(event.drag)
+            EpisodeMiniPlayerUiEvent.OnDockedTabClick -> placement.update { current -> current.copy(isDocked = false) }
         }
     }
 
@@ -158,6 +196,18 @@ class EpisodeMiniPlayerViewModel internal constructor(
             params = mapOf(AnalyticsParams.CONTROL to control),
         )
         playbackController.togglePlayPause()
+    }
+
+    private fun onDragEnd(drag: EpisodeMiniPlayerDragModel) {
+        val resolved = placementResolver.resolve(drag)
+        trackEvent(
+            name = AnalyticsEventNames.EPISODE_MINI_PLAYER_MOVED,
+            params = mapOf(
+                AnalyticsParams.CORNER to resolved.corner.analyticsValue,
+                AnalyticsParams.IS_DOCKED to resolved.isDocked.toString(),
+            ),
+        )
+        placement.value = resolved
     }
 
     private companion object {

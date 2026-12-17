@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeigh
 import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeightOffset
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
 import com.quare.bibleplanner.android.designsystem.layout.LocalSidePanelItemId
+import com.quare.bibleplanner.android.designsystem.layout.ProvideRailClearanceToMiniPlayerEffect
 import com.quare.bibleplanner.android.designsystem.layout.ProvideTabBarClearanceToMiniPlayerEffect
 import com.quare.bibleplanner.android.designsystem.layout.getVisibleBarClearancePx
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
@@ -80,6 +82,7 @@ internal fun MainContent(
 ) {
     val density = LocalDensity.current
     var barHeight by remember { mutableStateOf(0.dp) }
+    var railWidthPx by remember { mutableFloatStateOf(0f) }
     // Why: the same behavior as the shared NarrowTabScaffold, so scrolling a tab down slides the bar away.
     val barScrollController = rememberMainBarScrollController()
     val barState = barScrollController.state
@@ -118,6 +121,7 @@ internal fun MainContent(
                 )
             }
         }
+        ProvideRailClearanceToMiniPlayerEffect { if (isWide) railWidthPx else 0f }
         /*
          * Why: the tabs stay in the same slot whether the rail or the bar shows, so rotating the device keeps
          * the inner NavDisplay and every tab's saved state.
@@ -126,6 +130,7 @@ internal fun MainContent(
             if (isWide) {
                 ExpressiveTheme {
                     MainNavigationRail(
+                        modifier = Modifier.onSizeChanged { size -> railWidthPx = size.width.toFloat() },
                         topInset = railTopInset,
                         tabItems = tabItems,
                         selectedTab = selectedTab,
@@ -202,12 +207,14 @@ private fun MainNavigationBar(
 
 @Composable
 private fun MainNavigationRail(
+    modifier: Modifier,
     topInset: Dp?,
     tabItems: List<MainNavigationItemModel<MainNavRouteDestination>>,
     selectedTab: MainNavRouteDestination,
     onEvent: (MainScreenUiEvent) -> Unit,
 ) {
     NavigationRail(
+        modifier = modifier,
         // Why: the hinge takes the place of the status bar as the rail's top edge, inside the rail's own surface.
         windowInsets = if (topInset == null) {
             NavigationRailDefaults.windowInsets

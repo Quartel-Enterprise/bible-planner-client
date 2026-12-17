@@ -1530,6 +1530,7 @@ export const messages: Record<Locale, Messages> = {
       retry: 'Try again',
       listenAgain: 'Listen again',
       stop: 'Stop episode',
+      show: 'Show the mini player',
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episode ${String(episode)}`,
@@ -2951,6 +2952,7 @@ export const messages: Record<Locale, Messages> = {
       retry: 'Tentar de novo',
       listenAgain: 'Ouvir de novo',
       stop: 'Parar episódio',
+      show: 'Mostrar o mini player',
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episódio ${String(episode)}`,
@@ -4376,6 +4378,7 @@ export const messages: Record<Locale, Messages> = {
       retry: 'Intentar de nuevo',
       listenAgain: 'Escuchar de nuevo',
       stop: 'Detener episodio',
+      show: 'Mostrar el minirreproductor',
     },
     episodePlayer: {
       title: (book, episode) => `${book} · Episodio ${String(episode)}`,
@@ -5107,6 +5110,8 @@ export interface EpisodeMiniPlayerMessages {
   retry: string
   listenAgain: string
   stop: string
+  /** The docked video's tab, which brings it back. */
+  show: string
 }
 
 /*

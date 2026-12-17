@@ -93,6 +93,7 @@
     <string name="episode_mini_player_open">Abrir el reproductor</string>
     <string name="episode_mini_player_stop">Detener episodio</string>
     <string name="episode_mini_player_replay">Escuchar de nuevo</string>
+    <string name="episode_mini_player_show">Mostrar el minirreproductor</string>
     <string name="episode_player_minimize">Minimizar reproductor</string>
     <string name="episode_player_show_controls">Mostrar los controles del reproductor</string>
     <string name="episode_player_hide_controls">Ocultar los controles del reproductor</string>
