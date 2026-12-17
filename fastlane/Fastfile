@@ -60,6 +60,15 @@ TRUNCATION_SUFFIX = {
 # release workflow writes the version's entry from the fragments of
 # release-notes/unreleased/ before a lane reads it (docs/release-notes.md).
 RELEASE_NOTES_COMMON_BUCKET = "common".freeze
+# The Mac app's bucket keeps the name it had before the notes had fragments (scripts/release/release-notes.mjs).
+RELEASE_NOTES_MAC_BUCKET = "desktop".freeze
+
+# The Mac App Store build: the Xcode target and scheme, and the installer identity its .pkg is signed with.
+# The app itself is signed with "Apple Distribution", which App Store Connect takes for the Mac as for iOS;
+# the package needs the installer certificate match keeps under certs/mac_installer_distribution/.
+MAC_SCHEME = "macosApp".freeze
+MAC_INSTALLER_IDENTITY = "3rd Party Mac Developer Installer".freeze
+MAC_PKG = "build/macos/BiblePlanner.pkg".freeze
 
 # Used when the version has notes, but none for the store's platform: the App
 # Store refuses to submit a version for review without a "What's New".
@@ -83,7 +92,7 @@ def app_version(repo_root)
 end
 
 # Reads the in-app release notes JSON files and returns the notes the given
-# platform ("android", "ios" or "desktop") shows for the version, as
+# bucket ("android", "ios" or "desktop", the Mac's) shows for the version, as
 # { "en" => [items], "pt" => [items], "es" => [items] }: the "common" bucket
 # followed by the platform's own. A version whose notes all target other
 # platforms gets GENERIC_RELEASE_NOTES; a version absent from a file is left out.
@@ -129,36 +138,49 @@ def fit_release_notes(items, lang, max)
   (kept + [suffix]).join("\n")
 end
 
-# Lists the locales of the app's App Store listing (e.g. ["en-US", "pt-BR", "es-MX"]).
-# Uses the global Spaceship session configured by app_store_connect_api_key
-# (set_spaceship_token: true) — avoids re-parsing the .p8 key by hand.
-def app_store_listing_locales
+# Signs fastlane in to App Store Connect with the API key the workflow exports, and sets the global
+# Spaceship session (set_spaceship_token: true) the lookups below use — avoids re-parsing the .p8 key by hand.
+def app_store_api_key
+  app_store_connect_api_key(
+    key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+    issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+    key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
+    is_key_content_base64: true,
+    set_spaceship_token: true,
+  )
+end
+
+# Lists the locales of an app's App Store listing (e.g. ["en-US", "pt-BR", "es-MX"]): the iPhone and
+# iPad app's by default, the Mac app's with its own app_identifier and platform.
+def app_store_listing_locales(app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   require "spaceship"
-  app = Spaceship::ConnectAPI::App.find(APP_BUNDLE_ID)
-  version = app.get_live_app_store_version || app.get_edit_app_store_version
+  app = Spaceship::ConnectAPI::App.find(app_identifier)
+  version = app.get_live_app_store_version(platform: platform) || app.get_edit_app_store_version(platform: platform)
   version.get_app_store_version_localizations.map(&:locale)
 end
 
-# Writes <repo>/fastlane/metadata/<locale>/release_notes.txt for every App Store
-# locale that has matching in-app release notes. Returns true if any file was
-# written. "What's New" comes from the in-app release notes JSON, keyed by the
-# version currently set in version.xcconfig.
-def stage_release_notes(repo_root)
+# Writes <metadata_root>/<locale>/release_notes.txt for every App Store locale of the app that has
+# matching in-app release notes, from the notes of `bucket`. Returns true if any file was written.
+# "What's New" comes from the in-app release notes JSON, keyed by the version currently set in
+# version.xcconfig. The iOS listing stages them into fastlane/metadata/, next to its versioned copy;
+# the Mac's into a folder holding nothing else, so the rest of its listing stays as App Store Connect has it.
+def stage_release_notes(repo_root, metadata_root: File.join(repo_root, "fastlane", "metadata"), bucket: "ios",
+                        app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   version, = app_version(repo_root)
-  notes = release_notes_for_version(version, "ios", repo_root)
+  notes = release_notes_for_version(version, bucket, repo_root)
   if notes.empty?
     UI.important("No in-app release notes found for #{version} — App Store 'What's New' will be left unchanged.")
     return false
   end
 
   written = false
-  app_store_listing_locales.each do |locale|
+  app_store_listing_locales(app_identifier: app_identifier, platform: platform).each do |locale|
     lang = locale.split("-").first.downcase
     items = notes[lang]
     next unless items
 
     text = fit_release_notes(items, lang, APP_STORE_RELEASE_NOTES_MAX_CHARS)
-    dir = File.join(repo_root, "fastlane", "metadata", locale)
+    dir = File.join(metadata_root, locale)
     FileUtils.mkdir_p(dir)
     File.write(File.join(dir, "release_notes.txt"), text)
     UI.message("Staged 'What's New' for #{locale}")
@@ -357,13 +379,7 @@ platform :ios do
     # the machine's login keychain. No-op when running outside CI.
     setup_ci
 
-    api_key = app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
+    api_key = app_store_api_key
 
     # Fetch the distribution certificate + provisioning profiles from the
     # private certs repo (configured in fastlane/Matchfile). readonly: the CI
@@ -452,13 +468,7 @@ platform :ios do
     # fastlane runs the lane from fastlane/; the repo root is its parent.
     repo_root = File.expand_path("..")
 
-    api_key = app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
+    api_key = app_store_api_key
 
     version, version_code = app_version(repo_root)
     if app_store_build_uploaded?(version, version_code)
@@ -489,13 +499,7 @@ platform :ios do
     # fastlane runs the lane from fastlane/; the repo root is its parent.
     repo_root = File.expand_path("..")
 
-    api_key = app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
+    api_key = app_store_api_key
 
     # Build the App Store "What's New" from the in-app release notes JSON.
     # Non-fatal: a failure here must not block shipping the build.
@@ -565,13 +569,7 @@ platform :ios do
     repo_root = File.expand_path("..")
     screenshots_path = File.join(repo_root, "fastlane/screenshots")
 
-    api_key = app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
+    api_key = app_store_api_key
 
     # Renders the screens on the iOS simulator and lays the art out in Chrome first, so this needs a Mac with Xcode,
     # Node and Chrome: see docs/store-listing-screenshots.md.
@@ -599,13 +597,7 @@ platform :ios do
   desc "shelf in file-name order, and report whether every locale still has screenshots at all. Run it"
   desc "after the last per-locale upload, while the version is editable."
   lane :finish_screenshots do
-    app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
+    app_store_api_key
     finish_app_store_screenshots
   end
 
@@ -614,24 +606,207 @@ platform :ios do
   desc "version's screenshots into a new version long before the first upload — see"
   desc "upload_app_store_screenshots."
   lane :prepare_version do
-    app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
-    version_string = ENV.fetch("APP_VERSION")
-    app = Spaceship::ConnectAPI::App.find(APP_BUNDLE_ID)
-    if app.ensure_version!(version_string, platform: Spaceship::ConnectAPI::Platform::IOS)
-      UI.success("Set the editable App Store version to '#{version_string}'")
-    else
-      UI.message("'#{version_string}' is already the editable App Store version")
-    end
+    app_store_api_key
+    prepare_app_store_version(ENV.fetch("APP_VERSION"))
   end
 end
 
+# ---------------------------------------------------------------------------
+# macOS — the native Mac app (the macosApp target) on the Mac App Store. An App Store Connect app of
+# its own, MAC_BUNDLE_ID, whose versions follow iOS's: the same X.Y.Z and the same build number.
+# ---------------------------------------------------------------------------
 platform :mac do
+  desc "Build the signed Mac App Store package (no upload) — see the `upload` lane"
+  lane :build do
+    # fastlane runs the lane from fastlane/; the repo root is its parent.
+    repo_root = File.expand_path("..")
+
+    # An isolated temporary keychain on CI, as for iOS. setup_ci locks it after an hour, and the
+    # archive links the Kotlin framework for macOS before it signs: no timeout instead.
+    setup_ci
+    sh("security", "set-keychain-settings", "fastlane_tmp_keychain") if is_ci
+
+    api_key = app_store_api_key
+
+    # readonly, as for iOS: the profile and the certificates are made once on a Mac by an admin
+    # (docs/release-process.md, "Mac App Store signing"). The package needs the installer
+    # certificate besides the one that signs the app.
+    match(
+      type: "appstore",
+      readonly: true,
+      platform: "macos",
+      app_identifier: [MAC_BUNDLE_ID],
+      additional_cert_types: ["mac_installer_distribution"],
+      api_key: api_key,
+    )
+    # Why: match names a macOS profile with a platform suffix, so the name is read rather than built.
+    profile = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING].fetch(MAC_BUNDLE_ID)
+
+    # Manual signing for Release at build time only, as for iOS: the committed project keeps
+    # automatic signing for local builds.
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: File.join(repo_root, XCODE_PROJECT),
+      team_id: APPLE_TEAM_ID,
+      targets: [MAC_SCHEME],
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile,
+      build_configurations: ["Release"],
+    )
+
+    # The package is written to build/macos/ so the workflow can hand it to the `upload` lane (a
+    # separate job). No shared scheme is committed: xcodebuild makes the macosApp one from the target.
+    derived_data = File.join(repo_root, "build/derived_data")
+    build_mac_app(
+      project: File.join(repo_root, XCODE_PROJECT),
+      scheme: MAC_SCHEME,
+      configuration: "Release",
+      destination: "generic/platform=macOS",
+      export_method: "app-store",
+      output_directory: File.join(repo_root, "build/macos"),
+      output_name: "BiblePlanner",
+      derived_data_path: derived_data,
+      export_options: {
+        signingStyle: "manual",
+        provisioningProfiles: { MAC_BUNDLE_ID => profile },
+        installerSigningCertificate: MAC_INSTALLER_IDENTITY,
+      },
+    )
+
+    # As for iOS: the Xcode phase's upload is best effort on CI, so the dSYMs go to Crashlytics again
+    # here. Non-fatal.
+    begin
+      upload_symbols = File.join(
+        derived_data,
+        "SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols",
+      )
+      UI.user_error!("upload-symbols binary not found at #{upload_symbols}") unless File.exist?(upload_symbols)
+
+      upload_symbols_to_crashlytics(
+        dsym_path: File.join(repo_root, "build/macos/BiblePlanner.app.dSYM.zip"),
+        gsp_path: File.join(repo_root, "iosApp/macosApp/GoogleService-Info.plist"),
+        binary_path: upload_symbols,
+      )
+    rescue => e
+      UI.error("Could not upload dSYMs to Crashlytics, continuing: #{e.message}")
+    end
+  end
+
+  desc "Upload an already-built package (from the `build` lane) to App Store Connect — the binary only."
+  desc "As the iOS `upload` lane: the listing and the review submission are the `submit` lane's."
+  lane :upload do
+    repo_root = File.expand_path("..")
+    api_key = app_store_api_key
+
+    version, version_code = app_version(repo_root)
+    if app_store_build_uploaded?(version, version_code, app_identifier: MAC_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::MAC_OS)
+      UI.important("Mac build #{version} (#{version_code}) is already on App Store Connect — skipping the upload.")
+      next
+    end
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: MAC_BUNDLE_ID,
+      platform: "osx",
+      pkg: File.join(repo_root, MAC_PKG),
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      skip_app_version_update: true,
+      force: true,
+      precheck_include_in_app_purchases: false,
+    )
+  end
+
+  desc "Put \"What's New\" on the Mac App Store version and submit the uploaded build (from the `upload` lane)"
+  desc "for review. Reads the version and the build number off the package, and waits for App Store Connect to"
+  desc "finish processing that build before selecting it. Only \"What's New\" is sent: the rest of the Mac"
+  desc "listing is kept as App Store Connect has it."
+  lane :submit do
+    repo_root = File.expand_path("..")
+    api_key = app_store_api_key
+    connect_platform = Spaceship::ConnectAPI::Platform::MAC_OS
+
+    # Why: App Store Connect has no "What's New" on an app's first version and refuses one sent to it
+    # ("The attribute 'whatsNew' can not be edited at this time"), so the Mac record's first release
+    # is submitted without notes. When the lookup fails, the notes are sent as for any later version.
+    first_version = begin
+      Spaceship::ConnectAPI::App.find(MAC_BUNDLE_ID).get_live_app_store_version(platform: connect_platform).nil?
+    rescue => e
+      UI.error("Could not look the live Mac App Store version up, treating this one as a later version: #{e.message}")
+      false
+    end
+
+    Dir.mktmpdir("mac-metadata-") do |metadata|
+      # Non-fatal, as for iOS: a failure here must not block shipping the build.
+      has_release_notes = false
+      if first_version
+        UI.message("First Mac App Store version — no \"What's New\" to send.")
+      else
+        begin
+          has_release_notes = stage_release_notes(
+            repo_root,
+            metadata_root: metadata,
+            bucket: RELEASE_NOTES_MAC_BUCKET,
+            app_identifier: MAC_BUNDLE_ID,
+            platform: connect_platform,
+          )
+        rescue => e
+          UI.error("Could not prepare the Mac release notes, continuing without them: #{e.message}")
+        end
+      end
+
+      submit_requested = ENV.fetch("SUBMIT_FOR_REVIEW", "true").strip.downcase == "true"
+      submit = submit_requested && (has_release_notes || first_version)
+      if submit_requested && !submit
+        UI.important("No release notes staged — leaving the Mac build without submitting it for review.")
+      end
+
+      # The Mac's screenshots go up by hand (`fastlane mac upload_screenshots`), as the iPhone's do.
+      if submit
+        locales = app_store_listing_locales(app_identifier: MAC_BUNDLE_ID, platform: connect_platform)
+        incomplete = locales_missing_app_store_screenshots(
+          locales,
+          when_no_version: [],
+          app_identifier: MAC_BUNDLE_ID,
+          platform: connect_platform,
+        )
+        if incomplete.any?
+          UI.important("No Mac App Store screenshots for #{incomplete.join(', ')} — leaving the build without submitting it for review.")
+          submit = false
+        end
+      end
+
+      upload_to_app_store(
+        api_key: api_key,
+        app_identifier: MAC_BUNDLE_ID,
+        platform: "osx",
+        pkg: File.join(repo_root, MAC_PKG),
+        skip_binary_upload: true,
+        metadata_path: metadata,
+        skip_metadata: !has_release_notes,
+        skip_screenshots: true,
+        submit_for_review: submit,
+        automatic_release: submit,
+        run_precheck_before_submit: false,
+        force: true,
+        precheck_include_in_app_purchases: false,
+      )
+    end
+  end
+
+  desc "Make APP_VERSION the editable Mac App Store version, creating it when it does not exist yet — the"
+  desc "iOS `prepare_version`, on the Mac app's own record."
+  lane :prepare_version do
+    app_store_api_key
+    prepare_app_store_version(
+      ENV.fetch("APP_VERSION"),
+      app_identifier: MAC_BUNDLE_ID,
+      platform: Spaceship::ConnectAPI::Platform::MAC_OS,
+    )
+  end
+
   desc "Upload only the Mac App Store listing screenshots — no build, no submission."
   desc "Captures the Mac app's window and lays the art out first (listing-art/frame-mac.sh), so it runs on a Mac with"
   desc "a Retina display, by hand. The Mac app is an App Store Connect app of its own (MAC_BUNDLE_ID); APP_VERSION"
@@ -639,13 +814,7 @@ platform :mac do
   desc "Options: skip_render (true|false) — upload what is already staged under fastlane/screenshots_mac/."
   lane :upload_screenshots do |options|
     repo_root = File.expand_path("..")
-    api_key = app_store_connect_api_key(
-      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
-      is_key_content_base64: true,
-      set_spaceship_token: true,
-    )
+    api_key = app_store_api_key
     sh("bash", File.join(repo_root, "scripts/store-screenshots/listing-art/frame-mac.sh")) unless options[:skip_render]
     upload_app_store_screenshots(
       api_key,
@@ -659,6 +828,18 @@ platform :mac do
   end
 end
 
+# Makes `version_string` the editable App Store version of the app, creating it when it does not
+# exist yet. Needs the Spaceship session app_store_api_key sets.
+def prepare_app_store_version(version_string, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
+  app = Spaceship::ConnectAPI::App.find(app_identifier)
+  store = platform == Spaceship::ConnectAPI::Platform::MAC_OS ? "Mac App Store" : "App Store"
+  if app.ensure_version!(version_string, platform: platform)
+    UI.success("Set the editable #{store} version to '#{version_string}'")
+  else
+    UI.message("'#{version_string}' is already the editable #{store} version")
+  end
+end
+
 # Both stores replace the listing's screenshots with what is staged, so uploading from an empty
 # folder — an artifact that did not download, a generator that rendered nothing — would wipe the
 # listing instead of failing. Stops before anything reaches the store.
@@ -668,20 +849,20 @@ def ensure_screenshots_staged(glob)
   UI.message("Found #{staged.size} staged screenshot(s)")
 end
 
-# Whether App Store Connect already holds this iOS build, in any processing state. It refuses a
-# second upload of a build number it has taken ("The bundle version must be higher than the
-# previously uploaded version"), so re-running the `upload` lane after the binary landed — 2.9.1's
-# second attempt — has to skip the upload instead of dying on it. Never raises: when the lookup
-# itself fails, the upload goes ahead as it always did.
-def app_store_build_uploaded?(version, version_code)
+# Whether App Store Connect already holds this build of the app, in any processing state: the
+# iPhone and iPad app's by default, the Mac app's (a record of its own) with its app_identifier and
+# platform. It refuses a second upload of a build number it has taken ("The bundle version must be
+# higher than the previously uploaded version"), so re-running an `upload` lane after the binary
+# landed — 2.9.1's second attempt — has to skip the upload instead of dying on it. Never raises: when
+# the lookup itself fails, the upload goes ahead as it always did.
+def app_store_build_uploaded?(version, version_code, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   require "spaceship"
-  app = Spaceship::ConnectAPI::App.find(APP_BUNDLE_ID)
+  app = Spaceship::ConnectAPI::App.find(app_identifier)
   Spaceship::ConnectAPI::Build.all(
     app_id: app.id,
     version: version,
     build_number: version_code,
-    # The macOS app shares this record and its build numbers.
-    platform: Spaceship::ConnectAPI::Platform::IOS,
+    platform: platform,
   ).any?
 rescue => e
   UI.error("Could not look build #{version} (#{version_code}) up on App Store Connect, uploading: #{e.message}")
@@ -928,9 +1109,10 @@ end
 # The locales among `locales` whose editable App Store version has no screenshot at all right now,
 # or `when_no_version` when there is no editable version yet: then every locale has none, but
 # creating the version copies the previous one's over.
-def locales_missing_app_store_screenshots(locales, when_no_version: locales)
-  app = Spaceship::ConnectAPI::App.find(APP_BUNDLE_ID)
-  version = app.get_edit_app_store_version
+def locales_missing_app_store_screenshots(locales, when_no_version: locales, app_identifier: APP_BUNDLE_ID,
+                                          platform: Spaceship::ConnectAPI::Platform::IOS)
+  app = Spaceship::ConnectAPI::App.find(app_identifier)
+  version = app.get_edit_app_store_version(platform: platform)
   return when_no_version if version.nil?
 
   present = app_store_shelves(version).select do |_, sets|

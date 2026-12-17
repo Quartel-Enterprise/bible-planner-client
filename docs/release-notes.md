@@ -88,10 +88,10 @@ own bucket (`PlatformReleaseNotesMapper`), so a note never reaches someone who c
 
 | `platforms` | Bucket | Who reads it |
 | --- | --- | --- |
-| `all` | `common` | Every app, both stores |
+| `all` | `common` | Every app, every store |
 | `android` | `android` | The Android app, Google Play |
 | `ios` | `ios` | The iPhone and iPad app, the App Store |
-| `mac` | `desktop` | The Mac app. The bucket keeps the name it had before the fragments |
+| `mac` | `desktop` | The Mac app, the Mac App Store. The bucket keeps the name it had before the fragments |
 | `web` | `web` | The web app |
 
 A note for two platforms is written into both buckets. Within a bucket the notes come in the order `new`, `improved`,

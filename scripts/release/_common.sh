@@ -6,27 +6,37 @@
 REPO="Quartel-Enterprise/bible-planner-client"
 WORKFLOW="release.yml"
 
+# Whether a release picks the Mac app (the workflow's `macos` input) unless asked otherwise. Matches the
+# workflow's default: off until the Mac App Store app record and signing are set up
+# (docs/release-process.md, "Mac App Store").
+# shellcheck disable=SC2034 # Why: read by the scripts that source this file.
+MACOS_DEFAULT="false"
+
 # Dispatches the release workflow with the given inputs, then waits for the
 # new run to appear and prints its URL.
 #
-# Args: version platforms track complete_android_release submit_ios_for_review prerelease
+# Args: version android ios macos track complete_android_release submit_for_review prerelease
 dispatch_release() {
   local version="$1"
-  local platforms="$2"
-  local track="$3"
-  local complete_android="$4"
-  local submit_ios="$5"
-  local prerelease="$6"
+  local android="$2"
+  local ios="$3"
+  local macos="$4"
+  local track="$5"
+  local complete_android="$6"
+  local submit="$7"
+  local prerelease="$8"
 
   local before
   before="$(gh run list --workflow="$WORKFLOW" --repo "$REPO" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
 
   gh workflow run "$WORKFLOW" --repo "$REPO" \
     -f version="$version" \
-    -f platforms="$platforms" \
+    -f android="$android" \
+    -f ios="$ios" \
+    -f macos="$macos" \
     -f track="$track" \
     -f complete_android_release="$complete_android" \
-    -f submit_ios_for_review="$submit_ios" \
+    -f submit_for_review="$submit" \
     -f prerelease="$prerelease"
 
   echo

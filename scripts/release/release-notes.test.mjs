@@ -577,10 +577,10 @@ describe("the release workflow", () => {
   const FOLD = 'node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"';
   // What reads the bundled files: the builds that pack them, the lanes that write the stores' "What's New" from
   // them, and the GitHub release.
-  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane ios build", "fastlane ios submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy"];
+  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane ios build", "fastlane ios submit", "fastlane mac build", "fastlane mac submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy"];
 
   test("has the jobs the test knows", () => {
-    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "react", "finalize", "site-release-notes"]);
+    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "react", "finalize", "site-release-notes"]);
   });
 
   for (const reader of READERS) {
@@ -594,7 +594,7 @@ describe("the release workflow", () => {
   }
 
   test("builds the commit the plan read, so the code that ships is the code of its notes", () => {
-    for (const name of ["android-build", "ios-build", "react"]) {
+    for (const name of ["android-build", "ios-build", "macos-build", "react"]) {
       assert.match(jobs[name], /uses: actions\/checkout@v\d+\n        with:\n          ref: \$\{\{ needs\.plan\.outputs\.notes_ref \}\}/, name);
       assert.equal(jobs[name].includes("ref: main"), false, name);
     }
@@ -602,7 +602,7 @@ describe("the release workflow", () => {
 
   test("no other job reads the notes", () => {
     const others = Object.entries(jobs).filter(([, text]) => !READERS.some((reader) => text.includes(reader)));
-    for (const [name, text] of others) assert.equal(/release_notes|stage_play_changelogs|fastlane (android|ios) (build|submit)/.test(text), false, name);
+    for (const [name, text] of others) assert.equal(/release_notes|stage_play_changelogs|fastlane (android|ios|mac) (build|submit)/.test(text), false, name);
   });
 
   test("deploys the website only for a public release of both apps, once both stores took the build", () => {
@@ -610,11 +610,12 @@ describe("the release workflow", () => {
     assert.match(job, /needs: \[plan, android-upload, ios-submit\]/);
     for (const condition of [
       "!cancelled()",
-      "inputs.platforms == 'all'",
+      "inputs.android",
+      "inputs.ios",
       "!inputs.prerelease",
       "inputs.track == 'production'",
       "inputs.complete_android_release",
-      "inputs.submit_ios_for_review",
+      "inputs.submit_for_review",
       "needs.android-upload.result == 'success'",
       "needs.ios-submit.result == 'success'",
     ]) {
