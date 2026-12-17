@@ -58,12 +58,12 @@ import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneStat
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
-import com.quare.bibleplanner.android.navigation.root.strategy.WideDialogSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.ListDetailPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.ProfilePanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.SheetSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.StudyPanelSceneStrategy
 import com.quare.bibleplanner.android.navigation.root.strategy.VerseSelectionSceneStrategy
+import com.quare.bibleplanner.android.navigation.root.strategy.WideDialogSceneStrategy
 import com.quare.bibleplanner.android.navigation.transition.rememberNavigationTransitions
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack

@@ -33,7 +33,7 @@ private val horizontalPadding = 16.dp
 
 // Why: the search and the filter stay above the list, which scrolls under them.
 @Composable
-internal fun BibleVersionBody(
+internal fun BibleVersionBodyContent(
     uiState: BibleVersionsUiState,
     onEvent: (BibleVersionUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -64,7 +64,7 @@ internal fun BibleVersionBody(
                 )
 
                 is BibleVersionsUiState.Success -> if (uiState.hasNoResults) {
-                    BibleVersionsNoResults(
+                    BibleVersionsNoResultsMessage(
                         state = uiState,
                         onClearClick = { onEvent(BibleVersionUiEvent.OnClearFiltersClick) },
                     )
@@ -118,7 +118,7 @@ private fun BibleVersionsErrorContent(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun BibleVersionsNoResults(
+private fun BibleVersionsNoResultsMessage(
     state: BibleVersionsUiState.Success,
     onClearClick: () -> Unit,
 ) {

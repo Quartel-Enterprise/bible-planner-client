@@ -970,11 +970,13 @@ notes (`src/features/release-notes`, over `ReleaseNotesPresenter`) are a screen 
 in a new tab, with neutral tags (the latest on the secondary surface, the upcoming outlined). The routes the other UIs
 show as a sheet are dialog routes in `NavigationHost`, each in a `SheetDialog` (the title and an X over the content,
 kept in view while it scrolls) whose X only sends the
-ViewModel's dismiss event (see [Closing a sheet or a dialog](#closing-a-sheet-or-a-dialog)): the Bible versions (`src/features/bible-version`), whose downloads run in the page through
-the web graph's `InProcessBibleVersionDownloader`, the study suggestion (`src/features/study-suggestion`), with its
+ViewModel's dismiss event (see [Closing a sheet or a dialog](#closing-a-sheet-or-a-dialog)): the study suggestion (`src/features/study-suggestion`), with its
 snackbar inside the dialog and the theme sheet's sync switch (`SyncToggle`), and the reader's appearance
 (`src/features/reader-appearance`), with the reading ruler and its band's height (no focused verse, which no reader
-draws yet). The plan start date (`src/features/edit-plan-start-date`) is a dialog with the browser's date input, closed like
+draws yet). The Bible versions (`src/features/bible-version`), whose downloads run in the page through the web graph's
+`InProcessBibleVersionDownloader`, are a screen inside the frame on a phone and a dialog from 768px (see
+[Wide dialogs](navigation.md#wide-dialogs)), with the search field and the filter menu over the list. The plan start
+date (`src/features/edit-plan-start-date`) is a dialog with the browser's date input, closed like
 the sheets while a screen pushed over it covers it (`useIsTopScreen`). Each sheet sends its first dismissal only
 (`useOnce`), since a second would pop the entry below.
 
@@ -1118,7 +1120,7 @@ Compose sheet's close button; a screen with no ViewModel pops its own route inst
 hands `present(host:popRoute:)` (`Navigator.navigateBackFrom`, a command applied in order with the others that pops
 only while that route is on top).
 
-The login sheet, the Bible version and pending Bible updates sheets and the study suggestion sheet are drawn this way,
+The login sheet, the pending Bible updates sheet and the study suggestion sheet are drawn this way,
 and so are a few dialog routes, with the same overlay entry: the login warning and the notification permission as
 system alerts with the `.dialog` style below, and the login sync nudge and the plan start date as small sheets. A route with arguments
 (`LoginWarningNavRoute`) is matched by type in `NativeSheetEntries.findScreenFactoryOrNull`, since each one is a
@@ -1138,9 +1140,9 @@ from compose-auth's states (`rememberNativeSignInLauncher`, `:android:feature:lo
 `ASAuthorizationAppleIDButton`. A message that outlives its sheet (the login success) shows as a system alert from a window
 of its own (`NativeNotice`), since the root's snackbar would sit under any native sheet still on screen;
 `NativeMessage.show` picks `NativeNotice` whenever another controller is presented and `NativeSnackbar` otherwise.
-The delete notes dialog the day opens (`DeleteNotesRoute`) and the delete Bible version dialog the Bible version sheet
-opens (`DeleteVersionNavRoute`) are system alerts the same way, matched by type, each with a progress card while it
-deletes. The second stacks on the Bible version sheet and asks again if the deletion fails, once the answered alert
+The delete notes dialog the day opens (`DeleteNotesRoute`) and the delete Bible version dialog the Bible versions
+screen opens (`DeleteVersionNavRoute`) are system alerts the same way, matched by type, each with a progress card while it
+deletes. The second stacks on the Bible versions and asks again if the deletion fails, once the answered alert
 has finished sliding away (UIKit drops an alert presented during another one's dismissal). A dialog whose ViewModel
 Koin couldn't build pops its own route on any answer (`ViewModelConnection.send(orLeave:)`), so its clear layer never
 stays over the screen.

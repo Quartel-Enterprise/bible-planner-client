@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.utils.removeAccents
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
 
 internal class BibleVersionMatcher {
+    private val whitespace = Regex("\\s+")
+
     fun matches(
         bible: BibleModel,
         filters: BibleVersionFilters,
@@ -28,15 +30,11 @@ internal class BibleVersionMatcher {
         bible: BibleModel,
         query: String,
     ): Boolean {
-        val words = query.normalized().split(whitespace).filter(String::isNotEmpty)
+        val words = query.toSearchable().split(whitespace).filter(String::isNotEmpty)
         if (words.isEmpty()) return true
-        val searchable = "${bible.version.name} ${bible.version.id}".normalized()
+        val searchable = "${bible.version.name} ${bible.version.id}".toSearchable()
         return words.all(searchable::contains)
     }
 
-    private fun String.normalized(): String = removeAccents().lowercase()
-
-    private companion object {
-        val whitespace = Regex("\\s+")
-    }
+    private fun String.toSearchable(): String = removeAccents().lowercase()
 }

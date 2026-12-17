@@ -75,7 +75,7 @@ private fun BibleVersionPageContent(
             )
         },
     ) { innerPadding ->
-        BibleVersionBody(
+        BibleVersionBodyContent(
             uiState = uiState,
             onEvent = onEvent,
             modifier = Modifier
@@ -121,9 +121,9 @@ private fun BibleVersionDialogContent(
                     )
                 }
             }
-            BibleVersionBody(
+            BibleVersionBodyContent(
                 uiState = uiState,
-                    onEvent = onEvent,
+                onEvent = onEvent,
                 modifier = Modifier.weight(1f),
             )
         }

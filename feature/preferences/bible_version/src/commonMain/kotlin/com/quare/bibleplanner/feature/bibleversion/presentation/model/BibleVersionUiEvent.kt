@@ -7,6 +7,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytic
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 
+// Why: the language param's value when the filter goes back to every language.
+private const val ALL_LANGUAGES = "all"
+
 sealed interface BibleVersionUiEvent : UiEvent {
     data class OnDownload(
         val id: String,
@@ -111,6 +114,3 @@ sealed interface BibleVersionUiEvent : UiEvent {
         )
     }
 }
-
-// Why: the language param's value when the filter goes back to every language.
-private const val ALL_LANGUAGES = "all"
