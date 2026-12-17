@@ -1299,9 +1299,9 @@ its container (`~/Library/Containers/com.quare.bibleplanner.macos`). It doesn't 
 (removed since) left on the same Mac: a sandboxed app could read that only through temporary exceptions, which App
 Review questions. A desktop user who signs in gets their data back from the server; what the desktop app kept only
 locally stays behind, a Pro purchase made there while signed out (tied to RevenueCat's anonymous id in Java's
-preferences) included, unless support moves it to the user's account in RevenueCat. Nor does it move what a build from before the sandbox left
-outside the container (`Application Support/com.quare.bibleplanner.macos` and its defaults): those builds were never
-released.
+preferences) included, unless support moves it to the user's account in RevenueCat. Nor does it move what a build
+from before the sandbox left outside the container (`Application Support/com.quare.bibleplanner.macos` and its
+defaults): those builds were never released.
 
 The Mac app signs in with the iOS app's Google client (`GOOGLE_CLIENT` in `Config.xcconfig`, which both apps'
 `Info.plist` read for `GIDClientID` and the callback scheme that Google Sign-In opens in an

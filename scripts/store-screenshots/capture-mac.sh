@@ -30,7 +30,7 @@ APP="$DERIVED_DATA/Build/Products/Debug/BiblePlanner.app"
 APP_OUTPUT="$WORK/mac-app-output.txt"
 BUNDLE_ID="com.quare.bibleplanner.macos"
 SAVED_DEFAULTS="$WORK/mac-app-defaults.plist"
-container="$HOME/Library/Containers/$BUNDLE_ID"
+CONTAINER="$HOME/Library/Containers/$BUNDLE_ID"
 LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
 # Some screens of screens.tsv by file name (scripts/readme-hero takes the plan's two), or all of them.
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
@@ -80,10 +80,21 @@ save_defaults() {
     # Why: the app is sandboxed, so its defaults live in its container, which macOS hides from a terminal without the
     # permission to read other apps' data. `defaults read` then answers as for an app with no defaults, and the run
     # would change them with no copy to put back.
-    # Before the app's first sandboxed launch its container doesn't exist yet, so another app's container stands in.
-    local probe="$container"
+    # Before the app's first sandboxed launch its container doesn't exist yet, so another app's container stands in:
+    # one whose Data/Library shows, or else the first one, since a terminal without the permission may see none.
+    # A glob, since under `pipefail` and `set -e` a `find | head` ends the script silently when find gets a SIGPIPE.
+    local probe="$CONTAINER" candidate
     if [ ! -d "$probe/Data/Library" ]; then
-        probe=$(find "$HOME/Library/Containers" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | head -1)
+        probe=""
+        for candidate in "$HOME/Library/Containers"/*; do
+            if [ -d "$candidate/Data/Library" ]; then
+                probe="$candidate"
+                break
+            fi
+            if [ -z "$probe" ] && [ -d "$candidate" ]; then
+                probe="$candidate"
+            fi
+        done
     fi
     if [ -n "$probe" ] && ! ls "$probe/Data/Library" > /dev/null 2>&1; then
         echo "❌ This terminal can't read the apps' containers ($probe): give it Full Disk Access" \
@@ -109,10 +120,10 @@ restore_defaults() {
     if [ "$had_defaults" != true ]; then
         # Why: a first run finds no container for save_defaults to check, and without Full Disk Access the delete
         # above fails as quietly as on a domain that is already empty.
-        if [ -d "$container" ] && { defaults read "$BUNDLE_ID" > /dev/null 2>&1 \
-            || ! ls "$container/Data/Library" > /dev/null 2>&1; }; then
+        if [ -d "$CONTAINER" ] && { defaults read "$BUNDLE_ID" > /dev/null 2>&1 \
+            || ! ls "$CONTAINER/Data/Library" > /dev/null 2>&1; }; then
             echo "❌ Couldn't remove the defaults the captures left (the language and window frame) from" \
-                "$container: give this terminal Full Disk Access, then run defaults delete $BUNDLE_ID"
+                "$CONTAINER: give this terminal Full Disk Access, then run defaults delete $BUNDLE_ID"
         else
             echo "Removed the defaults the captures left: the app had none before"
         fi
