@@ -166,9 +166,10 @@ internal class PreferencesFlowUiTest {
                 ),
         )
         clickText("King James Version")
-        clickDescription("Close")
-        // The sheet's own row matches too until the sheet is gone.
-        awaitGone(hasContentDescription("Close"))
+        // A phone, upright or on its side (too short for the wide dialog), shows the versions as a page.
+        clickDescription("Back")
+        // The page's own row matches too until the page is gone.
+        awaitGone(hasContentDescription("Back"))
         awaitText("King James Version")
     }
 
