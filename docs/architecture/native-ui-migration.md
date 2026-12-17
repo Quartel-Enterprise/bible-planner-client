@@ -1286,7 +1286,7 @@ the target links Firebase's `FirebaseCore`, `FirebaseCrashlytics`, `FirebaseAnal
 products and compiles the iOS app's `IosCrashReporter`, `IosAnalyticsService` and `IosRemoteConfigService`, and crashkios
 (`appleMain` of `:core:provider:crashlytics`) installs the hook for unhandled Kotlin exceptions on both. `MacApp`
 configures Firebase only when the bundle has a `GoogleService-Info.plist` (`iosApp/macosApp`, gitignored like iOS's,
-for the `com.quare.bibleplanner.macos` Firebase app); without one it hands Kotlin none of these services, which binds
+the iOS app's Firebase app, which the Mac shares as it has the same bundle id); without one it hands Kotlin none of these services, which binds
 `SilentCrashReporter`, keeping crash reporting off as in a debug build, `SilentAnalyticsService`, and
 `remoteConfigProxyModule`, the Supabase proxy the web reads remote config from (the Mac's own module in
 `:core:remote_config` binds nothing, so `initializeKoinForMacos` picks one or the other). On the Mac,
@@ -1297,7 +1297,10 @@ carry on. The build uploads its dSYMs with Crashlytics' run script, as iOS does,
 plist. Firebase Performance Monitoring and App Distribution, which the iOS app links, have no macOS version.
 
 The Mac app runs in the App Sandbox, as the Mac App Store requires, so it keeps its database, DataStore and caches in
-its container (`~/Library/Containers/com.quare.bibleplanner.macos`). It doesn't take over what the JVM desktop app
+its container (`~/Library/Containers/com.quare.bibleplanner.BiblePlanner`). That is the container the iPhone and iPad
+app has on an Apple silicon Mac, since the two share the bundle id: the Mac app replaces that install, and keeps Room
+and DataStore in the container's Documents, where iOS keeps them (`resolveSharedWithIosDataDirectory`), so it opens
+what the iPad app left there. It doesn't take over what the JVM desktop app
 (removed since) left on the same Mac: a sandboxed app could read that only through temporary exceptions, which App
 Review questions. A desktop user who signs in gets their data back from the server; what the desktop app kept only
 locally stays behind, a Pro purchase made there while signed out (tied to RevenueCat's anonymous id in Java's
@@ -1308,16 +1311,16 @@ defaults): those builds were never released.
 The Mac app signs in with the iOS app's Google client (`GOOGLE_CLIENT` in `Config.xcconfig`, which both apps'
 `Info.plist` read for `GIDClientID` and the callback scheme that Google Sign-In opens in an
 `ASWebAuthenticationSession`) and with Sign in with Apple. `macosApp/macosApp.entitlements` holds Sign in with Apple
-and the keychain access group Google Sign-In keeps its session in on the Mac. Apple signs its token for the Mac app's
-own bundle id, `com.quare.bibleplanner.macos`, so supabase's Apple provider has to accept that id, and running the
-app signed needs the Sign in with Apple capability on that App ID.
+and the keychain access group Google Sign-In keeps its session in on the Mac. The Mac app has the iOS app's bundle id,
+`com.quare.bibleplanner.BiblePlanner` (it is the macOS platform of the iOS record, a universal purchase), so Apple signs its token
+for the id supabase's Apple provider already accepts, and the App ID's Sign in with Apple capability serves both.
 
 ### Changing or canceling a subscription
 
 `SubscriptionDetailsViewModel` (`:feature:subscription_details`) lets a Pro subscriber switch between the monthly and
 annual plans and cancel, where the store that sold it allows. `AppSubscriptionCatalog` (`:core:provider:billing`, one
-per app) names the app's store and the products it sells, since only the app that sold a plan can change it: an iPhone
-subscription and a Mac one are both App Store, with different products. From it the ViewModel picks the
+per app) names the app's store and the products it sells, since only the app that sold a plan can change it (the iPhone, iPad and Mac
+apps are one App Store record, so any of them changes an App Store plan). From it the ViewModel picks the
 `SubscriptionManagement`: `IN_APP` switches by buying the other plan (`ChangeSubscriptionPlan`) and cancels on the
 store's own page (Google Play's, with the subscription's ID) or Apple's sheet; `PORTAL` (the website's own) does both in
 RevenueCat's customer portal; the others say where the plan is managed, and `GRANTED` (Pro the team granted) has

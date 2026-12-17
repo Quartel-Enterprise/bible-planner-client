@@ -13,7 +13,6 @@ internal class ProPlanTypeMapperTest {
         // Given
         val monthlyProductIds = listOf(
             "com.quare.bibleplanner.premium.monthly",
-            "com.quare.bibleplanner.macos.premium.monthly",
             "bibleplanner.premium:bibleplanner-premium-month",
             "prod_web_2",
             "prod_web_1",
@@ -34,7 +33,6 @@ internal class ProPlanTypeMapperTest {
         // Given
         val annualProductIds = listOf(
             "com.quare.bibleplanner.premium.annual",
-            "com.quare.bibleplanner.macos.premium.annual",
             "bibleplanner.premium:bibleplanner-premium-year",
             "prod_web_2_yearly",
             "prod_web_1_yearly",

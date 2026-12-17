@@ -19,7 +19,6 @@
 "speed_faster" = "Faster";
 "speed_normal" = "Normal";
 "speed_normal_value" = "%1$@, %2$@";
-"subtitles" = "Subtitles";
 "show_subtitles" = "Show subtitles";
 "show_speaker" = "Show who is speaking";
 "audio_language" = "Audio language";

@@ -13,7 +13,6 @@ const PAN_SHIFT = 0.04
 
 const sheetKeys: ReadonlySet<string> = new Set<EpisodePlayerSheetKey>([
   'settings',
-  'subtitles',
   'audio_language',
   'speed',
   'sleep_timer',

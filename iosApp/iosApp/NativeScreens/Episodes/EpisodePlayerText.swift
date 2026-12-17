@@ -20,7 +20,6 @@ enum EpisodePlayerStatusKind: String {
 /// The gear's sheet (SETTINGS) and the ones its settings with a value open.
 enum EpisodePlayerSheetKind: String, Identifiable {
     case settings = "SETTINGS"
-    case subtitles = "SUBTITLES"
     case audioLanguage = "AUDIO_LANGUAGE"
     case speed = "SPEED"
     case sleepTimer = "SLEEP_TIMER"
@@ -37,7 +36,6 @@ enum EpisodePlayerSheetKind: String, Identifiable {
     var sheet: EpisodePlayerSheet {
         switch self {
         case .settings: .settings
-        case .subtitles: .subtitles
         case .audioLanguage: .audioLanguage
         case .speed: .speed
         case .sleepTimer: .sleepTimer

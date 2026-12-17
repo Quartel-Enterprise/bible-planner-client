@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
@@ -103,6 +104,36 @@ internal class ContinueEpisodeSelectorTest {
                 progress(
                     episode = 2,
                     positionSeconds = 0.0,
+                    updatedAtEpochMillis = 20,
+                ),
+            ),
+        )
+
+        // When
+        val continueEpisode = selector.findContinueEpisodeOrNull(listOf(series))
+
+        // Then
+        assertEquals(
+            ContinueEpisodeModel(
+                bookId = BookId.GEN,
+                episode = episode(0),
+                kind = ContinueEpisodeKind.START,
+                language = null,
+            ),
+            continueEpisode,
+        )
+    }
+
+    @Test
+    fun `GIVEN an unfinished progress at the very end WHEN selecting THEN starts the first episode instead`() {
+        // Given
+        val series = seriesProgress(
+            bookId = BookId.GEN,
+            episodes = episodes,
+            progress = listOf(
+                progress(
+                    episode = 2,
+                    positionSeconds = ENGLISH_DURATION_SECONDS.toDouble(),
                     updatedAtEpochMillis = 20,
                 ),
             ),

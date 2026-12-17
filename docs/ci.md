@@ -583,7 +583,7 @@ StoreKit bridge (`macosMain` sits on `MacStoreBilling`, which only the Mac app i
 library caches built for the simulator. It restores `xcode-build`'s Swift packages. As `xcode-build` does for
 iOS, it writes a placeholder `iosApp/macosApp/GoogleService-Info.plist` with made-up values before the Xcode
 build, for the "Upload Crashlytics dSYMs" phase; it is never committed. The release's `macos-build` restores
-this job's `~/.konan` entry and decodes the Mac's real plist from the `GOOGLE_SERVICE_INFO_PLIST_MACOS` secret
+this job's `~/.konan` entry and decodes the real plist, iOS's, from the `GOOGLE_SERVICE_INFO_PLIST` secret
 instead (see [the Mac App Store](release-process.md#mac-app-store)); it is the only build that signs the Mac
 app.
 

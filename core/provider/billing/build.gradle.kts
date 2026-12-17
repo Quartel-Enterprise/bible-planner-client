@@ -20,7 +20,6 @@ buildkonfig {
         val revenueKeys = listOf(
             "REVENUECAT_TEST_API_KEY",
             "REVENUECAT_APP_STORE_API_KEY",
-            "REVENUECAT_MAC_APP_STORE_API_KEY",
             "REVENUECAT_PLAY_STORE_API_KEY",
             "REVENUECAT_WEB_BILLING_API_KEY",
             "REVENUECAT_WEB_PURCHASE_LINK",

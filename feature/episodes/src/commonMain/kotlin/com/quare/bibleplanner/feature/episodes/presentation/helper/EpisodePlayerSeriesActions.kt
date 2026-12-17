@@ -123,7 +123,7 @@ internal class EpisodePlayerSeriesActions(
                 source = EpisodeAnalyticsSources.EPISODE_PLAYER,
             )
         } else {
-            playbackController.restartIfLoaded(
+            playbackController.restartIfEnded(
                 bookId = bookId,
                 episodeNumber = episodeNumber,
             )

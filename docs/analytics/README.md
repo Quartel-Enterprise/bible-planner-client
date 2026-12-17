@@ -10,7 +10,7 @@ Events flow through the `AnalyticsService` abstraction in `core/provider/analyti
 
 - **Android**: `AndroidAnalyticsService` delegates to the Firebase Analytics SDK.
 - **iOS**: `IosAnalyticsService.swift` delegates to the Firebase iOS SDK (linked via SPM), injected through Koin.
-- **Native macOS app**: the same `IosAnalyticsService.swift`, compiled into the `macosApp` target with the `FirebaseAnalyticsCore` product, as iOS links it. Events go to the Mac's own Firebase app (`com.quare.bibleplanner.macos`), with what Firebase's Apple SDK attaches on its own (app instance id, device and OS, app version), plus a `platform = macos` user property that `MacApp` sets once Firebase is configured, so Mac users can be told apart from iOS's in reports. `MacApp` configures Firebase only when the bundle has its gitignored `GoogleService-Info.plist`; without one, Kotlin binds `SilentAnalyticsService` and nothing is sent.
+- **Native macOS app**: the same `IosAnalyticsService.swift`, compiled into the `macosApp` target with the `FirebaseAnalyticsCore` product, as iOS links it. Events go to the iOS app's Firebase app, which the Mac shares since it has the same bundle id (`com.quare.bibleplanner.BiblePlanner`, a universal purchase), with what Firebase's Apple SDK attaches on its own (app instance id, device and OS, app version), plus a `platform = macos` user property that `MacApp` sets once Firebase is configured, so Mac users can be told apart from iOS's in reports. `MacApp` configures Firebase only when the bundle has its gitignored `GoogleService-Info.plist`; without one, Kotlin binds `SilentAnalyticsService` and nothing is sent. Sharing the iOS Firebase app also means Mac crashes show up in the iOS app's Crashlytics, and a Remote Config condition needs `device.os` (as the existing ones use) to tell the Mac from iOS.
 - **Web and the JVM**: `SilentAnalyticsService`, which sends nothing. The JVM target only runs tests and tools; `agent-cli` binds a recording service to print the events an action logs.
 
 `AnalyticsService` exposes `setUserProperty` and `logEvent(name, params)`. ViewModels never touch `AnalyticsService` directly — they go through the `TrackEvent` use case (`core/provider/analytics/.../domain/usecase/TrackEvent.kt`). This folder is the source of truth for *what* to track; the sections below describe *how* tracking is enforced in code.
@@ -94,7 +94,7 @@ Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_eng
 |---|---|---|
 | Android | Google Play, automatically, via the [Google Play link](https://support.google.com/firebase/answer/6392038) (already enabled on this project) | yes |
 | iOS | The RevenueCat → Firebase (GA4) integration, server-side, registered for the **iOS app only** | yes |
-| Mac | Nobody — known gap | — |
+| Mac | The same integration: the Mac is the iOS record's macOS platform, so it shares the iOS RevenueCat app and Firebase app | yes |
 
 Why iOS needs the server-side path: the Firebase SDK only auto-collects StoreKit 1 transactions and the RevenueCat SDK purchases through StoreKit 2, so nothing arrives on its own. A client-side event was considered and rejected — it can only ever see the first transaction of a subscription, never a renewal, and can never reverse a refund.
 
@@ -102,7 +102,7 @@ That integration is registered for the iOS app alone on purpose: registering And
 
 It delivers through the GA4 Measurement Protocol and depends on the `$firebaseAppInstanceId` subscriber attribute, which the app pushes to RevenueCat whenever the billing identity changes (`SyncBillingUserIdUseCase` in `core/provider/billing`). **If that attribute is missing or stale, iOS revenue silently stops arriving** — it is the single point of failure of this design. Two consequences of the Measurement Protocol delivery: these events cannot be used with Firebase A/B Testing, and they will not show up in DebugView.
 
-The Mac stays uncovered for now: it buys through StoreKit with RevenueCat's Apple SDK and pushes `$firebaseAppInstanceId` like iOS (`BillingUserAccountMac`), but the integration is registered for the iOS RevenueCat app only. Registering it on the Mac's own RevenueCat App Store app (`com.quare.bibleplanner.macos`), with the Mac's Firebase app, would close the gap.
+The Mac buys through StoreKit with RevenueCat's Apple SDK and pushes `$firebaseAppInstanceId` like iOS (`BillingUserAccountMac`). It shares the iOS RevenueCat app and Firebase app, so the same integration reports its purchases, into the iOS app's GA4 stream; the `platform = macos` user property tells them apart.
 
 Neither path reverses a refund, so GA4 revenue runs high by whatever was refunded. Revenue truth lives in RevenueCat; GA4 revenue is for attribution and cohorts.
 

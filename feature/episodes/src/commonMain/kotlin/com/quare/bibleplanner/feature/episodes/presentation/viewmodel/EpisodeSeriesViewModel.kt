@@ -33,7 +33,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgres
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFailures
-import com.quare.bibleplanner.feature.episodes.presentation.helper.restartIfLoaded
+import com.quare.bibleplanner.feature.episodes.presentation.helper.restartIfEnded
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
@@ -215,7 +215,7 @@ class EpisodeSeriesViewModel internal constructor(
                 input = currentInput,
                 episodeNumber = episodeNumber,
             ) ?: return
-            playbackController.restartIfLoaded(
+            playbackController.restartIfEnded(
                 bookId = bookId,
                 episodeNumber = episodeNumber,
             )

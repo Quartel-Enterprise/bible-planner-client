@@ -1,7 +1,7 @@
 // Stages the Mac App Store's listing art (store_listings/listing-art/mac/<tag>/, compose.mjs draws it) where deliver
 // uploads the Mac app's from: fastlane/screenshots_mac/<App Store locale>/<file>_mac.png, flat per locale, apart from
-// the iOS app's, since the Mac app is an App Store Connect app of its own. Each language goes to every App Store
-// locale of its row of locales.tsv.
+// the iOS app's, since they go to the macOS platform of the same App Store Connect record. Each language goes to
+// every App Store locale of its row of locales.tsv.
 //
 //   node scripts/store-screenshots/listing-art/stage-mac.mjs
 //   ART_LOCALES=en-US node scripts/store-screenshots/listing-art/stage-mac.mjs

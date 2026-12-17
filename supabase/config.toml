@@ -29,6 +29,6 @@ additional_redirect_urls = [
 [auth.external.apple]
 enabled = true
 # First entry is the Services ID used by the web OAuth flow (Android/desktop);
-# the app bundle IDs allow the native ID-token flow of the iOS and Mac apps.
-client_id = "com.quare.bibleplanner.BiblePlanner.signin,com.quare.bibleplanner.BiblePlanner,com.quare.bibleplanner.macos"
+# the app bundle ID allows the native ID-token flow of the iOS and Mac apps, which share it.
+client_id = "com.quare.bibleplanner.BiblePlanner.signin,com.quare.bibleplanner.BiblePlanner"
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
