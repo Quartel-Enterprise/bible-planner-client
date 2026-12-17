@@ -6,6 +6,9 @@ import Shared
 /// through, has no macOS version, so Kotlin reaches the same RevenueCat project through this (`MacStoreBilling`).
 /// Nothing here throws: a failure comes back as a `MacStoreError`, which Kotlin turns into what the paywall shows.
 final class RevenueCatMacStoreBilling: MacStoreBilling {
+    /// Kotlin calls in from any thread, and the async methods run on Swift's concurrent executor, so the two fields
+    /// below are only read and written under this lock.
+    private let lock = NSLock()
     private var customerInfoUpdates: Task<Void, Never>?
     /// The packages of the last `getOfferings`, so a purchase buys the one the paywall showed, even when RevenueCat
     /// would now serve another current offering (the user signed in from the paywall into an experiment's variant).
@@ -21,7 +24,10 @@ final class RevenueCatMacStoreBilling: MacStoreBilling {
     func getOfferings() async throws -> MacStoreOfferings {
         do {
             let packages = try await Purchases.shared.offerings().current?.availablePackages ?? []
-            shownPackages = Dictionary(packages.map { package in (package.identifier, package) }) { _, last in last }
+            let packagesByIdentifier = Dictionary(packages.map { package in (package.identifier, package) }) { _, last in
+                last
+            }
+            lock.withLock { shownPackages = packagesByIdentifier }
             return MacStoreOfferings(packages: packages.map(Self.macStorePackage), error: nil)
         } catch {
             return MacStoreOfferings(packages: [], error: Self.macStoreError(error))
@@ -30,7 +36,7 @@ final class RevenueCatMacStoreBilling: MacStoreBilling {
 
     func getPurchaseError(packageIdentifier: String) async throws -> MacStoreError? {
         do {
-            let shownPackage = shownPackages[packageIdentifier]
+            let shownPackage = lock.withLock { shownPackages[packageIdentifier] }
             let currentPackage = shownPackage == nil
                 ? try await Purchases.shared.offerings().current?.package(identifier: packageIdentifier)
                 : nil
@@ -74,11 +80,13 @@ final class RevenueCatMacStoreBilling: MacStoreBilling {
     }
 
     func setCustomerInfoListener(listener: MacStoreCustomerInfoListener?) {
-        customerInfoUpdates?.cancel()
-        customerInfoUpdates = listener.map { listener in
-            Task {
-                for await customerInfo in Purchases.shared.customerInfoStream {
-                    listener.onCustomerInfoUpdated(customerInfo: Self.macStoreCustomerInfo(customerInfo))
+        lock.withLock {
+            customerInfoUpdates?.cancel()
+            customerInfoUpdates = listener.map { listener in
+                Task {
+                    for await customerInfo in Purchases.shared.customerInfoStream {
+                        listener.onCustomerInfoUpdated(customerInfo: Self.macStoreCustomerInfo(customerInfo))
+                    }
                 }
             }
         }
