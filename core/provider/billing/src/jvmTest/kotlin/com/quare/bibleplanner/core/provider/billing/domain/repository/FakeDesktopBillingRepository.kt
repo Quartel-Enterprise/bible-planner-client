@@ -22,6 +22,7 @@ internal class FakeDesktopBillingRepository(
         val status = if (refreshCount >= refreshesBeforePro) {
             SubscriptionStatus.Pro(
                 planType = ProPlanType.MONTHLY,
+                productIdentifier = "bibleplanner.premium:bibleplanner-premium-month",
                 purchaseDate = null,
                 expirationDate = null,
                 willRenew = true,

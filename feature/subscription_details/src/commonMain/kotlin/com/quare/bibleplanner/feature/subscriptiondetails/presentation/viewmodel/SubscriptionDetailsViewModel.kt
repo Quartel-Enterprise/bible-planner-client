@@ -2,62 +2,106 @@ package com.quare.bibleplanner.feature.subscriptiondetails.presentation.viewmode
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
+import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
+import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
+import com.quare.bibleplanner.core.provider.billing.domain.model.PlanChangeOutcome
+import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
+import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ChangeSubscriptionPlan
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PendingPlanChangeUiModel
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchUiModel
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiAction
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiEvent
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiState
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionManagement
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import software.quare.connectivity.NetworkConnectivityObserver
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 class SubscriptionDetailsViewModel(
     private val navigator: Navigator,
+    private val changeSubscriptionPlan: ChangeSubscriptionPlan,
+    private val undoSubscriptionPlanChange: UndoSubscriptionPlanChange,
+    private val appSubscriptionCatalog: AppSubscriptionCatalog,
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
+    getOfferings: GetOfferingsResultUseCase,
+    observePendingPlanChange: ObservePendingPlanChange,
+    networkConnectivityObserver: NetworkConnectivityObserver,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
-    val uiState: StateFlow<SubscriptionDetailsUiState> = (getSubscriptionStatusFlow?.invoke() ?: flowOf(null))
-        .map { status ->
-            if (status is SubscriptionStatus.Pro) {
-                SubscriptionDetailsUiState.Loaded(
-                    planType = status.planType,
-                    purchaseDate = status.purchaseDate,
-                    expirationDate = status.expirationDate,
-                    willRenew = status.willRenew,
-                    store = status.store,
-                    webManagementUrl = status.managementUrl.takeIf { status.store == PurchaseStore.WEB },
-                )
-            } else {
-                SubscriptionDetailsUiState.Error
-            }
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SubscriptionDetailsUiState.Loading,
+    private val interaction = MutableStateFlow(
+        SubscriptionDetailsInteraction(
+            isBusy = false,
+            dialog = null,
+        ),
+    )
+
+    // Why: the store's prices, read once for the plan the subscriber could switch to; null while unknown or failed.
+    private val offerings: Flow<List<StorePackage>?> = flow { emit(getOfferings().getOrNull()) }
+        .onStart { emit(null) }
+
+    private var current: CurrentSubscription? = null
+
+    val uiState: StateFlow<SubscriptionDetailsUiState> = combine(
+        getSubscriptionStatusFlow?.invoke() ?: flowOf(SubscriptionStatus.Free),
+        observePendingPlanChange(),
+        offerings,
+        networkConnectivityObserver.observe().onStart { emit(true) },
+        interaction,
+    ) { status, pending, packages, isOnline, interaction ->
+        toUiState(
+            status = status,
+            pending = pending,
+            packages = packages,
+            isOnline = isOnline,
+            interaction = interaction,
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SubscriptionDetailsUiState.Loading,
+    )
 
     // Why: SwiftUI can't collect a Flow; it observes the screen through this, built only when it asks for it.
     val stateWatcher: FlowWatcher<SubscriptionDetailsUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
 
     /*
-     * Why: a Compose dialog can report one close twice (its close button and onDismissRequest), and a UI with nothing
-     * to show closes the route on its own; only the first close counts, so the dismissal is tracked once and never
-     * after nothing to show. The pop itself needs no flag: navigateBackFrom only pops while the dialog is on top.
+     * Why: a Compose dialog route can report one close twice (its back and its scrim), so only the first close counts,
+     * and a tap that lands while the screen animates out must not open a store over the profile.
      */
     private var hasLeft = false
 
@@ -67,54 +111,377 @@ class SubscriptionDetailsViewModel(
     // Why: SwiftUI can't collect a Flow; it observes the actions through this, built only when it asks for it.
     val actionWatcher: FlowWatcher<SubscriptionDetailsUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
-    // Why: a second tap while the store's page opens would open it twice and count the tap twice.
-    private var manageJob: Job? = null
-    private val manageRepeatGuard = 1.seconds
+    // Why: a second tap while a store's page opens would open it twice and count the tap twice.
+    private var openPageJob: Job? = null
+    private val openPageRepeatGuard = 1.seconds
 
     override fun handleEvent(event: SubscriptionDetailsUiEvent) {
-        // Why: managing opens the store over the dialog, which stays open to come back to.
-        if (event == SubscriptionDetailsUiEvent.OnManageSubscriptionClick) {
-            openManagePage()
+        if (event == SubscriptionDetailsUiEvent.Dismiss) {
+            leave()
             return
         }
         if (hasLeft) return
-        hasLeft = true
-        if (event == SubscriptionDetailsUiEvent.Dismiss) {
-            trackEvent(
-                name = AnalyticsEventNames.SUBSCRIPTION_DETAILS_DISMISSED,
-                params = emptyMap(),
-            )
+        when (event) {
+            SubscriptionDetailsUiEvent.OnManageSubscriptionClick -> openManagePage()
+            SubscriptionDetailsUiEvent.OnSwitchPlanClick -> askToSwitchPlan()
+            SubscriptionDetailsUiEvent.OnConfirmPlanSwitch -> switchPlan()
+            SubscriptionDetailsUiEvent.OnUndoPlanChangeClick -> undoPlanChange()
+            SubscriptionDetailsUiEvent.OnCancelSubscriptionClick -> askToCancel()
+            SubscriptionDetailsUiEvent.OnConfirmCancel -> cancel()
+            SubscriptionDetailsUiEvent.OnKeepProClick -> keepPro()
+            SubscriptionDetailsUiEvent.OnDialogDismiss -> dismissDialog()
+            SubscriptionDetailsUiEvent.OnSeeProClick -> seePro()
+            SubscriptionDetailsUiEvent.Dismiss -> Unit
         }
+    }
+
+    private fun leave() {
+        if (hasLeft) return
+        hasLeft = true
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_DETAILS_DISMISSED,
+            params = emptyMap(),
+        )
         navigator.navigateBackFrom(SubscriptionDetailsNavRoute)
     }
 
-    /*
-     * Why: a subscription can only be changed where it was bought. The two app stores have a fixed page; one made on
-     * the website has the customer's own portal, which only RevenueCat can hand out.
-     */
-    private fun openManagePage() {
-        // Why: a tap that lands while the closed dialog animates out must not open the store over the profile.
-        if (hasLeft) return
-        val state = uiState.value as? SubscriptionDetailsUiState.Loaded ?: return
-        val store = state.store ?: return
-        val url = when (store) {
-            PurchaseStore.PLAY_STORE -> PLAY_SUBSCRIPTIONS_URL
-            PurchaseStore.APP_STORE -> APP_STORE_SUBSCRIPTIONS_URL
-            PurchaseStore.WEB -> state.webManagementUrl ?: return
+    // Why: the paywall takes the page's place, as from every other sheet that leads to it, so back skips the page.
+    private fun seePro() {
+        hasLeft = true
+        navigator.navigateReplacingTop(PaywallNavRoute(PaywallEntrySource.SUBSCRIPTION_DETAILS))
+    }
+
+    private fun toUiState(
+        status: SubscriptionStatus?,
+        pending: PendingPlanChange?,
+        packages: List<StorePackage>?,
+        isOnline: Boolean,
+        interaction: SubscriptionDetailsInteraction,
+    ): SubscriptionDetailsUiState {
+        if (status == null) return SubscriptionDetailsUiState.Loading
+        if (status !is SubscriptionStatus.Pro) {
+            current = null
+            return SubscriptionDetailsUiState.Free
         }
-        if (manageJob?.isActive == true) return
-        manageJob = viewModelScope.launch {
-            trackEvent(
-                name = AnalyticsEventNames.SUBSCRIPTION_MANAGE_CLICKED,
-                params = mapOf(AnalyticsParams.STORE to store.name.lowercase()),
+        val management = managementOf(status)
+        current = CurrentSubscription(
+            status = status,
+            management = management,
+        )
+        val webPortalUrl = status.managementUrl.takeIf { status.store == PurchaseStore.WEB }
+        val pendingChange = pending?.let { change ->
+            PendingPlanChangeUiModel(
+                targetPlan = change.targetPlan,
+                effectiveDate = change.effectiveDate,
             )
-            uiAction.emit(SubscriptionDetailsUiAction.OpenLink(url))
-            delay(manageRepeatGuard)
+        }
+        return SubscriptionDetailsUiState.Loaded(
+            planType = status.planType,
+            purchaseDate = status.purchaseDate,
+            expirationDate = status.expirationDate,
+            willRenew = status.willRenew,
+            store = status.store,
+            management = management,
+            hasManagePage = when (management) {
+                SubscriptionManagement.PORTAL, SubscriptionManagement.WEBSITE -> webPortalUrl != null
+
+                SubscriptionManagement.IN_APP,
+                SubscriptionManagement.GOOGLE_PLAY,
+                SubscriptionManagement.APP_STORE_OTHER_APP,
+                -> true
+
+                SubscriptionManagement.APP_STORE_ELSEWHERE, SubscriptionManagement.GRANTED -> false
+            },
+            planSwitch = planSwitchOf(
+                status = status,
+                management = management,
+                hasPendingChange = pendingChange != null,
+                packages = packages,
+            ),
+            pendingChange = pendingChange,
+            isOffline = !isOnline,
+            isBusy = interaction.isBusy,
+            dialog = interaction.dialog,
+        )
+    }
+
+    private fun managementOf(status: SubscriptionStatus.Pro): SubscriptionManagement {
+        val soldHere = appSubscriptionCatalog.isSold(status.productIdentifier)
+        val hasPortal = status.managementUrl != null
+        return when {
+            status.store == null -> SubscriptionManagement.GRANTED
+            soldHere && status.store == PurchaseStore.WEB && hasPortal -> SubscriptionManagement.PORTAL
+            soldHere && status.store != PurchaseStore.WEB -> SubscriptionManagement.IN_APP
+            status.store == PurchaseStore.WEB -> SubscriptionManagement.WEBSITE
+            status.store == PurchaseStore.PLAY_STORE -> SubscriptionManagement.GOOGLE_PLAY
+            appSubscriptionCatalog.store == PurchaseStore.APP_STORE -> SubscriptionManagement.APP_STORE_OTHER_APP
+            else -> SubscriptionManagement.APP_STORE_ELSEWHERE
         }
     }
 
+    private fun planSwitchOf(
+        status: SubscriptionStatus.Pro,
+        management: SubscriptionManagement,
+        hasPendingChange: Boolean,
+        packages: List<StorePackage>?,
+    ): PlanSwitchUiModel? {
+        val target = status.planType.toOtherPlan() ?: return null
+        val canSwitchHere = management == SubscriptionManagement.IN_APP || management == SubscriptionManagement.PORTAL
+        if (!canSwitchHere || !status.willRenew || hasPendingChange) return null
+        val monthly = packages?.firstOrNull { it.type == StorePackageType.MONTHLY }
+        val annual = packages?.firstOrNull { it.type == StorePackageType.ANNUAL }
+        val targetPackage = if (target == ProPlanType.ANNUAL) annual else monthly
+        return PlanSwitchUiModel(
+            targetPlan = target,
+            targetPriceText = targetPackage?.priceString,
+            savingsPercent = calculateAnnualSavingsPercent(
+                monthly = monthly,
+                annual = annual,
+            ).takeIf { target == ProPlanType.ANNUAL },
+            timing = when {
+                management == SubscriptionManagement.PORTAL -> PlanSwitchTiming.IN_PORTAL
+                status.store == PurchaseStore.PLAY_STORE -> PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL
+                else -> PlanSwitchTiming.DECIDED_BY_APP_STORE
+            },
+        )
+    }
+
+    private fun calculateAnnualSavingsPercent(
+        monthly: StorePackage?,
+        annual: StorePackage?,
+    ): Int? {
+        if (monthly == null || annual == null || monthly.priceMicros <= 0) return null
+        val twelveMonths = monthly.priceMicros * MONTHS_IN_YEAR
+        val percent = ((twelveMonths - annual.priceMicros) * PERCENT / twelveMonths.toDouble()).roundToInt()
+        return percent.takeIf { it > 0 }
+    }
+
+    private fun ProPlanType.toOtherPlan(): ProPlanType? = when (this) {
+        ProPlanType.MONTHLY -> ProPlanType.ANNUAL
+        ProPlanType.ANNUAL -> ProPlanType.MONTHLY
+        ProPlanType.UNKNOWN -> null
+    }
+
+    private fun loadedOrNull(): SubscriptionDetailsUiState.Loaded? = uiState.value as? SubscriptionDetailsUiState.Loaded
+
+    private fun canAct(state: SubscriptionDetailsUiState.Loaded): Boolean = !state.isOffline && !state.isBusy
+
+    private fun askToSwitchPlan() {
+        val state = loadedOrNull() ?: return
+        val planSwitch = state.planSwitch ?: return
+        if (!canAct(state)) return
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_CLICKED,
+            params = mapOf(AnalyticsParams.SUBSCRIPTION_PLAN to planSwitch.targetPlan.toAnalyticsKey()),
+        )
+        interaction.update { it.copy(dialog = SubscriptionDetailsDialog.CONFIRM_PLAN_SWITCH) }
+    }
+
+    private fun switchPlan() {
+        val state = loadedOrNull() ?: return
+        val planSwitch = state.planSwitch ?: return
+        val subscription = current ?: return
+        if (state.dialog != SubscriptionDetailsDialog.CONFIRM_PLAN_SWITCH || !canAct(state)) return
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_CONFIRMED,
+            params = mapOf(
+                AnalyticsParams.SUBSCRIPTION_PLAN to planSwitch.targetPlan.toAnalyticsKey(),
+                AnalyticsParams.STORE to subscription.status.store.toAnalyticsKey(),
+            ),
+        )
+        if (subscription.management == SubscriptionManagement.PORTAL) {
+            interaction.update { it.copy(dialog = null) }
+            val portal = subscription.status.managementUrl?.let(SubscriptionDetailsUiAction::OpenLink) ?: return
+            openPage(portal) {}
+            return
+        }
+        interaction.update {
+            it.copy(
+                isBusy = true,
+                dialog = null,
+            )
+        }
+        viewModelScope.launch {
+            val result = changeSubscriptionPlan(planSwitch.targetPlan)
+            interaction.update { it.copy(isBusy = false) }
+            val outcome = result.getOrNull()
+            val error = result.exceptionOrNull()
+            trackEvent(
+                name = AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_COMPLETED,
+                params = mapOf(
+                    AnalyticsParams.SUBSCRIPTION_PLAN to planSwitch.targetPlan.toAnalyticsKey(),
+                    AnalyticsParams.RESULT to toResultKey(
+                        outcome = outcome,
+                        error = error,
+                    ),
+                ),
+            )
+            val message = when (outcome) {
+                PlanChangeOutcome.APPLIED -> PlanChangeMessage.SWITCHED
+
+                PlanChangeOutcome.SCHEDULED -> PlanChangeMessage.SCHEDULED
+
+                // Why: a sheet the subscriber closed is their answer, not a failure to report.
+                null -> PlanChangeMessage.FAILED.takeIf { error !is BillingException.UserCancelled }
+            } ?: return@launch
+            uiAction.emit(
+                SubscriptionDetailsUiAction.ShowPlanChangeMessage(
+                    message = message,
+                    plan = planSwitch.targetPlan,
+                    date = subscription.status.expirationDate.takeIf { outcome == PlanChangeOutcome.SCHEDULED },
+                ),
+            )
+        }
+    }
+
+    private fun toResultKey(
+        outcome: PlanChangeOutcome?,
+        error: Throwable?,
+    ): String = when {
+        outcome != null -> outcome.name.lowercase()
+        error is BillingException.UserCancelled -> RESULT_CANCELED
+        else -> RESULT_FAILED
+    }
+
+    private fun undoPlanChange() {
+        val state = loadedOrNull() ?: return
+        if (state.pendingChange == null || !canAct(state)) return
+        interaction.update { it.copy(isBusy = true) }
+        viewModelScope.launch {
+            val result = undoSubscriptionPlanChange()
+            interaction.update { it.copy(isBusy = false) }
+            val error = result.exceptionOrNull()
+            if (error is BillingException.UserCancelled) return@launch
+            if (result.isSuccess) {
+                trackEvent(
+                    name = AnalyticsEventNames.SUBSCRIPTION_PLAN_CHANGE_UNDONE,
+                    params = mapOf(AnalyticsParams.SUBSCRIPTION_PLAN to state.planType.toAnalyticsKey()),
+                )
+            }
+            uiAction.emit(
+                SubscriptionDetailsUiAction.ShowPlanChangeMessage(
+                    message = if (result.isSuccess) PlanChangeMessage.UNDONE else PlanChangeMessage.FAILED,
+                    plan = state.planType,
+                    date = null,
+                ),
+            )
+        }
+    }
+
+    private fun askToCancel() {
+        val state = loadedOrNull() ?: return
+        if (state.management != SubscriptionManagement.IN_APP && state.management != SubscriptionManagement.PORTAL) {
+            return
+        }
+        if (!state.willRenew || !canAct(state)) return
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_CANCEL_CLICKED,
+            params = mapOf(AnalyticsParams.SUBSCRIPTION_PLAN to state.planType.toAnalyticsKey()),
+        )
+        interaction.update { it.copy(dialog = SubscriptionDetailsDialog.CONFIRM_CANCEL) }
+    }
+
+    private fun cancel() {
+        val state = loadedOrNull() ?: return
+        val subscription = current ?: return
+        if (state.dialog != SubscriptionDetailsDialog.CONFIRM_CANCEL) return
+        interaction.update { it.copy(dialog = null) }
+        val destination = storeDestination(subscription) ?: return
+        openPage(destination) {
+            trackEvent(
+                name = AnalyticsEventNames.SUBSCRIPTION_CANCEL_CONFIRMED,
+                params = mapOf(AnalyticsParams.STORE to subscription.status.store.toAnalyticsKey()),
+            )
+        }
+    }
+
+    private fun keepPro() {
+        val state = loadedOrNull() ?: return
+        if (state.dialog != SubscriptionDetailsDialog.CONFIRM_CANCEL) return
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_CANCEL_KEPT,
+            params = mapOf(AnalyticsParams.SUBSCRIPTION_PLAN to state.planType.toAnalyticsKey()),
+        )
+        closeDialog()
+    }
+
+    private fun dismissDialog() {
+        val dialog = loadedOrNull()?.dialog ?: return
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_CONFIRMATION_DISMISSED,
+            params = mapOf(AnalyticsParams.CONFIRMATION to dialog.name.lowercase()),
+        )
+        closeDialog()
+    }
+
+    private fun closeDialog() {
+        interaction.update { it.copy(dialog = null) }
+    }
+
+    /*
+     * Why: a subscription can only be changed where it was bought. Google Play has a page per subscription, Apple a
+     * sheet the app presents, and the website a customer portal that only RevenueCat can hand out.
+     */
+    private fun openManagePage() {
+        val subscription = current ?: return
+        val state = loadedOrNull() ?: return
+        if (!state.hasManagePage) return
+        val destination = storeDestination(subscription) ?: return
+        openPage(destination) {
+            trackEvent(
+                name = AnalyticsEventNames.SUBSCRIPTION_MANAGE_CLICKED,
+                params = mapOf(AnalyticsParams.STORE to subscription.status.store.toAnalyticsKey()),
+            )
+        }
+    }
+
+    private fun storeDestination(subscription: CurrentSubscription): SubscriptionDetailsUiAction? {
+        val status = subscription.status
+        return when (status.store) {
+            PurchaseStore.PLAY_STORE -> SubscriptionDetailsUiAction.OpenLink(buildPlaySubscriptionUrl(status))
+
+            PurchaseStore.APP_STORE -> SubscriptionDetailsUiAction.OpenAppleSubscriptions.takeIf {
+                subscription.management == SubscriptionManagement.IN_APP ||
+                    subscription.management == SubscriptionManagement.APP_STORE_OTHER_APP
+            }
+
+            PurchaseStore.WEB -> status.managementUrl?.let(SubscriptionDetailsUiAction::OpenLink)
+
+            null -> null
+        }
+    }
+
+    // Why: with the plan's subscription ID Google Play opens that subscription's page, and its list without it.
+    private fun buildPlaySubscriptionUrl(status: SubscriptionStatus.Pro): String {
+        val subscriptionId = status.productIdentifier.substringBefore(PLAY_BASE_PLAN_SEPARATOR)
+        return "$PLAY_SUBSCRIPTIONS_URL?sku=$subscriptionId&package=$PLAY_PACKAGE_NAME"
+    }
+
+    // Why: the tap is tracked only when the page really opens, so a repeat inside the guard counts once.
+    private fun openPage(
+        action: SubscriptionDetailsUiAction,
+        onOpen: () -> Unit,
+    ) {
+        if (openPageJob?.isActive == true) return
+        onOpen()
+        openPageJob = viewModelScope.launch {
+            uiAction.emit(action)
+            delay(openPageRepeatGuard)
+        }
+    }
+
+    private fun ProPlanType.toAnalyticsKey(): String = name.lowercase()
+
+    private fun PurchaseStore?.toAnalyticsKey(): String = this?.name?.lowercase() ?: GRANTED_STORE
+
     private companion object {
         const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions"
-        const val APP_STORE_SUBSCRIPTIONS_URL = "https://apps.apple.com/account/subscriptions"
+        const val PLAY_PACKAGE_NAME = "com.quare.bibleplanner"
+        const val PLAY_BASE_PLAN_SEPARATOR = ':'
+        const val MONTHS_IN_YEAR = 12
+        const val PERCENT = 100
+        const val RESULT_CANCELED = "canceled"
+        const val RESULT_FAILED = "failed"
+        const val GRANTED_STORE = "none"
     }
 }

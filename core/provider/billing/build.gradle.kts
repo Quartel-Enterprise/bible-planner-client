@@ -73,11 +73,15 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(projects.core.date)
             implementation(projects.core.utils)
+            implementation(projects.core.provider.dataStore)
         }
 
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+
+            // Shared fakes
+            implementation(projects.core.provider.dataStore.testing)
         }
 
         jvmTest.dependencies {

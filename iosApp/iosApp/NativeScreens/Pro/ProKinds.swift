@@ -105,6 +105,32 @@ enum ProPlanKind: String {
     }
 }
 
+/// Who can change or cancel the subscription, as `SubscriptionManagement`.
+enum SubscriptionManagementKind: String {
+    case inApp = "IN_APP"
+    case portal = "PORTAL"
+    case website = "WEBSITE"
+    case googlePlay = "GOOGLE_PLAY"
+    case appStoreOtherApp = "APP_STORE_OTHER_APP"
+    case appStoreElsewhere = "APP_STORE_ELSEWHERE"
+    case granted = "GRANTED"
+
+    init(_ management: SubscriptionManagement) {
+        self = SubscriptionManagementKind(rawValue: management.name) ?? .granted
+    }
+}
+
+/// When a plan switch starts, as `PlanSwitchTiming`.
+enum PlanSwitchTimingKind: String {
+    case atOnce = "AT_ONCE_CHARGED_AT_RENEWAL"
+    case appStore = "DECIDED_BY_APP_STORE"
+    case portal = "IN_PORTAL"
+
+    init(_ timing: PlanSwitchTiming) {
+        self = PlanSwitchTimingKind(rawValue: timing.name) ?? .appStore
+    }
+}
+
 enum PurchaseStoreKind: String {
     case appStore = "APP_STORE"
     case playStore = "PLAY_STORE"

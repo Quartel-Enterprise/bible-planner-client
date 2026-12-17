@@ -124,6 +124,7 @@ internal class ContactSupportViewModelTest {
                 subscriptionStatusFlow = flowOf(
                     SubscriptionStatus.Pro(
                         planType = ProPlanType.UNKNOWN,
+                        productIdentifier = "unknown_product",
                         purchaseDate = null,
                         expirationDate = null,
                         willRenew = true,

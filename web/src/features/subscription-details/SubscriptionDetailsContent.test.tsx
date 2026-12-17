@@ -2,104 +2,274 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
-import type { SubscriptionDetailsEvents, SubscriptionDetailsState } from './model'
+import type {
+  SubscriptionDetailsEvents,
+  SubscriptionDetailsState,
+} from './model'
 import { SubscriptionDetailsContent } from './SubscriptionDetailsContent'
 
 function fakeEvents() {
   return {
     handleManageSubscription: vi.fn<() => void>(),
+    handleSwitchPlan: vi.fn<() => void>(),
+    handleConfirmPlanSwitch: vi.fn<() => void>(),
+    handleUndoPlanChange: vi.fn<() => void>(),
+    handleCancelSubscription: vi.fn<() => void>(),
+    handleConfirmCancel: vi.fn<() => void>(),
+    handleKeepPro: vi.fn<() => void>(),
+    handleDialogDismiss: vi.fn<() => void>(),
+    handleSeePro: vi.fn<() => void>(),
     handleClose: vi.fn<() => void>(),
-    handleNothingToShow: vi.fn<() => void>(),
   } satisfies SubscriptionDetailsEvents
 }
 
-function aState(overrides: Partial<SubscriptionDetailsState> = {}): SubscriptionDetailsState {
+function aState(
+  overrides: Partial<SubscriptionDetailsState> = {},
+): SubscriptionDetailsState {
   return {
     status: 'loaded',
-    planType: 'annual',
-    purchaseDate: '2026-01-31T07:05',
-    expirationDate: '2027-01-31T07:05',
+    planType: 'monthly',
+    purchaseDate: '2026-07-15T23:55',
+    expirationDate: '2027-01-15T23:55',
     willRenew: true,
     store: 'web',
-    hasWebManagementPage: false,
+    management: 'portal',
+    hasManagePage: true,
+    switchTargetPlan: 'annual',
+    switchPriceText: 'R$ 119,90',
+    switchSavingsPercent: 41,
+    switchTiming: 'in_portal',
+    pendingTargetPlan: null,
+    pendingEffectiveDate: null,
+    isOffline: false,
+    isBusy: false,
+    dialog: null,
     ...overrides,
   }
 }
 
 describe('SubscriptionDetailsContent', () => {
   it('shows the plan, its dates and where it was bought', () => {
-    render(<SubscriptionDetailsContent state={aState()} events={fakeEvents()} />)
+    render(
+      <SubscriptionDetailsContent state={aState()} events={fakeEvents()} />,
+    )
 
-    const dialog = screen.getByRole('dialog', { name: 'Subscription Status' })
-    expect(dialog.textContent).toContain('Pro / Annual Plan')
-    expect(dialog.textContent).toContain('Jan 31, 2026')
+    const dialog = screen.getByRole('dialog', { name: 'Subscription' })
+    expect(dialog.textContent).toContain('Pro / Monthly Plan')
+    expect(dialog.textContent).toContain('Jan 15, 2027')
     expect(dialog.textContent).toContain('Renews')
     expect(dialog.textContent).toContain('Website')
+    expect(dialog.textContent).toContain('Billed by the website.')
   })
 
-  it('says when it expires instead of renewing, leaving out what is unknown', () => {
+  it('offers the annual plan with its price and saving, and asks to switch', () => {
+    const events = fakeEvents()
+    render(<SubscriptionDetailsContent state={aState()} events={events} />)
+
+    expect(screen.getByText('R$ 119,90 per year')).toBeTruthy()
+    expect(screen.getByText('SAVE 41%')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to annual' }))
+
+    expect(events.handleSwitchPlan).toHaveBeenCalledOnce()
+  })
+
+  it('confirms a switch in the portal', () => {
+    const events = fakeEvents()
     render(
       <SubscriptionDetailsContent
-        state={aState({ willRenew: false, purchaseDate: null, store: null })}
+        state={aState({ dialog: 'confirm_plan_switch' })}
+        events={events}
+      />,
+    )
+
+    const confirmation = screen.getByRole('alertdialog', {
+      name: 'Switch to the annual plan?',
+    })
+    expect(confirmation.textContent).toContain(
+      'The change is made in the subscriber portal, in a new tab.',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Open portal' }))
+
+    expect(events.handleConfirmPlanSwitch).toHaveBeenCalledOnce()
+  })
+
+  it('asks before canceling, with Keep Pro and the portal', () => {
+    const events = fakeEvents()
+    const { rerender } = render(
+      <SubscriptionDetailsContent state={aState()} events={events} />,
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Cancel subscription' }),
+    )
+    expect(events.handleCancelSubscription).toHaveBeenCalledOnce()
+
+    rerender(
+      <SubscriptionDetailsContent
+        state={aState({ dialog: 'confirm_cancel' })}
+        events={events}
+      />,
+    )
+    const confirmation = screen.getByRole('alertdialog', {
+      name: 'Cancel your subscription?',
+    })
+    expect(confirmation.textContent).toContain(
+      'You stay Pro until Jan 15, 2027. After that, you lose:',
+    )
+    expect(confirmation.textContent).toContain(
+      'Your notes, highlights and progress stay saved.',
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Cancel in the portal' }),
+    )
+
+    expect(events.handleConfirmCancel).toHaveBeenCalledOnce()
+  })
+
+  it('turns off switching and canceling while offline, saying why', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ isOffline: true })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(
+      screen.getByText(
+        'No connection. Changing plans and canceling need the internet.',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Switch to annual',
+      }).disabled,
+    ).toBe(true)
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Cancel subscription',
+      }).disabled,
+    ).toBe(true)
+  })
+
+  it('shows a canceled plan with its last day and a way to reactivate it', () => {
+    const events = fakeEvents()
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ willRenew: false, switchTargetPlan: null })}
+        events={events}
+      />,
+    )
+
+    expect(
+      screen.getByText(
+        "Your subscription won't renew. You stay Pro until Jan 15, 2027.",
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Cancel subscription' }),
+    ).toBeNull()
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Reactivate subscription/ }),
+    )
+
+    expect(events.handleManageSubscription).toHaveBeenCalledOnce()
+  })
+
+  it('opens Google Play for a subscription bought there, and offers no switch', () => {
+    const events = fakeEvents()
+    render(
+      <SubscriptionDetailsContent
+        state={aState({
+          store: 'play_store',
+          management: 'google_play',
+          switchTargetPlan: null,
+        })}
+        events={events}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Open Google Play/ }))
+
+    expect(events.handleManageSubscription).toHaveBeenCalledOnce()
+  })
+
+  it('names Apple devices for an App Store subscription, with nothing to open', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({
+          store: 'app_store',
+          management: 'app_store_elsewhere',
+          hasManagePage: false,
+          switchTargetPlan: null,
+        })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(
+      screen.getByText(
+        'You subscribed on the App Store. To change plans or cancel, use an Apple device with the same account.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Open|Manage/ })).toBeNull()
+  })
+
+  it('explains a granted access, with nothing to change or cancel', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({
+          store: null,
+          management: 'granted',
+          switchTargetPlan: null,
+          expirationDate: '2099-12-30T21:00',
+        })}
         events={fakeEvents()}
       />,
     )
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog.textContent).toContain('Expires')
-    expect(dialog.textContent).not.toContain('Purchase Date')
-    expect(dialog.textContent).not.toContain('Origin')
+    expect(dialog.textContent).toContain('Pro · Granted access')
+    expect(dialog.textContent).toContain('Valid until')
+    expect(
+      screen.queryByRole('button', { name: 'Cancel subscription' }),
+    ).toBeNull()
   })
 
-  it('opens the store of a Google Play subscription, leaving the dialog open', () => {
+  it('shows a scheduled change, which can be undone', () => {
     const events = fakeEvents()
-    render(<SubscriptionDetailsContent state={aState({ store: 'play_store' })} events={events} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /^Manage subscription/ }))
-
-    expect(events.handleManageSubscription).toHaveBeenCalledOnce()
-    expect(events.handleClose).not.toHaveBeenCalled()
-  })
-
-  it('opens the portal of a subscription made on the website that came with one, leaving the dialog open', () => {
-    const events = fakeEvents()
-    render(<SubscriptionDetailsContent state={aState({ store: 'web', hasWebManagementPage: true })} events={events} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /^Manage subscription/ }))
-
-    expect(events.handleManageSubscription).toHaveBeenCalledOnce()
-    expect(events.handleClose).not.toHaveBeenCalled()
-  })
-
-  it('offers no portal for another store that happens to carry the flag', () => {
     render(
       <SubscriptionDetailsContent
-        state={aState({ store: 'app_store', hasWebManagementPage: true })}
-        events={fakeEvents()}
+        state={aState({
+          pendingTargetPlan: 'annual',
+          pendingEffectiveDate: '2027-01-15T23:55',
+          switchTargetPlan: null,
+        })}
+        events={events}
       />,
     )
 
-    expect(screen.queryByRole('button', { name: /Manage subscription/ })).toBeNull()
+    expect(
+      screen.getByText(
+        'Plan change scheduled: on Jan 15, 2027 you move to the annual plan. Until then, nothing changes.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo change' }))
+
+    expect(events.handleUndoPlanChange).toHaveBeenCalledOnce()
   })
 
-  it('names the App Store for a subscription made there, and offers nothing for a website one without its portal or an unknown store', () => {
-    const { rerender } = render(
-      <SubscriptionDetailsContent state={aState({ store: 'app_store' })} events={fakeEvents()} />,
+  it('invites to the Pro when there is no subscription', () => {
+    const events = fakeEvents()
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ status: 'free' })}
+        events={events}
+      />,
     )
-    expect(screen.getByText('To change or cancel, use the App Store, where the subscription was made.')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Manage subscription/ })).toBeNull()
 
-    for (const store of ['web', null]) {
-      rerender(<SubscriptionDetailsContent state={aState({ store })} events={fakeEvents()} />)
-      expect(screen.queryByRole('button', { name: /Manage subscription/ })).toBeNull()
-      expect(screen.queryByText(/To change or cancel/)).toBeNull()
-    }
-  })
+    fireEvent.click(screen.getByRole('button', { name: 'See Pro' }))
 
-  it('tells when there is no subscription to show', () => {
-    render(<SubscriptionDetailsContent state={aState({ status: 'error' })} events={fakeEvents()} />)
-
-    expect(screen.getByRole('dialog').textContent).toContain('Something went wrong. Please try again.')
+    expect(events.handleSeePro).toHaveBeenCalledOnce()
   })
 
   it('closes once, from Close or Escape', () => {
@@ -110,28 +280,20 @@ describe('SubscriptionDetailsContent', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(events.handleClose).toHaveBeenCalledOnce()
-    expect(events.handleNothingToShow).not.toHaveBeenCalled()
-  })
-
-  it('closes without a dismissal when there is no subscription to show', () => {
-    const events = fakeEvents()
-    render(<SubscriptionDetailsContent state={aState({ status: 'error' })} events={events} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-    expect(events.handleNothingToShow).toHaveBeenCalledOnce()
-    expect(events.handleClose).not.toHaveBeenCalled()
   })
 
   it('shows its strings in the provider locale', () => {
     render(
-      <I18nProvider locale="pt-BR">
-        <SubscriptionDetailsContent state={aState({ planType: 'monthly' })} events={fakeEvents()} />
+      <I18nProvider locale='pt-BR'>
+        <SubscriptionDetailsContent state={aState()} events={fakeEvents()} />
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('dialog', { name: 'Status da Assinatura' }).textContent).toContain('Pro / Plano Mensal')
-    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy()
+    expect(
+      screen.getByRole('dialog', { name: 'Assinatura' }).textContent,
+    ).toContain('Pro / Plano Mensal')
+    expect(
+      screen.getByRole('button', { name: 'Mudar para o anual' }),
+    ).toBeTruthy()
   })
 })

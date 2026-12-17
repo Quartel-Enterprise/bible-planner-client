@@ -7,6 +7,8 @@ sealed interface SubscriptionStatus {
 
     data class Pro(
         val planType: ProPlanType,
+        // Why: the store's own ID of the plan, which a plan change hands to the store as the one it replaces.
+        val productIdentifier: String,
         val purchaseDate: LocalDateTime?,
         val expirationDate: LocalDateTime?,
         val willRenew: Boolean,

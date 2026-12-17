@@ -1052,11 +1052,12 @@ paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`
 `PromptIconTile`, the congratulations' a bare check, never gold, and one filled button), as is the donation dialog
 (`src/features/donation`), with its icon on the same tile and no filled button, whose ways to give are bordered rows
 with each method's icon in its brand's color and whose way out, an X, stays in view while they scroll, and the
-subscription details (`src/features/subscription-details`) a dialog of bordered cards, the active plan and the purchase's details, whose X sends
-`SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route. A Google Play subscription,
-or one made on the website whose `hasWebManagementPage` is set, ends in a "Manage subscription" row, which sends
-`OnManageSubscriptionClick` and opens the page from the `OpenLink` action (Play's, or the website's customer portal);
-one from the App Store names the store instead, and a website one without its portal shows neither.
+subscription details (`src/features/subscription-details`) a dialog of bordered cards, the active plan and its dates, whose X sends
+`SubscriptionDetailsUiEvent.Dismiss`, which its ViewModel tracks before popping the route. The website's own subscription
+(`management` "portal") offers the other plan and canceling, each behind an `AccountAlertDialog` confirmation, and both
+open RevenueCat's customer portal from the `OpenLink` action; one bought in an app says where it is managed, with a
+button for Google Play's page (which opens on the web too) and none for the App Store. Plan change messages show on the
+root snackbar (`observeMessage`). See [Changing or canceling a subscription](#changing-or-canceling-a-subscription).
 
 The account routes the Profile tab opens are dialog routes too. Account details (`src/features/account-details`, over
 `AccountDetailsPresenter`) and edit profile (`src/features/edit-profile`) are `SheetDialog`s that close through their
@@ -1143,8 +1144,9 @@ stays over the screen.
 The paywall's dialog routes take this path too, as a sheet, or as a system alert (the free notes limit, through
 `NativeSheetPresenter(viewController:)`, which presents a controller as it is). `NativeScreenModel` keeps
 the ViewModel of a screen that only has a state, actions and events. Subscription details closes through
-`SubscriptionDetailsUiEvent.Dismiss` (or `OnNothingToShow` when there is no subscription to describe), like every
-other sheet. The PIX QR code is a bundled file of `:feature:donation:pix_qr` (see [Bundled files](data-sources.md#bundled-files)), read through `PixQrCode`, which `NativePixQrImage`
+`SubscriptionDetailsUiEvent.Dismiss`, like every other sheet; its plan switch and cancel confirmations are sheets of
+their own over it, and `OpenAppleSubscriptions` presents Apple's subscriptions sheet (`manageSubscriptionsSheet` on iOS,
+`AppStore.showManageSubscriptions(from:)` on macOS 27.3 and later, the App Store's page before). The PIX QR code is a bundled file of `:feature:donation:pix_qr` (see [Bundled files](data-sources.md#bundled-files)), read through `PixQrCode`, which `NativePixQrImage`
 hands to Swift as `Data`; the PIX sheet (`PixQrImage`) decodes it once and shares that same image through the iOS
 `shareContent(message:image:)`, which presents from the topmost presented controller.
 
@@ -1309,3 +1311,22 @@ The Mac app signs in with the iOS app's Google client (`GOOGLE_CLIENT` in `Confi
 and the keychain access group Google Sign-In keeps its session in on the Mac. Apple signs its token for the Mac app's
 own bundle id, `com.quare.bibleplanner.macos`, so supabase's Apple provider has to accept that id, and running the
 app signed needs the Sign in with Apple capability on that App ID.
+
+### Changing or canceling a subscription
+
+`SubscriptionDetailsViewModel` (`:feature:subscription_details`) lets a Pro subscriber switch between the monthly and
+annual plans and cancel, where the store that sold it allows. `AppSubscriptionCatalog` (`:core:provider:billing`, one
+per app) names the app's store and the products it sells, since only the app that sold a plan can change it: an iPhone
+subscription and a Mac one are both App Store, with different products. From it the ViewModel picks the
+`SubscriptionManagement`: `IN_APP` switches by buying the other plan (`ChangeSubscriptionPlan`) and cancels on the
+store's own page (Google Play's, with the subscription's ID) or Apple's sheet; `PORTAL` (the website's own) does both in
+RevenueCat's customer portal; the others say where the plan is managed, and `GRANTED` (Pro the team granted) has
+nothing to change.
+
+The store decides when a new plan starts. Google Play replaces it at once and first charges it on the old renewal date
+(`GoogleReplacementMode.WITHOUT_PRORATION`, which needs no real-time notifications), so nothing is charged on the day.
+The App Store moves at once only to a plan of a higher level in the subscription group, and otherwise at the renewal,
+without telling the app. So `ChangeSubscriptionPlanUseCase` waits a few seconds for the store to report the new plan;
+when it doesn't, it keeps a `PendingPlanChange` in DataStore (on this device only), which the page shows as scheduled,
+with an undo that buys the current plan again, until the subscription no longer matches it (`ObservePendingPlanChange`).
+Every confirmation and outcome is tracked (see the `subscription_*` events in [analytics](../analytics/README.md)).

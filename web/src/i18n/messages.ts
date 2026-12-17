@@ -1336,17 +1336,84 @@ export const messages: Record<Locale, Messages> = {
       button: 'Start Exploring',
     },
     subscriptionDetails: {
-      title: 'Subscription Status',
       active: 'Active',
       plans: { monthly: 'Pro / Monthly Plan', annual: 'Pro / Annual Plan', unknown: 'Pro Plan' },
-      purchaseTitle: 'Purchase Details',
       purchaseDate: 'Purchase Date',
       renews: 'Renews',
-      expires: 'Expires',
       origin: 'Origin',
       stores: { play_store: 'Google Play', app_store: 'App Store', web: 'Website' },
-      manage: 'Manage subscription',
-      manageAppStore: 'To change or cancel, use the App Store, where the subscription was made.',
+      title: 'Subscription',
+      canceled: 'Canceled',
+      pricePerMonth: (a: string) => `${a} per month`,
+      pricePerYear: (a: string) => `${a} per year`,
+      proUntil: 'Pro until',
+      pendingRowLabel: (a: string) => `From ${a}`,
+      pendingBannerAnnual: (a: string) => `Plan change scheduled: on ${a} you move to the annual plan. Until then, nothing changes.`,
+      pendingBannerMonthly: (a: string) => `Plan change scheduled: on ${a} you move to the monthly plan. Until then, nothing changes.`,
+      undoChange: 'Undo change',
+      canceledBanner: (a: string) => `Your subscription won't renew. You stay Pro until ${a}.`,
+      reactivate: 'Reactivate subscription',
+      grantedTitle: 'Pro · Granted access',
+      grantedPrice: 'No charge',
+      grantedBanner: 'The Bible Planner team granted this Pro access. As there is no charge, there is no plan to change and no subscription to cancel.',
+      since: 'Since',
+      validUntil: 'Valid until',
+      websiteBanner: 'You subscribed on the website. Changing plans and canceling happen in the subscriber portal.',
+      manageOnWebsite: 'Manage on the website',
+      googlePlayBanner: 'You subscribed on Google Play. To change plans or cancel, use Google Play, which also opens on the web.',
+      openGooglePlay: 'Open Google Play',
+      appStoreOtherAppBanner: 'You subscribed on the App Store in the other Bible Planner app. Your Apple subscriptions list it.',
+      appStoreElsewhereBanner: 'You subscribed on the App Store. To change plans or cancel, use an Apple device with the same account.',
+      appleSubscriptions: 'Open Apple subscriptions',
+      offlineBanner: 'No connection. Changing plans and canceling need the internet.',
+      changePlan: 'Change plan',
+      annualPlan: 'Annual plan',
+      monthlyPlan: 'Monthly plan',
+      savePercent: (a: number) => `SAVE ${String(a)}%`,
+      switchToAnnual: 'Switch to annual',
+      switchToMonthly: 'Switch to monthly',
+      noteAtOnce: (a: string) => `Takes effect now. The new plan is first charged on ${a}; nothing is charged today.`,
+      noteAppStore: 'The App Store shows when the change starts before you confirm.',
+      notePortal: 'Opens the subscriber portal, where the change is made.',
+      manageSection: 'Manage',
+      cancelSubscription: 'Cancel subscription',
+      billedByGooglePlay: 'Billed by Google Play.',
+      billedByAppStore: 'Billed by the App Store.',
+      billedByWebsite: 'Billed by the website.',
+      freeKicker: 'FREE PLAN',
+      freeTitle: 'Become Pro',
+      freeSubtitle: 'Go deeper in your study without limits.',
+      perkDayStudy: 'Unlimited AI day study',
+      perkChat: 'Unlimited AI chat',
+      perkListening: 'Unlimited chapter listening',
+      perkAdFree: 'No ads',
+      seePro: 'See Pro',
+      confirmSwitchAnnualTitle: 'Switch to the annual plan?',
+      confirmSwitchMonthlyTitle: 'Switch to the monthly plan?',
+      now: 'Now',
+      newPlan: 'New plan',
+      confirmBodyAtOnce: (a: string) => `The new plan starts now. Nothing is charged today: Google Play charges it for the first time on ${a}.`,
+      confirmBodyAppStore: (a: string) => `The App Store confirms the price and when the change starts. If it starts at the renewal, you stay on your current plan until ${a}.`,
+      confirmBodyPortal: 'The change is made in the subscriber portal, in a new tab.',
+      confirmChange: 'Confirm change',
+      openPortal: 'Open portal',
+      notNow: 'Not now',
+      cancelTitle: 'Cancel your subscription?',
+      cancelBody: (a: string) => `You stay Pro until ${a}. After that, you lose:`,
+      cancelKept: 'Your notes, highlights and progress stay saved.',
+      keepPro: 'Keep Pro',
+      cancelOnGooglePlay: 'Cancel on Google Play',
+      cancelOnAppStore: 'Cancel on the App Store',
+      cancelInPortal: 'Cancel in the portal',
+      cancelNoteGooglePlay: 'Google Play opens your subscription\'s page so you can finish.',
+      cancelNoteAppStore: 'The App Store opens right here so you can finish.',
+      cancelNotePortal: 'The subscriber portal opens in a new tab.',
+      messageSwitchedAnnual: 'Done! You\'re on the annual plan now.',
+      messageSwitchedMonthly: 'Done! You\'re on the monthly plan now.',
+      messageScheduled: (a: string) => `Change scheduled for ${a}.`,
+      messageUndoneAnnual: 'Change undone. You stay on the annual plan.',
+      messageUndoneMonthly: 'Change undone. You stay on the monthly plan.',
+      messageFailed: 'Couldn\'t change the plan. Please try again.',
     },
     annotations: {
       title: 'Annotations',
@@ -2748,17 +2815,84 @@ export const messages: Record<Locale, Messages> = {
       button: 'Começar a Explorar',
     },
     subscriptionDetails: {
-      title: 'Status da Assinatura',
       active: 'Ativo',
       plans: { monthly: 'Pro / Plano Mensal', annual: 'Pro / Plano Anual', unknown: 'Plano Pro' },
-      purchaseTitle: 'Detalhes da Compra',
       purchaseDate: 'Data da Compra',
       renews: 'Renova em',
-      expires: 'Expira em',
       origin: 'Origem',
       stores: { play_store: 'Google Play', app_store: 'App Store', web: 'Site' },
-      manage: 'Gerenciar assinatura',
-      manageAppStore: 'Para alterar ou cancelar, use a App Store, onde a assinatura foi feita.',
+      title: 'Assinatura',
+      canceled: 'Cancelada',
+      pricePerMonth: (a: string) => `${a} por mês`,
+      pricePerYear: (a: string) => `${a} por ano`,
+      proUntil: 'Pro até',
+      pendingRowLabel: (a: string) => `A partir de ${a}`,
+      pendingBannerAnnual: (a: string) => `Troca agendada: em ${a} você passa para o plano anual. Até lá, nada muda.`,
+      pendingBannerMonthly: (a: string) => `Troca agendada: em ${a} você passa para o plano mensal. Até lá, nada muda.`,
+      undoChange: 'Desfazer troca',
+      canceledBanner: (a: string) => `Sua assinatura não vai renovar. Você continua Pro até ${a}.`,
+      reactivate: 'Reativar assinatura',
+      grantedTitle: 'Pro · Acesso concedido',
+      grantedPrice: 'Sem cobrança',
+      grantedBanner: 'Este acesso Pro foi liberado pela equipe do Bible Planner. Como não há cobrança, não há plano para trocar nem assinatura para cancelar.',
+      since: 'Desde',
+      validUntil: 'Válido até',
+      websiteBanner: 'Você assinou pelo site. Trocar de plano e cancelar são feitos no portal do assinante.',
+      manageOnWebsite: 'Gerenciar no site',
+      googlePlayBanner: 'Você assinou pela Google Play. Para trocar de plano ou cancelar, use a Google Play, que também abre na web.',
+      openGooglePlay: 'Abrir Google Play',
+      appStoreOtherAppBanner: 'Você assinou pela App Store no outro app do Bible Planner. Ela aparece nas suas assinaturas da Apple.',
+      appStoreElsewhereBanner: 'Você assinou pela App Store. Para trocar de plano ou cancelar, use um aparelho Apple com a mesma conta.',
+      appleSubscriptions: 'Abrir assinaturas da Apple',
+      offlineBanner: 'Sem conexão. Trocar de plano e cancelar precisam de internet.',
+      changePlan: 'Trocar de plano',
+      annualPlan: 'Plano anual',
+      monthlyPlan: 'Plano mensal',
+      savePercent: (a: number) => `ECONOMIZE ${String(a)}%`,
+      switchToAnnual: 'Mudar para o anual',
+      switchToMonthly: 'Mudar para o mensal',
+      noteAtOnce: (a: string) => `Vale na hora. A primeira cobrança do novo plano é em ${a}; nada é cobrado hoje.`,
+      noteAppStore: 'A App Store mostra quando a troca começa antes de você confirmar.',
+      notePortal: 'Abre o portal do assinante, onde a troca é feita.',
+      manageSection: 'Gerenciar',
+      cancelSubscription: 'Cancelar assinatura',
+      billedByGooglePlay: 'Cobrança feita pela Google Play.',
+      billedByAppStore: 'Cobrança feita pela App Store.',
+      billedByWebsite: 'Cobrança feita pelo site.',
+      freeKicker: 'PLANO GRÁTIS',
+      freeTitle: 'Seja Pro',
+      freeSubtitle: 'Aprofunde seu estudo sem limites.',
+      perkDayStudy: 'Estudo do dia ilimitado com IA',
+      perkChat: 'Chat com IA ilimitado',
+      perkListening: 'Ouvir capítulos ilimitado',
+      perkAdFree: 'Sem anúncios',
+      seePro: 'Conhecer o Pro',
+      confirmSwitchAnnualTitle: 'Mudar para o plano anual?',
+      confirmSwitchMonthlyTitle: 'Mudar para o plano mensal?',
+      now: 'Agora',
+      newPlan: 'Novo plano',
+      confirmBodyAtOnce: (a: string) => `O novo plano começa agora. Nada é cobrado hoje: a Google Play faz a primeira cobrança em ${a}.`,
+      confirmBodyAppStore: (a: string) => `A App Store confirma o valor e quando a troca começa. Se começar na renovação, você segue no plano atual até ${a}.`,
+      confirmBodyPortal: 'A troca é feita no portal do assinante, em uma nova aba.',
+      confirmChange: 'Confirmar troca',
+      openPortal: 'Abrir portal',
+      notNow: 'Agora não',
+      cancelTitle: 'Cancelar a assinatura?',
+      cancelBody: (a: string) => `Você continua Pro até ${a}. Depois disso, deixa de ter:`,
+      cancelKept: 'Suas notas, destaques e progresso continuam salvos.',
+      keepPro: 'Manter o Pro',
+      cancelOnGooglePlay: 'Cancelar na Google Play',
+      cancelOnAppStore: 'Cancelar na App Store',
+      cancelInPortal: 'Cancelar no portal',
+      cancelNoteGooglePlay: 'A Google Play abre na página da sua assinatura para você concluir.',
+      cancelNoteAppStore: 'A App Store abre aqui mesmo para você concluir.',
+      cancelNotePortal: 'O portal do assinante abre em uma nova aba.',
+      messageSwitchedAnnual: 'Pronto! Agora você está no plano anual.',
+      messageSwitchedMonthly: 'Pronto! Agora você está no plano mensal.',
+      messageScheduled: (a: string) => `Troca agendada para ${a}.`,
+      messageUndoneAnnual: 'Troca desfeita. Você segue no plano anual.',
+      messageUndoneMonthly: 'Troca desfeita. Você segue no plano mensal.',
+      messageFailed: 'Não foi possível trocar o plano. Tente de novo.',
     },
     annotations: {
       title: 'Marcações',
@@ -4175,17 +4309,84 @@ export const messages: Record<Locale, Messages> = {
       button: 'Empezar a Explorar',
     },
     subscriptionDetails: {
-      title: 'Estado de la Suscripción',
       active: 'Activo',
       plans: { monthly: 'Pro / Plan Mensual', annual: 'Pro / Plan Anual', unknown: 'Plan Pro' },
-      purchaseTitle: 'Detalles de la Compra',
       purchaseDate: 'Fecha de Compra',
       renews: 'Renueva el',
-      expires: 'Expira el',
       origin: 'Origen',
       stores: { play_store: 'Google Play', app_store: 'App Store', web: 'Sitio web' },
-      manage: 'Gestionar suscripción',
-      manageAppStore: 'Para cambiar o cancelar, usa el App Store, donde se hizo la suscripción.',
+      title: 'Suscripción',
+      canceled: 'Cancelada',
+      pricePerMonth: (a: string) => `${a} al mes`,
+      pricePerYear: (a: string) => `${a} al año`,
+      proUntil: 'Pro hasta',
+      pendingRowLabel: (a: string) => `Desde el ${a}`,
+      pendingBannerAnnual: (a: string) => `Cambio programado: el ${a} pasas al plan anual. Hasta entonces, nada cambia.`,
+      pendingBannerMonthly: (a: string) => `Cambio programado: el ${a} pasas al plan mensual. Hasta entonces, nada cambia.`,
+      undoChange: 'Deshacer cambio',
+      canceledBanner: (a: string) => `Tu suscripción no se renovará. Sigues siendo Pro hasta el ${a}.`,
+      reactivate: 'Reactivar suscripción',
+      grantedTitle: 'Pro · Acceso concedido',
+      grantedPrice: 'Sin cargo',
+      grantedBanner: 'El equipo de Bible Planner te dio este acceso Pro. Como no hay cargo, no hay plan que cambiar ni suscripción que cancelar.',
+      since: 'Desde',
+      validUntil: 'Válido hasta',
+      websiteBanner: 'Te suscribiste en el sitio web. Cambiar de plan y cancelar se hacen en el portal del suscriptor.',
+      manageOnWebsite: 'Gestionar en el sitio web',
+      googlePlayBanner: 'Te suscribiste en Google Play. Para cambiar de plan o cancelar, usa Google Play, que también se abre en la web.',
+      openGooglePlay: 'Abrir Google Play',
+      appStoreOtherAppBanner: 'Te suscribiste en la App Store desde la otra app de Bible Planner. Aparece en tus suscripciones de Apple.',
+      appStoreElsewhereBanner: 'Te suscribiste en la App Store. Para cambiar de plan o cancelar, usa un dispositivo Apple con la misma cuenta.',
+      appleSubscriptions: 'Abrir suscripciones de Apple',
+      offlineBanner: 'Sin conexión. Cambiar de plan y cancelar necesitan internet.',
+      changePlan: 'Cambiar de plan',
+      annualPlan: 'Plan anual',
+      monthlyPlan: 'Plan mensual',
+      savePercent: (a: number) => `AHORRA ${String(a)}%`,
+      switchToAnnual: 'Cambiar al anual',
+      switchToMonthly: 'Cambiar al mensual',
+      noteAtOnce: (a: string) => `Se aplica al instante. El nuevo plan se cobra por primera vez el ${a}; hoy no se cobra nada.`,
+      noteAppStore: 'La App Store muestra cuándo empieza el cambio antes de que confirmes.',
+      notePortal: 'Abre el portal del suscriptor, donde se hace el cambio.',
+      manageSection: 'Gestionar',
+      cancelSubscription: 'Cancelar suscripción',
+      billedByGooglePlay: 'Cobrado por Google Play.',
+      billedByAppStore: 'Cobrado por la App Store.',
+      billedByWebsite: 'Cobrado por el sitio web.',
+      freeKicker: 'PLAN GRATUITO',
+      freeTitle: 'Hazte Pro',
+      freeSubtitle: 'Profundiza tu estudio sin límites.',
+      perkDayStudy: 'Estudio del día ilimitado con IA',
+      perkChat: 'Chat con IA ilimitado',
+      perkListening: 'Escuchar capítulos sin límite',
+      perkAdFree: 'Sin anuncios',
+      seePro: 'Conocer Pro',
+      confirmSwitchAnnualTitle: '¿Cambiar al plan anual?',
+      confirmSwitchMonthlyTitle: '¿Cambiar al plan mensual?',
+      now: 'Ahora',
+      newPlan: 'Plan nuevo',
+      confirmBodyAtOnce: (a: string) => `El nuevo plan empieza ahora. Hoy no se cobra nada: Google Play hace el primer cobro el ${a}.`,
+      confirmBodyAppStore: (a: string) => `La App Store confirma el precio y cuándo empieza el cambio. Si empieza en la renovación, sigues en tu plan actual hasta el ${a}.`,
+      confirmBodyPortal: 'El cambio se hace en el portal del suscriptor, en una pestaña nueva.',
+      confirmChange: 'Confirmar cambio',
+      openPortal: 'Abrir portal',
+      notNow: 'Ahora no',
+      cancelTitle: '¿Cancelar la suscripción?',
+      cancelBody: (a: string) => `Sigues siendo Pro hasta el ${a}. Después, pierdes:`,
+      cancelKept: 'Tus notas, destacados y progreso siguen guardados.',
+      keepPro: 'Mantener Pro',
+      cancelOnGooglePlay: 'Cancelar en Google Play',
+      cancelOnAppStore: 'Cancelar en la App Store',
+      cancelInPortal: 'Cancelar en el portal',
+      cancelNoteGooglePlay: 'Google Play abre la página de tu suscripción para que termines.',
+      cancelNoteAppStore: 'La App Store se abre aquí mismo para que termines.',
+      cancelNotePortal: 'El portal del suscriptor se abre en una pestaña nueva.',
+      messageSwitchedAnnual: '¡Listo! Ahora estás en el plan anual.',
+      messageSwitchedMonthly: '¡Listo! Ahora estás en el plan mensual.',
+      messageScheduled: (a: string) => `Cambio programado para el ${a}.`,
+      messageUndoneAnnual: 'Cambio deshecho. Sigues en el plan anual.',
+      messageUndoneMonthly: 'Cambio deshecho. Sigues en el plan mensual.',
+      messageFailed: 'No se pudo cambiar el plan. Inténtalo de nuevo.',
     },
     annotations: {
       title: 'Anotaciones',
@@ -5515,20 +5716,86 @@ export interface CongratsMessages {
 
 /** The subscription details, from android/feature/subscription_details' strings.xml. */
 export interface SubscriptionDetailsMessages {
-  title: string
   active: string
   /** By the ProPlanType key SubscriptionDetailsPresenter gives. */
   plans: Record<'monthly' | 'annual' | 'unknown', string>
-  purchaseTitle: string
   purchaseDate: string
   renews: string
-  expires: string
   origin: string
   /** By the PurchaseStore key SubscriptionDetailsPresenter gives. */
   stores: Record<'play_store' | 'app_store' | 'web', string>
-  manage: string
-  /** Where to change or cancel a subscription bought on the App Store, which the web can't open. */
-  manageAppStore: string
+  title: string
+  canceled: string
+  pricePerMonth: (a: string) => string
+  pricePerYear: (a: string) => string
+  proUntil: string
+  pendingRowLabel: (a: string) => string
+  pendingBannerAnnual: (a: string) => string
+  pendingBannerMonthly: (a: string) => string
+  undoChange: string
+  canceledBanner: (a: string) => string
+  reactivate: string
+  grantedTitle: string
+  grantedPrice: string
+  grantedBanner: string
+  since: string
+  validUntil: string
+  websiteBanner: string
+  manageOnWebsite: string
+  googlePlayBanner: string
+  openGooglePlay: string
+  appStoreOtherAppBanner: string
+  appStoreElsewhereBanner: string
+  appleSubscriptions: string
+  offlineBanner: string
+  changePlan: string
+  annualPlan: string
+  monthlyPlan: string
+  savePercent: (a: number) => string
+  switchToAnnual: string
+  switchToMonthly: string
+  noteAtOnce: (a: string) => string
+  noteAppStore: string
+  notePortal: string
+  manageSection: string
+  cancelSubscription: string
+  billedByGooglePlay: string
+  billedByAppStore: string
+  billedByWebsite: string
+  freeKicker: string
+  freeTitle: string
+  freeSubtitle: string
+  perkDayStudy: string
+  perkChat: string
+  perkListening: string
+  perkAdFree: string
+  seePro: string
+  confirmSwitchAnnualTitle: string
+  confirmSwitchMonthlyTitle: string
+  now: string
+  newPlan: string
+  confirmBodyAtOnce: (a: string) => string
+  confirmBodyAppStore: (a: string) => string
+  confirmBodyPortal: string
+  confirmChange: string
+  openPortal: string
+  notNow: string
+  cancelTitle: string
+  cancelBody: (a: string) => string
+  cancelKept: string
+  keepPro: string
+  cancelOnGooglePlay: string
+  cancelOnAppStore: string
+  cancelInPortal: string
+  cancelNoteGooglePlay: string
+  cancelNoteAppStore: string
+  cancelNotePortal: string
+  messageSwitchedAnnual: string
+  messageSwitchedMonthly: string
+  messageScheduled: (a: string) => string
+  messageUndoneAnnual: string
+  messageUndoneMonthly: string
+  messageFailed: string
 }
 
 export type AccountMessageKey = 'device_signed_out' | 'action_error'

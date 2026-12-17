@@ -300,6 +300,7 @@ internal class DeleteAccountViewModelTest {
 
     private fun proSubscription(store: PurchaseStore?): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = ProPlanType.MONTHLY,
+        productIdentifier = "bibleplanner.premium:bibleplanner-premium-month",
         purchaseDate = null,
         expirationDate = null,
         willRenew = true,

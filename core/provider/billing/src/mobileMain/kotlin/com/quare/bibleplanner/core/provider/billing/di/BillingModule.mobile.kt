@@ -1,10 +1,14 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
+import com.quare.bibleplanner.core.provider.billing.data.catalog.createAppSubscriptionCatalog
+import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.source.BillingCustomerInfoSource
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccount
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccountImpl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultMobileUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPlanChangePurchaseResultMobileUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPlanChangePurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultMobileUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultMobileUseCase
@@ -29,6 +33,8 @@ actual val billingProviderModule = module {
     single<Purchases> { Purchases.sharedInstance }
     singleOf(::BillingCustomerInfoSource)
     factoryOf(::PackageMapper)
+    single<AppSubscriptionCatalog> { createAppSubscriptionCatalog() }
+    factoryOf(::GetPlanChangePurchaseResultMobileUseCase).bind<GetPlanChangePurchaseResultUseCase>()
     factoryOf(::GetPurchaseResultMobileUseCase).bind<GetPurchaseResultUseCase>()
     factoryOf(::GetOfferingsResultMobileUseCase).bind<GetOfferingsResultUseCase>()
     factoryOf(::GetRestorePurchaseResultMobileUseCase).bind<GetRestorePurchaseResultUseCase>()

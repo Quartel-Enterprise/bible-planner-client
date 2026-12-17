@@ -44,6 +44,7 @@ internal class BuildSupportEmailBodyImplTest {
             subscriptionStatus = Loadable.Loaded(
                 SubscriptionStatus.Pro(
                     planType = ProPlanType.MONTHLY,
+                    productIdentifier = "bibleplanner.premium:bibleplanner-premium-month",
                     purchaseDate = null,
                     expirationDate = null,
                     willRenew = true,

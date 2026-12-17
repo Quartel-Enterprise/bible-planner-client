@@ -66,6 +66,7 @@ object AnalyticsParams {
     const val TYPE = "type"
     const val VOTE = "vote"
     const val RESULT = "result"
+    const val CONFIRMATION = "confirmation"
     const val TRANSFORM = "transform"
     const val TAB = "tab"
     const val QUERY_LENGTH = "query_length"
