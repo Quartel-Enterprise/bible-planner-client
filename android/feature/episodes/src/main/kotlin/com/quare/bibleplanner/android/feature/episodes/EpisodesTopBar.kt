@@ -54,6 +54,16 @@ private const val PLACEHOLDER_ALPHA = 0.6f
 private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
 private val barSidePadding = 16.dp
+// Why: one testament, one progress and the downloads, each kind under its title, as the ViewModel keeps one of a kind on.
+private val filterGroups = listOf(
+    R.string.episodes_filter_testament to setOf(EpisodeFilterType.OldTestament, EpisodeFilterType.NewTestament),
+    R.string.episodes_filter_progress to setOf(
+        EpisodeFilterType.NotStarted,
+        EpisodeFilterType.InProgress,
+        EpisodeFilterType.Completed,
+    ),
+    R.string.episodes_filter_downloads to setOf(EpisodeFilterType.Downloaded),
+)
 
 // Why: the tab has no title, like Books: the search field is its top bar.
 @Composable
@@ -110,12 +120,10 @@ internal fun EpisodesTopBar(
                     ListFilterButton(
                         isActive = loaded.filterOptions.any { option -> option.isSelected },
                         isMenuVisible = loaded.isFilterMenuVisible,
-                        groups = getFilterGroups().map { (titleRes, types) ->
+                        groups = filterGroups.map { (titleRes, types) ->
                             ListMenuGroup(
                                 title = stringResource(titleRes),
-                                options = loaded
-                                    ?.filterOptions
-                                    .orEmpty()
+                                options = loaded.filterOptions
                                     .filter { option -> option.type in types }
                                     .map { option ->
                                         ListMenuOption(
@@ -214,14 +222,3 @@ private fun EpisodeFilterType.toIcon(): ImageVector = when (this) {
     EpisodeFilterType.Completed -> Icons.Default.CheckCircle
     EpisodeFilterType.Downloaded -> Icons.Default.DownloadDone
 }
-
-// Why: one testament, one progress and the downloads, each kind under its title, as the ViewModel keeps one of a kind on.
-private fun getFilterGroups(): List<Pair<Int, Set<EpisodeFilterType>>> = listOf(
-    R.string.episodes_filter_testament to setOf(EpisodeFilterType.OldTestament, EpisodeFilterType.NewTestament),
-    R.string.episodes_filter_progress to setOf(
-        EpisodeFilterType.NotStarted,
-        EpisodeFilterType.InProgress,
-        EpisodeFilterType.Completed,
-    ),
-    R.string.episodes_filter_downloads to setOf(EpisodeFilterType.Downloaded),
-)
