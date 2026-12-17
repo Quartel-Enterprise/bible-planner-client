@@ -55,6 +55,10 @@ final class NativeRootController: PlatformViewController {
     private var miniPlayerDrag: CGPoint?
     /// The speed it was let go at, until it settles in its new place.
     private var miniPlayerReleaseVelocity: CGPoint?
+    #if os(iOS)
+    /// The tabs' tab bar once found (`tabBar(in:)`).
+    private weak var cachedTabBar: UITabBar?
+    #endif
     private let snackbar = NativeRootSnackbarModel()
     /// The first sync after a sign-in, which the snackbar shows between messages.
     private var syncStatus: ViewModelConnection<SyncStatusViewModel>?
@@ -978,10 +982,20 @@ final class NativeRootController: PlatformViewController {
     /// The tab bar's frame in the root's view while it shows: at the bottom on an iPhone, at the top on an iPad.
     private var shownTabBarFrame: CGRect? {
         guard let tabsView = tabsController?.view, tabsView.window != nil,
-              let bar = tabsView.firstDescendant(of: UITabBar.self),
+              let bar = tabBar(in: tabsView),
               !bar.isHidden, bar.alpha > 0.01, bar.bounds.height > 0
         else { return nil }
         return bar.convert(bar.bounds, to: view)
+    }
+
+    /// The tabs' `UITabBar`, searched for once and kept while it stays in their tree: the layout reads it on every step
+    /// of the mini player's drag, and the search walks every view of the tabs, their lists' cells included.
+    private func tabBar(in tabsView: UIView) -> UITabBar? {
+        if let cachedTabBar, cachedTabBar.isDescendant(of: tabsView) {
+            return cachedTabBar
+        }
+        cachedTabBar = tabsView.firstDescendant(of: UITabBar.self)
+        return cachedTabBar
     }
     #endif
 

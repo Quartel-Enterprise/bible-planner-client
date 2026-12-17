@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
@@ -54,9 +55,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import com.quare.bibleplanner.android.designsystem.layout.LocalRootMiniPlayerState
 import com.quare.bibleplanner.android.designsystem.layout.rememberNavigationBarBottomPx
 import com.quare.bibleplanner.android.designsystem.miniplayer.rootMiniPlayerBottomGap
@@ -210,8 +211,18 @@ private fun EpisodeMiniVideoBox(
     val scope = rememberCoroutineScope()
     val currentOnEvent by rememberUpdatedState(onEvent)
     // Why: how far the video is from its corner's spot, so it follows the finger and settles back from wherever it is.
-    val dragOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    val tabDragOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val dragOffset = remember {
+        Animatable(
+            initialValue = Offset.Zero,
+            typeConverter = Offset.VectorConverter,
+        )
+    }
+    val tabDragOffset = remember {
+        Animatable(
+            initialValue = Offset.Zero,
+            typeConverter = Offset.VectorConverter,
+        )
+    }
     var shownPlacement by remember { mutableStateOf(placement) }
     var releaseVelocity by remember { mutableStateOf(Offset.Zero) }
     val getVideoRect = { shown: EpisodeMiniPlayerPlacement ->
@@ -269,8 +280,11 @@ private fun EpisodeMiniVideoBox(
                         height = area.height.roundToInt().coerceAtLeast(0),
                     ),
                 )
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    placeable.place(area.topLeft.toIntOffset())
+                layout(
+                    width = constraints.maxWidth,
+                    height = constraints.maxHeight,
+                ) {
+                    placeable.place(area.topLeft.round())
                 }
             }.clipToBounds(),
     ) {
@@ -281,7 +295,7 @@ private fun EpisodeMiniVideoBox(
             modifier = Modifier
                 .align(AbsoluteAlignment.TopLeft)
                 .absoluteOffset {
-                    (getVideoRect(shownPlacement).topLeft - getArea().topLeft + dragOffset.value).toIntOffset()
+                    (getVideoRect(shownPlacement).topLeft - getArea().topLeft + dragOffset.value).round()
                 }.size(videoSize)
                 .pointerInput(Unit) {
                     detectMiniVideoDrag(
@@ -315,7 +329,7 @@ private fun EpisodeMiniVideoBox(
                                 video = getVideoRect(shownPlacement),
                             )
                         }
-                        (tab.topLeft - getArea().topLeft + tabDragOffset.value).toIntOffset()
+                        (tab.topLeft - getArea().topLeft + tabDragOffset.value).round()
                     }.pointerInput(Unit) {
                         detectMiniVideoDrag(
                             offset = tabDragOffset,
@@ -325,7 +339,10 @@ private fun EpisodeMiniVideoBox(
                                 val video = getVideoRect(shownPlacement)
                                 // Why: the tab stands for the video centered on the side's edge, half of it out.
                                 val edgeX = if (video.right <= area.left) area.left else area.right
-                                val center = Offset(edgeX, video.center.y) + dropped
+                                val center = Offset(
+                                    x = edgeX,
+                                    y = video.center.y,
+                                ) + dropped
                                 sendDragEnd(center, velocity)
                                 scope.launch {
                                     tabDragOffset.animateTo(
@@ -358,8 +375,19 @@ private suspend fun PointerInputScope.detectMiniVideoDrag(
             scope.launch { offset.stop() }
         },
         onDragEnd = {
+            // Why: a finger held still sends no moves, so the release adds where it rests or a stop would fling.
+            velocityTracker.addPosition(
+                timeMillis = SystemClock.uptimeMillis(),
+                position = dragged,
+            )
             val velocity = velocityTracker.calculateVelocity()
-            onRelease(start + dragged, Offset(velocity.x, velocity.y))
+            onRelease(
+                start + dragged,
+                Offset(
+                    x = velocity.x,
+                    y = velocity.y,
+                ),
+            )
         },
         onDragCancel = { onRelease(start + dragged, Offset.Zero) },
     ) { change, dragAmount ->
@@ -415,11 +443,6 @@ private fun EpisodeMiniDockButton(
         }
     }
 }
-
-private fun Offset.toIntOffset(): IntOffset = IntOffset(
-    x = x.roundToInt(),
-    y = y.roundToInt(),
-)
 
 // Why: a plain holder, since the kept episode only feeds the exit animation and must not trigger a composition.
 private class LastShownEpisode {

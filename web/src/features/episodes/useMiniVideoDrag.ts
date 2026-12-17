@@ -45,6 +45,8 @@ export function useMiniVideoDrag(onRelease: (offset: MiniVideoOffset) => void) {
     gesture.current = null
     if (!current.isDragging) return
     swallowsClick.current = !isCancelled
+    // Why: a pointer held still sends no moves, so the release counts where it rests, or a stop would still fling.
+    current.samples.push({ t: event.timeStamp, x: event.clientX, y: event.clientY })
     const velocity = isCancelled ? { x: 0, y: 0 } : velocityOf(current.samples)
     setOffset(null)
     onRelease({

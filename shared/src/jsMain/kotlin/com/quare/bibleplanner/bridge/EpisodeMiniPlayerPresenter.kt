@@ -4,6 +4,7 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerDragModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerPlacement
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import org.koin.mp.KoinPlatform
@@ -48,7 +49,11 @@ class EpisodeMiniPlayerPresenter {
     }
 
     fun observePlacement(onChange: (JsEpisodeMiniPlayerPlacement) -> Unit): JsWatch {
+        var shownPlacement: EpisodeMiniPlayerPlacement? = null
         val watch = holder.viewModel.stateWatcher.observe { state ->
+            // Why: the state comes ten times a second while an episode plays; the place changes only when it moves.
+            if (state.placement == shownPlacement) return@observe
+            shownPlacement = state.placement
             onChange(
                 JsEpisodeMiniPlayerPlacement(
                     corner = state.placement.corner.name
