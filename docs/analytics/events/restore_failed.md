@@ -17,7 +17,7 @@ Captures a failed "restore purchases" attempt. A spike here means legitimate sub
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `reason` | string | `network` | `user_cancelled` \| `network` \| `payment_pending` \| `restore_failed` \| `unknown`, derived from the `BillingException` subtype |
-| `store` | string | `app_store` | `app_store` (iOS, iPadOS and macOS) \| `play_store` \| `desktop` (the `jvm` target on Linux or Windows, which ships nowhere; on a Mac it reports `app_store`) \| `web` |
+| `store` | string | `app_store` | `app_store` (iOS, iPadOS and macOS) \| `play_store` \| `desktop` (the `jvm` target, which ships nowhere) \| `web` |
 
 ## Notes
 

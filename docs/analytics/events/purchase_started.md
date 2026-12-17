@@ -19,7 +19,7 @@ The user taps the "start Pro journey" button, the login check passes, a matching
 | `subscription_plan` | string | `annual` | Plan being purchased: `monthly` \| `annual` |
 | `package_id` | string | `$rc_annual` | `StorePackage.identifier` (RevenueCat package id) |
 | `price` | string | `R$ 84,90` | `StorePackage.priceString`, localized display price |
-| `store` | string | `play_store` | `app_store` (iOS, iPadOS and macOS) \| `play_store` \| `desktop` (the `jvm` target on Linux or Windows, which ships nowhere; on a Mac it reports `app_store`) \| `web` |
+| `store` | string | `play_store` | `app_store` (iOS, iPadOS and macOS) \| `play_store` \| `desktop` (the `jvm` target, which ships nowhere) \| `web` |
 
 ## Notes
 

@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseC
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
+import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.provider.platform.Platform
@@ -150,6 +151,26 @@ internal class PaywallViewModelTest {
             trackedEvents.last(),
         )
     }
+
+    @Test
+    fun `GIVEN the jvm target on a Mac WHEN a restore succeeds THEN names Stripe and tracks desktop`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                checkoutKind = CheckoutKind.BROWSER_TAB,
+            )
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // Then
+            val storeName = assertIs<PaywallUiState.Success>(viewModel.uiState.value).storeName
+            assertEquals(
+                expected = "Stripe" to mapOf<String, Any>(AnalyticsParams.STORE to "desktop"),
+                actual = storeName to trackedEvents.last().second,
+            )
+        }
 
     @Test
     fun `GIVEN the web app WHEN opening THEN names Stripe as the store`() = runTest(testDispatcher) {
@@ -1665,8 +1686,15 @@ internal class PaywallViewModelTest {
         assertIs<PaywallUiAction.ShowError>(actions.single())
     }
 
+    // Why: what each platform's real billing binding says, except the jvm target on a Mac, which a test asks for.
+    private fun getDefaultCheckoutKind(platform: Platform): CheckoutKind = when (platform) {
+        Platform.Web, Platform.Desktop.Linux, Platform.Desktop.Windows -> CheckoutKind.BROWSER_TAB
+        Platform.Android, Platform.Ios, Platform.Desktop.MacOs -> CheckoutKind.STORE_SHEET
+    }
+
     private fun TestScope.prepareScenario(
         platform: Platform = Platform.Android,
+        checkoutKind: CheckoutKind = getDefaultCheckoutKind(platform),
         userId: String? = "user-1",
         authenticatedUserId: suspend () -> String? = { userId },
         getOfferings: suspend () -> Result<List<StorePackage>> = {
@@ -1704,6 +1732,7 @@ internal class PaywallViewModelTest {
             analyticsReasonMapper = PaywallAnalyticsReasonMapper(),
             observeIsProUser = { isProUser },
             navigator = navigator,
+            checkoutKind = checkoutKind,
             platform = platform,
             route = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT),
             factory = PaywallUiStateFactory(

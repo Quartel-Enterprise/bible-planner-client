@@ -17,7 +17,7 @@ The user taps "Open again" on the paywall's "finish in the browser" notice, show
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `subscription_plan` | string | `annual` | The plan of the waiting purchase: `monthly` \| `annual` |
-| `store` | string | `web` | Where the purchase is paid: `web` (`desktop` only from the `jvm` target on Linux or Windows, which ships nowhere) |
+| `store` | string | `web` | Where the purchase is paid: `web` (`desktop` only from the `jvm` target, which ships nowhere) |
 
 ## Notes
 

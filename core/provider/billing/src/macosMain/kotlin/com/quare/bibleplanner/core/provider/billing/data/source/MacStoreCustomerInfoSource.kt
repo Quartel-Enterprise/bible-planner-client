@@ -10,9 +10,13 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.shareIn
 
-// Why: the cached customer first, so the screens don't wait on the network, then the current one.
+/*
+ * Why: the cached customer first, so the screens don't wait on the network, then the current one. RevenueCat's stream
+ * starts with the cached customer too, so a customer equal to the last one is dropped.
+ */
 internal class MacStoreCustomerInfoSource(
     macStoreBilling: MacStoreBilling,
 ) {
@@ -28,11 +32,12 @@ internal class MacStoreCustomerInfoSource(
             macStoreBilling.getCustomerInfo(policy)?.let(::trySend)
         }
         awaitClose { macStoreBilling.setCustomerInfoListener(null) }
-    }.shareIn(
-        scope = scope,
-        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        replay = 1,
-    )
+    }.distinctUntilChanged()
+        .shareIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            replay = 1,
+        )
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

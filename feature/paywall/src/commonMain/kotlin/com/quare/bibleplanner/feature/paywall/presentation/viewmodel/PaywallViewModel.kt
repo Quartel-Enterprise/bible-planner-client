@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultUseCase
@@ -20,7 +21,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckou
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.isApple
-import com.quare.bibleplanner.core.provider.platform.isDesktop
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.feature.paywall.domain.model.SubscriptionPlanType
 import com.quare.bibleplanner.feature.paywall.presentation.factory.PaywallUiStateFactory
@@ -54,6 +54,7 @@ class PaywallViewModel internal constructor(
     private val navigator: Navigator,
     private val factory: PaywallUiStateFactory,
     val platform: Platform,
+    checkoutKind: CheckoutKind,
     route: PaywallNavRoute,
     trackCustomPaywallImpression: TrackCustomPaywallImpression,
     trackEvent: TrackEvent,
@@ -69,19 +70,19 @@ class PaywallViewModel internal constructor(
 
     val actionWatcher: FlowWatcher<PaywallUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
-    // Why: the web pays through a browser checkout (Stripe), not a store; the Mac app buys from the Mac App Store.
-    private val isBrowserCheckout: Boolean = !platform.isApple() && (platform.isDesktop() || platform is Platform.Web)
+    // Why: the web (and the jvm target) pay through a browser checkout (Stripe); the apps pay in their store's sheet.
+    private val isBrowserCheckout: Boolean = checkoutKind == CheckoutKind.BROWSER_TAB
 
     private val storeName: String = when {
-        platform.isApple() -> APP_STORE_NAME
         isBrowserCheckout -> BROWSER_CHECKOUT_STORE_NAME
+        platform.isApple() -> APP_STORE_NAME
         else -> PLAY_STORE_NAME
     }
 
     private val store: String = when {
+        isBrowserCheckout && platform is Platform.Web -> WEB
+        isBrowserCheckout -> DESKTOP
         platform.isApple() -> APP_STORE
-        platform.isDesktop() -> DESKTOP
-        platform is Platform.Web -> WEB
         else -> PLAY_STORE
     }
 
