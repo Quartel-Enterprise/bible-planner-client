@@ -7,8 +7,11 @@ import type { Route } from './model'
 import { useIsTopScreen } from './screenVisibility'
 import { UnsupportedRouteScreen } from './UnsupportedRouteScreen'
 
+/** The kinds whose shared route is a WideDialogNavRoute. */
+const wideDialogKinds: ReadonlySet<string> = new Set(['day', 'bible_version'])
+
 function aRoute(id: string, kind = id): Route {
-  return { id, kind, day: null, deleteNotes: null }
+  return { id, kind, isWideDialog: wideDialogKinds.has(kind), day: null, deleteNotes: null }
 }
 
 function Screen({ route, controls }: { route: Route; controls: ScreenControls }) {

@@ -35,6 +35,8 @@ import org.koin.mp.KoinPlatform
 class JsRoute internal constructor(
     val id: String,
     val kind: String,
+    // Why: a WideDialogNavRoute, a page on a phone and a dialog over the screen below on a wide window.
+    val isWideDialog: Boolean,
     val day: JsDayRoute?,
     val deleteNotes: JsDeleteNotesRoute?,
     val read: JsReadRoute?,

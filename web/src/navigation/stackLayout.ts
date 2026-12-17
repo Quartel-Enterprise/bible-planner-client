@@ -43,20 +43,17 @@ const dialogKinds: ReadonlySet<string> = new Set([
 ])
 
 /*
- * The kinds that are a dialog on a wide window only, and a screen on a phone: a day, or the Bible versions, hold too
- * little to take a wide window. The host draws them in the same place either way, so resizing across the width keeps
- * their state.
- */
-const wideDialogKinds: ReadonlySet<string> = new Set(['day', 'bible_version'])
-
-/*
- * The window from which those kinds are dialogs: as wide as the one from which the app shows its sidebar, and tall
- * enough for a dialog, which leaves out a phone on its side.
+ * The window from which the wide dialog routes are dialogs: as wide as the one from which the app shows its sidebar,
+ * and tall enough for a dialog, which leaves out a phone on its side.
  */
 export const WIDE_LAYOUT_QUERY = '(min-width: 768px) and (min-height: 480px)'
 
+/*
+ * Whether the route is a dialog on a wide window only, and a screen on a phone (a day, the Bible versions), as the
+ * shared route says. The host draws it in the same place either way, so resizing across the width keeps its state.
+ */
 export function isWideDialogRoute(route: Route): boolean {
-  return wideDialogKinds.has(route.kind)
+  return route.isWideDialog
 }
 
 export function isDialogRoute(route: Route, isWide = false): boolean {

@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation.helper
 
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
+import com.quare.bibleplanner.core.search.domain.model.NameMatchResult
+import com.quare.bibleplanner.core.search.domain.usecase.MatchNames
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
@@ -375,5 +377,79 @@ internal class BibleVersionMatcherTest {
             expected = setOf("NIV"),
             actual = ids,
         )
+    }
+
+    @Test
+    fun `GIVEN a search WHEN only a download progress changes THEN reuses the last match`() {
+        // Given
+        val countingMatcher = BibleVersionMatcher(countingMatchNames)
+        countingMatcher.findMatchingIds(
+            query = "nova",
+            bibles = bibles,
+            activeFilters = emptySet(),
+        )
+        val progressed = bibles.map { bible ->
+            if (bible == nvi) bible.copy(downloadStatus = DownloadStatusModel.InProgress.Downloading(0.6f)) else bible
+        }
+
+        // When
+        val ids = countingMatcher.findMatchingIds(
+            query = "nova",
+            bibles = progressed,
+            activeFilters = emptySet(),
+        )
+
+        // Then
+        assertEquals(
+            expected = setOf("NVI", "NAA"),
+            actual = ids,
+        )
+        assertEquals(
+            expected = 1,
+            actual = matchCount,
+        )
+    }
+
+    @Test
+    fun `GIVEN the downloaded filter WHEN a download completes THEN matches again and shows it`() {
+        // Given
+        matcher.findMatchingIds(
+            query = "",
+            bibles = bibles,
+            activeFilters = setOf(BibleVersionFilterType.Downloaded),
+        )
+        val completed = bibles.map { bible ->
+            if (bible == nvi) bible.copy(downloadStatus = DownloadStatusModel.Downloaded) else bible
+        }
+
+        // When
+        val ids = matcher.findMatchingIds(
+            query = "",
+            bibles = completed,
+            activeFilters = setOf(BibleVersionFilterType.Downloaded),
+        )
+
+        // Then
+        assertEquals(
+            expected = setOf("ARA", "NVI", "NAA", "NIV"),
+            actual = ids,
+        )
+    }
+
+    private var matchCount = 0
+
+    private val countingMatchNames = object : MatchNames {
+        private val delegate = MatchNamesUseCase()
+
+        override fun <K : Any> invoke(
+            query: String,
+            names: Map<K, String>,
+        ): NameMatchResult<K> {
+            matchCount++
+            return delegate(
+                query = query,
+                names = names,
+            )
+        }
     }
 }

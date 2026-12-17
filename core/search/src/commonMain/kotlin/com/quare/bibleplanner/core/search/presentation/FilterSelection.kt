@@ -33,6 +33,12 @@ class FilterSelection<T : Any>(
 
     operator fun contains(type: T): Boolean = type in activeTypes
 
+    // Why: a list's "Clear filters" turns every option off and closes the menu, without toggling each one.
+    fun clear() {
+        activeTypes = emptySet()
+        isMenuVisible = false
+    }
+
     fun toggleMenu() {
         isMenuVisible = !isMenuVisible
     }

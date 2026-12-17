@@ -18,6 +18,8 @@ export interface DeleteNotesRoute {
 export interface Route {
   readonly id: string
   readonly kind: string
+  /** A page on a phone and a dialog over the screen below on a wide window (the shared WideDialogNavRoute). */
+  readonly isWideDialog: boolean
   readonly day: DayRoute | null | undefined
   readonly deleteNotes: DeleteNotesRoute | null | undefined
 }

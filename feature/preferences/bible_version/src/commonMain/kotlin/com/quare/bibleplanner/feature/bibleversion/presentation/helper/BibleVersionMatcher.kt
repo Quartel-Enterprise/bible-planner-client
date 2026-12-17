@@ -12,12 +12,39 @@ internal class BibleVersionMatcher(
     matchNames: MatchNames,
 ) {
     private val nameSearch = NameSearch<String>(matchNames)
+    private var lastMatch: Pair<MatchKey, Set<String>>? = null
 
     /*
      * Why: the names are those of every version and the filters apply after, so a name a filter hides finds nothing
      * instead of being "corrected" to a version it shows. The abbreviation ("NVI") matches as typed, with no typo.
      */
     fun findMatchingIds(
+        query: String,
+        bibles: List<BibleModel>,
+        activeFilters: Set<BibleVersionFilterType>,
+    ): Set<String> {
+        // Why: a download's progress updates the list many times a second without changing what matches.
+        val key = MatchKey(
+            query = query,
+            activeFilters = activeFilters,
+            versions = bibles.map { bible ->
+                MatchedVersion(
+                    id = bible.version.id,
+                    name = bible.version.name,
+                    language = bible.version.language,
+                    isDownloaded = bible.downloadStatus == DownloadStatusModel.Downloaded,
+                )
+            },
+        )
+        lastMatch?.takeIf { (lastKey, _) -> lastKey == key }?.let { (_, ids) -> return ids }
+        return findIdsMatching(
+            query = query,
+            bibles = bibles,
+            activeFilters = activeFilters,
+        ).also { ids -> lastMatch = key to ids }
+    }
+
+    private fun findIdsMatching(
         query: String,
         bibles: List<BibleModel>,
         activeFilters: Set<BibleVersionFilterType>,
