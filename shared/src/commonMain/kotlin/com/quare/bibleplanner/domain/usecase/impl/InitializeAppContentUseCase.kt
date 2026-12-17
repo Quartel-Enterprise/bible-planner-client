@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededU
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCase
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveCurrentDeviceRevoked
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDeviceRegistration
+import com.quare.bibleplanner.core.episodes.domain.usecase.ApplyKeptEpisodeVote
 import com.quare.bibleplanner.core.installattribution.domain.usecase.ReportAppInstall
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.MigratePlanPreferencesToSyncStoreUseCase
@@ -48,6 +49,7 @@ internal class InitializeAppContentUseCase(
     private val syncBillingUserId: SyncBillingUserId,
     private val gatherAdsConsentIfEnabled: GatherAdsConsentIfEnabled,
     private val reportAppInstall: ReportAppInstall,
+    private val applyKeptEpisodeVote: ApplyKeptEpisodeVote,
     // Why: unused, but injecting it initializes remote config; do not remove.
     private val remoteConfig: RemoteConfigService,
 ) : InitializeAppContent {
@@ -76,6 +78,7 @@ internal class InitializeAppContentUseCase(
             launch { syncBillingUserId() }
             launch { gatherAdsConsentIfEnabled() }
             launch { reportAppInstall() }
+            launch { applyKeptEpisodeVote() }
             // Why: launched after book rows exist so remote favorites can be applied to them.
             launch { observeSync() }
             observeSelectedVersion()

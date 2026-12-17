@@ -363,6 +363,26 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleFinishedToggle).toHaveBeenCalledWith(3, false)
   })
 
+  it('sends the thumb tapped, with neither pressed before a vote', () => {
+    const events = renderLoaded()
+
+    expect(screen.getByRole('button', { name: 'Like' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Dislike' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Dislike' }))
+
+    expect(events.handleVoteClick).toHaveBeenCalledWith('dislike')
+  })
+
+  it('presses the thumb of the vote, and sends it again to clear it', () => {
+    const events = renderLoaded({ vote: 'like' })
+
+    expect(screen.getByRole('button', { name: 'Like' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Dislike' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Like' }))
+
+    expect(events.handleVoteClick).toHaveBeenCalledWith('like')
+  })
+
   it('turns the subtitles on and off and opens the settings from the stage', () => {
     const events = renderLoaded()
 

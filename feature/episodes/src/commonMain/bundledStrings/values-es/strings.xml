@@ -3,4 +3,5 @@
     <string name="episode_link_failed">No se pudo cargar este episodio. Revisa tu conexión y vuelve a abrir el enlace.</string>
     <string name="episode_link_app_check_failed">No se pudo verificar esta copia de la app, así que este episodio no puede cargarse. Actualiza la app y vuelve a abrir el enlace.</string>
     <string name="episode_link_copied">Enlace copiado</string>
+    <string name="episode_vote_failed">No se pudo guardar tu voto. Revisa tu conexión e inténtalo de nuevo.</string>
 </resources>

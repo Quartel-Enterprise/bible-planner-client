@@ -24,6 +24,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
@@ -79,6 +80,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePlayerReferenceOpener)
     factoryOf(::EpisodePlayerLanguageSwitcher)
     factoryOf(::EpisodePlayerSeriesActions)
+    // Why: one per player screen, which keeps the vote tapped signed out until an account signs in.
+    factoryOf(::EpisodePlayerVoteActions)
     factoryOf(::EpisodePlayerUiStateMapper)
     factoryOf(::EpisodeMiniPlayerUiModelMapper)
     factoryOf(::EpisodeShareLinkParser)
@@ -112,6 +115,7 @@ val featureEpisodesModule = module {
             uiStateMapper = get(),
             linkShareFeedback = get(),
             autoPlaySetting = get(),
+            voteActions = get(),
             trackEvent = get(),
             observeBookSeries = get(),
             localeObserver = get(),

@@ -81,6 +81,8 @@
 "parts_collapsed" = "Closed";
 "part_current" = "Playing now";
 "share" = "Share";
+"like" = "Like";
+"dislike" = "Dislike";
 "copy_link" = "Copy episode link";
 "copy_link_at" = "Copy link at this moment (%@)";
 "autoplay" = "Autoplay";

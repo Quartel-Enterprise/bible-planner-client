@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelinePartModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.book.BookId
@@ -325,6 +326,7 @@ internal class EpisodePlayerUiStateMapperTest {
                 hasPreviousEpisode = false,
                 episodes = emptyList(),
                 isFinished = false,
+                vote = null,
                 download = EpisodeRowDownload.Hidden,
                 countdownSeconds = null,
                 shareLink = "https://www.bibleplanner.app/e/gen/1?lang=en",
@@ -333,6 +335,21 @@ internal class EpisodePlayerUiStateMapperTest {
             ),
             state,
         )
+    }
+
+    @Test
+    fun `GIVEN a dislike on the episode WHEN mapping THEN shows the dislike`() {
+        // Given
+        val playback = playback(session = genesisSession())
+
+        // When
+        val state = map(
+            playback = playback,
+            vote = EpisodeVoteModel.DISLIKE,
+        )
+
+        // Then
+        assertEquals(EpisodeVoteModel.DISLIKE, assertIs<EpisodePlayerUiState.Loaded>(state).vote)
     }
 
     @Test
@@ -1635,6 +1652,7 @@ internal class EpisodePlayerUiStateMapperTest {
         position: Duration = Duration.ZERO,
         input: EpisodePlayerInputModel? = genesisInput,
         local: EpisodePlayerLocalStateModel = local(),
+        vote: EpisodeVoteModel? = null,
         pendingCelebrationEpisodeCount: Int? = null,
     ): EpisodePlayerUiState = mapper.toUiState(
         bookId = BookId.GEN,
@@ -1642,6 +1660,7 @@ internal class EpisodePlayerUiStateMapperTest {
         position = position,
         input = input,
         local = local,
+        vote = vote,
         pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
     )
 

@@ -1583,6 +1583,8 @@ export const messages: Record<Locale, Messages> = {
       cancel: 'Cancel',
       seePro: 'See Pro',
       transcript: 'Transcript',
+      like: 'Like',
+      dislike: 'Dislike',
       transcriptHint: 'Select a line to jump to it',
       fullScreen: 'Full screen',
       exitFullScreen: 'Exit full screen',
@@ -3002,6 +3004,8 @@ export const messages: Record<Locale, Messages> = {
       cancel: 'Cancelar',
       seePro: 'Conhecer o Pro',
       transcript: 'Transcrição',
+      like: 'Gostei',
+      dislike: 'Não gostei',
       transcriptHint: 'Selecione uma frase para ir até ela',
       fullScreen: 'Tela cheia',
       exitFullScreen: 'Sair da tela cheia',
@@ -4425,6 +4429,8 @@ export const messages: Record<Locale, Messages> = {
       cancel: 'Cancelar',
       seePro: 'Conocer Pro',
       transcript: 'Transcripción',
+      like: 'Me gusta',
+      dislike: 'No me gusta',
       transcriptHint: 'Selecciona una frase para ir a ella',
       fullScreen: 'Pantalla completa',
       exitFullScreen: 'Salir de pantalla completa',
@@ -5157,6 +5163,8 @@ export interface EpisodePlayerMessages {
   cancel: string
   seePro: string
   transcript: string
+  like: string
+  dislike: string
   transcriptHint: string
   fullScreen: string
   exitFullScreen: string

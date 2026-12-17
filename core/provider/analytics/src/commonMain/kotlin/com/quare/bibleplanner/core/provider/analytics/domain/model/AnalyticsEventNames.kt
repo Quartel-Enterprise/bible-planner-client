@@ -391,6 +391,7 @@ object AnalyticsEventNames {
     const val EPISODE_DOWNLOADS_DELETED_ALL = "episode_downloads_deleted_all"
     const val EPISODE_SERIES_COMPLETED = "episode_series_completed"
     const val EPISODE_LISTENED_TOGGLED = "episode_listened_toggled"
+    const val EPISODE_VOTED = "episode_voted"
     const val EPISODE_MINI_PLAYER_CLICKED = "episode_mini_player_clicked"
     const val EPISODE_MINI_PLAYER_CONTROL_CLICKED = "episode_mini_player_control_clicked"
     const val EPISODE_MINI_PLAYER_CLOSED = "episode_mini_player_closed"

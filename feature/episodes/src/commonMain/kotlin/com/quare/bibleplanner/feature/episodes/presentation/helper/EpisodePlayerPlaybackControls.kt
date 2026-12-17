@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 
 /*
  * Why: the watch page's play/pause and the system Picture-in-Picture window's buttons drive the same player and are
@@ -25,6 +26,35 @@ internal class EpisodePlayerPlaybackControls(
             params = mapOf(AnalyticsParams.CONTROL to session.toPlayPauseControl()),
         )
         playbackController.togglePlayPause()
+    }
+
+    // Why: play/pause and the window's events in one call, which keeps the page's ViewModel within its size.
+    fun onEvent(
+        event: EpisodePlayerUiEvent,
+        session: EpisodePlaybackSessionModel?,
+        bookId: BookId,
+        episodeNumber: Int,
+        playNext: () -> Unit,
+    ) {
+        when (event) {
+            EpisodePlayerUiEvent.OnPlayPauseClick -> onPlayPauseClick(session)
+
+            is EpisodePlayerUiEvent.OnPictureInPictureChange -> onPictureInPictureChange(
+                isActive = event.isActive,
+                isDismissed = event.isDismissed,
+                session = session,
+                bookId = bookId,
+                episodeNumber = episodeNumber,
+            )
+
+            is EpisodePlayerUiEvent.OnPictureInPictureControlClick -> onPictureInPictureControlClick(
+                control = event.control,
+                session = session,
+                playNext = playNext,
+            )
+
+            else -> Unit
+        }
     }
 
     fun onPictureInPictureChange(

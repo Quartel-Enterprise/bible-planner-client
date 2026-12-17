@@ -12,6 +12,9 @@ import type {
   VoiceSearchState,
 } from '@/features/search/model'
 
+/** A thumbs up or down on an episode, as the presenter names it. */
+export type EpisodeVote = 'like' | 'dislike'
+
 /** The id of the open series' title, which names the panel the main screen draws it in. One series shows at a time. */
 export const SERIES_TITLE_ID = 'open-series-title'
 
@@ -341,6 +344,8 @@ export interface EpisodePlayer {
   readonly episodes: readonly EpisodeRow[]
   /** Whether the episode on screen is completed. */
   readonly isFinished: boolean
+  /** The person's thumbs on the episode on screen ("like" or "dislike"); null with none, signed out, or not known yet. */
+  readonly vote: string | null | undefined
   /** Counts down to the next episode once this one ends; null when none plays on by itself. */
   readonly countdownSeconds: number | null | undefined
   /** The episode's link in the app's language, and the same link starting at the position (null at the start). */
@@ -395,6 +400,8 @@ export interface EpisodePlayerEvents {
   handleEpisodeRowClick(episodeNumber: number): void
   /** isFinished is what the episode is marked as. */
   handleFinishedToggle(episodeNumber: number, isFinished: boolean): void
+  /** The thumb tapped; tapping the chosen one again clears the vote, and signed out it opens the login. */
+  handleVoteClick(vote: EpisodeVote): void
   /** Reports a share the page did itself: method "share_sheet" or "copy", source where it was shared from. */
   handleLinkShare(episodeNumber: number, method: EpisodeLinkShareMethod, source: EpisodeLinkShareSource, hasStartTime: boolean): void
   handleSheetOpen(sheet: EpisodePlayerSheetKey): void

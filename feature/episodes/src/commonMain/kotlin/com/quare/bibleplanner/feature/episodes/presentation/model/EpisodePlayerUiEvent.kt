@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSpeed
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -150,6 +151,16 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.EPISODE_LISTENED_TOGGLED,
         )
+    }
+
+    /*
+     * Why: the thumb tapped; the vote it leaves (that one, the other, or none) and whether it opens the login are the
+     * ViewModel's.
+     */
+    data class OnVoteClick(
+        val vote: EpisodeVoteModel,
+    ) : EpisodePlayerUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(AnalyticsEventNames.EPISODE_VOTED)
     }
 
     // Why: the platform shares or copies the link itself (the system sheet, the clipboard), so this only reports it.
