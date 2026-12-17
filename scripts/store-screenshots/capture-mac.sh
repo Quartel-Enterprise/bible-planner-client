@@ -118,8 +118,8 @@ restore_defaults() {
     # captures wrote stay. `defaults read` succeeds on an emptied domain too, so a saved export can hold no keys.
     defaults delete "$BUNDLE_ID" 2> /dev/null || true
     if [ "$had_defaults" != true ]; then
-        # Why: a first run finds no container for save_defaults to check, and without Full Disk Access the delete
-        # above fails as quietly as on a domain that is already empty.
+        # Why: when ~/Library/Containers held no container for save_defaults to check, a missing Full Disk Access
+        # shows only now, and the delete above then fails as quietly as on a domain that is already empty.
         if [ -d "$CONTAINER" ] && { defaults read "$BUNDLE_ID" > /dev/null 2>&1 \
             || ! ls "$CONTAINER/Data/Library" > /dev/null 2>&1; }; then
             echo "❌ Couldn't remove the defaults the captures left (the language and window frame) from" \
