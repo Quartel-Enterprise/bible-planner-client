@@ -150,7 +150,7 @@ release, and a job run again, fold on its own. The order new, improved, fixed ho
 
 | Where | What | When |
 | --- | --- | --- |
-| The apps | The version's entry of the bundled files, folded before `android-build` and `ios-build` pack them. The Mac and web apps bundle what `main` has, so they get a version's notes with its merge-back | Every release |
+| The apps | The version's entry of the bundled files, folded before `android-build` and `ios-build` pack them, and before the release's `react` job builds the website. The Mac app bundles what `main` has, so it gets a version's notes with its merge-back | Every release |
 | Google Play | `common` + `android` of the entry, per listing locale, cut to 500 characters (`fastlane android upload`) | Every release |
 | The App Store | `common` + `ios`, per listing locale (`fastlane ios submit`) | Every release |
 | The GitHub release | The English entry, one section per platform ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)) | Every release |

@@ -239,12 +239,12 @@ Nobody edits those files for a new version. The release **folds** the fragments 
 (`node scripts/release/release-notes.mjs collect <version> --ref <commit>`), under the version's
 plain `X.Y.Z` key, new notes first and fixes last:
 
-- Every job that packs or reads the files folds first, in its own checkout: `android-build` and
-  `ios-build` (the apps bundle them), `android-upload` and `ios-submit` (the stores' text) and
-  `finalize` (the GitHub release). They all fold the fragments of the commit `plan` read, and the
-  two builds check that commit out, so a pull request merged while the run waits for approval is
-  in neither the build nor its notes; a test of the script fails when a job reads the notes without
-  folding. The upload jobs and `finalize` check out `main`.
+- Every job that packs or reads the files folds first, in its own checkout: `android-build`,
+  `ios-build` and `react` (the apps and the website bundle them), `android-upload` and
+  `ios-submit` (the stores' text) and `finalize` (the GitHub release). They all fold the fragments
+  of the commit `plan` read, and the three builds check that commit out, so a pull request merged
+  while the run waits for approval is in neither the build nor its notes; a test of the script
+  fails when a job reads the notes without folding. The upload jobs and `finalize` check out `main`.
 - A **stable** version leaves out the `betaOnly` notes. Its merge-back commits the folded files and
   removes from `release-notes/unreleased/` the fragments that commit had.
 - A **pre-release** folds every note, and commits nothing of it: the fragments stay for the next
