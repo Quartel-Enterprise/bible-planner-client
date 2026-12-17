@@ -291,7 +291,12 @@ class EpisodesViewModel internal constructor(
             val query = list.query
             val options = list.options
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
-            val isFiltering = options.activeFilters.isNotEmpty()
+            val filterOptions = catalogFilter.toOptions(
+                activeFilters = options.activeFilters,
+                downloaded = list.downloaded,
+            )
+            // Why: only the filters the menu offers count, so one it no longer shows can't hide the continue card.
+            val isFiltering = filterOptions.any { option -> option.isSelected }
             val search = catalogSearcher.search(
                 query = query,
                 books = bookUiMapper.toBooks(
@@ -329,17 +334,16 @@ class EpisodesViewModel internal constructor(
                 isSearchEmpty = query.isNotBlank() && search.books.isEmpty() && search.notice == null,
                 isFilterEmpty = query.isBlank() && isFiltering && search.books.isEmpty(),
                 sortOrder = options.sortOrder,
-                sortedBooks = search.books
-                    .sortByName(
+                sortedBooks = if (options.sortOrder == null) {
+                    emptyList()
+                } else {
+                    search.books.sortByName(
                         sortOrder = options.sortOrder,
                         nameOf = EpisodeBookUiModel::name,
-                    ).takeIf { options.sortOrder != null }
-                    .orEmpty(),
+                    )
+                },
                 isSortMenuVisible = options.isSortMenuVisible,
-                filterOptions = catalogFilter.toOptions(
-                    activeFilters = options.activeFilters,
-                    downloaded = list.downloaded,
-                ),
+                filterOptions = filterOptions,
                 isFilterMenuVisible = options.isFilterMenuVisible,
                 hasFailedSeries = catalog.hasFailedSeries,
                 voiceSearch = voiceSearch.state,

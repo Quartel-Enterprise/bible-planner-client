@@ -374,11 +374,12 @@ internal class EpisodeCatalogFilterTest {
         series: List<EpisodeSeriesProgressModel> = this.series,
         books: List<EpisodeBookUiModel> = this.books,
         downloaded: EpisodeDownloadedBooksModel = noDownloads,
-    ): List<EpisodeBookUiModel> = filter.filter(
-        books = books,
-        series = series,
-        activeFilters = activeFilters,
-        downloaded = downloaded,
+    ): List<EpisodeBookUiModel> = books.filter(
+        filter.createPredicate(
+            series = series,
+            activeFilters = activeFilters,
+            downloaded = downloaded,
+        ),
     )
 
     private fun publishedBook(

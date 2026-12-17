@@ -15,31 +15,25 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterT
 internal class EpisodeCatalogFilter(
     private val bookGroupMapper: BookGroupMapper,
 ) {
-    fun filter(
-        books: List<EpisodeBookUiModel>,
-        series: List<EpisodeSeriesProgressModel>,
-        activeFilters: Set<EpisodeFilterType>,
-        downloaded: EpisodeDownloadedBooksModel,
-    ): List<EpisodeBookUiModel> = books.filter(
-        createPredicate(
-            series = series,
-            activeFilters = activeFilters,
-            downloaded = downloaded,
-        ),
-    )
-
+    // Why: an active filter the menu no longer offers can't be turned off there, so it no longer hides anything.
     fun createPredicate(
         series: List<EpisodeSeriesProgressModel>,
         activeFilters: Set<EpisodeFilterType>,
         downloaded: EpisodeDownloadedBooksModel,
     ): (EpisodeBookUiModel) -> Boolean {
-        if (activeFilters.isEmpty()) return { true }
+        val offeredFilters = activeFilters.filter { filterType ->
+            isOffered(
+                filterType = filterType,
+                downloaded = downloaded,
+            )
+        }
+        if (offeredFilters.isEmpty()) return { true }
         val startedBookIds = series
             .filter(::isStarted)
             .map { seriesProgress -> seriesProgress.series.bookId }
             .toSet()
         return { book ->
-            activeFilters.all { filterType ->
+            offeredFilters.all { filterType ->
                 book.matches(
                     filterType = filterType,
                     isStarted = book.bookId in startedBookIds,
@@ -49,18 +43,27 @@ internal class EpisodeCatalogFilter(
         }
     }
 
-    // Why: Downloaded is offered only where episodes can be downloaded.
     fun toOptions(
         activeFilters: Set<EpisodeFilterType>,
         downloaded: EpisodeDownloadedBooksModel,
     ): List<FilterOptionModel<EpisodeFilterType>> = EpisodeFilterType.entries
-        .filter { filterType -> filterType != EpisodeFilterType.Downloaded || downloaded.isSupported }
-        .map { filterType ->
+        .filter { filterType ->
+            isOffered(
+                filterType = filterType,
+                downloaded = downloaded,
+            )
+        }.map { filterType ->
             FilterOptionModel(
                 type = filterType,
                 isSelected = filterType in activeFilters,
             )
         }
+
+    // Why: Downloaded is offered only where episodes can be downloaded.
+    private fun isOffered(
+        filterType: EpisodeFilterType,
+        downloaded: EpisodeDownloadedBooksModel,
+    ): Boolean = filterType != EpisodeFilterType.Downloaded || downloaded.isSupported
 
     private fun EpisodeBookUiModel.matches(
         filterType: EpisodeFilterType,

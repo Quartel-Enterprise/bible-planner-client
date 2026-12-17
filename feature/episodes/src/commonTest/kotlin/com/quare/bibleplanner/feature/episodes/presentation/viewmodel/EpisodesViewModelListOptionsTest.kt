@@ -540,6 +540,22 @@ internal class EpisodesViewModelListOptionsTest {
         }
 
     @Test
+    fun `GIVEN the downloaded filter on WHEN downloads stop being supported THEN lists every series again`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodesUiEvent.OnToggleFilter(EpisodeFilterType.Downloaded))
+
+            // When
+            downloads.value = downloads.value.copy(isSupported = false)
+
+            // Then
+            val state = getLoadedState()
+            assertFalse(state.isFilterEmpty)
+            assertEquals(5, state.groupedBookIds().size)
+        }
+
+    @Test
     fun `GIVEN the New Testament on WHEN misspelling Exodus THEN neither lists nor suggests it`() =
         viewModelStore.runTest {
             // Given

@@ -81,7 +81,6 @@ export interface BooksMessages {
   clearSearch: string
   testament: string
   testamentAll: string
-  filter: string
   filterOptions: Record<BookFilterKey, string>
   viewOptions: string
   layout: string
@@ -780,7 +779,6 @@ export const messages: Record<Locale, Messages> = {
       clearSearch: 'Clear search',
       testament: 'Testament',
       testamentAll: 'All',
-      filter: 'Filter',
       filterOptions: { only_read: 'Read', only_unread: 'Unread', favorites: 'Favorites' },
       viewOptions: 'View Options',
       layout: 'Layout',
@@ -2202,7 +2200,6 @@ export const messages: Record<Locale, Messages> = {
       clearSearch: 'Limpar pesquisa',
       testament: 'Testamento',
       testamentAll: 'Todos',
-      filter: 'Filtrar',
       filterOptions: { only_read: 'Lidos', only_unread: 'Não lidos', favorites: 'Favoritos' },
       viewOptions: 'Opções de exibição',
       layout: 'Layout',
@@ -3635,7 +3632,6 @@ export const messages: Record<Locale, Messages> = {
       clearSearch: 'Borrar búsqueda',
       testament: 'Testamento',
       testamentAll: 'Todos',
-      filter: 'Filtrar',
       filterOptions: { only_read: 'Leídos', only_unread: 'No leídos', favorites: 'Favoritos' },
       viewOptions: 'Opciones de visualización',
       layout: 'Diseño',
