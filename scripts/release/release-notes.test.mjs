@@ -577,10 +577,10 @@ describe("the release workflow", () => {
   const FOLD = 'node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"';
   // What reads the bundled files: the builds that pack them, the lanes that write the stores' "What's New" from
   // them, and the GitHub release.
-  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane ios build", "fastlane ios submit", "scripts/github_release_notes.py"];
+  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane ios build", "fastlane ios submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy"];
 
   test("has the jobs the test knows", () => {
-    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "finalize", "site-release-notes"]);
+    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "react", "finalize", "site-release-notes"]);
   });
 
   for (const reader of READERS) {
@@ -594,7 +594,7 @@ describe("the release workflow", () => {
   }
 
   test("builds the commit the plan read, so the code that ships is the code of its notes", () => {
-    for (const name of ["android-build", "ios-build"]) {
+    for (const name of ["android-build", "ios-build", "react"]) {
       assert.match(jobs[name], /uses: actions\/checkout@v\d+\n        with:\n          ref: \$\{\{ needs\.plan\.outputs\.notes_ref \}\}/, name);
       assert.equal(jobs[name].includes("ref: main"), false, name);
     }

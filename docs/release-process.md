@@ -1,14 +1,14 @@
 # Release Process
 
-This document explains how Bible Planner is released to the **Google Play Store** and the
-**Apple App Store** through the automated pipeline defined in
+This document explains how Bible Planner is released to the **Google Play Store**, the
+**Apple App Store** and the website, **web.bibleplanner.app**, through the automated pipeline defined in
 [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 
 ## Overview
 
 A release is a single manual action: you run the **release** workflow from the GitHub Actions
 tab. The pipeline resolves the version from the [release notes](release-notes.md) the pull requests
-left, pauses for your approval, builds and uploads the mobile apps with those notes, and then tags
+left, pauses for your approval, builds and uploads the mobile apps with those notes, deploys the website at the same version, and then tags
 the release and merges the version bump back into `main`.
 
 Nothing is created or published before you approve the run, and all credentials live in the
@@ -31,6 +31,8 @@ flowchart TD
     V -.->|never blocks| E3
     D2 --> F[finalize]
     E3 --> F
+    D2 -->|stable all only| W[react<br/>web.bibleplanner.app]
+    E3 --> W
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
     F1 --> F2[Open + squash-merge the merge-back PR into main]
     F2 --> F3([Publish GitHub Release X.Y.Z])
@@ -47,6 +49,7 @@ flowchart TD
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
 | `ios-submit` | macOS | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
+| `react` | ubuntu | yes | For a stable release of `all` only, once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
 
@@ -62,6 +65,7 @@ picks up from the job that failed:
 | `ios-upload` | The binary upload | The IPA build |
 | One locale's upload job of `android-screenshots` | That locale's screenshot upload | The render, and the other locales' uploads |
 | `ios-submit` | The listing update and the review submission | The IPA build, the binary upload, the screenshots |
+| `react` | The website's build and deploy | Every store job |
 
 The jobs that depend on the retried one run again after it. Three of them are built for that:
 
@@ -467,7 +471,8 @@ All secrets are stored in the `Production` environment, never committed:
 `ANDROID_KEY_PASSWORD`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICES_JSON`,
 `GOOGLE_SERVICE_INFO_PLIST`, `APP_STORE_CONNECT_API_KEY_ID`,
 `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `MATCH_PASSWORD`,
-`MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, and `SITE_RELEASE_NOTES_TOKEN`
+`MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+(the website's deploy, see [docs/ci.md](ci.md)), and `SITE_RELEASE_NOTES_TOKEN`
 ([The site's token](#the-sites-token)), the only one a release works without.
 
 `LOCAL_PROPERTIES` holds the contents of `local.properties` (minus `sdk.dir`) — the

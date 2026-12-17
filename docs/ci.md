@@ -657,6 +657,10 @@ cold build.
 
 `web-site.yml` builds the public website from `web/`: it runs only by hand (`workflow_dispatch`),
 only on `main`, in the `Production` environment, whose approval guards the `LOCAL_PROPERTIES` secret.
+A stable release deploys the site too, from the same steps (the `web-deploy` action), in
+`release.yml`'s `react` job, at the released version and with its notes
+([release process](release-process.md)). `web-site.yml` is for publishing `main` between releases,
+never while one is going: until its merge-back lands, `main` still has the previous version.
 BuildKonfig bakes local.properties' keys into the shared library as plain strings that anyone can
 read in the published bundle, so the job writes only the keys a browser may see
 (`scripts/build_web_site.sh --write-properties`, which keeps its `BROWSER_KEYS`), and fails on an
@@ -669,8 +673,9 @@ needs before it serves the domain, plus a CNAME at the domain's DNS host to
 `bible-planner-web.pages.dev`; the workflow sets up neither).
 The deploy reads the Production environment's `CLOUDFLARE_API_TOKEN` (an account token with
 Cloudflare Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`; without them the job warns and only uploads the
-artifact. wrangler is pinned to an exact version, since it runs with the token, and the workflow
-queues a second run rather than cancelling one that is deploying. `web/public/_headers`, which Vite
+artifact (the release's job fails instead). wrangler is pinned to an exact version, since it runs
+with the token, and both deploy jobs share the `web-deploy-production` concurrency group, which
+queues a second deploy rather than cancelling one that is deploying. `web/public/_headers`, which Vite
 copies into `web/dist`, gives Pages the response headers: COOP and COEP (`credentialless`) so the
 SQLite worker's fallback OPFS VFS gets `SharedArrayBuffer`, and an immutable cache for `assets/`.
 `index.html` loads the hashed bundles in `assets/`, which a host can cache for good, and the app
