@@ -31,7 +31,7 @@ flowchart TD
     V -.->|never blocks| E3
     D2 --> F[finalize]
     E3 --> F
-    D2 -->|stable all only| W[react<br/>web.bibleplanner.app]
+    D2 -->|public release of all only| W[react<br/>web.bibleplanner.app]
     E3 --> W
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
     F1 --> F2[Open + squash-merge the merge-back PR into main]
@@ -49,7 +49,7 @@ flowchart TD
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
 | `ios-submit` | macOS | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
-| `react` | ubuntu | yes | For a stable release of `all` only, once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
+| `react` | ubuntu | yes | For a public release of `all` only (stable, production track, Android rolled out, iOS submitted for review), once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
 

@@ -605,6 +605,24 @@ describe("the release workflow", () => {
     for (const [name, text] of others) assert.equal(/release_notes|stage_play_changelogs|fastlane (android|ios) (build|submit)/.test(text), false, name);
   });
 
+  test("deploys the website only for a public release of both apps, once both stores took the build", () => {
+    const job = jobs.react;
+    assert.match(job, /needs: \[plan, android-upload, ios-submit\]/);
+    for (const condition of [
+      "!cancelled()",
+      "inputs.platforms == 'all'",
+      "!inputs.prerelease",
+      "inputs.track == 'production'",
+      "inputs.complete_android_release",
+      "inputs.submit_ios_for_review",
+      "needs.android-upload.result == 'success'",
+      "needs.ios-submit.result == 'success'",
+    ]) {
+      assert.ok(job.includes(condition), condition);
+    }
+    for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
+  });
+
   test("sends a stable version's notes to the site once it is tagged, with nothing waiting on it", () => {
     const job = jobs["site-release-notes"];
     assert.match(job, /needs: \[plan, finalize\]/);

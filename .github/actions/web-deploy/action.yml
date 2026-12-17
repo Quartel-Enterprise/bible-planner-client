@@ -3,7 +3,9 @@ description: >-
   Builds the React app in web/ (scripts/build_web_site.sh) with the production keys a browser may see, runs its lint
   and unit tests, uploads web/dist as the web-site artifact and deploys it to the Cloudflare Pages project
   bible-planner-web, served at https://web.bibleplanner.app. The caller checks out the commit to publish, and sets
-  GRADLE_CACHE_READ_ONLY=true on its job (see the gradle action for why that is an environment variable).
+  GRADLE_CACHE_READ_ONLY=true on its job (see the gradle action for why that is an environment variable). Only
+  for read-only Gradle caches: nested here, the gradle action's inputs reach setup-gradle's post step empty, so
+  a caller that saved the cache would lose its encrypted configuration cache.
 
 inputs:
   local-properties:
@@ -77,6 +79,8 @@ runs:
         path: web/dist/
         if-no-files-found: error
         retention-days: 30
+        # Why: "Re-run failed jobs" after a failed deploy uploads it again in the same run.
+        overwrite: true
 
     # Why: wrangler deploys the artifact's files as they are; Pages creates no build of its own.
     - name: Deploy to Cloudflare Pages

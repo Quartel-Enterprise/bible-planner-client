@@ -496,8 +496,9 @@ jobs:
   # The website, deployed with the stores so web.bibleplanner.app tells the same version: it bakes the
   # versionName into the shared library (BuildKonfig's APP_VERSION) and shows the notes from the bundled
   # JSON files, so it is built from the commit `plan` read, bumped and with that commit's notes folded, as
-  # the store builds are. Stable releases of both apps only: a beta never reaches the public site, and a
-  # single-store run is a retry or a test, not a release. It waits for both stores to take the build, as
+  # the store builds are. Public releases of both apps only: a beta, a testing track, a draft Android
+  # rollout or an iOS build left unsubmitted never reaches the public site, and a single-store run is a
+  # retry or a test, not a release. It waits for both stores to take the build, as
   # finalize does, so a release that failed on the way never leaves the site telling a version no store
   # has. Nothing waits on it, finalize included, and "Re-run failed jobs" deploys it again on its own.
   #
@@ -509,12 +510,16 @@ jobs:
       ${{ !cancelled()
       && inputs.platforms == 'all'
       && !inputs.prerelease
+      && inputs.track == 'production'
+      && inputs.complete_android_release
+      && inputs.submit_ios_for_review
       && needs.android-upload.result == 'success'
       && needs.ios-submit.result == 'success' }}
     runs-on: ubuntu-latest
     environment: Production
-    # Shared with web-site.yml: two deploys to the same Pages project queue instead of racing, and the
-    # last one to finish is what the site serves.
+    # Shared with web-site.yml, so two deploys to the same Pages project never run at once. GitHub keeps
+    # one pending job per group: a web-site.yml dispatch while this one waits cancels it, and it has to be
+    # run again ("Re-run failed jobs").
     concurrency:
       group: web-deploy-production
       cancel-in-progress: false
