@@ -524,9 +524,10 @@ jobs:
           SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
 
   # The Mac app, the native macosApp target, on the Mac App Store: the macOS platform of the iOS app's App
-  # Store Connect record (com.quare.bibleplanner.BiblePlanner), with the version and the build number iOS ships. The same four stages as
-  # iOS, each a job of its own for "Re-run failed jobs". None of them holds Android or iOS back: finalize
-  # waits for macos-submit to end but tags and merges back whether or not the Mac got through.
+  # Store Connect record (com.quare.bibleplanner.BiblePlanner), with the version and the build number iOS
+  # ships. The same four stages as iOS, each a job of its own for "Re-run failed jobs". None of them holds
+  # Android or iOS back: finalize waits for macos-submit to end but tags and merges back whether or not the
+  # Mac got through.
   macos-build:
     name: macOS — build the package
     needs: plan
