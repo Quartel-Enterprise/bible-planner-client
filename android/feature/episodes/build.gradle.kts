@@ -10,6 +10,7 @@ dependencies {
     implementation(projects.core.episodes)
     implementation(projects.core.chapterListening)
     implementation(projects.core.utils)
+    implementation(libs.compose.shimmer)
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.coil.compose)

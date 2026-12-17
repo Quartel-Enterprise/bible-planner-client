@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "Episodes search works like the Books search: type or say a passage like “Genesis 3” to find the episode about it, and a misspelled book still finds its series.",
+        "pt": "A busca de Episódios funciona como a de Livros: digite ou fale uma passagem como “Gênesis 3” para achar o episódio sobre ela, e um livro escrito errado ainda encontra a série.",
+        "es": "La búsqueda de Episodios funciona como la de Libros: escribe o di un pasaje como “Génesis 3” para encontrar el episodio sobre él, y un libro mal escrito igual encuentra su serie."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "The Episodes tab and series pages show a preview of their rows while they load, instead of a spinner.",
+        "pt": "A aba Episódios e as páginas das séries mostram uma prévia das linhas enquanto carregam, em vez de um indicador girando.",
+        "es": "La pestaña Episodios y las páginas de las series muestran una vista previa de sus filas mientras cargan, en lugar de un indicador girando."
+      }
+    }
+  ]
+}

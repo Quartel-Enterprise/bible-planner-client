@@ -158,6 +158,25 @@ internal class EpisodeLanguagePickerTest {
     }
 
     @Test
+    fun `GIVEN a series with its own cover WHEN finding its cover THEN uses it instead of a thumbnail`() {
+        // Given
+        val genesis = series(
+            bookId = BookId.GEN,
+            episodes = listOf(illustratedEpisode(0)),
+            coverUrl = "https://media.example/podcasts/genesis/00/v1/cover.webp",
+        )
+
+        // When
+        val coverUrl = picker.findCoverUrlOrNull(
+            series = genesis,
+            appLanguage = Language.PORTUGUESE_BRAZIL,
+        )
+
+        // Then
+        assertEquals("https://media.example/podcasts/genesis/00/v1/cover.webp", coverUrl)
+    }
+
+    @Test
     fun `GIVEN a series without an introduction WHEN finding its cover THEN uses its lowest numbered episode`() {
         // Given
         val genesis = series(

@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -13,6 +14,8 @@ import com.quare.bibleplanner.android.designsystem.layout.LocalHostedTabBarHeigh
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
 import com.quare.bibleplanner.android.designsystem.layout.ReserveHostedTabBarHeightEffect
 import com.quare.bibleplanner.android.designsystem.layout.rememberRootMiniPlayerHeight
+import com.quare.bibleplanner.android.designsystem.search.VoiceSearchOverlay
+import com.quare.bibleplanner.android.designsystem.search.rememberVoiceSearchController
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -44,7 +47,8 @@ private fun BooksTabEntryContent() {
         }
     }
     val revealHostedTabBar = LocalRevealHostedTabBar.current
-    val voiceSearch = rememberBooksVoiceSearchController(onEvent = viewModel::onEvent)
+    val voiceSearchEvents = remember(viewModel) { BooksVoiceSearchEvents(viewModel::onEvent) }
+    val voiceSearch = rememberVoiceSearchController(voiceSearchEvents)
     ActionCollector(viewModel.uiAction) { action ->
         when (action) {
             BooksUiAction.ScrollToTop -> {
@@ -86,9 +90,10 @@ private fun BooksTabEntryContent() {
             },
         )
         (state as? BooksUiState.Success)?.let { successState ->
-            BooksVoiceSearchOverlay(
+            VoiceSearchOverlay(
                 voiceSearch = successState.voiceSearch,
-                onEvent = viewModel::onEvent,
+                hint = stringResource(R.string.books_voice_hint),
+                events = voiceSearchEvents,
             )
         }
     }

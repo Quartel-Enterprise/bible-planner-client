@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.books.presentation.viewmodel
 import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceModel
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
+import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -10,7 +11,6 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
-import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch

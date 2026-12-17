@@ -1,5 +1,5 @@
 import { NavigationPresenter, type JsRoute } from 'bibleplanner-shared'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { AppFrame } from '@/app/AppFrame'
 import { tabOwning } from '@/app/mainTabs'
@@ -55,6 +55,7 @@ import { ReaderAppearanceDialog } from '@/features/reader-appearance/ReaderAppea
 import { ReleaseNotesScreen } from '@/features/release-notes/ReleaseNotesScreen'
 import { ShareVerseDialog } from '@/features/share-verse/ShareVerseDialog'
 import { ShareVerseImageDialog } from '@/features/share-verse/ShareVerseImageDialog'
+import { useRootSyncStatus } from '@/features/sync-status/useRootSyncStatus'
 import { StudySuggestionDialog } from '@/features/study-suggestion/StudySuggestionDialog'
 import { SubscriptionDetailsDialog } from '@/features/subscription-details/SubscriptionDetailsDialog'
 import { VerseNoteDialog } from '@/features/verse-note/VerseNoteDialog'
@@ -245,7 +246,7 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
   }, [stack, isLinkShown])
   return (
     <AppPreferencesProvider>
-      <RootSnackbarProvider>
+      <SyncStatusSnackbarProvider>
         <div className="min-h-svh bg-background text-foreground">
           {episodeLink.bannerHref !== null && <ContinueInAppBanner href={episodeLink.bannerHref} />}
           {navigation && stack ? (
@@ -289,7 +290,16 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
             <LoadingState />
           )}
         </div>
-      </RootSnackbarProvider>
+      </SyncStatusSnackbarProvider>
     </AppPreferencesProvider>
   )
+}
+
+/*
+ * Why: the first sync's status is watched here rather than in App, so each of its changes re-renders the snackbar
+ * only, not every screen the app keeps mounted.
+ */
+function SyncStatusSnackbarProvider({ children }: { children: ReactNode }) {
+  const syncStatus = useRootSyncStatus()
+  return <RootSnackbarProvider syncStatus={syncStatus}>{children}</RootSnackbarProvider>
 }

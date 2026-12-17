@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private const val PLACEHOLDER_ALPHA = 0.6f
 private val topBarMaxWidth = 800.dp
@@ -43,6 +45,7 @@ private val barSidePadding = 16.dp
 internal fun EpisodesTopBar(
     query: String,
     isScrolled: Boolean,
+    isVoiceSearchAvailable: Boolean,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
     val statusBarTop = WindowInsets.safeDrawing
@@ -61,6 +64,7 @@ internal fun EpisodesTopBar(
         ) {
             EpisodesSearchField(
                 query = query,
+                isVoiceSearchAvailable = isVoiceSearchAvailable,
                 onEvent = onEvent,
                 modifier = Modifier
                     .widthIn(max = topBarMaxWidth)
@@ -81,6 +85,7 @@ internal fun EpisodesTopBar(
 @Composable
 private fun EpisodesSearchField(
     query: String,
+    isVoiceSearchAvailable: Boolean,
     onEvent: (EpisodesUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -89,7 +94,7 @@ private fun EpisodesSearchField(
             SearchBarDefaults.InputField(
                 query = query,
                 onQueryChange = { text -> onEvent(EpisodesUiEvent.OnSearchQueryChange(text)) },
-                onSearch = {},
+                onSearch = { onEvent(EpisodesUiEvent.OnSearchSubmit) },
                 expanded = false,
                 onExpandedChange = {},
                 placeholder = {
@@ -114,6 +119,13 @@ private fun EpisodesSearchField(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.episodes_clear_search),
+                            )
+                        }
+                    } else if (isVoiceSearchAvailable) {
+                        IconButton(onClick = { onEvent(EpisodesUiEvent.OnVoiceSearchClick) }) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = stringResource(DesignSystemR.string.search_voice_search),
                             )
                         }
                     }

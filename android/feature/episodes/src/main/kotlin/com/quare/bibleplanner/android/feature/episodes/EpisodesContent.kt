@@ -47,6 +47,7 @@ internal fun EpisodesContent(
     listState: LazyListState,
     openBookId: BookId?,
     hostedTabBarHeight: Dp,
+    isVoiceSearchAvailable: Boolean,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -58,6 +59,7 @@ internal fun EpisodesContent(
             EpisodesTopBar(
                 query = (state as? EpisodesUiState.Loaded)?.searchQuery.orEmpty(),
                 isScrolled = isScrolled,
+                isVoiceSearchAvailable = isVoiceSearchAvailable,
                 onEvent = onEvent,
             )
         },
@@ -73,7 +75,7 @@ internal fun EpisodesContent(
                 end = innerPadding.calculateEndPadding(layoutDirection),
             ).fillMaxSize()
         when (state) {
-            EpisodesUiState.Loading -> EpisodesLoadingContent(modifier = bodyModifier.padding(bottom = bottomPadding))
+            EpisodesUiState.Loading -> EpisodesListSkeleton(modifier = bodyModifier.padding(bottom = bottomPadding))
 
             is EpisodesUiState.Failed -> EpisodesFailedContent(
                 isAppCheckRejected = state.isAppCheckRejected,
@@ -142,6 +144,10 @@ private fun EpisodesList(
                     )
                 }
             }
+            searchResults(
+                state = state,
+                onEvent = onEvent,
+            )
             bookGroups(
                 state = state,
                 openBookId = openBookId,

@@ -17,6 +17,8 @@
 "state_playing" = "Reproduciendo";
 "state_paused" = "En pausa";
 "empty_search" = "No se encontró ninguna serie";
+"search_episodes" = "Episodios";
+"search_episode" = "%1$@ · Ep. %2$ld";
 "failed" = "No se pudieron cargar los episodios. Revisa tu conexión.";
 "app_check_failed" = "No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.";
 "partial_failed" = "Algunas series no se pudieron cargar.";
@@ -54,3 +56,4 @@
 "series_completed_ok" = "Amén";
 "coming_soon" = "Próximamente";
 "coming_soon_body" = "Los episodios de este libro están en camino.";
+"voice_hint" = "Di un libro o un capítulo, como “Génesis 3”.";

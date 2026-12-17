@@ -31,6 +31,7 @@ internal class EpisodeSeriesFetcherTest {
                         parts = emptyList(),
                         episodeCount = requested.size,
                         episodes = emptyList(),
+                        cover = null,
                     )
                 }
 
@@ -118,6 +119,7 @@ internal class EpisodeSeriesFetcherTest {
             parts = emptyList(),
             episodeCount = 13,
             episodes = emptyList(),
+            cover = null,
         )
         fetcher.store(
             bookSlug = "exodus",

@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlin.time.TimeSource
 
 internal class SnapshotPuller(
     private val synchronizers: List<Synchronizer>,
@@ -15,13 +16,16 @@ internal class SnapshotPuller(
 ) {
     private val logger = Logger.withTag(LOG_TAG)
 
-    suspend fun pullAll() {
+    // Why: returns whether every dataset landed, so the first sync after a sign-in knows it is over.
+    suspend fun fetchAndApplyAll(): Boolean {
+        val start = TimeSource.Monotonic.markNow()
         val fetchedSnapshots = coroutineScope {
             synchronizers
                 .map { synchronizer ->
                     async { suspendRunCatching { synchronizer.fetchSnapshot() } }
                 }.awaitAll()
         }
+        val fetchDuration = start.elapsedNow()
         var hasFailure = false
         fetchedSnapshots.forEach { fetchedSnapshot ->
             suspendRunCatching { fetchedSnapshot.getOrThrow().apply() }
@@ -30,10 +34,12 @@ internal class SnapshotPuller(
                     logger.e(error) { "Failed to pull snapshot" }
                 }
         }
+        logger.d { "Pulled ${synchronizers.size} snapshots: fetched in $fetchDuration, done in ${start.elapsedNow()}" }
         trackEvent(
             name = if (hasFailure) AnalyticsEventNames.SYNC_FAILED else AnalyticsEventNames.SYNC_COMPLETED,
             params = emptyMap(),
         )
+        return !hasFailure
     }
 
     private companion object {

@@ -58,37 +58,3 @@ struct BooksPassageRow: View {
             .foregroundStyle(.secondary)
     }
 }
-
-/// A reference to a chapter or verse that doesn't exist: how far the book or chapter goes.
-struct BooksReferenceNoticeView: View {
-    let notice: any BookReferenceNoticeModel
-    let strings: BooksText
-
-    var body: some View {
-        Text(text)
-            .font(.subheadline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.updatesFrequently)
-    }
-
-    private var text: String {
-        if let chapter = notice as? BookReferenceNoticeModelChapterNotFound {
-            return strings.format(
-                "search_chapter_not_found",
-                chapter.bookName,
-                Int(chapter.chapterCount),
-                Int(chapter.chapterNumber)
-            )
-        }
-        if let verse = notice as? BookReferenceNoticeModelVerseNotFound {
-            return strings.format(
-                "search_verse_not_found",
-                verse.bookName,
-                Int(verse.chapterNumber),
-                Int(verse.verseCount),
-                Int(verse.verseNumber)
-            )
-        }
-        return ""
-    }
-}

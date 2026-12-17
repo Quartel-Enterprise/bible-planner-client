@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "When you sign in on a new device, your progress starts arriving sooner, and a small \"Bringing your data…\" note shows until it's all here, without stopping you from using the app.",
+        "pt": "Ao entrar na sua conta em um novo aparelho, seu progresso começa a chegar mais rápido, e um pequeno aviso \"Trazendo seus dados…\" aparece até tudo chegar, sem impedir você de usar o app.",
+        "es": "Al iniciar sesión en un dispositivo nuevo, tu progreso empieza a llegar antes, y un pequeño aviso \"Trayendo tus datos…\" aparece hasta que todo llega, sin impedirte usar la app."
+      }
+    }
+  ]
+}

@@ -112,11 +112,13 @@ internal fun series(
     bookId: BookId,
     episodes: List<EpisodeModel>,
     parts: List<EpisodeSeriesPartModel> = emptyList(),
+    coverUrl: String? = null,
 ): EpisodeSeriesModel = EpisodeSeriesModel(
     bookId = bookId,
     episodeCount = episodes.size,
     parts = parts,
     episodes = episodes,
+    coverUrl = coverUrl,
 )
 
 internal fun seriesProgress(

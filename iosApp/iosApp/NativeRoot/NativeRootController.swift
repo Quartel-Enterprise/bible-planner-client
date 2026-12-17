@@ -47,6 +47,8 @@ final class NativeRootController: PlatformViewController {
     #endif
     private var overlays: NativeRootOverlays?
     private let snackbar = NativeRootSnackbarModel()
+    /// The first sync after a sign-in, which the snackbar shows between messages.
+    private var syncStatus: ViewModelConnection<SyncStatusViewModel>?
     private var snackbarController: PlatformViewController?
     /// Built with the main page, so a root torn down before its first page never builds the main ViewModel nor
     /// tracks a tab.
@@ -134,6 +136,17 @@ final class NativeRootController: PlatformViewController {
         if let overlays {
             watches.append(overlays.snackbarWatcher.observe { [weak self] message in self?.snackbar.enqueue(message) })
         }
+        observeSyncStatus()
+    }
+
+    private func observeSyncStatus() {
+        let connection = ViewModelConnection { try NativeViewModels.shared.createSyncStatus() }
+        connection.watch { viewModel in
+            [viewModel.stateWatcher.observe { [weak self] state in
+                self?.snackbar.setSyncStatus(NativeRootSnackbarModel.SyncStatus(state.phase))
+            }]
+        }
+        syncStatus = connection
     }
 
     #if os(iOS)
@@ -212,6 +225,8 @@ final class NativeRootController: PlatformViewController {
         tabsModel?.clear()
         tabsModel = nil
         snackbar.clear()
+        syncStatus?.clear()
+        syncStatus = nil
         overlays?.dispose()
         overlays = nil
         ListSidePane.shared.closeOpenItem = nil
@@ -1176,3 +1191,15 @@ struct NativeRootView: NSViewControllerRepresentable {
     }
 }
 #endif
+
+private extension NativeRootSnackbarModel.SyncStatus {
+    /// Nil for `SyncStatusPhase.hidden`, so the snackbar shows nothing between messages.
+    init?(_ phase: SyncStatusPhase) {
+        switch phase {
+        case .bringingData: self = .bringingData
+        case .allSet: self = .allSet
+        case .failed: self = .failed
+        default: return nil
+        }
+    }
+}

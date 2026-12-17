@@ -5,17 +5,25 @@ import type { BookTitles } from '@/bridge/useBookTitles'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import type { SearchSuggestion } from '@/features/search/model'
+import { ReferenceNoticeCard } from '@/features/search/ReferenceNotice'
+import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
+import { useSearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
+import { VoiceSearchButton } from '@/features/search/VoiceSearchButton'
+import { VoiceSearchDialog } from '@/features/search/VoiceSearchDialog'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
-import { EpisodesFailed, EpisodesMessage, EpisodesSkeleton } from './EpisodesStatus'
+import { EpisodeRowItem } from './EpisodeRowItem'
+import { EpisodesFailed, EpisodesMessage, EpisodesScreenSkeleton, EpisodesSkeleton } from './EpisodesStatus'
 import { continueLabel } from './format'
 import {
   isAppCheckFailedStatus,
   isFailedStatus,
   type EpisodeBook,
   type EpisodesContinue,
+  type EpisodeSearchEpisode,
   type EpisodesEvents,
   type EpisodesState,
 } from './model'
@@ -163,16 +171,47 @@ function BookGroupSection({
   )
 }
 
+/** The episodes a reference in the search points at ("genesis 3"), each named with its book; a click plays it. */
+function SearchEpisodesSection({
+  episodes,
+  onEpisodeClick,
+}: {
+  episodes: readonly EpisodeSearchEpisode[]
+  onEpisodeClick: (episode: EpisodeSearchEpisode) => void
+}) {
+  const { episodes: strings } = useMessages()
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <SectionTitle id={titleId}>{strings.searchEpisodes}</SectionTitle>
+      <ul className="flex flex-col">
+        {episodes.map((episode) => (
+          <EpisodeRowItem
+            key={`${episode.bookId}-${String(episode.row.number)}`}
+            row={episode.row}
+            label={`${episode.bookName} · ${strings.episodeNumber(episode.row.number)}`}
+            onClick={() => {
+              onEpisodeClick(episode)
+            }}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function LoadedBody({
   state,
   titles,
   events,
   openSeries,
+  onSuggestionClick,
 }: {
   state: EpisodesState
   titles: BookTitles
   events: EpisodesEvents
   openSeries: OpenSeries | null
+  onSuggestionClick: (suggestion: SearchSuggestion) => void
 }) {
   const { episodes: strings } = useMessages()
   const openBookId = openSeries?.bookId ?? null
@@ -195,6 +234,18 @@ function LoadedBody({
         <PartialFailureRow
           onRetry={() => {
             events.handleRetryClick()
+          }}
+        />
+      )}
+      {state.searchNotice && <ReferenceNoticeCard notice={state.searchNotice} />}
+      {state.searchCorrection && (
+        <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
+      )}
+      {state.searchEpisodes.length > 0 && (
+        <SearchEpisodesSection
+          episodes={state.searchEpisodes}
+          onEpisodeClick={(episode) => {
+            events.handleSearchEpisodeClick(episode.bookId, episode.row.number)
           }}
         />
       )}
@@ -224,25 +275,43 @@ interface Props {
 
 /**
  * The Episodes tab: a search over the series, the episode to continue, and the books' series by group, as the Books
- * tab lists the books. A series opens through the shared back stack, beside the list on the desktop. It only draws the
- * state and sends events; EpisodesScreen connects it to the shared ViewModel.
+ * tab lists the books. The search works as the Books tab's: by voice, with a typo corrected to the closest book, and a
+ * reference ("genesis 3") lists the episodes it points at above the series. A series opens through the shared back
+ * stack, beside the list on the desktop. It only draws the state and sends events; EpisodesScreen connects it to the
+ * shared ViewModel.
  */
 export function EpisodesContent({ state, titles, events, openSeries }: Props) {
   const { episodes: strings } = useMessages()
-  if (!state) return <EpisodesSkeleton />
+  const { replacement, replace } = useSearchFieldReplacement(state)
+  if (!state) return <EpisodesScreenSkeleton />
+  const onSuggestionClick = (suggestion: SearchSuggestion) => {
+    if (events.handleSearchSuggestionClick(suggestion.id)) replace(suggestion.name)
+  }
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="sticky top-(--header-height,0px) z-[5] -mx-4 -mt-3 flex bg-background/90 px-4 py-3 backdrop-blur">
+        {/* Why: the field keeps its own text, so a replaced text mounts a new field that starts from it. */}
         <SearchField
-          initialQuery={state.searchQuery}
+          key={replacement?.version ?? 0}
+          initialQuery={replacement?.query ?? state.searchQuery}
           label={strings.search}
           placeholder={strings.search}
           clearLabel={strings.clearSearch}
+          emptyAction={
+            <VoiceSearchButton
+              onClick={() => {
+                events.handleVoiceSearchClick()
+              }}
+            />
+          }
           onQueryChange={(query) => {
             events.handleSearchQueryChange(query)
           }}
           onClear={() => {
             events.handleSearchClear()
+          }}
+          onSubmit={() => {
+            events.handleSearchSubmit()
           }}
         />
       </div>
@@ -255,9 +324,16 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
         />
       )}
       {state.status === 'loaded' && titles && (
-        <LoadedBody state={state} titles={titles} events={events} openSeries={openSeries} />
+        <LoadedBody
+          state={state}
+          titles={titles}
+          events={events}
+          openSeries={openSeries}
+          onSuggestionClick={onSuggestionClick}
+        />
       )}
       {(state.status === 'loading' || (state.status === 'loaded' && !titles)) && <EpisodesSkeleton />}
+      <VoiceSearchDialog state={state} events={events} hint={strings.voiceHint} />
     </div>
   )
 }

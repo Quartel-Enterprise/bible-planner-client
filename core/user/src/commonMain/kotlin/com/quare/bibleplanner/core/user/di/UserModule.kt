@@ -9,6 +9,8 @@ import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestoredUseCa
 import com.quare.bibleplanner.core.user.domain.usecase.CheckRemoteSessionState
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserIdUseCase
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedSession
+import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedSessionUseCase
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserIdUseCase
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveCurrentUser
@@ -23,6 +25,7 @@ val userModule = module {
     factoryOf(::SessionUserMapper)
     singleOf(::IntentionalLogoutMarkerImpl).bind<IntentionalLogoutMarker>()
     factoryOf(::ObserveAuthenticatedUserIdUseCase).bind<ObserveAuthenticatedUserId>()
+    factoryOf(::ObserveAuthenticatedSessionUseCase).bind<ObserveAuthenticatedSession>()
     factoryOf(::AwaitSessionRestoredUseCase).bind<AwaitSessionRestored>()
     factoryOf(::ObserveCurrentUserUseCase).bind<ObserveCurrentUser>()
     factoryOf(::GetAuthenticatedUserIdUseCase).bind<GetAuthenticatedUserId>()

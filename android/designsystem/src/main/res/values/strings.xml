@@ -59,4 +59,18 @@
     <string name="day_reading_complete_day_label">%2$s %1$d</string>
     <string name="day_reading_complete_offline_message">You\'re offline right now, so the study can\'t be generated.</string>
     <string name="day_reading_complete_never_show_confirmation">You won\'t see this suggestion anymore. You can turn it back on in Profile › Preferences.</string>
+    <string name="search_showing">Showing %1$s · you typed “%2$s”</string>
+    <string name="search_did_you_mean">Did you mean:</string>
+    <string name="search_chapter_not_found">%1$s goes up to chapter %2$d. There is no chapter %3$d.</string>
+    <string name="search_verse_not_found">%1$s %2$d goes up to verse %3$d. There is no verse %4$d.</string>
+    <string name="search_voice_listening">Listening…</string>
+    <string name="search_voice_not_understood">Didn’t catch that</string>
+    <string name="search_voice_not_understood_message">Try again, speaking clearly.</string>
+    <string name="search_voice_cancel">Cancel</string>
+    <string name="search_voice_retry">Try again</string>
+    <string name="search_microphone_denied_title">Microphone blocked</string>
+    <string name="search_microphone_denied_message">To search by voice, allow microphone access in the device settings.</string>
+    <string name="search_microphone_not_now">Not now</string>
+    <string name="search_microphone_open_settings">Open settings</string>
+    <string name="search_voice_search">Search by voice</string>
 </resources>

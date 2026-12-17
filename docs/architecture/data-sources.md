@@ -52,7 +52,15 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
 - **Push** — `runPushLoop` upserts pending rows while the OS reports connectivity. The pending flag is cleared only
   if the row was not touched again while the push was in flight (`SyncLocalStore.markSynced`).
 - **Pull** — `fetchSnapshot` fetches the full remote set. `SyncCoordinator` runs it on every realtime `CONNECTED`
-  transition, cold start included, which covers offline gaps and triggers `adoptProvisionalDefaults`.
+  transition, cold start included, which covers offline gaps and triggers `adoptProvisionalDefaults`. Right after a
+  sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
+  10 seconds before, so not a new account, a restored session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
+  the account's data yet. The pulls of a session take turns, so the `CONNECTED` one still covers what changed meanwhile.
+  That first sync is `InitialSyncStatus` (`ObserveInitialSyncStatus`): `BRINGING_DATA` while it runs, then
+  `COMPLETED`, or `FAILED` until a later pull of the same session completes it; signing out or switching accounts
+  sets it back to `IDLE`. `SyncStatusViewModel` (`feature/sync_status`) turns it into the root's discreet note
+  ("Bringing your data…", then "All set"), shown only once it has lasted a second, which each UI draws in its root
+  snackbar's place.
 - **Realtime** — `observeRealtime` applies live inserts and updates.
   Remote stores take the injected `Realtime`, never `supabaseClient.realtime`: Koin binds it to
   `SerializedRemovalRealtime`, which removes channels one at a time to work around supabase-kt#1414 (concurrent

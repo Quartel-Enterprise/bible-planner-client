@@ -145,7 +145,9 @@ platform after each one.
    Compose root. The day study background card
    (`android/feature/day_study`), the in-app update download card (`android/feature/in_app_update`) and the pending
    Bible updates prompt (`android/feature/bible_version`) are native, reusing the shared ViewModels, and the root
-   draws the cards below and above the snackbar as the Compose root did.
+   draws the cards below and above the snackbar as the Compose root did. Below the snackbar it also draws
+   `SyncStatusOverlay`, the first sync's compact note over `SyncStatusViewModel`, which a message simply covers; the
+   SwiftUI root and the web's `Snackbar` show the same status in their snackbar's place between messages.
    Then `android/*` and `:androidApp` stop reading `:ui:utils`. The locals the native root provides and its screens
    read (`LocalIsWideLayout`, the main screen's bottom bar and FAB states, the hosted tab bar's height, offset and
    reveal, `LocalSharedTransitionScope`), the sheet's exit animation and close guard, and `highlightText` are copies
@@ -255,9 +257,14 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   `followingAppLanguage` (`AppLanguageObserver.swift`). SwiftUI's `Menu` and `Picker` don't report opening or
   closing, so the SwiftUI screens never send a ViewModel's menu open and dismiss events, and their analytics events
   say so.
-- The Books voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
+- The Books and Episodes tabs search alike: the name search with its typo correction (`BookNameSearch`), Bible
+  references (`FindScripturePassages`; on Episodes "genesis 3" lists the episodes whose chapters include 3) and voice
+  search (`BookVoiceSearch`) live in `:core:books` (`presentation/search`), and each platform draws the voice sheet,
+  the correction card and the reference notice from one shared piece (Android `designsystem/search`, SwiftUI
+  `NativeScreens/Search`, web `features/search`) that reports through the tab's own events.
+- The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
   browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the
-  system. The platform lists the inputs (`OnMicrophonesAvailable`), `BooksViewModel` decides whether there is a
+  system. The platform lists the inputs (`OnMicrophonesAvailable`), `BookVoiceSearch` decides whether there is a
   choice and keeps the pick on the device, and each `StartVoiceRecognition` carries it.
 - Kotlin enums reach Swift as classes, so the screen mirrors each one by `name` in a Swift enum
   (`PlanModeKind`) to map it to text and an SF Symbol with an exhaustive `switch`.
@@ -546,7 +553,8 @@ with the SwiftUI screens, without Compose:
   `AppSnackbarController` (`snackbarWatcher`, a string resource of a shared Compose screen read as it shows) and the
   background day study card with its `NativeOverlayCardHost`. `NativeRootController` draws them over the pages and
   under the sheets: the snackbar (`NativeRootSnackbar`, one message at a time, a few seconds each, announced to
-  VoiceOver, a dismissible one closed by its button or a swipe down) stays above the tab bar on the main page (the tab's safe area,
+  VoiceOver, a dismissible one closed by its button or a swipe down, and between messages the first sync's status from
+  `SyncStatusViewModel`) stays above the tab bar on the main page (the tab's safe area,
   `NativeRootTabsModel.bottomInset`) and above the bar of the screen on top, which the screen
   reports to the root through `NativeHeightHost`; the card sits where `DayStudyBackgroundCardLayout` puts it. Each view
   only takes the room its content reports, so the screens below keep their taps. `NativeRootNavigation` opens the

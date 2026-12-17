@@ -98,7 +98,7 @@ internal fun EpisodeSeriesContent(
             .padding(innerPadding)
             .fillMaxSize()
         when (state) {
-            EpisodeSeriesUiState.Loading -> EpisodesLoadingContent(modifier = bodyModifier)
+            EpisodeSeriesUiState.Loading -> EpisodeSeriesSkeleton(modifier = bodyModifier)
 
             is EpisodeSeriesUiState.Failed -> EpisodesFailedContent(
                 isAppCheckRejected = state.isAppCheckRejected,
