@@ -94,7 +94,7 @@ function ViewOptionsMenu({ state, events, isWide }: { state: BooksState; events:
   })
   return (
     <DropdownMenu {...menu}>
-      <ListMenuButton icon={SlidersHorizontal} label={strings.viewOptions} isActive={state.sortOrder != null} />
+      <ListMenuButton icon={SlidersHorizontal} label={strings.viewOptions} isActive={state.sortOrder != null} isIconOnly />
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuLabel id={layoutLabelId}>{strings.layout}</DropdownMenuLabel>
         <DropdownMenuRadioGroup

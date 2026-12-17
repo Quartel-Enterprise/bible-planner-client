@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.book
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
@@ -211,6 +212,7 @@ internal class EpisodeCatalogSearcherTest {
             query = "joel",
             books = books,
             isAllowed = { book -> book.bookId != BookId.JOL },
+            sortOrder = null,
             series = emptyList(),
             bibleBooks = emptyList(),
             locale = english,
@@ -357,6 +359,51 @@ internal class EpisodeCatalogSearcherTest {
         assertEquals(listOf(comingSoonJohn), result.books)
         assertTrue(result.episodes.isEmpty())
         assertTrue(result.isReference)
+    }
+
+    @Test
+    fun `GIVEN a chapter of a book the filters hide WHEN searching it THEN tells nothing about that book`() {
+        // Given
+        val query = "genesis 60"
+
+        // When
+        val result = searcher.search(
+            query = query,
+            books = listOf(bookRow(BookId.GEN), bookRow(BookId.EXO)),
+            isAllowed = { book -> book.bookId != BookId.GEN },
+            sortOrder = null,
+            series = listOf(genesis, exodus),
+            bibleBooks = bibleBooks,
+            locale = english,
+            isPro = false,
+            session = null,
+        )
+
+        // Then
+        assertEquals(emptyList(), result.books)
+        assertNull(result.notice)
+    }
+
+    @Test
+    fun `GIVEN an order on WHEN searching THEN lists the shown series in that order`() {
+        // Given
+        val sortOrder = NameSortOrder.AlphabeticalDescending
+
+        // When
+        val result = searcher.search(
+            query = "jo",
+            books = listOf(bookRow(BookId.JOB), bookRow(BookId.JOL), bookRow(BookId.JHN)),
+            isAllowed = { book -> book.bookId != BookId.JHN },
+            sortOrder = sortOrder,
+            series = emptyList(),
+            bibleBooks = emptyList(),
+            locale = english,
+            isPro = false,
+            session = null,
+        )
+
+        // Then
+        assertEquals(listOf(BookId.JOL, BookId.JOB), result.books.map(EpisodeBookUiModel::bookId))
     }
 
     @Test
@@ -622,6 +669,7 @@ internal class EpisodeCatalogSearcherTest {
         query = query,
         books = books,
         isAllowed = { true },
+        sortOrder = null,
         series = series,
         bibleBooks = bibleBooks,
         locale = locale,

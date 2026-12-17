@@ -467,17 +467,25 @@ private struct BooksContent: View {
 
     private func filterMenu(state: BooksUiStateSuccess) -> some View {
         let isFiltering = state.filterOptions.contains { $0.isSelected }
+        let options = Dictionary(
+            state.filterOptions.compactMap { option in
+                BookFilterKind(option.type).map { kind in (kind, option) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let kinds = state.filterOptions.compactMap { BookFilterKind($0.type) }
         return Menu {
-            ForEach(state.filterOptions, id: \.type) { option in
-                if let kind = BookFilterKind(option.type) {
-                    Toggle(isOn: Binding(
-                        get: { option.isSelected },
-                        set: { _ in onEvent(BooksUiEventOnToggleFilter(filterType: option.type)) }
-                    )) {
-                        Label(strings.filterTitle(kind), systemImage: strings.filterSymbol(kind))
+            ListFilterSection(
+                title: nil,
+                options: kinds,
+                isSelected: { options[$0]?.isSelected == true },
+                label: { Label(strings.filterTitle($0), systemImage: strings.filterSymbol($0)) },
+                onToggle: { kind in
+                    if let type = options[kind]?.type {
+                        onEvent(BooksUiEventOnToggleFilter(filterType: type))
                     }
                 }
-            }
+            )
         } label: {
             Label(strings.text("filter"), systemImage: BarSymbol.filter(isActive: isFiltering))
         }

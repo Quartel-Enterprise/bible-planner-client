@@ -18,7 +18,7 @@ import type { BookTitles } from '@/bridge/useBookTitles'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { ListFilterMenu, ListSortMenu, type ListFilterGroup } from '@/features/search/ListMenus'
+import { ListFilterMenu, ListSortMenu } from '@/features/search/ListMenus'
 import type { SearchSuggestion } from '@/features/search/model'
 import { ReferenceNoticeCard } from '@/features/search/ReferenceNotice'
 import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
@@ -26,7 +26,7 @@ import { useSearchFieldReplacement } from '@/features/search/useSearchFieldRepla
 import { VoiceSearchButton } from '@/features/search/VoiceSearchButton'
 import { VoiceSearchDialog } from '@/features/search/VoiceSearchDialog'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { EpisodeFilterKey, EpisodesMessages } from '@/i18n/messages'
+import type { EpisodeFilterKey } from '@/i18n/messages'
 import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
@@ -51,15 +51,6 @@ const filterIcons: Record<EpisodeFilterKey, LucideIcon> = {
   in_progress: Timer,
   completed: CircleCheck,
   downloaded: Download,
-}
-
-/** The filter menu's groups: one testament, one progress, and the downloads; the ViewModel keeps one of each group on. */
-function filterGroups(strings: EpisodesMessages): readonly ListFilterGroup[] {
-  return [
-    { title: strings.filterTestament, types: ['old_testament', 'new_testament'] },
-    { title: strings.filterProgress, types: ['not_started', 'in_progress', 'completed'] },
-    { title: strings.filterDownloads, types: ['downloaded'] },
-  ]
 }
 
 function SectionTitle({ id, children }: { id: string; children: string }) {
@@ -379,7 +370,11 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
               options={state.filters}
               labels={strings.filterOptions}
               icons={filterIcons}
-              groups={filterGroups(strings)}
+              groupTitles={{
+            testament: strings.filterTestament,
+            progress: strings.filterProgress,
+            downloads: strings.filterDownloads,
+          }}
               onToggle={(type) => {
                 events.handleFilterToggle(type)
               }}

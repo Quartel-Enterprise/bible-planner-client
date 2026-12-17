@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
@@ -306,7 +306,12 @@ internal class EpisodeCatalogFilterTest {
 
         // When
         val options = filter.toOptions(
-            activeFilters = activeFilters,
+            options = EpisodeFilterType.entries.map { type ->
+                FilterOptionModel(
+                    type = type,
+                    isSelected = type in activeFilters,
+                )
+            },
             downloaded = noDownloads,
         )
 
@@ -352,7 +357,12 @@ internal class EpisodeCatalogFilterTest {
 
         // When
         val options = filter.toOptions(
-            activeFilters = emptySet(),
+            options = EpisodeFilterType.entries.map { type ->
+                FilterOptionModel(
+                    type = type,
+                    isSelected = false,
+                )
+            },
             downloaded = downloaded,
         )
 

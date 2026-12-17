@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListOptionsModel
@@ -32,6 +33,12 @@ internal class EpisodeListOptionsTest {
         assertEquals(
             EpisodeListOptionsModel(
                 activeFilters = emptySet(),
+                filterOptions = EpisodeFilterType.entries.map { type ->
+                    FilterOptionModel(
+                        type = type,
+                        isSelected = false,
+                    )
+                },
                 sortOrder = null,
                 isFilterMenuVisible = false,
                 isSortMenuVisible = false,

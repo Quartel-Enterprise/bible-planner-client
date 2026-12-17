@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
@@ -55,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -1262,7 +1264,14 @@ internal class EpisodesViewModelTest {
                 listOptions = EpisodeListOptions(trackEvent),
                 catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
-                observeEpisodeDownloads = { downloads },
+                observeEpisodeDownloadedBooks = {
+                    (downloads).map { model ->
+                        EpisodeDownloadedBooksModel(
+                            isSupported = model.isSupported,
+                            bookIds = model.downloads.map { download -> download.key.bookId }.toSet(),
+                        )
+                    }
+                },
                 observeEpisodeCatalog = {
                     catalogSubscriptions++
                     catalog

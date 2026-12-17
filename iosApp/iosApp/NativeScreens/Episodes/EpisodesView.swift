@@ -203,27 +203,30 @@ private struct EpisodesContent: View {
             uniquingKeysWith: { first, _ in first }
         )
         let isFiltering = state.filterOptions.contains { $0.isSelected }
-        let groups: [(title: String, kinds: [EpisodeFilterKind])] = [
-            (strings.text("filter_testament"), EpisodeFilterKind.testaments),
-            (strings.text("filter_progress"), EpisodeFilterKind.progress),
-            (strings.text("filter_downloads"), EpisodeFilterKind.downloads),
-        ]
+        // The shared state says which group each option shows in, in the menu's order.
+        var groups: [(title: String, kinds: [EpisodeFilterKind])] = []
+        for option in state.filterOptions {
+            guard let kind = EpisodeFilterKind(option.type) else { continue }
+            let title = strings.filterGroupTitle(option.type.group)
+            if let last = groups.indices.last, groups[last].title == title {
+                groups[last].kinds.append(kind)
+            } else {
+                groups.append((title: title, kinds: [kind]))
+            }
+        }
         return Menu {
             ForEach(groups, id: \.title) { group in
-                let kinds = group.kinds.filter { options[$0] != nil }
-                if !kinds.isEmpty {
-                    ListFilterSection(
-                        title: group.title,
-                        options: kinds,
-                        isSelected: { options[$0]?.isSelected == true },
-                        label: { Label(strings.filterTitle($0), systemImage: strings.filterSymbol($0)) },
-                        onToggle: { kind in
-                            if let type = options[kind]?.type {
-                                onEvent(EpisodesUiEventOnToggleFilter(filterType: type))
-                            }
+                ListFilterSection(
+                    title: group.title,
+                    options: group.kinds,
+                    isSelected: { options[$0]?.isSelected == true },
+                    label: { Label(strings.filterTitle($0), systemImage: strings.filterSymbol($0)) },
+                    onToggle: { kind in
+                        if let type = options[kind]?.type {
+                            onEvent(EpisodesUiEventOnToggleFilter(filterType: type))
                         }
-                    )
-                }
+                    }
+                )
             }
         } label: {
             Label(searchStrings.text("filter"), systemImage: BarSymbol.filter(isActive: isFiltering))

@@ -5,10 +5,11 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
-import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -22,7 +23,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
-import com.quare.bibleplanner.core.search.presentation.sortByName
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
@@ -42,9 +42,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMap
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListInputModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListOptionsModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
@@ -89,7 +88,7 @@ class EpisodesViewModel internal constructor(
     private val catalogFilter: EpisodeCatalogFilter,
     trackEvent: TrackEvent,
     observeEpisodeCatalog: ObserveEpisodeCatalog,
-    observeEpisodeDownloads: ObserveEpisodeDownloads,
+    observeEpisodeDownloadedBooks: ObserveEpisodeDownloadedBooks,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
 ) : TrackedViewModel<EpisodesUiEvent>(trackEvent) {
@@ -123,36 +122,46 @@ class EpisodesViewModel internal constructor(
 
     init {
         val catalog = retryCount.flatMapLatest { observeEpisodeCatalog() }
+        val catalogState = combine(
+            catalog,
+            localeObserver.observeLocale(),
+            combine(
+                searchQuery,
+                observeListOptionsWithoutMenus(),
+                observeDownloadedBooks(observeEpisodeDownloadedBooks),
+                ::Triple,
+            ),
+            combine(
+                observeIsProUser(),
+                observeSessionWithoutPosition(),
+                ::Pair,
+            ),
+            observeReferenceBooks(),
+        ) { catalogModel, localeModel, (query, options, downloaded), (isProUser, session), bibleBooks ->
+            locale = localeModel
+            isPro = isProUser
+            toUiState(
+                catalog = catalogModel,
+                locale = localeModel,
+                list = EpisodeListInputModel(
+                    query = query,
+                    options = options,
+                    downloaded = downloaded,
+                ),
+                bibleBooks = bibleBooks,
+                session = session,
+            )
+        }
+        // Why: opening or closing a menu changes only its flag, so it skips the catalog's search, filters and groups.
         observe(
             combine(
-                catalog,
-                localeObserver.observeLocale(),
-                combine(
-                    searchQuery,
-                    listOptions.state,
-                    observeDownloadedBooks(observeEpisodeDownloads),
-                    ::Triple,
-                ),
-                combine(
-                    observeIsProUser(),
-                    observeSessionWithoutPosition(),
-                    ::Pair,
-                ),
-                observeReferenceBooks(),
-            ) { catalogModel, localeModel, (query, options, downloaded), (isProUser, session), bibleBooks ->
-                locale = localeModel
-                isPro = isProUser
-                toUiState(
-                    catalog = catalogModel,
-                    locale = localeModel,
-                    list = EpisodeListInputModel(
-                        query = query,
-                        options = options,
-                        downloaded = downloaded,
-                    ),
-                    bibleBooks = bibleBooks,
-                    session = session,
-                )
+                catalogState,
+                listOptions.state,
+            ) { state, options ->
+                (state as? EpisodesUiState.Loaded)?.copy(
+                    isSortMenuVisible = options.isSortMenuVisible,
+                    isFilterMenuVisible = options.isFilterMenuVisible,
+                ) ?: state
             },
         ) { state -> uiState.value = state }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodesUiAction.ShowPlaybackFailure) }
@@ -292,7 +301,7 @@ class EpisodesViewModel internal constructor(
             val options = list.options
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
             val filterOptions = catalogFilter.toOptions(
-                activeFilters = options.activeFilters,
+                options = options.filterOptions,
                 downloaded = list.downloaded,
             )
             // Why: only the filters the menu offers count, so one it no longer shows can't hide the continue card.
@@ -308,6 +317,7 @@ class EpisodesViewModel internal constructor(
                     activeFilters = options.activeFilters,
                     downloaded = list.downloaded,
                 ),
+                sortOrder = options.sortOrder,
                 series = catalog.series,
                 bibleBooks = bibleBooks,
                 locale = locale,
@@ -334,14 +344,8 @@ class EpisodesViewModel internal constructor(
                 isSearchEmpty = query.isNotBlank() && search.books.isEmpty() && search.notice == null,
                 isFilterEmpty = query.isBlank() && isFiltering && search.books.isEmpty(),
                 sortOrder = options.sortOrder,
-                sortedBooks = if (options.sortOrder == null) {
-                    emptyList()
-                } else {
-                    search.books.sortByName(
-                        sortOrder = options.sortOrder,
-                        nameOf = EpisodeBookUiModel::name,
-                    )
-                },
+                // Why: the search already lists the series in the picked order.
+                sortedBooks = if (options.sortOrder == null) emptyList() else search.books,
                 isSortMenuVisible = options.isSortMenuVisible,
                 filterOptions = filterOptions,
                 isFilterMenuVisible = options.isFilterMenuVisible,
@@ -539,18 +543,19 @@ class EpisodesViewModel internal constructor(
         }
     }
 
-    // Why: a download's progress moves many times a second, while the filter only asks which books have one kept.
     private fun observeDownloadedBooks(
-        observeEpisodeDownloads: ObserveEpisodeDownloads,
-    ): Flow<EpisodeDownloadedBooksModel> = observeEpisodeDownloads()
-        .map { downloads ->
-            EpisodeDownloadedBooksModel(
-                isSupported = downloads.isSupported,
-                bookIds = downloads.downloads.map { download -> download.key.bookId }.toSet(),
-            )
-        }.distinctUntilChanged()
+        observeEpisodeDownloadedBooks: ObserveEpisodeDownloadedBooks,
+    ): Flow<EpisodeDownloadedBooksModel> = observeEpisodeDownloadedBooks()
         .onStart { emit(noDownloadedBooks) }
         .catch { emit(noDownloadedBooks) }
+
+    private fun observeListOptionsWithoutMenus(): Flow<EpisodeListOptionsModel> = listOptions.state
+        .map { options ->
+            options.copy(
+                isFilterMenuVisible = false,
+                isSortMenuVisible = false,
+            )
+        }.distinctUntilChanged()
 
     // Why: the player moves the position several times a second, which no row shows, so only other changes rebuild it.
     private fun observeSessionWithoutPosition(): Flow<EpisodePlaybackSessionModel?> = playbackController.state

@@ -15,16 +15,14 @@ import { useMessages } from '@/i18n/I18nProvider'
 import type { NameSortKey } from '@/i18n/messages'
 import { useScreenOverlay } from '@/navigation/screenVisibility'
 
-/** One option of a list's filter menu, as a presenter gives it. */
+/**
+ * One option of a list's filter menu, as a presenter gives it. group is the titled run the menu shows it in, from the
+ * shared state; null where the menu has one run.
+ */
 export interface ListFilterOption {
   readonly type: string
   readonly isSelected: boolean
-}
-
-/** A titled run of filter options; the ViewModel lets only one option of a group be on at a time, where it says so. */
-export interface ListFilterGroup {
-  readonly title: string
-  readonly types: readonly string[]
+  readonly group?: string | null
 }
 
 const sortIcons: Record<NameSortKey, LucideIcon> = {
@@ -42,18 +40,20 @@ export function ListMenuButton({
   icon: Icon,
   label,
   isActive,
+  isIconOnly,
   labelClassName = 'sr-only',
 }: {
   icon: LucideIcon
   label: string
   isActive: boolean
+  isIconOnly: boolean
   labelClassName?: string
 }) {
   return (
     <DropdownMenuTrigger asChild>
       <Button
         variant={isActive ? 'secondary' : 'outline'}
-        size={labelClassName === 'sr-only' ? 'icon' : 'default'}
+        size={isIconOnly ? 'icon' : 'default'}
         className={isActive ? undefined : 'bg-background'}
       >
         <Icon aria-hidden />
@@ -112,7 +112,7 @@ export function ListSortMenu({
   const menu = useScreenOverlay(onOpenChange)
   return (
     <DropdownMenu {...menu}>
-      <ListMenuButton icon={ArrowUpDown} label={strings.sort} isActive={sortOrder != null} />
+      <ListMenuButton icon={ArrowUpDown} label={strings.sort} isActive={sortOrder != null} isIconOnly />
       <DropdownMenuContent align="end" className="min-w-52">
         <SortMenuItems sortOrder={sortOrder} onSelect={onSelect} />
       </DropdownMenuContent>
@@ -120,12 +120,12 @@ export function ListSortMenu({
   )
 }
 
-/** The filter button of a list: each option toggles on its own, in titled groups where the list has them. */
+/** The filter button of a list: each option toggles on its own, in titled groups where the state gives them. */
 export function ListFilterMenu({
   options,
   labels,
   icons,
-  groups,
+  groupTitles,
   labelClassName,
   onToggle,
   onOpenChange,
@@ -133,8 +133,9 @@ export function ListFilterMenu({
   options: readonly ListFilterOption[]
   labels: Readonly<Record<string, string>>
   icons: Readonly<Record<string, LucideIcon>>
-  /** Without groups the options show in one run, in the presenter's order. */
-  groups?: readonly ListFilterGroup[]
+  /** The title of each group key the options carry; options with no group show in one untitled run. */
+  groupTitles?: Readonly<Record<string, string>>
+  /** Shows the button's name beside its icon where the class shows it. */
   labelClassName?: string
   onToggle: (type: string) => void
   /** Reports the menu opening and closing, for its analytics. */
@@ -143,15 +144,23 @@ export function ListFilterMenu({
   const strings = useMessages().listOptions
   const isFiltering = options.some((option) => option.isSelected)
   const menu = useScreenOverlay(onOpenChange)
-  const shownGroups = (groups ?? [{ title: '', types: options.map((option) => option.type) }])
-    .map((group) => ({
-      title: group.title,
-      options: options.filter((option) => group.types.includes(option.type)),
-    }))
-    .filter((group) => group.options.length > 0)
+  // Why: the options come in the menu's order, so each change of group starts a new titled run.
+  const shownGroups: { title: string; options: ListFilterOption[] }[] = []
+  for (const option of options) {
+    const title = option.group ? (groupTitles?.[option.group] ?? '') : ''
+    const last = shownGroups.at(-1)
+    if (last && last.title === title) last.options.push(option)
+    else shownGroups.push({ title, options: [option] })
+  }
   return (
     <DropdownMenu {...menu}>
-      <ListMenuButton icon={ListFilter} label={strings.filter} isActive={isFiltering} labelClassName={labelClassName} />
+      <ListMenuButton
+        icon={ListFilter}
+        label={strings.filter}
+        isActive={isFiltering}
+        isIconOnly={labelClassName === undefined}
+        labelClassName={labelClassName}
+      />
       <DropdownMenuContent align="end" className="min-w-52">
         {shownGroups.map((group, index) => (
           <Fragment key={group.title || index}>

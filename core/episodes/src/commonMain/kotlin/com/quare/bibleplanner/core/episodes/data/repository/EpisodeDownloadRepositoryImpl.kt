@@ -35,6 +35,7 @@ import io.ktor.http.decodeURLPart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -78,6 +79,11 @@ internal class EpisodeDownloadRepositoryImpl(
     private val basePathShape = Regex("^$PODCASTS_FOLDER/[^/]+/[^/]+/v\\d+$")
 
     // Why: the shared pictures count once per version folder, with whichever of its languages is left.
+    override fun observeDownloadedBookIds(): Flow<Set<BookId>> = dao
+        .observeAll()
+        .map { rows -> rows.mapNotNull { row -> toModelOrNull(row)?.key?.bookId }.toSet() }
+        .distinctUntilChanged()
+
     override fun observeDownloads(): Flow<List<EpisodeDownloadModel>> = dao.observeAll().map { rows ->
         val countedBasePaths = mutableSetOf<String>()
         rows.mapNotNull { row ->

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
+import com.quare.bibleplanner.feature.episodes.domain.model.publishedEpisodeNumbers
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesProgressSummaryModel
 
 // Why: counts the published episodes heard to the end in any language, so a later episode doesn't lower the percent.
@@ -23,9 +24,7 @@ internal class SeriesProgressSummarizer {
         seriesProgress: EpisodeSeriesProgressModel,
         heardEpisodes: Set<Int>,
     ): SeriesProgressSummaryModel {
-        val publishedNumbers = seriesProgress.series.episodes
-            .map { episode -> episode.number }
-            .toSet()
+        val publishedNumbers = seriesProgress.publishedEpisodeNumbers
         val listenedCount = (
             seriesProgress
                 .progress
