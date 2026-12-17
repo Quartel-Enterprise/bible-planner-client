@@ -221,7 +221,7 @@ internal class SubscriptionDetailsViewModelTest {
                     planSwitch = PlanSwitchUiModel(
                         targetPlan = ProPlanType.ANNUAL,
                         targetPriceText = ANNUAL_PRICE,
-                        savingsPercent = 33,
+                        savingsPercent = 32,
                         timing = PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL,
                     ),
                     pendingChange = null,
@@ -416,7 +416,7 @@ internal class SubscriptionDetailsViewModelTest {
                     PlanSwitchUiModel(
                         targetPlan = ProPlanType.ANNUAL,
                         targetPriceText = ANNUAL_PRICE,
-                        savingsPercent = 33,
+                        savingsPercent = 32,
                         timing = PlanSwitchTiming.IN_PORTAL,
                     ),
                 ),

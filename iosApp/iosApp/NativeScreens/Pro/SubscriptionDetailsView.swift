@@ -2,7 +2,7 @@ import Shared
 import StoreKit
 import SwiftUI
 
-/// Asks the view for Apple's subscriptions sheet, which the ViewModel opens to cancel, reactivate or undo a plan.
+/// Asks the view for Apple's subscriptions sheet, which the ViewModel opens to cancel or reactivate a plan.
 @Observable
 final class AppleSubscriptionsRequest {
     var isPresented = false

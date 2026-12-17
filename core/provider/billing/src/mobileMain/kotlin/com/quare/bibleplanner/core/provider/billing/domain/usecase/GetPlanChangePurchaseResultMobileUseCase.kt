@@ -24,11 +24,16 @@ internal class GetPlanChangePurchaseResultMobileUseCase(
         return purchases
             .awaitPurchaseResult(
                 packageToPurchase = safePackage,
-                oldProductId = oldProductIdentifier,
+                // Why: Google Play matches the old subscription by its ID, reported here with its base plan.
+                oldProductId = oldProductIdentifier.substringBefore(PLAY_BASE_PLAN_SEPARATOR),
                 replacementMode = GoogleReplacementMode.WITHOUT_PRORATION,
             ).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { error -> Result.failure(error.toBillingException()) },
             )
+    }
+
+    private companion object {
+        const val PLAY_BASE_PLAN_SEPARATOR = ':'
     }
 }

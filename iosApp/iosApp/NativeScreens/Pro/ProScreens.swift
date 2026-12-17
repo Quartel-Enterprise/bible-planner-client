@@ -92,7 +92,7 @@ enum ProScreens {
             viewModel.stateWatcher.observe { state in onEach(state) }
         }
         // What the ViewModel hands over after tracking a tap: a store's or the portal's page, Apple's subscriptions
-        // sheet (to cancel, reactivate or undo a plan change), and how a plan change went.
+        // sheet (to cancel or reactivate the plan), and how a plan change or its undo went.
         model.followActions { viewModel in
             viewModel.actionWatcher.observe { action in
                 if let openLink = action as? SubscriptionDetailsUiActionOpenLink, let url = URL(string: openLink.url) {

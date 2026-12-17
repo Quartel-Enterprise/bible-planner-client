@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.connectivity.NetworkConnectivityObserver
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 class SubscriptionDetailsViewModel(
@@ -252,7 +251,8 @@ class SubscriptionDetailsViewModel(
     ): Int? {
         if (monthly == null || annual == null || monthly.priceMicros <= 0) return null
         val twelveMonths = monthly.priceMicros * MONTHS_IN_YEAR
-        val percent = ((twelveMonths - annual.priceMicros) * PERCENT / twelveMonths.toDouble()).roundToInt()
+        // Why: rounded down like the paywall's, so both pages promise the same saving for the same prices.
+        val percent = ((twelveMonths - annual.priceMicros) * PERCENT / twelveMonths.toDouble()).toInt()
         return percent.takeIf { it > 0 }
     }
 
@@ -386,7 +386,7 @@ class SubscriptionDetailsViewModel(
         val subscription = current ?: return
         if (state.dialog != SubscriptionDetailsDialog.CONFIRM_CANCEL) return
         interaction.update { it.copy(dialog = null) }
-        val destination = storeDestination(subscription) ?: return
+        val destination = findStoreDestinationOrNull(subscription) ?: return
         openPage(destination) {
             trackEvent(
                 name = AnalyticsEventNames.SUBSCRIPTION_CANCEL_CONFIRMED,
@@ -426,7 +426,7 @@ class SubscriptionDetailsViewModel(
         val subscription = current ?: return
         val state = loadedOrNull() ?: return
         if (!state.hasManagePage) return
-        val destination = storeDestination(subscription) ?: return
+        val destination = findStoreDestinationOrNull(subscription) ?: return
         openPage(destination) {
             trackEvent(
                 name = AnalyticsEventNames.SUBSCRIPTION_MANAGE_CLICKED,
@@ -435,7 +435,7 @@ class SubscriptionDetailsViewModel(
         }
     }
 
-    private fun storeDestination(subscription: CurrentSubscription): SubscriptionDetailsUiAction? {
+    private fun findStoreDestinationOrNull(subscription: CurrentSubscription): SubscriptionDetailsUiAction? {
         val status = subscription.status
         return when (status.store) {
             PurchaseStore.PLAY_STORE -> SubscriptionDetailsUiAction.OpenLink(buildPlaySubscriptionUrl(status))
