@@ -1224,8 +1224,8 @@ Kotlin side comes first:
   bindings that were already the same, the notification permission (`AppleNotificationPermissionRequester`) and the
   download's end notifications with their tap routing (`DownloadResultNotifications`, `NotificationTapRouter`, which
   the shared `NotificationDelegate` in Swift calls). `macosMain` holds what differs: files in the app's own Application Support
-  and Caches folders (`resolveAppDataDirectory`, named after the bundle, since an app that isn't sandboxed shares
-  those folders), the computer name from the system configuration store, the sharing picker for `shareContent`, and
+  and Caches folders (`resolveAppDataDirectory`, in the sandbox's container, under a folder named after the
+  bundle), the computer name from the system configuration store, the sharing picker for `shareContent`, and
   `Platform.Desktop.MacOs`, so the shared code treats the Mac as the desktop it replaces.
 - Firebase Crashlytics, Analytics and Remote Config come from Swift as on iOS (see below). The rest of what the iOS
   app gets from Swift or from a mobile SDK takes the desktop and web fallback: ads are unsupported, in-app updates are left to the Mac App Store, and purchases go through the RevenueCat web checkout (`nonMobileMain` of
@@ -1294,24 +1294,14 @@ so one attempt answers the first reads at once, and it fetches again once the ne
 carry on. The build uploads its dSYMs with Crashlytics' run script, as iOS does, and skips it without the
 plist. Firebase Performance Monitoring and App Distribution, which the iOS app links, have no macOS version.
 
-On its first launch, the Mac app takes over what the JVM desktop app (removed since) left on the same Mac
-(`importDesktopAppDataOnce`, in `macosMain` of `:shared`, before Koin starts):
-
-- If the desktop user is signed out, it copies the Room database from `Application Support/com.quare.bibleplanner`,
-  as one consistent `VACUUM INTO` snapshot even while the desktop app runs, and then the DataStore file. It removes
-  the keys that describe the desktop install from the copied DataStore: the device id, the session audit's last save
-  and the install attribution flag. It skips this when the Mac app already has its own database.
-- If the desktop user is signed in (Java's root preferences node holds supabase-kt's `session`), it copies neither.
-  The Mac app starts signed out, so it mustn't show that account's data, and the session isn't copied, since two
-  apps refreshing the same rotating refresh token would sign each other out. The user signs in and the server
-  restores their data.
-- From Java's preferences (the `com.quare.bibleplanner` domain) it copies RevenueCat's anonymous id. The analytics
-  client id stays behind, since the Mac app reports through Firebase Analytics, under its own app instance id.
-
-The desktop app's files stay as they were. A flag in the Mac app's defaults marks the import done once every step
-succeeded, or after three launches. The import reads outside the Mac app's own folders, which works because the app
-isn't sandboxed. A sandboxed build, as the Mac App Store requires, would need read-only temporary exceptions for that
-folder and those preference domains, or it would find nothing to import.
+The Mac app runs in the App Sandbox, as the Mac App Store requires, so it keeps its database, DataStore and caches in
+its container (`~/Library/Containers/com.quare.bibleplanner.macos`). It doesn't take over what the JVM desktop app
+(removed since) left on the same Mac: a sandboxed app could read that only through temporary exceptions, which App
+Review questions. A desktop user who signs in gets their data back from the server; what the desktop app kept only
+locally stays behind, a Pro purchase made there while signed out (tied to RevenueCat's anonymous id in Java's
+preferences) included, unless support moves it to the user's account in RevenueCat. Nor does it move what a build from before the sandbox left
+outside the container (`Application Support/com.quare.bibleplanner.macos` and its defaults): those builds were never
+released.
 
 The Mac app signs in with the iOS app's Google client (`GOOGLE_CLIENT` in `Config.xcconfig`, which both apps'
 `Info.plist` read for `GIDClientID` and the callback scheme that Google Sign-In opens in an

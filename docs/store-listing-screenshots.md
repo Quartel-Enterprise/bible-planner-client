@@ -194,8 +194,9 @@ SKIP_MAC_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-mac.sh   # 
    and stages it with `listing-art/stage-mac.mjs` in `fastlane/screenshots_mac/<locale>/<file>_mac.png`, apart
    from the iOS app's, since the Mac app (`com.quare.bibleplanner.macos`) is an App Store Connect app of its own.
 
-What it takes: whatever runs the script needs the Screen Recording permission (System Settings > Privacy &
-Security), and the window has to be on a Retina display: the script stops at the first capture narrower than 2880
+What it takes: whatever runs the script needs the Screen Recording and Full Disk Access permissions (System
+Settings > Privacy & Security), the second to save and restore the sandboxed app's defaults in its container, and the
+window has to be on a Retina display: the script stops at the first capture narrower than 2880
 pixels. Leave the keyboard and mouse alone while it runs, about ten seconds a capture.
 
 None of this has been checked on a Mac yet. Look at the first run's captures for the window's size and title bar, a
