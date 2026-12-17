@@ -1,0 +1,107 @@
+name: 'Build and deploy the website'
+description: >-
+  Builds the React app in web/ (scripts/build_web_site.sh) with the production keys a browser may see, runs its lint
+  and unit tests, uploads web/dist as the web-site artifact and deploys it to the Cloudflare Pages project
+  bible-planner-web, served at https://web.bibleplanner.app. The caller checks out the commit to publish, and sets
+  GRADLE_CACHE_READ_ONLY=true on its job (see the gradle action for why that is an environment variable). Only
+  for read-only Gradle caches: nested here, the gradle action's inputs reach setup-gradle's post step empty, so
+  a caller that saved the cache would lose its encrypted configuration cache.
+
+inputs:
+  local-properties:
+    description: "The Production environment's LOCAL_PROPERTIES: only its browser-safe keys reach the build."
+    required: true
+  cloudflare-api-token:
+    description: 'Account > Cloudflare Pages > Edit.'
+    required: false
+    default: ''
+  cloudflare-account-id:
+    description: 'The Cloudflare account of the Pages project.'
+    required: false
+    default: ''
+  require-deploy:
+    description: >-
+      'true' to fail when the Cloudflare secrets are missing, instead of only building: a release must not finish
+      green with the site left on the previous version.
+    required: false
+    default: 'false'
+  cache-encryption-key:
+    description: 'GRADLE_ENCRYPTION_KEY, for the Gradle configuration cache.'
+    required: false
+    default: ''
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Gradle
+      uses: ./.github/actions/gradle
+      with:
+        cache-encryption-key: ${{ inputs.cache-encryption-key }}
+
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+
+    # Only the keys a browser may see: the secret also holds server secrets (GH_TOKEN, the Measurement Protocol API
+    # secret) the published bundle would show to anyone.
+    - name: Write the browser-safe local properties
+      shell: bash
+      env:
+        LOCAL_PROPERTIES: ${{ inputs.local-properties }}
+      run: |
+        if [ -z "$LOCAL_PROPERTIES" ]; then
+          echo "::error::The LOCAL_PROPERTIES secret is empty: the site would build without its keys."
+          exit 1
+        fi
+        printf '%s\n' "$LOCAL_PROPERTIES" | ./scripts/build_web_site.sh --write-properties
+
+    - name: Build the site
+      shell: bash
+      run: ./scripts/build_web_site.sh
+
+    - name: Lint
+      shell: bash
+      working-directory: web
+      run: npm run lint
+
+    - name: Unit tests
+      shell: bash
+      working-directory: web
+      run: npm test
+
+    - name: Upload the site
+      uses: actions/upload-artifact@v7
+      with:
+        name: web-site
+        path: web/dist/
+        if-no-files-found: error
+        retention-days: 30
+        # Why: "Re-run failed jobs" after a failed deploy uploads it again in the same run.
+        overwrite: true
+
+    # Why: wrangler deploys the artifact's files as they are; Pages creates no build of its own.
+    - name: Deploy to Cloudflare Pages
+      shell: bash
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account-id }}
+        REQUIRE_DEPLOY: ${{ inputs.require-deploy }}
+      run: |
+        if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          if [ "$REQUIRE_DEPLOY" = "true" ]; then
+            echo "::error::No Cloudflare secrets: the site was built but can't be deployed."
+            exit 1
+          fi
+          echo "::warning::No Cloudflare secrets: the site was built but not deployed."
+          exit 0
+        fi
+        # Why: a non-interactive deploy fails on a project that doesn't exist yet, so the first run creates it.
+        # The version is pinned since the step runs with the Cloudflare token.
+        wrangler="npx --yes wrangler@4.170.0"
+        if ! $wrangler pages project list | grep -qw bible-planner-web; then
+          $wrangler pages project create bible-planner-web --production-branch=main
+        fi
+        $wrangler pages deploy web/dist --project-name=bible-planner-web --branch=main --commit-dirty=true

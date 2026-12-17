@@ -14,6 +14,8 @@ name: release
 #      them alone. The App Store's are captured on a Mac and uploaded by hand
 #      (`fastlane ios upload_screenshots`, see docs/store-listing-screenshots.md):
 #      App Store Connect copies the previous version's onto the new one.
+#      A stable release of both apps (`all`) also deploys the website,
+#      web.bibleplanner.app, from the same commit, version and notes.
 #      The builds check out the commit `plan` read, so the code that ships is
 #      the code the version was resolved from. Each job that packs or reads the
 #      release notes first folds that commit's fragments into the bundled JSON
@@ -490,6 +492,61 @@ jobs:
           APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_ios_for_review }}
+
+  # The website, deployed with the stores so web.bibleplanner.app tells the same version: it bakes the
+  # versionName into the shared library (BuildKonfig's APP_VERSION) and shows the notes from the bundled
+  # JSON files, so it is built from the commit `plan` read, bumped and with that commit's notes folded, as
+  # the store builds are. Public releases of both apps only: a beta, a testing track, a draft Android
+  # rollout or an iOS build left unsubmitted never reaches the public site, and a single-store run is a
+  # retry or a test, not a release. It waits for both stores to take the build, as
+  # finalize does, so a release that failed on the way never leaves the site telling a version no store
+  # has. Nothing waits on it, finalize included, and "Re-run failed jobs" deploys it again on its own.
+  #
+  # Named like web.yml's and web-site.yml's job, since setup-gradle keys the Gradle cache by the job id.
+  react:
+    name: Web — build and deploy web.bibleplanner.app
+    needs: [plan, android-upload, ios-submit]
+    if: >-
+      ${{ !cancelled()
+      && inputs.platforms == 'all'
+      && !inputs.prerelease
+      && inputs.track == 'production'
+      && inputs.complete_android_release
+      && inputs.submit_ios_for_review
+      && needs.android-upload.result == 'success'
+      && needs.ios-submit.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: Production
+    # Shared with web-site.yml, so two deploys to the same Pages project never run at once. GitHub keeps
+    # one pending job per group: a web-site.yml dispatch while this one waits cancels it, and it has to be
+    # run again ("Re-run failed jobs").
+    concurrency:
+      group: web-deploy-production
+      cancel-in-progress: false
+    # Reads web.yml's Gradle cache entry on main without writing over it.
+    env:
+      GRADLE_CACHE_READ_ONLY: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.notes_ref }}
+          fetch-depth: 1
+
+      - name: Bump version
+        run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
+
+      - name: Fold the release notes
+        run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
+
+      - name: Build and deploy the site
+        uses: ./.github/actions/web-deploy
+        with:
+          local-properties: ${{ secrets.LOCAL_PROPERTIES }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          require-deploy: 'true'
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   finalize:
     name: Tag, release notes and merge-back

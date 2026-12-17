@@ -5,18 +5,16 @@ name: web-site
 # Cloudflare Pages project bible-planner-web, served at https://web.bibleplanner.app.
 # The deploy needs the Production environment's CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
 # CLOUDFLARE_ACCOUNT_ID secrets; without them the job only uploads the artifact.
-# Run it by hand from the Actions tab on main; the Production environment asks for its approval.
-# It also runs lint and the Vitest tests, so a site that fails them is never published.
+# A stable release deploys the site as well (release.yml's `react` job), at the released version and with its notes;
+# run this one by hand from the Actions tab on main to publish main between releases, never while a release is
+# going: until its merge-back lands, main still has the previous version and would replace the release's deploy.
+# The Production environment asks for its approval. The steps live in the web-deploy action, which also runs lint
+# and the Vitest tests, so a site that fails them is never published.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Why: a second dispatch must not kill a deploy that is already uploading.
-  cancel-in-progress: false
 
 jobs:
   # Named like web.yml's job, since setup-gradle keys the Gradle cache by the job id: it restores
@@ -28,6 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     # LOCAL_PROPERTIES, with the keys BuildKonfig bakes into the shared library, lives only here.
     environment: Production
+    # Shared with release.yml's react job, so two deploys to the same Pages project never run at once and a
+    # second dispatch never kills one that is uploading. GitHub keeps one pending job per group: a newer one
+    # cancels the one already waiting, which then has to be run again.
+    concurrency:
+      group: web-deploy-production
+      cancel-in-progress: false
     # Reads web.yml's Gradle cache entry on main without writing over it.
     env:
       GRADLE_CACHE_READ_ONLY: true
@@ -37,63 +41,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup Gradle
-        uses: ./.github/actions/gradle
+      - name: Build and deploy the site
+        uses: ./.github/actions/web-deploy
         with:
+          local-properties: ${{ secrets.LOCAL_PROPERTIES }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      # Only the keys a browser may see: the secret also holds server secrets (GH_TOKEN, the
-      # Measurement Protocol API secret) the published bundle would show to anyone.
-      - name: Write the browser-safe local properties
-        env:
-          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-        run: |
-          if [ -z "$LOCAL_PROPERTIES" ]; then
-            echo "::error::The LOCAL_PROPERTIES secret is empty: the site would build without its keys."
-            exit 1
-          fi
-          printf '%s\n' "$LOCAL_PROPERTIES" | ./scripts/build_web_site.sh --write-properties
-
-      - name: Build the site
-        run: ./scripts/build_web_site.sh
-
-      - name: Lint
-        working-directory: web
-        run: npm run lint
-
-      - name: Unit tests
-        working-directory: web
-        run: npm test
-
-      - name: Upload the site
-        uses: actions/upload-artifact@v7
-        with:
-          name: web-site
-          path: web/dist/
-          if-no-files-found: error
-          retention-days: 30
-
-      # Why: wrangler deploys the artifact's files as they are; Pages creates no build of its own.
-      - name: Deploy to Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::warning::No Cloudflare secrets: the site was built but not deployed."
-            exit 0
-          fi
-          # Why: a non-interactive deploy fails on a project that doesn't exist yet, so the first run creates it.
-          # The version is pinned since the step runs with the Cloudflare token.
-          wrangler="npx --yes wrangler@4.170.0"
-          if ! $wrangler pages project list | grep -qw bible-planner-web; then
-            $wrangler pages project create bible-planner-web --production-branch=main
-          fi
-          $wrangler pages deploy web/dist --project-name=bible-planner-web --branch=main --commit-dirty=true
