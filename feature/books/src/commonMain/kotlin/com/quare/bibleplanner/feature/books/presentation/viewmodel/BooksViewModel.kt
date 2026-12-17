@@ -42,8 +42,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.model.getZoomedOrNull
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.feature.books.presentation.model.toReadNavRoute
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -54,6 +52,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 class BooksViewModel internal constructor(
     private val booksRepository: BooksRepository,

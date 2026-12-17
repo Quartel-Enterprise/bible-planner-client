@@ -2902,6 +2902,11 @@ export const messages: Record<Locale, Messages> = {
     },
     listOptions: {
       sort: 'Ordenar',
+      sortBy: 'Ordenar por',
+      sortOptions: {
+        alphabetical_ascending: 'Alfabética (A-Z)',
+        alphabetical_descending: 'Alfabética (Z-A)',
+      },
       filter: 'Filtrar',
     },
     episodes: {
@@ -3641,11 +3646,6 @@ export const messages: Record<Locale, Messages> = {
         grid_dense: 'Cuadrícula densa',
       },
       gridColumns: (count) => `Cuadrícula · ${String(count)} columnas`,
-      sortBy: 'Ordenar por',
-      sortOptions: {
-        alphabetical_ascending: 'Alfabética (A-Z)',
-        alphabetical_descending: 'Alfabética (Z-A)',
-      },
       favorite: 'Favorito',
       completed: 'Completado',
       progress: (chapters, percentage) => `${chapters} capítulos, ${percentage}`,

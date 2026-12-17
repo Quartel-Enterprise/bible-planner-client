@@ -50,21 +50,7 @@ struct BooksText: Equatable, LocalizedStringTable {
         }
     }
 
-    // MARK: Sort and layout
-
-    func sortTitle(_ order: BookSortKind) -> String {
-        switch order {
-        case .alphabeticalAscending: text("sort_alphabetical_ascending")
-        case .alphabeticalDescending: text("sort_alphabetical_descending")
-        }
-    }
-
-    func sortSymbol(_ order: BookSortKind) -> String {
-        switch order {
-        case .alphabeticalAscending: "arrow.up"
-        case .alphabeticalDescending: "arrow.down"
-        }
-    }
+    // MARK: Layout
 
     /// A narrow screen's grids have fixed columns, which their titles name; elsewhere the titles name the density.
     func layoutTitle(_ layout: BookLayoutKind, namesColumns: Bool) -> String {

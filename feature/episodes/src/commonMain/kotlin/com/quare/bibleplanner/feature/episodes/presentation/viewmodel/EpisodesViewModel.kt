@@ -22,7 +22,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
-import com.quare.bibleplanner.core.search.presentation.sortedByName
+import com.quare.bibleplanner.core.search.presentation.sortByName
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
@@ -51,8 +51,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContin
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -71,6 +69,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodesViewModel internal constructor(
@@ -330,10 +330,12 @@ class EpisodesViewModel internal constructor(
                 isSearchEmpty = query.isNotBlank() && search.books.isEmpty() && search.notice == null,
                 isFilterEmpty = query.isBlank() && isFiltering && search.books.isEmpty(),
                 sortOrder = options.sortOrder,
-                sortedBooks = search.books.sortedByName(
-                    sortOrder = options.sortOrder,
-                    nameOf = EpisodeBookUiModel::name,
-                ).takeIf { options.sortOrder != null }.orEmpty(),
+                sortedBooks = search.books
+                    .sortByName(
+                        sortOrder = options.sortOrder,
+                        nameOf = EpisodeBookUiModel::name,
+                    ).takeIf { options.sortOrder != null }
+                    .orEmpty(),
                 isSortMenuVisible = options.isSortMenuVisible,
                 filterOptions = catalogFilter.toOptions(
                     activeFilters = options.activeFilters,

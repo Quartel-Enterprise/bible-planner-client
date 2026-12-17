@@ -394,6 +394,12 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [episode_pip_entered](events/episode_pip_entered.md) | P1 | Episodes |
 | [episode_pip_control_clicked](events/episode_pip_control_clicked.md) | P2 | Episodes |
 | [episodes_search_used](events/episodes_search_used.md) | P2 | Episodes |
+| [episodes_sort_changed](events/episodes_sort_changed.md) | P2 | Episodes |
+| [episodes_sort_menu_opened](events/episodes_sort_menu_opened.md) | P2 | Episodes |
+| [episodes_sort_menu_dismissed](events/episodes_sort_menu_dismissed.md) | P2 | Episodes |
+| [episodes_filter_toggled](events/episodes_filter_toggled.md) | P2 | Episodes |
+| [episodes_filter_menu_opened](events/episodes_filter_menu_opened.md) | P2 | Episodes |
+| [episodes_filter_menu_dismissed](events/episodes_filter_menu_dismissed.md) | P2 | Episodes |
 | [episodes_search_cleared](events/episodes_search_cleared.md) | P2 | Episodes |
 | [episodes_search_suggestion_clicked](events/episodes_search_suggestion_clicked.md) | P2 | Episodes |
 | [episodes_voice_search_started](events/episodes_voice_search_started.md) | P2 | Episodes |

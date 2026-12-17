@@ -46,6 +46,25 @@ enum EpisodeRowDownloadKind: Equatable {
 }
 
 /// Maps the Episodes tab, a series and a book's series card to text in the in-app language.
+/// Mirrors the shared EpisodeFilterType by `name`, in the menu's groups; a new filter stays out of the menu until it
+/// gets its text and symbol here.
+enum EpisodeFilterKind: String, CaseIterable {
+    case oldTestament = "OldTestament"
+    case newTestament = "NewTestament"
+    case notStarted = "NotStarted"
+    case inProgress = "InProgress"
+    case completed = "Completed"
+    case downloaded = "Downloaded"
+
+    init?(_ type: EpisodeFilterType) {
+        self.init(rawValue: type.name)
+    }
+
+    static let testaments: [EpisodeFilterKind] = [.oldTestament, .newTestament]
+    static let progress: [EpisodeFilterKind] = [.notStarted, .inProgress, .completed]
+    static let downloads: [EpisodeFilterKind] = [.downloaded]
+}
+
 struct EpisodesText: Equatable, LocalizedStringTable {
     static let table = "Episodes"
 
@@ -69,6 +88,28 @@ struct EpisodesText: Equatable, LocalizedStringTable {
     /// "3 / 12 completed · 25%", the progress of a series wherever it shows.
     func progress(listened: Int32, total: Int32, percent: Int32) -> String {
         format("progress", Int(listened), Int(total), Int(percent))
+    }
+
+    func filterTitle(_ filter: EpisodeFilterKind) -> String {
+        switch filter {
+        case .oldTestament: text("filter_old_testament")
+        case .newTestament: text("filter_new_testament")
+        case .notStarted: text("filter_not_started")
+        case .inProgress: text("filter_in_progress")
+        case .completed: text("filter_completed")
+        case .downloaded: text("filter_downloaded")
+        }
+    }
+
+    func filterSymbol(_ filter: EpisodeFilterKind) -> String {
+        switch filter {
+        case .oldTestament: "scroll"
+        case .newTestament: "book"
+        case .notStarted: "circle"
+        case .inProgress: "timelapse"
+        case .completed: "checkmark.circle"
+        case .downloaded: "arrow.down.circle"
+        }
     }
 
     func episodesCount(_ count: Int32) -> String {

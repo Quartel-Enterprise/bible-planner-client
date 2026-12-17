@@ -1,9 +1,9 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.domain.model.NameMatchCorrection
 import com.quare.bibleplanner.core.search.domain.model.NameMatchResult
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
-import com.quare.bibleplanner.core.model.book.BookId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

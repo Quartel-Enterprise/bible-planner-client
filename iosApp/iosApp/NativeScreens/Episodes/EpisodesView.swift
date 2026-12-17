@@ -144,6 +144,16 @@ private struct EpisodesContent: View {
                     }
                 }
             }
+            // Sorted by name, the series leave the Bible's groups for one list.
+            if !state.sortedBooks.isEmpty {
+                Section {
+                    ForEach(state.sortedBooks, id: \.bookId) { book in
+                        EpisodesBookRow(book: book, strings: strings) {
+                            onBookClick(book.bookId)
+                        }
+                    }
+                }
+            }
             // Below the retry row, so neither covers the other on a short screen.
             if state.isSearchEmpty && state.hasFailedSeries {
                 Section {
@@ -156,6 +166,11 @@ private struct EpisodesContent: View {
         .overlay {
             if state.isSearchEmpty && !state.hasFailedSeries {
                 ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
+            } else if state.isFilterEmpty && !state.hasFailedSeries {
+                ContentUnavailableView(
+                    strings.text("empty_search"),
+                    systemImage: "line.3.horizontal.decrease.circle"
+                )
             }
         }
         .pageBar { bar in
@@ -167,8 +182,48 @@ private struct EpisodesContent: View {
                             onEvent(EpisodesUiEventOnVoiceSearchClick.shared)
                         }
                     }
+                    ListSortMenu(strings: searchStrings, selectedOrder: state.sortOrder) { order in
+                        onEvent(EpisodesUiEventOnSortOrderSelect(sortOrder: order))
+                    }
+                    filterMenu(state)
                 }
             }
+        }
+    }
+
+    /// A testament, how far the person got and the downloads; the ViewModel keeps one testament and one progress on.
+    private func filterMenu(_ state: EpisodesUiStateLoaded) -> some View {
+        let options = Dictionary(
+            state.filterOptions.compactMap { option in
+                EpisodeFilterKind(option.type).map { kind in (kind, option) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let isFiltering = state.filterOptions.contains { $0.isSelected }
+        let groups: [(title: String, kinds: [EpisodeFilterKind])] = [
+            (strings.text("filter_testament"), EpisodeFilterKind.testaments),
+            (strings.text("filter_progress"), EpisodeFilterKind.progress),
+            (strings.text("filter_downloads"), EpisodeFilterKind.downloads),
+        ]
+        return Menu {
+            ForEach(groups, id: \.title) { group in
+                let kinds = group.kinds.filter { options[$0] != nil }
+                if !kinds.isEmpty {
+                    ListFilterSection(
+                        title: group.title,
+                        options: kinds,
+                        isSelected: { options[$0]?.isSelected == true },
+                        label: { Label(strings.filterTitle($0), systemImage: strings.filterSymbol($0)) },
+                        onToggle: { kind in
+                            if let type = options[kind]?.type {
+                                onEvent(EpisodesUiEventOnToggleFilter(filterType: type))
+                            }
+                        }
+                    )
+                }
+            }
+        } label: {
+            Label(searchStrings.text("filter"), systemImage: BarSymbol.filter(isActive: isFiltering))
         }
     }
 

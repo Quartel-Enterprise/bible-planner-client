@@ -67,7 +67,9 @@ internal class EpisodeCatalogFilter(
         get() = bookGroupMapper.fromBookId(bookId).testament
 
     private fun isStarted(seriesProgress: EpisodeSeriesProgressModel): Boolean {
-        val publishedNumbers = seriesProgress.series.episodes.map { episode -> episode.number }.toSet()
+        val publishedNumbers = seriesProgress.series.episodes
+            .map { episode -> episode.number }
+            .toSet()
         return seriesProgress.progress.any { progress ->
             progress.episode in publishedNumbers && (progress.isFinished || progress.positionSeconds > 0)
         }

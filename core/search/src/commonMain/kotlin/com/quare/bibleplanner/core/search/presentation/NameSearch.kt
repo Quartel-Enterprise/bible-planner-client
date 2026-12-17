@@ -31,6 +31,8 @@ open class NameSearch<K : Any>(
         )
         val pinnedName = pinnedId?.let(names::get)?.takeIf { name -> name == query }
         if (pinnedName == null) {
+            // Why: other text than the tapped name ends the pin, so typing that name again later searches it anew.
+            pinnedId = null
             return NameSearchResult(
                 ids = result.ids.toSet(),
                 correction = result.correction,

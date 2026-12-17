@@ -26,21 +26,29 @@ internal class EpisodeListOptions(
         ),
     )
     private val sortSelection = SortSelection()
-    private val mutableState = MutableStateFlow(snapshot())
+    private val mutableState = MutableStateFlow(createSnapshot())
 
     val state: StateFlow<EpisodeListOptionsModel> = mutableState.asStateFlow()
 
-    fun toggleSortMenu() = update(sortSelection::toggleMenu)
+    fun toggleSortMenu() {
+        update(sortSelection::toggleMenu)
+    }
 
-    fun dismissSortMenu() = update(sortSelection::dismissMenu)
+    fun dismissSortMenu() {
+        update(sortSelection::dismissMenu)
+    }
 
-    fun toggleFilterMenu() = update(filterSelection::toggleMenu)
+    fun toggleFilterMenu() {
+        update(filterSelection::toggleMenu)
+    }
 
-    fun dismissFilterMenu() = update(filterSelection::dismissMenu)
+    fun dismissFilterMenu() {
+        update(filterSelection::dismissMenu)
+    }
 
     fun selectSortOrder(order: NameSortOrder) {
         val sortOrder = sortSelection.select(order)
-        mutableState.value = snapshot()
+        mutableState.value = createSnapshot()
         sortOrder?.let { newSortOrder ->
             trackEvent(
                 name = AnalyticsEventNames.EPISODES_SORT_CHANGED,
@@ -51,7 +59,7 @@ internal class EpisodeListOptions(
 
     fun toggleFilter(filterType: EpisodeFilterType) {
         val isActive = filterSelection.toggle(filterType)
-        mutableState.value = snapshot()
+        mutableState.value = createSnapshot()
         trackEvent(
             name = AnalyticsEventNames.EPISODES_FILTER_TOGGLED,
             params = mapOf(
@@ -63,10 +71,10 @@ internal class EpisodeListOptions(
 
     private fun update(change: () -> Unit) {
         change()
-        mutableState.value = snapshot()
+        mutableState.value = createSnapshot()
     }
 
-    private fun snapshot(): EpisodeListOptionsModel = EpisodeListOptionsModel(
+    private fun createSnapshot(): EpisodeListOptionsModel = EpisodeListOptionsModel(
         activeFilters = filterSelection.activeTypes,
         sortOrder = sortSelection.sortOrder,
         isFilterMenuVisible = filterSelection.isMenuVisible,

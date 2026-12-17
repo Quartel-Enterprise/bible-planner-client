@@ -10,13 +10,13 @@ User selects a sort order in the Books sort menu.
 
 ## Trigger source
 
-`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BooksViewModel.kt` — `BooksUiEvent.OnSortOrderSelect(sortOrder: BookSortOrder)`
+`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BooksViewModel.kt` — `BooksUiEvent.OnSortOrderSelect(sortOrder: NameSortOrder)`
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `sort_order` | string | `alphabetical_ascending` | Selected `BookSortOrder` value: `alphabetical_ascending` \| `alphabetical_descending` |
+| `sort_order` | string | `alphabetical_ascending` | Selected `NameSortOrder` value: `alphabetical_ascending` \| `alphabetical_descending` |
 
 ## Notes
 

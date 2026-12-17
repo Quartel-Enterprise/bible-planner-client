@@ -257,11 +257,17 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   `followingAppLanguage` (`AppLanguageObserver.swift`). SwiftUI's `Menu` and `Picker` don't report opening or
   closing, so the SwiftUI screens never send a ViewModel's menu open and dismiss events, and their analytics events
   say so.
-- The Books and Episodes tabs search alike: the name search with its typo correction (`BookNameSearch`), Bible
-  references (`FindScripturePassages`; on Episodes "genesis 3" lists the episodes whose chapters include 3) and voice
-  search (`BookVoiceSearch`) live in `:core:books` (`presentation/search`), and each platform draws the voice sheet,
-  the correction card and the reference notice from one shared piece (Android `designsystem/search`, SwiftUI
-  `NativeScreens/Search`, web `features/search`) that reports through the tab's own events.
+- The Books and Episodes tabs search, sort and filter alike. What any searchable list shares lives in `:core:search`:
+  the name matching with its typo correction (`MatchNames`, `NameSearch`, `buildSearchCorrection`), the name orders
+  (`NameSortOrder`, `sortedByName`, `SortSelection`) and the filter menu's state (`FilterSelection`, whose exclusive
+  groups keep one option of a kind on, and `FilterOptionModel`), keyed by whatever identifies an item so a list of
+  Bible versions can reuse it. What is about books stays in `:core:books` (`presentation/search`): `BookNameSearch`
+  (ties go to the earlier book), the book correction card, Bible references (`FindScripturePassages`; on Episodes
+  "genesis 7" lists the episodes whose chapter range, 6 to 9, includes it) and voice search (`BookVoiceSearch`). Each
+  platform draws the voice sheet, the correction card, the reference notice and the sort and filter buttons from one
+  shared piece (Android `designsystem/search`: `ListSortButton`, `ListFilterButton`; SwiftUI `NativeScreens/Search`:
+  `ListSortMenu`, `NameSortSection`, `ListFilterSection`; web `features/search/ListMenus.tsx`) that reports through
+  the tab's own events. Books keeps its order in its view options menu on iOS and the web, beside the layout.
 - The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
   browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the
   system. The platform lists the inputs (`OnMicrophonesAvailable`), `BookVoiceSearch` decides whether there is a

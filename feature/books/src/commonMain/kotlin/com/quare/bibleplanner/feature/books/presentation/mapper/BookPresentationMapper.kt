@@ -2,7 +2,7 @@ package com.quare.bibleplanner.feature.books.presentation.mapper
 
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
-import com.quare.bibleplanner.core.search.presentation.sortedByName
+import com.quare.bibleplanner.core.search.presentation.sortByName
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 
 internal class BookPresentationMapper {
@@ -27,7 +27,7 @@ internal class BookPresentationMapper {
     fun sort(
         books: List<BookPresentationModel>,
         sortOrder: NameSortOrder?,
-    ): List<BookPresentationModel> = books.sortedByName(
+    ): List<BookPresentationModel> = books.sortByName(
         sortOrder = sortOrder,
         nameOf = BookPresentationModel::name,
     )

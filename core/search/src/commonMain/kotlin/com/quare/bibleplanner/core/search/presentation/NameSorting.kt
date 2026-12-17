@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.utils.removeAccents
 
 // Why: names sort without their accents, so "Êxodo" sits among the E names; no order keeps the list as it came.
-fun <T> List<T>.sortedByName(
+fun <T> List<T>.sortByName(
     sortOrder: NameSortOrder?,
     nameOf: (T) -> String,
 ): List<T> = when (sortOrder) {

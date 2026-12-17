@@ -1,10 +1,24 @@
-import { ChevronRight, CloudOff, Play, SearchX } from 'lucide-react'
+import {
+  BookOpenText,
+  Circle,
+  CircleCheck,
+  ChevronRight,
+  CloudOff,
+  Download,
+  FilterX,
+  Play,
+  ScrollText,
+  SearchX,
+  Timer,
+  type LucideIcon,
+} from 'lucide-react'
 import { useId } from 'react'
 
 import type { BookTitles } from '@/bridge/useBookTitles'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { ListFilterMenu, ListSortMenu, type ListFilterGroup } from '@/features/search/ListMenus'
 import type { SearchSuggestion } from '@/features/search/model'
 import { ReferenceNoticeCard } from '@/features/search/ReferenceNotice'
 import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
@@ -12,6 +26,7 @@ import { useSearchFieldReplacement } from '@/features/search/useSearchFieldRepla
 import { VoiceSearchButton } from '@/features/search/VoiceSearchButton'
 import { VoiceSearchDialog } from '@/features/search/VoiceSearchDialog'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { EpisodeFilterKey, EpisodesMessages } from '@/i18n/messages'
 import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
@@ -28,6 +43,24 @@ import {
   type EpisodesState,
 } from './model'
 import type { OpenSeries } from './openSeries'
+
+const filterIcons: Record<EpisodeFilterKey, LucideIcon> = {
+  old_testament: ScrollText,
+  new_testament: BookOpenText,
+  not_started: Circle,
+  in_progress: Timer,
+  completed: CircleCheck,
+  downloaded: Download,
+}
+
+/** The filter menu's groups: one testament, one progress, and the downloads; the ViewModel keeps one of each group on. */
+function filterGroups(strings: EpisodesMessages): readonly ListFilterGroup[] {
+  return [
+    { title: strings.filterTestament, types: ['old_testament', 'new_testament'] },
+    { title: strings.filterProgress, types: ['not_started', 'in_progress', 'completed'] },
+    { title: strings.filterDownloads, types: ['downloaded'] },
+  ]
+}
 
 function SectionTitle({ id, children }: { id: string; children: string }) {
   return (
@@ -140,33 +173,45 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
   )
 }
 
-function BookGroupSection({
-  title,
-  books,
-  openBookId,
-  onBookClick,
-}: {
-  title: string
+interface BookListProps {
   books: readonly EpisodeBook[]
   openBookId: string | null
   onBookClick: (bookId: string) => void
-}) {
+}
+
+function BookList({ books, openBookId, onBookClick }: BookListProps) {
+  return (
+    <ul className="flex flex-col">
+      {books.map((book) => (
+        <BookRow
+          key={book.bookId}
+          book={book}
+          isOpen={book.bookId === openBookId}
+          onClick={() => {
+            onBookClick(book.bookId)
+          }}
+        />
+      ))}
+    </ul>
+  )
+}
+
+function BookGroupSection({ title, ...list }: BookListProps & { title: string }) {
   const titleId = useId()
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
       <SectionTitle id={titleId}>{title}</SectionTitle>
-      <ul className="flex flex-col">
-        {books.map((book) => (
-          <BookRow
-            key={book.bookId}
-            book={book}
-            isOpen={book.bookId === openBookId}
-            onClick={() => {
-              onBookClick(book.bookId)
-            }}
-          />
-        ))}
-      </ul>
+      <BookList {...list} />
+    </section>
+  )
+}
+
+/** The series by name, while an order is picked, in place of the Bible's groups. */
+function BookListSection(list: BookListProps) {
+  const { tabs } = useMessages()
+  return (
+    <section aria-label={tabs.episodes}>
+      <BookList {...list} />
     </section>
   )
 }
@@ -250,6 +295,7 @@ function LoadedBody({
         />
       )}
       {state.isSearchEmpty && <EpisodesMessage Icon={SearchX} message={strings.emptySearch} />}
+      {state.isFilterEmpty && <EpisodesMessage Icon={FilterX} message={strings.emptySearch} />}
       {state.groups.map((group) => (
         <BookGroupSection
           key={group.key}
@@ -259,6 +305,9 @@ function LoadedBody({
           onBookClick={onBookClick}
         />
       ))}
+      {state.sortedBooks.length > 0 && (
+        <BookListSection books={state.sortedBooks} openBookId={openBookId} onBookClick={onBookClick} />
+      )}
     </>
   )
 }
@@ -289,7 +338,7 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
   }
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <div className="sticky top-(--header-height,0px) z-[5] -mx-4 -mt-3 flex bg-background/90 px-4 py-3 backdrop-blur">
+      <div className="sticky top-(--header-height,0px) z-[5] -mx-4 -mt-3 flex items-center gap-2 bg-background/90 px-4 py-3 backdrop-blur">
         {/* Why: the field keeps its own text, so a replaced text mounts a new field that starts from it. */}
         <SearchField
           key={replacement?.version ?? 0}
@@ -314,6 +363,32 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
             events.handleSearchSubmit()
           }}
         />
+        {/* Why: the menus only act on a loaded catalog. */}
+        {state.status === 'loaded' && (
+          <>
+            <ListSortMenu
+              sortOrder={state.sortOrder}
+              onSelect={(sortOrder) => {
+                events.handleSortOrderSelect(sortOrder)
+              }}
+              onOpenChange={(isOpen) => {
+                events.handleSortMenuOpenChange(isOpen)
+              }}
+            />
+            <ListFilterMenu
+              options={state.filters}
+              labels={strings.filterOptions}
+              icons={filterIcons}
+              groups={filterGroups(strings)}
+              onToggle={(type) => {
+                events.handleFilterToggle(type)
+              }}
+              onOpenChange={(isOpen) => {
+                events.handleFilterMenuOpenChange(isOpen)
+              }}
+            />
+          </>
+        )}
       </div>
       {isFailedStatus(state.status) && (
         <EpisodesFailed

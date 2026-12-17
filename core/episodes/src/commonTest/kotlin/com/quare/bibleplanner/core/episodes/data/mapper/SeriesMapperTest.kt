@@ -229,7 +229,7 @@ internal class SeriesMapperTest {
     }
 
     @Test
-    fun `GIVEN an episode's first and last chapter WHEN mapping THEN it covers every chapter between them`() {
+    fun `GIVEN the first and last chapter of an episode WHEN mapping THEN it covers every chapter between them`() {
         // Given
         val dto = series(
             episodes = listOf(

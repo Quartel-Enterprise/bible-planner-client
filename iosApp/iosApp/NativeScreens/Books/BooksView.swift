@@ -506,26 +506,11 @@ private struct BooksContent: View {
                 }
             }
             .pickerStyle(.inline)
-            Section(strings.text("sort_by")) {
-                ForEach(NameSortOrder.entries, id: \.self) { order in
-                    sortToggle(order: order, selectedOrder: state.sortOrder)
-                }
+            NameSortSection(strings: searchStrings, selectedOrder: state.sortOrder) { order in
+                onEvent(BooksUiEventOnSortOrderSelect(sortOrder: order))
             }
         } label: {
             Label(strings.text("view_options"), systemImage: BarSymbol.more)
-        }
-    }
-
-    @ViewBuilder
-    private func sortToggle(order: NameSortOrder, selectedOrder: NameSortOrder?) -> some View {
-        if let kind = BookSortKind(order) {
-            // Picking the selected order again clears it, back to the canonical order.
-            Toggle(isOn: Binding(
-                get: { order == selectedOrder },
-                set: { _ in onEvent(BooksUiEventOnSortOrderSelect(sortOrder: order)) }
-            )) {
-                Label(strings.sortTitle(kind), systemImage: strings.sortSymbol(kind))
-            }
         }
     }
 }
