@@ -7,7 +7,7 @@ data class DayNavRoute(
     val dayNumber: Int,
     val weekNumber: Int,
     val readingPlanType: String,
-) : NavRoute
+) : WideDialogNavRoute
 
 fun DayNavRoute.toDayStudyNavRoute(): DayStudyNavRoute = DayStudyNavRoute(
     dayNumber = dayNumber,

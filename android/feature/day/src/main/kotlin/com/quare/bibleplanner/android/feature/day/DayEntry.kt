@@ -18,7 +18,7 @@ import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.core.model.route.DayNavRoute
-import com.quare.bibleplanner.core.model.route.getDayDialogPane
+import com.quare.bibleplanner.core.model.route.getWideDialogPane
 import com.quare.bibleplanner.feature.day.presentation.model.DayMessage
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiAction
 import com.quare.bibleplanner.feature.day.presentation.model.DayUiEvent
@@ -29,7 +29,7 @@ import org.koin.core.parameter.parametersOf
 internal fun DayNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
     // Why: on wide screens the root draws an entry with this metadata as a dialog over the plan.
-    metadata = getDayDialogPane(),
+    metadata = getWideDialogPane(),
 ) {
     val viewModel = koinViewModel<DayViewModel> { parametersOf(this) }
     val uiState by viewModel.uiState.collectAsState()

@@ -22,6 +22,7 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.BibleVersionView
 import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpdatesPromptViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpdatesViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
+import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
 import kotlinx.serialization.json.Json
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -60,6 +61,7 @@ val bibleVersionModule = module {
     singleOf(::BibleUpdatePromptPreferencesImpl).bind<BibleUpdatePromptPreferences>()
     factoryOf(::PauseBibleVersionDownloadUseCase)
     factoryOf(::DeleteBibleVersionDownloadUseCase)
+    factoryOf(::BibleVersionMatcher)
     factoryOf(::BibleVersionsUiStateFactory)
 
     viewModelOf(::BibleVersionViewModel)

@@ -31,7 +31,7 @@ enum BibleDownloadKind: Equatable {
     }
 }
 
-/// Maps the Bible version sheets' state to text in the in-app language.
+/// Maps the Bible versions' and the pending updates sheet's state to text in the in-app language.
 struct BibleVersionText: Equatable, LocalizedStringTable {
     static let table = "BibleVersion"
 
@@ -71,17 +71,10 @@ struct BibleVersionText: Equatable, LocalizedStringTable {
     }
 }
 
-/// Builds the Bible version sheet and the pending updates sheet, each with its own screen model.
+/// Builds the Bible versions screen and the pending updates sheet, each with its own screen model.
 enum BibleVersionScreens {
-    static func bibleVersion() -> any NativeSheetScreen {
-        let model = BibleVersionScreenModel()
-        return SwiftUISheetScreen(
-            rootView: BibleVersionView(model: model),
-            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
-                model.send(BibleVersionUiEventOnDismiss.shared)
-            },
-            onDispose: model.clear
-        )
+    static func bibleVersion() -> any NativeScreen {
+        SwiftUIBibleVersionScreen()
     }
 
     static func pendingUpdates() -> any NativeSheetScreen {

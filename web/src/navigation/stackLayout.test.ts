@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Route } from './model'
-import { frameOf, isPanelAt, shownScreenIndex, topScreenIndex } from './stackLayout'
+import { frameOf, isDialogRoute, isPanelAt, shownScreenIndex, topScreenIndex } from './stackLayout'
+
+/** The kinds whose shared route is a WideDialogNavRoute. */
+const wideDialogKinds: ReadonlySet<string> = new Set(['day', 'bible_version'])
 
 function aStack(...kinds: string[]): Route[] {
-  return kinds.map((kind, index) => ({ id: String(index), kind, day: null, deleteNotes: null }))
+  return kinds.map((kind, index) => ({
+    id: String(index),
+    kind,
+    isWideDialog: wideDialogKinds.has(kind),
+    day: null,
+    deleteNotes: null,
+  }))
 }
 
 describe('topScreenIndex', () => {
@@ -72,5 +81,14 @@ describe('frameOf', () => {
   it('leaves a screen outside the frame undefined', () => {
     expect(frameOf('crop_photo')).toBeUndefined()
     expect(frameOf(undefined)).toBeUndefined()
+  })
+})
+
+describe('isDialogRoute', () => {
+  it('takes a wide dialog from the shared route, whatever its kind', () => {
+    const route: Route = { id: '0', kind: 'some_screen', isWideDialog: true, day: null, deleteNotes: null }
+
+    expect(isDialogRoute(route, false)).toBe(false)
+    expect(isDialogRoute(route, true)).toBe(true)
   })
 })

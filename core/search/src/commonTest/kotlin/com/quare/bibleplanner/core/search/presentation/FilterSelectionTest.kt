@@ -45,6 +45,22 @@ internal class FilterSelectionTest {
     }
 
     @Test
+    fun `GIVEN options on and the menu open WHEN clearing THEN turns every option off and hides the menu`() {
+        // Given
+        filterSelection.toggle(READ)
+        filterSelection.toggle(DOWNLOADED)
+        filterSelection.toggleMenu()
+
+        // When
+        filterSelection.clear()
+
+        // Then
+        assertEquals(emptySet(), filterSelection.activeTypes)
+        assertFalse(filterSelection.isActive)
+        assertFalse(filterSelection.isMenuVisible)
+    }
+
+    @Test
     fun `GIVEN an option off WHEN toggling it THEN turns it on and returns true`() {
         // When
         val isOn = filterSelection.toggle(DOWNLOADED)

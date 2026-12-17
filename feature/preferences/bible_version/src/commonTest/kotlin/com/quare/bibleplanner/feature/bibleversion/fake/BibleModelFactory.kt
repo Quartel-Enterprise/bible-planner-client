@@ -10,17 +10,19 @@ internal fun bibleModel(
     language: Language = Language.PORTUGUESE_BRAZIL,
     isSelected: Boolean = false,
     hasPendingUpdate: Boolean = false,
+    name: String = "Version $id",
+    downloadStatus: DownloadStatusModel = DownloadStatusModel.Downloaded,
 ): BibleModel = BibleModel(
     version = VersionModel(
         id = id,
-        name = "Version $id",
+        name = name,
         version = "1.0.0",
         language = language,
         chapters = 1189,
         size = 8_000_000L,
     ),
     downloadedChapters = 1189,
-    downloadStatus = DownloadStatusModel.Downloaded,
+    downloadStatus = downloadStatus,
     isSelected = isSelected,
     hasPendingUpdate = hasPendingUpdate,
 )

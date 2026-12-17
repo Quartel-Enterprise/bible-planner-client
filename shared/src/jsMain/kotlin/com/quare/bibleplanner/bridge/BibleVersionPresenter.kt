@@ -8,13 +8,18 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersi
 import org.koin.mp.KoinPlatform
 
 /*
- * Why: TypeScript can't use the sealed BibleVersionsUiState, a Map keyed by an enum or a Long, so the versions cross
- * as plain values: status is "loading", "error" or "success", and groups (empty until it succeeds) keep the order the
- * ViewModel gives the languages.
+ * Why: TypeScript can't use the sealed BibleVersionsUiState, an enum or a Long, so the versions cross as plain
+ * values: status is "loading", "error" or "success", and groups (empty until it succeeds, or when nothing matches)
+ * keep the order the ViewModel gives the languages. A filter option's type is "downloaded" or a language's locale tag,
+ * as group.language is.
  */
 class JsBibleVersionsState internal constructor(
     val status: String,
     val groups: Array<JsBibleVersionGroup>,
+    val searchQuery: String,
+    val filterOptions: Array<JsFilterOption>,
+    val isFiltering: Boolean,
+    val hasNoResults: Boolean,
 )
 
 // Why: language is the Language's locale tag ("en", "pt-BR", "es"), as the other presenters give it; the web names it.
@@ -42,10 +47,11 @@ class JsBibleVersion internal constructor(
 )
 
 /*
- * Why: the Bible version sheet, a dialog route. React reaches its ViewModel through this presenter, which maps its
- * state to exported types and clears its ViewModelHolder on dispose(). The web's Koin graph downloads versions in the
- * page (InProcessBibleVersionDownloader), so download, pause, resume and update work as on the other platforms while
- * the page stays open; delete opens the shared confirmation route, and dismiss pops the sheet.
+ * Why: the Bible versions, a screen on phones and a dialog on wide windows. React reaches its ViewModel through this
+ * presenter, which maps its state to exported types and clears its ViewModelHolder on dispose(). The web's Koin graph
+ * downloads versions in the page (InProcessBibleVersionDownloader), so download, pause, resume and update work as on
+ * the other platforms while the page stays open; delete opens the shared confirmation route, and dismiss pops the
+ * route.
  */
 class BibleVersionPresenter {
     private val holder = ViewModelHolder(BibleVersionViewModel::class) { KoinPlatform.getKoin().get() }
@@ -77,6 +83,22 @@ class BibleVersionPresenter {
 
     fun handleDelete(versionId: String) {
         send(BibleVersionUiEvent.OnDelete(versionId))
+    }
+
+    fun handleSearchQueryChange(query: String) {
+        send(BibleVersionUiEvent.OnSearchQueryChange(query))
+    }
+
+    fun handleFilterToggle(filter: String) {
+        send(BibleVersionUiEvent.OnToggleFilter(filter.toBibleVersionFilterType() ?: return))
+    }
+
+    fun handleFilterMenuOpenChange(isOpen: Boolean) {
+        send(if (isOpen) BibleVersionUiEvent.OnToggleFilterMenu else BibleVersionUiEvent.OnDismissFilterMenu)
+    }
+
+    fun handleClearFilters() {
+        send(BibleVersionUiEvent.OnClearFiltersClick)
     }
 
     fun handleRetry() {

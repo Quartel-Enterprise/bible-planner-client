@@ -49,6 +49,7 @@ import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.route.VerseNoteNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
+import com.quare.bibleplanner.core.model.route.WideDialogNavRoute
 
 /*
  * Why: a JsRoute's id tells React's entries apart, so it can't come from toString(): a plain object route
@@ -68,6 +69,7 @@ internal class JsRouteMapper {
 
 private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     id = id,
+    isWideDialog = this is WideDialogNavRoute,
     kind = when (this) {
         MainNavRoute -> "main"
         is DayNavRoute -> "day"

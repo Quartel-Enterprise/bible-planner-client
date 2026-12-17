@@ -72,6 +72,44 @@ sealed interface BibleVersionUiEvent : UiEvent {
         )
     }
 
+    data class OnSearchQueryChange(
+        val query: String,
+    ) : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BIBLE_VERSION_SEARCH_USED,
+        )
+    }
+
+    data object OnToggleFilterMenu : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BIBLE_VERSION_FILTER_MENU_OPENED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnDismissFilterMenu : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BIBLE_VERSION_FILTER_MENU_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
+    // Why: the ViewModel reports whether the filter ended on or off, which picking another language changes.
+    data class OnToggleFilter(
+        val filterType: BibleVersionFilterType,
+    ) : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BIBLE_VERSION_FILTER_TOGGLED,
+        )
+    }
+
+    data object OnClearFiltersClick : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BIBLE_VERSION_FILTERS_CLEARED,
+            params = emptyMap(),
+        )
+    }
+
     data object TryToDownloadBibleVersionsAgain : BibleVersionUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BIBLE_VERSION_DOWNLOAD_RETRY_CLICKED,

@@ -4,7 +4,6 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
-import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -49,7 +48,6 @@ internal class NativeSheetEntries(
         ThemeNavRoute to screenFactory::createThemeSelectionScreen,
         AppLanguageNavRoute to screenFactory::createAppLanguageScreen,
         ContactSupportNavRoute to screenFactory::createContactSupportScreen,
-        BibleVersionSelectorRoute to screenFactory::createBibleVersionScreen,
         PendingBibleUpdatesNavRoute to screenFactory::createPendingBibleUpdatesScreen,
         StudySuggestionNavRoute to screenFactory::createStudySuggestionScreen,
         AccountDetailsNavRoute to screenFactory::createAccountDetailsScreen,

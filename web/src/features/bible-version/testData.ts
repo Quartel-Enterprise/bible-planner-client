@@ -32,6 +32,14 @@ export function aState(overrides: Partial<BibleVersionsState> = {}): BibleVersio
       },
       { language: 'en', versions: [aVersion({ id: 'KJV', name: 'King James Version' })] },
     ],
+    searchQuery: '',
+    filterOptions: [
+      { type: 'downloaded', isSelected: false, group: 'downloads' },
+      { type: 'pt-BR', isSelected: false, group: 'language' },
+      { type: 'en', isSelected: false, group: 'language' },
+    ],
+    isFiltering: false,
+    hasNoResults: false,
     ...overrides,
   }
 }
@@ -44,6 +52,10 @@ export function fakeEvents() {
     handleResume: vi.fn<(versionId: string) => void>(),
     handleUpdate: vi.fn<(versionId: string) => void>(),
     handleDelete: vi.fn<(versionId: string) => void>(),
+    handleSearchQueryChange: vi.fn<(query: string) => void>(),
+    handleFilterToggle: vi.fn<(filter: string) => void>(),
+    handleFilterMenuOpenChange: vi.fn<(isOpen: boolean) => void>(),
+    handleClearFilters: vi.fn<() => void>(),
     handleRetry: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),
   } satisfies BibleVersionEvents

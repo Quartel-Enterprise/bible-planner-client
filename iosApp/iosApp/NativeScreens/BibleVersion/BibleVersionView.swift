@@ -21,6 +21,13 @@ final class BibleVersionScreenModel {
         connection.viewModel?.onEvent(event: event)
     }
 
+    /// The back arrow and the X: the ViewModel's dismissal, or, when Koin couldn't build it, the route's own pop.
+    func dismiss() {
+        connection.send(orLeave: BibleVersionSelectorRoute.shared) { viewModel in
+            viewModel.onEvent(event: BibleVersionUiEventOnDismiss.shared)
+        }
+    }
+
     var hasViewModel: Bool {
         connection.hasViewModel
     }
@@ -30,39 +37,194 @@ final class BibleVersionScreenModel {
     }
 }
 
-/// The Bible version sheet: every version by language, to download, pause, update or delete it and to pick the
-/// default one.
+/// Hosts the Bible versions: a page on narrow windows and a dialog over the screen below on wide ones. The page and the
+/// dialog show the same model, so resizing across the width keeps the search and the filters.
+final class SwiftUIBibleVersionScreen: NativeScreen, WideDialogScreen {
+    private let model = BibleVersionScreenModel()
+    private var page: PlatformViewController?
+    private var dialog: NativeSheetPresenter?
+
+    var viewController: PlatformViewController {
+        if let page { return page }
+        let controller = makePageController(rootView: BibleVersionView(model: model, isDialog: false))
+        page = controller
+        return controller
+    }
+
+    func presentDialog(host: PlatformViewController, popRoute: @escaping () -> Void) {
+        let presenter = dialog ?? NativeSheetPresenter(
+            rootView: BibleVersionView(model: model, isDialog: true),
+            style: .sheet(detents: [.large()]),
+            onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) { [weak model] in
+                model?.send(BibleVersionUiEventOnDismiss.shared)
+            }
+        )
+        dialog = presenter
+        presenter.present(from: host, popRoute: popRoute)
+    }
+
+    func dismissDialog() {
+        dialog?.dismiss()
+    }
+
+    func releasePage() {
+        page = nil
+    }
+
+    func dispose() {
+        dismissDialog()
+        model.clear()
+    }
+}
+
+/// The Bible versions: every version by language, to download, pause, update or delete it and to pick the default
+/// one, with a search by name or abbreviation and filters by language and by download. A page on narrow windows and a
+/// dialog over the screen below on wide ones.
 struct BibleVersionView: View {
     let model: BibleVersionScreenModel
+    /// Over the screen below on a wide window, where it closes with an X instead of going back.
+    let isDialog: Bool
     @State private var localization = NativeLocalization.current()
+    /// What the search field shows; the ViewModel follows it, so typing never waits for a state.
+    @State private var searchText = ""
+    /// The queries sent and not yet come back as state. An echo can arrive after newer typing, so it is skipped
+    /// instead of overwriting the field; any other query the ViewModel holds ("Clear filters") replaces the text.
+    @State private var sentQueries: [String] = []
+
+    private var success: BibleVersionsUiStateSuccess? {
+        model.state as? BibleVersionsUiStateSuccess
+    }
 
     var body: some View {
         let strings = BibleVersionText(localization: localization)
-        SheetNavigation(
-            title: strings.text("title"),
-            closeTitle: strings.text("close"),
-            onClose: { model.send(BibleVersionUiEventOnDismiss.shared) }
-        ) {
-            List {
-                Section {
-                    Text(strings.text("description"))
-                        .foregroundStyle(.secondary)
-                }
-                content(strings: strings)
+        chrome(strings: strings)
+            .onChange(of: searchText) { _, query in
+                // A query the ViewModel already holds came from it ("Clear filters"), not from typing.
+                guard query != (sentQueries.last ?? success?.searchQuery ?? "") else { return }
+                sentQueries.append(query)
+                model.send(BibleVersionUiEventOnSearchQueryChange(query: query))
             }
+            .onChange(of: success?.searchQuery ?? "", initial: true) { _, query in
+                // The latest query sent coming back makes every earlier echo obsolete.
+                if query == sentQueries.last {
+                    sentQueries.removeAll()
+                    return
+                }
+                if let echoIndex = sentQueries.firstIndex(of: query) {
+                    sentQueries.removeFirst(echoIndex + 1)
+                    return
+                }
+                sentQueries.removeAll()
+                if query != searchText { searchText = query }
+            }
+            .environment(\.locale, localization.locale)
+            .followingAppLanguage($localization)
+    }
+
+    @ViewBuilder
+    private func chrome(strings: BibleVersionText) -> some View {
+        if isDialog {
+            dialog(strings: strings)
+        } else {
+            list(strings: strings)
+                .pageBar { bar in
+                    bar
+                        .navigationTitle(strings.text("title"))
+                        .inlineNavigationTitle()
+                        .searchable(text: $searchText, prompt: Text(strings.text("search")))
+                        .toolbar {
+                            ToolbarItem(placement: .leadingBar) {
+                                Button {
+                                    model.dismiss()
+                                } label: {
+                                    Image(systemName: "chevron.backward")
+                                }
+                                .accessibilityLabel(strings.text("back"))
+                            }
+                            ToolbarItem(placement: .trailingBar) {
+                                filterMenu(strings: strings)
+                            }
+                        }
+                }
         }
-        .environment(\.locale, localization.locale)
-        .followingAppLanguage($localization)
+    }
+
+    @ViewBuilder
+    private func dialog(strings: BibleVersionText) -> some View {
+        #if os(iOS)
+        NavigationStack {
+            list(strings: strings)
+                .navigationTitle(strings.text("title"))
+                .inlineNavigationTitle()
+                .searchable(
+                    text: $searchText,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text(strings.text("search"))
+                )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        SheetCloseButton(label: strings.text("close")) {
+                            model.dismiss()
+                        }
+                    }
+                    ToolbarItem(placement: .trailingBar) {
+                        filterMenu(strings: strings)
+                    }
+                }
+        }
+        #else
+        // A Mac sheet puts its toolbar items at the bottom, so the dialog draws its own header with the X on top.
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(strings.text("title"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                filterMenu(strings: strings)
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                // No default-action shortcut: Return in the search field below would close the dialog.
+                SheetCloseButton(label: strings.text("close")) {
+                    model.dismiss()
+                }
+                .buttonStyle(.borderless)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            TextField(strings.text("search"), text: $searchText, prompt: Text(strings.text("search")))
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+            Divider()
+            list(strings: strings)
+                .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .formStyle(.grouped)
+        #endif
+    }
+
+    private func list(strings: BibleVersionText) -> some View {
+        List {
+            content(strings: strings)
+        }
     }
 
     @ViewBuilder
     private func content(strings: BibleVersionText) -> some View {
-        if let success = model.state as? BibleVersionsUiStateSuccess {
-            let languageNames = PreferencesText(localization: localization)
-            ForEach(success.languages, id: \.self) { language in
-                Section(languageNames.languageName(language)) {
-                    ForEach(success.data[language] ?? [], id: \.version.id) { bible in
-                        BibleVersionRow(bible: bible, strings: strings, onEvent: model.send)
+        if let success {
+            if success.hasNoResults {
+                noResults(success: success, strings: strings)
+            } else {
+                Section {
+                    Text(strings.text("description"))
+                        .foregroundStyle(.secondary)
+                }
+                let languageNames = PreferencesText(localization: localization)
+                ForEach(success.groups, id: \.language) { group in
+                    Section(languageNames.languageName(group.language)) {
+                        ForEach(group.versions, id: \.version.id) { bible in
+                            BibleVersionRow(bible: bible, strings: strings, onEvent: model.send)
+                        }
                     }
                 }
             }
@@ -79,6 +241,55 @@ struct BibleVersionView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    private func noResults(success: BibleVersionsUiStateSuccess, strings: BibleVersionText) -> some View {
+        let query = success.searchQuery.trimmingCharacters(in: .whitespaces)
+        return ContentUnavailableView {
+            Label(strings.text("no_results_title"), systemImage: "magnifyingglass")
+        } description: {
+            Text(query.isEmpty ? strings.text("no_results_filters") : strings.format("no_results_query", query))
+        } actions: {
+            Button(strings.text("clear_filters")) {
+                model.send(BibleVersionUiEventOnClearFiltersClick.shared)
+            }
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    /// The shared filter menu: the downloaded toggle, then the languages, which exclude each other; the bar's symbol
+    /// fills while a filter hides versions.
+    private func filterMenu(strings: BibleVersionText) -> some View {
+        let options = success?.filterOptions ?? []
+        let types = options.map(\.type)
+        let selected = Set(options.filter(\.isSelected).map(\.type))
+        let languageNames = PreferencesText(localization: localization)
+        let onToggle: (BibleVersionFilterType) -> Void = { type in
+            model.send(BibleVersionUiEventOnToggleFilter(filterType: type))
+        }
+        // The options come in the menu's order, grouped as the shared state says: Downloaded, then the languages.
+        let groups = BibleVersionFilterGroup.entries.map { group in
+            (group: group, types: types.filter { $0.group == group })
+        }.filter { !$0.types.isEmpty }
+        return Menu {
+            ForEach(groups, id: \.group) { entry in
+                ListFilterSection(
+                    title: entry.group == .language ? strings.text("filter_language") : nil,
+                    options: entry.types,
+                    isSelected: selected.contains,
+                    label: { type in
+                        if let language = (type as? BibleVersionFilterType.ByLanguage)?.language {
+                            return Label(languageNames.languageName(language), systemImage: "character.bubble")
+                        }
+                        return Label(strings.text("filter_downloaded"), systemImage: "arrow.down.circle")
+                    },
+                    onToggle: onToggle
+                )
+            }
+        } label: {
+            Label(strings.text("filter"), systemImage: BarSymbol.filter(isActive: success?.isFiltering == true))
+        }
+        .disabled(success == nil)
     }
 }
 

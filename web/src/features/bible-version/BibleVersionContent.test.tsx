@@ -9,6 +9,12 @@ function sheet(): HTMLElement {
   return screen.getByRole('dialog', { name: 'Bible Version' })
 }
 
+/** Radix opens a menu from the keyboard as from a click, and jsdom has no pointer events to click it with. */
+function openFilterMenu() {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Filter' }), { key: 'Enter' })
+  return screen.getByRole('menu')
+}
+
 function rowOf(name: string): HTMLElement {
   const radio = screen.getByRole('radio', { name: new RegExp(name) })
   const row = radio.closest('label')?.parentElement
@@ -18,7 +24,7 @@ function rowOf(name: string): HTMLElement {
 
 describe('BibleVersionContent', () => {
   it('shows a loading status until the versions load', () => {
-    render(<BibleVersionContent state={null} events={fakeEvents()} />)
+    render(<BibleVersionContent state={null} events={fakeEvents()} isDialog />)
 
     expect(within(sheet()).getByRole('status').textContent).toBe('Loading')
   })
@@ -90,7 +96,7 @@ describe('BibleVersionContent', () => {
 
   it('dismisses once from the X, ignoring Escape while the ViewModel pops it', () => {
     const events = fakeEvents()
-    render(<BibleVersionContent state={aState()} events={events} />)
+    render(<BibleVersionContent state={aState()} events={events} isDialog />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.keyDown(sheet(), { key: 'Escape' })
@@ -101,11 +107,90 @@ describe('BibleVersionContent', () => {
   it('shows its strings in the provider locale', () => {
     render(
       <I18nProvider locale="es">
-        <BibleVersionContent state={aState()} events={fakeEvents()} />
+        <BibleVersionContent state={aState()} events={fakeEvents()} isDialog />
       </I18nProvider>,
     )
 
     expect(screen.getByRole('dialog', { name: 'Versión de la Biblia' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Portugués (Brasil)' })).toBeTruthy()
+  })
+
+  it('is a screen with no dialog on a narrow window', () => {
+    render(<BibleVersionContent state={aState()} events={fakeEvents()} />)
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Search versions' })).toBeTruthy()
+  })
+
+  it('sends every keystroke of the search, and an empty query from its clear button', () => {
+    const events = fakeEvents()
+    render(<BibleVersionContent state={aState()} events={events} />)
+    const field = screen.getByRole('searchbox', { name: 'Search versions' })
+
+    fireEvent.change(field, { target: { value: 'a' } })
+    fireEvent.change(field, { target: { value: 'ar' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+
+    expect(events.handleSearchQueryChange.mock.calls).toEqual([['a'], ['ar'], ['']])
+  })
+
+  it('marks the active filters, grouping the languages, and reports opening the menu', () => {
+    const events = fakeEvents()
+    render(
+      <BibleVersionContent
+        state={aState({
+          filterOptions: [
+            { type: 'downloaded', isSelected: true, group: 'downloads' },
+            { type: 'pt-BR', isSelected: false, group: 'language' },
+            { type: 'en', isSelected: true, group: 'language' },
+          ],
+          isFiltering: true,
+        })}
+        events={events}
+      />,
+    )
+    const menu = openFilterMenu()
+
+    expect(events.handleFilterMenuOpenChange).toHaveBeenCalledWith(true)
+    expect(within(menu).getByRole('menuitemcheckbox', { name: 'Downloaded' }).getAttribute('aria-checked')).toBe('true')
+    const languages = within(menu).getByRole('group', { name: 'Language' })
+    expect(within(languages).getByRole('menuitemcheckbox', { name: 'English' }).getAttribute('aria-checked')).toBe('true')
+    expect(
+      within(languages).getByRole('menuitemcheckbox', { name: 'Portuguese (Brazil)' }).getAttribute('aria-checked'),
+    ).toBe('false')
+  })
+
+  it('toggles the downloaded filter and a language from the menu', () => {
+    const events = fakeEvents()
+    render(<BibleVersionContent state={aState()} events={events} />)
+
+    fireEvent.click(within(openFilterMenu()).getByRole('menuitemcheckbox', { name: 'Downloaded' }))
+    fireEvent.click(within(openFilterMenu()).getByRole('menuitemcheckbox', { name: 'Portuguese (Brazil)' }))
+
+    expect(events.handleFilterToggle.mock.calls).toEqual([['downloaded'], ['pt-BR']])
+  })
+
+  it('offers to clear a search that matches nothing, which also empties the field', () => {
+    const events = fakeEvents()
+    render(
+      <BibleVersionContent state={aState({ groups: [], searchQuery: 'xyz', hasNoResults: true })} events={events} />,
+    )
+
+    expect(screen.getByText('Nothing matches “xyz”.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect(events.handleClearFilters).toHaveBeenCalledOnce()
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search versions' }).value).toBe('')
+  })
+
+  it('says the filters, not the search, hide every version', () => {
+    render(
+      <BibleVersionContent
+        state={aState({ groups: [], isFiltering: true, hasNoResults: true })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(screen.getByText('No version matches the filters you picked.')).toBeTruthy()
   })
 })

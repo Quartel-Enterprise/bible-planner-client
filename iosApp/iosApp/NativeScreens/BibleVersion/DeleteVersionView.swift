@@ -79,7 +79,7 @@ final class DeleteVersionScreenModel {
     }
 }
 
-/// The delete Bible version dialog: a system alert over the Bible version sheet to confirm, and a progress card while
+/// The delete Bible version dialog: a system alert over the Bible versions to confirm, and a progress card while
 /// the downloaded version is deleted.
 struct DeleteVersionView: View {
     @Bindable var model: DeleteVersionScreenModel
@@ -104,7 +104,7 @@ struct DeleteVersionView: View {
 }
 
 extension BibleVersionScreens {
-    /// The shared UI draws it as a dialog, so it is a system alert here, stacked on the Bible version sheet.
+    /// The shared UI draws it as a dialog, so it is a system alert here, stacked on the Bible versions.
     static func deleteVersion(route: DeleteVersionNavRoute) -> any NativeSheetScreen {
         let model = DeleteVersionScreenModel(route: route)
         // An alert can't be swiped away: it only closes through its buttons, which reach the ViewModel.

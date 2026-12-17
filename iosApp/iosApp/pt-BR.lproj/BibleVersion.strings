@@ -30,3 +30,12 @@
 "live_activity_progress" = "%@ concluído";
 "live_activity_seconds_left" = "Cerca de %lds";
 "live_activity_minutes_left" = "Cerca de %ldmin";
+"search" = "Buscar versões";
+"filter" = "Filtrar";
+"filter_downloaded" = "Baixadas";
+"filter_language" = "Idioma";
+"no_results_title" = "Nenhuma versão encontrada";
+"no_results_query" = "Nada corresponde a “%@”.";
+"no_results_filters" = "Nenhuma versão corresponde aos filtros escolhidos.";
+"clear_filters" = "Limpar filtros";
+"back" = "Voltar";

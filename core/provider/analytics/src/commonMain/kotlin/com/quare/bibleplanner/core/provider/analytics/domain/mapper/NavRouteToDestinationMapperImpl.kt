@@ -95,7 +95,7 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
 
         is AppLanguageNavRoute -> createResponsiveDestination("app_language")
 
-        is BibleVersionSelectorRoute -> createResponsiveDestination("bible_version_selector")
+        is BibleVersionSelectorRoute -> createScreenDestination("bible_version_selector")
 
         is BookDetailsNavRoute -> createScreenDestination(
             name = "book_details",

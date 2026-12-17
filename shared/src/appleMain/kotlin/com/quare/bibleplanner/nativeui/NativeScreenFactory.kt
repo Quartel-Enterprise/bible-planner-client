@@ -66,7 +66,8 @@ interface NativeScreenFactory {
 
     fun createNotificationPermissionScreen(): NativeSheetScreen
 
-    fun createBibleVersionScreen(): NativeSheetScreen
+    // Why: a page on narrow windows and a dialog on wide ones, as the day is (`NativeRootScreens.isOverlay`).
+    fun createBibleVersionScreen(): NativeScreen
 
     fun createPendingBibleUpdatesScreen(): NativeSheetScreen
 

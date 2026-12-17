@@ -20,7 +20,7 @@ import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 import com.quare.bibleplanner.android.designsystem.layout.LocalWideDialog
 import com.quare.bibleplanner.android.designsystem.layout.WideDialogHandle
 
-internal class DayDialogScene(
+internal class WideDialogScene(
     override val key: Any,
     private val entry: NavEntry<NavKey>,
     override val previousEntries: List<NavEntry<NavKey>>,
@@ -62,7 +62,7 @@ internal class DayDialogScene(
         if (this === other) return true
         if (other == null || this::class != other::class) return false
 
-        other as DayDialogScene
+        other as WideDialogScene
 
         return key == other.key &&
             entry == other.entry &&
@@ -73,7 +73,7 @@ internal class DayDialogScene(
         entry.hashCode() * 31 +
         previousEntries.hashCode() * 31
 
-    override fun toString(): String = "DayDialogScene(key=$key, entry=$entry, previousEntries=$previousEntries)"
+    override fun toString(): String = "WideDialogScene(key=$key, entry=$entry, previousEntries=$previousEntries)"
 
     private companion object {
         const val DIALOG_MAX_HEIGHT_FRACTION = 0.9f

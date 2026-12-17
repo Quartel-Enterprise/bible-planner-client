@@ -1,117 +1,131 @@
 package com.quare.bibleplanner.android.feature.bibleversion
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.language.toNameRes
-import com.quare.bibleplanner.android.designsystem.list.SegmentedListTitle
-import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
-import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
-import com.quare.bibleplanner.android.designsystem.sheet.AppModalBottomSheet
-import com.quare.bibleplanner.core.books.domain.model.BibleModel
-import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 
+/*
+ * Why: the versions grew past what a sheet holds, so on phones they are a page with a search and filters; on wide
+ * windows the root draws the same body as a dialog over the screen below.
+ */
 @Composable
 internal fun BibleVersionContent(
     uiState: BibleVersionsUiState,
+    isDialog: Boolean,
     onEvent: (BibleVersionUiEvent) -> Unit,
 ) {
-    AppModalBottomSheet(
-        title = stringResource(R.string.bible_version_title),
-        subtitle = stringResource(R.string.bible_version_description),
-        onDismiss = { onEvent(BibleVersionUiEvent.OnDismiss) },
-    ) {
-        when (uiState) {
-            BibleVersionsUiState.Loading -> BibleVersionsLoadingIndicator()
-
-            BibleVersionsUiState.Error -> BibleVersionsErrorContent(
-                onRetry = { onEvent(BibleVersionUiEvent.TryToDownloadBibleVersionsAgain) },
-            )
-
-            is BibleVersionsUiState.Success -> BibleVersionGroupsList(
-                versionsByLanguage = uiState.data,
-                onEvent = onEvent,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun BibleVersionsLoadingIndicator() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 32.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        LoadingIndicator()
-    }
-}
-
-@Composable
-private fun BibleVersionsErrorContent(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(R.string.bible_version_load_error),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
+    if (isDialog) {
+        BibleVersionDialogContent(
+            uiState = uiState,
+            onEvent = onEvent,
         )
-        FilledTonalButton(
-            modifier = Modifier.padding(top = 16.dp),
-            onClick = onRetry,
-        ) {
-            Text(text = stringResource(R.string.bible_version_try_again))
-        }
+    } else {
+        BibleVersionPageContent(
+            uiState = uiState,
+            onEvent = onEvent,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BibleVersionGroupsList(
-    versionsByLanguage: Map<Language, List<BibleModel>>,
+private fun BibleVersionPageContent(
+    uiState: BibleVersionsUiState,
     onEvent: (BibleVersionUiEvent) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        versionsByLanguage.forEach { (language, versions) ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SegmentedListTitle(text = stringResource(language.toNameRes()))
-                Column(verticalArrangement = Arrangement.spacedBy(segmentedListGap)) {
-                    versions.forEachIndexed { index, version ->
-                        BibleVersionItem(
-                            model = version,
-                            shape = createSegmentedListItemShape(
-                                index = index,
-                                count = versions.size,
-                            ),
-                            onEvent = onEvent,
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.bible_version_title)) },
+                navigationIcon = {
+                    IconButton(onClick = { onEvent(BibleVersionUiEvent.OnDismiss) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.bible_version_back),
                         )
                     }
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { innerPadding ->
+        BibleVersionBodyContent(
+            uiState = uiState,
+            onEvent = onEvent,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
+        )
+    }
+}
+
+@Composable
+private fun BibleVersionDialogContent(
+    uiState: BibleVersionsUiState,
+    onEvent: (BibleVersionUiEvent) -> Unit,
+) {
+    Surface(
+        // Why: the dialog keeps its height while the search narrows the list, so it doesn't jump on each keystroke.
+        modifier = Modifier.fillMaxSize(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 24.dp,
+                        top = 12.dp,
+                        end = 12.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.bible_version_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { onEvent(BibleVersionUiEvent.OnDismiss) }) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.bible_version_close),
+                    )
                 }
             }
+            BibleVersionBodyContent(
+                uiState = uiState,
+                onEvent = onEvent,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
