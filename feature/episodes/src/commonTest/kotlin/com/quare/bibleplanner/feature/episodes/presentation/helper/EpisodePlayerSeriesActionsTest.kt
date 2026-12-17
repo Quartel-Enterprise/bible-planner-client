@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.ENGLISH_DURATION_SECONDS
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.episode
@@ -519,6 +520,35 @@ internal class EpisodePlayerSeriesActionsTest {
             // Then
             assertEquals(listOf(BookId.GEN to 1), notListenedMarks)
             assertTrue(controller.seekPositions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the episode paused at its very end WHEN marking it not finished THEN seeks it back to the start`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                session = session(
+                    bookId = BookId.GEN,
+                    episode = 1,
+                    status = EpisodePlaybackStatusModel.PAUSED,
+                    position = (ENGLISH_DURATION_SECONDS - 2).seconds,
+                ),
+            )
+            val input = input()
+
+            // When
+            actions.handle(
+                event = EpisodePlayerUiEvent.OnFinishedToggle(
+                    episodeNumber = 1,
+                    isFinished = false,
+                ),
+                input = input,
+                bookId = BookId.GEN,
+            )
+
+            // Then
+            assertEquals(listOf(BookId.GEN to 1), notListenedMarks)
+            assertEquals(listOf(Duration.ZERO), controller.seekPositions)
         }
 
     @Test

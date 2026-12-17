@@ -9,8 +9,9 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisod
 import kotlin.time.Duration.Companion.seconds
 
 /*
- * Why: the episode last heard partway (not at its very end, which starts over) goes on first; with none, the first one not heard to the end starts; once every
- * episode was heard, the first one plays again. A series is given in canonical order, so ties go to the earlier book.
+ * Why: the episode last heard partway (not at its very end, which starts over) goes on first; with none, the first
+ * one not heard to the end starts; once every episode was heard, the first one plays again. A series is given in
+ * canonical order, so ties go to the earlier book.
  */
 internal class ContinueEpisodeSelector {
     fun findContinueEpisodeOrNull(seriesProgress: List<EpisodeSeriesProgressModel>): ContinueEpisodeModel? =
