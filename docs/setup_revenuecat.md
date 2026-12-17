@@ -18,7 +18,6 @@ The `local.properties` file is used to store sensitive configuration and is not 
 REVENUECAT_TEST_API_KEY=your_test_key_here
 REVENUECAT_PLAY_STORE_API_KEY=your_play_store_key_here
 REVENUECAT_APP_STORE_API_KEY=your_app_store_key_here
-REVENUECAT_MAC_APP_STORE_API_KEY=your_mac_app_store_key_here
 REVENUECAT_WEB_BILLING_API_KEY=your_web_billing_key_here
 REVENUECAT_WEB_PURCHASE_LINK=https://pay.rev.cat/your_web_purchase_link_token
 REVENUECAT_WEB_BILLING_SANDBOX_API_KEY=your_web_billing_sandbox_key_here
@@ -49,13 +48,12 @@ of the `macosApp` target only) in Swift: `RevenueCatMacStoreBilling` (`iosApp/ma
 `macosMain` use cases sit on it. Kotlin keeps the decisions (which entitlement is Pro, the error mapping, the
 subscription status); Swift only translates RevenueCat's types.
 
-- The Mac is its own App Store Connect app (`com.quare.bibleplanner.macos`), not a universal purchase with
-  iOS, so it has its own RevenueCat **App Store** app and public key, `REVENUECAT_MAC_APP_STORE_API_KEY`
-  (`appl_…`). A debug build uses `REVENUECAT_TEST_API_KEY`, as the other apps do
-  (`configureMacStoreBilling`).
-- Its products are `com.quare.bibleplanner.macos.premium.monthly` and `com.quare.bibleplanner.macos.premium.annual`
-  (`ProPlanTypeMapper`), attached in RevenueCat to the `Bible Planner Pro` entitlement and to the monthly and
-  annual packages of the current offering.
+- The Mac is the macOS platform of the iOS app's App Store Connect record, with its bundle id
+  (`com.quare.bibleplanner.BiblePlanner`): a universal purchase. It shares the iOS RevenueCat **App Store** app, its public key
+  `REVENUECAT_APP_STORE_API_KEY` and its products, `com.quare.bibleplanner.premium.monthly` and `.annual`, so a
+  subscription bought on the iPhone is the Mac's too: at once for a signed-in user, whose App User ID is the same,
+  and after a restore of purchases for a signed-out one. A debug build uses
+  `REVENUECAT_TEST_API_KEY`, as the other apps do (`configureMacStoreBilling`).
 - The RevenueCat App User ID is the Supabase `user.id`, as on iOS and Android (`SyncBillingUserIdUseCase`), so
   a subscription bought on any store unlocks Pro on the Mac for the same account, and the other way round.
 

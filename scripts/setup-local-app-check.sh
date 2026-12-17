@@ -7,7 +7,7 @@
 #   2. Downloads the gitignored Firebase config files a fresh checkout lacks (the Mac's and the iPhone's
 #      GoogleService-Info.plist, Android's google-services.json); without its own, the Mac app runs with Firebase off,
 #      so with no App Check token, and every episode fails to load.
-#   3. Registers that token as an App Check debug token with each Firebase app (Android, iOS, macOS, web), skipping the
+#   3. Registers that token as an App Check debug token with each Firebase app (Android, iOS and the Mac, web), skipping the
 #      apps that already have it. The token value is never printed nor put on a command line.
 #
 # Usage: scripts/setup-local-app-check.sh [--dry-run]
@@ -95,7 +95,8 @@ download_config() {
     failures=$((failures + 1))
   fi
 }
-download_config IOS "1:169733566422:ios:2feafdfd34ac7ddc4a7e77" "iosApp/macosApp/GoogleService-Info.plist"
+# Why: the Mac app shares the iOS app's bundle id (universal purchase), so it uses the iOS app's Firebase app too.
+download_config IOS "1:169733566422:ios:2caa2a8ff08449104a7e77" "iosApp/macosApp/GoogleService-Info.plist"
 download_config IOS "1:169733566422:ios:2caa2a8ff08449104a7e77" "iosApp/iosApp/GoogleService-Info.plist"
 download_config ANDROID "1:169733566422:android:27f89679d2191aec4a7e77" "androidApp/google-services.json"
 
@@ -103,7 +104,6 @@ download_config ANDROID "1:169733566422:android:27f89679d2191aec4a7e77" "android
 apps=(
   "Android:1:169733566422:android:27f89679d2191aec4a7e77"
   "iOS:1:169733566422:ios:2caa2a8ff08449104a7e77"
-  "macOS:1:169733566422:ios:2feafdfd34ac7ddc4a7e77"
   "Web:1:169733566422:web:3542938d5ec11a004a7e77"
 )
 api="https://firebaseappcheck.googleapis.com/v1/projects/$project/apps"

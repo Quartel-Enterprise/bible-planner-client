@@ -3,12 +3,12 @@ package com.quare.bibleplanner.core.provider.billing.data.storekit
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 
 internal const val TEST_PRO_ENTITLEMENT_ID = "Bible Planner Pro"
-internal const val TEST_MAC_MONTHLY_PRODUCT_ID = "com.quare.bibleplanner.macos.premium.monthly"
-internal const val TEST_MAC_ANNUAL_PRODUCT_ID = "com.quare.bibleplanner.macos.premium.annual"
+internal const val TEST_MONTHLY_PRODUCT_ID = "com.quare.bibleplanner.premium.monthly"
+internal const val TEST_ANNUAL_PRODUCT_ID = "com.quare.bibleplanner.premium.annual"
 
 internal fun createEntitlement(
     identifier: String = TEST_PRO_ENTITLEMENT_ID,
-    productIdentifier: String = TEST_MAC_MONTHLY_PRODUCT_ID,
+    productIdentifier: String = TEST_MONTHLY_PRODUCT_ID,
     latestPurchaseDateMillis: Long? = null,
     expirationDateMillis: Long? = null,
     willRenew: Boolean = true,

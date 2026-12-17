@@ -8,7 +8,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathDirectory
 import platform.Foundation.NSUserDomainMask
 
-private const val FALLBACK_DIRECTORY_NAME = "com.quare.bibleplanner.macos"
+private const val FALLBACK_DIRECTORY_NAME = "com.quare.bibleplanner.BiblePlanner"
 
 /*
  * Why: the sandbox already gives the app Application Support and Caches of its own, but a build signed without the

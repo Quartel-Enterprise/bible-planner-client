@@ -15,7 +15,8 @@ require "tmpdir"
 
 APP_BUNDLE_ID    = "com.quare.bibleplanner.BiblePlanner".freeze
 WIDGET_BUNDLE_ID = "com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget".freeze
-MAC_BUNDLE_ID    = "com.quare.bibleplanner.macos".freeze
+# Why: the Mac app is the macOS platform of the iOS app's record (universal purchase), so it shares the bundle id.
+MAC_BUNDLE_ID    = APP_BUNDLE_ID
 ANDROID_PACKAGE  = "com.quare.bibleplanner".freeze
 APPLE_TEAM_ID    = "TTV2A365LG".freeze
 XCODE_PROJECT    = "iosApp/iosApp.xcodeproj".freeze
@@ -612,8 +613,9 @@ platform :ios do
 end
 
 # ---------------------------------------------------------------------------
-# macOS — the native Mac app (the macosApp target) on the Mac App Store. An App Store Connect app of
-# its own, MAC_BUNDLE_ID, whose versions follow iOS's: the same X.Y.Z and the same build number.
+# macOS — the native Mac app (the macosApp target) on the Mac App Store. The macOS platform of the iOS
+# app's App Store Connect record (MAC_BUNDLE_ID is APP_BUNDLE_ID), whose versions follow iOS's: the
+# same X.Y.Z and the same build number.
 # ---------------------------------------------------------------------------
 platform :mac do
   desc "Build the signed Mac App Store package (no upload) — see the `upload` lane"
@@ -797,7 +799,7 @@ platform :mac do
   end
 
   desc "Make APP_VERSION the editable Mac App Store version, creating it when it does not exist yet — the"
-  desc "iOS `prepare_version`, on the Mac app's own record."
+  desc "iOS `prepare_version`, on the record's macOS platform."
   lane :prepare_version do
     app_store_api_key
     prepare_app_store_version(
@@ -809,7 +811,7 @@ platform :mac do
 
   desc "Upload only the Mac App Store listing screenshots — no build, no submission."
   desc "Captures the Mac app's window and lays the art out first (listing-art/frame-mac.sh), so it runs on a Mac with"
-  desc "a Retina display, by hand. The Mac app is an App Store Connect app of its own (MAC_BUNDLE_ID); APP_VERSION"
+  desc "a Retina display, by hand. The Mac app is the macOS platform of the iOS app's record; APP_VERSION"
   desc "names its editable version, created if missing."
   desc "Options: skip_render (true|false) — upload what is already staged under fastlane/screenshots_mac/."
   lane :upload_screenshots do |options|
@@ -850,7 +852,7 @@ def ensure_screenshots_staged(glob)
 end
 
 # Whether App Store Connect already holds this build of the app, in any processing state: the
-# iPhone and iPad app's by default, the Mac app's (a record of its own) with its app_identifier and
+# iPhone and iPad app's by default, the Mac app's (the same record's macOS platform) with its
 # platform. It refuses a second upload of a build number it has taken ("The bundle version must be
 # higher than the previously uploaded version"), so re-running an `upload` lane after the binary
 # landed — 2.9.1's second attempt — has to skip the upload instead of dying on it. Never raises: when
