@@ -13,7 +13,7 @@
 # - android: Robolectric draws the plan's Play art captures, the English phone alone (-PreadmeHero). Any machine.
 # - ios: the store screenshots' UI test on the 6.7" iPhone simulator (capture-ios.sh). Needs a Mac with Xcode.
 # - mac: the store screenshots' Mac capture (capture-mac.sh). It takes the Mac's screen for about half a minute and
-#   needs the Screen Recording permission.
+#   needs the Screen Recording and Full Disk Access permissions.
 # - web: the React app over a shared library built with the seed, in a headless Chrome of its own (capture-web.mjs).
 #   Any machine with Chrome.
 # The store screenshots' 01_reading_plan and 06_reading_plan_light are the plan, dark and light, and the image takes
