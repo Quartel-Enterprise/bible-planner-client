@@ -7,7 +7,8 @@ import UserNotifications
 
 /// The native Mac app: the iOS app's SwiftUI screens and root, over the Shared framework built for macOS. Crash reports,
 /// events and feature flags go through Firebase Crashlytics, Analytics and Remote Config with the iOS app's
-/// `IosCrashReporter`, `IosAnalyticsService` and `IosRemoteConfigService`; AdMob has no Mac version: Kotlin binds its
+/// `IosCrashReporter`, `IosAnalyticsService` and `IosRemoteConfigService`; purchases go through RevenueCat's Apple SDK
+/// (`RevenueCatMacStoreBilling`), since its Kotlin SDK has no Mac version; AdMob has no Mac version: Kotlin binds its
 /// desktop fallback (`initializeKoinForMacos`), and the screens hide what can't work here.
 @main
 struct MacApp: App {
@@ -31,6 +32,7 @@ struct MacApp: App {
         // Before any window, so the screens find their ViewModels.
         MacosKoinKt.initializeKoinForMacos(
             reviewRequester: StoreKitReviewRequester(),
+            macStoreBilling: RevenueCatMacStoreBilling(),
             crashReporter: firebase?.crashReporter,
             analyticsService: firebase?.analyticsService,
             remoteConfigDataSource: firebase?.remoteConfigService,

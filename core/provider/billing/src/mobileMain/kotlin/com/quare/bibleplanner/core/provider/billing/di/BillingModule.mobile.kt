@@ -18,7 +18,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUse
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserMobileUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
-import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisibleInMobileUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisibleFromRemoteConfigUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
@@ -53,7 +53,7 @@ actual val billingProviderModule = module {
     factoryOf(::IsFreeUserUseCaseImpl).bind<IsFreeUserUseCase>()
     factoryOf(::InitializeBillingMobileUseCase).bind<InitializeBillingUseCase>()
     factoryOf(::IsProUserMobileUseCase).bind<IsProUserUseCase>()
-    factoryOf(::ObserveInstagramLinkVisibleInMobileUseCase).bind<ObserveInstagramLinkVisible>()
+    factoryOf(::ObserveInstagramLinkVisibleFromRemoteConfigUseCase).bind<ObserveInstagramLinkVisible>()
     factoryOf(::ObserveStoreSubscriptionStatusUseCase).bind<ObserveStoreSubscriptionStatus>()
     factoryOf(::GetSubscriptionStatusFlowUseCaseImpl).bind<GetSubscriptionStatusFlowUseCase>()
     factoryOf(::ObserveIsProUserUseCase).bind<ObserveIsProUser>()

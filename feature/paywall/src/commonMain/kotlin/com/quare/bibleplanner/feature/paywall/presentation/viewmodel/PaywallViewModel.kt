@@ -69,19 +69,19 @@ class PaywallViewModel internal constructor(
 
     val actionWatcher: FlowWatcher<PaywallUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
-    // Why: the web pays through the same browser checkout (Stripe) as the Mac app, not through a store.
-    private val isBrowserCheckout: Boolean = platform.isDesktop() || platform is Platform.Web
+    // Why: the web pays through a browser checkout (Stripe), not a store; the Mac app buys from the Mac App Store.
+    private val isBrowserCheckout: Boolean = !platform.isApple() && (platform.isDesktop() || platform is Platform.Web)
 
     private val storeName: String = when {
-        isBrowserCheckout -> BROWSER_CHECKOUT_STORE_NAME
         platform.isApple() -> APP_STORE_NAME
+        isBrowserCheckout -> BROWSER_CHECKOUT_STORE_NAME
         else -> PLAY_STORE_NAME
     }
 
     private val store: String = when {
+        platform.isApple() -> APP_STORE
         platform.isDesktop() -> DESKTOP
         platform is Platform.Web -> WEB
-        platform.isApple() -> APP_STORE
         else -> PLAY_STORE
     }
 

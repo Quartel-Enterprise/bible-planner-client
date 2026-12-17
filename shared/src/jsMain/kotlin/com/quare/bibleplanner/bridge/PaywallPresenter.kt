@@ -57,7 +57,7 @@ class JsPaywallError internal constructor(
 /*
  * Why: the paywall, a screen route. React reaches its ViewModel through this presenter, which maps its state to
  * exported types and clears its ViewModelHolder on dispose(). On the web the purchase opens the billing provider's
- * checkout in a new tab (the web graph's billing, shared with the Mac app), so the screen only starts it and shows
+ * checkout in a new tab (the web graph's billing), so the screen only starts it and shows
  * the error the ViewModel reports. The legal links under the subscribe button come from LegalUrl, so TypeScript never
  * copies them: React draws them as real links to those addresses, and a click goes through the ViewModel, which tracks
  * it and hands the address back to open.

@@ -455,10 +455,11 @@ name:
   retry (`PaywallUiEvent.OnRetryClick`), and the legal links go through `OnLegalLinkClick`, whose `OpenLink` action the
   screen opens, so both taps are tracked. A
   short screen at least 600 points wide (an iPhone on its side, an open iPhone Duo) lays out in two columns, what Pro
-  unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. While the Mac waits
-  for the browser checkout (`billingOperation` is `PURCHASE`, not a restore), the screen says where to finish it and
-  offers "Open again", a link that sends `OnReopenCheckoutClick`. Subscribe spins only for a purchase; a restore
-  spins beside its own link.
+  unlocks beside the plans and the purchase, and a Mac window lays the two plans side by side. The Mac buys through
+  StoreKit, as iOS does, with RevenueCat's Apple SDK behind a Swift bridge (`RevenueCatMacStoreBilling`, see
+  [Mac billing](../setup_revenuecat.md#4-mac-billing)), so its paywall shows the Mac App Store's prices and its own
+  purchase sheet; the browser checkout and its "Open again" are the web's alone. Subscribe spins only for a purchase;
+  a restore spins beside its own link.
 - A sheet that asks for a decision (the paywall teaser, the study unlock, Pro unlocked, donating) has its symbol in
   the tint on a neutral tile (`AccentIconTile`), one filled capsule (`sheetMainButtonStyle()`), a tonal one for the
   second action (`sheetSecondaryButtonStyle()`) and a borderless dismissal. The donation methods take the tint, not
@@ -1044,8 +1045,8 @@ page opens from the `OpenLink` action the ViewModel answers with). While the sta
 `"purchase"`, a notice says to finish the payment in the browser's tab, with an "Open again" button that sends
 `OnReopenCheckoutClick` for a tab that was closed or blocked; a restore shows none. When the plans don't
 load, the error offers a retry, which sends `PaywallUiEvent.OnRetryClick` and moves the focus to the card's heading,
-since the skeleton takes the button away. The web graph's billing is the Mac app's
-(RevenueCat's REST API, with the checkout in a new tab), so the paywall names Stripe as where the payment goes. The
+since the skeleton takes the button away. The web graph's billing goes through RevenueCat's REST API, with the
+checkout in a new tab, so the paywall names Stripe as where the payment goes. The
 paywall teaser and the purchase's congratulations (`src/features/paywall-teaser`, `src/features/congrats`) are
 `PromptDialog`s, short centered sheets whose buttons are the way out (the teaser's icon on a muted tile,
 `PromptIconTile`, the congratulations' a bare check, never gold, and one filled button), as is the donation dialog
@@ -1228,8 +1229,7 @@ Kotlin side comes first:
   those folders), the computer name from the system configuration store, the sharing picker for `shareContent`, and
   `Platform.Desktop.MacOs`, so the shared code treats the Mac as the desktop it replaces.
 - Firebase Crashlytics, Analytics and Remote Config come from Swift as on iOS (see below). The rest of what the iOS
-  app gets from Swift or from a mobile SDK takes the desktop and web fallback: ads are unsupported, in-app updates are left to the Mac App Store, and purchases go through the RevenueCat web checkout (`nonMobileMain` of
-  `:core:provider:billing`, with `NSWorkspace` opening it and `NSNumberFormatter` pricing it). The in-app review is StoreKit's, as on iOS (`createAppleReviewModule`).
+  app gets from Swift or from a mobile SDK takes the desktop and web fallback: ads are unsupported and in-app updates are left to the Mac App Store. Purchases go through StoreKit with RevenueCat's Apple SDK, which the Mac app hands Kotlin as `MacStoreBilling` (`RevenueCatMacStoreBilling`, see [Mac billing](../setup_revenuecat.md#4-mac-billing)), since RevenueCat's Kotlin SDK has no macOS artifact. The in-app review is StoreKit's, as on iOS (`createAppleReviewModule`).
 - The macOS app signs in as the iOS app does, without compose-auth (which has no macOS artifact): the sign-in starter
   answers `IN_UI` and the SwiftUI sheet gets the Apple or Google ID token itself (see the login sheet above). The
   photo crop works too: `MacosAvatarImageCropper` does the iOS cropper's steps with AppKit.
