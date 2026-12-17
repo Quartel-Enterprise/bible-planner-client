@@ -45,9 +45,10 @@ class BibleVersionViewModel internal constructor(
     uiStateFactory: BibleVersionsUiStateFactory,
 ) : TrackedViewModel<BibleVersionUiEvent>(trackEvent) {
     private val searchTrackDebounceDelay: Duration = 1.seconds
+    private val languageFilters: List<BibleVersionFilterType> = Language.entries.map(BibleVersionFilterType::ByLanguage)
     private val filterSelection = FilterSelection(
-        options = listOf(BibleVersionFilterType.Downloaded) + Language.entries.map(BibleVersionFilterType::ByLanguage),
-        exclusiveGroups = listOf(Language.entries.map(BibleVersionFilterType::ByLanguage).toSet()),
+        options = listOf(BibleVersionFilterType.Downloaded) + languageFilters,
+        exclusiveGroups = listOf(languageFilters.toSet()),
     )
     private val filters = MutableStateFlow(createFilters(query = ""))
     private var searchTrackJob: Job? = null

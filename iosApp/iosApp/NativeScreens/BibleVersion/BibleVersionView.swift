@@ -87,6 +87,9 @@ struct BibleVersionView: View {
     @State private var localization = NativeLocalization.current()
     /// What the search field shows; the ViewModel follows it, so typing never waits for a state.
     @State private var searchText = ""
+    /// The queries sent and not yet come back as state. An echo can arrive after newer typing, so it is skipped
+    /// instead of overwriting the field; any other query the ViewModel holds ("Clear filters") replaces the text.
+    @State private var sentQueries: [String] = []
 
     private var success: BibleVersionsUiStateSuccess? {
         model.state as? BibleVersionsUiStateSuccess
@@ -97,10 +100,21 @@ struct BibleVersionView: View {
         chrome(strings: strings)
             .onChange(of: searchText) { _, query in
                 // A query the ViewModel already holds came from it ("Clear filters"), not from typing.
-                guard query != (success?.searchQuery ?? "") else { return }
+                guard query != (sentQueries.last ?? success?.searchQuery ?? "") else { return }
+                sentQueries.append(query)
                 model.send(BibleVersionUiEventOnSearchQueryChange(query: query))
             }
             .onChange(of: success?.searchQuery ?? "", initial: true) { _, query in
+                // The latest query sent coming back makes every earlier echo obsolete.
+                if query == sentQueries.last {
+                    sentQueries.removeAll()
+                    return
+                }
+                if let echoIndex = sentQueries.firstIndex(of: query) {
+                    sentQueries.removeFirst(echoIndex + 1)
+                    return
+                }
+                sentQueries.removeAll()
                 if query != searchText { searchText = query }
             }
             .environment(\.locale, localization.locale)
@@ -169,11 +183,11 @@ struct BibleVersionView: View {
                 filterMenu(strings: strings)
                     .menuStyle(.borderlessButton)
                     .fixedSize()
+                // No default-action shortcut: Return in the search field below would close the dialog.
                 SheetCloseButton(label: strings.text("close")) {
                     model.dismiss()
                 }
                 .buttonStyle(.borderless)
-                .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
