@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play, RotateCcw, RotateCw, X } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
 import type { EpisodeMiniPlayerMessages } from '@/i18n/messages'
@@ -91,7 +91,8 @@ export function EpisodeMiniPlayer({ player, placement, onEvent, onDragEnd }: Pro
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const [layer, setLayer] = useState<HTMLDivElement | null>(null)
   const area = useMiniVideoArea(layer)
-  const isRightToLeft = layer ? getComputedStyle(layer).direction === 'rtl' : false
+  // Why: read once per layer, not on each of the ten renders a second the progress brings; every language is LTR today.
+  const isRightToLeft = useMemo(() => (layer ? getComputedStyle(layer).direction === 'rtl' : false), [layer])
   const placementKey = `${placement.corner}:${String(placement.isDocked)}`
   // Why: a drag let go stays where it was dropped only until its new place comes back; then the video springs into it.
   const [dropped, setDropped] = useState<{ offset: MiniVideoOffset; isTab: boolean; key: string } | null>(null)

@@ -73,6 +73,9 @@ class EpisodeMiniPlayerViewModel internal constructor(
         ),
     )
 
+    // Why: the place the mini player last showed at, which the state keeps while it hides.
+    private var lastShownPlacement: EpisodeMiniPlayerPlacement = placement.value
+
     private val shownSession: Flow<EpisodePlaybackSessionModel?> = combine(
         playbackController.state,
         shownEpisodePlayers.observeIsAnyShown(),
@@ -99,7 +102,12 @@ class EpisodeMiniPlayerViewModel internal constructor(
                 shownSession,
                 placement,
                 if (isSeen) playbackController.observeFrameTicks(frameTick) else flowOf(Unit),
-            ) { session, shownPlacement, _ ->
+            ) { session, currentPlacement, _ ->
+                /*
+                 * Why: a hidden mini player keeps the place it left from, so a docked video doesn't spring back to its
+                 * corner while it fades out; the undocked one below shows once it comes back.
+                 */
+                if (session != null) lastShownPlacement = currentPlacement
                 EpisodeMiniPlayerUiState(
                     player = session?.let { shown ->
                         uiModelMapper.map(
@@ -107,7 +115,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
                             position = playbackController.currentPosition,
                         )
                     },
-                    placement = shownPlacement,
+                    placement = lastShownPlacement,
                 )
             }
         }.stateIn(

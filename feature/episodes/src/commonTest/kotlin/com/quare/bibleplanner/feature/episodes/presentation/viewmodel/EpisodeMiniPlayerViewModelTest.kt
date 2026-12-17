@@ -684,7 +684,7 @@ internal class EpisodeMiniPlayerViewModelTest {
         }
 
     @Test
-    fun `GIVEN a docked video WHEN the episode stops THEN undocks it in its corner`() = viewModelStore.runTest {
+    fun `GIVEN a docked video WHEN the episode stops THEN keeps it docked while it leaves`() = viewModelStore.runTest {
         // Given
         prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
         viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
@@ -696,49 +696,51 @@ internal class EpisodeMiniPlayerViewModelTest {
         assertEquals(
             EpisodeMiniPlayerPlacement(
                 corner = EpisodeMiniPlayerCorner.BOTTOM_START,
-                isDocked = false,
+                isDocked = true,
             ),
             viewModel.uiState.value.placement,
         )
     }
 
     @Test
-    fun `GIVEN a docked video WHEN the watch page shows THEN undocks it in its corner`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
-        viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+    fun `GIVEN a docked video WHEN the watch page shows THEN keeps it docked while it leaves`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
 
-        // When
-        shownEpisodePlayers.show()
+            // When
+            shownEpisodePlayers.show()
 
-        // Then
-        assertEquals(
-            EpisodeMiniPlayerPlacement(
-                corner = EpisodeMiniPlayerCorner.BOTTOM_START,
-                isDocked = false,
-            ),
-            viewModel.uiState.value.placement,
-        )
-    }
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = true,
+                ),
+                viewModel.uiState.value.placement,
+            )
+        }
 
     @Test
-    fun `GIVEN a docked video WHEN a chapter takes the audio THEN undocks it in its corner`() = viewModelStore.runTest {
-        // Given
-        prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
-        viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
+    fun `GIVEN a docked video WHEN a chapter takes the audio THEN keeps it docked while it leaves`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+            viewModel.onEvent(EpisodeMiniPlayerUiEvent.OnDragEnd(leftDockDrag()))
 
-        // When
-        activeOwner.value = ListeningAudioOwner.CHAPTER
+            // When
+            activeOwner.value = ListeningAudioOwner.CHAPTER
 
-        // Then
-        assertEquals(
-            EpisodeMiniPlayerPlacement(
-                corner = EpisodeMiniPlayerCorner.BOTTOM_START,
-                isDocked = false,
-            ),
-            viewModel.uiState.value.placement,
-        )
-    }
+            // Then
+            assertEquals(
+                EpisodeMiniPlayerPlacement(
+                    corner = EpisodeMiniPlayerCorner.BOTTOM_START,
+                    isDocked = true,
+                ),
+                viewModel.uiState.value.placement,
+            )
+        }
 
     @Test
     fun `GIVEN a docked video hidden by the watch page WHEN the mini player shows again THEN shows it undocked`() =

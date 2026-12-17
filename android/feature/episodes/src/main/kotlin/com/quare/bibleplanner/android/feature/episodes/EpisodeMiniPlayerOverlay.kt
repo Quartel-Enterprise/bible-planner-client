@@ -68,11 +68,16 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPla
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeMiniPlayerViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
+// Why: settleFallback is as long as a new place takes to come back from the ViewModel, before the video settles back.
 private const val HIDDEN_SCALE = 0.85f
+private val settleFallback = 150.milliseconds
 private val settleSpring = spring<Offset>(
     dampingRatio = Spring.DampingRatioLowBouncy,
     stiffness = Spring.StiffnessMediumLow,
@@ -225,6 +230,7 @@ private fun EpisodeMiniVideoBox(
     }
     var shownPlacement by remember { mutableStateOf(placement) }
     var releaseVelocity by remember { mutableStateOf(Offset.Zero) }
+    val pendingSettle = remember { PendingSettle() }
     val getVideoRect = { shown: EpisodeMiniPlayerPlacement ->
         with(EpisodeMiniVideoLayout) {
             density.getVideoRect(
@@ -240,6 +246,7 @@ private fun EpisodeMiniVideoBox(
      */
     LaunchedEffect(placement) {
         if (placement == shownPlacement) return@LaunchedEffect
+        pendingSettle.job?.cancel()
         val shift = getVideoRect(shownPlacement).topLeft - getVideoRect(placement).topLeft
         shownPlacement = placement
         dragOffset.snapTo(dragOffset.value + shift)
@@ -297,15 +304,23 @@ private fun EpisodeMiniVideoBox(
                 .absoluteOffset {
                     (getVideoRect(shownPlacement).topLeft - getArea().topLeft + dragOffset.value).round()
                 }.size(videoSize)
-                .pointerInput(Unit) {
+                .pointerInput(
+                    isRightToLeft,
+                    density,
+                ) {
                     detectMiniVideoDrag(
                         offset = dragOffset,
                         scope = scope,
                         onRelease = { dropped, velocity ->
                             val center = getVideoRect(shownPlacement).center + dropped
                             sendDragEnd(center, velocity)
-                            // Why: back to its spot if the drag ends where it began; a new place re-anchors it first.
-                            scope.launch {
+                            /*
+                             * Why: it waits where it was dropped for its new place, which re-anchors it, and only
+                             * springs back to its spot if none comes (the drag ended where it began).
+                             */
+                            pendingSettle.job?.cancel()
+                            pendingSettle.job = scope.launch {
+                                delay(settleFallback)
                                 dragOffset.animateTo(
                                     targetValue = Offset.Zero,
                                     animationSpec = settleSpring,
@@ -330,7 +345,10 @@ private fun EpisodeMiniVideoBox(
                             )
                         }
                         (tab.topLeft - getArea().topLeft + tabDragOffset.value).round()
-                    }.pointerInput(Unit) {
+                    }.pointerInput(
+                        isRightToLeft,
+                        density,
+                    ) {
                         detectMiniVideoDrag(
                             offset = tabDragOffset,
                             scope = scope,
@@ -442,6 +460,11 @@ private fun EpisodeMiniDockButton(
             )
         }
     }
+}
+
+// Why: a plain holder for the settle a drag let go may still need, which a new place cancels.
+private class PendingSettle {
+    var job: Job? = null
 }
 
 // Why: a plain holder, since the kept episode only feeds the exit animation and must not trigger a composition.

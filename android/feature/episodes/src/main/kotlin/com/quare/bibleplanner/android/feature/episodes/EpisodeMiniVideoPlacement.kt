@@ -5,6 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerCorner
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerPlacement
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /*
  * Why: the watch page lands its stage where the mini player's video rests. The page's entry has a ViewModel store of
@@ -26,24 +30,36 @@ internal object EpisodeMiniVideoPlacement {
  * when the page leaves or stays (a back gesture let go).
  */
 internal object EpisodeMiniVideoArrival {
+    // Why: the mini player shows a frame or two after the page goes; one that doesn't (a stopped episode) never lands.
+    private val landingWindow: Duration = 1.seconds
     private var isLanding = false
+    private var landedAt: TimeMark? = null
 
     var isFlying by mutableStateOf(false)
         private set
 
     fun land() {
         isLanding = true
+        landedAt = null
         isFlying = true
     }
 
     fun cancel() {
         isLanding = false
+        landedAt = null
         isFlying = false
     }
 
     fun landed() {
+        if (isFlying) landedAt = TimeSource.Monotonic.markNow()
         isFlying = false
     }
 
-    fun consume(): Boolean = isLanding.also { isLanding = false }
+    // Why: only a video that shows right after the stage landed takes its place; any later one enters as usual.
+    fun consume(): Boolean {
+        val isLandingNow = isLanding && landedAt?.let { mark -> mark.elapsedNow() < landingWindow } != false
+        isLanding = false
+        landedAt = null
+        return isLandingNow
+    }
 }
