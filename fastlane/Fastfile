@@ -832,10 +832,11 @@ end
 # exist yet. Needs the Spaceship session app_store_api_key sets.
 def prepare_app_store_version(version_string, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   app = Spaceship::ConnectAPI::App.find(app_identifier)
+  store = platform == Spaceship::ConnectAPI::Platform::MAC_OS ? "Mac App Store" : "App Store"
   if app.ensure_version!(version_string, platform: platform)
-    UI.success("Set the editable #{platform} App Store version to '#{version_string}'")
+    UI.success("Set the editable #{store} version to '#{version_string}'")
   else
-    UI.message("'#{version_string}' is already the editable #{platform} App Store version")
+    UI.message("'#{version_string}' is already the editable #{store} version")
   end
 end
 

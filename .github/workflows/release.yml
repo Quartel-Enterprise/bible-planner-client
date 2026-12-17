@@ -524,8 +524,8 @@ jobs:
 
   # The Mac app, the native macosApp target, on the Mac App Store: an App Store Connect app of its own,
   # com.quare.bibleplanner.macos, with the version and the build number iOS ships. The same four stages as
-  # iOS, each a job of its own for "Re-run failed jobs". None of them holds Android or iOS back; finalize
-  # waits for macos-submit when the run picked the Mac.
+  # iOS, each a job of its own for "Re-run failed jobs". None of them holds Android or iOS back: finalize
+  # waits for macos-submit to end but tags and merges back whether or not the Mac got through.
   macos-build:
     name: macOS — build the package
     needs: plan
@@ -665,9 +665,6 @@ jobs:
     if: ${{ inputs.macos }}
     runs-on: macos-latest
     environment: Production
-    env:
-      LANG: en_US.UTF-8
-      LC_ALL: en_US.UTF-8
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -708,9 +705,6 @@ jobs:
     if: ${{ !cancelled() && needs.macos-upload.result == 'success' }}
     runs-on: macos-latest
     environment: Production
-    env:
-      LANG: en_US.UTF-8
-      LC_ALL: en_US.UTF-8
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -814,8 +808,13 @@ jobs:
     # Both stores are asked for success by name, not just for the absence of a
     # failure: a job whose own dependency failed is skipped, not failed, so a
     # build that broke would otherwise reach this job as a harmless "skipped"
-    # upload and be tagged as released. The Mac is asked for the same way when
-    # the run picked it; left out, its jobs are skipped and nothing waits on them.
+    # upload and be tagged as released.
+    #
+    # The Mac is waited for, so a run that picked it tags once its build is in,
+    # but not asked for: Google Play holds the run's versionCode once Android is
+    # out, and a Mac job that failed must not leave main's versionCode behind,
+    # or the next release would reuse it. A Mac job retried later ("Re-run
+    # failed jobs") brings this job back, which finds the release published.
     if: >-
       ${{ !cancelled()
       && (inputs.prerelease || inputs.track == 'production')
@@ -823,10 +822,7 @@ jobs:
       && inputs.ios
       && needs.plan.result == 'success'
       && needs.android-upload.result == 'success'
-      && needs.ios-submit.result == 'success'
-      && (!inputs.macos || needs.macos-submit.result == 'success')
-      && !contains(needs.*.result, 'failure')
-      && !contains(needs.*.result, 'cancelled') }}
+      && needs.ios-submit.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       checks: write

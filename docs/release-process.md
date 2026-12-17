@@ -36,7 +36,7 @@ flowchart TD
     MV -.->|never blocks| M3
     D2 --> F[finalize]
     E3 --> F
-    M3 -->|when macos picked| F
+    M3 -.->|waited for, never blocks| F
     D2 -->|public release of both phone apps only| W[react<br/>web.bibleplanner.app]
     E3 --> W
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
@@ -101,8 +101,10 @@ other jobs check out `main`, so a lane fixed there (`fastlane/Fastfile`) reaches
 The signed binaries are kept as artifacts for one day and the screenshots for seven, so a retry has
 to happen within that window. After it, start a new run.
 
-`finalize` runs only when `android-upload` and `ios-submit` both succeeded, and `macos-submit` too
-when the run picked `macos`. The screenshot jobs
+`finalize` runs only when `android-upload` and `ios-submit` both succeeded. When the run picked
+`macos`, it waits for `macos-submit` to end but runs whether or not the Mac got through: Google Play
+already holds the run's versionCode, so the bump has to reach `main`. Re-run the failed Mac jobs
+within the artifacts' day; `finalize` comes back after them and finds the release published. The screenshot jobs
 are the exception to everything above: they never hold a release, see
 [Store listing screenshots](#store-listing-screenshots).
 
@@ -140,6 +142,9 @@ for a pre-release beta with no prompts, run `./scripts/release/release-beta.sh`.
    on the **Production** environment.
 6. Open the run, review the planned version, and **approve** (or **reject** and start over).
 7. The build, upload and finalize steps run automatically.
+
+In the examples, `macos: true` needs the [Mac App Store](#mac-app-store) set up first; until
+then, leave it `false`.
 
 ### Example — full production release of 1.14.0
 

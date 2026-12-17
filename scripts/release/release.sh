@@ -93,7 +93,7 @@ fi
 macos="false"
 if [ "$android" = "true" ] && [ "$ios" = "true" ]; then
   if [ "$MACOS_DEFAULT" = "true" ]; then macos_hint="Y/n"; else macos_hint="y/N"; fi
-  echo "Release the Mac app to the Mac App Store too?"
+  echo "Release the Mac app too (the Mac App Store, or TestFlight in a pre-release)?"
   case "$(ask "macOS? [$macos_hint]: ")" in
     "")       macos="$MACOS_DEFAULT" ;;
     [Yy]*)    macos="true" ;;
