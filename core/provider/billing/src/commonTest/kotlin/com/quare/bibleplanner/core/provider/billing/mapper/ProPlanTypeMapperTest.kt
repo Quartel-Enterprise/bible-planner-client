@@ -49,6 +49,30 @@ internal class ProPlanTypeMapperTest {
     }
 
     @Test
+    fun `GIVEN the monthly product of the Test Store WHEN mapping THEN returns monthly`() {
+        // When
+        val planType = mapper.map("monthly_test")
+
+        // Then
+        assertEquals(
+            expected = ProPlanType.MONTHLY,
+            actual = planType,
+        )
+    }
+
+    @Test
+    fun `GIVEN the yearly product of the Test Store WHEN mapping THEN returns annual`() {
+        // When
+        val planType = mapper.map("yearly_test")
+
+        // Then
+        assertEquals(
+            expected = ProPlanType.ANNUAL,
+            actual = planType,
+        )
+    }
+
+    @Test
     fun `GIVEN an unrecognized product WHEN mapping THEN returns unknown`() {
         // When
         val planType = mapper.map("rc_promo_bible_planner_pro")

@@ -17,6 +17,7 @@ internal class MacStoreSubscriptionStatusMapper(
         val entitlement = proEntitlementOrNull(customerInfo) ?: return SubscriptionStatus.Free
         return SubscriptionStatus.Pro(
             planType = proPlanTypeMapper.map(entitlement.productIdentifier),
+            productIdentifier = entitlement.productIdentifier,
             purchaseDate = entitlement.latestPurchaseDateMillis?.let(localDateTimeProvider::getLocalDateTime),
             expirationDate = entitlement.expirationDateMillis?.let(localDateTimeProvider::getLocalDateTime),
             willRenew = entitlement.willRenew,

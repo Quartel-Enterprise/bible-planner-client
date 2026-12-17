@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 class ObserveIsProUserUseCaseTest {
     private val pro = SubscriptionStatus.Pro(
         planType = ProPlanType.MONTHLY,
+        productIdentifier = "bibleplanner.premium:bibleplanner-premium-month",
         purchaseDate = null,
         expirationDate = null,
         willRenew = true,

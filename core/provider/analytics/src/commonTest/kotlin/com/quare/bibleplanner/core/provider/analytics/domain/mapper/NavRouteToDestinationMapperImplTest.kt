@@ -149,7 +149,7 @@ class NavRouteToDestinationMapperImplTest {
                 ("read" to DestinationType.SCREEN),
             ReleaseNotesNavRoute to ("release_notes" to DestinationType.SCREEN),
             AnnotationsNavRoute to ("annotations" to DestinationType.SCREEN),
-            SubscriptionDetailsNavRoute to ("subscription_details" to DestinationType.DIALOG),
+            SubscriptionDetailsNavRoute to ("subscription_details" to DestinationType.RESPONSIVE),
             ThemeNavRoute to ("theme_selection" to DestinationType.RESPONSIVE),
         )
 

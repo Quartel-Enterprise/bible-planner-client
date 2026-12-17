@@ -21,6 +21,8 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.core.viewmodel)
 
+            implementation(libs.quare.connectivity)
+
             // Date
             implementation(libs.kotlinx.datetime)
         }

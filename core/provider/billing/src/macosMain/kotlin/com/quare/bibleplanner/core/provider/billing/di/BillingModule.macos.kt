@@ -1,13 +1,17 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
+import com.quare.bibleplanner.core.provider.billing.data.catalog.createMacSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreErrorMapper
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStorePackageMapper
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.source.MacStoreCustomerInfoSource
+import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccount
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccountMac
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultMacUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPlanChangePurchaseResultMacUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPlanChangePurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultMacUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultMacUseCase
@@ -30,6 +34,8 @@ actual val billingProviderModule = module {
     factoryOf(::MacStoreErrorMapper)
     factoryOf(::MacStorePackageMapper)
     factoryOf(::MacStoreSubscriptionStatusMapper)
+    single<AppSubscriptionCatalog> { createMacSubscriptionCatalog() }
+    factoryOf(::GetPlanChangePurchaseResultMacUseCase).bind<GetPlanChangePurchaseResultUseCase>()
     factoryOf(::GetOfferingsResultMacUseCase).bind<GetOfferingsResultUseCase>()
     factoryOf(::GetPurchaseResultMacUseCase).bind<GetPurchaseResultUseCase>()
     factoryOf(::GetRestorePurchaseResultMacUseCase).bind<GetRestorePurchaseResultUseCase>()

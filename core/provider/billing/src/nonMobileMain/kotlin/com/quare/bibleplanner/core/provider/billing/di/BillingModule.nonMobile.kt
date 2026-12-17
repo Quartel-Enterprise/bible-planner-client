@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.provider.billing.di
 
 import com.quare.bibleplanner.core.provider.billing.data.browser.SystemBrowserUrlOpener
+import com.quare.bibleplanner.core.provider.billing.data.catalog.createWebSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfigProvider
 import com.quare.bibleplanner.core.provider.billing.data.datasource.AnonymousAppUserIdProvider
 import com.quare.bibleplanner.core.provider.billing.data.datasource.AppUserIdProvider
@@ -18,11 +19,13 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.StorePackageMapp
 import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.data.repository.DesktopBillingRepositoryImpl
+import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.AwaitProEntitlementUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccount
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccountDesktop
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ChangeSubscriptionPlan
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultDesktopUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultDesktopUseCase
@@ -39,6 +42,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserUseC
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreSubscriptionStatusDesktopUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.OpenBrowserCheckoutUseCase
@@ -47,6 +51,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckou
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.quare.bibleplanner.core.utils.IsDebugBuild
@@ -58,6 +63,19 @@ import org.koin.dsl.module
 
 actual val billingProviderModule = module {
     single { CheckoutKind.BROWSER_TAB }
+    single<AppSubscriptionCatalog> { createWebSubscriptionCatalog() }
+    // Why: the website changes and cancels a subscription in RevenueCat's customer portal, never through these.
+    factory {
+        ChangeSubscriptionPlan {
+            Result.failure(
+                UnsupportedOperationException("The website changes plans in its portal"),
+            )
+        }
+    }
+    factory {
+        UndoSubscriptionPlanChange { Result.failure(UnsupportedOperationException("The website schedules no change")) }
+    }
+    factory { ObservePendingPlanChange { flowOf(null) } }
     single { DesktopBillingConfigProvider(isDebugBuild = get<IsDebugBuild>()()).getConfig() }
     singleOf(::AnonymousAppUserIdProvider).bind<GetAnonymousAppUserId>()
     singleOf(::AppUserIdProvider).bind<GetAppUserId>()

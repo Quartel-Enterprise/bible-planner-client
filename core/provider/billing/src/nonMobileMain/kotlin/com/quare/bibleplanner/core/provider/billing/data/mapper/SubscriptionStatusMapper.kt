@@ -23,6 +23,7 @@ internal class SubscriptionStatusMapper(
         val store = purchaseStoreMapper.map(subscription?.store)
         return SubscriptionStatus.Pro(
             planType = proPlanTypeMapper.map(entitlement.productIdentifier),
+            productIdentifier = entitlement.productIdentifier,
             purchaseDate = entitlement.purchaseDate?.toLocalDateTime(),
             expirationDate = entitlement.expiresDate?.toLocalDateTime(),
             willRenew = proEntitlementMapper.mapWillRenew(

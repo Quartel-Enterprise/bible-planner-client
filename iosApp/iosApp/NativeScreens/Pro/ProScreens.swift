@@ -86,27 +86,34 @@ enum ProScreens {
         let close: (any SubscriptionDetailsUiEvent) -> Void = { event in
             routeExit.leave { model.send(event) }
         }
+        let appleSubscriptions = AppleSubscriptionsRequest()
+        let strings = ProText(localization: NativeLocalization.current())
         model.followState { viewModel, onEach in
-            viewModel.stateWatcher.observe { state in
-                onEach(state)
-                // Without an active subscription there is nothing to show (Compose draws no dialog), so it closes.
-                if state is SubscriptionDetailsUiStateError {
-                    close(SubscriptionDetailsUiEventOnNothingToShow.shared)
-                }
-            }
+            viewModel.stateWatcher.observe { state in onEach(state) }
         }
-        // The page the ViewModel opens for "Manage subscription" (the App Store's, or the website's customer portal),
-        // after tracking the tap.
+        // What the ViewModel hands over after tracking a tap: a store's or the portal's page, Apple's subscriptions
+        // sheet (to cancel or reactivate the plan), and how a plan change or its undo went.
         model.followActions { viewModel in
             viewModel.actionWatcher.observe { action in
                 if let openLink = action as? SubscriptionDetailsUiActionOpenLink, let url = URL(string: openLink.url) {
                     PlatformActions.open(url)
+                } else if action is SubscriptionDetailsUiActionOpenAppleSubscriptions {
+                    appleSubscriptions.request()
+                } else if let message = action as? SubscriptionDetailsUiActionShowPlanChangeMessage {
+                    // Why: the sheet covers the root's snackbar, so the message shows over it while it is open.
+                    NativeMessage.show(
+                        planChangeText(message, strings: strings),
+                        isDismissible: true,
+                        buttonTitle: strings.text("ok"),
+                        besides: nil
+                    )
                 }
             }
         }
         return SwiftUISheetScreen(
             rootView: SubscriptionDetailsView(
                 model: model,
+                appleSubscriptions: appleSubscriptions,
                 onClose: { close(SubscriptionDetailsUiEventDismiss.shared) }
             ),
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
@@ -114,5 +121,23 @@ enum ProScreens {
             },
             onDispose: model.clear
         )
+    }
+
+    private static func planChangeText(
+        _ action: SubscriptionDetailsUiActionShowPlanChangeMessage,
+        strings: ProText
+    ) -> String {
+        let isAnnual = ProPlanKind(action.plan) == .annual
+        switch action.message.name {
+        case "SWITCHED":
+            return strings.text(isAnnual ? "subscription_message_switched_annual" : "subscription_message_switched_monthly")
+        case "SCHEDULED":
+            let date = action.date.map { strings.dateText(kotlinIsoDateTime: $0.description) } ?? ""
+            return strings.format("subscription_message_scheduled", date)
+        case "UNDONE":
+            return strings.text(isAnnual ? "subscription_message_undone_annual" : "subscription_message_undone_monthly")
+        default:
+            return strings.text("subscription_message_failed")
+        }
     }
 }

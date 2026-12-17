@@ -252,7 +252,7 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
 
         is StudySuggestionNavRoute -> createResponsiveDestination("study_suggestion")
 
-        is SubscriptionDetailsNavRoute -> createDialogDestination("subscription_details")
+        is SubscriptionDetailsNavRoute -> createResponsiveDestination("subscription_details")
 
         is ThemeNavRoute -> createResponsiveDestination("theme_selection")
     }

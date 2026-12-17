@@ -6,7 +6,7 @@ Captures a Pro user asking to manage their subscription from the subscription de
 
 ## When it fires
 
-The user taps "Manage subscription" in the subscription details and the ViewModel opens the page where the subscription is managed: the store's own subscriptions page (Google Play or the App Store), or the customer portal of a subscription made on the website; the dialog stays open. A second tap within a second is ignored and not tracked.
+The user taps a button in the subscription details that opens where the subscription is managed, and the ViewModel opens it: "Reactivate subscription" on a canceled plan this app's store or the website's portal sells, or, for a subscription bought elsewhere, "Open Google Play" (its page opens on the web too), "Open Apple subscriptions" (the other Apple app's subscription, on an Apple device) or "Manage on the website" (its customer portal). A second tap within a second is ignored and not tracked.
 
 ## Trigger source
 
@@ -20,5 +20,6 @@ The user taps "Manage subscription" in the subscription details and the ViewMode
 
 ## Notes
 
-- The row only shows where the subscription can be managed from the device in hand (a Google Play subscription on Android, an App Store one on iOS, iPadOS and macOS); bought elsewhere, the dialog names the store instead. A subscription made on the website can be managed from any device, since its customer portal opens in a browser: the row shows as long as RevenueCat sent the portal's URL, and without it the dialog names the website instead. The native Android dialog, the SwiftUI sheet and the web dialog show that row; without the portal's URL the web dialog shows nothing rather than naming the website. A subscription of an unknown store has no page to open, so nothing is tracked.
-- The native Android dialog, the SwiftUI sheet and the web dialog track it, though the web binds `SilentAnalyticsService`, so nothing is sent from there yet. The web shows the row for a Google Play subscription too, whose page opens in any browser, and names the App Store for one bought there.
+- Switching plans and canceling have their own events ([subscription_plan_switch_clicked](subscription_plan_switch_clicked.md), [subscription_cancel_clicked](subscription_cancel_clicked.md)).
+- A Google Play subscription opens its own page (with its subscription ID); an App Store one opens Apple's subscriptions sheet in the app (on the Mac from macOS 27.3, the App Store's page before). A subscription granted by the team, or one from the App Store seen off Apple's devices, has nothing to open, so nothing is tracked.
+- The native Android sheet, the SwiftUI sheet and the web dialog track it, though the web binds `SilentAnalyticsService`, so nothing is sent from there yet.

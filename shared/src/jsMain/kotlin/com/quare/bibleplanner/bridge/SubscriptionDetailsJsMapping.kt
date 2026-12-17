@@ -2,14 +2,10 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiState
 
-/*
- * Why: the mapping of SubscriptionDetailsPresenter lives in a file that isn't @JsExport, so its helpers stay out of the
- * library's exports (and their names can't clash there).
- */
 internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = when (this) {
-    SubscriptionDetailsUiState.Loading -> createEmptySubscriptionDetailsState(status = "loading")
+    SubscriptionDetailsUiState.Loading -> createEmptyJsState(status = "loading")
 
-    SubscriptionDetailsUiState.Error -> createEmptySubscriptionDetailsState(status = "error")
+    SubscriptionDetailsUiState.Free -> createEmptyJsState(status = "free")
 
     is SubscriptionDetailsUiState.Loaded -> JsSubscriptionDetailsState(
         status = "loaded",
@@ -18,17 +14,36 @@ internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = whe
         expirationDate = expirationDate?.toString(),
         willRenew = willRenew,
         store = store?.name?.lowercase(),
-        hasWebManagementPage = webManagementUrl != null,
+        management = management.name.lowercase(),
+        hasManagePage = hasManagePage,
+        switchTargetPlan = planSwitch?.targetPlan?.name?.lowercase(),
+        switchPriceText = planSwitch?.targetPriceText,
+        switchSavingsPercent = planSwitch?.savingsPercent,
+        switchTiming = planSwitch?.timing?.name?.lowercase(),
+        pendingTargetPlan = pendingChange?.targetPlan?.name?.lowercase(),
+        pendingEffectiveDate = pendingChange?.effectiveDate?.toString(),
+        isOffline = isOffline,
+        isBusy = isBusy,
+        dialog = dialog?.name?.lowercase(),
     )
 }
 
-private fun createEmptySubscriptionDetailsState(status: String): JsSubscriptionDetailsState =
-    JsSubscriptionDetailsState(
-        status = status,
-        planType = null,
-        purchaseDate = null,
-        expirationDate = null,
-        willRenew = false,
-        store = null,
-        hasWebManagementPage = false,
-    )
+private fun createEmptyJsState(status: String): JsSubscriptionDetailsState = JsSubscriptionDetailsState(
+    status = status,
+    planType = null,
+    purchaseDate = null,
+    expirationDate = null,
+    willRenew = false,
+    store = null,
+    management = null,
+    hasManagePage = false,
+    switchTargetPlan = null,
+    switchPriceText = null,
+    switchSavingsPercent = null,
+    switchTiming = null,
+    pendingTargetPlan = null,
+    pendingEffectiveDate = null,
+    isOffline = false,
+    isBusy = false,
+    dialog = null,
+)

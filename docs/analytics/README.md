@@ -186,7 +186,7 @@ and one value keeps their views comparable across window sizes.
 | `RenameDeviceNavRoute` | `rename_device` | `dialog` | — |
 | `StudySuggestionNavRoute` | `study_suggestion` | `responsive` | — |
 | `StudyUnlockNavRoute` | `study_unlock` | `responsive` | `surface` (`chapter_study` \| `day_study` \| `day_reading_complete`) |
-| `SubscriptionDetailsNavRoute` | `subscription_details` | `dialog` | — |
+| `SubscriptionDetailsNavRoute` | `subscription_details` | `responsive` | — |
 | `ThemeNavRoute` | `theme_selection` | `responsive` | — |
 
 `InAppUpdateNavRoute` carries `version_name` and `source` args, but — like `LoginNavRoute` — they are not mapped onto `screen_view`; the richer funnel parameters live on the dedicated [update_prompt_shown](events/update_prompt_shown.md) event instead. The route is only reached on iOS: Android hands straight over to the Google Play in-app update flow, so it produces `update_prompt_shown` without a matching `screen_view`.
@@ -555,6 +555,15 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [pix_qr_dismissed](events/pix_qr_dismissed.md) | P2 | Monetization |
 | [subscription_details_dismissed](events/subscription_details_dismissed.md) | P2 | Monetization |
 | [subscription_manage_clicked](events/subscription_manage_clicked.md) | P1 | Monetization |
+| [subscription_plan_switch_clicked](events/subscription_plan_switch_clicked.md) | P1 | Monetization |
+| [subscription_plan_switch_confirmed](events/subscription_plan_switch_confirmed.md) | P1 | Monetization |
+| [subscription_plan_switch_completed](events/subscription_plan_switch_completed.md) | P0 | Monetization |
+| [subscription_plan_change_undone](events/subscription_plan_change_undone.md) | P1 | Monetization |
+| [subscription_cancel_clicked](events/subscription_cancel_clicked.md) | P0 | Monetization |
+| [subscription_cancel_confirmed](events/subscription_cancel_confirmed.md) | P0 | Monetization |
+| [subscription_cancel_kept](events/subscription_cancel_kept.md) | P0 | Monetization |
+| [subscription_confirmation_dismissed](events/subscription_confirmation_dismissed.md) | P2 | Monetization |
+| [subscription_details_see_pro_clicked](events/subscription_details_see_pro_clicked.md) | P2 | Monetization |
 
 ### Auth & sync
 
@@ -709,8 +718,6 @@ low-signal-sounding names):
 - Decode failure reports from the UI (`ShareVerseUiEvent.OnPhotoDecodeFailed`,
   `CropPhotoUiEvent.OnPhotoDecodeFailed`) — the screen telling its ViewModel that a picked photo's pixels didn't
   decode, so it can fall back; not a user action.
-- A UI reporting that it has nothing to draw (`SubscriptionDetailsUiEvent.OnNothingToShow`, sent by the iOS
-  sheet and the Android dialog when there is no active subscription so they close) — not a user action.
 - A screen reporting its layout (`ReadListeningUiEvent.OnSidePanelAvailabilityChange`, sent when a panel starts or
   stops sitting beside the reader, so listening turns that panel instead of opening the player sheet) — not a user
   action.

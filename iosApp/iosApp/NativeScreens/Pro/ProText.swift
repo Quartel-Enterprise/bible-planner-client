@@ -160,29 +160,26 @@ struct ProText: Equatable, LocalizedStringTable {
         }
     }
 
-    /// Where a subscription bought outside the App Store is changed or cancelled.
-    func manageElsewhereText(_ store: PurchaseStoreKind) -> String {
-        switch store {
-        case .web: text("subscription_manage_elsewhere_web")
-        case .appStore, .playStore: format("subscription_manage_elsewhere_store", storeText(store))
-        }
+    func planName(_ plan: ProPlanKind) -> String {
+        plan == .annual ? text("subscription_annual_plan") : text("subscription_monthly_plan")
     }
 
-    /// A Kotlin `LocalDateTime` read through its ISO-8601 `toString()`, such as "2025-03-01T14:05:09.123".
-    func dateTimeText(kotlinIsoDateTime: String) -> String {
-        let parts = kotlinIsoDateTime.split(separator: "T")
-        let day = parts.first.map { $0.split(separator: "-").compactMap { Int($0) } } ?? []
-        let time = parts.count > 1 ? parts[1].split(separator: ":").compactMap { Double($0) } : []
+    /// What Pro unlocks, listed on the free plan's invitation and as what canceling loses.
+    var proPerks: [String] {
+        ["perk_day_study", "perk_chat", "perk_listening", "perk_ad_free"].map { text("subscription_\($0)") }
+    }
+
+    /// A Kotlin `LocalDateTime` as its date alone, such as "Jan 15, 2027".
+    func dateText(kotlinIsoDateTime: String) -> String {
+        let day = kotlinIsoDateTime.split(separator: "T").first.map { $0.split(separator: "-").compactMap { Int($0) } } ?? []
         guard day.count == 3 else { return kotlinIsoDateTime }
         var components = DateComponents()
         components.year = day[0]
         components.month = day[1]
         components.day = day[2]
-        components.hour = time.first.map { Int($0) } ?? 0
-        components.minute = time.count > 1 ? Int(time[1]) : 0
         // Kotlin's dates are Gregorian, while `Calendar.current` can be Buddhist or Japanese.
         guard let date = DayPickerDates.localCalendar.date(from: components) else { return kotlinIsoDateTime }
-        return date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(locale))
+        return date.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
     }
 
     private func isListening(_ surface: StudyUnlockSurface) -> Bool {

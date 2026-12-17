@@ -13,9 +13,17 @@ sealed interface SubscriptionDetailsUiState {
         val expirationDate: LocalDateTime?,
         val willRenew: Boolean,
         val store: PurchaseStore?,
-        // Why: only a subscription made on the website has a page of its own; the app stores' pages are fixed.
-        val webManagementUrl: String?,
+        val management: SubscriptionManagement,
+        // Why: whether the store or portal managing it has a page to open from here.
+        val hasManagePage: Boolean,
+        val planSwitch: PlanSwitchUiModel?,
+        val pendingChange: PendingPlanChangeUiModel?,
+        val isOffline: Boolean,
+        // Why: a plan change waits on the store's sheet; the buttons stay off until it answers.
+        val isBusy: Boolean,
+        val dialog: SubscriptionDetailsDialog?,
     ) : SubscriptionDetailsUiState
 
-    data object Error : SubscriptionDetailsUiState
+    // Why: no Pro subscription (it ended while the screen was open), so the screen invites to the Pro.
+    data object Free : SubscriptionDetailsUiState
 }

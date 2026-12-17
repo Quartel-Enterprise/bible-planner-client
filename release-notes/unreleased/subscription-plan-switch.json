@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "Pro subscribers can now switch between the monthly and annual plans, or cancel the subscription, right from the Subscription page in Profile.",
+        "pt": "Quem é Pro agora pode trocar entre o plano mensal e o anual, ou cancelar a assinatura, direto na página Assinatura do Perfil.",
+        "es": "Si eres Pro, ahora puedes cambiar entre el plan mensual y el anual, o cancelar la suscripción, directamente en la página Suscripción del Perfil."
+      }
+    }
+  ]
+}

@@ -2,16 +2,15 @@
 
 **Tier:** P2 | **Domain:** Monetization
 
-Captures the user closing the subscription details dialog, which a Pro user opens from the profile to check their plan.
+Captures the user closing the subscription details, which a Pro user opens from the profile to check, switch or cancel their plan.
 
 ## When it fires
 
-User closes the subscription details dialog (its close button, a tap outside it, system back, a swipe down on the
-iOS sheet, or Escape on the web). Once per dialog: a second close the same dialog reports (its close button and its
-dismiss request) is ignored.
+User closes the subscription details (its close button, a swipe down on the sheet, a tap outside it, system back, or
+Escape on the web). Once per page: a second close it reports is ignored.
 
-Fires on every UI: the Compose dialog, Android's native dialog, the SwiftUI sheet and the React web app's dialog
-(`SubscriptionDetailsPresenter.handleClose`) all send `SubscriptionDetailsUiEvent.Dismiss`.
+Fires on every UI: Android's native sheet (or the panel beside the Profile on a wide screen), the SwiftUI sheet and the
+React web app's dialog (`SubscriptionDetailsPresenter.handleClose`) all send `SubscriptionDetailsUiEvent.Dismiss`.
 
 ## Trigger source
 
@@ -23,7 +22,5 @@ None.
 
 ## Notes
 
-- Destination impression for the dialog itself is covered by [screen_view](screen_view.md) (`subscription_details`, `dialog`).
-- The iOS sheet and the Android dialog closing themselves because there is no active subscription, and the web dialog
-  closed while it shows that there is none, send `SubscriptionDetailsUiEvent.OnNothingToShow` instead, which is not
-  tracked.
+- Destination impression for the page itself is covered by [screen_view](screen_view.md) (`subscription_details`, `responsive`).
+- Without an active subscription the page stays open and invites to the Pro instead of closing itself.

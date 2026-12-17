@@ -10,10 +10,12 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use the sealed SubscriptionDetailsUiState, so it crosses as plain values: status is "loading",
- * "loaded" or "error" (no Pro subscription), planType the ProPlanType key ("monthly", "annual", "unknown"), the dates
- * local ISO date-times ("2026-01-31T07:05"), and store the PurchaseStore key ("app_store", "play_store", "web"), each
- * null when unknown or while it isn't "loaded". hasWebManagementPage tells whether a subscription made on the website
- * came with its customer portal, the page handleManageSubscription then opens; the URL itself stays in the ViewModel.
+ * "loaded" or "free" (no Pro subscription), the enums cross as their lowercase keys (planType "monthly", "annual",
+ * "unknown"; store "app_store", "play_store", "web"; management "in_app", "portal", "website", "google_play",
+ * "app_store_other_app", "app_store_elsewhere", "granted"; switchTiming "at_once_charged_at_renewal",
+ * "decided_by_app_store", "in_portal"; dialog "confirm_plan_switch", "confirm_cancel") and the dates as local ISO
+ * date-times ("2026-01-31T07:05"), each null when unknown or while it isn't "loaded". The switch* values are null
+ * when there is no plan to switch to, and pending* when no change waits for the renewal.
  */
 class JsSubscriptionDetailsState internal constructor(
     val status: String,
@@ -22,13 +24,30 @@ class JsSubscriptionDetailsState internal constructor(
     val expirationDate: String?,
     val willRenew: Boolean,
     val store: String?,
-    val hasWebManagementPage: Boolean,
+    val management: String?,
+    val hasManagePage: Boolean,
+    val switchTargetPlan: String?,
+    val switchPriceText: String?,
+    val switchSavingsPercent: Int?,
+    val switchTiming: String?,
+    val pendingTargetPlan: String?,
+    val pendingEffectiveDate: String?,
+    val isOffline: Boolean,
+    val isBusy: Boolean,
+    val dialog: String?,
+)
+
+// Why: message is the PlanChangeMessage key ("switched", "scheduled", "undone", "failed"), plan the plan's key.
+class JsPlanChangeMessage internal constructor(
+    val message: String,
+    val plan: String,
+    val date: String?,
 )
 
 /*
- * Why: the Pro subscription's details, a dialog route. Closing goes through its ViewModel, which tracks the dismissal and
- * pops the route, as it does for the other UIs. Managing the subscription goes through it too: it tracks the click and
- * hands back the page of the store where the subscription was bought, for React to open.
+ * Why: the Pro subscription's page, a dialog route on the web. Every action goes through its ViewModel, which tracks it:
+ * the website's own subscription changes and cancels in RevenueCat's customer portal, whose page it hands back for
+ * React to open, and one bought in an app says where it can be managed.
  */
 class SubscriptionDetailsPresenter {
     private val koin = KoinPlatform.getKoin()
@@ -43,25 +62,76 @@ class SubscriptionDetailsPresenter {
         val watch = holder.viewModel.actionWatcher.observe { action ->
             when (action) {
                 is SubscriptionDetailsUiAction.OpenLink -> onOpenLink(action.url)
+
+                // Why: Apple's sheet never reaches the web, and messages have their own watch.
+                SubscriptionDetailsUiAction.OpenAppleSubscriptions,
+                is SubscriptionDetailsUiAction.ShowPlanChangeMessage,
+                -> Unit
+            }
+        }
+        return JsWatch(watch::cancel)
+    }
+
+    fun observeMessage(onMessage: (JsPlanChangeMessage) -> Unit): JsWatch {
+        val watch = holder.viewModel.actionWatcher.observe { action ->
+            if (action is SubscriptionDetailsUiAction.ShowPlanChangeMessage) {
+                onMessage(
+                    JsPlanChangeMessage(
+                        message = action.message.name.lowercase(),
+                        plan = action.plan.name.lowercase(),
+                        date = action.date?.toString(),
+                    ),
+                )
             }
         }
         return JsWatch(watch::cancel)
     }
 
     fun handleManageSubscription() {
-        holder.viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+        send(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+    }
+
+    fun handleSwitchPlan() {
+        send(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
+    }
+
+    fun handleConfirmPlanSwitch() {
+        send(SubscriptionDetailsUiEvent.OnConfirmPlanSwitch)
+    }
+
+    fun handleUndoPlanChange() {
+        send(SubscriptionDetailsUiEvent.OnUndoPlanChangeClick)
+    }
+
+    fun handleCancelSubscription() {
+        send(SubscriptionDetailsUiEvent.OnCancelSubscriptionClick)
+    }
+
+    fun handleConfirmCancel() {
+        send(SubscriptionDetailsUiEvent.OnConfirmCancel)
+    }
+
+    fun handleKeepPro() {
+        send(SubscriptionDetailsUiEvent.OnKeepProClick)
+    }
+
+    fun handleDialogDismiss() {
+        send(SubscriptionDetailsUiEvent.OnDialogDismiss)
+    }
+
+    fun handleSeePro() {
+        send(SubscriptionDetailsUiEvent.OnSeeProClick)
     }
 
     fun handleClose() {
-        holder.viewModel.onEvent(SubscriptionDetailsUiEvent.Dismiss)
-    }
-
-    // Why: closing the "error" state (no Pro subscription to describe) isn't tracked as a dismissal, as on the other UIs.
-    fun handleNothingToShow() {
-        holder.viewModel.onEvent(SubscriptionDetailsUiEvent.OnNothingToShow)
+        send(SubscriptionDetailsUiEvent.Dismiss)
     }
 
     fun dispose() {
         holder.clear()
+    }
+
+    private fun send(event: SubscriptionDetailsUiEvent) {
+        holder.viewModel.onEvent(event)
     }
 }
