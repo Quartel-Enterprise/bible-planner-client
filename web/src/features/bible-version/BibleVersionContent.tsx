@@ -176,10 +176,7 @@ function FilterMenu({ state, events }: { state: BibleVersionsState; events: Bibl
       options={state.filterOptions}
       labels={labels}
       icons={icons}
-      groups={[
-        { title: '', types: [DOWNLOADED] },
-        { title: strings.filterLanguage, types: languageTypes },
-      ]}
+      groupTitles={{ language: strings.filterLanguage }}
       onToggle={(type) => {
         events.handleFilterToggle(type)
       }}

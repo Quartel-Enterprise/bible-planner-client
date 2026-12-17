@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterGroup
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
@@ -45,9 +46,13 @@ class BibleVersionViewModel internal constructor(
     uiStateFactory: BibleVersionsUiStateFactory,
 ) : TrackedViewModel<BibleVersionUiEvent>(trackEvent) {
     private val searchTrackDebounceDelay: Duration = 1.seconds
+    private val filterOptions: List<BibleVersionFilterType> =
+        listOf(BibleVersionFilterType.Downloaded) + Language.entries.map(BibleVersionFilterType::ByLanguage)
     private val filterSelection = FilterSelection(
-        options = listOf(BibleVersionFilterType.Downloaded) + Language.entries.map(BibleVersionFilterType::ByLanguage),
-        exclusiveGroups = listOf(Language.entries.map(BibleVersionFilterType::ByLanguage).toSet()),
+        options = filterOptions,
+        exclusiveGroups = BibleVersionFilterGroup.entries
+            .filter(BibleVersionFilterGroup::isExclusive)
+            .map { group -> filterOptions.filter { type -> type.group == group }.toSet() },
     )
     private val filters = MutableStateFlow(createFilters(query = ""))
     private var searchTrackJob: Job? = null

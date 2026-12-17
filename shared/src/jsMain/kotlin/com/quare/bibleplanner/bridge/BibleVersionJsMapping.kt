@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.utils.locale.toLanguageOrNull
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterGroup
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 
@@ -33,6 +34,7 @@ internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
                 JsFilterOption(
                     type = option.type.toJsKey(),
                     isSelected = option.isSelected,
+                    group = option.type.group.toJsKey(),
                 )
             }.toTypedArray(),
         isFiltering = isFiltering,
@@ -52,6 +54,11 @@ private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVe
 private fun BibleVersionFilterType.toJsKey(): String = when (this) {
     BibleVersionFilterType.Downloaded -> DOWNLOADED_FILTER_KEY
     is BibleVersionFilterType.ByLanguage -> language.toLocaleTag()
+}
+
+private fun BibleVersionFilterGroup.toJsKey(): String = when (this) {
+    BibleVersionFilterGroup.Downloads -> "downloads"
+    BibleVersionFilterGroup.Language -> "language"
 }
 
 // Why: the key handleFilterToggle gets back, null for one that names no filter.

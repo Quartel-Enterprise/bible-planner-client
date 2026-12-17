@@ -28,6 +28,7 @@ import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
 import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterGroup
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
@@ -114,30 +115,35 @@ private fun BibleVersionFilterButton(
     state: BibleVersionsUiState.Success,
     onEvent: (BibleVersionUiEvent) -> Unit,
 ) {
-    val options = state.filterOptions.map { option ->
-        option.type to ListMenuOption(
-            title = option.type.toTitle(),
-            icon = option.type.toIcon(),
-            isSelected = option.isSelected,
-            onClick = { onEvent(BibleVersionUiEvent.OnToggleFilter(option.type)) },
-        )
-    }
+    val groups = state.filterOptions
+        .groupBy { option -> option.type.group }
+        .map { (group, options) ->
+            ListMenuGroup(
+                title = group.toTitle(),
+                options = options.map { option ->
+                    ListMenuOption(
+                        title = option.type.toTitle(),
+                        icon = option.type.toIcon(),
+                        isSelected = option.isSelected,
+                        onClick = { onEvent(BibleVersionUiEvent.OnToggleFilter(option.type)) },
+                    )
+                },
+            )
+        }
     ListFilterButton(
         isActive = state.isFiltering,
         isMenuVisible = state.isFilterMenuVisible,
-        groups = listOf(
-            ListMenuGroup(
-                title = null,
-                options = options.filter { (type, _) -> type is BibleVersionFilterType.Downloaded }.map { it.second },
-            ),
-            ListMenuGroup(
-                title = stringResource(R.string.bible_version_filter_language),
-                options = options.filter { (type, _) -> type is BibleVersionFilterType.ByLanguage }.map { it.second },
-            ),
-        ),
+        groups = groups,
         onToggleMenu = { onEvent(BibleVersionUiEvent.OnToggleFilterMenu) },
         onDismissMenu = { onEvent(BibleVersionUiEvent.OnDismissFilterMenu) },
     )
+}
+
+// Why: Downloaded is a run of its own with no title, above the titled languages.
+@Composable
+private fun BibleVersionFilterGroup.toTitle(): String? = when (this) {
+    BibleVersionFilterGroup.Downloads -> null
+    BibleVersionFilterGroup.Language -> stringResource(R.string.bible_version_filter_language)
 }
 
 @Composable

@@ -34,9 +34,9 @@ export function aState(overrides: Partial<BibleVersionsState> = {}): BibleVersio
     ],
     searchQuery: '',
     filterOptions: [
-      { type: 'downloaded', isSelected: false },
-      { type: 'pt-BR', isSelected: false },
-      { type: 'en', isSelected: false },
+      { type: 'downloaded', isSelected: false, group: 'downloads' },
+      { type: 'pt-BR', isSelected: false, group: 'language' },
+      { type: 'en', isSelected: false, group: 'language' },
     ],
     isFiltering: false,
     hasNoResults: false,

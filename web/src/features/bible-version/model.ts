@@ -33,7 +33,10 @@ export interface BibleVersionsState {
   /** Only the versions the search and the filters keep; empty while loading, on an error or when nothing matches. */
   readonly groups: readonly BibleVersionGroup[]
   readonly searchQuery: string
-  /** "downloaded", then a locale tag for every language there is a version of, the app's language first. */
+  /**
+   * "downloaded" (group "downloads"), then a locale tag for every language there is a version of (group "language"),
+   * the app's language first.
+   */
   readonly filterOptions: readonly ListFilterOption[]
   /** Whether a filter (not the search) hides versions, which the filter button shows. */
   readonly isFiltering: boolean

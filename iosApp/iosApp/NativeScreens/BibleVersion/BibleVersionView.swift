@@ -253,24 +253,25 @@ struct BibleVersionView: View {
         let onToggle: (BibleVersionFilterType) -> Void = { type in
             model.send(BibleVersionUiEventOnToggleFilter(filterType: type))
         }
+        // The options come in the menu's order, grouped as the shared state says: Downloaded, then the languages.
+        let groups = BibleVersionFilterGroup.entries.map { group in
+            (group: group, types: types.filter { $0.group == group })
+        }.filter { !$0.types.isEmpty }
         return Menu {
-            ListFilterSection(
-                title: nil,
-                options: types.filter { $0 is BibleVersionFilterType.Downloaded },
-                isSelected: selected.contains,
-                label: { _ in Label(strings.text("filter_downloaded"), systemImage: "arrow.down.circle") },
-                onToggle: onToggle
-            )
-            ListFilterSection(
-                title: strings.text("filter_language"),
-                options: types.filter { $0 is BibleVersionFilterType.ByLanguage },
-                isSelected: selected.contains,
-                label: { type in
-                    let language = (type as? BibleVersionFilterType.ByLanguage)?.language
-                    return Label(language.map(languageNames.languageName) ?? "", systemImage: "character.bubble")
-                },
-                onToggle: onToggle
-            )
+            ForEach(groups, id: \.group) { entry in
+                ListFilterSection(
+                    title: entry.group == .language ? strings.text("filter_language") : nil,
+                    options: entry.types,
+                    isSelected: selected.contains,
+                    label: { type in
+                        if let language = (type as? BibleVersionFilterType.ByLanguage)?.language {
+                            return Label(languageNames.languageName(language), systemImage: "character.bubble")
+                        }
+                        return Label(strings.text("filter_downloaded"), systemImage: "arrow.down.circle")
+                    },
+                    onToggle: onToggle
+                )
+            }
         } label: {
             Label(strings.text("filter"), systemImage: BarSymbol.filter(isActive: success?.isFiltering == true))
         }

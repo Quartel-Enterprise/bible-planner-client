@@ -140,9 +140,9 @@ describe('BibleVersionContent', () => {
       <BibleVersionContent
         state={aState({
           filterOptions: [
-            { type: 'downloaded', isSelected: true },
-            { type: 'pt-BR', isSelected: false },
-            { type: 'en', isSelected: true },
+            { type: 'downloaded', isSelected: true, group: 'downloads' },
+            { type: 'pt-BR', isSelected: false, group: 'language' },
+            { type: 'en', isSelected: true, group: 'language' },
           ],
           isFiltering: true,
         })}
