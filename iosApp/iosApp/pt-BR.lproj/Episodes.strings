@@ -57,3 +57,14 @@
 "coming_soon" = "Em breve";
 "coming_soon_body" = "Os episódios deste livro estão a caminho.";
 "voice_hint" = "Diga um livro ou um capítulo, como “Gênesis 3”.";
+
+/* The filter menu: its options, and the titles of its testament, progress and downloads groups. */
+"filter_old_testament" = "Antigo Testamento";
+"filter_new_testament" = "Novo Testamento";
+"filter_not_started" = "Não iniciadas";
+"filter_in_progress" = "Em andamento";
+"filter_completed" = "Concluídas";
+"filter_downloaded" = "Baixadas";
+"filter_testament" = "Testamento";
+"filter_progress" = "Progresso";
+"filter_downloads" = "Downloads";

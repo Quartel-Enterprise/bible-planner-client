@@ -15,15 +15,6 @@ enum BookFilterKind: String {
     }
 }
 
-enum BookSortKind: String {
-    case alphabeticalAscending = "AlphabeticalAscending"
-    case alphabeticalDescending = "AlphabeticalDescending"
-
-    init?(_ order: BookSortOrder) {
-        self.init(rawValue: order.name)
-    }
-}
-
 enum BookTestamentFilterKind: String {
     case all = "All"
     case oldTestament = "OldTestament"

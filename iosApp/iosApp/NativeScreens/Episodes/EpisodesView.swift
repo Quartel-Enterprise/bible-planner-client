@@ -144,10 +144,23 @@ private struct EpisodesContent: View {
                     }
                 }
             }
-            // Below the retry row, so neither covers the other on a short screen.
-            if state.isSearchEmpty && state.hasFailedSeries {
+            // Sorted by name, the series leave the Bible's groups for one list.
+            if !state.sortedBooks.isEmpty {
                 Section {
-                    ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
+                    ForEach(state.sortedBooks, id: \.bookId) { book in
+                        EpisodesBookRow(book: book, strings: strings) {
+                            onBookClick(book.bookId)
+                        }
+                    }
+                }
+            }
+            // Below the retry row, so neither covers the other on a short screen.
+            if (state.isSearchEmpty || state.isFilterEmpty) && state.hasFailedSeries {
+                Section {
+                    ContentUnavailableView(
+                        strings.text("empty_search"),
+                        systemImage: state.isFilterEmpty ? "line.3.horizontal.decrease.circle" : "magnifyingglass"
+                    )
                 }
             }
         }
@@ -156,6 +169,11 @@ private struct EpisodesContent: View {
         .overlay {
             if state.isSearchEmpty && !state.hasFailedSeries {
                 ContentUnavailableView(strings.text("empty_search"), systemImage: "magnifyingglass")
+            } else if state.isFilterEmpty && !state.hasFailedSeries {
+                ContentUnavailableView(
+                    strings.text("empty_search"),
+                    systemImage: "line.3.horizontal.decrease.circle"
+                )
             }
         }
         .pageBar { bar in
@@ -167,8 +185,51 @@ private struct EpisodesContent: View {
                             onEvent(EpisodesUiEventOnVoiceSearchClick.shared)
                         }
                     }
+                    ListSortMenu(strings: searchStrings, selectedOrder: state.sortOrder) { order in
+                        onEvent(EpisodesUiEventOnSortOrderSelect(sortOrder: order))
+                    }
+                    filterMenu(state)
                 }
             }
+        }
+    }
+
+    /// A testament, how far the person got and the downloads; the ViewModel keeps one testament and one progress on.
+    private func filterMenu(_ state: EpisodesUiStateLoaded) -> some View {
+        let options = Dictionary(
+            state.filterOptions.compactMap { option in
+                EpisodeFilterKind(option.type).map { kind in (kind, option) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let isFiltering = state.filterOptions.contains { $0.isSelected }
+        // The shared state says which group each option shows in, in the menu's order.
+        var groups: [(title: String, kinds: [EpisodeFilterKind])] = []
+        for option in state.filterOptions {
+            guard let kind = EpisodeFilterKind(option.type) else { continue }
+            let title = strings.filterGroupTitle(option.type.group)
+            if let last = groups.indices.last, groups[last].title == title {
+                groups[last].kinds.append(kind)
+            } else {
+                groups.append((title: title, kinds: [kind]))
+            }
+        }
+        return Menu {
+            ForEach(groups, id: \.title) { group in
+                ListFilterSection(
+                    title: group.title,
+                    options: group.kinds,
+                    isSelected: { options[$0]?.isSelected == true },
+                    label: { Label(strings.filterTitle($0), systemImage: strings.filterSymbol($0)) },
+                    onToggle: { kind in
+                        if let type = options[kind]?.type {
+                            onEvent(EpisodesUiEventOnToggleFilter(filterType: type))
+                        }
+                    }
+                )
+            }
+        } label: {
+            Label(searchStrings.text("filter"), systemImage: BarSymbol.filter(isActive: isFiltering))
         }
     }
 

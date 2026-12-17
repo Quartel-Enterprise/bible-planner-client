@@ -703,7 +703,7 @@ private fun input(
             episodes = listOf(
                 episode(
                     number = 0,
-                    chapters = emptyList(),
+                    chapters = null,
                 ),
                 episode(number = 1),
                 episode(number = 2),

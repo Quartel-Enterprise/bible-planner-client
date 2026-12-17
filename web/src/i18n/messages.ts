@@ -81,15 +81,12 @@ export interface BooksMessages {
   clearSearch: string
   testament: string
   testamentAll: string
-  filter: string
   filterOptions: Record<BookFilterKey, string>
   viewOptions: string
   layout: string
   layoutOptions: Record<BookLayoutKey, string>
   /** A grid option while the columns are fixed, which names them. */
   gridColumns: (count: number) => string
-  sortBy: string
-  sortOptions: Record<BookSortKey, string>
   favorite: string
   completed: string
   progress: (chapters: string, percentage: string) => string
@@ -123,7 +120,16 @@ export interface BooksMessages {
 export type BookFilterKey = 'only_read' | 'only_unread' | 'favorites'
 export type BookGridLayoutKey = 'grid' | 'grid_medium' | 'grid_dense'
 export type BookLayoutKey = 'list' | BookGridLayoutKey
-export type BookSortKey = 'alphabetical_ascending' | 'alphabetical_descending'
+/** The name orders every searchable list offers, by the keys the presenters give. */
+export type NameSortKey = 'alphabetical_ascending' | 'alphabetical_descending'
+
+/** The sort and filter menus beside a list's search field, shared by the Books and Episodes tabs. */
+export interface ListOptionsMessages {
+  sort: string
+  sortBy: string
+  sortOptions: Record<NameSortKey, string>
+  filter: string
+}
 
 /** The day screen, from the SwiftUI screen's Day.strings and Day.stringsdict. */
 export interface DayMessages {
@@ -578,6 +584,7 @@ export interface Messages {
   }
   readingPlan: ReadingPlanMessages
   books: BooksMessages
+  listOptions: ListOptionsMessages
   episodes: EpisodesMessages
   episodeMiniPlayer: EpisodeMiniPlayerMessages
   episodeLink: EpisodeLinkMessages
@@ -772,17 +779,11 @@ export const messages: Record<Locale, Messages> = {
       clearSearch: 'Clear search',
       testament: 'Testament',
       testamentAll: 'All',
-      filter: 'Filter',
       filterOptions: { only_read: 'Read', only_unread: 'Unread', favorites: 'Favorites' },
       viewOptions: 'View Options',
       layout: 'Layout',
       layoutOptions: { list: 'List', grid: 'Spacious grid', grid_medium: 'Medium grid', grid_dense: 'Dense grid' },
       gridColumns: (count) => `Grid · ${String(count)} columns`,
-      sortBy: 'Sort By',
-      sortOptions: {
-        alphabetical_ascending: 'Alphabetical (A-Z)',
-        alphabetical_descending: 'Alphabetical (Z-A)',
-      },
       favorite: 'Favorite',
       completed: 'Completed',
       progress: (chapters, percentage) => `${chapters} chapters, ${percentage}`,
@@ -1462,7 +1463,27 @@ export const messages: Record<Locale, Messages> = {
       seePlans: 'See Plans',
       cancel: 'Cancel',
     },
+    listOptions: {
+      sort: 'Sort',
+      sortBy: 'Sort By',
+      sortOptions: {
+        alphabetical_ascending: 'Alphabetical (A-Z)',
+        alphabetical_descending: 'Alphabetical (Z-A)',
+      },
+      filter: 'Filter',
+    },
     episodes: {
+      filterOptions: {
+        old_testament: 'Old Testament',
+        new_testament: 'New Testament',
+        not_started: 'Not started',
+        in_progress: 'In progress',
+        completed: 'Completed',
+        downloaded: 'Downloaded',
+      },
+      filterTestament: 'Testament',
+      filterProgress: 'Progress',
+      filterDownloads: 'Downloads',
       search: 'Search series…',
       clearSearch: 'Clear search',
       continueListening: 'Continue listening',
@@ -2180,17 +2201,11 @@ export const messages: Record<Locale, Messages> = {
       clearSearch: 'Limpar pesquisa',
       testament: 'Testamento',
       testamentAll: 'Todos',
-      filter: 'Filtrar',
       filterOptions: { only_read: 'Lidos', only_unread: 'Não lidos', favorites: 'Favoritos' },
       viewOptions: 'Opções de exibição',
       layout: 'Layout',
       layoutOptions: { list: 'Lista', grid: 'Grade espaçada', grid_medium: 'Grade média', grid_dense: 'Grade densa' },
       gridColumns: (count) => `Grade · ${String(count)} colunas`,
-      sortBy: 'Ordenar por',
-      sortOptions: {
-        alphabetical_ascending: 'Alfabética (A-Z)',
-        alphabetical_descending: 'Alfabética (Z-A)',
-      },
       favorite: 'Favorito',
       completed: 'Concluído',
       progress: (chapters, percentage) => `${chapters} capítulos, ${percentage}`,
@@ -2883,7 +2898,27 @@ export const messages: Record<Locale, Messages> = {
       seePlans: 'Ver Planos',
       cancel: 'Cancelar',
     },
+    listOptions: {
+      sort: 'Ordenar',
+      sortBy: 'Ordenar por',
+      sortOptions: {
+        alphabetical_ascending: 'Alfabética (A-Z)',
+        alphabetical_descending: 'Alfabética (Z-A)',
+      },
+      filter: 'Filtrar',
+    },
     episodes: {
+      filterOptions: {
+        old_testament: 'Antigo Testamento',
+        new_testament: 'Novo Testamento',
+        not_started: 'Não iniciadas',
+        in_progress: 'Em andamento',
+        completed: 'Concluídas',
+        downloaded: 'Baixadas',
+      },
+      filterTestament: 'Testamento',
+      filterProgress: 'Progresso',
+      filterDownloads: 'Downloads',
       search: 'Pesquisar série…',
       clearSearch: 'Limpar pesquisa',
       continueListening: 'Continue ouvindo',
@@ -3599,7 +3634,6 @@ export const messages: Record<Locale, Messages> = {
       clearSearch: 'Borrar búsqueda',
       testament: 'Testamento',
       testamentAll: 'Todos',
-      filter: 'Filtrar',
       filterOptions: { only_read: 'Leídos', only_unread: 'No leídos', favorites: 'Favoritos' },
       viewOptions: 'Opciones de visualización',
       layout: 'Diseño',
@@ -3610,11 +3644,6 @@ export const messages: Record<Locale, Messages> = {
         grid_dense: 'Cuadrícula densa',
       },
       gridColumns: (count) => `Cuadrícula · ${String(count)} columnas`,
-      sortBy: 'Ordenar por',
-      sortOptions: {
-        alphabetical_ascending: 'Alfabética (A-Z)',
-        alphabetical_descending: 'Alfabética (Z-A)',
-      },
       favorite: 'Favorito',
       completed: 'Completado',
       progress: (chapters, percentage) => `${chapters} capítulos, ${percentage}`,
@@ -4309,7 +4338,27 @@ export const messages: Record<Locale, Messages> = {
       seePlans: 'Ver Planes',
       cancel: 'Cancelar',
     },
+    listOptions: {
+      sort: 'Ordenar',
+      sortBy: 'Ordenar por',
+      sortOptions: {
+        alphabetical_ascending: 'Alfabética (A-Z)',
+        alphabetical_descending: 'Alfabética (Z-A)',
+      },
+      filter: 'Filtrar',
+    },
     episodes: {
+      filterOptions: {
+        old_testament: 'Antiguo Testamento',
+        new_testament: 'Nuevo Testamento',
+        not_started: 'Sin empezar',
+        in_progress: 'En curso',
+        completed: 'Completadas',
+        downloaded: 'Descargadas',
+      },
+      filterTestament: 'Testamento',
+      filterProgress: 'Progreso',
+      filterDownloads: 'Descargas',
       search: 'Buscar serie…',
       clearSearch: 'Borrar búsqueda',
       continueListening: 'Sigue escuchando',
@@ -5042,7 +5091,21 @@ export interface BookDetailsMessages {
  * with the continue button, the progress and the playback failure from android/designsystem's. progress is "3 / 12
  * completed · 25%".
  */
+/** The Episodes tab's filters, by the keys EpisodesPresenter gives. */
+export type EpisodeFilterKey =
+  | 'old_testament'
+  | 'new_testament'
+  | 'not_started'
+  | 'in_progress'
+  | 'completed'
+  | 'downloaded'
+
 export interface EpisodesMessages {
+  /** The filter menu's options, and the titles of its testament, progress and downloads groups. */
+  filterOptions: Record<EpisodeFilterKey, string>
+  filterTestament: string
+  filterProgress: string
+  filterDownloads: string
   search: string
   clearSearch: string
   continueListening: string

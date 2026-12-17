@@ -73,4 +73,9 @@
     <string name="search_microphone_not_now">Agora não</string>
     <string name="search_microphone_open_settings">Abrir configurações</string>
     <string name="search_voice_search">Pesquisar por voz</string>
+    <string name="search_sort_alphabetical_ascending">Alfabética (A-Z)</string>
+    <string name="search_sort_alphabetical_descending">Alfabética (Z-A)</string>
+    <string name="search_sort">Ordenar</string>
+    <string name="search_filter">Filtrar</string>
+    <string name="search_selected">Selecionado</string>
 </resources>

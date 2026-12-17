@@ -3,7 +3,7 @@ package com.quare.bibleplanner.feature.books.fixture
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
@@ -42,15 +42,15 @@ internal val joshua = BookPresentationModel(
 )
 
 internal val booksFilterOptions = listOf(
-    BookFilterOption(
+    FilterOptionModel(
         type = BookFilterType.OnlyRead,
         isSelected = false,
     ),
-    BookFilterOption(
+    FilterOptionModel(
         type = BookFilterType.OnlyUnread,
         isSelected = false,
     ),
-    BookFilterOption(
+    FilterOptionModel(
         type = BookFilterType.Favorites,
         isSelected = false,
     ),

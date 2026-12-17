@@ -85,15 +85,15 @@ internal class EpisodeSeriesViewModelTest {
         episodes = listOf(
             episode(
                 number = 0,
-                chapters = emptyList(),
+                chapters = null,
             ),
             episode(
                 number = 1,
-                chapters = listOf(1, 2),
+                chapters = 1..2,
             ),
             episode(
                 number = 2,
-                chapters = listOf(3),
+                chapters = 3..3,
             ),
         ),
         progress = listOf(

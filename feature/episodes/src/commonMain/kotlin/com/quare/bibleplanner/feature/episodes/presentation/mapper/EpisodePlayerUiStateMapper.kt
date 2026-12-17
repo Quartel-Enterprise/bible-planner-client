@@ -110,8 +110,8 @@ internal class EpisodePlayerUiStateMapper(
             episodeCount = series?.episodeCount,
             finishedCount = seriesRows.finishedCount,
             title = session.title,
-            firstChapter = episode?.chapters?.minOrNull(),
-            lastChapter = episode?.chapters?.maxOrNull(),
+            firstChapter = episode?.chapters?.first,
+            lastChapter = episode?.chapters?.last,
             status = session.status.toPlayerStatus(),
             failure = session.failure,
             position = position,
@@ -356,8 +356,8 @@ internal class EpisodePlayerUiStateMapper(
         return EpisodeNextUiModel(
             number = next.number,
             title = details?.title.orEmpty(),
-            firstChapter = next.chapters.minOrNull(),
-            lastChapter = next.chapters.maxOrNull(),
+            firstChapter = next.chapters?.first,
+            lastChapter = next.chapters?.last,
             durationMinutes = details
                 ?.durationSeconds
                 ?.seconds

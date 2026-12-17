@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.core.books.domain.reference
 
-import com.quare.bibleplanner.core.books.domain.search.toLowercaseWithoutAccents
+import com.quare.bibleplanner.core.search.domain.text.toLowercaseWithoutAccents
 
 internal object ScriptureReferenceNormalizer {
     private val whitespace = Regex("\\s+")

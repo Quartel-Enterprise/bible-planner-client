@@ -7,6 +7,8 @@ dependencies {
     api(projects.core.model)
     implementation(projects.core.utils)
     implementation(projects.core.books)
+    // Why: the sort button lists the name orders every searchable list shares.
+    implementation(projects.core.search)
     // Why: the photo screens draw the encoded photos their ViewModels hold.
     api(projects.core.image)
     implementation(projects.core.presentation)

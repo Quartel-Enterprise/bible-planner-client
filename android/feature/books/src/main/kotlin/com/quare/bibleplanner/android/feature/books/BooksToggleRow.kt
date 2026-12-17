@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.search.ListDropdownMenu
+import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
 import com.quare.bibleplanner.core.books.presentation.model.readTestamentTitle
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
@@ -120,11 +122,11 @@ private fun TestamentFilterChip(
                 )
             }
         }
-        BooksDropdownMenu(
+        ListDropdownMenu(
             isExpanded = isMenuVisible,
             onDismissRequest = { onEvent(BooksUiEvent.OnDismissTestamentMenu) },
             options = BookTestamentFilter.entries.map { testamentFilter ->
-                BooksMenuOption(
+                ListMenuOption(
                     title = testamentFilterLabel(testamentFilter),
                     icon = testamentFilter.toIcon(),
                     isSelected = testamentFilter == selectedTestamentFilter,

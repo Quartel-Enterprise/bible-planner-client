@@ -33,8 +33,8 @@ internal class EpisodeRowMapper(
             number = episode.number,
             title = details?.title.orEmpty(),
             thumbnailUrl = details?.thumbnailUrl,
-            firstChapter = episode.chapters.minOrNull(),
-            lastChapter = episode.chapters.maxOrNull(),
+            firstChapter = episode.chapters?.first,
+            lastChapter = episode.chapters?.last,
             durationMinutes = details?.durationSeconds?.let(::toMinutes) ?: 0,
             progressPercent = calculateProgressPercent(
                 episode = episode,

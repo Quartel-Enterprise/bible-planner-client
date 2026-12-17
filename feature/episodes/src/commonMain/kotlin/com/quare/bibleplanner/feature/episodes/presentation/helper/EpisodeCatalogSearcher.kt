@@ -9,6 +9,8 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.core.search.presentation.sortByName
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
@@ -45,13 +47,24 @@ internal class EpisodeCatalogSearcher(
     fun search(
         query: String,
         books: List<EpisodeBookUiModel>,
+        isAllowed: (EpisodeBookUiModel) -> Boolean,
+        sortOrder: NameSortOrder?,
         series: List<EpisodeSeriesProgressModel>,
         bibleBooks: List<BookDataModel>,
         locale: EpisodeLocaleModel,
         isPro: Boolean,
         session: EpisodePlaybackSessionModel?,
     ): EpisodeSearchResultModel {
-        if (query.isBlank()) return toResult(books)
+        /*
+         * Why: names and references are matched against every listed series and the filters apply after, so a name a
+         * filter hides finds nothing instead of being "corrected" to a series it shows, as on the Books tab. The kept
+         * series come in the order the list shows them, so a correction whose closest series is hidden names the first.
+         */
+        val allowedBooks = books.filter(isAllowed).sortByName(
+            sortOrder = sortOrder,
+            nameOf = EpisodeBookUiModel::name,
+        )
+        if (query.isBlank()) return toResult(allowedBooks)
         val listedNames = books.associate { book -> book.bookId to book.name }
         val reference = findScripturePassages(
             query = query,
@@ -62,7 +75,7 @@ internal class EpisodeCatalogSearcher(
         if (reference != null) {
             return searchReference(
                 reference = reference,
-                books = books,
+                books = allowedBooks,
                 series = series,
                 locale = locale,
                 isPro = isPro,
@@ -71,16 +84,17 @@ internal class EpisodeCatalogSearcher(
         }
         val result = nameSearch.search(
             query = query,
-            bookNames = listedNames,
+            names = listedNames,
         )
-        val shownBooks = books.filter { book -> book.bookId in result.bookIds }
+        val shownBooks = allowedBooks.filter { book -> book.bookId in result.ids }
+        val allowedBookIds = allowedBooks.map(EpisodeBookUiModel::bookId).toSet()
         return toResult(shownBooks).copy(
             correction = createSearchCorrection(
                 correction = result.correction,
                 typedQuery = query,
                 bookNames = listedNames,
                 shownBookIds = shownBooks.map(EpisodeBookUiModel::bookId),
-                isAllowed = { true },
+                isAllowed = { bookId -> bookId in allowedBookIds },
             ),
         )
     }
@@ -98,9 +112,11 @@ internal class EpisodeCatalogSearcher(
             is ScriptureReferenceSearch.ChapterNotFound -> setOf(reference.bookId)
             is ScriptureReferenceSearch.VerseNotFound -> setOf(reference.bookId)
         }
+        val shownBookIds = books.map(EpisodeBookUiModel::bookId).toSet()
         val episodes = (reference as? ScriptureReferenceSearch.Passages)
             ?.passages
             .orEmpty()
+            .filter { passage -> passage.bookId in shownBookIds }
             .flatMap { passage ->
                 findEpisodes(
                     bookId = passage.bookId,
@@ -114,7 +130,10 @@ internal class EpisodeCatalogSearcher(
         return EpisodeSearchResultModel(
             books = books.filter { book -> book.bookId in bookIds },
             episodes = episodes,
-            notice = reference.toNoticeOrNull(locale.bookNames),
+            // Why: a book the filters hide has no row to explain, so the search says nothing was found instead.
+            notice = reference
+                .toNoticeOrNull(locale.bookNames)
+                ?.takeIf { bookIds.any { bookId -> bookId in shownBookIds } },
             correction = null,
             isReference = true,
         )
@@ -139,7 +158,7 @@ internal class EpisodeCatalogSearcher(
             downloads = noDownloads,
         )
         return seriesProgress.series.episodes
-            .filter { episode -> chapterNumber in episode.chapters }
+            .filter { episode -> episode.chapters?.contains(chapterNumber) == true }
             .map { episode ->
                 EpisodeSearchEpisodeUiModel(
                     bookId = bookId,

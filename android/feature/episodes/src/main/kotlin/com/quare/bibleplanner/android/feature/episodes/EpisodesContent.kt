@@ -3,11 +3,13 @@ package com.quare.bibleplanner.android.feature.episodes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterListOff
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -31,6 +34,7 @@ import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemS
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.core.books.presentation.model.readGroupTitle
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 
@@ -57,7 +61,7 @@ internal fun EpisodesContent(
     Scaffold(
         topBar = {
             EpisodesTopBar(
-                query = (state as? EpisodesUiState.Loaded)?.searchQuery.orEmpty(),
+                state = state,
                 isScrolled = isScrolled,
                 isVoiceSearchAvailable = isVoiceSearchAvailable,
                 onEvent = onEvent,
@@ -136,10 +140,10 @@ private fun EpisodesList(
                     EpisodesPartialFailureRow(onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) })
                 }
             }
-            if (state.isSearchEmpty) {
+            if (state.isSearchEmpty || state.isFilterEmpty) {
                 item(key = "empty_search") {
                     EpisodesMessageContent(
-                        icon = Icons.Default.SearchOff,
+                        icon = if (state.isFilterEmpty) Icons.Default.FilterListOff else Icons.Default.SearchOff,
                         message = stringResource(R.string.episodes_empty_search),
                     )
                 }
@@ -150,6 +154,11 @@ private fun EpisodesList(
             )
             bookGroups(
                 state = state,
+                openBookId = openBookId,
+                onEvent = onEvent,
+            )
+            sortedBooks(
+                books = state.sortedBooks,
                 openBookId = openBookId,
                 onEvent = onEvent,
             )
@@ -172,26 +181,58 @@ private fun LazyListScope.bookGroups(
                 ),
             )
         }
-        itemsIndexed(
-            items = group.books,
-            key = { _, book -> "book-${book.bookId.name}" },
-        ) { index, book ->
-            EpisodesBookRow(
-                book = book,
-                isOpen = book.bookId == openBookId,
-                shape = createSegmentedListItemShape(
-                    index = index,
-                    count = group.books.size,
-                ),
-                onClick = {
-                    onEvent(
-                        EpisodesUiEvent.OnBookClick(
-                            bookId = book.bookId,
-                            openBookId = openBookId,
-                        ),
-                    )
-                },
-            )
-        }
+        bookRows(
+            keyPrefix = "book",
+            books = group.books,
+            openBookId = openBookId,
+            onEvent = onEvent,
+        )
+    }
+}
+
+// Why: sorted by name, the series leave the Bible's groups for one list.
+private fun LazyListScope.sortedBooks(
+    books: List<EpisodeBookUiModel>,
+    openBookId: BookId?,
+    onEvent: (EpisodesUiEvent) -> Unit,
+) {
+    if (books.isEmpty()) return
+    item(key = "sorted_spacer") {
+        Spacer(modifier = Modifier.height(sectionTopSpacing))
+    }
+    bookRows(
+        keyPrefix = "sorted-book",
+        books = books,
+        openBookId = openBookId,
+        onEvent = onEvent,
+    )
+}
+
+private fun LazyListScope.bookRows(
+    keyPrefix: String,
+    books: List<EpisodeBookUiModel>,
+    openBookId: BookId?,
+    onEvent: (EpisodesUiEvent) -> Unit,
+) {
+    itemsIndexed(
+        items = books,
+        key = { _, book -> "$keyPrefix-${book.bookId.name}" },
+    ) { index, book ->
+        EpisodesBookRow(
+            book = book,
+            isOpen = book.bookId == openBookId,
+            shape = createSegmentedListItemShape(
+                index = index,
+                count = books.size,
+            ),
+            onClick = {
+                onEvent(
+                    EpisodesUiEvent.OnBookClick(
+                        bookId = book.bookId,
+                        openBookId = openBookId,
+                    ),
+                )
+            },
+        )
     }
 }

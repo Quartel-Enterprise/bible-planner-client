@@ -30,6 +30,7 @@ import com.quare.bibleplanner.core.provider.room.di.roomModule
 import com.quare.bibleplanner.core.provider.supabase.supabaseModule
 import com.quare.bibleplanner.core.remoteconfig.di.remoteConfigModule
 import com.quare.bibleplanner.core.review.di.reviewModule
+import com.quare.bibleplanner.core.search.di.searchModule
 import com.quare.bibleplanner.core.studyunlock.di.studyUnlockModule
 import com.quare.bibleplanner.core.sync.di.syncModule
 import com.quare.bibleplanner.core.user.di.userModule
@@ -85,6 +86,7 @@ import software.quare.connectivity.connectivityModule
 object CommonKoinUtils {
     val modules = listOf(
         booksModule,
+        searchModule,
         planModule,
         imageModule,
         clearModule,

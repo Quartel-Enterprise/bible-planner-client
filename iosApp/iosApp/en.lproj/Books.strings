@@ -18,9 +18,6 @@
 "layout_grid_dense" = "Dense grid";
 "grid_larger_cards" = "Larger Cards";
 "grid_smaller_cards" = "Smaller Cards";
-"sort_by" = "Sort By";
-"sort_alphabetical_ascending" = "Name (A–Z)";
-"sort_alphabetical_descending" = "Name (Z–A)";
 "loading" = "Loading…";
 "favorite" = "Favorite";
 "favorite_add" = "Add to Favorites";

@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 internal class SeriesMapperTest {
     private val mediaOrigin = EpisodeMediaOrigin()
@@ -64,10 +65,7 @@ internal class SeriesMapperTest {
             listOf(
                 EpisodeModel(
                     number = 1,
-                    chapters = listOf(
-                        1,
-                        2,
-                    ),
+                    chapters = 1..2,
                     version = 1,
                     languages = mapOf(
                         Language.PORTUGUESE_BRAZIL to EpisodeLanguageDetailsModel(
@@ -203,7 +201,7 @@ internal class SeriesMapperTest {
     }
 
     @Test
-    fun `GIVEN an introduction without chapters WHEN mapping THEN its chapters are empty`() {
+    fun `GIVEN an introduction without chapters WHEN mapping THEN it covers no chapter`() {
         // Given
         val dto = series(
             episodes = listOf(
@@ -227,7 +225,38 @@ internal class SeriesMapperTest {
         )
 
         // Then
-        assertEquals(emptyList(), model.episodes.single().chapters)
+        assertNull(model.episodes.single().chapters)
+    }
+
+    @Test
+    fun `GIVEN the first and last chapter of an episode WHEN mapping THEN it covers every chapter between them`() {
+        // Given
+        val dto = series(
+            episodes = listOf(
+                episode(
+                    number = 3,
+                    chapters = listOf(
+                        6,
+                        9,
+                    ),
+                    languages = mapOf(
+                        "en" to language(
+                            title = "The flood",
+                            seconds = 600,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val model = mapper.toModel(
+            bookId = BookId.GEN,
+            dto = dto,
+        )
+
+        // Then
+        assertEquals(6..9, model.episodes.single().chapters)
     }
 
     @Test

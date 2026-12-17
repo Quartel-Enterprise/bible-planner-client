@@ -11,6 +11,7 @@ import type {
   VoiceSearchEvents,
   VoiceSearchState,
 } from '@/features/search/model'
+import type { ListFilterOption } from '@/features/search/ListMenus'
 
 /** A thumbs up or down on an episode, as the presenter names it. */
 export type EpisodeVote = 'like' | 'dislike'
@@ -77,6 +78,14 @@ export interface EpisodesState extends VoiceSearchState {
   /** Nothing matched the search as typed, so the series shown are the closest name's. */
   readonly searchCorrection: SearchCorrection | null | undefined
   readonly isSearchEmpty: boolean
+  /** The filters, with no search, leave no series. */
+  readonly isFilterEmpty: boolean
+  /** "alphabetical_ascending" or "alphabetical_descending"; null keeps the Bible's groups. */
+  readonly sortOrder: string | null | undefined
+  /** The series by name while a sortOrder is on, in place of the groups, which are then empty. */
+  readonly sortedBooks: readonly EpisodeBook[]
+  /** The filter menu's options; "downloaded" only where episodes can be downloaded. */
+  readonly filters: readonly ListFilterOption[]
   /** Whether some series couldn't load beside the ones that did. */
   readonly hasFailedSeries: boolean
 }
@@ -95,6 +104,11 @@ export interface EpisodesEvents extends VoiceSearchEvents {
   handleBookClick(bookId: string, openBookId: string | null): void
   handleContinueClick(): void
   handleRetryClick(): void
+  /** A second pick of the selected order clears it, back to the Bible's order. */
+  handleSortOrderSelect(sortOrder: string): void
+  handleSortMenuOpenChange(isOpen: boolean): void
+  handleFilterToggle(filter: string): void
+  handleFilterMenuOpenChange(isOpen: boolean): void
 }
 
 /** The episode a continue button plays; kind is "continue", "start" or "listen_again". */

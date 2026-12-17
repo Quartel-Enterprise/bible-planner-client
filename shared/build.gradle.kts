@@ -65,6 +65,7 @@ kotlin {
             export(projects.feature.main)
             export(projects.core.profile)
             export(projects.core.books)
+            export(projects.core.search)
             export(projects.feature.day)
             export(projects.feature.releaseNotes)
             export(projects.feature.profile)
@@ -288,6 +289,7 @@ kotlin {
 
             // Core
             api(projects.core.books)
+            api(projects.core.search)
             api(projects.core.model)
             api(projects.core.plan)
             api(projects.core.preferences.materialYou)

@@ -22,6 +22,9 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
+import com.quare.bibleplanner.core.search.presentation.FilterSelection
+import com.quare.bibleplanner.core.search.presentation.SortSelection
+import com.quare.bibleplanner.core.search.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
@@ -31,16 +34,13 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookReferenceResultModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import com.quare.bibleplanner.feature.books.presentation.model.getZoomedOrNull
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
-import com.quare.bibleplanner.feature.books.presentation.model.toFilterOptions
 import com.quare.bibleplanner.feature.books.presentation.model.toReadNavRoute
-import com.quare.bibleplanner.feature.books.presentation.model.toggle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -130,13 +130,14 @@ class BooksViewModel internal constructor(
         }
     }
 
-    private var activeFilterTypes: Set<BookFilterType> = emptySet()
+    private val filterSelection = FilterSelection(
+        options = BookFilterType.entries,
+        exclusiveGroups = listOf(setOf(BookFilterType.OnlyRead, BookFilterType.OnlyUnread)),
+    )
+    private val sortSelection = SortSelection()
     private var searchTrackJob: Job? = null
     private val searchTrackDebounceDelay: Duration = 1.seconds
-    private var isFilterMenuVisible: Boolean = false
-    private var isSortMenuVisible: Boolean = false
     private var isTestamentMenuVisible: Boolean = false
-    private var sortOrder: BookSortOrder? = null
     private var persistedTestamentValue: BookTestamentFilter? = null
 
     override fun handleEvent(event: BooksUiEvent) {
@@ -264,18 +265,17 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnToggleFilterMenu -> {
-                isFilterMenuVisible = !isFilterMenuVisible
+                filterSelection.toggleMenu()
                 updateState()
             }
 
             is BooksUiEvent.OnToggleSortMenu -> {
-                isSortMenuVisible = !isSortMenuVisible
+                sortSelection.toggleMenu()
                 updateState()
             }
 
             is BooksUiEvent.OnSortOrderSelect -> {
-                sortOrder = if (sortOrder == event.sortOrder) null else event.sortOrder
-                isSortMenuVisible = false
+                val sortOrder = sortSelection.select(event.sortOrder)
                 updateState()
                 sortOrder?.let { newSortOrder ->
                     trackEvent(
@@ -289,12 +289,12 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnDismissSortMenu -> {
-                isSortMenuVisible = false
+                sortSelection.dismissMenu()
                 updateState()
             }
 
             is BooksUiEvent.OnDismissFilterMenu -> {
-                isFilterMenuVisible = false
+                filterSelection.dismissMenu()
                 updateState()
             }
 
@@ -384,14 +384,13 @@ class BooksViewModel internal constructor(
     }
 
     private fun onToggleFilter(filterType: BookFilterType) {
-        activeFilterTypes = activeFilterTypes.toggle(filterType)
-        isFilterMenuVisible = false
+        val isActive = filterSelection.toggle(filterType)
         updateState()
         trackEvent(
             name = AnalyticsEventNames.BOOKS_FILTER_TOGGLED,
             params = mapOf(
                 AnalyticsParams.FILTER_TYPE to filterType.toAnalyticsValue(),
-                AnalyticsParams.IS_ACTIVE to activeFilterTypes.contains(filterType),
+                AnalyticsParams.IS_ACTIVE to isActive,
             ),
         )
         viewModelScope.launch {
@@ -469,9 +468,10 @@ class BooksViewModel internal constructor(
             ?: BookTestamentFilter.All
         val currentTestament = currentTestamentFilter.testament
 
-        val isOnlyRead = activeFilterTypes.contains(BookFilterType.OnlyRead)
-        val isOnlyUnread = activeFilterTypes.contains(BookFilterType.OnlyUnread)
-        val isFavoritesOnly = activeFilterTypes.contains(BookFilterType.Favorites)
+        val isOnlyRead = BookFilterType.OnlyRead in filterSelection
+        val isOnlyUnread = BookFilterType.OnlyUnread in filterSelection
+        val isFavoritesOnly = BookFilterType.Favorites in filterSelection
+        val sortOrder = sortSelection.sortOrder
 
         val presentationModels = allBooks.map { book ->
             bookPresentationMapper.map(
@@ -489,14 +489,14 @@ class BooksViewModel internal constructor(
         loadVerseTexts(reference)
         val searchResult = nameSearch.search(
             query = currentQuery,
-            bookNames = namesById,
+            names = namesById,
         )
         val pinnedName = searchResult.pinnedName
-        val matchingBookIds = reference?.bookIds ?: searchResult.bookIds
+        val matchingBookIds = reference?.bookIds ?: searchResult.ids
         // Why: a reference names its books exactly, so no closest name stands in for what was typed.
         val correction = searchResult.correction?.takeIf { reference == null }
         val isSearchFilterOrSortActive = currentQuery.isNotBlank() ||
-            activeFilterTypes.isNotEmpty() ||
+            filterSelection.isActive ||
             sortOrder != null
 
         fun isAllowedByFilters(book: BookPresentationModel): Boolean {
@@ -525,8 +525,6 @@ class BooksViewModel internal constructor(
             shownBookIds = filtered.map { book -> book.id },
             isAllowed = { bookId -> booksById[bookId]?.let(::isAllowedByFilters) == true },
         )
-
-        val filterOptions = activeFilterTypes.toFilterOptions()
 
         val categorizedBooks = bookCategorizationMapper
             .map(filtered)
@@ -560,10 +558,10 @@ class BooksViewModel internal constructor(
                 referenceNotice = reference?.notice,
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
-                filterOptions = filterOptions,
+                filterOptions = filterSelection.toOptions(),
                 shouldShowTestamentToggle = !isSearchFilterOrSortActive,
-                isFilterMenuVisible = isFilterMenuVisible,
-                isSortMenuVisible = isSortMenuVisible,
+                isFilterMenuVisible = filterSelection.isMenuVisible,
+                isSortMenuVisible = sortSelection.isMenuVisible,
                 isTestamentMenuVisible = isTestamentMenuVisible,
                 sortOrder = sortOrder,
                 visibleGroups = if (currentTestament == null) {

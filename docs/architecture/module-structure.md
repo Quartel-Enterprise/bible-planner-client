@@ -15,6 +15,7 @@ android/             # Native Android UI on Material 3 Expressive (see native-ui
 └── feature/         # One module per migrated screen: <Name>Content, res strings, <Route>.toNavEntry()
 core/
 ├── books/           # Books domain + data + DI
+├── search/          # Search, sort and filter any list shares: name matching with typo correction, name orders, filter menu state
 ├── model/           # Shared data models and nav routes
 ├── plan/            # Plan data (JSON) domain + data
 │   └── testing/     # In-memory fakes of plan's interfaces, for other modules' tests

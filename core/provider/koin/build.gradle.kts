@@ -22,6 +22,7 @@ kotlin {
             implementation(projects.core.provider.ads)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.books)
+            implementation(projects.core.search)
             implementation(projects.core.plan)
             implementation(projects.core.image)
             implementation(projects.core.clear)

@@ -17,6 +17,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.model)
+            api(projects.core.search)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.room)

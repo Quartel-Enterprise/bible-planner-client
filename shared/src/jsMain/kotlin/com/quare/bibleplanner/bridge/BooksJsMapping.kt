@@ -2,14 +2,15 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.key
-import com.quare.bibleplanner.feature.books.presentation.model.BookFilterOption
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.core.search.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 
@@ -76,9 +77,10 @@ private fun List<BookPresentationModel>.toJs(): Array<JsBook> = map { book ->
     )
 }.toTypedArray()
 
-private fun BookFilterOption.toJs(): JsBookFilter = JsBookFilter(
+private fun FilterOptionModel<BookFilterType>.toJs(): JsFilterOption = JsFilterOption(
     type = type.toJsKey(),
     isSelected = isSelected,
+    group = null,
 )
 
 internal fun BookTestament.toJsKey(): String = when (this) {
@@ -94,10 +96,8 @@ internal fun BookFilterType.toJsKey(): String = when (this) {
     BookFilterType.Favorites -> "favorites"
 }
 
-internal fun BookSortOrder.toJsKey(): String = when (this) {
-    BookSortOrder.AlphabeticalAscending -> "alphabetical_ascending"
-    BookSortOrder.AlphabeticalDescending -> "alphabetical_descending"
-}
+// Why: the web keys the orders as analytics does, so a new order needs one mapping.
+internal fun NameSortOrder.toJsKey(): String = toAnalyticsValue()
 
 internal fun BookLayoutFormat.toJsKey(): String = when (this) {
     BookLayoutFormat.List -> "list"

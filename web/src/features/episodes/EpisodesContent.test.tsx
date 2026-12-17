@@ -21,6 +21,11 @@ function searchState(overrides: Partial<EpisodesState> = {}): EpisodesState {
   return anEpisodesState({ searchQuery: 'genesis 3', continueListening: null, ...overrides })
 }
 
+function openMenu(name: string): HTMLElement {
+  fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' })
+  return screen.getByRole('menu')
+}
+
 function sectionTitles(): string[] {
   return screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
 }
@@ -290,6 +295,62 @@ describe('EpisodesContent', () => {
       expect(screen.getByRole('alertdialog').textContent).toContain('Microphone blocked')
       fireEvent.click(screen.getByRole('button', { name: 'OK' }))
       expect(events.handleMicrophoneDeniedDismiss).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('sort and filter', () => {
+    it('groups the filters by kind and reports a toggled one', () => {
+      const events = renderContent(
+        anEpisodesState({
+          filters: [
+            { type: 'old_testament', isSelected: false, group: 'testament' },
+            { type: 'new_testament', isSelected: true, group: 'testament' },
+            { type: 'in_progress', isSelected: false, group: 'progress' },
+          ],
+        }),
+      )
+
+      const menu = openMenu('Filter')
+
+      expect(events.handleFilterMenuOpenChange).toHaveBeenCalledWith(true)
+      expect(within(menu).getByText('Testament')).toBeTruthy()
+      expect(within(menu).getByText('Progress')).toBeTruthy()
+      expect(within(menu).queryByText('Downloads')).toBeNull()
+      expect(within(menu).getByRole('menuitemcheckbox', { name: 'New Testament' }).getAttribute('aria-checked')).toBe(
+        'true',
+      )
+      fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'In progress' }))
+      expect(events.handleFilterToggle).toHaveBeenCalledWith('in_progress')
+    })
+
+    it('reports the order picked in the sort menu', () => {
+      const events = renderContent(anEpisodesState())
+
+      const menu = openMenu('Sort')
+      fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Alphabetical (Z-A)' }))
+
+      expect(events.handleSortMenuOpenChange).toHaveBeenCalledWith(true)
+      expect(events.handleSortOrderSelect).toHaveBeenCalledWith('alphabetical_descending')
+    })
+
+    it('lists the series by name without the groups while an order is on', () => {
+      renderContent(
+        anEpisodesState({
+          groups: [],
+          continueListening: null,
+          sortOrder: 'alphabetical_ascending',
+          sortedBooks: [aBook({ bookId: 'EXO', name: 'Exodus' }), aBook({ bookId: 'GEN', name: 'Genesis' })],
+        }),
+      )
+
+      expect(screen.getByRole('button', { name: /Exodus/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Genesis/ })).toBeTruthy()
+    })
+
+    it('says no series was found when the filters leave none', () => {
+      renderContent(anEpisodesState({ groups: [], continueListening: null, isFilterEmpty: true }))
+
+      expect(screen.getByText('No series found')).toBeTruthy()
     })
   })
 })

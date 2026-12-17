@@ -63,13 +63,19 @@ internal class SeriesMapper(
         )
     }
 
+    // Why: the series JSON names an episode's first and last chapter, not every chapter between them.
+    private fun toChapters(chapters: List<Int>?): IntRange? {
+        val first = chapters?.minOrNull() ?: return null
+        return first..chapters.max()
+    }
+
     // Why: a language this app can't show (none today) is dropped rather than offered in the picker.
     private fun toEpisode(
         thumbnailDirectory: String?,
         dto: SeriesEpisodeDto,
     ): EpisodeModel = EpisodeModel(
         number = dto.number,
-        chapters = dto.chapters.orEmpty(),
+        chapters = toChapters(dto.chapters),
         version = dto.version,
         languages = dto.languages
             .mapNotNull { (tag, details) ->

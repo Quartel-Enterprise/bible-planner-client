@@ -38,7 +38,7 @@ internal fun languageDetails(
 
 internal fun episode(
     number: Int,
-    chapters: List<Int> = listOf(number),
+    chapters: IntRange? = number..number,
     languages: Map<Language, EpisodeLanguageDetailsModel> = mapOf(
         Language.ENGLISH to languageDetails(
             title = "Episode $number",

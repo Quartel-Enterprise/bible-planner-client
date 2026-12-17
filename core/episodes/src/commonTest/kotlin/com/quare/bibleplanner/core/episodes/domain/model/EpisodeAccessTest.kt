@@ -47,7 +47,7 @@ internal class EpisodeAccessTest {
 
     private fun episode(number: Int): EpisodeModel = EpisodeModel(
         number = number,
-        chapters = emptyList(),
+        chapters = null,
         version = 1,
         languages = emptyMap(),
     )

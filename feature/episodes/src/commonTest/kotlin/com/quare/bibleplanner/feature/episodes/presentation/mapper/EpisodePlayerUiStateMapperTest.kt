@@ -1143,15 +1143,15 @@ internal class EpisodePlayerUiStateMapperTest {
                     episodes = listOf(
                         episode(
                             number = 1,
-                            chapters = listOf(1),
+                            chapters = 1..1,
                         ),
                         episode(
                             number = 0,
-                            chapters = emptyList(),
+                            chapters = null,
                         ),
                         episode(
                             number = 1,
-                            chapters = listOf(1),
+                            chapters = 1..1,
                         ),
                     ),
                 ),
@@ -1753,11 +1753,11 @@ private fun input(
             episodes = listOf(
                 episode(
                     number = 0,
-                    chapters = emptyList(),
+                    chapters = null,
                 ),
                 episode(
                     number = 1,
-                    chapters = listOf(3, 1, 2),
+                    chapters = 1..3,
                     languages = mapOf(
                         Language.SPANISH to languageDetails(
                             title = "Episodio 1 es",
@@ -1775,7 +1775,7 @@ private fun input(
                 ),
                 episode(
                     number = 3,
-                    chapters = listOf(4, 5, 6),
+                    chapters = 4..6,
                 ),
             ),
         ),
