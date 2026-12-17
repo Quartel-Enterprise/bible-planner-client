@@ -33,6 +33,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
@@ -93,6 +94,7 @@ class EpisodePlayerViewModel internal constructor(
     private val uiStateMapper: EpisodePlayerUiStateMapper,
     private val linkShareFeedback: EpisodeLinkShareFeedback,
     private val autoPlaySetting: EpisodeAutoPlaySetting,
+    private val voteActions: EpisodePlayerVoteActions,
     trackEvent: TrackEvent,
     observeBookSeries: ObserveBookSeries,
     localeObserver: EpisodeLocaleObserver,
@@ -185,13 +187,18 @@ class EpisodePlayerViewModel internal constructor(
         playbackController.observeFrameTicks(frameTick),
         input,
         localWithAutoPlay,
-    ) { latestEnding, _, latestInput, local ->
+        voteActions.observeVote(
+            bookId = bookId,
+            episodeNumbers = localState.map { local -> local.episodeNumber }.distinctUntilChanged(),
+        ),
+    ) { latestEnding, _, latestInput, local, vote ->
         uiStateMapper.toUiState(
             bookId = bookId,
             playback = latestEnding.playback,
             position = playbackController.currentPosition,
             input = latestInput,
             local = local,
+            vote = vote,
             pendingCelebrationEpisodeCount = celebration.findPendingCelebrationOrNull(
                 ending = latestEnding,
                 input = latestInput,
@@ -310,7 +317,18 @@ class EpisodePlayerViewModel internal constructor(
                 )
             }
 
-            is EpisodePlayerUiEvent.OnReferenceClick -> openReference(event.reference)
+            is EpisodePlayerUiEvent.OnVoteClick -> voteActions.vote(
+                scope = viewModelScope,
+                state = uiState.value,
+                tapped = event.vote,
+            )
+
+            is EpisodePlayerUiEvent.OnReferenceClick -> viewModelScope.launch {
+                referenceOpener.open(
+                    reference = event.reference,
+                    input = input.value,
+                )
+            }
 
             is EpisodePlayerUiEvent.OnShownChange -> setShown(event.isShown)
 
@@ -569,19 +587,6 @@ class EpisodePlayerViewModel internal constructor(
             playInPlace(
                 episode = next,
                 latestInput = latestInput,
-            )
-        }
-    }
-
-    private fun openReference(reference: String) {
-        val bookNames = input.value
-            ?.locale
-            ?.bookNames
-            .orEmpty()
-        viewModelScope.launch {
-            referenceOpener.open(
-                reference = reference,
-                bookNames = bookNames,
             )
         }
     }

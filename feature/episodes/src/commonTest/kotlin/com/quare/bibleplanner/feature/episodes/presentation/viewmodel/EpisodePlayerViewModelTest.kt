@@ -14,12 +14,14 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
@@ -53,6 +55,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerLineSeeker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
@@ -67,6 +70,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedChangeSource
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeVoteRequestModel
 import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
@@ -78,6 +82,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -231,6 +237,10 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var isAutoPlaySaved: MutableStateFlow<Boolean>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
+    private lateinit var authenticatedUserId: MutableStateFlow<String?>
+    private val keptVotes = mutableListOf<EpisodeVoteModel?>()
+    private lateinit var episodeVotes: MutableStateFlow<Map<Int, EpisodeVoteModel?>>
+    private lateinit var savedVotes: MutableList<EpisodeVoteRequestModel>
 
     @BeforeTest
     fun setUp() {
@@ -3204,6 +3214,102 @@ internal class EpisodePlayerViewModelTest {
             assertEquals("Curious", loadedState().speakerName)
         }
 
+    @Test
+    fun `GIVEN a like on the episode on screen WHEN opening the player THEN shows the like`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(votes = mapOf(1 to EpisodeVoteModel.LIKE))
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals(EpisodeVoteModel.LIKE, assertIs<EpisodePlayerUiState.Loaded>(state).vote)
+    }
+
+    @Test
+    fun `GIVEN a dislike on another row WHEN that row played in place is in the player THEN shows the dislike`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                votes = mapOf(
+                    1 to EpisodeVoteModel.LIKE,
+                    2 to EpisodeVoteModel.DISLIKE,
+                ),
+            )
+            viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 2))
+
+            // When
+            controller.setSession(episodeSession(episode = 2))
+
+            // Then
+            assertEquals(EpisodeVoteModel.DISLIKE, loadedState().vote)
+        }
+
+    @Test
+    fun `GIVEN the vote on screen WHEN it changes THEN shows the new vote`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(votes = mapOf(1 to EpisodeVoteModel.LIKE))
+
+        // When
+        episodeVotes.value = mapOf(1 to null)
+
+        // Then
+        assertNull(loadedState().vote)
+    }
+
+    @Test
+    fun `GIVEN signed in and no vote WHEN tapping like THEN saves a like for the episode in its language`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnVoteClick(EpisodeVoteModel.LIKE))
+
+            // Then
+            assertEquals(
+                listOf(
+                    EpisodeVoteRequestModel(
+                        bookId = BookId.GEN,
+                        episodeNumber = 1,
+                        vote = EpisodeVoteModel.LIKE,
+                        language = Language.ENGLISH,
+                    ),
+                ),
+                savedVotes,
+            )
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a like on screen WHEN tapping like THEN clears the vote`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(votes = mapOf(1 to EpisodeVoteModel.LIKE))
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnVoteClick(EpisodeVoteModel.LIKE))
+
+        // Then
+        assertEquals(listOf(null), savedVotes.map { request -> request.vote })
+    }
+
+    @Test
+    fun `GIVEN signed out WHEN tapping like THEN keeps it for sign in and opens the login`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(userId = null)
+
+        // When
+        viewModel.onEvent(EpisodePlayerUiEvent.OnVoteClick(EpisodeVoteModel.LIKE))
+
+        // Then
+        assertEquals(
+            listOf<NavigationCommand>(NavigationCommand.Navigate(LoginNavRoute(notifyResultViaSnackbar = true))),
+            commands,
+        )
+        assertTrue(savedVotes.isEmpty())
+        assertEquals(listOf<EpisodeVoteModel?>(EpisodeVoteModel.LIKE), keptVotes)
+    }
+
     private fun endOnScreen() {
         viewModel.onEvent(EpisodePlayerUiEvent.OnShownChange(isShown = true))
         controller.setSession(genesisSession(status = EpisodePlaybackStatusModel.FINISHED))
@@ -3336,6 +3442,7 @@ internal class EpisodePlayerViewModelTest {
         ),
         isAutoPlayEnabled: Boolean = true,
         isAutoPlaySaveHanging: Boolean = false,
+        votes: Map<Int, EpisodeVoteModel?> = emptyMap(),
     ) {
         bookSeries = MutableStateFlow(series)
         savedStateHandle = savedState
@@ -3358,6 +3465,9 @@ internal class EpisodePlayerViewModelTest {
         deletedDownloads = mutableListOf()
         listenedMarks = mutableListOf()
         notListenedMarks = mutableListOf()
+        authenticatedUserId = MutableStateFlow(userId)
+        episodeVotes = MutableStateFlow(votes)
+        savedVotes = mutableListOf()
         val navigator = Navigator()
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         val resolver = TimelineResolver()
@@ -3455,6 +3565,29 @@ internal class EpisodePlayerViewModelTest {
                         if (isAutoPlaySaveHanging) awaitCancellation()
                         isAutoPlaySaved.value = isEnabled
                     },
+                ),
+                voteActions = EpisodePlayerVoteActions(
+                    observeEpisodeVote = { bookId, episode ->
+                        episodeVotes
+                            .map { votes -> votes[episode].takeIf { bookId == BookId.GEN } }
+                            .distinctUntilChanged()
+                    },
+                    setEpisodeVote = { bookId, episode, vote, language ->
+                        savedVotes += EpisodeVoteRequestModel(
+                            bookId = bookId,
+                            episodeNumber = episode,
+                            vote = vote,
+                            language = language,
+                        )
+                        true
+                    },
+                    keepEpisodeVoteForSignIn = { _, _, vote, _ -> keptVotes += vote },
+                    getAuthenticatedUserId = { authenticatedUserId.value },
+                    awaitSessionRestored = {},
+                    isSignedOut = { authenticatedUserId.value == null },
+                    navigator = navigator,
+                    appSnackbarController = AppSnackbarController(),
+                    trackEvent = trackEvent,
                 ),
                 trackEvent = trackEvent,
                 observeBookSeries = {

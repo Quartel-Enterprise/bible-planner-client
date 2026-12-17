@@ -152,6 +152,7 @@ private fun EpisodePlayerUiState.Loaded.toJsPlayer(
     hasPreviousEpisode = hasPreviousEpisode,
     episodes = rowsCache.toJsRows(episodes),
     isFinished = isFinished,
+    vote = vote?.name?.lowercase(),
     countdownSeconds = countdownSeconds,
     shareLink = shareLink,
     shareLinkAtPosition = shareLinkAtPosition,

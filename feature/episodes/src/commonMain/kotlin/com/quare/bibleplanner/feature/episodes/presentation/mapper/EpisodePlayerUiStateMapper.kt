@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.remainingOrNull
 import com.quare.bibleplanner.core.chapterlistening.domain.model.selectedOption
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeVoteModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineFrameModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.book.BookId
@@ -69,6 +70,7 @@ internal class EpisodePlayerUiStateMapper(
         position: Duration,
         input: EpisodePlayerInputModel?,
         local: EpisodePlayerLocalStateModel,
+        vote: EpisodeVoteModel?,
         pendingCelebrationEpisodeCount: Int?,
     ): EpisodePlayerUiState {
         val session = playback.session
@@ -149,6 +151,7 @@ internal class EpisodePlayerUiStateMapper(
             hasPreviousEpisode = details.hasPreviousEpisode,
             episodes = seriesRows.rows,
             isFinished = currentRow?.isFinished ?: false,
+            vote = vote,
             download = currentRow?.download ?: EpisodeRowDownload.Hidden,
             countdownSeconds = local.countdownSeconds,
             shareLink = details.shareLink,
