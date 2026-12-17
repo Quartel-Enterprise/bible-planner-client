@@ -47,10 +47,11 @@ class JsBibleVersion internal constructor(
 )
 
 /*
- * Why: the Bible versions, a screen on phones and a dialog on wide windows. React reaches its ViewModel through this presenter, which maps its
- * state to exported types and clears its ViewModelHolder on dispose(). The web's Koin graph downloads versions in the
- * page (InProcessBibleVersionDownloader), so download, pause, resume and update work as on the other platforms while
- * the page stays open; delete opens the shared confirmation route, and dismiss pops the route.
+ * Why: the Bible versions, a screen on phones and a dialog on wide windows. React reaches its ViewModel through this
+ * presenter, which maps its state to exported types and clears its ViewModelHolder on dispose(). The web's Koin graph
+ * downloads versions in the page (InProcessBibleVersionDownloader), so download, pause, resume and update work as on
+ * the other platforms while the page stays open; delete opens the shared confirmation route, and dismiss pops the
+ * route.
  */
 class BibleVersionPresenter {
     private val holder = ViewModelHolder(BibleVersionViewModel::class) { KoinPlatform.getKoin().get() }

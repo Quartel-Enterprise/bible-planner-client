@@ -9,7 +9,7 @@ import androidx.navigation3.scene.SceneStrategyScope
 import com.quare.bibleplanner.android.navigation.root.scene.WideDialogScene
 import com.quare.bibleplanner.core.model.route.WideDialogPaneKey
 
-// Why: on large windows the day or the Bible versions are a dialog over the screen it was opened from; the others give it the window.
+// Why: on large windows the day or the Bible versions are a dialog over the screen below; others give it the window.
 internal class WideDialogSceneStrategy(
     private val isEnabled: Boolean,
 ) : SceneStrategy<NavKey> {

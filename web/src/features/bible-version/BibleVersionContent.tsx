@@ -297,6 +297,11 @@ function BibleVersionDialog({ onClose, children }: { onClose: () => void; childr
       <DialogContent
         aria-describedby={undefined}
         className="flex h-[min(720px,90svh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+        onEscapeKeyDown={(event) => {
+          // Why: Radix hears Escape before the field, so a search with text is cleared instead of closing the dialog.
+          const target = event.target
+          if (target instanceof HTMLInputElement && target.type === 'search' && target.value) event.preventDefault()
+        }}
       >
         <div className="flex items-center justify-between gap-2 px-6 pt-4 pb-2">
           <DialogTitle>{strings.title}</DialogTitle>
