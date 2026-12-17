@@ -241,7 +241,15 @@ function NoResults({ state, onClear }: { state: BibleVersionsState; onClear: () 
   )
 }
 
-function BibleVersionBody({ state, events }: { state: BibleVersionsState | null; events: BibleVersionEvents }) {
+function BibleVersionBody({
+  state,
+  events,
+  isDialog,
+}: {
+  state: BibleVersionsState | null
+  events: BibleVersionEvents
+  isDialog: boolean
+}) {
   const { bibleVersion: strings } = useMessages()
   const [searchKey, setSearchKey] = useState(0)
   if (state?.status === 'error') {
@@ -265,7 +273,10 @@ function BibleVersionBody({ state, events }: { state: BibleVersionsState | null;
   }
   return (
     <div className="flex flex-col gap-4">
-      <SearchToolbar state={state} events={events} searchKey={searchKey} />
+      {/* Why: the search stays in reach while the list scrolls, under the frame's header (3.5rem) on a phone. */}
+      <div className={cn('sticky z-10 -my-2 bg-background py-2', isDialog ? 'top-0' : 'top-14')}>
+        <SearchToolbar state={state} events={events} searchKey={searchKey} />
+      </div>
       {state.hasNoResults ? (
         <NoResults state={state} onClear={clear} />
       ) : (
@@ -296,7 +307,7 @@ function BibleVersionDialog({ onClose, children }: { onClose: () => void; childr
             <X aria-hidden />
           </Button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 pt-2 pb-6">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 pb-6">{children}</div>
       </DialogContent>
     </RouteDialog>
   )
@@ -325,7 +336,7 @@ export function BibleVersionContent({
   }
   // Why: going back from the breadcrumb sends the screen's own dismiss, which its ViewModel tracks and pops.
   useScreenLabel(strings.title, close)
-  const body = <BibleVersionBody state={state} events={events} />
+  const body = <BibleVersionBody state={state} events={events} isDialog={isDialog} />
   if (isDialog) return <BibleVersionDialog onClose={close}>{body}</BibleVersionDialog>
   return (
     <>
