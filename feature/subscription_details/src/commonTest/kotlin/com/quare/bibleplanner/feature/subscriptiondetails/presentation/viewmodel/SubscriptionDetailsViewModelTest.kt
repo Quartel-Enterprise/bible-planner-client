@@ -1728,6 +1728,101 @@ internal class SubscriptionDetailsViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN the plan switch confirmation WHEN a cancel from another device arrives THEN it closes for good`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(status = playMonthly)
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
+
+            // When
+            statusFlow.value = playMonthly.copy(willRenew = false)
+            val whileCanceled = loadedState().dialog
+            statusFlow.value = playMonthly
+
+            // Then
+            assertEquals(
+                listOf(null, null),
+                listOf(whileCanceled, loadedState().dialog),
+            )
+        }
+
+    @Test
+    fun `GIVEN the cancel confirmation WHEN confirming after going offline THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(status = playMonthly)
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnCancelSubscriptionClick)
+            isOnline.value = false
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnConfirmCancel)
+
+            // Then
+            assertEquals(
+                listOf(emptyList<Any>(), emptyList<Any>()),
+                listOf(actions, trackedParams(AnalyticsEventNames.SUBSCRIPTION_CANCEL_CONFIRMED)),
+            )
+        }
+
+    @Test
+    fun `GIVEN no connection WHEN managing a Google Play plan seen elsewhere THEN opens and tracks nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = playMonthly,
+                catalog = webCatalog,
+            )
+            isOnline.value = false
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+
+            // Then
+            assertEquals(
+                listOf(emptyList<Any>(), emptyList<Any>()),
+                listOf(actions, trackedParams(AnalyticsEventNames.SUBSCRIPTION_MANAGE_CLICKED)),
+            )
+        }
+
+    @Test
+    fun `GIVEN a page just opened WHEN confirming a portal switch right away THEN tracks no confirmation`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = webPortalMonthly,
+                catalog = webCatalog,
+            )
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnCancelSubscriptionClick)
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnConfirmCancel)
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnConfirmPlanSwitch)
+
+            // Then
+            assertEquals(
+                listOf(listOf(SubscriptionDetailsUiAction.OpenLink(PORTAL_URL)), emptyList<Any>()),
+                listOf(actions, trackedParams(AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_CONFIRMED)),
+            )
+        }
+
+    @Test
+    fun `GIVEN a free user WHEN tapping see Pro twice THEN tracks one tap`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(status = SubscriptionStatus.Free)
+        viewModel.onEvent(SubscriptionDetailsUiEvent.OnSeeProClick)
+
+        // When
+        viewModel.onEvent(SubscriptionDetailsUiEvent.OnSeeProClick)
+
+        // Then
+        assertEquals(
+            expected = 1,
+            actual = trackedParams(AnalyticsEventNames.SUBSCRIPTION_DETAILS_SEE_PRO_CLICKED).size,
+        )
+    }
+
     private fun loadedState(): SubscriptionDetailsUiState.Loaded = assertIs(viewModel.uiState.value)
 
     private fun trackedParams(name: String): List<Map<String, Any>> = tracked

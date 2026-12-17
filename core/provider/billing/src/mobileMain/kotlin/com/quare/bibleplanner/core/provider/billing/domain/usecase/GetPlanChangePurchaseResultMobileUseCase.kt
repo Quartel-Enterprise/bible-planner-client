@@ -1,7 +1,10 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
+import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.toBillingException
+import com.quare.bibleplanner.core.provider.billing.mapper.toProEntitlement
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.models.GoogleReplacementMode
 import com.revenuecat.purchases.kmp.models.Package
@@ -14,11 +17,12 @@ import com.revenuecat.purchases.kmp.result.awaitPurchaseResult
  */
 internal class GetPlanChangePurchaseResultMobileUseCase(
     private val purchases: Purchases,
+    private val proPlanTypeMapper: ProPlanTypeMapper,
 ) : GetPlanChangePurchaseResultUseCase {
     override suspend fun invoke(
         storePackage: StorePackage,
         oldProductIdentifier: String,
-    ): Result<Unit> {
+    ): Result<ProPlanType?> {
         val safePackage = storePackage.originalObject as? Package
             ?: return Result.failure(IllegalArgumentException("Invalid package object"))
         return purchases
@@ -28,7 +32,14 @@ internal class GetPlanChangePurchaseResultMobileUseCase(
                 oldProductId = oldProductIdentifier.substringBefore(PLAY_BASE_PLAN_SEPARATOR),
                 replacementMode = GoogleReplacementMode.WITHOUT_PRORATION,
             ).fold(
-                onSuccess = { Result.success(Unit) },
+                onSuccess = { purchase ->
+                    Result.success(
+                        purchase.customerInfo
+                            .toProEntitlement()
+                            ?.productIdentifier
+                            ?.let(proPlanTypeMapper::map),
+                    )
+                },
                 onFailure = { error -> Result.failure(error.toBillingException()) },
             )
     }

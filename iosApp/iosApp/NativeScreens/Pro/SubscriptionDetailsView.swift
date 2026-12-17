@@ -6,6 +6,26 @@ import SwiftUI
 @Observable
 final class AppleSubscriptionsRequest {
     var isPresented = false
+    /// While a confirmation sheet shows, or is still going away, Apple's sheet waits: SwiftUI won't present a second
+    /// sheet from the same view until the first one has finished dismissing.
+    var isConfirmationShown = false
+    private var isWaiting = false
+
+    func request() {
+        if isConfirmationShown {
+            isWaiting = true
+        } else {
+            isPresented = true
+        }
+    }
+
+    func confirmationDidDismiss() {
+        isConfirmationShown = false
+        if isWaiting {
+            isWaiting = false
+            isPresented = true
+        }
+    }
 }
 
 /// The Pro subscription: its plan and dates, switching to the other plan and canceling, which end in the App Store,
@@ -97,8 +117,9 @@ struct SubscriptionDetailsView: View {
             }
         }
         .groupedList()
-        .sheet(isPresented: dialogBinding(loaded)) {
+        .sheet(isPresented: dialogBinding(loaded), onDismiss: appleSubscriptions.confirmationDidDismiss) {
             confirmationSheet(loaded, strings: strings)
+                .onAppear { appleSubscriptions.isConfirmationShown = true }
         }
     }
 

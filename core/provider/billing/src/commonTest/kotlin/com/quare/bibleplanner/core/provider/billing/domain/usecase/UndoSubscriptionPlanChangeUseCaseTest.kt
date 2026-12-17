@@ -221,12 +221,14 @@ internal class UndoSubscriptionPlanChangeUseCaseTest {
         pendingPlanChangeRepository = FakePendingPlanChangeRepository(initial = keptChange())
         purchases = mutableListOf()
         useCase = UndoSubscriptionPlanChangeUseCase(
-            getOfferings = { offerings },
-            getPlanChangePurchaseResult = { storePackage, oldProductIdentifier ->
-                purchases += storePackage to oldProductIdentifier
-                purchase()
-            },
-            getSubscriptionStatusFlow = { flowOf(status) },
+            purchasePlanReplacingCurrent = PurchasePlanReplacingCurrentUseCase(
+                getOfferings = { offerings },
+                getPlanChangePurchaseResult = { storePackage, oldProductIdentifier ->
+                    purchases += storePackage to oldProductIdentifier
+                    purchase().map { (status as? SubscriptionStatus.Pro)?.planType }
+                },
+                getSubscriptionStatusFlow = { flowOf(status) },
+            ),
             pendingPlanChangeRepository = pendingPlanChangeRepository,
         )
     }

@@ -21,13 +21,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class ChangeSubscriptionPlanUseCaseTest {
     private val expirationDate = LocalDateTime.parse("2027-01-15T10:00")
-    private val withinWait = 4.seconds
-    private val pastWait = 6.seconds
     private val unknownStatusWait = 1.seconds
     private val monthlyPackage = storePackage(type = StorePackageType.MONTHLY)
     private val annualPackage = storePackage(type = StorePackageType.ANNUAL)
@@ -125,76 +122,11 @@ internal class ChangeSubscriptionPlanUseCaseTest {
         }
 
     @Test
-    fun `GIVEN the store reports the new plan within the wait WHEN changing to annual THEN applies the change`() =
-        runTest {
-            // Given
-            prepareScenario(
-                initialStatus = monthlyPro(store = PurchaseStore.APP_STORE),
-                statusAfterPurchase = annualPro(store = PurchaseStore.APP_STORE),
-                statusUpdateDelay = withinWait,
-            )
-
-            // When
-            val result = useCase(ProPlanType.ANNUAL)
-
-            // Then
-            assertEquals(
-                expected = Result.success(PlanChangeOutcome.APPLIED),
-                actual = result,
-            )
-            assertNull(pendingPlanChangeRepository.pendingPlanChange.value)
-        }
-
-    @Test
-    fun `GIVEN Google Play reports the new plan late WHEN changing to annual THEN applies it and saves none`() =
-        runTest {
-            // Given
-            prepareScenario(
-                initialStatus = monthlyPro(store = PurchaseStore.PLAY_STORE),
-                statusAfterPurchase = annualPro(store = PurchaseStore.PLAY_STORE),
-                statusUpdateDelay = pastWait,
-            )
-
-            // When
-            val result = useCase(ProPlanType.ANNUAL)
-
-            // Then
-            assertEquals(
-                expected = Result.success(PlanChangeOutcome.APPLIED),
-                actual = result,
-            )
-            assertTrue(pendingPlanChangeRepository.saves.isEmpty())
-        }
-
-    @Test
-    fun `GIVEN the App Store sheet closed WHEN the screen leaves during the wait THEN the scheduled change is kept`() =
-        runTest {
-            // Given
-            prepareScenario(
-                initialStatus = monthlyPro(store = PurchaseStore.APP_STORE),
-                statusAfterPurchase = annualPro(store = PurchaseStore.APP_STORE),
-                statusUpdateDelay = pastWait,
-            )
-            val change = launch { useCase(ProPlanType.ANNUAL) }
-
-            // When
-            testScheduler.advanceTimeBy(1.seconds)
-            change.cancel()
-
-            // Then
-            assertEquals(
-                expected = keptChangeToAnnual(),
-                actual = pendingPlanChangeRepository.pendingPlanChange.value,
-            )
-        }
-
-    @Test
-    fun `GIVEN the new plan is reported after the wait WHEN changing to annual THEN schedules the change`() = runTest {
+    fun `GIVEN Google Play reports no plan yet WHEN changing to annual THEN applies it and saves none`() = runTest {
         // Given
         prepareScenario(
-            initialStatus = monthlyPro(store = PurchaseStore.APP_STORE),
-            statusAfterPurchase = annualPro(store = PurchaseStore.APP_STORE),
-            statusUpdateDelay = pastWait,
+            initialStatus = monthlyPro(store = PurchaseStore.PLAY_STORE),
+            statusAfterPurchase = null,
         )
 
         // When
@@ -202,13 +134,10 @@ internal class ChangeSubscriptionPlanUseCaseTest {
 
         // Then
         assertEquals(
-            expected = Result.success(PlanChangeOutcome.SCHEDULED),
+            expected = Result.success(PlanChangeOutcome.APPLIED),
             actual = result,
         )
-        assertEquals(
-            expected = listOf(keptChangeToAnnual()),
-            actual = pendingPlanChangeRepository.saves,
-        )
+        assertTrue(pendingPlanChangeRepository.saves.isEmpty())
     }
 
     @Test
@@ -395,10 +324,10 @@ internal class ChangeSubscriptionPlanUseCaseTest {
         effectiveDate = expirationDate,
     )
 
+    // Why: statusAfterPurchase is what the store reports right after its sheet closes; the shared status follows it.
     private fun TestScope.prepareScenario(
         initialStatus: SubscriptionStatus?,
         statusAfterPurchase: SubscriptionStatus?,
-        statusUpdateDelay: Duration = Duration.ZERO,
         keptChange: PendingPlanChange? = null,
         offerings: Result<List<StorePackage>> = Result.success(listOf(monthlyPackage, annualPackage)),
         purchase: suspend () -> Result<Unit> = { Result.success(Unit) },
@@ -407,19 +336,19 @@ internal class ChangeSubscriptionPlanUseCaseTest {
         pendingPlanChangeRepository = FakePendingPlanChangeRepository(initial = keptChange)
         purchases = mutableListOf()
         useCase = ChangeSubscriptionPlanUseCase(
-            getOfferings = { offerings },
-            getPlanChangePurchaseResult = { storePackage, oldProductIdentifier ->
-                purchases += storePackage to oldProductIdentifier
-                purchase().onSuccess {
-                    statusAfterPurchase?.let { status ->
-                        backgroundScope.launch {
-                            delay(statusUpdateDelay)
-                            subscriptionStatus.value = status
+            purchasePlanReplacingCurrent = PurchasePlanReplacingCurrentUseCase(
+                getOfferings = { offerings },
+                getPlanChangePurchaseResult = { storePackage, oldProductIdentifier ->
+                    purchases += storePackage to oldProductIdentifier
+                    purchase().map {
+                        statusAfterPurchase?.let { status ->
+                            backgroundScope.launch { subscriptionStatus.value = status }
                         }
+                        (statusAfterPurchase as? SubscriptionStatus.Pro)?.planType
                     }
-                }
-            },
-            getSubscriptionStatusFlow = { subscriptionStatus },
+                },
+                getSubscriptionStatusFlow = { subscriptionStatus },
+            ),
             pendingPlanChangeRepository = pendingPlanChangeRepository,
         )
     }

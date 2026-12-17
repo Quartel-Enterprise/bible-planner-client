@@ -1329,7 +1329,10 @@ nothing to change.
 The store decides when a new plan starts. Google Play replaces it at once and first charges it on the old renewal date
 (`GoogleReplacementMode.WITHOUT_PRORATION`, which needs no real-time notifications), so nothing is charged on the day.
 The App Store moves at once only to a plan of a higher level in the subscription group, and otherwise at the renewal,
-without telling the app. So `ChangeSubscriptionPlanUseCase` waits a few seconds for the store to report the new plan;
-when it doesn't, it keeps a `PendingPlanChange` in DataStore (on this device only), which the page shows as scheduled,
-with an undo that buys the current plan again, until the subscription no longer matches it (`ObservePendingPlanChange`).
+without telling the app. So `ChangeSubscriptionPlanUseCase` reads the plan the store reports right after the purchase
+(`GetPlanChangePurchaseResultUseCase`); when it isn't the new one yet, it keeps a `PendingPlanChange` in DataStore (on
+this device only, the renewal as an instant), which the page shows as scheduled, with an undo that buys the current plan
+again (`PurchasePlanReplacingCurrentUseCase` does both purchases), until the subscription no longer matches it, when
+`ObservePendingPlanChange` drops it. On Apple devices the subscriptions sheet waits until the confirmation sheet has
+finished going away (`AppleSubscriptionsRequest`), since SwiftUI won't present two sheets from one view at once.
 Every confirmation and outcome is tracked (see the `subscription_*` events in [analytics](../analytics/README.md)).

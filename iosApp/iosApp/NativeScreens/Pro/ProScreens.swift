@@ -98,7 +98,7 @@ enum ProScreens {
                 if let openLink = action as? SubscriptionDetailsUiActionOpenLink, let url = URL(string: openLink.url) {
                     PlatformActions.open(url)
                 } else if action is SubscriptionDetailsUiActionOpenAppleSubscriptions {
-                    appleSubscriptions.isPresented = true
+                    appleSubscriptions.request()
                 } else if let message = action as? SubscriptionDetailsUiActionShowPlanChangeMessage {
                     // Why: the sheet covers the root's snackbar, so the message shows over it while it is open.
                     NativeMessage.show(

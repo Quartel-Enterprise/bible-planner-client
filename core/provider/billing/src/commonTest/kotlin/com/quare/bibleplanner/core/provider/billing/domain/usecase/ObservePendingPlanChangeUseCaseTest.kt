@@ -21,6 +21,7 @@ internal class ObservePendingPlanChangeUseCaseTest {
 
     private lateinit var useCase: ObservePendingPlanChangeUseCase
     private lateinit var subscriptionStatus: MutableStateFlow<SubscriptionStatus?>
+    private lateinit var repository: FakePendingPlanChangeRepository
 
     @Test
     fun `GIVEN a kept change on a subscription renewing on its date WHEN observing THEN emits the change`() = runTest {
@@ -60,7 +61,10 @@ internal class ObservePendingPlanChangeUseCaseTest {
         // Given
         prepareScenario(
             keptChange = keptChange(),
-            status = monthlyPro().copy(planType = ProPlanType.ANNUAL),
+            status = monthlyPro().copy(
+                planType = ProPlanType.ANNUAL,
+                productIdentifier = ANNUAL_PRODUCT,
+            ),
         )
 
         // When
@@ -157,13 +161,49 @@ internal class ObservePendingPlanChangeUseCaseTest {
         runCurrent()
 
         // When
-        subscriptionStatus.value = monthlyPro().copy(planType = ProPlanType.ANNUAL)
+        subscriptionStatus.value = monthlyPro().copy(
+            planType = ProPlanType.ANNUAL,
+            productIdentifier = ANNUAL_PRODUCT,
+        )
         runCurrent()
 
         // Then
         assertEquals(
             expected = listOf(keptChange(), null),
             actual = emissions,
+        )
+    }
+
+    @Test
+    fun `GIVEN a kept change that no longer holds WHEN observing THEN drops it for good`() = runTest {
+        // Given
+        prepareScenario(
+            keptChange = keptChange(),
+            status = SubscriptionStatus.Free,
+        )
+
+        // When
+        useCase().first()
+
+        // Then
+        assertNull(repository.pendingPlanChange.value)
+    }
+
+    @Test
+    fun `GIVEN the subscription is unknown yet WHEN observing THEN keeps the change for later`() = runTest {
+        // Given
+        prepareScenario(
+            keptChange = keptChange(),
+            status = null,
+        )
+
+        // When
+        useCase().first()
+
+        // Then
+        assertEquals(
+            expected = keptChange(),
+            actual = repository.pendingPlanChange.value,
         )
     }
 
@@ -188,14 +228,16 @@ internal class ObservePendingPlanChangeUseCaseTest {
         status: SubscriptionStatus?,
     ) {
         subscriptionStatus = MutableStateFlow(status)
+        repository = FakePendingPlanChangeRepository(initial = keptChange)
         useCase = ObservePendingPlanChangeUseCase(
-            pendingPlanChangeRepository = FakePendingPlanChangeRepository(initial = keptChange),
+            pendingPlanChangeRepository = repository,
             getSubscriptionStatusFlow = { subscriptionStatus },
         )
     }
 
     private companion object {
         const val MONTHLY_PRODUCT = "com.quare.bibleplanner.premium.monthly"
-        const val OTHER_MONTHLY_PRODUCT = "com.quare.bibleplanner.macos.premium.monthly"
+        const val OTHER_MONTHLY_PRODUCT = "com.quare.bibleplanner.premium.monthly.legacy"
+        const val ANNUAL_PRODUCT = "com.quare.bibleplanner.premium.annual"
     }
 }

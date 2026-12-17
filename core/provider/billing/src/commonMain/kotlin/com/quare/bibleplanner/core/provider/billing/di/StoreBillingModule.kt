@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProU
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChangeUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.PurchasePlanReplacingCurrentUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
@@ -42,6 +43,7 @@ internal val storeBillingModule = module {
     factoryOf(::SyncBillingUserIdUseCase).bind<SyncBillingUserId>()
     factoryOf(::ObserveInstagramLinkVisibleFromRemoteConfigUseCase).bind<ObserveInstagramLinkVisible>()
     singleOf(::PendingPlanChangeRepositoryImpl).bind<PendingPlanChangeRepository>()
+    factoryOf(::PurchasePlanReplacingCurrentUseCase)
     factoryOf(::ChangeSubscriptionPlanUseCase).bind<ChangeSubscriptionPlan>()
     factoryOf(::UndoSubscriptionPlanChangeUseCase).bind<UndoSubscriptionPlanChange>()
     factoryOf(::ObservePendingPlanChangeUseCase).bind<ObservePendingPlanChange>()

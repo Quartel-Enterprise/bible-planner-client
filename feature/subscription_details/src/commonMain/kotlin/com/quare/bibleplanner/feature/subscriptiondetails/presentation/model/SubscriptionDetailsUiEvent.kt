@@ -74,10 +74,10 @@ sealed interface SubscriptionDetailsUiEvent : UiEvent {
         )
     }
 
+    // Why: tracked in the ViewModel, only for the first tap: the page leaves, and a repeat tap must not count twice.
     data object OnSeeProClick : SubscriptionDetailsUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.SUBSCRIPTION_DETAILS_SEE_PRO_CLICKED,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.SUBSCRIPTION_DETAILS_SEE_PRO_CLICKED,
         )
     }
 }

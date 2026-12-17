@@ -147,6 +147,10 @@ class SubscriptionDetailsViewModel(
     // Why: the paywall takes the page's place, as from every other sheet that leads to it, so back skips the page.
     private fun seePro() {
         hasLeft = true
+        trackEvent(
+            name = AnalyticsEventNames.SUBSCRIPTION_DETAILS_SEE_PRO_CLICKED,
+            params = emptyMap(),
+        )
         navigator.navigateReplacingTop(PaywallNavRoute(PaywallEntrySource.SUBSCRIPTION_DETAILS))
     }
 
@@ -174,6 +178,20 @@ class SubscriptionDetailsViewModel(
                 effectiveDate = change.effectiveDate,
             )
         }
+        val planSwitch = planSwitchOf(
+            status = status,
+            management = management,
+            hasPendingChange = pendingChange != null,
+            packages = packages,
+        )
+        val dialog = interaction.dialog?.takeIf { dialog ->
+            when (dialog) {
+                SubscriptionDetailsDialog.CONFIRM_PLAN_SWITCH -> planSwitch != null
+                SubscriptionDetailsDialog.CONFIRM_CANCEL -> status.willRenew && management.isManagedHere()
+            }
+        }
+        // Why: a confirmation whose subject went away (a cancel from another device) closes, and never comes back.
+        if (dialog != interaction.dialog) this.interaction.update { it.copy(dialog = null) }
         return SubscriptionDetailsUiState.Loaded(
             planType = status.planType,
             purchaseDate = status.purchaseDate,
@@ -191,16 +209,11 @@ class SubscriptionDetailsViewModel(
 
                 SubscriptionManagement.APP_STORE_ELSEWHERE, SubscriptionManagement.GRANTED -> false
             },
-            planSwitch = planSwitchOf(
-                status = status,
-                management = management,
-                hasPendingChange = pendingChange != null,
-                packages = packages,
-            ),
+            planSwitch = planSwitch,
             pendingChange = pendingChange,
             isOffline = !isOnline,
             isBusy = interaction.isBusy,
-            dialog = interaction.dialog,
+            dialog = dialog,
         )
     }
 
@@ -256,6 +269,9 @@ class SubscriptionDetailsViewModel(
         return percent.takeIf { it > 0 }
     }
 
+    private fun SubscriptionManagement.isManagedHere(): Boolean =
+        this == SubscriptionManagement.IN_APP || this == SubscriptionManagement.PORTAL
+
     private fun ProPlanType.toOtherPlan(): ProPlanType? = when (this) {
         ProPlanType.MONTHLY -> ProPlanType.ANNUAL
         ProPlanType.ANNUAL -> ProPlanType.MONTHLY
@@ -282,19 +298,26 @@ class SubscriptionDetailsViewModel(
         val planSwitch = state.planSwitch ?: return
         val subscription = current ?: return
         if (state.dialog != SubscriptionDetailsDialog.CONFIRM_PLAN_SWITCH || !canAct(state)) return
-        trackEvent(
-            name = AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_CONFIRMED,
-            params = mapOf(
-                AnalyticsParams.SUBSCRIPTION_PLAN to planSwitch.targetPlan.toAnalyticsKey(),
-                AnalyticsParams.STORE to subscription.status.store.toAnalyticsKey(),
-            ),
-        )
+        val trackConfirmed = {
+            trackEvent(
+                name = AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_CONFIRMED,
+                params = mapOf(
+                    AnalyticsParams.SUBSCRIPTION_PLAN to planSwitch.targetPlan.toAnalyticsKey(),
+                    AnalyticsParams.STORE to subscription.status.store.toAnalyticsKey(),
+                ),
+            )
+        }
         if (subscription.management == SubscriptionManagement.PORTAL) {
             interaction.update { it.copy(dialog = null) }
             val portal = subscription.status.managementUrl?.let(SubscriptionDetailsUiAction::OpenLink) ?: return
-            openPage(portal) {}
+            // Why: counted only when the portal really opens, not when the repeat guard drops it.
+            openPage(
+                action = portal,
+                onOpen = trackConfirmed,
+            )
             return
         }
+        trackConfirmed()
         interaction.update {
             it.copy(
                 isBusy = true,
@@ -384,7 +407,7 @@ class SubscriptionDetailsViewModel(
     private fun cancel() {
         val state = loadedOrNull() ?: return
         val subscription = current ?: return
-        if (state.dialog != SubscriptionDetailsDialog.CONFIRM_CANCEL) return
+        if (state.dialog != SubscriptionDetailsDialog.CONFIRM_CANCEL || !canAct(state)) return
         interaction.update { it.copy(dialog = null) }
         val destination = findStoreDestinationOrNull(subscription) ?: return
         openPage(destination) {
@@ -425,7 +448,7 @@ class SubscriptionDetailsViewModel(
     private fun openManagePage() {
         val subscription = current ?: return
         val state = loadedOrNull() ?: return
-        if (!state.hasManagePage) return
+        if (!state.hasManagePage || !canAct(state)) return
         val destination = findStoreDestinationOrNull(subscription) ?: return
         openPage(destination) {
             trackEvent(
