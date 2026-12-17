@@ -19,7 +19,7 @@ enum BookSortKind: String {
     case alphabeticalAscending = "AlphabeticalAscending"
     case alphabeticalDescending = "AlphabeticalDescending"
 
-    init?(_ order: BookSortOrder) {
+    init?(_ order: NameSortOrder) {
         self.init(rawValue: order.name)
     }
 }

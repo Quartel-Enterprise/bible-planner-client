@@ -2,11 +2,11 @@
 
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
-import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
-import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
@@ -33,7 +33,7 @@ class JsBooksState internal constructor(
     val showsTestamentToggle: Boolean,
     val groups: Array<JsBookGroup>,
     val filteredBooks: Array<JsBook>,
-    val filters: Array<JsBookFilter>,
+    val filters: Array<JsFilterOption>,
     val sortOrder: String?,
     val layout: String,
 )
@@ -117,8 +117,8 @@ class JsBookReferenceNotice internal constructor(
     val count: Int,
 )
 
-// Why: type is "only_read", "only_unread" or "favorites"; read and unread exclude each other.
-class JsBookFilter internal constructor(
+// Why: one option of a list's filter menu (Books, Episodes), keyed as its presenter names the type.
+class JsFilterOption internal constructor(
     val type: String,
     val isSelected: Boolean,
 )
@@ -275,7 +275,7 @@ class BooksPresenter {
 
     // Why: a second pick of the selected order clears it, back to the canonical order, as the ViewModel decides.
     fun handleSortOrderSelect(sortOrder: String) {
-        val order = BookSortOrder.entries.find { it.toJsKey() == sortOrder } ?: return
+        val order = NameSortOrder.entries.find { it.toJsKey() == sortOrder } ?: return
         send(BooksUiEvent.OnSortOrderSelect(order))
     }
 

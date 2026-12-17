@@ -1,13 +1,13 @@
 package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -17,6 +17,8 @@ import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
@@ -25,18 +27,22 @@ import com.quare.bibleplanner.feature.episodes.episode
 import com.quare.bibleplanner.feature.episodes.illustratedEpisode
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackStarter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
@@ -45,6 +51,15 @@ import com.quare.bibleplanner.feature.episodes.progress
 import com.quare.bibleplanner.feature.episodes.seriesProgress
 import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.feature.episodes.thumbnailUrl
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,18 +71,17 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodesViewModelTest {
+    private val downloads = MutableStateFlow(
+        EpisodeDownloadsModel(
+            isSupported = true,
+            downloads = emptyList(),
+            progressByKey = emptyMap(),
+        ),
+    )
+
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
     private val namesByLanguage = mapOf(
@@ -395,6 +409,17 @@ internal class EpisodesViewModelTest {
                     searchNotice = null,
                     searchCorrection = null,
                     isSearchEmpty = false,
+                    isFilterEmpty = false,
+                    sortOrder = null,
+                    sortedBooks = emptyList(),
+                    isSortMenuVisible = false,
+                    filterOptions = EpisodeFilterType.entries.map { filterType ->
+                        FilterOptionModel(
+                            type = filterType,
+                            isSelected = false,
+                        )
+                    },
+                    isFilterMenuVisible = false,
                     hasFailedSeries = false,
                     voiceSearch = BookVoiceSearchState.Hidden,
                     microphonePicker = null,
@@ -1197,7 +1222,7 @@ internal class EpisodesViewModelTest {
         viewModel = viewModelStore.create(EpisodesViewModel::class) {
             EpisodesViewModel(
                 catalogSearcher = EpisodeCatalogSearcher(
-                    nameSearch = BookNameSearch(SearchBooksUseCase()),
+                    nameSearch = BookNameSearch(MatchNamesUseCase()),
                     findScripturePassages = FindScripturePassagesUseCase(),
                     rowMapper = EpisodeRowMapper(languagePicker),
                 ),
@@ -1207,8 +1232,11 @@ internal class EpisodesViewModelTest {
                 ),
                 booksRepository = booksRepository,
                 playbackController = controller,
-                bookGroupMapper = BookGroupMapper(),
-                progressSummarizer = SeriesProgressSummarizer(),
+                bookUiMapper = EpisodeBookUiMapper(
+                    bookGroupMapper = BookGroupMapper(),
+                    progressSummarizer = SeriesProgressSummarizer(),
+                    languagePicker = languagePicker,
+                ),
                 continueSelector = continueSelector,
                 languagePicker = languagePicker,
                 rowMapper = EpisodeRowMapper(languagePicker),
@@ -1231,7 +1259,10 @@ internal class EpisodesViewModelTest {
                 ),
                 failureWatcher = EpisodePlaybackFailureWatcher(controller),
                 navigator = navigator,
+                listOptions = EpisodeListOptions(trackEvent),
+                catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
+                observeEpisodeDownloads = { downloads },
                 observeEpisodeCatalog = {
                     catalogSubscriptions++
                     catalog

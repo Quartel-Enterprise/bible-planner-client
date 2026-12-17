@@ -3,6 +3,8 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
@@ -26,6 +28,10 @@ class JsEpisodesState internal constructor(
     val searchNotice: JsBookReferenceNotice?,
     val searchCorrection: JsBookSearchCorrection?,
     val isSearchEmpty: Boolean,
+    val isFilterEmpty: Boolean,
+    val sortOrder: String?,
+    val sortedBooks: Array<JsEpisodeBook>,
+    val filters: Array<JsFilterOption>,
     val hasFailedSeries: Boolean,
     val voiceSearch: String,
     val voiceTranscript: String,
@@ -174,6 +180,27 @@ class EpisodesPresenter {
 
     fun handleMicrophoneDeniedDismiss() {
         send(EpisodesUiEvent.OnMicrophoneDeniedDismiss)
+    }
+
+    // Why: a second pick of the selected order clears it, back to the Bible's order, as the ViewModel decides.
+    fun handleSortOrderSelect(sortOrder: String) {
+        val order = NameSortOrder.entries.find { it.toJsKey() == sortOrder } ?: return
+        send(EpisodesUiEvent.OnSortOrderSelect(order))
+    }
+
+    // Why: the analytics of the sort and filter menus, as Android reports its dropdowns opening and closing.
+    fun handleSortMenuOpenChange(isOpen: Boolean) {
+        send(if (isOpen) EpisodesUiEvent.OnToggleSortMenu else EpisodesUiEvent.OnDismissSortMenu)
+    }
+
+    // Why: an unknown key is ignored rather than guessed, so a typo in TypeScript changes nothing.
+    fun handleFilterToggle(filter: String) {
+        val type = EpisodeFilterType.entries.find { it.toJsKey() == filter } ?: return
+        send(EpisodesUiEvent.OnToggleFilter(type))
+    }
+
+    fun handleFilterMenuOpenChange(isOpen: Boolean) {
+        send(if (isOpen) EpisodesUiEvent.OnToggleFilterMenu else EpisodesUiEvent.OnDismissFilterMenu)
     }
 
     fun handleSearchQueryChange(query: String) {

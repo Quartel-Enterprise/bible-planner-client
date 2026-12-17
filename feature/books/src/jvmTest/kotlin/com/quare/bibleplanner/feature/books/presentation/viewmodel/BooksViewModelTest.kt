@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.books.domain.model.SelectedBibleTextSourceMod
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleBookFavoriteUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
@@ -13,6 +12,7 @@ import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePicker
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
+import com.quare.bibleplanner.core.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
@@ -30,6 +30,8 @@ import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
+import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
@@ -40,11 +42,20 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
-import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,17 +70,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import java.util.Locale
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class BooksViewModelTest {
@@ -658,12 +658,12 @@ internal class BooksViewModelTest {
         sendEvent(BooksUiEvent.OnToggleSortMenu)
 
         // When
-        sendEvent(BooksUiEvent.OnSortOrderSelect(BookSortOrder.AlphabeticalAscending))
+        sendEvent(BooksUiEvent.OnSortOrderSelect(NameSortOrder.AlphabeticalAscending))
 
         // Then
         val state = successState()
         assertEquals(listOf(BookId.EXO, BookId.GEN, BookId.JHN, BookId.MAT), state.filteredBooks.map { it.id })
-        assertEquals(BookSortOrder.AlphabeticalAscending, state.sortOrder)
+        assertEquals(NameSortOrder.AlphabeticalAscending, state.sortOrder)
         assertFalse(state.isSortMenuVisible)
         assertFalse(state.shouldShowTestamentToggle)
         assertEquals(
@@ -680,7 +680,7 @@ internal class BooksViewModelTest {
         prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
 
         // When
-        sendEvent(BooksUiEvent.OnSortOrderSelect(BookSortOrder.AlphabeticalDescending))
+        sendEvent(BooksUiEvent.OnSortOrderSelect(NameSortOrder.AlphabeticalDescending))
 
         // Then
         val state = successState()
@@ -704,10 +704,10 @@ internal class BooksViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
-            sendEvent(BooksUiEvent.OnSortOrderSelect(BookSortOrder.AlphabeticalAscending))
+            sendEvent(BooksUiEvent.OnSortOrderSelect(NameSortOrder.AlphabeticalAscending))
 
             // When
-            sendEvent(BooksUiEvent.OnSortOrderSelect(BookSortOrder.AlphabeticalAscending))
+            sendEvent(BooksUiEvent.OnSortOrderSelect(NameSortOrder.AlphabeticalAscending))
 
             // Then
             val state = successState()
@@ -3446,7 +3446,7 @@ internal class BooksViewModelTest {
             requestLoginNudgeIfNeeded = { loginNudgeRequests++ },
             navigator = navigator,
             loadBookNames = loadBookNames,
-            nameSearch = BookNameSearch(SearchBooksUseCase()),
+            nameSearch = BookNameSearch(MatchNamesUseCase()),
             bookPresentationMapper = BookPresentationMapper(),
             bookReferenceSearcher = BookReferenceSearcher(
                 findScripturePassages = FindScripturePassagesUseCase(),

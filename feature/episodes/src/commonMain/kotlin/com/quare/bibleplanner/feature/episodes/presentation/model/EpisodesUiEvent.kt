@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 
 sealed interface EpisodesUiEvent : UiEvent {
     data class OnSearchQueryChange(
@@ -190,6 +191,52 @@ sealed interface EpisodesUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODES_RETRY_CLICKED,
             params = mapOf(AnalyticsParams.SCREEN to EpisodeAnalyticsSources.EPISODES_TAB),
+        )
+    }
+
+    data object OnToggleSortMenu : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODES_SORT_MENU_OPENED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnDismissSortMenu : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODES_SORT_MENU_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
+    // Why: picking the order already on turns it off, which the ViewModel doesn't track as a change.
+    data class OnSortOrderSelect(
+        val sortOrder: NameSortOrder,
+    ) : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODES_SORT_CHANGED,
+        )
+    }
+
+    data object OnToggleFilterMenu : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODES_FILTER_MENU_OPENED,
+            params = emptyMap(),
+        )
+    }
+
+    data object OnDismissFilterMenu : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.EPISODES_FILTER_MENU_DISMISSED,
+            params = emptyMap(),
+        )
+    }
+
+    // Why: the ViewModel reports whether the filter ended on or off, which turning on another of its kind changes.
+    data class OnToggleFilter(
+        val filterType: EpisodeFilterType,
+    ) : EpisodesUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.EPISODES_FILTER_TOGGLED,
         )
     }
 }

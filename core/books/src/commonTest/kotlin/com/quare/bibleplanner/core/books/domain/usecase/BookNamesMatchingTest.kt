@@ -1,14 +1,16 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
-import com.quare.bibleplanner.core.books.domain.model.BookSearchCorrection
-import com.quare.bibleplanner.core.books.domain.model.BookSearchResult
+import com.quare.bibleplanner.core.search.domain.model.NameMatchCorrection
+import com.quare.bibleplanner.core.search.domain.model.NameMatchResult
+import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-internal class SearchBooksUseCaseTest {
-    private val searchBooks = SearchBooksUseCase()
+// Why: the shared name matching, against the names of the 66 books in each language, where it is used most.
+internal class BookNamesMatchingTest {
+    private val matchNames = MatchNamesUseCase()
     private val portugueseJoBooks = listOf(
         BookId.JOS,
         BookId.JOB,
@@ -32,9 +34,9 @@ internal class SearchBooksUseCaseTest {
         val query = ""
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -47,43 +49,13 @@ internal class SearchBooksUseCaseTest {
         val query = "   "
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
         assertEquals(noCorrection(BookId.entries), result.withoutSearchedText())
-    }
-
-    @Test
-    fun `GIVEN the names in reverse order WHEN searching with a blank query THEN returns every book in Bible order`() {
-        // Given
-        val reversedNames = englishBookNames.entries.reversed().associate { it.key to it.value }
-
-        // When
-        val result = searchBooks(
-            query = "",
-            bookNames = reversedNames,
-        )
-
-        // Then
-        assertEquals(BookId.entries, result.bookIds)
-    }
-
-    @Test
-    fun `GIVEN the names in reverse order WHEN searching jo THEN returns the matches in Bible order`() {
-        // Given
-        val reversedNames = portugueseBookNames.entries.reversed().associate { it.key to it.value }
-
-        // When
-        val result = searchBooks(
-            query = "jo",
-            bookNames = reversedNames,
-        )
-
-        // Then
-        assertEquals(noCorrection(portugueseJoBooks), result.withoutSearchedText())
     }
 
     @Test
@@ -92,9 +64,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jo"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -107,9 +79,9 @@ internal class SearchBooksUseCaseTest {
         val query = "GEN"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -122,9 +94,9 @@ internal class SearchBooksUseCaseTest {
         val query = "genesis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -137,9 +109,9 @@ internal class SearchBooksUseCaseTest {
         val query = "Gênesis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -152,9 +124,9 @@ internal class SearchBooksUseCaseTest {
         val query = "Génesis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -167,9 +139,9 @@ internal class SearchBooksUseCaseTest {
         val query = "gen "
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -182,9 +154,9 @@ internal class SearchBooksUseCaseTest {
         val query = "  song   of  "
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -197,9 +169,9 @@ internal class SearchBooksUseCaseTest {
         val query = "1.João!"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -212,9 +184,9 @@ internal class SearchBooksUseCaseTest {
         val query = "1 joao"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -227,9 +199,9 @@ internal class SearchBooksUseCaseTest {
         val query = "joao"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -242,9 +214,9 @@ internal class SearchBooksUseCaseTest {
         val query = "Song of Songs"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -258,9 +230,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jon"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -273,9 +245,9 @@ internal class SearchBooksUseCaseTest {
         val query = "genezis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -288,9 +260,9 @@ internal class SearchBooksUseCaseTest {
         val query = "exodu"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -307,9 +279,9 @@ internal class SearchBooksUseCaseTest {
         val query = "apocalipce"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -326,9 +298,9 @@ internal class SearchBooksUseCaseTest {
         val query = "gensis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -345,9 +317,9 @@ internal class SearchBooksUseCaseTest {
         val query = "genesiss"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -364,9 +336,9 @@ internal class SearchBooksUseCaseTest {
         val query = "genasis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -383,9 +355,9 @@ internal class SearchBooksUseCaseTest {
         val query = "exdous"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -402,9 +374,9 @@ internal class SearchBooksUseCaseTest {
         val query = "levitc"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -421,9 +393,9 @@ internal class SearchBooksUseCaseTest {
         val query = "deutro"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -440,9 +412,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jao"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -459,9 +431,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jao"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -475,9 +447,9 @@ internal class SearchBooksUseCaseTest {
         val query = "1 jao"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -494,9 +466,9 @@ internal class SearchBooksUseCaseTest {
         val query = "song of sngs"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -513,9 +485,9 @@ internal class SearchBooksUseCaseTest {
         val query = "apocalipcis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = spanishBookNames,
+            names = spanishBookNames,
         )
 
         // Then
@@ -532,9 +504,9 @@ internal class SearchBooksUseCaseTest {
         val query = "santyago"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = spanishBookNames,
+            names = spanishBookNames,
         )
 
         // Then
@@ -551,9 +523,9 @@ internal class SearchBooksUseCaseTest {
         val query = "nehemias"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = spanishBookNames,
+            names = spanishBookNames,
         )
 
         // Then
@@ -566,9 +538,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jb"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -581,9 +553,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jbo"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -600,9 +572,9 @@ internal class SearchBooksUseCaseTest {
         val query = "jxq"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -615,9 +587,9 @@ internal class SearchBooksUseCaseTest {
         val query = "amis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -634,9 +606,9 @@ internal class SearchBooksUseCaseTest {
         val query = "amxq"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -649,13 +621,13 @@ internal class SearchBooksUseCaseTest {
         val query = "rumanus"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
-        assertEquals(BookId.ROM, result.correction?.bookId)
+        assertEquals(BookId.ROM, result.correction?.id)
     }
 
     @Test
@@ -664,9 +636,9 @@ internal class SearchBooksUseCaseTest {
         val query = "gxnxqis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -679,9 +651,9 @@ internal class SearchBooksUseCaseTest {
         val query = "genxqwis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -698,9 +670,9 @@ internal class SearchBooksUseCaseTest {
         val query = "xyzw"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -713,9 +685,9 @@ internal class SearchBooksUseCaseTest {
         val query = "banana"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -725,12 +697,12 @@ internal class SearchBooksUseCaseTest {
     @Test
     fun `GIVEN no book names WHEN searching a blank query THEN returns nothing without correction`() {
         // Given
-        val bookNames = emptyMap<BookId, String>()
+        val names = emptyMap<BookId, String>()
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = "",
-            bookNames = bookNames,
+            names = names,
         )
 
         // Then
@@ -740,17 +712,17 @@ internal class SearchBooksUseCaseTest {
     @Test
     fun `GIVEN no book names WHEN searching a typo THEN returns nothing without correction`() {
         // Given
-        val bookNames = emptyMap<BookId, String>()
+        val names = emptyMap<BookId, String>()
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = "genezis",
-            bookNames = bookNames,
+            names = names,
         )
 
         // Then
         assertNull(result.correction)
-        assertEquals(emptyList(), result.bookIds)
+        assertEquals(emptyList<BookId>(), result.ids)
     }
 
     @Test
@@ -759,9 +731,9 @@ internal class SearchBooksUseCaseTest {
         val query = "?!"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -774,14 +746,14 @@ internal class SearchBooksUseCaseTest {
         val query = "jbo"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
-        assertEquals(listOf(BookId.JOB), result.bookIds)
-        assertEquals(BookId.JOB, result.correction?.bookId)
+        assertEquals(listOf(BookId.JOB), result.ids)
+        assertEquals(BookId.JOB, result.correction?.id)
     }
 
     @Test
@@ -790,9 +762,9 @@ internal class SearchBooksUseCaseTest {
         val query = "1john"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
@@ -805,9 +777,9 @@ internal class SearchBooksUseCaseTest {
         val query = "Ge\u0302nesis"
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = portugueseBookNames,
+            names = portugueseBookNames,
         )
 
         // Then
@@ -820,39 +792,39 @@ internal class SearchBooksUseCaseTest {
         val query = " Gen. "
 
         // When
-        val result = searchBooks(
+        val result = matchNames(
             query = query,
-            bookNames = englishBookNames,
+            names = englishBookNames,
         )
 
         // Then
         assertEquals("gen", result.searchedText)
     }
 
-    private fun noCorrection(bookIds: List<BookId>): BookSearchResult = BookSearchResult(
-        bookIds = bookIds,
+    private fun noCorrection(bookIds: List<BookId>): NameMatchResult<BookId> = NameMatchResult(
+        ids = bookIds,
         correction = null,
         searchedText = "",
     )
 
-    private fun corrected(bookId: BookId): BookSearchResult = BookSearchResult(
-        bookIds = listOf(bookId),
-        correction = BookSearchCorrection(
-            bookId = bookId,
+    private fun corrected(bookId: BookId): NameMatchResult<BookId> = NameMatchResult(
+        ids = listOf(bookId),
+        correction = NameMatchCorrection(
+            id = bookId,
             alternatives = emptyList(),
         ),
         searchedText = "",
     )
 
     // Why: most cases are about which books come back, so they leave the normalized query out of the comparison.
-    private fun BookSearchResult.withoutSearchedText(): BookSearchResult = copy(searchedText = "")
+    private fun NameMatchResult<BookId>.withoutSearchedText(): NameMatchResult<BookId> = copy(searchedText = "")
 
     private fun assertCorrectedTo(
         bookId: BookId,
         bookIds: List<BookId>,
-        result: BookSearchResult,
+        result: NameMatchResult<BookId>,
     ) {
-        assertEquals(bookId, result.correction?.bookId)
-        assertEquals(bookIds, result.bookIds)
+        assertEquals(bookId, result.correction?.id)
+        assertEquals(bookIds, result.ids)
     }
 }

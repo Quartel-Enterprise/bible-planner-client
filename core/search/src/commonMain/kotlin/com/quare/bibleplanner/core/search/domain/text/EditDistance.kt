@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.books.domain.search
+package com.quare.bibleplanner.core.search.domain.text
 
 // Why: optimal string alignment counts swapping two neighbours as one slip, the most common typo after a wrong letter.
 internal fun countEdits(

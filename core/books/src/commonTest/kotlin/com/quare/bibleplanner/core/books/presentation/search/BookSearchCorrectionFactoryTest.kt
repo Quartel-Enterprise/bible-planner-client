@@ -1,17 +1,17 @@
 package com.quare.bibleplanner.core.books.presentation.search
 
-import com.quare.bibleplanner.core.books.domain.model.BookSearchCorrection
 import com.quare.bibleplanner.core.books.domain.usecase.portugueseBookNames
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.search.domain.model.NameMatchCorrection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class BookSearchCorrectionFactoryTest {
-    private val joaoCorrection = BookSearchCorrection(
-        bookId = BookId.JHN,
+    private val joaoCorrection = NameMatchCorrection(
+        id = BookId.JHN,
         alternatives = listOf(BookId.JOB, BookId.JOS, BookId.JOL, BookId.JON),
     )
     private val joaoBooks = listOf(BookId.JHN, BookId.FIRST_JN, BookId.SECOND_JN, BookId.THIRD_JN)
@@ -19,7 +19,7 @@ internal class BookSearchCorrectionFactoryTest {
     @Test
     fun `GIVEN no correction WHEN creating the correction card THEN returns null`() {
         // Given
-        val correction: BookSearchCorrection? = null
+        val correction: NameMatchCorrection<BookId>? = null
 
         // When
         val model = createSearchCorrection(

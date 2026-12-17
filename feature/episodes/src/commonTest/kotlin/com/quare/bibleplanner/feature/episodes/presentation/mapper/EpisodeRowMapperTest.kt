@@ -33,7 +33,7 @@ internal class EpisodeRowMapperTest {
         // Given
         val episode = episode(
             number = 3,
-            chapters = listOf(5, 2, 4),
+            chapters = 2..5,
             languages = mapOf(
                 Language.ENGLISH to languageDetails(
                     title = "The flood",
@@ -184,7 +184,7 @@ internal class EpisodeRowMapperTest {
         // Given
         val episode = episode(
             number = 0,
-            chapters = emptyList(),
+            chapters = null,
         )
 
         // When

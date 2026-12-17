@@ -9,10 +9,12 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveEpisod
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAutoPlaySetting
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListenedActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -37,6 +39,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgres
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isEpisodePlayerScreenDrawn
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodePlayerUiStateMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
@@ -66,6 +69,9 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodePartGrouper)
     factoryOf(::EpisodeRowMapper)
     factoryOf(::EpisodeCatalogSearcher)
+    factoryOf(::EpisodeCatalogFilter)
+    factoryOf(::EpisodeListOptions)
+    factoryOf(::EpisodeBookUiMapper)
     factoryOf(::EpisodesVoiceSearch)
     factory { IsEpisodePlayerScreenAvailable { isEpisodePlayerScreenDrawn } }
     factoryOf(::EpisodeAccessGate)

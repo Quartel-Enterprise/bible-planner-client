@@ -4,6 +4,8 @@ import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePicker
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
+import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 
 sealed interface EpisodesUiState {
     data object Loading : EpisodesUiState
@@ -13,6 +15,8 @@ sealed interface EpisodesUiState {
      * hasFailedSeries shows a row to try again the series that couldn't be loaded beside the ones that did.
      * searchEpisodes are the episodes a Bible reference points at, listed above their series; searchNotice tells a
      * reference to a chapter or verse the book doesn't have, and searchCorrection the closest name to a typo.
+     * With a sortOrder on, sortedBooks lists the series by name in place of the Bible's groups, which are then empty.
+     * isFilterEmpty tells that the filters, with no search, leave no series.
      */
     data class Loaded(
         val searchQuery: String,
@@ -22,6 +26,12 @@ sealed interface EpisodesUiState {
         val searchNotice: BookReferenceNoticeModel?,
         val searchCorrection: BookSearchCorrectionModel?,
         val isSearchEmpty: Boolean,
+        val isFilterEmpty: Boolean,
+        val sortOrder: NameSortOrder?,
+        val sortedBooks: List<EpisodeBookUiModel>,
+        val isSortMenuVisible: Boolean,
+        val filterOptions: List<FilterOptionModel<EpisodeFilterType>>,
+        val isFilterMenuVisible: Boolean,
         val hasFailedSeries: Boolean,
         val voiceSearch: BookVoiceSearchState,
         val microphonePicker: BookMicrophonePickerModel?,

@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartTitleModel
@@ -46,6 +48,16 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
         searchNotice = searchNotice?.toJs(),
         searchCorrection = searchCorrection?.toJs(),
         isSearchEmpty = isSearchEmpty,
+        isFilterEmpty = isFilterEmpty,
+        sortOrder = sortOrder?.toJsKey(),
+        sortedBooks = sortedBooks.map { it.toJs() }.toTypedArray(),
+        filters = filterOptions
+            .map { option ->
+                JsFilterOption(
+                    type = option.type.toJsKey(),
+                    isSelected = option.isSelected,
+                )
+            }.toTypedArray(),
         hasFailedSeries = hasFailedSeries,
         voiceSearch = voiceSearch.toJsKey(),
         voiceTranscript = voiceSearch.toJsTranscript(),
@@ -62,6 +74,10 @@ private fun createEmptyEpisodesState(status: String): JsEpisodesState = JsEpisod
     searchNotice = null,
     searchCorrection = null,
     isSearchEmpty = false,
+    isFilterEmpty = false,
+    sortOrder = null,
+    sortedBooks = emptyArray(),
+    filters = emptyArray(),
     hasFailedSeries = false,
     voiceSearch = BookVoiceSearchState.Hidden.toJsKey(),
     voiceTranscript = "",
@@ -82,19 +98,18 @@ private fun EpisodesContinueUiModel.toJs(): JsEpisodesContinue = JsEpisodesConti
 
 private fun EpisodeBookGroupUiModel.toJs(): JsEpisodeBookGroup = JsEpisodeBookGroup(
     key = group.key,
-    books = books
-        .map { book ->
-            JsEpisodeBook(
-                bookId = book.bookId.name,
-                name = book.name,
-                coverUrl = book.coverUrl,
-                listenedCount = book.listenedCount,
-                episodeCount = book.episodeCount,
-                percent = book.percent,
-                isCompleted = book.isCompleted,
-                isComingSoon = book.isComingSoon,
-            )
-        }.toTypedArray(),
+    books = books.map { it.toJs() }.toTypedArray(),
+)
+
+private fun EpisodeBookUiModel.toJs(): JsEpisodeBook = JsEpisodeBook(
+    bookId = bookId.name,
+    name = name,
+    coverUrl = coverUrl,
+    listenedCount = listenedCount,
+    episodeCount = episodeCount,
+    percent = percent,
+    isCompleted = isCompleted,
+    isComingSoon = isComingSoon,
 )
 
 internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
@@ -217,4 +232,13 @@ internal fun toEpisodeMiniPlayerEvent(key: String): EpisodeMiniPlayerUiEvent? = 
     "play_pause" -> EpisodeMiniPlayerUiEvent.OnPlayPauseClick
     "close" -> EpisodeMiniPlayerUiEvent.OnCloseClick
     else -> null
+}
+
+internal fun EpisodeFilterType.toJsKey(): String = when (this) {
+    EpisodeFilterType.OldTestament -> "old_testament"
+    EpisodeFilterType.NewTestament -> "new_testament"
+    EpisodeFilterType.NotStarted -> "not_started"
+    EpisodeFilterType.InProgress -> "in_progress"
+    EpisodeFilterType.Completed -> "completed"
+    EpisodeFilterType.Downloaded -> "downloaded"
 }

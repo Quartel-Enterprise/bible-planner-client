@@ -507,7 +507,7 @@ private struct BooksContent: View {
             }
             .pickerStyle(.inline)
             Section(strings.text("sort_by")) {
-                ForEach(BookSortOrder.entries, id: \.self) { order in
+                ForEach(NameSortOrder.entries, id: \.self) { order in
                     sortToggle(order: order, selectedOrder: state.sortOrder)
                 }
             }
@@ -517,7 +517,7 @@ private struct BooksContent: View {
     }
 
     @ViewBuilder
-    private func sortToggle(order: BookSortOrder, selectedOrder: BookSortOrder?) -> some View {
+    private func sortToggle(order: NameSortOrder, selectedOrder: NameSortOrder?) -> some View {
         if let kind = BookSortKind(order) {
             // Picking the selected order again clears it, back to the canonical order.
             Toggle(isOn: Binding(

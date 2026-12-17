@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.SearchBooksUseCase
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
@@ -9,6 +8,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.book
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 
 internal class EpisodeCatalogSearcherTest {
     private val searcher = EpisodeCatalogSearcher(
-        nameSearch = BookNameSearch(SearchBooksUseCase()),
+        nameSearch = BookNameSearch(MatchNamesUseCase()),
         findScripturePassages = FindScripturePassagesUseCase(),
         rowMapper = EpisodeRowMapper(EpisodeLanguagePicker()),
     )
@@ -63,19 +63,19 @@ internal class EpisodeCatalogSearcherTest {
         episodes = listOf(
             episode(
                 number = 0,
-                chapters = emptyList(),
+                chapters = null,
             ),
             episode(
                 number = 1,
-                chapters = listOf(1, 2),
+                chapters = 1..2,
             ),
             episode(
                 number = 2,
-                chapters = listOf(3, 4, 5),
+                chapters = 3..5,
             ),
             episode(
                 number = 3,
-                chapters = listOf(5, 6, 7),
+                chapters = 5..7,
             ),
         ),
         progress = listOf(
@@ -90,7 +90,7 @@ internal class EpisodeCatalogSearcherTest {
         episodes = listOf(
             episode(
                 number = 1,
-                chapters = listOf(1, 2, 3),
+                chapters = 1..3,
             ),
         ),
     )
@@ -173,6 +173,29 @@ internal class EpisodeCatalogSearcherTest {
             ),
             result,
         )
+    }
+
+    @Test
+    fun `GIVEN an episode covering a range of chapters WHEN searching a chapter inside it THEN shows that episode`() {
+        // Given
+        val series = seriesProgress(
+            bookId = BookId.GEN,
+            episodes = listOf(
+                episode(
+                    number = 3,
+                    chapters = 6..9,
+                ),
+            ),
+        )
+
+        // When
+        val result = search(
+            query = "genesis 7",
+            series = listOf(series),
+        )
+
+        // Then
+        assertEquals(listOf(BookId.GEN to 3), result.episodes.map { it.bookId to it.row.number })
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -13,9 +15,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,11 +36,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
+import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
+import com.quare.bibleplanner.android.designsystem.search.ListSortButton
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private const val PLACEHOLDER_ALPHA = 0.6f
@@ -43,7 +57,7 @@ private val barSidePadding = 16.dp
 // Why: the tab has no title, like Books: the search field is its top bar.
 @Composable
 internal fun EpisodesTopBar(
-    query: String,
+    state: EpisodesUiState,
     isScrolled: Boolean,
     isVoiceSearchAvailable: Boolean,
     onEvent: (EpisodesUiEvent) -> Unit,
@@ -62,10 +76,8 @@ internal fun EpisodesTopBar(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             contentAlignment = Alignment.Center,
         ) {
-            EpisodesSearchField(
-                query = query,
-                isVoiceSearchAvailable = isVoiceSearchAvailable,
-                onEvent = onEvent,
+            val loaded = state as? EpisodesUiState.Loaded
+            Row(
                 modifier = Modifier
                     .widthIn(max = topBarMaxWidth)
                     .fillMaxWidth()
@@ -76,7 +88,37 @@ internal fun EpisodesTopBar(
                         end = barSidePadding,
                         bottom = 8.dp,
                     ),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                EpisodesSearchField(
+                    query = loaded?.searchQuery.orEmpty(),
+                    isVoiceSearchAvailable = isVoiceSearchAvailable,
+                    onEvent = onEvent,
+                    modifier = Modifier.weight(1f),
+                )
+                ListSortButton(
+                    sortOrder = loaded?.sortOrder,
+                    isMenuVisible = loaded?.isSortMenuVisible == true,
+                    onToggleMenu = { onEvent(EpisodesUiEvent.OnToggleSortMenu) },
+                    onDismissMenu = { onEvent(EpisodesUiEvent.OnDismissSortMenu) },
+                    onSelect = { order -> onEvent(EpisodesUiEvent.OnSortOrderSelect(order)) },
+                )
+                ListFilterButton(
+                    isActive = loaded?.filterOptions?.any { option -> option.isSelected } == true,
+                    isMenuVisible = loaded?.isFilterMenuVisible == true,
+                    options = loaded?.filterOptions.orEmpty().map { option ->
+                        ListMenuOption(
+                            title = stringResource(option.type.toLabelRes()),
+                            icon = option.type.toIcon(),
+                            isSelected = option.isSelected,
+                            onClick = { onEvent(EpisodesUiEvent.OnToggleFilter(option.type)) },
+                        )
+                    },
+                    onToggleMenu = { onEvent(EpisodesUiEvent.OnToggleFilterMenu) },
+                    onDismissMenu = { onEvent(EpisodesUiEvent.OnDismissFilterMenu) },
+                )
+            }
         }
     }
 }
@@ -140,4 +182,22 @@ private fun EpisodesSearchField(
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {}
+}
+
+private fun EpisodeFilterType.toLabelRes(): Int = when (this) {
+    EpisodeFilterType.OldTestament -> R.string.episodes_filter_old_testament
+    EpisodeFilterType.NewTestament -> R.string.episodes_filter_new_testament
+    EpisodeFilterType.NotStarted -> R.string.episodes_filter_not_started
+    EpisodeFilterType.InProgress -> R.string.episodes_filter_in_progress
+    EpisodeFilterType.Completed -> R.string.episodes_filter_completed
+    EpisodeFilterType.Downloaded -> R.string.episodes_filter_downloaded
+}
+
+private fun EpisodeFilterType.toIcon(): ImageVector = when (this) {
+    EpisodeFilterType.OldTestament -> Icons.Default.HistoryEdu
+    EpisodeFilterType.NewTestament -> Icons.Default.AutoStories
+    EpisodeFilterType.NotStarted -> Icons.Default.RadioButtonUnchecked
+    EpisodeFilterType.InProgress -> Icons.Default.Timelapse
+    EpisodeFilterType.Completed -> Icons.Default.CheckCircle
+    EpisodeFilterType.Downloaded -> Icons.Default.DownloadDone
 }

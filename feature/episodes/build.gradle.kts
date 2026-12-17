@@ -15,6 +15,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.books)
+            api(projects.core.search)
             implementation(projects.core.chapterListening)
             implementation(projects.core.episodes)
             implementation(projects.core.model)

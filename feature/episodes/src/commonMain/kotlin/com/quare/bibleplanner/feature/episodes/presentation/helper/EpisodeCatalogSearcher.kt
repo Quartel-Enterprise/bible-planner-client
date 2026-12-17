@@ -71,9 +71,9 @@ internal class EpisodeCatalogSearcher(
         }
         val result = nameSearch.search(
             query = query,
-            bookNames = listedNames,
+            names = listedNames,
         )
-        val shownBooks = books.filter { book -> book.bookId in result.bookIds }
+        val shownBooks = books.filter { book -> book.bookId in result.ids }
         return toResult(shownBooks).copy(
             correction = createSearchCorrection(
                 correction = result.correction,
@@ -139,7 +139,7 @@ internal class EpisodeCatalogSearcher(
             downloads = noDownloads,
         )
         return seriesProgress.series.episodes
-            .filter { episode -> chapterNumber in episode.chapters }
+            .filter { episode -> episode.chapters?.contains(chapterNumber) == true }
             .map { episode ->
                 EpisodeSearchEpisodeUiModel(
                     bookId = bookId,

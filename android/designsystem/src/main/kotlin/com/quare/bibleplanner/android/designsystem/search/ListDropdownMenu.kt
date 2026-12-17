@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.android.feature.books
+package com.quare.bibleplanner.android.designsystem.search
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -11,14 +11,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R
 
 private val anchorSpacing = 8.dp
 
 @Composable
-internal fun BooksDropdownMenu(
+fun ListDropdownMenu(
     isExpanded: Boolean,
     onDismissRequest: () -> Unit,
-    options: List<BooksMenuOption>,
+    options: List<ListMenuOption>,
 ) {
     DropdownMenu(
         expanded = isExpanded,
@@ -42,7 +43,7 @@ internal fun BooksDropdownMenu(
                     {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription = stringResource(R.string.books_selected),
+                            contentDescription = stringResource(R.string.search_selected),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }

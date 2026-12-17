@@ -343,6 +343,12 @@ object AnalyticsEventNames {
     const val CHAPTER_LISTENING_BACK_TO_VERSE_CLICKED = "chapter_listening_back_to_verse_clicked"
 
     const val EPISODES_SEARCH_USED = "episodes_search_used"
+    const val EPISODES_FILTER_TOGGLED = "episodes_filter_toggled"
+    const val EPISODES_FILTER_MENU_OPENED = "episodes_filter_menu_opened"
+    const val EPISODES_FILTER_MENU_DISMISSED = "episodes_filter_menu_dismissed"
+    const val EPISODES_SORT_CHANGED = "episodes_sort_changed"
+    const val EPISODES_SORT_MENU_OPENED = "episodes_sort_menu_opened"
+    const val EPISODES_SORT_MENU_DISMISSED = "episodes_sort_menu_dismissed"
     const val EPISODES_SEARCH_CLEARED = "episodes_search_cleared"
     const val EPISODES_SEARCH_SUGGESTION_CLICKED = "episodes_search_suggestion_clicked"
     const val EPISODES_VOICE_SEARCH_STARTED = "episodes_voice_search_started"

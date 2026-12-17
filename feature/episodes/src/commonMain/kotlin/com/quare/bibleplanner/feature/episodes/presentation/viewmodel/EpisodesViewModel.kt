@@ -2,13 +2,13 @@ package com.quare.bibleplanner.feature.episodes.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
-import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.isFree
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -22,31 +22,37 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.search.presentation.sortedByName
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ContinueEpisodeSelector
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLanguagePicker
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
-import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesProgressSummarizer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.isLocked
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadedBooksModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLocaleModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchResultModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -65,8 +71,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodesViewModel internal constructor(
@@ -74,16 +78,18 @@ class EpisodesViewModel internal constructor(
     private val voiceSearch: EpisodesVoiceSearch,
     private val booksRepository: BooksRepository,
     private val playbackController: EpisodePlaybackController,
-    private val bookGroupMapper: BookGroupMapper,
-    private val progressSummarizer: SeriesProgressSummarizer,
+    private val bookUiMapper: EpisodeBookUiMapper,
     private val continueSelector: ContinueEpisodeSelector,
     private val languagePicker: EpisodeLanguagePicker,
     private val rowMapper: EpisodeRowMapper,
     private val playbackRequester: EpisodePlaybackRequester,
     private val failureWatcher: EpisodePlaybackFailureWatcher,
     private val navigator: Navigator,
+    private val listOptions: EpisodeListOptions,
+    private val catalogFilter: EpisodeCatalogFilter,
     trackEvent: TrackEvent,
     observeEpisodeCatalog: ObserveEpisodeCatalog,
+    observeEpisodeDownloads: ObserveEpisodeDownloads,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
 ) : TrackedViewModel<EpisodesUiEvent>(trackEvent) {
@@ -110,6 +116,10 @@ class EpisodesViewModel internal constructor(
     private var comingSoonBookIds: Set<BookId> = emptySet()
     private var locale: EpisodeLocaleModel? = null
     private var lastSearch: EpisodeSearchResultModel? = null
+    private val noDownloadedBooks = EpisodeDownloadedBooksModel(
+        isSupported = false,
+        bookIds = emptySet(),
+    )
 
     init {
         val catalog = retryCount.flatMapLatest { observeEpisodeCatalog() }
@@ -117,20 +127,29 @@ class EpisodesViewModel internal constructor(
             combine(
                 catalog,
                 localeObserver.observeLocale(),
-                searchQuery,
+                combine(
+                    searchQuery,
+                    listOptions.state,
+                    observeDownloadedBooks(observeEpisodeDownloads),
+                    ::Triple,
+                ),
                 combine(
                     observeIsProUser(),
                     observeSessionWithoutPosition(),
                     ::Pair,
                 ),
                 observeReferenceBooks(),
-            ) { catalogModel, localeModel, query, (isProUser, session), bibleBooks ->
+            ) { catalogModel, localeModel, (query, options, downloaded), (isProUser, session), bibleBooks ->
                 locale = localeModel
                 isPro = isProUser
                 toUiState(
                     catalog = catalogModel,
                     locale = localeModel,
-                    query = query,
+                    list = EpisodeListInputModel(
+                        query = query,
+                        options = options,
+                        downloaded = downloaded,
+                    ),
                     bibleBooks = bibleBooks,
                     session = session,
                 )
@@ -238,13 +257,25 @@ class EpisodesViewModel internal constructor(
             EpisodesUiEvent.OnContinueClick -> playContinueEpisode()
 
             EpisodesUiEvent.OnRetryClick -> retryCount.value++
+
+            EpisodesUiEvent.OnToggleSortMenu -> listOptions.toggleSortMenu()
+
+            EpisodesUiEvent.OnDismissSortMenu -> listOptions.dismissSortMenu()
+
+            is EpisodesUiEvent.OnSortOrderSelect -> listOptions.selectSortOrder(event.sortOrder)
+
+            EpisodesUiEvent.OnToggleFilterMenu -> listOptions.toggleFilterMenu()
+
+            EpisodesUiEvent.OnDismissFilterMenu -> listOptions.dismissFilterMenu()
+
+            is EpisodesUiEvent.OnToggleFilter -> listOptions.toggleFilter(event.filterType)
         }
     }
 
     private fun toUiState(
         catalog: EpisodeCatalogModel,
         locale: EpisodeLocaleModel,
-        query: String,
+        list: EpisodeListInputModel,
         bibleBooks: List<BookDataModel>,
         session: EpisodePlaybackSessionModel?,
     ): EpisodesUiState = when (catalog) {
@@ -257,16 +288,22 @@ class EpisodesViewModel internal constructor(
         is EpisodeCatalogModel.Loaded -> {
             catalogSeries = catalog.series
             comingSoonBookIds = catalog.comingSoonBookIds.toSet()
+            val query = list.query
+            val options = list.options
             val continueEpisode = continueSelector.findContinueEpisodeOrNull(catalog.series)
+            val isFiltering = options.activeFilters.isNotEmpty()
             val search = catalogSearcher.search(
                 query = query,
-                books = catalog.series.map { seriesProgress ->
-                    toBookUiModel(
-                        seriesProgress = seriesProgress,
+                // Why: the search only reaches the series the filters keep, so a correction never names a hidden one.
+                books = catalogFilter.filter(
+                    books = bookUiMapper.toBooks(
+                        catalog = catalog,
                         locale = locale,
-                    )
-                } +
-                    catalog.comingSoonBookIds.map { bookId -> toComingSoonBookUiModel(bookId, locale.bookNames) },
+                    ),
+                    series = catalog.series,
+                    activeFilters = options.activeFilters,
+                    downloaded = list.downloaded,
+                ),
                 series = catalog.series,
                 bibleBooks = bibleBooks,
                 locale = locale,
@@ -278,7 +315,7 @@ class EpisodesViewModel internal constructor(
             EpisodesUiState.Loaded(
                 searchQuery = query,
                 continueListening = continueEpisode
-                    ?.takeIf { query.isBlank() }
+                    ?.takeIf { query.isBlank() && !isFiltering }
                     ?.let { episode ->
                         toContinueUiModel(
                             continueEpisode = episode,
@@ -286,62 +323,27 @@ class EpisodesViewModel internal constructor(
                             locale = locale,
                         )
                     },
-                groups = toGroups(search.books),
+                groups = if (options.sortOrder == null) bookUiMapper.toGroups(search.books) else emptyList(),
                 searchEpisodes = search.episodes,
                 searchNotice = search.notice,
                 searchCorrection = search.correction,
                 isSearchEmpty = query.isNotBlank() && search.books.isEmpty() && search.notice == null,
+                isFilterEmpty = query.isBlank() && isFiltering && search.books.isEmpty(),
+                sortOrder = options.sortOrder,
+                sortedBooks = search.books.sortedByName(
+                    sortOrder = options.sortOrder,
+                    nameOf = EpisodeBookUiModel::name,
+                ).takeIf { options.sortOrder != null }.orEmpty(),
+                isSortMenuVisible = options.isSortMenuVisible,
+                filterOptions = catalogFilter.toOptions(
+                    activeFilters = options.activeFilters,
+                    downloaded = list.downloaded,
+                ),
+                isFilterMenuVisible = options.isFilterMenuVisible,
                 hasFailedSeries = catalog.hasFailedSeries,
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
             )
-        }
-    }
-
-    private fun toBookUiModel(
-        seriesProgress: EpisodeSeriesProgressModel,
-        locale: EpisodeLocaleModel,
-    ): EpisodeBookUiModel {
-        val bookId = seriesProgress.series.bookId
-        val summary = progressSummarizer.calculateSummary(seriesProgress)
-        return EpisodeBookUiModel(
-            bookId = bookId,
-            name = locale.bookNames[bookId] ?: bookId.name,
-            coverUrl = languagePicker.findCoverUrlOrNull(
-                series = seriesProgress.series,
-                appLanguage = locale.language,
-            ),
-            listenedCount = summary.listenedCount,
-            episodeCount = summary.episodeCount,
-            percent = summary.percent,
-            isCompleted = summary.isCompleted,
-            isComingSoon = false,
-        )
-    }
-
-    private fun toComingSoonBookUiModel(
-        bookId: BookId,
-        bookNames: Map<BookId, String>,
-    ): EpisodeBookUiModel = EpisodeBookUiModel(
-        bookId = bookId,
-        name = bookNames[bookId] ?: bookId.name,
-        coverUrl = null,
-        listenedCount = 0,
-        episodeCount = 0,
-        percent = 0,
-        isCompleted = false,
-        isComingSoon = true,
-    )
-
-    private fun toGroups(books: List<EpisodeBookUiModel>): List<EpisodeBookGroupUiModel> {
-        val booksByGroup = books.groupBy { book -> bookGroupMapper.fromBookId(book.bookId) }
-        return bookGroupMapper.canonicalGroupOrder.mapNotNull { group ->
-            booksByGroup[group]?.let { groupBooks ->
-                EpisodeBookGroupUiModel(
-                    group = group,
-                    books = groupBooks.sortedBy { book -> book.bookId.ordinal },
-                )
-            }
         }
     }
 
@@ -531,6 +533,19 @@ class EpisodesViewModel internal constructor(
             ) ?: state
         }
     }
+
+    // Why: a download's progress moves many times a second, while the filter only asks which books have one kept.
+    private fun observeDownloadedBooks(
+        observeEpisodeDownloads: ObserveEpisodeDownloads,
+    ): Flow<EpisodeDownloadedBooksModel> = observeEpisodeDownloads()
+        .map { downloads ->
+            EpisodeDownloadedBooksModel(
+                isSupported = downloads.isSupported,
+                bookIds = downloads.downloads.map { download -> download.key.bookId }.toSet(),
+            )
+        }.distinctUntilChanged()
+        .onStart { emit(noDownloadedBooks) }
+        .catch { emit(noDownloadedBooks) }
 
     // Why: the player moves the position several times a second, which no row shows, so only other changes rebuild it.
     private fun observeSessionWithoutPosition(): Flow<EpisodePlaybackSessionModel?> = playbackController.state

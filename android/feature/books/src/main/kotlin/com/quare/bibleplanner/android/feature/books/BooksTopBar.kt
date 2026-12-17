@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.android.feature.books
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,22 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,25 +35,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
+import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
+import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
+import com.quare.bibleplanner.android.designsystem.search.ListSortButton
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
-import com.quare.bibleplanner.feature.books.presentation.model.BookSortOrder
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
-import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
 private val barSidePadding = 16.dp
-private val actionButtonSize = 48.dp
-private val actionIconSize = 20.dp
 
 @Composable
 internal fun BooksTopBar(
@@ -115,50 +106,27 @@ internal fun BooksTopBar(
                         onEvent = onEvent,
                         modifier = Modifier.weight(1f),
                     )
-                    Box {
-                        BooksActionButton(
-                            icon = Icons.Default.SortByAlpha,
-                            contentDescription = stringResource(R.string.books_sort),
-                            isSelected = successState?.sortOrder != null,
-                            onClick = { onEvent(BooksUiEvent.OnToggleSortMenu) },
-                        )
-                        if (successState != null) {
-                            BooksDropdownMenu(
-                                isExpanded = successState.isSortMenuVisible,
-                                onDismissRequest = { onEvent(BooksUiEvent.OnDismissSortMenu) },
-                                options = BookSortOrder.entries.map { order ->
-                                    BooksMenuOption(
-                                        title = stringResource(order.toLabelRes()),
-                                        icon = order.toIcon(),
-                                        isSelected = successState.sortOrder == order,
-                                        onClick = { onEvent(BooksUiEvent.OnSortOrderSelect(order)) },
-                                    )
-                                },
+                    ListSortButton(
+                        sortOrder = successState?.sortOrder,
+                        isMenuVisible = successState?.isSortMenuVisible == true,
+                        onToggleMenu = { onEvent(BooksUiEvent.OnToggleSortMenu) },
+                        onDismissMenu = { onEvent(BooksUiEvent.OnDismissSortMenu) },
+                        onSelect = { order -> onEvent(BooksUiEvent.OnSortOrderSelect(order)) },
+                    )
+                    ListFilterButton(
+                        isActive = successState?.filterOptions?.any { option -> option.isSelected } == true,
+                        isMenuVisible = successState?.isFilterMenuVisible == true,
+                        options = successState?.filterOptions.orEmpty().map { option ->
+                            ListMenuOption(
+                                title = stringResource(option.type.toLabelRes()),
+                                icon = option.type.toIcon(),
+                                isSelected = option.isSelected,
+                                onClick = { onEvent(BooksUiEvent.OnToggleFilter(option.type)) },
                             )
-                        }
-                    }
-                    Box {
-                        BooksActionButton(
-                            icon = Icons.Default.FilterList,
-                            contentDescription = stringResource(R.string.books_filter),
-                            isSelected = successState?.filterOptions?.any { it.isSelected } == true,
-                            onClick = { onEvent(BooksUiEvent.OnToggleFilterMenu) },
-                        )
-                        if (successState != null) {
-                            BooksDropdownMenu(
-                                isExpanded = successState.isFilterMenuVisible,
-                                onDismissRequest = { onEvent(BooksUiEvent.OnDismissFilterMenu) },
-                                options = successState.filterOptions.map { option ->
-                                    BooksMenuOption(
-                                        title = stringResource(option.type.toLabelRes()),
-                                        icon = option.type.toIcon(),
-                                        isSelected = option.isSelected,
-                                        onClick = { onEvent(BooksUiEvent.OnToggleFilter(option.type)) },
-                                    )
-                                },
-                            )
-                        }
-                    }
+                        },
+                        onToggleMenu = { onEvent(BooksUiEvent.OnToggleFilterMenu) },
+                        onDismissMenu = { onEvent(BooksUiEvent.OnDismissFilterMenu) },
+                    )
                 }
             }
         }
@@ -226,55 +194,10 @@ private fun BooksSearchField(
     ) {}
 }
 
-@Composable
-private fun BooksActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .size(actionButtonSize)
-            .semantics { selected = isSelected },
-        shape = CircleShape,
-        color = if (isSelected) colorScheme.secondaryContainer else Color.Transparent,
-        border = if (isSelected) {
-            null
-        } else {
-            BorderStroke(
-                width = 1.dp,
-                color = colorScheme.outlineVariant,
-            )
-        },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (isSelected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(actionIconSize),
-            )
-        }
-    }
-}
-
-private fun BookSortOrder.toLabelRes(): Int = when (this) {
-    BookSortOrder.AlphabeticalAscending -> R.string.books_sort_alphabetical_ascending
-    BookSortOrder.AlphabeticalDescending -> R.string.books_sort_alphabetical_descending
-}
-
 private fun BookFilterType.toLabelRes(): Int = when (this) {
     BookFilterType.OnlyRead -> R.string.books_filter_read
     BookFilterType.OnlyUnread -> R.string.books_filter_unread
     BookFilterType.Favorites -> R.string.books_filter_favorites
-}
-
-private fun BookSortOrder.toIcon(): ImageVector = when (this) {
-    BookSortOrder.AlphabeticalAscending -> Icons.Default.ArrowUpward
-    BookSortOrder.AlphabeticalDescending -> Icons.Default.ArrowDownward
 }
 
 private fun BookFilterType.toIcon(): ImageVector = when (this) {

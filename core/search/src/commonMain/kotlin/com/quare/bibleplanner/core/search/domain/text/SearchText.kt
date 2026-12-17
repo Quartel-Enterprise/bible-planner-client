@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.books.domain.search
+package com.quare.bibleplanner.core.search.domain.text
 
 private const val ACCENTED_CHARS = "áàâãäéèêëíìîïóòôõöúùûüçñýÿ"
 private const val PLAIN_CHARS = "aaaaaeeeeiiiiooooouuuucnyy"
@@ -14,7 +14,7 @@ internal fun String.toSearchText(): String = toLowercaseWithoutAccents()
     ).trim()
 
 // Why: text typed or pasted as a letter plus a combining accent ("e" + "̂") drops the accent like "ê" does.
-internal fun String.toLowercaseWithoutAccents(): String = lowercase()
+fun String.toLowercaseWithoutAccents(): String = lowercase()
     .replace(
         regex = combiningMarks,
         replacement = "",

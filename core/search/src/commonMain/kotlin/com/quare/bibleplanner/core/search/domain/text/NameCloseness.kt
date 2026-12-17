@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.books.domain.search
+package com.quare.bibleplanner.core.search.domain.text
 
 internal class NameCloseness(
     val edits: Int,
