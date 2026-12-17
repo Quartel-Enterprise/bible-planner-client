@@ -16,7 +16,6 @@ import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigDataS
 import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.appleAppLanguageModule
 import com.quare.bibleplanner.feature.login.di.appleLoginModule
-import com.quare.bibleplanner.migration.importDesktopAppDataOnce
 import com.quare.bibleplanner.notification.MacosBibleVersionDownloadNotifier
 import com.quare.bibleplanner.review.AppleReviewRequester
 import com.quare.bibleplanner.review.createAppleReviewModule
@@ -46,15 +45,6 @@ fun initializeKoinForMacos(
     appCheckTokenProvider: AppCheckTokenProvider?,
 ) {
     if (KoinPlatform.getKoinOrNull() != null) return
-    val storeScreenshotsModules = createStoreScreenshotsModules()
-    var importFailure: Throwable? = null
-    /*
-     * Why: before Koin, so Room, DataStore and the ids open what the desktop app left. A capture launch runs on the
-     * seed's own files, so it leaves the real ones and the import's launch count alone.
-     */
-    if (storeScreenshotsModules.isEmpty()) {
-        importDesktopAppDataOnce(onUnexpectedFailure = { failure -> importFailure = failure })
-    }
     // Why: before Koin, so nothing it starts reaches RevenueCat before RevenueCat is configured.
     configureMacStoreBilling(
         macStoreBilling = macStoreBilling,
@@ -83,8 +73,6 @@ fun initializeKoinForMacos(
         downloadNotifierModule = module {
             singleOf(::MacosBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
         },
-        overrideModules = storeScreenshotsModules,
+        overrideModules = createStoreScreenshotsModules(),
     )
-    // Why: crash reporting starts with Koin, after the import, so the import's failure is reported only now.
-    importFailure?.let(KoinPlatform.getKoin().get<CrashReporter>()::recordException)
 }

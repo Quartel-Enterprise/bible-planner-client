@@ -1,7 +1,7 @@
 # Release Process
 
 This document explains how Bible Planner is released to the **Google Play Store**, the
-**Apple App Store** and the website, **web.bibleplanner.app**, through the automated pipeline defined in
+**Apple App Store**, the **Mac App Store** and the website, **web.bibleplanner.app**, through the automated pipeline defined in
 [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 
 ## Overview
@@ -24,14 +24,20 @@ flowchart TD
     G -->|approved| D1[android-build<br/>AAB]
     G -->|approved| E1[ios-build<br/>IPA]
     G -->|approved| V[ios-prepare-version<br/>editable App Store version]
+    G -->|approved, macos picked| M1[macos-build<br/>.pkg]
+    G -->|approved, macos picked| MV[macos-prepare-version<br/>editable Mac App Store version]
     D1 --> D2[android-upload<br/>Google Play]
     D2 --> D3[android-screenshots<br/>render + one upload per locale]
     E1 --> E2[ios-upload<br/>binary to App Store Connect]
     E2 --> E3[ios-submit<br/>listing + review submission]
     V -.->|never blocks| E3
+    M1 --> M2[macos-upload<br/>binary to App Store Connect]
+    M2 --> M3[macos-submit<br/>What's New + review submission]
+    MV -.->|never blocks| M3
     D2 --> F[finalize]
     E3 --> F
-    D2 -->|public release of all only| W[react<br/>web.bibleplanner.app]
+    M3 -.->|waited for, never blocks| F
+    D2 -->|public release of both phone apps only| W[react<br/>web.bibleplanner.app]
     E3 --> W
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
     F1 --> F2[Open + squash-merge the merge-back PR into main]
@@ -49,7 +55,11 @@ flowchart TD
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
 | `ios-submit` | macOS | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
-| `react` | ubuntu | yes | For a public release of `all` only (stable, production track, Android rolled out, iOS submitted for review), once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
+| `macos-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the Mac app signed for the Mac App Store and saves the `.pkg` as a build artifact. Only when the run picked `macos` |
+| `macos-upload` | macOS | yes | Uploads the `.pkg` to the Mac app's own App Store Connect record — the binary only |
+| `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
+| `macos-submit` | macOS | yes | Folds the release notes, puts the Mac "What's New" on the version and submits the uploaded build for review. The rest of the Mac listing stays as App Store Connect has it |
+| `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review), once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
 
@@ -65,12 +75,14 @@ picks up from the job that failed:
 | `ios-upload` | The binary upload | The IPA build |
 | One locale's upload job of `android-screenshots` | That locale's screenshot upload | The render, and the other locales' uploads |
 | `ios-submit` | The listing update and the review submission | The IPA build, the binary upload, the screenshots |
+| `macos-upload` | The binary upload | The package build |
+| `macos-submit` | "What's New" and the review submission | The package build, the binary upload |
 | `react` | The website's build and deploy | Every store job |
 
-The jobs that depend on the retried one run again after it. Three of them are built for that:
+The jobs that depend on the retried one run again after it. Four of them are built for that:
 
-- `ios-upload` looks the build up on App Store Connect first and skips the upload when it is
-  already there, since App Store Connect refuses a build number it has already taken.
+- `ios-upload` and `macos-upload` look the build up on App Store Connect first and skip the upload
+  when it is already there, since App Store Connect refuses a build number it has already taken.
 - `android-upload` does the same on Google Play, which refuses a versionCode it has already
   taken. When a release on the track that isn't a draft already carries the versionCode, the job
   only updates the listing copy. When the bundle is only in the Play library, it puts that bundle
@@ -82,14 +94,17 @@ The jobs that depend on the retried one run again after it. Three of them are bu
 `site-release-notes` runs again after `finalize` too, and sends nothing the site already has; it can
 also be run on its own ([The site's release notes](#the-sites-release-notes)).
 
-A retried `android-build` or `ios-build` builds the commit `plan` read again, not `main` as it
+A retried `android-build`, `ios-build` or `macos-build` builds the commit `plan` read again, not `main` as it
 is by then: a build that failed for something in the code needs the fix merged and a new run. The
 other jobs check out `main`, so a lane fixed there (`fastlane/Fastfile`) reaches the retry.
 
 The signed binaries are kept as artifacts for one day and the screenshots for seven, so a retry has
 to happen within that window. After it, start a new run.
 
-`finalize` runs only when `android-upload` and `ios-submit` both succeeded. The screenshot jobs
+`finalize` runs only when `android-upload` and `ios-submit` both succeeded. When the run picked
+`macos`, it waits for `macos-submit` to end but runs whether or not the Mac got through: Google Play
+already holds the run's versionCode, so the bump has to reach `main`. Re-run the failed Mac jobs
+within the artifacts' day; `finalize` comes back after them and finds the release published. The screenshot jobs
 are the exception to everything above: they never hold a release, see
 [Store listing screenshots](#store-listing-screenshots).
 
@@ -102,21 +117,25 @@ are the exception to everything above: they never hold a release, see
 2. Open **GitHub → Actions → release → Run workflow**.
 3. Fill in the inputs (all optional):
    - **version** — leave blank to auto-resolve, or type an explicit `X.Y.Z`.
-   - **platforms** — `all` (default, android + ios), `android` or `ios`.
+   - **android**, **ios**, **macos** — the platforms to release: Google Play, the App Store and
+     the Mac App Store. `android` and `ios` default to `true`; `macos` to `false` until the Mac App
+     Store is set up ([Mac App Store](#mac-app-store)). At least one, and `macos` only with both
+     `android` and `ios`.
    - **track** — Android Play Store track: `production` (default), `beta`, `alpha`, `internal`.
    - **complete_android_release** — `true` (default) rolls the Android release out; `false`
      uploads it to the track as a draft you release manually from the Play Console.
-   - **submit_ios_for_review** — `true` (default) submits the iOS build for App Store review;
-     `false` only uploads it to App Store Connect / TestFlight (use it for test runs).
+   - **submit_for_review** — `true` (default) submits the iOS and macOS builds for App Store
+     review; `false` only uploads them to App Store Connect / TestFlight (use it for test runs).
    - **prerelease** — `false` (default). `true` ships a beta that never reaches the public:
-     the version is named `X.Y.Z-beta-N`, Android goes to the Play **internal** track, iOS to
-     TestFlight without review, and the GitHub Release is marked as a
-     **pre-release**. `track` and `submit_ios_for_review` are ignored (forced to `internal` /
-     off), and `platforms` must be `all`.
+     the version is named `X.Y.Z-beta-N`, Android goes to the Play **internal** track, iOS (and
+     macOS, when picked) to TestFlight without review, and the GitHub Release is marked as a
+     **pre-release**. `track` and `submit_for_review` are ignored (forced to `internal` /
+     off), and `android` and `ios` must both be on.
 
 Alternatively, run `./scripts/release/release.sh` from the terminal — it asks for the same inputs
-as a menu (with the same defaults) and prints the link to the dispatched run. For a full
-production release on every platform with no prompts, run `./scripts/release/prod/release-prod-all.sh`;
+as a menu (with the same defaults) and prints the link to the dispatched run. The scripts take
+the Mac's default from `MACOS_DEFAULT` in `scripts/release/_common.sh`, which matches the
+workflow's. For a full production release on every platform with no prompts, run `./scripts/release/prod/release-prod-all.sh`;
 for a pre-release beta with no prompts, run `./scripts/release/release-beta.sh`.
 4. Click **Run workflow**.
 5. The `plan` job runs and prints the resolved version in the run summary. The run then pauses
@@ -124,39 +143,48 @@ for a pre-release beta with no prompts, run `./scripts/release/release-beta.sh`.
 6. Open the run, review the planned version, and **approve** (or **reject** and start over).
 7. The build, upload and finalize steps run automatically.
 
+In the examples, `macos: true` needs the [Mac App Store](#mac-app-store) set up first; until
+then, leave it `false`.
+
 ### Example — full production release of 1.14.0
 
 ```text
 version:                  (blank — auto-resolved to 1.14.0 from the release notes' fragments)
-platforms:                all
+android:                  true
+ios:                      true
+macos:                    true
 track:                    production
 complete_android_release: true
-submit_ios_for_review:    true
+submit_for_review:        true
 ```
 
 ### Example — safe test run (no production impact)
 
 ```text
 version:                  (blank)
-platforms:                all
+android:                  true
+ios:                      true
+macos:                    true
 track:                    internal
 complete_android_release: false
-submit_ios_for_review:    false
+submit_for_review:        false
 ```
 
-Android uploads to the internal testing track as a draft and iOS lands in App Store Connect /
-TestFlight without being submitted for review. The `finalize` job only runs for
-`platforms = all` **and** `track = production` (or a pre-release), so a test run creates
-no tag, GitHub Release or merge-back PR.
+Android uploads to the internal testing track as a draft and iOS and macOS land in App Store
+Connect / TestFlight without being submitted for review. The `finalize` job only runs when
+`android` and `ios` are both on **and** `track = production` (or a pre-release), so a test run
+creates no tag, GitHub Release or merge-back PR.
 
 ### Example — pre-release beta of 2.4.0
 
 ```text
 version:                  (blank — auto-resolved, becomes 2.4.0-beta-1)
-platforms:                all
+android:                  true
+ios:                      true
+macos:                    true
 track:                    (ignored — forced to internal)
 complete_android_release: true
-submit_ios_for_review:    (ignored — forced off)
+submit_for_review:        (ignored — forced off)
 prerelease:               true
 ```
 
@@ -165,8 +193,8 @@ versionCode-only bump back into `main` (the `versionName` in `version.xcconfig` 
 last stable until the real release) and publishes a GitHub Release marked as a **pre-release**.
 The beta number `N` is computed automatically from the existing
 `2.4.0-beta-*` tags. The `beta-N` suffix appears on the Android `versionName`, the tag and the
-GitHub Release — Apple rejects suffixed version strings, so the iOS build keeps the plain
-`X.Y.Z` and is distinguished in TestFlight by its build number (the `versionCode`). The store
+GitHub Release — Apple rejects suffixed version strings, so the iOS and macOS builds keep the
+plain `X.Y.Z` and are distinguished in TestFlight by their build number (the `versionCode`). The store
 "What's New" still comes from the plain `X.Y.Z` entry of the release notes, which a beta's jobs
 fold from the fragments without committing it: the fragments stay in `main` until the stable
 version.
@@ -240,9 +268,9 @@ Nobody edits those files for a new version. The release **folds** the fragments 
 plain `X.Y.Z` key, new notes first and fixes last:
 
 - Every job that packs or reads the files folds first, in its own checkout: `android-build`,
-  `ios-build` and `react` (the apps and the website bundle them), `android-upload` and
-  `ios-submit` (the stores' text) and `finalize` (the GitHub release). They all fold the fragments
-  of the commit `plan` read, and the three builds check that commit out, so a pull request merged
+  `ios-build`, `macos-build` and `react` (the apps and the website bundle them), `android-upload`,
+  `ios-submit` and `macos-submit` (the stores' text) and `finalize` (the GitHub release). They all
+  fold the fragments of the commit `plan` read, and the four builds check that commit out, so a pull request merged
   while the run waits for approval is in neither the build nor its notes; a test of the script
   fails when a job reads the notes without folding. The upload jobs and `finalize` check out `main`.
 - A **stable** version leaves out the `betaOnly` notes. Its merge-back commits the folded files and
@@ -260,13 +288,17 @@ At release time the pipeline reads the entry for the version being shipped:
   (`en-US`, `pt-BR`, `es-419`, `es-ES`, `es-US`).
 - **App Store** — `common` + `ios`. The listing's locales are discovered at runtime via the App
   Store Connect API, and the notes are matched by language.
+- **Mac App Store** — `common` + `desktop` (the Mac app's bucket), matched to the Mac listing's
+  locales the same way. Only "What's New" is sent: the Mac listing's other text is kept as App
+  Store Connect has it. The Mac record's first version has no "What's New", so it is submitted
+  without one.
 - **GitHub Release** — the English notes of every bucket, one section per platform
   ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)), above GitHub's
   generated list of pull requests.
 
 If there is no fragment, and so no JSON entry for the version, the build still ships — the store
-"What's New" is just left unchanged, and `ios-submit` leaves the build unsubmitted, since the App
-Store refuses a review without one. If the entry exists but has nothing for a store's platform, that store gets a
+"What's New" is just left unchanged, and `ios-submit` and `macos-submit` leave the build
+unsubmitted, since the App Store refuses a review without one. If the entry exists but has nothing for a store's platform, that store gets a
 generic "Bug fixes and performance improvements" instead, so the iOS submission for review isn't
 held back by a release whose notes are all for other platforms.
 
@@ -281,8 +313,10 @@ simulator, looked at, and uploaded by hand with `fastlane ios upload_screenshots
 is editable (see [Store listing screenshots](store-listing-screenshots.md#how-they-reach-the-stores)).
 `ios-prepare-version` creates the version right after the gate, and App Store Connect copies the
 previous version's screenshots onto it, so `ios-submit` submits with those when nobody uploaded new
-ones. To upload new ones, do it before `ios-submit` runs, or release with `submit_ios_for_review`
-off. The `submit` lane leaves the build unsubmitted when a locale has no screenshots at all, which
+ones. To upload new ones, do it before `ios-submit` runs, or release with `submit_for_review`
+off. The Mac's are captured from the Mac app's window and uploaded by hand the same way, with
+`fastlane mac upload_screenshots` while `macos-prepare-version`'s version is editable, before
+`macos-submit` runs. The `submit` lane leaves the build unsubmitted when a locale has no screenshots at all, which
 Apple would refuse to review: upload that locale's, then submit from App Store Connect or re-run
 `ios-submit`.
 
@@ -327,9 +361,85 @@ form, which only lists the types of bundles already on a release. To unlock it:
 A release finished in the Console instead is fine too. The re-run then finds it released, updates
 only the listing copy, and lets `finalize` run.
 
+## Mac App Store
+
+The Mac app, the `macosApp` target of `iosApp/iosApp.xcodeproj`, is an App Store Connect app of its
+own, `com.quare.bibleplanner.macos`, not a platform of the iOS record. Its versions follow iOS's:
+the same `X.Y.Z` (`ensure_version!` renames the record's first "1.0" version) and the same build
+number, the `versionCode`, which the two records keep apart.
+
+### Mac App Store signing
+
+`fastlane mac build` fetches, read-only, from the same `bible-planner-certs` match repository the
+iOS build uses:
+
+- the **Apple Distribution** certificate, which signs the app (`certs/distribution/`);
+- the **3rd Party Mac Developer Installer** certificate, which signs the `.pkg`
+  (`certs/mac_installer_distribution/`);
+- the Mac App Store profile of `com.quare.bibleplanner.macos`
+  (`profiles/appstore/AppStore_com.quare.bibleplanner.macos.provisionprofile`). match names it
+  `match AppStore com.quare.bibleplanner.macos macos`, and the lane reads the name from match.
+
+Both certificates are already in the repository, Blitz Split's Mac app signs with them. The profile
+is made once, on a Mac, by someone who can write to the repository and whose Apple account is an
+admin of the team. The App ID `com.quare.bibleplanner.macos` exists already, since Xcode's automatic
+signing registered it for the development builds; check under **Certificates, Identifiers &
+Profiles → Identifiers** that it has the capabilities `iosApp/macosApp/macosApp.entitlements` asks
+for, **Sign in with Apple** (grouped with the iOS app's App ID) and **Associated Domains**. Then:
+
+```bash
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 fastlane match appstore --platform macos --app_identifier com.quare.bibleplanner.macos --additional_cert_types mac_installer_distribution
+```
+
+Run it from the repository root, in a real terminal: it asks for the match passphrase
+(`MATCH_PASSWORD`) and for the Apple account. Without `LANG`/`LC_ALL` the accent in "Antônio" breaks
+fastlane. When the profile changes (a new capability on the App ID), run it again with
+`--force`.
+
+The Mac's Firebase app is its own too. `macos-build` decodes the `GOOGLE_SERVICE_INFO_PLIST_MACOS`
+secret into `iosApp/macosApp/GoogleService-Info.plist`, replacing the placeholder the `ios-app`
+workflow's `macos-app` job writes, and fails when the secret is missing. The Info.plist declares
+`ITSAppUsesNonExemptEncryption` false, so App Store Connect doesn't hold the build for export
+compliance.
+
+### Before the first Mac release
+
+The workflow's `macos` input defaults to `false` until these are done; set it to `true` in
+`release.yml` and `MACOS_DEFAULT` in `scripts/release/_common.sh` once the first Mac release landed.
+The Mac is released only together with Android and iOS: its build takes the run's build number,
+which only `finalize` commits, and `finalize` needs both phone apps. `plan` refuses `macos` without
+them.
+
+0. The app itself is ready for the store: the App Sandbox (PR #1026; App Store Connect refuses a
+   package without it) and purchases through StoreKit (PR #1028; review rejects the web checkout
+   under guideline 3.1.1). Purchases still need, by hand: the subscriptions
+   `com.quare.bibleplanner.macos.premium.monthly` and `.annual` in the Mac app's App Store Connect
+   record, a RevenueCat "App Store" app for `com.quare.bibleplanner.macos` with them attached to the
+   `Bible Planner Pro` entitlement and the `default` offering's packages, and its public key as
+   `REVENUECAT_MAC_APP_STORE_API_KEY` in the `LOCAL_PROPERTIES` secret
+   ([Mac billing](setup_revenuecat.md#4-mac-billing)).
+1. The App ID and the match profile, above.
+2. The App Store Connect app: **Apps → + → New App**, platform macOS, bundle id
+   `com.quare.bibleplanner.macos`, SKU of your choice, primary language English (U.S.). Its listing
+   — name, subtitle, description, keywords, category, privacy policy URL, App Privacy, age rating —
+   is filled in there: the release only sends "What's New". Add the `pt-BR` and `es-MX` (and
+   `es-ES`) localizations the iOS listing has.
+3. The Mac screenshots, `fastlane mac upload_screenshots`, once the version exists
+   (`fastlane mac prepare_version` with `APP_VERSION`, or the release's `macos-prepare-version`).
+4. The `GOOGLE_SERVICE_INFO_PLIST_MACOS` secret: register the Mac app in the Firebase project
+   (an Apple app, bundle id `com.quare.bibleplanner.macos`), download its `GoogleService-Info.plist`,
+   then:
+
+   ```bash
+   base64 -i GoogleService-Info.plist | gh secret set GOOGLE_SERVICE_INFO_PLIST_MACOS --env Production --repo Quartel-Enterprise/bible-planner-client
+   ```
+
+The App Store Connect API key, the match passphrase and its SSH key are the iOS release's
+secrets, unchanged.
+
 ## Approval gate
 
-The `android` and `ios` jobs target the `Production` GitHub Environment, which has **required
+The `android`, `ios` and `macos` jobs target the `Production` GitHub Environment, which has **required
 reviewers**. The run pauses before those jobs until a reviewer approves it. Because `plan` has
 already run, the reviewer can see the resolved version in the run summary before approving.
 
@@ -461,15 +571,16 @@ To bump versions outside the pipeline (Android, iOS and macOS at once):
 | Item | Value |
 |------|-------|
 | Workflow | `.github/workflows/release.yml` |
-| Fastlane lanes | `fastlane/Fastfile` (`android build`, `upload`, `upload_screenshots`, `upload_data_safety`; `ios build`, `upload`, `upload_screenshots`, `finish_screenshots`, `submit`) |
-| iOS certificates | fastlane match — private repo `bible-planner-certs` |
+| Fastlane lanes | `fastlane/Fastfile` (`android build`, `upload`, `upload_screenshots`, `upload_data_safety`; `ios build`, `upload`, `upload_screenshots`, `finish_screenshots`, `submit`, `prepare_version`; `mac build`, `upload`, `submit`, `prepare_version`, `upload_screenshots`) |
+| iOS and macOS certificates | fastlane match — private repo `bible-planner-certs` |
 | Approval gate | `Production` GitHub Environment (required reviewers) |
 
 All secrets are stored in the `Production` environment, never committed:
 
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICES_JSON`,
-`GOOGLE_SERVICE_INFO_PLIST`, `APP_STORE_CONNECT_API_KEY_ID`,
+`GOOGLE_SERVICE_INFO_PLIST`, `GOOGLE_SERVICE_INFO_PLIST_MACOS` (the Mac's, read only when the run
+picks `macos`), `APP_STORE_CONNECT_API_KEY_ID`,
 `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `MATCH_PASSWORD`,
 `MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 (the website's deploy, see [docs/ci.md](ci.md)), and `SITE_RELEASE_NOTES_TOKEN`

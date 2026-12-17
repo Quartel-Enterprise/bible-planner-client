@@ -11,8 +11,8 @@ import platform.Foundation.NSUserDomainMask
 private const val FALLBACK_DIRECTORY_NAME = "com.quare.bibleplanner.macos"
 
 /*
- * Why: unlike iOS, a Mac app that isn't sandboxed shares Application Support and Caches with every other app, so
- * the app keeps its files in a folder named after its bundle, apart from the JVM desktop app's folder too.
+ * Why: the sandbox already gives the app Application Support and Caches of its own, but a build signed without the
+ * entitlements shares them with every other app, so its files go in a folder named after its bundle.
  */
 fun resolveAppDataDirectory(): String = resolveAppDirectory(NSApplicationSupportDirectory)
 

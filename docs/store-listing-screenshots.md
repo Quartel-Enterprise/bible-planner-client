@@ -194,8 +194,9 @@ SKIP_MAC_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-mac.sh   # 
    and stages it with `listing-art/stage-mac.mjs` in `fastlane/screenshots_mac/<locale>/<file>_mac.png`, apart
    from the iOS app's, since the Mac app (`com.quare.bibleplanner.macos`) is an App Store Connect app of its own.
 
-What it takes: whatever runs the script needs the Screen Recording permission (System Settings > Privacy &
-Security), and the window has to be on a Retina display: the script stops at the first capture narrower than 2880
+What it takes: whatever runs the script needs the Screen Recording and Full Disk Access permissions (System
+Settings > Privacy & Security), the second to save and restore the sandboxed app's defaults in its container, and the
+window has to be on a Retina display: the script stops at the first capture narrower than 2880
 pixels. Leave the keyboard and mouse alone while it runs, about ten seconds a capture.
 
 None of this has been checked on a Mac yet. Look at the first run's captures for the window's size and title bar, a
@@ -354,7 +355,7 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   look before they go anywhere, so the release no longer renders them: App Store Connect copies the
   previous version's screenshots onto a new version, which the release creates right after its
   gate (`ios-prepare-version`), and `ios-submit` submits with those. To refresh them, while the
-  version is editable (before the release submits it, or with `submit_ios_for_review` off):
+  version is editable (before the release submits it, or with `submit_for_review` off):
   `APP_VERSION=X.Y.Z fastlane ios prepare_version` if the release hasn't created it yet, then
   `APP_VERSION=X.Y.Z fastlane ios upload_screenshots`, which captures, draws, stages and uploads
   every locale, then tidies the shelves. A submitted version's screenshots are locked, and the

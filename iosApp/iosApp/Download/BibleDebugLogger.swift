@@ -25,7 +25,7 @@ final class BibleDebugLogger {
         #if os(iOS)
         let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         #else
-        // The Mac app isn't sandboxed: its Documents is the user's own, which asks for permission and fills with logs.
+        // Why: the user's own Documents would fill with logs; this is Library/Logs inside the app's container.
         let directory = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Logs", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -142,7 +142,8 @@ ones out of the 10 GB budget, so the next pull request rebuilt the Kotlin/Native
 
 ### macOS runners
 
-`macos-app` runs on the `xcode-27` label, the other macOS jobs on `macos-latest`. Kotlin/Native's
+`macos-app` and the release's `macos-build` run on the `xcode-27` label, the other macOS jobs on
+`macos-latest`. Kotlin/Native's
 Apple platform libraries are generated from one Xcode's SDKs (Xcode 27 since Kotlin 2.5), and the macOS
 framework linked with the macOS 26 SDK of `macos-latest` fails on the symbols that SDK lacks
 (`Undefined symbols … AVFoundation`); the iOS SDK of Xcode 26 still links. When a Kotlin release moves
@@ -169,7 +170,8 @@ plus its 4 GB Kotlin daemon. In the jobs that pass `fit-macos-runner: 'true'` (`
 `Compile Kotlin Framework` build phase reads too. Kotlin/Native compiles and links inside the Gradle
 daemon, so it gets most of the memory, and two workers keep at most two links in that heap at once.
 The release jobs leave it out: the release link needs a far larger heap (see
-[iOS release link](#ios-release-link)).
+[iOS release link](#ios-release-link)). The release's `macos-build` links the Mac's release framework
+the same way, so expect the same order of minutes there.
 
 Only `main` saves the macOS jobs' other caches, `~/.konan` and the Swift packages; a pull request
 restores `main`'s entry and saves nothing. An entry a pull request saves is readable by that pull
@@ -580,7 +582,10 @@ StoreKit bridge (`macosMain` sits on `MacStoreBilling`, which only the Mac app i
 `~/.konan` entry of its own (`konan-macos-target-…`), saved on `main` only, since the iOS jobs' entries hold
 library caches built for the simulator. It restores `xcode-build`'s Swift packages. As `xcode-build` does for
 iOS, it writes a placeholder `iosApp/macosApp/GoogleService-Info.plist` with made-up values before the Xcode
-build, for the "Upload Crashlytics dSYMs" phase; it is never committed.
+build, for the "Upload Crashlytics dSYMs" phase; it is never committed. The release's `macos-build` restores
+this job's `~/.konan` entry and decodes the Mac's real plist from the `GOOGLE_SERVICE_INFO_PLIST_MACOS` secret
+instead (see [the Mac App Store](release-process.md#mac-app-store)); it is the only build that signs the Mac
+app.
 
 It runs only when a pull request touches `iosApp/`, `shared/`, `feature/`, `core/`,
 `build-logic/`, the Gradle files, `.github/actions/gradle/`, `version.xcconfig` (which `Config.xcconfig` includes) or the
