@@ -10,9 +10,10 @@ name: release
 #      version in the summary, then approve to continue (or reject and start a
 #      new run with the `version` input to override).
 #   3. The platforms the run picks — Android, iOS and macOS, each an input of
-#      its own — are built and uploaded to their stores. The Mac app is an App
-#      Store Connect app of its own (com.quare.bibleplanner.macos), released
-#      with the same version and build number as iOS. A full release
+#      its own — are built and uploaded to their stores. The Mac app is the
+#      macOS platform of the iOS app's App Store Connect record (universal
+#      purchase, the same bundle id), released with the same version and build
+#      number as iOS. A full release
 #      also refreshes the Play listing's screenshots; a pre-release leaves
 #      them alone. The App Store's and the Mac App Store's are captured on a Mac
 #      and uploaded by hand (`fastlane ios upload_screenshots`, `fastlane mac
@@ -70,7 +71,7 @@ on:
         description: "iOS, App Store"
         type: boolean
         default: true
-      # Off until the Mac App Store app record and its signing are set up (docs/release-process.md,
+      # Off until the record's macOS platform and its signing are set up (docs/release-process.md,
       # "Mac App Store"): a release that picks the Mac before then fails its macOS jobs, and finalize
       # with them.
       macos:
@@ -522,10 +523,11 @@ jobs:
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
 
-  # The Mac app, the native macosApp target, on the Mac App Store: an App Store Connect app of its own,
-  # com.quare.bibleplanner.macos, with the version and the build number iOS ships. The same four stages as
-  # iOS, each a job of its own for "Re-run failed jobs". None of them holds Android or iOS back: finalize
-  # waits for macos-submit to end but tags and merges back whether or not the Mac got through.
+  # The Mac app, the native macosApp target, on the Mac App Store: the macOS platform of the iOS app's App
+  # Store Connect record (com.quare.bibleplanner.BiblePlanner), with the version and the build number iOS
+  # ships. The same four stages as iOS, each a job of its own for "Re-run failed jobs". None of them holds
+  # Android or iOS back: finalize waits for macos-submit to end but tags and merges back whether or not the
+  # Mac got through.
   macos-build:
     name: macOS — build the package
     needs: plan
@@ -590,19 +592,19 @@ jobs:
           chmod 600 "$RUNNER_TEMP/match_ci_ssh"
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
 
-      # The Mac's own Firebase app (bundle id com.quare.bibleplanner.macos), not the placeholder
-      # ios-app.yml writes: this build ships, and Crashlytics and Analytics read it. An empty secret
+      # The iOS app's Firebase app, which shares the Mac's bundle id, not the placeholder ios-app.yml
+      # writes: this build ships, and Crashlytics and Analytics read it. An empty secret
       # would decode to an empty file and only fail inside xcodebuild, after the Kotlin link.
       - name: Decode Firebase config and local properties
         env:
-          GOOGLE_SERVICE_INFO_PLIST_MACOS: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_MACOS }}
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
         run: |
-          if [ -z "$GOOGLE_SERVICE_INFO_PLIST_MACOS" ]; then
-            echo "::error::The GOOGLE_SERVICE_INFO_PLIST_MACOS secret is missing (docs/release-process.md, \"Mac App Store\")."
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "::error::The GOOGLE_SERVICE_INFO_PLIST secret is missing (docs/release-process.md, \"Mac App Store\")."
             exit 1
           fi
-          echo "$GOOGLE_SERVICE_INFO_PLIST_MACOS" | base64 --decode > iosApp/macosApp/GoogleService-Info.plist
+          echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > iosApp/macosApp/GoogleService-Info.plist
           plutil -lint iosApp/macosApp/GoogleService-Info.plist
           printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
 
@@ -624,7 +626,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # As ios-prepare-version, on the Mac app's own record: created early, so App Store Connect is done
+  # As ios-prepare-version, on the record's macOS platform: created early, so App Store Connect is done
   # copying the previous version's screenshots long before macos-submit, and the version is editable
   # for the screenshots uploaded by hand (`fastlane mac upload_screenshots`). Should this fail,
   # macos-submit creates the version as before.

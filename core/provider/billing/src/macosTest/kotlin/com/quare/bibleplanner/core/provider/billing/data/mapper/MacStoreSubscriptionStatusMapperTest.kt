@@ -2,8 +2,8 @@ package com.quare.bibleplanner.core.provider.billing.data.mapper
 
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
-import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_MAC_ANNUAL_PRODUCT_ID
-import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_MAC_MONTHLY_PRODUCT_ID
+import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_ANNUAL_PRODUCT_ID
+import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_MONTHLY_PRODUCT_ID
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createEntitlement
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
@@ -68,9 +68,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
             activeEntitlements = listOf(
                 createEntitlement(
                     identifier = "Some Other Entitlement",
-                    productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID,
+                    productIdentifier = TEST_MONTHLY_PRODUCT_ID,
                 ),
-                createEntitlement(productIdentifier = TEST_MAC_ANNUAL_PRODUCT_ID),
+                createEntitlement(productIdentifier = TEST_ANNUAL_PRODUCT_ID),
             ),
         )
 
@@ -86,9 +86,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
     }
 
     @Test
-    fun `GIVEN the Mac monthly product WHEN mapping THEN returns a monthly plan`() {
+    fun `GIVEN the monthly product WHEN mapping THEN returns a monthly plan`() {
         // Given
-        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID)
+        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_MONTHLY_PRODUCT_ID)
 
         // When
         val status = mapper.map(customerInfo)
@@ -101,9 +101,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
     }
 
     @Test
-    fun `GIVEN the Mac annual product WHEN mapping THEN returns an annual plan`() {
+    fun `GIVEN the annual product WHEN mapping THEN returns an annual plan`() {
         // Given
-        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_MAC_ANNUAL_PRODUCT_ID)
+        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_ANNUAL_PRODUCT_ID)
 
         // When
         val status = mapper.map(customerInfo)
@@ -177,7 +177,7 @@ internal class MacStoreSubscriptionStatusMapperTest {
     @Test
     fun `GIVEN no purchase nor expiration date WHEN mapping THEN leaves both dates null`() {
         // Given
-        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID)
+        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_MONTHLY_PRODUCT_ID)
 
         // When
         val status = mapper.map(customerInfo)
@@ -252,9 +252,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
     fun `GIVEN urls for the subscription and the customer WHEN mapping THEN carries the one of the subscription`() {
         // Given
         val customerInfo = createCustomerInfo(
-            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID)),
+            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MONTHLY_PRODUCT_ID)),
             managementUrl = CUSTOMER_URL,
-            subscriptionManagementUrls = mapOf(TEST_MAC_MONTHLY_PRODUCT_ID to SUBSCRIPTION_URL),
+            subscriptionManagementUrls = mapOf(TEST_MONTHLY_PRODUCT_ID to SUBSCRIPTION_URL),
         )
 
         // When
@@ -271,9 +271,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
     fun `GIVEN a management url only for another product WHEN mapping THEN carries the one of the customer`() {
         // Given
         val customerInfo = createCustomerInfo(
-            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID)),
+            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MONTHLY_PRODUCT_ID)),
             managementUrl = CUSTOMER_URL,
-            subscriptionManagementUrls = mapOf(TEST_MAC_ANNUAL_PRODUCT_ID to SUBSCRIPTION_URL),
+            subscriptionManagementUrls = mapOf(TEST_ANNUAL_PRODUCT_ID to SUBSCRIPTION_URL),
         )
 
         // When
@@ -290,9 +290,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
     fun `GIVEN only an http management url WHEN mapping THEN carries no management url`() {
         // Given
         val customerInfo = createCustomerInfo(
-            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID)),
+            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MONTHLY_PRODUCT_ID)),
             managementUrl = "http://apps.apple.com/account/subscriptions",
-            subscriptionManagementUrls = mapOf(TEST_MAC_MONTHLY_PRODUCT_ID to "http://example.com/manage"),
+            subscriptionManagementUrls = mapOf(TEST_MONTHLY_PRODUCT_ID to "http://example.com/manage"),
         )
 
         // When
@@ -306,9 +306,9 @@ internal class MacStoreSubscriptionStatusMapperTest {
     fun `GIVEN an http subscription url and an https customer url WHEN mapping THEN carries the https one`() {
         // Given
         val customerInfo = createCustomerInfo(
-            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MAC_MONTHLY_PRODUCT_ID)),
+            activeEntitlements = listOf(createEntitlement(productIdentifier = TEST_MONTHLY_PRODUCT_ID)),
             managementUrl = CUSTOMER_URL,
-            subscriptionManagementUrls = mapOf(TEST_MAC_MONTHLY_PRODUCT_ID to "http://example.com/manage"),
+            subscriptionManagementUrls = mapOf(TEST_MONTHLY_PRODUCT_ID to "http://example.com/manage"),
         )
 
         // When

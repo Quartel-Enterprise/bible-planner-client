@@ -56,7 +56,7 @@ flowchart TD
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
 | `ios-submit` | macOS | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
 | `macos-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the Mac app signed for the Mac App Store and saves the `.pkg` as a build artifact. Only when the run picked `macos` |
-| `macos-upload` | macOS | yes | Uploads the `.pkg` to the Mac app's own App Store Connect record — the binary only |
+| `macos-upload` | macOS | yes | Uploads the `.pkg` to the macOS platform of the iOS app's App Store Connect record — the binary only |
 | `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
 | `macos-submit` | macOS | yes | Folds the release notes, puts the Mac "What's New" on the version and submits the uploaded build for review. The rest of the Mac listing stays as App Store Connect has it |
 | `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review), once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
@@ -290,7 +290,7 @@ At release time the pipeline reads the entry for the version being shipped:
   Store Connect API, and the notes are matched by language.
 - **Mac App Store** — `common` + `desktop` (the Mac app's bucket), matched to the Mac listing's
   locales the same way. Only "What's New" is sent: the Mac listing's other text is kept as App
-  Store Connect has it. The Mac record's first version has no "What's New", so it is submitted
+  Store Connect has it. The macOS platform's first version has no "What's New", so it is submitted
   without one.
 - **GitHub Release** — the English notes of every bucket, one section per platform
   ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)), above GitHub's
@@ -363,10 +363,11 @@ only the listing copy, and lets `finalize` run.
 
 ## Mac App Store
 
-The Mac app, the `macosApp` target of `iosApp/iosApp.xcodeproj`, is an App Store Connect app of its
-own, `com.quare.bibleplanner.macos`, not a platform of the iOS record. Its versions follow iOS's:
-the same `X.Y.Z` (`ensure_version!` renames the record's first "1.0" version) and the same build
-number, the `versionCode`, which the two records keep apart.
+The Mac app, the `macosApp` target of `iosApp/iosApp.xcodeproj`, is the macOS platform of the iOS
+app's App Store Connect record: it has the iOS app's bundle id, `com.quare.bibleplanner.BiblePlanner`, so the two
+are one universal purchase, with one name and the same subscriptions. Its versions follow iOS's:
+the same `X.Y.Z` (`ensure_version!` renames the platform's first "1.0" version) and the same build
+number, the `versionCode`, which each platform counts on its own.
 
 ### Mac App Store signing
 
@@ -376,19 +377,18 @@ iOS build uses:
 - the **Apple Distribution** certificate, which signs the app (`certs/distribution/`);
 - the **3rd Party Mac Developer Installer** certificate, which signs the `.pkg`
   (`certs/mac_installer_distribution/`);
-- the Mac App Store profile of `com.quare.bibleplanner.macos`
-  (`profiles/appstore/AppStore_com.quare.bibleplanner.macos.provisionprofile`). match names it
-  `match AppStore com.quare.bibleplanner.macos macos`, and the lane reads the name from match.
+- the Mac App Store profile of `com.quare.bibleplanner.BiblePlanner`
+  (`profiles/appstore/AppStore_com.quare.bibleplanner.BiblePlanner.provisionprofile`). match names it
+  `match AppStore com.quare.bibleplanner.BiblePlanner macos`, and the lane reads the name from match.
 
 Both certificates are already in the repository, Blitz Split's Mac app signs with them. The profile
 is made once, on a Mac, by someone who can write to the repository and whose Apple account is an
-admin of the team. The App ID `com.quare.bibleplanner.macos` exists already, since Xcode's automatic
-signing registered it for the development builds; check under **Certificates, Identifiers &
-Profiles → Identifiers** that it has the capabilities `iosApp/macosApp/macosApp.entitlements` asks
-for, **Sign in with Apple** (grouped with the iOS app's App ID) and **Associated Domains**. Then:
+admin of the team. The App ID is the iOS app's, `com.quare.bibleplanner.BiblePlanner`, which already has the
+capabilities `iosApp/macosApp/macosApp.entitlements` asks for, **Sign in with Apple** and
+**Associated Domains**. Then:
 
 ```bash
-LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 fastlane match appstore --platform macos --app_identifier com.quare.bibleplanner.macos --additional_cert_types mac_installer_distribution
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 fastlane match appstore --platform macos --app_identifier com.quare.bibleplanner.BiblePlanner --additional_cert_types mac_installer_distribution
 ```
 
 Run it from the repository root, in a real terminal: it asks for the match passphrase
@@ -396,8 +396,9 @@ Run it from the repository root, in a real terminal: it asks for the match passp
 fastlane. When the profile changes (a new capability on the App ID), run it again with
 `--force`.
 
-The Mac's Firebase app is its own too. `macos-build` decodes the `GOOGLE_SERVICE_INFO_PLIST_MACOS`
-secret into `iosApp/macosApp/GoogleService-Info.plist`, replacing the placeholder the `ios-app`
+The Mac shares the iOS app's Firebase app too, since Firebase keys an Apple app by its bundle id.
+`macos-build` decodes the iOS release's `GOOGLE_SERVICE_INFO_PLIST` secret into
+`iosApp/macosApp/GoogleService-Info.plist`, replacing the placeholder the `ios-app`
 workflow's `macos-app` job writes, and fails when the secret is missing. The Info.plist declares
 `ITSAppUsesNonExemptEncryption` false, so App Store Connect doesn't hold the build for export
 compliance.
@@ -412,27 +413,17 @@ them.
 
 0. The app itself is ready for the store: the App Sandbox (PR #1026; App Store Connect refuses a
    package without it) and purchases through StoreKit (PR #1028; review rejects the web checkout
-   under guideline 3.1.1). Purchases still need, by hand: the subscriptions
-   `com.quare.bibleplanner.macos.premium.monthly` and `.annual` in the Mac app's App Store Connect
-   record, a RevenueCat "App Store" app for `com.quare.bibleplanner.macos` with them attached to the
-   `Bible Planner Pro` entitlement and the `default` offering's packages, and its public key as
-   `REVENUECAT_MAC_APP_STORE_API_KEY` in the `LOCAL_PROPERTIES` secret
+   under guideline 3.1.1). Being the iOS record's macOS platform, it sells the iOS subscriptions
+   through the iOS RevenueCat app and key, so purchases need no setup of their own
    ([Mac billing](setup_revenuecat.md#4-mac-billing)).
 1. The App ID and the match profile, above.
-2. The App Store Connect app: **Apps → + → New App**, platform macOS, bundle id
-   `com.quare.bibleplanner.macos`, SKU of your choice, primary language English (U.S.). Its listing
-   — name, subtitle, description, keywords, category, privacy policy URL, App Privacy, age rating —
-   is filled in there: the release only sends "What's New". Add the `pt-BR` and `es-MX` (and
-   `es-ES`) localizations the iOS listing has.
+2. The macOS platform of the iOS record, which the July 2026 spike added (its version starts at
+   "1.0"). The name, subtitle, privacy policy, App Privacy and age rating are the record's, shared
+   with iOS. The description, keywords and support URL belong to each platform's version, though,
+   and the release only sends the Mac "What's New": fill them in by hand on the macOS version, in
+   every locale of the listing, before its first submission (copy them from `fastlane/metadata`).
 3. The Mac screenshots, `fastlane mac upload_screenshots`, once the version exists
    (`fastlane mac prepare_version` with `APP_VERSION`, or the release's `macos-prepare-version`).
-4. The `GOOGLE_SERVICE_INFO_PLIST_MACOS` secret: register the Mac app in the Firebase project
-   (an Apple app, bundle id `com.quare.bibleplanner.macos`), download its `GoogleService-Info.plist`,
-   then:
-
-   ```bash
-   base64 -i GoogleService-Info.plist | gh secret set GOOGLE_SERVICE_INFO_PLIST_MACOS --env Production --repo Quartel-Enterprise/bible-planner-client
-   ```
 
 The App Store Connect API key, the match passphrase and its SSH key are the iOS release's
 secrets, unchanged.
@@ -579,8 +570,7 @@ All secrets are stored in the `Production` environment, never committed:
 
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICES_JSON`,
-`GOOGLE_SERVICE_INFO_PLIST`, `GOOGLE_SERVICE_INFO_PLIST_MACOS` (the Mac's, read only when the run
-picks `macos`), `APP_STORE_CONNECT_API_KEY_ID`,
+`GOOGLE_SERVICE_INFO_PLIST` (iOS's, which the Mac build reads too), `APP_STORE_CONNECT_API_KEY_ID`,
 `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `MATCH_PASSWORD`,
 `MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 (the website's deploy, see [docs/ci.md](ci.md)), and `SITE_RELEASE_NOTES_TOKEN`

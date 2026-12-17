@@ -18,7 +18,7 @@ maintainer for them before the first build:
 | `local.properties` | The Android SDK path plus every secret the app reads: Supabase, RevenueCat, the donation keys and the App Check debug token. |
 | `androidApp/google-services.json` | Firebase for Android — Crashlytics, Analytics and Remote Config. |
 | `iosApp/iosApp/GoogleService-Info.plist` | The same, for iOS. |
-| `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app (`com.quare.bibleplanner.macos`): Crashlytics, Analytics, Remote Config and App Check. Without it the Mac app runs with the first two off, reads remote config from the Supabase proxy and sends no App Check token, so episodes don't load. `scripts/setup-local-app-check.sh` downloads it. |
+| `iosApp/macosApp/GoogleService-Info.plist` | Firebase for the native Mac app, the iOS app's Firebase app (the Mac shares its bundle id): Crashlytics, Analytics, Remote Config and App Check. Without it the Mac app runs with the first two off, reads remote config from the Supabase proxy and sends no App Check token, so episodes don't load. `scripts/setup-local-app-check.sh` downloads it. |
 
 The keys in `local.properties` reach the code through BuildKonfig. A missing one is a warning at
 configuration time, not an error: it compiles to an empty string, and the feature that needs it
