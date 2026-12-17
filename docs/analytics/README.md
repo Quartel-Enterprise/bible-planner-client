@@ -102,7 +102,7 @@ That integration is registered for the iOS app alone on purpose: registering And
 
 It delivers through the GA4 Measurement Protocol and depends on the `$firebaseAppInstanceId` subscriber attribute, which the app pushes to RevenueCat whenever the billing identity changes (`SyncBillingUserIdUseCase` in `core/provider/billing`). **If that attribute is missing or stale, iOS revenue silently stops arriving** — it is the single point of failure of this design. Two consequences of the Measurement Protocol delivery: these events cannot be used with Firebase A/B Testing, and they will not show up in DebugView.
 
-The Mac stays uncovered: it buys through the RevenueCat web checkout, and RevenueCat's integration excludes Web Billing/Stripe.
+The Mac stays uncovered for now: it buys through StoreKit with RevenueCat's Apple SDK and pushes `$firebaseAppInstanceId` like iOS (`BillingUserAccountMac`), but the integration is registered for the iOS RevenueCat app only. Registering it on the Mac's own RevenueCat App Store app (`com.quare.bibleplanner.macos`), with the Mac's Firebase app, would close the gap.
 
 Neither path reverses a refund, so GA4 revenue runs high by whatever was refunded. Revenue truth lives in RevenueCat; GA4 revenue is for attribution and cohorts.
 

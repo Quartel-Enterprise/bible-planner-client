@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseC
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
+import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.provider.platform.Platform
@@ -123,6 +124,53 @@ internal class PaywallViewModelTest {
         // Then
         assertEquals("Stripe", assertIs<PaywallUiState.Success>(state).storeName)
     }
+
+    @Test
+    fun `GIVEN the Mac app WHEN opening THEN names the App Store as the store`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(platform = Platform.Desktop.MacOs)
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertEquals("App Store", assertIs<PaywallUiState.Success>(state).storeName)
+    }
+
+    @Test
+    fun `GIVEN the Mac app WHEN a restore succeeds THEN tracks the App Store`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(platform = Platform.Desktop.MacOs)
+
+        // When
+        viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+        // Then
+        assertEquals(
+            AnalyticsEventNames.RESTORE_COMPLETED to mapOf<String, Any>(AnalyticsParams.STORE to "app_store"),
+            trackedEvents.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the jvm target on a Mac WHEN a restore succeeds THEN names Stripe and tracks desktop`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                checkoutKind = CheckoutKind.BROWSER_TAB,
+            )
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
+
+            // Then
+            val storeName = assertIs<PaywallUiState.Success>(viewModel.uiState.value).storeName
+            assertEquals(
+                expected = "Stripe" to mapOf<String, Any>(AnalyticsParams.STORE to "desktop"),
+                actual = storeName to trackedEvents.last().second,
+            )
+        }
 
     @Test
     fun `GIVEN the web app WHEN opening THEN names Stripe as the store`() = runTest(testDispatcher) {
@@ -435,7 +483,7 @@ internal class PaywallViewModelTest {
     fun `GIVEN a successful restore WHEN restoring purchases THEN tracks it and opens congrats`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(platform = Platform.Desktop.MacOs)
+            prepareScenario(platform = Platform.Desktop.Windows)
 
             // When
             viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
@@ -1163,12 +1211,12 @@ internal class PaywallViewModelTest {
     }
 
     @Test
-    fun `GIVEN an annual purchase waiting on the Mac WHEN reopening the checkout THEN opens and tracks the annual`() =
+    fun `GIVEN an annual purchase waiting on desktop WHEN reopening the checkout THEN opens and tracks the annual`() =
         runTest(testDispatcher) {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1223,7 +1271,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1245,7 +1293,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1266,7 +1314,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1289,7 +1337,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1310,7 +1358,7 @@ internal class PaywallViewModelTest {
     fun `GIVEN no purchase ever started WHEN reopening the checkout THEN opens and tracks nothing`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(platform = Platform.Desktop.MacOs)
+            prepareScenario(platform = Platform.Desktop.Windows)
 
             // When
             viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
@@ -1325,7 +1373,7 @@ internal class PaywallViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 userId = null,
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1344,7 +1392,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingRestore = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 restoreResult = { pendingRestore.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnRestorePurchases)
@@ -1367,7 +1415,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingRestore = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { Result.failure(BillingException.UserCancelled()) },
                 restoreResult = { pendingRestore.await() },
             )
@@ -1386,7 +1434,7 @@ internal class PaywallViewModelTest {
     fun `GIVEN a purchase that already succeeded WHEN reopening the checkout THEN opens and tracks nothing`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(platform = Platform.Desktop.MacOs)
+            prepareScenario(platform = Platform.Desktop.Windows)
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
 
             // When
@@ -1402,7 +1450,7 @@ internal class PaywallViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { Result.failure(BillingException.UserCancelled()) },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1421,7 +1469,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1473,7 +1521,7 @@ internal class PaywallViewModelTest {
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             var purchase: suspend () -> Result<Unit> = { Result.failure(BillingException.UserCancelled()) }
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { purchase() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1494,7 +1542,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1514,7 +1562,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1536,7 +1584,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
             )
             viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
@@ -1559,7 +1607,7 @@ internal class PaywallViewModelTest {
             // Given
             val pendingPurchase = CompletableDeferred<Result<Unit>>()
             prepareScenario(
-                platform = Platform.Desktop.MacOs,
+                platform = Platform.Desktop.Windows,
                 purchaseResult = { pendingPurchase.await() },
                 reopenResult = Result.failure(IllegalStateException("no browser")),
             )
@@ -1598,11 +1646,32 @@ internal class PaywallViewModelTest {
         }
 
     @Test
+    fun `GIVEN a purchase waiting on the Mac App Store WHEN reopening the checkout THEN opens and tracks nothing`() =
+        runTest {
+            // Given
+            val pendingPurchase = CompletableDeferred<Result<Unit>>()
+            prepareScenario(
+                platform = Platform.Desktop.MacOs,
+                purchaseResult = { pendingPurchase.await() },
+            )
+            viewModel.onEvent(PaywallUiEvent.OnStartProJourneyClick)
+            runCurrent()
+
+            // When
+            viewModel.onEvent(PaywallUiEvent.OnReopenCheckoutClick)
+            runCurrent()
+
+            // Then
+            assertTrue(reopenedCheckouts.isEmpty())
+            assertTrue(reopenEvents().isEmpty())
+        }
+
+    @Test
     fun `GIVEN a checkout that fails to open WHEN reopening the checkout THEN shows the error`() = runTest {
         // Given
         val pendingPurchase = CompletableDeferred<Result<Unit>>()
         prepareScenario(
-            platform = Platform.Desktop.MacOs,
+            platform = Platform.Desktop.Windows,
             purchaseResult = { pendingPurchase.await() },
             reopenResult = Result.failure(BillingException.NetworkError()),
         )
@@ -1617,8 +1686,15 @@ internal class PaywallViewModelTest {
         assertIs<PaywallUiAction.ShowError>(actions.single())
     }
 
+    // Why: what each platform's real billing binding says, except the jvm target on a Mac, which a test asks for.
+    private fun getDefaultCheckoutKind(platform: Platform): CheckoutKind = when (platform) {
+        Platform.Web, Platform.Desktop.Linux, Platform.Desktop.Windows -> CheckoutKind.BROWSER_TAB
+        Platform.Android, Platform.Ios, Platform.Desktop.MacOs -> CheckoutKind.STORE_SHEET
+    }
+
     private fun TestScope.prepareScenario(
         platform: Platform = Platform.Android,
+        checkoutKind: CheckoutKind = getDefaultCheckoutKind(platform),
         userId: String? = "user-1",
         authenticatedUserId: suspend () -> String? = { userId },
         getOfferings: suspend () -> Result<List<StorePackage>> = {
@@ -1656,6 +1732,7 @@ internal class PaywallViewModelTest {
             analyticsReasonMapper = PaywallAnalyticsReasonMapper(),
             observeIsProUser = { isProUser },
             navigator = navigator,
+            checkoutKind = checkoutKind,
             platform = platform,
             route = PaywallNavRoute(PaywallEntrySource.NOTES_LIMIT),
             factory = PaywallUiStateFactory(

@@ -10,6 +10,7 @@
 		AAA1B0C00000000000000003 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = AAA1B0C00000000000000001 /* GoogleSignIn */; };
 		DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000000C /* GoogleSignIn */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
+		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
 		DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000012 /* FirebaseCrashlytics */; };
 		DD3E0F000000000000000016 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000015 /* FirebaseAnalyticsCore */; };
 		DD3E0F000000000000000018 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000017 /* FirebaseRemoteConfig */; };
@@ -195,6 +196,7 @@
 			files = (
 				DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */,
 				DD3E0F000000000000000011 /* FirebaseCore in Frameworks */,
+				DD3E0F00000000000000001D /* RevenueCat in Frameworks */,
 				DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */,
 				DD3E0F000000000000000016 /* FirebaseAnalyticsCore in Frameworks */,
 				DD3E0F000000000000000018 /* FirebaseRemoteConfig in Frameworks */,
@@ -336,6 +338,7 @@
 				DD3E0F000000000000000015 /* FirebaseAnalyticsCore */,
 				DD3E0F000000000000000017 /* FirebaseRemoteConfig */,
 				DD3E0F00000000000000001A /* FirebaseAppCheck */,
+				DD3E0F00000000000000001C /* RevenueCat */,
 			);
 			productName = macosApp;
 			productReference = DD3E0F000000000000000002 /* BiblePlanner.app */;
@@ -405,6 +408,7 @@
 				AAA1B0C00000000000000005 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				AAA1B0C00000000000000006 /* XCLocalSwiftPackageReference "exportedNativeBridge" */,
 				BBB2C0D00000000000000002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 60DAEEE332E57B6736AFBE21 /* Products */;
@@ -1049,9 +1053,22 @@
 				minimumVersion = 13.13.0;
 			};
 		};
+		DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.112.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		DD3E0F00000000000000001C /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
 		DD3E0F000000000000000010 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CBAC93C72F09F72D005AB4B5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

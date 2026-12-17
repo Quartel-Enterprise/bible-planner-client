@@ -411,9 +411,13 @@ which only `finalize` commits, and `finalize` needs both phone apps. `plan` refu
 them.
 
 0. The app itself is ready for the store: the App Sandbox (PR #1026; App Store Connect refuses a
-   package without it) and purchases through StoreKit, with a RevenueCat "App Store" app for
-   `com.quare.bibleplanner.macos` (review rejects the web checkout under guideline 3.1.1). Both
-   are parts of #1024 still to merge.
+   package without it) and purchases through StoreKit (PR #1028; review rejects the web checkout
+   under guideline 3.1.1). Purchases still need, by hand: the subscriptions
+   `com.quare.bibleplanner.macos.premium.monthly` and `.annual` in the Mac app's App Store Connect
+   record, a RevenueCat "App Store" app for `com.quare.bibleplanner.macos` with them attached to the
+   `Bible Planner Pro` entitlement and the `default` offering's packages, and its public key as
+   `REVENUECAT_MAC_APP_STORE_API_KEY` in the `LOCAL_PROPERTIES` secret
+   ([Mac billing](setup_revenuecat.md#4-mac-billing)).
 1. The App ID and the match profile, above.
 2. The App Store Connect app: **Apps → + → New App**, platform macOS, bundle id
    `com.quare.bibleplanner.macos`, SKU of your choice, primary language English (U.S.). Its listing

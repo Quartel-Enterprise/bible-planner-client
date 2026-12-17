@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.StorePackageMapp
 import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.data.repository.DesktopBillingRepositoryImpl
+import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.AwaitProEntitlementUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccount
@@ -56,6 +57,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 actual val billingProviderModule = module {
+    single { CheckoutKind.BROWSER_TAB }
     single { DesktopBillingConfigProvider(isDebugBuild = get<IsDebugBuild>()()).getConfig() }
     singleOf(::AnonymousAppUserIdProvider).bind<GetAnonymousAppUserId>()
     singleOf(::AppUserIdProvider).bind<GetAppUserId>()
