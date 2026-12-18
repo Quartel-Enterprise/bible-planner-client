@@ -93,10 +93,6 @@ export interface BooksMessages {
   booksCount: Plural
   emptyTitle: string
   emptyMessage: string
-  /** "Showing <name> · you typed “<typed>”": the name, in bold, goes between searchShowingBefore and searchShowingAfter. */
-  searchShowingBefore: string
-  searchShowingAfter: (typed: string) => string
-  searchDidYouMean: string
   searchGoTo: string
   passageChapter: (chapter: number, count: number) => string
   passageNoVersion: string
@@ -123,12 +119,19 @@ export type BookLayoutKey = 'list' | BookGridLayoutKey
 /** The name orders every searchable list offers, by the keys the presenters give. */
 export type NameSortKey = 'alphabetical_ascending' | 'alphabetical_descending'
 
-/** The sort and filter menus beside a list's search field, shared by the Books and Episodes tabs. */
+/**
+ * The sort and filter menus beside a list's search field and the card of a corrected search, shared by the Books and
+ * Episodes tabs and the Bible versions.
+ */
 export interface ListOptionsMessages {
   sort: string
   sortBy: string
   sortOptions: Record<NameSortKey, string>
   filter: string
+  /** "Showing <name> · you typed “<typed>”": the name, in bold, goes between searchShowingBefore and searchShowingAfter. */
+  searchShowingBefore: string
+  searchShowingAfter: (typed: string) => string
+  searchDidYouMean: string
 }
 
 /** The day screen, from the SwiftUI screen's Day.strings and Day.stringsdict. */
@@ -794,9 +797,6 @@ export const messages: Record<Locale, Messages> = {
       ),
       emptyTitle: 'No Books Found',
       emptyMessage: 'Try another search or turn off a filter.',
-      searchShowingBefore: 'Showing ',
-      searchShowingAfter: (typed) => ` · you typed “${typed}”`,
-      searchDidYouMean: 'Did you mean:',
       searchGoTo: 'Go to',
       passageChapter: (chapter, count) => `Chapter ${String(chapter)} of ${String(count)}`,
       passageNoVersion: 'Download a Bible version to see the verse text here.',
@@ -1548,6 +1548,9 @@ export const messages: Record<Locale, Messages> = {
         alphabetical_descending: 'Alphabetical (Z-A)',
       },
       filter: 'Filter',
+      searchShowingBefore: 'Showing ',
+      searchShowingAfter: (typed) => ` · you typed “${typed}”`,
+      searchDidYouMean: 'Did you mean:',
     },
     episodes: {
       filterOptions: {
@@ -2293,9 +2296,6 @@ export const messages: Record<Locale, Messages> = {
       ),
       emptyTitle: 'Nenhum livro encontrado',
       emptyMessage: 'Tente outra pesquisa ou desative um filtro.',
-      searchShowingBefore: 'Mostrando ',
-      searchShowingAfter: (typed) => ` · você digitou “${typed}”`,
-      searchDidYouMean: 'Você quis dizer:',
       searchGoTo: 'Ir para',
       passageChapter: (chapter, count) => `Capítulo ${String(chapter)} de ${String(count)}`,
       passageNoVersion: 'Baixe uma versão da Bíblia para ver o texto do versículo aqui.',
@@ -3060,6 +3060,9 @@ export const messages: Record<Locale, Messages> = {
         alphabetical_descending: 'Alfabética (Z-A)',
       },
       filter: 'Filtrar',
+      searchShowingBefore: 'Mostrando ',
+      searchShowingAfter: (typed) => ` · você digitou “${typed}”`,
+      searchDidYouMean: 'Você quis dizer:',
     },
     episodes: {
       filterOptions: {
@@ -3808,9 +3811,6 @@ export const messages: Record<Locale, Messages> = {
       ),
       emptyTitle: 'No se encontraron libros',
       emptyMessage: 'Prueba otra búsqueda o desactiva un filtro.',
-      searchShowingBefore: 'Mostrando ',
-      searchShowingAfter: (typed) => ` · escribiste “${typed}”`,
-      searchDidYouMean: 'Quizás quisiste decir:',
       searchGoTo: 'Ir a',
       passageChapter: (chapter, count) => `Capítulo ${String(chapter)} de ${String(count)}`,
       passageNoVersion: 'Descarga una versión de la Biblia para ver aquí el texto del versículo.',
@@ -4577,6 +4577,9 @@ export const messages: Record<Locale, Messages> = {
         alphabetical_descending: 'Alfabética (Z-A)',
       },
       filter: 'Filtrar',
+      searchShowingBefore: 'Mostrando ',
+      searchShowingAfter: (typed) => ` · escribiste “${typed}”`,
+      searchDidYouMean: 'Quizás quisiste decir:',
     },
     episodes: {
       filterOptions: {

@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
 import com.quare.bibleplanner.core.search.presentation.FilterSelection
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
@@ -54,7 +55,7 @@ class BibleVersionViewModel internal constructor(
             .filter(BibleVersionFilterGroup::isExclusive)
             .map { group -> filterOptions.filter { type -> type.group == group }.toSet() },
     )
-    private val filters = MutableStateFlow(createFilters(query = ""))
+    private val filters = MutableStateFlow(createClearedFilters())
     private var searchTrackJob: Job? = null
 
     val uiState: StateFlow<BibleVersionsUiState> = uiStateFactory
@@ -86,6 +87,8 @@ class BibleVersionViewModel internal constructor(
 
             is BibleVersionUiEvent.OnSearchQueryChange -> changeQuery(event.query)
 
+            is BibleVersionUiEvent.OnSearchSuggestionClick -> pinSuggestion(event.suggestion)
+
             BibleVersionUiEvent.OnToggleFilterMenu -> updateFilterSelection(filterSelection::toggleMenu)
 
             BibleVersionUiEvent.OnDismissFilterMenu -> updateFilterSelection(filterSelection::dismissMenu)
@@ -103,8 +106,24 @@ class BibleVersionViewModel internal constructor(
     }
 
     private fun changeQuery(query: String) {
-        filters.update { it.copy(query = query) }
+        filters.update {
+            it.copy(
+                query = query,
+                pinnedVersionId = null,
+            )
+        }
         trackSearchUsed(query)
+    }
+
+    private fun pinSuggestion(suggestion: SearchSuggestionModel<String>) {
+        // Why: the typed text gave way to the tapped name, so the search it was waiting to track never ended.
+        searchTrackJob?.cancel()
+        filters.update {
+            it.copy(
+                query = suggestion.name,
+                pinnedVersionId = suggestion.id,
+            )
+        }
     }
 
     // Why: the list follows every keystroke, so one event per typing burst, sent once the person stops typing.
@@ -129,7 +148,7 @@ class BibleVersionViewModel internal constructor(
 
     private fun toggleFilter(filterType: BibleVersionFilterType) {
         val isActive = filterSelection.toggle(filterType)
-        filters.update { createFilters(query = it.query) }
+        filters.update(::createSelectedFilters)
         trackEvent(
             name = AnalyticsEventNames.BIBLE_VERSION_FILTER_TOGGLED,
             params = buildMap {
@@ -146,16 +165,23 @@ class BibleVersionViewModel internal constructor(
         // Why: a search still waiting to be tracked would report the whole list as its result count.
         searchTrackJob?.cancel()
         filterSelection.clear()
-        filters.value = createFilters(query = "")
+        filters.value = createClearedFilters()
     }
 
     private fun updateFilterSelection(change: () -> Unit) {
         change()
-        filters.update { createFilters(query = it.query) }
+        filters.update(::createSelectedFilters)
     }
 
-    private fun createFilters(query: String): BibleVersionFilters = BibleVersionFilters(
-        query = query,
+    private fun createClearedFilters(): BibleVersionFilters = BibleVersionFilters(
+        query = "",
+        pinnedVersionId = null,
+        activeFilters = filterSelection.activeTypes,
+        isFilterMenuVisible = filterSelection.isMenuVisible,
+    )
+
+    // Why: the filter selection changed, so what was typed and the pinned suggestion carry over as they were.
+    private fun createSelectedFilters(current: BibleVersionFilters): BibleVersionFilters = current.copy(
         activeFilters = filterSelection.activeTypes,
         isFilterMenuVisible = filterSelection.isMenuVisible,
     )

@@ -9,7 +9,6 @@ import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
-import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -24,6 +23,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.search.presentation.FilterSelection
 import com.quare.bibleplanner.core.search.presentation.SortSelection
+import com.quare.bibleplanner.core.search.presentation.buildSearchCorrection
 import com.quare.bibleplanner.core.search.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
@@ -518,11 +518,11 @@ class BooksViewModel internal constructor(
         }
 
         val booksById = presentationModels.associateBy { book -> book.id }
-        val searchCorrection = createSearchCorrection(
+        val searchCorrection = buildSearchCorrection(
             correction = correction,
             typedQuery = currentQuery,
-            bookNames = namesById,
-            shownBookIds = filtered.map { book -> book.id },
+            names = namesById,
+            shownIds = filtered.map { book -> book.id },
             isAllowed = { bookId -> booksById[bookId]?.let(::isAllowedByFilters) == true },
         )
 

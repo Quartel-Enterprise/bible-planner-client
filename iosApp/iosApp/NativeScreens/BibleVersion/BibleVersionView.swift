@@ -215,6 +215,16 @@ struct BibleVersionView: View {
             if success.hasNoResults {
                 noResults(success: success, strings: strings)
             } else {
+                if let correction = success.searchCorrection {
+                    Section {
+                        SearchCorrectionView(
+                            correction: correction,
+                            strings: SearchText(localization: localization)
+                        ) { suggestion in
+                            model.send(BibleVersionUiEventOnSearchSuggestionClick(suggestion: suggestion))
+                        }
+                    }
+                }
                 Section {
                     Text(strings.text("description"))
                         .foregroundStyle(.secondary)

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation
 
+import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersionUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
@@ -10,6 +11,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVersionDownloadUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
@@ -42,6 +45,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -78,6 +82,14 @@ internal class BibleVersionViewModelListOptionsTest {
         language = Language.SPANISH,
         name = "Reina Valera",
         downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.5f),
+    )
+    private val almeida = bibleModel(
+        id = "ALM",
+        name = "Almeida",
+    )
+    private val almeidaSuggestion = SearchSuggestionModel(
+        id = "ALM",
+        name = "Almeida",
     )
     private lateinit var viewModel: BibleVersionViewModel
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
@@ -552,14 +564,176 @@ internal class BibleVersionViewModelListOptionsTest {
             assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BIBLE_VERSION_SEARCH_USED })
         }
 
+    @Test
+    fun `GIVEN the version list WHEN typing a name with a typo THEN shows the closest version and the correction`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchQueryChange("Reina Balera"))
+
+            // Then
+            val success = assertIs<BibleVersionsUiState.Success>(states.last())
+            assertEquals(
+                expected = listOf(
+                    BibleVersionGroupUiModel(
+                        language = Language.SPANISH,
+                        versions = listOf(rvr),
+                    ),
+                ),
+                actual = success.groups,
+            )
+            assertEquals(
+                expected = SearchCorrectionModel(
+                    shownName = "Reina Valera",
+                    typedQuery = "Reina Balera",
+                    suggestions = emptyList(),
+                ),
+                actual = success.searchCorrection,
+            )
+        }
+
+    @Test
+    fun `GIVEN a correction shown WHEN tapping a suggestion THEN searches its name and shows that version alone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(bibles = listOf(ara, almeida))
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchQueryChange("Almieda"))
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(almeidaSuggestion))
+
+            // Then
+            val success = assertIs<BibleVersionsUiState.Success>(states.last())
+            assertEquals(
+                expected = "Almeida",
+                actual = success.searchQuery,
+            )
+            assertEquals(
+                expected = listOf(
+                    BibleVersionGroupUiModel(
+                        language = Language.PORTUGUESE_BRAZIL,
+                        versions = listOf(almeida),
+                    ),
+                ),
+                actual = success.groups,
+            )
+            assertNull(success.searchCorrection)
+        }
+
+    @Test
+    fun `GIVEN a tapped suggestion WHEN typing its name again THEN shows every version whose name contains it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(bibles = listOf(ara, almeida))
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(almeidaSuggestion))
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchQueryChange("Almeida"))
+
+            // Then
+            assertEquals(
+                expected = listOf(ara, almeida),
+                actual = assertIs<BibleVersionsUiState.Success>(states.last())
+                    .groups
+                    .flatMap(BibleVersionGroupUiModel::versions),
+            )
+        }
+
+    @Test
+    fun `GIVEN a tapped suggestion WHEN toggling a filter THEN keeps showing that version alone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(bibles = listOf(ara, almeida))
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(almeidaSuggestion))
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnToggleFilter(BibleVersionFilterType.Downloaded))
+
+            // Then
+            val success = assertIs<BibleVersionsUiState.Success>(states.last())
+            assertEquals(
+                expected = listOf(almeida),
+                actual = success.groups.flatMap(BibleVersionGroupUiModel::versions),
+            )
+            assertEquals(
+                expected = "Almeida",
+                actual = success.searchQuery,
+            )
+        }
+
+    @Test
+    fun `GIVEN a tapped suggestion WHEN clearing the filters THEN clears the search and shows every version`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(bibles = listOf(ara, almeida))
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(almeidaSuggestion))
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnClearFiltersClick)
+
+            // Then
+            val success = assertIs<BibleVersionsUiState.Success>(states.last())
+            assertEquals(
+                expected = "",
+                actual = success.searchQuery,
+            )
+            assertEquals(
+                expected = listOf(ara, almeida),
+                actual = success.groups.flatMap(BibleVersionGroupUiModel::versions),
+            )
+            assertNull(success.searchCorrection)
+        }
+
+    @Test
+    fun `GIVEN a correction shown WHEN tapping a suggestion THEN tracks the click with its version id`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(bibles = listOf(ara, almeida))
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(almeidaSuggestion))
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    AnalyticsEventNames.BIBLE_VERSION_SEARCH_SUGGESTION_CLICKED to mapOf<String, Any>(
+                        AnalyticsParams.VERSION_ID to "ALM",
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a search waiting to be tracked WHEN tapping a suggestion THEN does not track the typed search`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(bibles = listOf(ara, almeida))
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchQueryChange("Almieda"))
+            advanceTimeBy(justBeforeSearchTrackDelay)
+            viewModel.onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(almeidaSuggestion))
+
+            // When
+            advanceTimeBy(searchTrackDelay)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(AnalyticsEventNames.BIBLE_VERSION_SEARCH_SUGGESTION_CLICKED),
+                actual = trackedEvents.map { (name, _) -> name },
+            )
+        }
+
     private fun BibleVersionsUiState.Success.selectedTypes(): Set<BibleVersionFilterType> = filterOptions
         .filter(FilterOptionModel<BibleVersionFilterType>::isSelected)
         .map(FilterOptionModel<BibleVersionFilterType>::type)
         .toSet()
 
-    private fun TestScope.prepareScenario() {
+    private fun TestScope.prepareScenario(bibles: List<BibleModel> = listOf(ara, nvi, kjv, web, rvr)) {
         val bibleRepository = FakeBibleRepository(
-            bibles = listOf(ara, nvi, kjv, web, rvr),
+            bibles = bibles,
             selectedVersionId = "ARA",
         )
         val downloaderFacade = FakeBibleVersionDownloaderFacade()

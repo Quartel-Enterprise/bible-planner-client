@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.search.domain.text.toLowercaseWithoutAccents
 import com.quare.bibleplanner.core.search.domain.usecase.MatchNames
 import com.quare.bibleplanner.core.search.presentation.NameSearch
+import com.quare.bibleplanner.core.search.presentation.buildSearchCorrection
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 
 // Why: the name search the books and the episodes share, so a typo still finds its version; one per ViewModel.
@@ -12,21 +13,23 @@ internal class BibleVersionMatcher(
     matchNames: MatchNames,
 ) {
     private val nameSearch = NameSearch<String>(matchNames)
-    private var lastMatch: Pair<MatchKey, Set<String>>? = null
+    private var lastMatch: Pair<MatchKey, BibleVersionMatch>? = null
 
     /*
      * Why: the names are those of every version and the filters apply after, so a name a filter hides finds nothing
      * instead of being "corrected" to a version it shows. The abbreviation ("NVI") matches as typed, with no typo.
      */
-    fun findMatchingIds(
+    fun findMatch(
         query: String,
         bibles: List<BibleModel>,
         activeFilters: Set<BibleVersionFilterType>,
-    ): Set<String> {
+        pinnedVersionId: String?,
+    ): BibleVersionMatch {
         // Why: a download's progress updates the list many times a second without changing what matches.
         val key = MatchKey(
             query = query,
             activeFilters = activeFilters,
+            pinnedVersionId = pinnedVersionId,
             versions = bibles.map { bible ->
                 MatchedVersion(
                     id = bible.version.id,
@@ -36,21 +39,31 @@ internal class BibleVersionMatcher(
                 )
             },
         )
-        lastMatch?.takeIf { (lastKey, _) -> lastKey == key }?.let { (_, ids) -> return ids }
-        return findIdsMatching(
+        lastMatch?.takeIf { (lastKey, _) -> lastKey == key }?.let { (_, match) -> return match }
+        return findMatching(
             query = query,
             bibles = bibles,
             activeFilters = activeFilters,
-        ).also { ids -> lastMatch = key to ids }
+            pinnedVersionId = pinnedVersionId,
+        ).also { match -> lastMatch = key to match }
     }
 
-    private fun findIdsMatching(
+    private fun findMatching(
         query: String,
         bibles: List<BibleModel>,
         activeFilters: Set<BibleVersionFilterType>,
-    ): Set<String> {
-        val allowed = bibles.filter { bible -> isAllowed(bible, activeFilters) }
-        if (query.isBlank()) return allowed.map { bible -> bible.version.id }.toSet()
+        pinnedVersionId: String?,
+    ): BibleVersionMatch {
+        val allowedIds = bibles
+            .filter { bible -> isAllowed(bible, activeFilters) }
+            .map { bible -> bible.version.id }
+        val allowedIdSet = allowedIds.toSet()
+        if (query.isBlank()) {
+            return BibleVersionMatch(
+                ids = allowedIdSet,
+                correction = null,
+            )
+        }
         val typed = query.trim().toLowercaseWithoutAccents()
         val abbreviationIds = bibles
             .filter { bible ->
@@ -58,20 +71,39 @@ internal class BibleVersionMatcher(
                     .toLowercaseWithoutAccents()
                     .contains(typed)
             }.map { bible -> bible.version.id }
+        val names = bibles.associate { bible -> bible.version.id to bible.version.name }
+        /*
+         * Why: a tapped suggestion shows that version alone while the query is still its name. The pin lives in the
+         * screen's filters, not in NameSearch, whose pin also keeps names ending with the tapped one ("1 João").
+         */
+        if (pinnedVersionId != null && names[pinnedVersionId] == query) {
+            return BibleVersionMatch(
+                ids = setOf(pinnedVersionId).intersect(allowedIdSet),
+                correction = null,
+            )
+        }
         val result = nameSearch.search(
             query = query,
-            names = bibles.associate { bible -> bible.version.id to bible.version.name },
+            names = names,
         )
         // Why: an abbreviation typed right beats a version whose name is only close to it.
+        val correction = result.correction?.takeIf { abbreviationIds.isEmpty() }
         val matchingIds = if (result.correction != null && abbreviationIds.isNotEmpty()) {
             abbreviationIds.toSet()
         } else {
             result.ids + abbreviationIds
         }
-        return allowed
-            .map { bible -> bible.version.id }
-            .filter { id -> id in matchingIds }
-            .toSet()
+        val shownIds = allowedIds.filter { id -> id in matchingIds }
+        return BibleVersionMatch(
+            ids = shownIds.toSet(),
+            correction = buildSearchCorrection(
+                correction = correction,
+                typedQuery = query,
+                names = names,
+                shownIds = shownIds,
+                isAllowed = allowedIdSet::contains,
+            ),
+        )
     }
 
     private fun isAllowed(

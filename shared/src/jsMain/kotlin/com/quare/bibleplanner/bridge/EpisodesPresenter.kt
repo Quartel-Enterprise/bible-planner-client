@@ -26,7 +26,7 @@ class JsEpisodesState internal constructor(
     val groups: Array<JsEpisodeBookGroup>,
     val searchEpisodes: Array<JsEpisodeSearchEpisode>,
     val searchNotice: JsBookReferenceNotice?,
-    val searchCorrection: JsBookSearchCorrection?,
+    val searchCorrection: JsSearchCorrection?,
     val isSearchEmpty: Boolean,
     val isFilterEmpty: Boolean,
     val sortOrder: String?,

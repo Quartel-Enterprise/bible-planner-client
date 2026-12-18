@@ -2,6 +2,7 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.books.presentation.model.BookTestament
 import com.quare.bibleplanner.core.books.presentation.model.key
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.model.toAnalyticsValue
@@ -29,7 +30,7 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     testament = selectedTestamentFilter.toJsKey(),
     searchQuery = searchQuery,
     highlightQuery = highlightQuery,
-    searchCorrection = searchCorrection?.toJs(),
+    searchCorrection = searchCorrection?.toJs(BookId::name),
     passages = referencePassages.map { it.toJs() }.toTypedArray(),
     referenceNotice = referenceNotice?.toJs(),
     voiceSearch = voiceSearch.toJsKey(),

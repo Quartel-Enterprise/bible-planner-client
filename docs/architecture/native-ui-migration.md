@@ -270,12 +270,16 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   the name matching with its typo correction (`MatchNames`, `NameSearch`, `buildSearchCorrection`), the name orders
   (`NameSortOrder`, `sortByName`, `SortSelection`) and the filter menu's state (`FilterSelection`, whose exclusive
   groups keep one option of a kind on, and `FilterOptionModel`), keyed by whatever identifies an item so a list of
-  Bible versions can reuse it. What is about books stays in `:core:books` (`presentation/search`): `BookNameSearch`
-  (ties go to the earlier book), the book correction card, Bible references (`FindScripturePassages`; on Episodes
+  Bible versions reuse it. The "Did you mean" card's model is `SearchCorrectionModel<K>` (with
+  `SearchSuggestionModel<K>`), which the Books and Episodes tabs (`K` = `BookId`) and the Bible version picker
+  (`K` = the version id) put in their state as is; the web gets it as `JsSearchCorrection`, with string ids. What is
+  about books stays in `:core:books` (`presentation/search`): `BookNameSearch` (ties go to the earlier book), Bible
+  references (`FindScripturePassages`; on Episodes
   "genesis 7" lists the episodes whose chapter range, 6 to 9, includes it) and voice search (`BookVoiceSearch`). Each
   platform draws the voice sheet, the correction card, the reference notice and the sort and filter buttons from one
-  shared piece (Android `designsystem/search`: `ListSortButton`, `ListFilterButton`; SwiftUI `NativeScreens/Search`:
-  `ListSortMenu`, `NameSortSection`, `ListFilterSection`; web `features/search/ListMenus.tsx`) that reports through
+  shared piece (Android `designsystem/search`: `ListSortButton`, `ListFilterButton`, `SearchCorrectionSection`; SwiftUI
+  `NativeScreens/Search`: `ListSortMenu`, `NameSortSection`, `ListFilterSection`, the generic `SearchCorrectionView`;
+  web `features/search`: `ListMenus.tsx`, `SearchCorrectionCard.tsx`) that reports through
   the tab's own events. Books keeps its order in its view options menu on iOS and the web, beside the layout.
 - The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
   browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the

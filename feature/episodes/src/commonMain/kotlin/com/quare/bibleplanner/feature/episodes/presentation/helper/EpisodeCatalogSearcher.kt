@@ -3,12 +3,12 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import com.quare.bibleplanner.core.books.domain.model.reference.ScriptureReferenceSearch
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
-import com.quare.bibleplanner.core.books.presentation.search.createSearchCorrection
 import com.quare.bibleplanner.core.books.presentation.search.toNoticeOrNull
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.search.presentation.buildSearchCorrection
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.sortByName
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
@@ -89,11 +89,11 @@ internal class EpisodeCatalogSearcher(
         val shownBooks = allowedBooks.filter { book -> book.bookId in result.ids }
         val allowedBookIds = allowedBooks.map(EpisodeBookUiModel::bookId).toSet()
         return toResult(shownBooks).copy(
-            correction = createSearchCorrection(
+            correction = buildSearchCorrection(
                 correction = result.correction,
                 typedQuery = query,
-                bookNames = listedNames,
-                shownBookIds = shownBooks.map(EpisodeBookUiModel::bookId),
+                names = listedNames,
+                shownIds = shownBooks.map(EpisodeBookUiModel::bookId),
                 isAllowed = { bookId -> bookId in allowedBookIds },
             ),
         )
