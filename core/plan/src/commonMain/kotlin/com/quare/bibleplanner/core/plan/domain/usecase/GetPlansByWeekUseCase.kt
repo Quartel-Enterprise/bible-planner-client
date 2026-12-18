@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlansModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.findLatestReadTimestamp
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -124,12 +125,13 @@ class GetPlansByWeekUseCase(
                 startDate = it,
             )
         }
+        val isRead = updatedBooks.all { it.isRead }
         return day.copy(
             passages = updatedBooks,
-            isRead = updatedBooks.all { it.isRead },
+            isRead = isRead,
             totalVerses = calculateTotalVerses(day.passages, books),
             readVerses = calculateReadVerses(day.passages, books),
-            readTimestamp = day.readTimestamp,
+            readTimestamp = if (isRead) day.passages.findLatestReadTimestamp(books) else null,
             plannedReadDate = plannedReadDate,
             isToday = plannedReadDate == today,
         )

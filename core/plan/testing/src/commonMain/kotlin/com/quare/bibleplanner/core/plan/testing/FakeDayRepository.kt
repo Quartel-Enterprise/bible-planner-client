@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.plan.testing
 
 import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,7 @@ class FakeDayRepository(
     day: DayModel?,
 ) : DayRepository {
     val day = MutableStateFlow(day)
+    val readTimestamps = MutableStateFlow<Map<PlanDayLocationModel, Long>>(emptyMap())
     val readStatusUpdates = mutableListOf<ReadStatusUpdate>()
     val notesUpdates = mutableListOf<NotesUpdate>()
 
@@ -26,6 +28,8 @@ class FakeDayRepository(
         readingPlanType: ReadingPlanType,
     ): DayModel? = day.value
 
+    override fun getReadTimestampsFlow(): Flow<Map<PlanDayLocationModel, Long>> = readTimestamps
+
     override suspend fun updateDayReadStatus(
         weekNumber: Int,
         dayNumber: Int,
@@ -40,6 +44,16 @@ class FakeDayRepository(
             isRead = isRead,
             readTimestamp = readTimestamp,
         )
+        val location = PlanDayLocationModel(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            readingPlanType = readingPlanType,
+        )
+        readTimestamps.value = if (readTimestamp == null) {
+            readTimestamps.value - location
+        } else {
+            readTimestamps.value + (location to readTimestamp)
+        }
         day.value = day.value?.copy(
             isRead = isRead,
             readTimestamp = readTimestamp,

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.books.fake
 
 import com.quare.bibleplanner.core.provider.room.dao.DayDao
 import com.quare.bibleplanner.core.provider.room.entity.DayEntity
+import com.quare.bibleplanner.core.provider.room.relation.DayReadTimestamp
 import kotlinx.coroutines.flow.Flow
 
 internal open class ThrowingDayDao : DayDao {
@@ -26,6 +27,8 @@ internal open class ThrowingDayDao : DayDao {
         weekNumber: Int,
         readingPlanType: String,
     ): List<DayEntity> = error("Unexpected call")
+
+    override fun getDayReadTimestampsFlow(): Flow<List<DayReadTimestamp>> = error("Unexpected call")
 
     override suspend fun insertDay(day: DayEntity): Long = error("Unexpected call")
 

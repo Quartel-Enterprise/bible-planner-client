@@ -154,7 +154,7 @@ internal class ResolveStreakMotivationUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a gap between reads WHEN resolving THEN the gap breaks the streak`() {
+    fun `GIVEN a gap between reads WHEN resolving THEN shows no streak`() {
         // Given
         val days = listOf(
             day(
@@ -171,7 +171,46 @@ internal class ResolveStreakMotivationUseCaseTest {
         val streak = useCase(days, today)
 
         // Then
-        assertEquals(Streak.Day1, streak)
+        assertNull(streak)
+    }
+
+    @Test
+    fun `GIVEN the second day in a row WHEN resolving THEN it is no longer the first day`() {
+        // Given
+        val days = List(2) { offset ->
+            day(
+                number = offset + 1,
+                readTimestamp = today.minus(offset, DateTimeUnit.DAY).toEpochMillisLocal(),
+            )
+        }
+
+        // When
+        val streak = useCase(days, today)
+
+        // Then
+        assertNull(streak)
+    }
+
+    @Test
+    fun `GIVEN a read today and an older one without a date WHEN resolving THEN it is not the first day`() {
+        // Given
+        val days = listOf(
+            day(
+                number = 1,
+                isRead = true,
+            ),
+            day(
+                number = 2,
+                isRead = true,
+                readTimestamp = today.toEpochMillisLocal(),
+            ),
+        )
+
+        // When
+        val streak = useCase(days, today)
+
+        // Then
+        assertNull(streak)
     }
 
     @Test

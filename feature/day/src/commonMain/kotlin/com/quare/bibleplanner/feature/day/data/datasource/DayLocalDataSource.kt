@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.day.data.datasource
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.room.dao.DayDao
 import com.quare.bibleplanner.core.provider.room.entity.DayEntity
+import com.quare.bibleplanner.core.provider.room.relation.DayReadTimestamp
 import kotlinx.coroutines.flow.Flow
 
 internal class DayLocalDataSource(
@@ -28,6 +29,8 @@ internal class DayLocalDataSource(
         dayNumber = dayNumber,
         readingPlanType = readingPlanType,
     )
+
+    fun getDayReadTimestampsFlow(): Flow<List<DayReadTimestamp>> = dayDao.getDayReadTimestampsFlow()
 
     suspend fun updateDayReadStatus(
         weekNumber: Int,

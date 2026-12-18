@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.DayNavRoute
+import com.quare.bibleplanner.core.plan.domain.findLatestReadTimestamp
 import com.quare.bibleplanner.feature.day.domain.EditDaySelectableDates
 import com.quare.bibleplanner.feature.day.domain.GetLatestSelectableDateUseCase
 import com.quare.bibleplanner.feature.day.domain.usecase.CalculateAllChaptersReadStatusUseCase
@@ -46,10 +47,7 @@ internal class DayUiStateFlowFactory(
 
             val currentTimeMillis = Clock.System.now().toEpochMilliseconds()
             val derivedReadTimestamp = if (day.isRead) {
-                deriveCompletedTimestamp(
-                    passages = day.passages,
-                    books = books,
-                )
+                day.passages.findLatestReadTimestamp(books)
             } else {
                 null
             }
@@ -102,23 +100,6 @@ internal class DayUiStateFlowFactory(
             DayUiState.Loading
         }
     }
-
-    private fun deriveCompletedTimestamp(
-        passages: List<PassageModel>,
-        books: List<BookDataModel>,
-    ): Long? = passages
-        .flatMap { passage ->
-            val book = books.find { it.id == passage.bookId }
-                ?: return@flatMap emptyList<Long>()
-            val chapters = if (passage.chapters.isEmpty()) {
-                book.chapters
-            } else {
-                passage.chapters.mapNotNull { chapter ->
-                    book.chapters.find { it.number == chapter.number }
-                }
-            }
-            chapters.mapNotNull { it.readUpdatedAt }
-        }.maxOrNull()
 
     private fun calculatePassageCounts(
         passages: List<PassageModel>,
