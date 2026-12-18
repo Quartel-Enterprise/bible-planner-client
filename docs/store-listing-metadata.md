@@ -1,7 +1,7 @@
 # Store listing metadata
 
 The copy on the Google Play and App Store listings — title, subtitle, keywords, descriptions —
-is **versioned here, not typed into the consoles**. Both release lanes upload it, so the repo is
+is **versioned here, not typed into the consoles**. The release lanes upload it, so the repo is
 what the listings say. Edit the copy in a pull request; a change made in the Play Console or App
 Store Connect survives only until the next release overwrites it.
 
@@ -97,11 +97,23 @@ Both are part of the normal release, described in [Release process](release-proc
   `skip_upload_metadata: false`, so the listing goes up with the AAB. On production releases the
   `android upload_data_safety` lane then sends `data_safety.csv`, the Data safety form (see
   [Release process](release-process.md#play-data-safety)).
-- **App Store** — the `ios upload` lane runs `upload_to_app_store` against
+- **App Store** — the `ios submit` lane runs `upload_to_app_store` against
   `fastlane/metadata/`, which carries the listing copy and the staged "What's New" together.
   `skip_metadata` is tied to whether the notes could be staged, so a release that fails to build
   its notes leaves the listing alone as well.
+- **Mac App Store** — the Mac app is the macOS platform of the same record, so it shares the name
+  and the subtitle, but its version keeps a description and keywords of its own. The `mac submit`
+  lane sends `description.txt` and `keywords.txt` with each release, notes or not, to the locales the
+  Mac version already has: a locale added here reaches the Mac once its version has it (with screenshots).
 
-Neither lane has a copy-only mode: the listing updates when a version ships. To change the copy
-between releases, edit it in the console *and* land the same change here, or the next release
-will revert it.
+To send the copy between releases, run the `store-listing` workflow by hand on `main`: it calls the
+`ios upload_listing` and `mac upload_listing` lanes, which send the text alone (no build, no
+screenshots, no submission) to the editable version, or to the one its `app_version` input names,
+created when it is missing.
+
+```bash
+gh workflow run store-listing.yml -f ios=false   # the Mac's alone
+```
+
+A live version's text can't be edited, so a version must be in preparation. Google Play's copy still
+goes up only with a release.

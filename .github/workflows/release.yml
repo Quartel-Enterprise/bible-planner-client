@@ -699,10 +699,10 @@ jobs:
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
 
   # As ios-submit, on the Mac app's own version: "What's New" from the notes' common and Mac
-  # ("desktop") buckets, then the review submission. The rest of the Mac listing stays as App Store
-  # Connect has it. A Mac version with no screenshots in a locale is left unsubmitted.
+  # ("desktop") buckets, the description and the keywords of fastlane/metadata, then the review
+  # submission. A Mac version with no screenshots in a locale is left unsubmitted.
   macos-submit:
-    name: macOS — update What's New and submit for review
+    name: macOS — update the listing and submit for review
     needs: [plan, macos-prepare-version, macos-upload]
     if: ${{ !cancelled() && needs.macos-upload.result == 'success' }}
     runs-on: macos-latest
@@ -735,7 +735,7 @@ jobs:
           name: macos-pkg
           path: build/macos/
 
-      - name: Update What's New and submit for review
+      - name: Update the listing and submit for review
         run: fastlane mac submit
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}

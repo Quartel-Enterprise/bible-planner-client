@@ -58,7 +58,7 @@ flowchart TD
 | `macos-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the Mac app signed for the Mac App Store and saves the `.pkg` as a build artifact. Only when the run picked `macos` |
 | `macos-upload` | macOS | yes | Uploads the `.pkg` to the macOS platform of the iOS app's App Store Connect record — the binary only |
 | `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
-| `macos-submit` | macOS | yes | Folds the release notes, puts the Mac "What's New" on the version and submits the uploaded build for review. The rest of the Mac listing stays as App Store Connect has it |
+| `macos-submit` | macOS | yes | Folds the release notes, puts the Mac "What's New", description and keywords on the version and submits the uploaded build for review |
 | `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review), once both stores took the build: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
@@ -289,9 +289,9 @@ At release time the pipeline reads the entry for the version being shipped:
 - **App Store** — `common` + `ios`. The listing's locales are discovered at runtime via the App
   Store Connect API, and the notes are matched by language.
 - **Mac App Store** — `common` + `desktop` (the Mac app's bucket), matched to the Mac listing's
-  locales the same way. Only "What's New" is sent: the Mac listing's other text is kept as App
-  Store Connect has it. The macOS platform's first version has no "What's New", so it is submitted
-  without one.
+  locales the same way. The Mac version's description and keywords go with them, from
+  `fastlane/metadata/` ([Store listing metadata](store-listing-metadata.md#how-it-ships)). The macOS
+  platform's first version has no "What's New", so it is submitted without one.
 - **GitHub Release** — the English notes of every bucket, one section per platform
   ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)), above GitHub's
   generated list of pull requests.
@@ -419,9 +419,10 @@ them.
 1. The App ID and the match profile, above.
 2. The macOS platform of the iOS record, which the July 2026 spike added (its version starts at
    "1.0"). The name, subtitle, privacy policy, App Privacy and age rating are the record's, shared
-   with iOS. The description, keywords and support URL belong to each platform's version, though,
-   and the release only sends the Mac "What's New": fill them in by hand on the macOS version, in
-   every locale of the listing, before its first submission (copy them from `fastlane/metadata`).
+   with iOS. The description, keywords and support URL belong to each platform's version, though.
+   The release sends the description and the keywords from `fastlane/metadata`, and the
+   `store-listing` workflow sends them between releases. App Store Connect copied the support and
+   marketing URLs from iOS when it made the platform.
 3. The Mac screenshots, `fastlane mac upload_screenshots`, once the version exists
    (`fastlane mac prepare_version` with `APP_VERSION`, or the release's `macos-prepare-version`).
 
