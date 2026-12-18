@@ -11,16 +11,22 @@ import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.read.ReadNarrowScreen
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 
-// Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
-internal const val READ_SCREENSHOT = "02_read"
+internal const val READ_SCREENSHOT = "read"
+internal const val LISTENING_SCREENSHOT = "listening"
+internal const val ANNOTATIONS_SCREENSHOT = "annotations"
 
 /**
  * The native reader as the Play listing shows it: dark, in the app's colors like the app root draws it,
  * and in its narrow layout on every form factor, as the shared shot was.
  */
 @Composable
-internal fun ReadStoreScreenshotContent(locale: String) {
+internal fun ReadStoreScreenshotContent(
+    state: ReadUiState,
+    listening: ReadListeningUiState,
+) {
     AppTheme(
         theme = Theme.DARK,
         contrastType = ContrastType.Standard,
@@ -31,8 +37,8 @@ internal fun ReadStoreScreenshotContent(locale: String) {
                 color = MaterialTheme.colorScheme.background,
             ) {
                 ReadNarrowScreen(
-                    state = sampleReadUiState(locale = locale),
-                    listening = sampleListeningUiState(locale),
+                    state = state,
+                    listening = listening,
                     listState = rememberLazyListState(),
                     isPane = false,
                     onEvent = {},

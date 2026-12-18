@@ -6,14 +6,16 @@ import AppKit
 
 /// The App Store captures' launch (docs/store-listing-screenshots.md): the iosAppStoreScreenshots UI test (iOS) or
 /// capture-mac.sh (the Mac) starts a Debug build with
-/// `-StoreScreenshotsLanguage <tag> -StoreScreenshotsTheme dark|light -StoreScreenshotsScreen <code>`, plus
-/// `-AppleLanguages` and `-AppleLocale`. The shared code then starts on a database of its own, seeds the sample reading
+/// `-StoreScreenshotsLanguage <tag> -StoreScreenshotsTheme dark|light -StoreScreenshotsScreen <code>
+/// -StoreScreenshotsPictures <folder>`, plus `-AppleLanguages` and `-AppleLocale`. The shared code then starts on a database of its own, seeds the sample reading
 /// in that language and theme, and opens the screen. Compiled out of a release build, whose framework has no seed
 /// either.
 struct StoreScreenshotsRun {
     let languageTag: String
     let isDark: Bool
     let screenCode: String?
+    /// The folder of the sample episodes' pictures, scripts/store-screenshots/episodes or the Mac's copy of it.
+    let picturesDirectory: String?
 
     /// Set only when the app was launched with `-StoreScreenshotsLanguage`, which a person never does.
     static let current: StoreScreenshotsRun? = {
@@ -24,7 +26,8 @@ struct StoreScreenshotsRun {
         return StoreScreenshotsRun(
             languageTag: languageTag,
             isDark: theme == "dark",
-            screenCode: defaults.string(forKey: "StoreScreenshotsScreen")
+            screenCode: defaults.string(forKey: "StoreScreenshotsScreen"),
+            picturesDirectory: defaults.string(forKey: "StoreScreenshotsPictures")
         )
     }()
 

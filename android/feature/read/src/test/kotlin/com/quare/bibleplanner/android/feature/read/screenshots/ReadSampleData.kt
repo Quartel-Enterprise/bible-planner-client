@@ -1,21 +1,29 @@
 package com.quare.bibleplanner.android.feature.read.screenshots
 
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
 import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
+import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import software.quare.loadable.Loadable
+import kotlin.time.Duration.Companion.seconds
 
 // The Play shot's chapter. The App Store's SwiftUI capture seeds the same verses (shared/src/storeScreenshots,
 // StoreScreenshotsBible): keep both in sync.
@@ -31,6 +39,16 @@ import software.quare.loadable.Loadable
  * wording a Portuguese user reads; only the layout is representative.
  */
 private const val CHAPTER = 1
+private const val SPOKEN_VERSE = 2
+private val chapterDuration = 100.seconds
+private val elapsedDuration = 12.seconds
+private val highlights = mapOf(
+    1 to PresetHighlightColor.YELLOW,
+    3 to PresetHighlightColor.GREEN,
+    4 to PresetHighlightColor.GREEN,
+    6 to PresetHighlightColor.TEAL,
+)
+private const val NOTED_VERSE = 3
 private val versionByLocale = mapOf(
     "en-US" to "WEB",
     "pt-BR" to "ACF",
@@ -102,7 +120,20 @@ private val versesByLocale = mapOf(
     ),
 )
 
-internal fun sampleReadUiState(locale: String): ReadUiState = ReadUiState(
+internal fun sampleReadUiState(locale: String): ReadUiState = createReadUiState(
+    locale = locale,
+    isAnnotated = false,
+)
+
+internal fun sampleAnnotatedReadUiState(locale: String): ReadUiState = createReadUiState(
+    locale = locale,
+    isAnnotated = true,
+)
+
+private fun createReadUiState(
+    locale: String,
+    isAnnotated: Boolean,
+): ReadUiState = ReadUiState(
     header = ReadHeaderUiModel(
         bookId = BookId.GEN,
         chapterNumber = CHAPTER,
@@ -127,14 +158,19 @@ internal fun sampleReadUiState(locale: String): ReadUiState = ReadUiState(
                 ),
                 isRead = false,
                 verses = versesByLocale.getValue(locale).mapIndexed { index, text ->
+                    val number = index + 1
                     VerseUiModel(
-                        number = index + 1,
+                        number = number,
                         heading = null,
                         text = text,
                         isSelected = false,
-                        highlightColor = null,
+                        highlightColor = highlights[number]?.takeIf { isAnnotated }?.let(HighlightColor::Preset),
                         isSaved = false,
-                        noteMark = null,
+                        noteMark = VerseNoteMarkUiModel(
+                            noteId = "note",
+                            noteVerseNumbers = listOf(NOTED_VERSE),
+                            position = VerseNoteMarkPosition.SINGLE,
+                        ).takeIf { isAnnotated && number == NOTED_VERSE },
                     )
                 },
             ),
@@ -174,5 +210,36 @@ internal fun sampleListeningUiState(locale: String): ReadListeningUiState {
         miniPlayer = null,
         finishOffer = null,
         sidePanel = ReaderSidePanel.STUDY,
+    )
+}
+
+/** The chapter while the narration reads it: the mini player under it, on the verse it is reading. */
+internal fun samplePlayingUiState(locale: String): ReadListeningUiState {
+    val verses = versesByLocale.getValue(locale)
+    val verseText = verses[SPOKEN_VERSE - 1]
+    val player = ListeningPlayerUiModel(
+        chapter = ChapterLocationModel(
+            bookId = BookId.GEN,
+            chapterNumber = CHAPTER,
+        ),
+        verseNumber = SPOKEN_VERSE,
+        verseText = verseText,
+        spokenWord = null,
+        hasWordTimings = false,
+        verseIndex = SPOKEN_VERSE - 1,
+        verseCount = verses.size,
+        status = ListeningStatusModel.PLAYING,
+        progress = (elapsedDuration / chapterDuration).toFloat(),
+        elapsed = elapsedDuration,
+        remaining = chapterDuration - elapsedDuration,
+        total = chapterDuration,
+        bibleVersionId = versionByLocale.getValue(locale),
+        versionAbbreviation = versionByLocale.getValue(locale),
+        dayProgress = null,
+        lockedChapter = null,
+    )
+    return sampleListeningUiState(locale).copy(
+        player = player,
+        miniPlayer = player,
     )
 }

@@ -6,6 +6,9 @@ import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersion
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayStudyUseCase
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyUseCase
+import com.quare.bibleplanner.core.episodes.domain.usecase.MarkEpisodeListened
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
@@ -14,6 +17,11 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayNotesUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.SetThemeOption
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
 import com.quare.bibleplanner.feature.applanguage.domain.usecase.SetAppLanguage
 import com.quare.bibleplanner.feature.bibleversion.domain.DownloadBibleUseCase
 import kotlinx.coroutines.flow.filterIsInstance
@@ -34,6 +42,19 @@ internal class StoreScreenshotsSeed(
     private val koin: Koin,
     private val clock: StoreScreenshotsClock,
 ) {
+    private val sampleHighlights = mapOf(
+        PresetHighlightColor.YELLOW to listOf(1),
+        PresetHighlightColor.GREEN to listOf(3, 4),
+        PresetHighlightColor.TEAL to listOf(6),
+    )
+
+    // Why: the Play shot's series, one finished, one well on its way and one begun (EpisodesSampleData).
+    private val sampleListenedEpisodes = mapOf(
+        BookId.GEN to 16,
+        BookId.EXO to 9,
+        BookId.LEV to 2,
+    )
+
     suspend fun seed(run: StoreScreenshotsRun) {
         val language = getSampleLanguage(run.languageTag)
         val versionId = StoreScreenshotsBible.versionIdOf(language)
@@ -54,7 +75,18 @@ internal class StoreScreenshotsSeed(
             notes = getSampleNote(language),
         )
         when (run.screen) {
-            StoreScreenshotsScreen.READ -> koin.get<DownloadBibleUseCase>()(versionId).getOrThrow()
+            // Why: the Apple seed starts the narration itself, once the reader is open (StoreScreenshotsMedia).
+            StoreScreenshotsScreen.READ, StoreScreenshotsScreen.LISTENING -> downloadBible(versionId)
+
+            StoreScreenshotsScreen.ANNOTATIONS -> {
+                downloadBible(versionId)
+                annotateSampleChapter(
+                    versionId = versionId,
+                    language = language,
+                )
+            }
+
+            StoreScreenshotsScreen.EPISODES -> markSampleEpisodesListened(language)
 
             StoreScreenshotsScreen.STUDY -> generateSampleStudy()
 
@@ -67,7 +99,58 @@ internal class StoreScreenshotsSeed(
                 )
             }
 
-            StoreScreenshotsScreen.PLAN, StoreScreenshotsScreen.BOOKS, StoreScreenshotsScreen.DAY -> Unit
+            StoreScreenshotsScreen.PLAN,
+            StoreScreenshotsScreen.BOOKS,
+            StoreScreenshotsScreen.DAY,
+            StoreScreenshotsScreen.EPISODE_PLAYER,
+            -> Unit
+        }
+    }
+
+    private suspend fun downloadBible(versionId: String) {
+        koin.get<DownloadBibleUseCase>()(versionId).getOrThrow()
+    }
+
+    // Why: the Play shot's highlights, in the colors every reader has, and its note (ReadSampleData).
+    private suspend fun annotateSampleChapter(
+        versionId: String,
+        language: Language,
+    ) {
+        val chapter = ChapterRef(
+            bibleVersionId = versionId,
+            bookId = BookId.GEN,
+            chapterNumber = 1,
+        )
+        val applyHighlightColor = koin.get<ApplyHighlightColor>()
+        sampleHighlights.forEach { (color, verseNumbers) ->
+            applyHighlightColor(
+                refs = verseNumbers.map { verseNumber ->
+                    VerseRef(
+                        chapter = chapter,
+                        verseNumber = verseNumber,
+                    )
+                },
+                color = HighlightColor.Preset(color),
+            )
+        }
+        koin.get<SaveVerseNote>()(
+            noteId = null,
+            chapter = chapter,
+            verseNumbers = listOf(NOTED_VERSE),
+            text = getSampleNote(language),
+        )
+    }
+
+    private suspend fun markSampleEpisodesListened(language: Language) {
+        val markEpisodeListened = koin.get<MarkEpisodeListened>()
+        sampleListenedEpisodes.forEach { (bookId, count) ->
+            repeat(count) { episode ->
+                markEpisodeListened(
+                    bookId = bookId,
+                    episode = episode,
+                    language = language,
+                )
+            }
         }
     }
 
@@ -125,5 +208,6 @@ internal class StoreScreenshotsSeed(
         const val DAYS_READ_THIS_WEEK = 3
         const val READ_DAYS = (CURRENT_WEEK - 1) * DAYS_PER_WEEK + DAYS_READ_THIS_WEEK
         const val STREAK_DAYS = 14
+        const val NOTED_VERSE = 3
     }
 }

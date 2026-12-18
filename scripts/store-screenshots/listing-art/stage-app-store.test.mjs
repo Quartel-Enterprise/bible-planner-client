@@ -14,8 +14,8 @@ function drawnArt(tag, { leaveOut } = {}) {
   const art = mkdtempSync(join(tmpdir(), "art-"));
   for (const device of APP_STORE_DEVICES) {
     mkdirSync(join(art, device, tag), { recursive: true });
-    for (const entry of storyOf(device)) {
-      if (`${device}/${entry.file}` !== leaveOut) writeFileSync(join(art, device, tag, `${entry.file}.png`), device);
+    for (const entry of storyOf(device, tag)) {
+      if (`${device}/${entry.name}` !== leaveOut) writeFileSync(join(art, device, tag, `${entry.name}.png`), device);
     }
   }
   return art;
@@ -28,12 +28,12 @@ test("stages every device's images under each App Store locale of the language, 
 
   const count = stage(planAppStoreStaging({ locales: [SPANISH], art: drawnArt("es"), staged }));
 
-  assert.equal(count, 2 * 4 * 9);
+  assert.equal(count, 2 * 4 * 10);
   for (const locale of SPANISH.appStoreLocales) {
     const files = readdirSync(join(staged, locale));
-    assert.equal(files.length, 36);
-    assert.ok(files.includes("01_reading_plan_iphone_6_5.png"));
-    assert.ok(files.includes("07_day_study_context_ipad_11.png"));
+    assert.equal(files.length, 40);
+    assert.ok(files.includes("01_plan_iphone_6_5.png"));
+    assert.ok(files.includes("02_episodes_ipad_11.png"));
   }
   assert.ok(!existsSync(join(staged, "es-MX", "stale_iphone_6_5.png")), "a stale image stayed");
 });
@@ -42,8 +42,8 @@ test("stages nothing while a device lacks an image", () => {
   const staged = mkdtempSync(join(tmpdir(), "staged-"));
 
   assert.throws(
-    () => planAppStoreStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "ipad_11/09_chat" }), staged }),
-    /ipad_11 es lacks 09_chat\.png/,
+    () => planAppStoreStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "ipad_11/06_chat" }), staged }),
+    /ipad_11 es lacks 06_chat\.png/,
   );
   assert.deepEqual(readdirSync(staged), []);
 });

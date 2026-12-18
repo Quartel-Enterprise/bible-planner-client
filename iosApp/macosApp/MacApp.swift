@@ -23,7 +23,12 @@ struct MacApp: App {
         // left off so it sends nothing (docs/store-listing-screenshots.md).
         let storeScreenshotsRun = StoreScreenshotsRun.current
         if let run = storeScreenshotsRun {
-            StoreScreenshots.shared.prepare(languageTag: run.languageTag, isDark: run.isDark, screenCode: run.screenCode)
+            StoreScreenshots.shared.prepare(
+                languageTag: run.languageTag,
+                isDark: run.isDark,
+                screenCode: run.screenCode,
+                picturesDirectory: run.picturesDirectory
+            )
         }
         let firebase = storeScreenshotsRun == nil ? MacApp.configureFirebase() : nil
         #else

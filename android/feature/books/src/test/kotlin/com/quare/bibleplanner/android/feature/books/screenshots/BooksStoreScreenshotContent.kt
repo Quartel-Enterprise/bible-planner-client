@@ -24,7 +24,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlin.math.roundToInt
 
 // Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
-internal const val BOOKS_SCREENSHOT = "05_books"
+internal const val BOOKS_SCREENSHOT = "books"
 
 private val pentateuch = listOf(
     SampleBook(
@@ -157,7 +157,7 @@ private fun SampleBook.toPresentationModel(): BookPresentationModel {
     return BookPresentationModel(
         id = id,
         name = id.getBookName(),
-        chapterProgressText = "$chaptersRead/$totalChapters",
+        chapterProgressText = "$chaptersRead / $totalChapters",
         progress = progress,
         percentageText = "${(progress * 100).roundToInt()}%",
         isCompleted = chaptersRead == totalChapters,

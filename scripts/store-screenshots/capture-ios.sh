@@ -38,18 +38,24 @@ device_type() {
 }
 
 newest_ios_runtime() {
-    xcrun simctl list runtimes available --json | jq -r '
-        [.runtimes[] | select(.platform == "iOS")]
+    xcrun simctl list runtimes available --json | jq -r --arg device "$1" '
+        [.runtimes[] | select(.platform == "iOS") | select(any(.supportedDeviceTypes[]; .name == $device))]
         | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty'
 }
 
 # One simulator per slot, "Store screenshots <slot>", made once and reused.
 simulator_for() {
-    local slot="$1" runtime="$2" name="Store screenshots $1" udid
+    local slot="$1" name="Store screenshots $1" device runtime udid
     udid="$(xcrun simctl list devices --json | jq -r --arg name "$name" \
         '[.devices[][] | select(.name == $name and .isAvailable)][0].udid // empty')"
     if [ -z "$udid" ]; then
-        udid="$(xcrun simctl create "$name" "$(device_type "$slot")" "$runtime")"
+        device="$(device_type "$slot")"
+        runtime="$(newest_ios_runtime "$device")"
+        if [ -z "$runtime" ]; then
+            echo "❌ No installed iOS simulator runtime takes the $device: add one in Xcode › Settings › Components" >&2
+            return 1
+        fi
+        udid="$(xcrun simctl create "$name" "$device" "$runtime")"
     fi
     echo "$udid"
 }
@@ -58,12 +64,6 @@ simulator_for() {
 captured_modules() {
     grep -v '^#' "$TABLES/screens.tsv" | cut -f2 | sort -u
 }
-
-runtime="$(newest_ios_runtime)"
-if [ -z "$runtime" ]; then
-    echo "❌ No iOS simulator runtime is installed: add one in Xcode › Settings › Components"
-    exit 1
-fi
 
 mkdir -p "$LOGS"
 echo "Building the $SCHEME UI tests (log: $LOGS/build.log)"
@@ -81,7 +81,7 @@ xcodebuild build-for-testing \
 
 failed=()
 for slot in $SLOTS; do
-    udid="$(simulator_for "$slot" "$runtime")"
+    udid="$(simulator_for "$slot")"
     echo "Capturing $slot on $udid"
     xcrun simctl bootstatus "$udid" -b > /dev/null
     # Only the languages and screens this run captures, so a run limited to some keeps the others' captures.
@@ -104,6 +104,7 @@ for slot in $SLOTS; do
             done
         fi
     done
+    # Not in parallel, or xcodebuild boots a fresh clone of the simulator for one test.
     if TEST_RUNNER_STORE_SCREENSHOTS_OUTPUT="$OUTPUT" \
         TEST_RUNNER_STORE_SCREENSHOTS_TABLES="$TABLES" \
         TEST_RUNNER_STORE_SCREENSHOTS_SLOT="$slot" \
@@ -113,6 +114,7 @@ for slot in $SLOTS; do
         -project "$ROOT/iosApp/iosApp.xcodeproj" \
         -scheme "$SCHEME" \
         -destination "id=$udid" \
+        -parallel-testing-enabled NO \
         -derivedDataPath "$DERIVED_DATA" \
         > "$LOGS/$slot.log" 2>&1; then
         echo "Captured $slot"

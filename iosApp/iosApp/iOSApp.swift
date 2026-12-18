@@ -35,7 +35,12 @@ struct iOSApp: App {
         // An App Store capture's launch runs on a database of its own, seeded below (docs/store-listing-screenshots.md).
         let storeScreenshotsRun = StoreScreenshotsRun.current
         if let run = storeScreenshotsRun {
-            StoreScreenshots.shared.prepare(languageTag: run.languageTag, isDark: run.isDark, screenCode: run.screenCode)
+            StoreScreenshots.shared.prepare(
+                languageTag: run.languageTag,
+                isDark: run.isDark,
+                screenCode: run.screenCode,
+                picturesDirectory: run.picturesDirectory
+            )
         }
         #endif
 

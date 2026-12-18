@@ -7,7 +7,8 @@ import com.quare.bibleplanner.android.screenshots.testing.playArtCases
 import org.robolectric.ParameterizedRobolectricTestRunner
 
 /**
- * The bare reader screen of Google Play's listing art, on each Play device and in each listing language, which
+ * The bare reader of Google Play's listing art, as it opens, while the chapter is narrated
+ * and with highlights and a note, on each Play device and in each listing language, which
  * scripts/store-screenshots/listing-art/compose.mjs lays out. See docs/store-listing-screenshots.md.
  */
 internal class ReadPlayArtCaptures(
@@ -17,7 +18,26 @@ internal class ReadPlayArtCaptures(
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = playArtCases(
-            PlayArtScreen(fileName = READ_SCREENSHOT) { case -> ReadStoreScreenshotContent(locale = case.tag) },
+            screens = arrayOf(
+                PlayArtScreen(fileName = READ_SCREENSHOT) { case ->
+                    ReadStoreScreenshotContent(
+                        state = sampleReadUiState(case.tag),
+                        listening = sampleListeningUiState(case.tag),
+                    )
+                },
+                PlayArtScreen(fileName = LISTENING_SCREENSHOT) { case ->
+                    ReadStoreScreenshotContent(
+                        state = sampleReadUiState(case.tag),
+                        listening = samplePlayingUiState(case.tag),
+                    )
+                },
+                PlayArtScreen(fileName = ANNOTATIONS_SCREENSHOT) { case ->
+                    ReadStoreScreenshotContent(
+                        state = sampleAnnotatedReadUiState(case.tag),
+                        listening = sampleListeningUiState(case.tag),
+                    )
+                },
+            ),
         )
     }
 }

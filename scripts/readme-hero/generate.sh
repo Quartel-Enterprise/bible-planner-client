@@ -16,7 +16,7 @@
 #   needs the Screen Recording and Full Disk Access permissions.
 # - web: the React app over a shared library built with the seed, in a headless Chrome of its own (capture-web.mjs).
 #   Any machine with Chrome.
-# The store screenshots' 01_reading_plan and 06_reading_plan_light are the plan, dark and light, and the image takes
+# The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
 
 set -euo pipefail
@@ -29,8 +29,8 @@ PLAY_CAPTURES="$ROOT/build/outputs/play-art-captures/playphone/en-US"
 WEB_DIST="$ROOT/build/readme-hero/web-dist"
 IMAGES="$ROOT/docs/images"
 WANTED="${READMEHERO_CAPTURES:-android,ios,mac,web}"
-DARK="01_reading_plan"
-LIGHT="06_reading_plan_light"
+DARK="reading_plan"
+LIGHT="reading_plan_light"
 
 wanted() { [[ ",$WANTED," == *",$1,"* ]]; }
 

@@ -13,6 +13,7 @@ object StoreScreenshots {
         languageTag: String,
         isDark: Boolean,
         screenCode: String?,
+        picturesDirectory: String?,
     ) {
         // Why: a release build has no seed; the app starts as usual.
     }

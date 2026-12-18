@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- The App Store captures' build (scripts/store-screenshots/capture-mac.sh), which nobody ships: no sandbox, so it
+     reads the episodes' pictures from the repository and keeps its defaults out of the installed app's container. -->
+<dict/>
+</plist>

@@ -14,8 +14,8 @@ function drawnArt(tag, { leaveOut } = {}) {
   const art = mkdtempSync(join(tmpdir(), "art-"));
   for (const device of PLAY_DEVICES) {
     mkdirSync(join(art, device, tag), { recursive: true });
-    for (const entry of storyOf(device)) {
-      if (`${device}/${entry.file}` !== leaveOut) writeFileSync(join(art, device, tag, `${entry.file}.png`), device);
+    for (const entry of storyOf(device, tag)) {
+      if (`${device}/${entry.name}` !== leaveOut) writeFileSync(join(art, device, tag, `${entry.name}.png`), device);
     }
   }
   return art;
@@ -37,15 +37,15 @@ test("stages each device's eight images under its image type, in every Play loca
   }
   assert.ok(!existsSync(join(metadata, "es-419", "images", "phoneScreenshots", "10_stale.png")), "a stale image stayed");
   assert.ok(existsSync(join(metadata, "es-419", "changelogs")), "the listing beside the images went");
-  assert.ok(!readdirSync(join(metadata, "es-ES", "images", "phoneScreenshots")).includes("07_day_study_context.png"));
+  assert.ok(!readdirSync(join(metadata, "es-ES", "images", "phoneScreenshots")).includes("09_day.png"));
 });
 
 test("stages nothing while a device lacks an image", () => {
   const metadata = mkdtempSync(join(tmpdir(), "metadata-"));
 
   assert.throws(
-    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "play_tablet_7/03_day" }), metadata }),
-    /play_tablet_7 es lacks 03_day\.png/,
+    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "play_tablet_7/03_reader" }), metadata }),
+    /play_tablet_7 es lacks 03_reader\.png/,
   );
   assert.deepEqual(readdirSync(metadata), []);
 });

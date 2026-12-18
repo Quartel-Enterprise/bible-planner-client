@@ -221,6 +221,7 @@ private val nativePlayScreenshotModules = listOf(
     ":android:feature:chat",
     ":android:feature:day_study",
     ":android:feature:read",
+    ":android:feature:episodes",
 )
 
 tasks.register("capturePlayArt") {

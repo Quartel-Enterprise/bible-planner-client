@@ -46,13 +46,13 @@ export function readLocales(tables = TABLES) {
   return parseLocales(readFileSync(join(tables, "locales.tsv"), "utf8"));
 }
 
-/** copy.tsv as tag -> screen -> { title, description }. Refuses a screen written twice for a language. */
+/** copy.tsv as tag -> screen -> { title }, the title as its lines. Refuses a screen written twice for a language. */
 export function parseCopy(text) {
   const copy = new Map();
-  for (const { tag, screen, title, description } of parseTable(text, "copy.tsv")) {
+  for (const { tag, screen, title } of parseTable(text, "copy.tsv")) {
     if (!copy.has(tag)) copy.set(tag, new Map());
     if (copy.get(tag).has(screen)) throw new Error(`copy.tsv has ${tag} ${screen} twice`);
-    copy.get(tag).set(screen, { title, description });
+    copy.get(tag).set(screen, { title: title.split("|") });
   }
   return copy;
 }

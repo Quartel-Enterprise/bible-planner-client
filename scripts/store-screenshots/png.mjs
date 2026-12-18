@@ -98,6 +98,16 @@ function* scanlinesOf(png) {
   }
 }
 
+/** The picture's pixels, four bytes each. */
+export function readPixels(png) {
+  const { width, height } = describePng(png);
+  const pixels = Buffer.alloc(width * height * 4, 0xff);
+  for (const { y, row, channels } of scanlinesOf(png)) {
+    for (let x = 0; x < width; x++) row.copy(pixels, (y * width + x) * 4, x * channels, (x + 1) * channels);
+  }
+  return { width, height, pixels };
+}
+
 /** The same picture without its alpha channel. Refuses a pixel that isn't opaque: dropping it would change the image. */
 export function withoutAlpha(png) {
   const { width, colorType } = describePng(png);
