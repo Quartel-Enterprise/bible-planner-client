@@ -735,7 +735,7 @@ jobs:
           name: macos-pkg
           path: build/macos/
 
-      - name: Update What's New and submit for review
+      - name: Update the listing and submit for review
         run: fastlane mac submit
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}

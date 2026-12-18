@@ -38,7 +38,7 @@ jobs:
   upload:
     name: ${{ matrix.platform == 'ios' && 'App Store — iPhone and iPad' || 'App Store — Mac' }}
     # Both off would leave the matrix empty, which GitHub fails the run on.
-    if: ${{ github.ref == 'refs/heads/main' && (inputs.ios || inputs.macos) }}
+    if: ${{ inputs.ios || inputs.macos }}
     runs-on: ubuntu-latest
     environment: Production
     timeout-minutes: 15
@@ -51,6 +51,13 @@ jobs:
           - platform: ${{ !inputs.ios && 'ios' || 'none' }}
           - platform: ${{ !inputs.macos && 'mac' || 'none' }}
     steps:
+      # A failed step, not a skipped job: a run from another branch would otherwise end green, having sent nothing.
+      - name: Check the branch
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::The listing is sent from main only, not from ${GITHUB_REF}"
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@v7
         with:

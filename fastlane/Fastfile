@@ -166,7 +166,7 @@ end
 # version.xcconfig. The iOS listing stages them into fastlane/metadata/, next to its versioned copy;
 # the Mac's into a folder of its own, next to the Mac version's listing (stage_app_store_version_listing).
 def stage_release_notes(repo_root, metadata_root: File.join(repo_root, "fastlane", "metadata"), bucket: "ios",
-                        app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
+                        app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS, locales: nil)
   version, = app_version(repo_root)
   notes = release_notes_for_version(version, bucket, repo_root)
   if notes.empty?
@@ -175,7 +175,7 @@ def stage_release_notes(repo_root, metadata_root: File.join(repo_root, "fastlane
   end
 
   written = false
-  app_store_listing_locales(app_identifier: app_identifier, platform: platform).each do |locale|
+  (locales || app_store_listing_locales(app_identifier: app_identifier, platform: platform)).each do |locale|
     lang = locale.split("-").first.downcase
     items = notes[lang]
     next unless items
@@ -203,7 +203,13 @@ def stage_app_store_version_listing(repo_root, metadata_root, locales: nil)
 
     target = File.join(metadata_root, File.basename(source))
     FileUtils.mkdir_p(target)
-    APP_STORE_VERSION_LISTING_FILES.each { |file| FileUtils.cp(File.join(source, file), target) }
+    APP_STORE_VERSION_LISTING_FILES.each do |file|
+      path = File.join(source, file)
+      # Why: deliver leaves a field it has no file for as it is, so a missing file only skips that field.
+      next UI.important("No #{path}: that field is left as App Store Connect has it") unless File.exist?(path)
+
+      FileUtils.cp(path, target)
+    end
   end
 end
 
@@ -211,15 +217,19 @@ end
 # screenshots, and `mac submit` leaves a version missing a locale's screenshots unsubmitted. The editable version's
 # locales, the one deliver writes on; the live one's only before it exists. Needs the Spaceship session
 # app_store_api_key sets.
-def stage_mac_version_listing(repo_root, metadata_root)
+def stage_mac_version_listing(repo_root, metadata_root, locales = mac_version_locales)
+  stage_app_store_version_listing(repo_root, metadata_root, locales: locales)
+end
+
+# The locales of the Mac version deliver writes on: the editable one, or the live one before it exists.
+def mac_version_locales
   require "spaceship"
   platform = Spaceship::ConnectAPI::Platform::MAC_OS
   app = Spaceship::ConnectAPI::App.find(MAC_BUNDLE_ID)
   version = app.get_edit_app_store_version(platform: platform) || app.get_live_app_store_version(platform: platform)
   UI.user_error!("No Mac App Store version to read the locales of") if version.nil?
 
-  locales = version.get_app_store_version_localizations.map(&:locale)
-  stage_app_store_version_listing(repo_root, metadata_root, locales: locales)
+  version.get_app_store_version_localizations.map(&:locale)
 end
 
 # Sends the listing text under metadata_path to an App Store version: no binary, no screenshots, no
@@ -656,6 +666,7 @@ platform :ios do
         FileUtils.cp_r(File.dirname(description), metadata)
       end
       FileUtils.rm_f(Dir.glob(File.join(metadata, "*/release_notes.txt")))
+      # Why: no locale filter, unlike the Mac's: `ios submit` already sends every locale of the repo each release.
       upload_app_store_listing(api_key, metadata, app_identifier: APP_BUNDLE_ID, platform: "ios")
     end
   end
@@ -807,15 +818,20 @@ platform :mac do
       false
     end
 
+    # Read once, for the listing, the notes and the screenshot check. When it fails, the notes and the check
+    # look the locales up themselves, as they did before the listing was sent.
+    mac_locales = begin
+      mac_version_locales
+    rescue => e
+      UI.error("Could not read the Mac version's locales: #{e.message}")
+      nil
+    end
+
     Dir.mktmpdir("mac-metadata-") do |metadata|
       # Why: the Mac version keeps its own description and keywords, which App Store Connect left empty or
       # stale when it made the platform, so every release sends the versioned copy, notes or not. Non-fatal,
-      # as the notes are: a failed lookup leaves the listing as App Store Connect has it.
-      begin
-        stage_mac_version_listing(repo_root, metadata)
-      rescue => e
-        UI.error("Could not stage the Mac listing, continuing without it: #{e.message}")
-      end
+      # as the notes are: without the locales the listing stays as App Store Connect has it.
+      stage_mac_version_listing(repo_root, metadata, mac_locales) if mac_locales
 
       # Non-fatal, as for iOS: a failure here must not block shipping the build.
       has_release_notes = false
@@ -829,6 +845,7 @@ platform :mac do
             bucket: RELEASE_NOTES_MAC_BUCKET,
             app_identifier: MAC_BUNDLE_ID,
             platform: connect_platform,
+            locales: mac_locales,
           )
         rescue => e
           UI.error("Could not prepare the Mac release notes, continuing without them: #{e.message}")
@@ -843,7 +860,7 @@ platform :mac do
 
       # The Mac's screenshots go up by hand (`fastlane mac upload_screenshots`), as the iPhone's do.
       if submit
-        locales = app_store_listing_locales(app_identifier: MAC_BUNDLE_ID, platform: connect_platform)
+        locales = mac_locales || app_store_listing_locales(app_identifier: MAC_BUNDLE_ID, platform: connect_platform)
         incomplete = locales_missing_app_store_screenshots(
           locales,
           when_no_version: [],
@@ -863,7 +880,8 @@ platform :mac do
         pkg: File.join(repo_root, MAC_PKG),
         skip_binary_upload: true,
         metadata_path: metadata,
-        skip_metadata: false,
+        # Why: with nothing staged, deliver's metadata step would still rewrite the version's release settings.
+        skip_metadata: Dir.empty?(metadata),
         skip_screenshots: true,
         submit_for_review: submit,
         automatic_release: submit,
