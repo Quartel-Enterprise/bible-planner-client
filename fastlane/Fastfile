@@ -208,19 +208,28 @@ def stage_app_store_version_listing(repo_root, metadata_root, locales: nil)
 end
 
 # Stages the Mac version's listing for the locales it has: deliver would add a missing one to the version, with no
-# screenshots, and `mac submit` leaves a version missing a locale's screenshots unsubmitted.
+# screenshots, and `mac submit` leaves a version missing a locale's screenshots unsubmitted. The editable version's
+# locales, the one deliver writes on; the live one's only before it exists. Needs the Spaceship session
+# app_store_api_key sets.
 def stage_mac_version_listing(repo_root, metadata_root)
-  locales = app_store_listing_locales(app_identifier: MAC_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::MAC_OS)
+  require "spaceship"
+  platform = Spaceship::ConnectAPI::Platform::MAC_OS
+  app = Spaceship::ConnectAPI::App.find(MAC_BUNDLE_ID)
+  version = app.get_edit_app_store_version(platform: platform) || app.get_live_app_store_version(platform: platform)
+  UI.user_error!("No Mac App Store version to read the locales of") if version.nil?
+
+  locales = version.get_app_store_version_localizations.map(&:locale)
   stage_app_store_version_listing(repo_root, metadata_root, locales: locales)
 end
 
 # Sends the listing text under metadata_path to an App Store version: no binary, no screenshots, no
-# submission. APP_VERSION names the version, created when it is missing; unset, the editable one.
-def upload_app_store_listing(metadata_path, app_identifier:, platform:)
+# submission. APP_VERSION names the version, created when it is missing; unset or blank, the editable one.
+def upload_app_store_listing(api_key, metadata_path, app_identifier:, platform:)
+  app_version = ENV["APP_VERSION"].to_s.strip
   upload_to_app_store(
-    api_key: app_store_api_key,
+    api_key: api_key,
     app_identifier: app_identifier,
-    app_version: ENV["APP_VERSION"],
+    app_version: app_version.empty? ? nil : app_version,
     platform: platform,
     metadata_path: metadata_path,
     skip_binary_upload: true,
@@ -641,12 +650,13 @@ platform :ios do
   desc "screenshots, no submission. The `submit` lane sends the same text with every release."
   lane :upload_listing do
     repo_root = File.expand_path("..")
+    api_key = app_store_api_key
     Dir.mktmpdir("ios-listing-") do |metadata|
       Dir.glob(File.join(repo_root, "fastlane/metadata/*/description.txt")).each do |description|
         FileUtils.cp_r(File.dirname(description), metadata)
       end
       FileUtils.rm_f(Dir.glob(File.join(metadata, "*/release_notes.txt")))
-      upload_app_store_listing(metadata, app_identifier: APP_BUNDLE_ID, platform: "ios")
+      upload_app_store_listing(api_key, metadata, app_identifier: APP_BUNDLE_ID, platform: "ios")
     end
   end
 
@@ -870,9 +880,11 @@ platform :mac do
   desc "same text with every release."
   lane :upload_listing do
     repo_root = File.expand_path("..")
+    # Why: before the staging, whose locale lookup needs the Spaceship session this sets.
+    api_key = app_store_api_key
     Dir.mktmpdir("mac-listing-") do |metadata|
       stage_mac_version_listing(repo_root, metadata)
-      upload_app_store_listing(metadata, app_identifier: MAC_BUNDLE_ID, platform: "osx")
+      upload_app_store_listing(api_key, metadata, app_identifier: MAC_BUNDLE_ID, platform: "osx")
     end
   end
 
