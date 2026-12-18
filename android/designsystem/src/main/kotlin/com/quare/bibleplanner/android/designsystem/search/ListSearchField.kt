@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
 
 private const val DIMMED_PLACEHOLDER_ALPHA = 0.6f
-private const val FULL_PLACEHOLDER_ALPHA = 1f
 private val searchBarIconOffset = 4.dp
 
 /*
@@ -66,7 +66,7 @@ fun ListSearchField(
                 Text(
                     text = placeholder,
                     modifier = Modifier
-                        .alpha(if (isPlaceholderDimmed) DIMMED_PLACEHOLDER_ALPHA else FULL_PLACEHOLDER_ALPHA)
+                        .then(if (isPlaceholderDimmed) Modifier.alpha(DIMMED_PLACEHOLDER_ALPHA) else Modifier)
                         .fillMaxWidth(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -79,7 +79,13 @@ fun ListSearchField(
             trailingIcon = {
                 Box(modifier = Modifier.offset(x = -searchBarIconOffset)) {
                     if (synced.textFieldState.text.isNotEmpty()) {
-                        IconButton(onClick = onClear) {
+                        IconButton(
+                            onClick = {
+                                onClear()
+                                // Why: Episodes shows no query while loading, so its clear wouldn't come back.
+                                synced.textFieldState.clearText()
+                            },
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = clearContentDescription,
