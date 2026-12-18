@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
+import com.quare.bibleplanner.core.search.presentation.DelayedSearchTracker
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.feature.episodes.domain.model.EpisodeSeriesProgressModel
@@ -51,8 +52,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiActi
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,11 +102,10 @@ class EpisodesViewModel internal constructor(
 
     val actionWatcher: FlowWatcher<EpisodesUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
-    private val searchTrackDebounceDelay: Duration = 1.seconds
     private val voiceResultTrackTimeout: Duration = 10.seconds
     private val searchQuery = MutableStateFlow("")
     private val retryCount = MutableStateFlow(0)
-    private var searchTrackJob: Job? = null
+    private val searchTracker = DelayedSearchTracker(viewModelScope)
 
     // Why: null until the subscription is known, so a Pro person is never sent to the paywall on a fast tap.
     private var isPro: Boolean? = null
@@ -176,14 +174,15 @@ class EpisodesViewModel internal constructor(
             }
 
             EpisodesUiEvent.OnSearchClear -> {
-                searchTrackJob?.cancel()
+                searchTracker.cancel()
                 catalogSearcher.unpin()
                 searchQuery.value = ""
             }
 
             is EpisodesUiEvent.OnSearchSuggestionClick -> {
                 // Why: the typed text gave way to the tapped name, so the search it was waiting to track never ended.
-                searchTrackJob?.cancel()
+                searchTracker.cancel()
+                searchTracker.onQueryReplaced(event.suggestion.name)
                 catalogSearcher.pin(event.suggestion.id)
                 searchQuery.value = event.suggestion.name
             }
@@ -426,10 +425,7 @@ class EpisodesViewModel internal constructor(
 
     // Why: read when the typing stops, so is_corrected and is_reference describe the search the person ended on.
     private fun trackSearchUsed(query: String) {
-        searchTrackJob?.cancel()
-        if (query.isBlank()) return
-        searchTrackJob = viewModelScope.launch {
-            delay(searchTrackDebounceDelay)
+        searchTracker.onQueryChange(query = query) {
             val search = lastSearch
             trackEvent(
                 name = AnalyticsEventNames.EPISODES_SEARCH_USED,
@@ -505,7 +501,8 @@ class EpisodesViewModel internal constructor(
             return
         }
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
-        searchTrackJob?.cancel()
+        searchTracker.cancel()
+        searchTracker.onQueryReplaced(query)
         catalogSearcher.unpin()
         /*
          * Why: the sheet closes in the state that searches the spoken text, as the web field takes the query of the

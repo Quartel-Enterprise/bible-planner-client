@@ -6,7 +6,7 @@ Captures the user searching the Episodes tab, by a book's name or by a Bible ref
 
 ## When it fires
 
-User types in the Episodes search field. `OnSearchQueryChange` fires on every keystroke, so the ViewModel debounces it: it logs once the typing stops for a second, with a non-empty query.
+User types in the Episodes search field. `OnSearchQueryChange` fires on every keystroke, so the ViewModel debounces it: it logs once the typing stops for a second, with a non-empty query. The same text reported again (focus, recomposition) neither restarts the second nor logs twice. Clearing the field, tapping a suggestion or a spoken search before the second is up drops it.
 
 ## Trigger source
 

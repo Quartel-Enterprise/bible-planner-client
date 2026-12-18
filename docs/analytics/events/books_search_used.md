@@ -6,7 +6,7 @@ Captures the user searching for a book by name on the Books tab. Search usage re
 
 ## When it fires
 
-User types in the Books search field. `OnSearchQueryChange` fires on every keystroke, so instrumentation must debounce: log once per typing burst (or once per screen session) with a non-empty query.
+User types in the Books search field. `OnSearchQueryChange` fires on every keystroke, so the ViewModel debounces it: it logs once the typing stops for a second, once per typing burst, with a non-empty query. The same text reported again (focus, recomposition) neither restarts the second nor logs twice. Clearing the field or a spoken search before that second is up drops it. `is_corrected` and `is_reference` describe the results of the last keystroke, so a suggestion tapped before the second is up still logs the corrected query.
 
 ## Trigger source
 

@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
+import com.quare.bibleplanner.core.search.presentation.DelayedSearchTracker
 import com.quare.bibleplanner.core.search.presentation.FilterSelection
 import com.quare.bibleplanner.core.search.presentation.SortSelection
 import com.quare.bibleplanner.core.search.presentation.buildSearchCorrection
@@ -42,7 +43,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.getZoomedOrNull
 import com.quare.bibleplanner.feature.books.presentation.model.toAnalyticsValue
 import com.quare.bibleplanner.feature.books.presentation.model.toReadNavRoute
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,8 +51,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 class BooksViewModel internal constructor(
     private val booksRepository: BooksRepository,
@@ -135,8 +133,7 @@ class BooksViewModel internal constructor(
         exclusiveGroups = listOf(setOf(BookFilterType.OnlyRead, BookFilterType.OnlyUnread)),
     )
     private val sortSelection = SortSelection()
-    private var searchTrackJob: Job? = null
-    private val searchTrackDebounceDelay: Duration = 1.seconds
+    private val searchTracker = DelayedSearchTracker(viewModelScope)
     private var isTestamentMenuVisible: Boolean = false
     private var persistedTestamentValue: BookTestamentFilter? = null
 
@@ -171,6 +168,7 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnSearchSuggestionClick -> {
+                searchTracker.onQueryReplaced(event.suggestion.name)
                 nameSearch.pin(event.suggestion.id)
                 updateState(searchQuery = event.suggestion.name)
                 viewModelScope.launch {
@@ -299,6 +297,7 @@ class BooksViewModel internal constructor(
             }
 
             is BooksUiEvent.OnClearSearch -> {
+                searchTracker.cancel()
                 nameSearch.unpin()
                 updateState(searchQuery = "")
             }
@@ -369,7 +368,8 @@ class BooksViewModel internal constructor(
             return
         }
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
-        searchTrackJob?.cancel()
+        searchTracker.cancel()
+        searchTracker.onQueryReplaced(query)
         updateState(searchQuery = query)
         trackEvent(
             name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED,
@@ -432,15 +432,13 @@ class BooksViewModel internal constructor(
         navigator.navigate(passage.toReadNavRoute())
     }
 
+    // Why: read on the keystroke, so a suggestion tapped before the typing stops still tracks the corrected query.
     private fun trackSearchUsed(
         query: String,
         isCorrected: Boolean,
         isReference: Boolean,
     ) {
-        searchTrackJob?.cancel()
-        if (query.isBlank()) return
-        searchTrackJob = viewModelScope.launch {
-            delay(searchTrackDebounceDelay)
+        searchTracker.onQueryChange(query = query) {
             trackEvent(
                 name = AnalyticsEventNames.BOOKS_SEARCH_USED,
                 params = mapOf(

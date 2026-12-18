@@ -9,7 +9,8 @@ list grew long enough that people look a version up instead of scrolling, and ho
 
 The person types in the "Search versions" field. `OnSearchQueryChange` fires on every keystroke and the list follows
 each one, so the event is debounced: one second after the last keystroke, once per typing burst, with a non-empty
-query.
+query. The same text reported again (focus, recomposition) neither restarts the second nor logs twice, and
+clearing the filters or tapping a "Did you mean" suggestion before the second is up drops it.
 
 ## Trigger source
 
