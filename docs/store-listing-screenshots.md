@@ -105,6 +105,30 @@ the Mac's Google Chrome, or a Chrome on the `PATH`.
 The scripts' tests run in CI (`store-art-scripts` in `build-and-test`):
 `node --test 'scripts/store-screenshots/**/*.test.mjs'`. CI draws nothing: the captures need a Mac.
 
+## The search and header images
+
+Three images show outside the screenshots' shelf. `search-art.mjs` draws them from the captures the screenshots use,
+into `store_listings/search-art/<tag>/`, with the words of `listing-art/search-copy.tsv`:
+
+| Image | Size | Where it shows |
+| --- | --- | --- |
+| `header.png` | 3840x1646 | The top of the App Store's product page, on iOS and iPadOS 27 and later |
+| `search-results.png` | 3840x2560 | The App Store's search results, on the same versions |
+| `feature-graphic.png` | 1024x500 | Google Play's recommendations, and the cover of the listing's video |
+
+```bash
+node scripts/store-screenshots/listing-art/search-art.mjs                  # all three, needs the iPhone's captures
+ART_STORE=play node scripts/store-screenshots/listing-art/search-art.mjs   # the feature graphic alone
+```
+
+The day cards are the plan's first five days in the books order, each with a scene its chapters tell. Everything that
+says what the app does stays inside `safe` (Apple's art safe area), and the run stops when a word leaves it.
+
+`frame-play.sh` draws the feature graphic and stages it as `images/featureGraphic.png`, so it goes up with the
+screenshots. **Nothing uploads Apple's two**: they go up by hand in App Store Connect, under **Product Page Information ›
+Header and Search Results**, language by language, on the version open for editing. Spanish goes on both Spanish (Mexico)
+and Spanish (Spain).
+
 ## SwiftUI captures
 
 Every App Store shot is captured from the SwiftUI app itself, the way Blitz Split captures its own: a UI test

@@ -24,7 +24,7 @@ export const OUTPUT = join(ROOT, "store_listings/listing-art");
 const PAGES = join(ROOT, "build/outputs/listing-art-pages", String(process.pid));
 
 // The shelf's blues, one per image in order, around the logo's #4A6CF7: each runs into the next image's.
-const COLORS = ["#3D5FEA", "#2F4BC9", "#3A5AE0", "#2A43B8", "#2438A0", "#3D5FEA", "#2A43B8", "#2438A0", "#2F4BC9", "#3D5FEA"];
+export const COLORS = ["#3D5FEA", "#2F4BC9", "#3A5AE0", "#2A43B8", "#2438A0", "#3D5FEA", "#2A43B8", "#2438A0", "#2F4BC9", "#3D5FEA"];
 
 /**
  * The screens the art draws: the capture's file name, the module the Apple captures are filed under, and the theme the
@@ -300,7 +300,7 @@ export function statusBarOf(spec, layout, theme) {
   return `<div class="status" style="height:${p(32)};color:${color};font:500 ${p(14)}/1 var(--android)"><span style="position:absolute;left:${p(22)};top:${p(9)}">12:00</span><span class="icons" style="right:${p(18)};top:${p(9)};gap:${p(4)};height:${p(14)}"><i style="width:${p(14)}">${ANDROID_WIFI}</i><i style="width:${p(14)}">${ANDROID_SIGNAL}</i><i style="width:${p(14)}">${ANDROID_BATTERY}</i></span></div>`;
 }
 
-const CSS = `
+export const CSS = `
 :root{--ios:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Roboto,Arial,sans-serif;--android:Roboto,"Google Sans",Inter,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0}html,body{overflow:hidden;background:${COLORS[0]}}
 body{position:relative;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,Roboto,"Noto Sans",Arial,sans-serif;-webkit-font-smoothing:antialiased}

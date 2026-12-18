@@ -22,4 +22,5 @@ if [ "${SKIP_PLAY_CAPTURES:-false}" != "true" ]; then
     "$ROOT/gradlew" -p "$ROOT" capturePlayArt -PplayArt
 fi
 ART_STORE=play node "$ART/compose.mjs"
+ART_STORE=play node "$ART/search-art.mjs"
 node "$ART/stage-play.mjs"

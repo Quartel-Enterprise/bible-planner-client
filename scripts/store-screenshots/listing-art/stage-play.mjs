@@ -8,17 +8,25 @@
 //
 // Everything is checked before anything is replaced, and a locale's images/ folder is replaced whole, so a screen that
 // was renamed or dropped can't stay on the listing. The listing's words beside it are versioned and left alone.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { narrowed, readLocales, ROOT } from "../tables.mjs";
 import { OUTPUT, PLAY_DEVICES } from "./compose.mjs";
+import { SEARCH_OUTPUT } from "./search-art.mjs";
 import { planStaging, stage } from "./staging.mjs";
 
 export const METADATA = join(ROOT, "fastlane/metadata/android");
 export const IMAGE_TYPES = { play_phone: "phoneScreenshots", play_tablet_7: "sevenInchScreenshots", play_tablet_10: "tenInchScreenshots" };
 
-export function planPlayStaging({ locales, art = OUTPUT, metadata = METADATA }) {
-  return planStaging({
+/** The screenshots, and the feature graphic beside them, where `supply` reads each. */
+export function planPlayStaging({ locales, art = OUTPUT, search = SEARCH_OUTPUT, metadata = METADATA }) {
+  const graphics = locales.flatMap(({ tag, playLocales }) => {
+    const from = join(search, tag, "feature-graphic.png");
+    if (!existsSync(from)) throw new Error(`Nothing staged: no feature graphic in ${tag}: run search-art.mjs`);
+    return playLocales.map((playLocale) => ({ from, to: join(metadata, playLocale, "images", "featureGraphic.png") }));
+  });
+  const screenshots = planStaging({
     locales,
     devices: PLAY_DEVICES,
     art,
@@ -26,6 +34,7 @@ export function planPlayStaging({ locales, art = OUTPUT, metadata = METADATA }) 
     targetOf: (playLocale, device, name) => join(metadata, playLocale, "images", IMAGE_TYPES[device], name),
     folderOf: (playLocale) => join(metadata, playLocale, "images"),
   });
+  return { ...screenshots, copies: [...screenshots.copies, ...graphics] };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
