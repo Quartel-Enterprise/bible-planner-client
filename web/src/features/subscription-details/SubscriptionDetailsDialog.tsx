@@ -37,7 +37,9 @@ export function SubscriptionDetailsDialog() {
       const date = formatLocalDateTime(message.date, locale, { dateStyle: 'medium' }) ?? ''
       const text = {
         charged_today: strings.messageChargedToday,
-        starts_at_renewal: isAnnual ? strings.messageStartsAtRenewalAnnual(date) : strings.messageStartsAtRenewalMonthly(date),
+        billed_from_renewal: strings.messageBilledFromRenewal(date),
+        starts_at_renewal: strings.messageStartsAtRenewal(date),
+        switched_to_monthly: strings.messageSwitchedMonthly,
         undone: isAnnual ? strings.messageUndoneAnnual : strings.messageUndoneMonthly,
         failed: strings.messageFailed,
       }[message.message]

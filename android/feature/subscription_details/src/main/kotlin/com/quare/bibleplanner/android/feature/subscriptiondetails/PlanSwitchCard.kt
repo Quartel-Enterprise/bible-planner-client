@@ -186,6 +186,11 @@ private fun timingNote(
         R.string.subscription_details_note_charged_today_rest_refunded,
     )
 
+    PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL -> stringResource(
+        R.string.subscription_details_note_switched_now_billed_at_renewal,
+        renewalDate?.let { date -> rememberMediumDateLabel(date.date) }.orEmpty(),
+    )
+
     PlanSwitchTiming.AT_NEXT_RENEWAL -> stringResource(
         R.string.subscription_details_note_at_next_renewal,
         renewalDate?.let { date -> rememberMediumDateLabel(date.date) }.orEmpty(),

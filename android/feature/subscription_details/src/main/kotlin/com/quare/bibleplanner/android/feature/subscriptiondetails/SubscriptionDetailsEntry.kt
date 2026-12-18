@@ -62,14 +62,17 @@ private fun Context.toPlanChangeText(action: SubscriptionDetailsUiAction.ShowPla
     return when (action.message) {
         PlanChangeMessage.CHARGED_TODAY -> getString(R.string.subscription_details_message_charged_today)
 
-        PlanChangeMessage.STARTS_AT_RENEWAL -> getString(
-            if (isAnnual) {
-                R.string.subscription_details_message_starts_at_renewal_annual
-            } else {
-                R.string.subscription_details_message_starts_at_renewal_monthly
-            },
+        PlanChangeMessage.BILLED_FROM_RENEWAL -> getString(
+            R.string.subscription_details_message_billed_from_renewal,
             action.date?.let { date -> formatMediumDate(date) }.orEmpty(),
         )
+
+        PlanChangeMessage.STARTS_AT_RENEWAL -> getString(
+            R.string.subscription_details_message_starts_at_renewal,
+            action.date?.let { date -> formatMediumDate(date) }.orEmpty(),
+        )
+
+        PlanChangeMessage.SWITCHED_TO_MONTHLY -> getString(R.string.subscription_details_message_switched_monthly)
 
         PlanChangeMessage.UNDONE -> getString(
             if (isAnnual) {

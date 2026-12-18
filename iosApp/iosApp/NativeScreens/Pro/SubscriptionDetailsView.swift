@@ -251,9 +251,11 @@ struct SubscriptionDetailsView: View {
                     isBusy: loaded.isBusy
                 )
                 .disabled(!canAct)
-                Text(timingNote(planSwitch, renewal: loaded.expirationDate?.description, strings: strings))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if let note = timingNote(planSwitch, renewal: loaded.expirationDate?.description, strings: strings) {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(.vertical, 4)
         } header: {
@@ -283,16 +285,15 @@ struct SubscriptionDetailsView: View {
         }
     }
 
-    private func timingNote(_ planSwitch: PlanSwitchUiModel, renewal: String?, strings: ProText) -> String {
-        switch PlanSwitchTimingKind(planSwitch.timing) {
+    private func timingNote(_ planSwitch: PlanSwitchUiModel, renewal: String?, strings: ProText) -> String? {
+        let renewalText = renewal.map { strings.dateText(kotlinIsoDateTime: $0) } ?? ""
+        return switch PlanSwitchTimingKind(planSwitch.timing) {
         case .chargedTodayDaysAdded: strings.text("subscription_note_charged_today_days_added")
         case .chargedTodayRestRefunded: strings.text("subscription_note_charged_today_rest_refunded")
-        case .atNextRenewal:
-            strings.format(
-                "subscription_note_at_next_renewal",
-                renewal.map { strings.dateText(kotlinIsoDateTime: $0) } ?? ""
-            )
+        case .switchedNowBilledAtRenewal: strings.format("subscription_note_switched_now_billed_at_renewal", renewalText)
+        case .atNextRenewal: strings.format("subscription_note_at_next_renewal", renewalText)
         case .portal: strings.text("subscription_note_portal")
+        case .unknown: nil
         }
     }
 

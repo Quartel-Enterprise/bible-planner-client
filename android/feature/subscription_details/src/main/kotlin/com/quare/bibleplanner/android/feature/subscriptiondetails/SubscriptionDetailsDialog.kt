@@ -102,6 +102,11 @@ private fun ConfirmPlanSwitchDialog(
                         R.string.subscription_details_confirm_body_charged_today_rest_refunded,
                     )
 
+                    PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL -> stringResource(
+                        R.string.subscription_details_confirm_body_switched_now_billed_at_renewal,
+                        renewal,
+                    )
+
                     PlanSwitchTiming.AT_NEXT_RENEWAL -> stringResource(
                         R.string.subscription_details_confirm_body_at_next_renewal,
                         renewal,

@@ -136,6 +136,7 @@
 "subscription_note_charged_today_days_added" = "Vale na hora. A Google Play cobra o plano anual hoje e soma ao seu ano os dias que faltam do plano mensal.";
 "subscription_note_charged_today_rest_refunded" = "Vale na hora. A App Store cobra o plano anual hoje e devolve a parte do mês que você não usou.";
 "subscription_note_at_next_renewal" = "Começa na próxima renovação, em %1$@. Nada é cobrado hoje.";
+"subscription_note_switched_now_billed_at_renewal" = "Vale na hora. Nada é cobrado hoje: o valor mensal é cobrado a partir da próxima renovação, em %1$@.";
 "subscription_note_portal" = "Abre o portal do assinante, onde a troca é feita.";
 "subscription_manage_section" = "Gerenciar";
 "subscription_cancel_subscription" = "Cancelar assinatura";
@@ -157,6 +158,7 @@
 "subscription_confirm_body_charged_today_days_added" = "O plano anual começa agora. A Google Play cobra o valor cheio hoje, e os dias que faltam do plano mensal são somados ao seu ano, para você não pagar por eles duas vezes.";
 "subscription_confirm_body_charged_today_rest_refunded" = "O plano anual começa agora. A App Store cobra o valor hoje e devolve a parte deste mês que você não usou.";
 "subscription_confirm_body_at_next_renewal" = "O plano mensal começa na próxima renovação, em %1$@. Nada é cobrado hoje, e você mantém tudo até lá.";
+"subscription_confirm_body_switched_now_billed_at_renewal" = "Você passa para o plano mensal agora e segue Pro sem interrupção. Nada é cobrado hoje: a Google Play cobra o valor mensal a partir da próxima renovação, em %1$@.";
 "subscription_confirm_body_portal" = "A troca é feita no portal do assinante, em uma nova aba.";
 "subscription_confirm_change" = "Confirmar troca";
 "subscription_open_portal" = "Abrir portal";
@@ -172,8 +174,9 @@
 "subscription_cancel_note_app_store" = "A App Store abre aqui mesmo para você concluir.";
 "subscription_cancel_note_portal" = "O portal do assinante abre em uma nova aba.";
 "subscription_message_charged_today" = "Pronto! Agora você está no plano anual. A cobrança foi feita hoje.";
-"subscription_message_starts_at_renewal_annual" = "Pronto! O plano anual começa na próxima renovação, em %1$@.";
-"subscription_message_starts_at_renewal_monthly" = "Pronto! O plano mensal começa na próxima renovação, em %1$@.";
+"subscription_message_billed_from_renewal" = "Pronto! Agora você está no plano mensal, com a primeira cobrança em %1$@.";
+"subscription_message_starts_at_renewal" = "Pronto! O plano mensal começa na próxima renovação, em %1$@.";
+"subscription_message_switched_monthly" = "Pronto! Agora você está no plano mensal.";
 "subscription_message_undone_annual" = "Troca desfeita. Você segue no plano anual.";
 "subscription_message_undone_monthly" = "Troca desfeita. Você segue no plano mensal.";
 "subscription_message_failed" = "Não foi possível trocar o plano. Tente de novo.";

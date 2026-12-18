@@ -423,7 +423,7 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a Google Play annual plan sold here WHEN observing THEN offers the monthly plan at the renewal`() =
+    fun `GIVEN a Google Play annual plan sold here WHEN observing THEN offers monthly now billed at the renewal`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(status = playAnnual)
@@ -432,7 +432,7 @@ internal class SubscriptionDetailsViewModelTest {
             val state = loadedState()
 
             // Then
-            assertEquals(PlanSwitchTiming.AT_NEXT_RENEWAL, state.planSwitch?.timing)
+            assertEquals(PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL, state.planSwitch?.timing)
         }
 
     @Test
@@ -824,7 +824,7 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN Google Play applies the monthly plan WHEN confirming THEN shows it starts at renewal as applied`() =
+    fun `GIVEN Google Play applies the monthly plan WHEN confirming THEN shows it billed from renewal as applied`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -841,7 +841,7 @@ internal class SubscriptionDetailsViewModelTest {
                 listOf(
                     listOf(
                         SubscriptionDetailsUiAction.ShowPlanChangeMessage(
-                            message = PlanChangeMessage.STARTS_AT_RENEWAL,
+                            message = PlanChangeMessage.BILLED_FROM_RENEWAL,
                             plan = ProPlanType.MONTHLY,
                             date = expirationDate,
                         ),
@@ -854,6 +854,32 @@ internal class SubscriptionDetailsViewModelTest {
                     ),
                 ),
                 listOf(actions, trackedParams(AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_COMPLETED)),
+            )
+        }
+
+    @Test
+    fun `GIVEN a monthly switch without a renewal date WHEN confirming THEN shows it switched without a date`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = playAnnual.copy(expirationDate = null),
+                changeResult = Result.success(PlanChangeOutcome.APPLIED),
+            )
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnConfirmPlanSwitch)
+
+            // Then
+            assertEquals(
+                listOf<SubscriptionDetailsUiAction>(
+                    SubscriptionDetailsUiAction.ShowPlanChangeMessage(
+                        message = PlanChangeMessage.SWITCHED_TO_MONTHLY,
+                        plan = ProPlanType.MONTHLY,
+                        date = null,
+                    ),
+                ),
+                actions,
             )
         }
 

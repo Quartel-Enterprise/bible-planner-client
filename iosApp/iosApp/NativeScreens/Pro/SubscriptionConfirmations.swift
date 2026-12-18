@@ -28,18 +28,22 @@ struct SubscriptionSwitchConfirmation: View {
                 strings.text("subscription_new_plan"),
                 value: [strings.planName(target), planSwitch.targetPriceText].compactMap { $0 }.joined(separator: " · ")
             )
-            Text(bodyText(timing, renewal: renewal))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if let body = bodyText(timing, renewal: renewal) {
+                Text(body)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
-    private func bodyText(_ timing: PlanSwitchTimingKind, renewal: String) -> String {
+    private func bodyText(_ timing: PlanSwitchTimingKind, renewal: String) -> String? {
         switch timing {
         case .chargedTodayDaysAdded: strings.text("subscription_confirm_body_charged_today_days_added")
         case .chargedTodayRestRefunded: strings.text("subscription_confirm_body_charged_today_rest_refunded")
+        case .switchedNowBilledAtRenewal: strings.format("subscription_confirm_body_switched_now_billed_at_renewal", renewal)
         case .atNextRenewal: strings.format("subscription_confirm_body_at_next_renewal", renewal)
         case .portal: strings.text("subscription_confirm_body_portal")
+        case .unknown: nil
         }
     }
 }

@@ -136,6 +136,7 @@
 "subscription_note_charged_today_days_added" = "Starts now. Google Play charges the annual price today and adds the days left on your monthly plan to your year.";
 "subscription_note_charged_today_rest_refunded" = "Starts now. The App Store charges the annual price today and refunds the unused part of your month.";
 "subscription_note_at_next_renewal" = "Starts at your next renewal, on %1$@. Nothing is charged today.";
+"subscription_note_switched_now_billed_at_renewal" = "Switches now. Nothing is charged today: the monthly price is charged from your next renewal, on %1$@.";
 "subscription_note_portal" = "Opens the subscriber portal, where the change is made.";
 "subscription_manage_section" = "Manage";
 "subscription_cancel_subscription" = "Cancel subscription";
@@ -157,6 +158,7 @@
 "subscription_confirm_body_charged_today_days_added" = "The annual plan starts now. Google Play charges its full price today, and the days left on your monthly plan are added to your year, so you don't pay for them twice.";
 "subscription_confirm_body_charged_today_rest_refunded" = "The annual plan starts now. The App Store charges its price today and refunds the part of this month you haven't used.";
 "subscription_confirm_body_at_next_renewal" = "The monthly plan starts at your next renewal, on %1$@. Nothing is charged today, and you keep everything until then.";
+"subscription_confirm_body_switched_now_billed_at_renewal" = "You move to the monthly plan now and stay Pro without a break. Nothing is charged today: Google Play charges the monthly price from your next renewal, on %1$@.";
 "subscription_confirm_body_portal" = "The change is made in the subscriber portal, in a new tab.";
 "subscription_confirm_change" = "Confirm change";
 "subscription_open_portal" = "Open portal";
@@ -172,8 +174,9 @@
 "subscription_cancel_note_app_store" = "The App Store opens right here so you can finish.";
 "subscription_cancel_note_portal" = "The subscriber portal opens in a new tab.";
 "subscription_message_charged_today" = "Done! You're on the annual plan now. It was charged today.";
-"subscription_message_starts_at_renewal_annual" = "Done! The annual plan starts at your next renewal, on %1$@.";
-"subscription_message_starts_at_renewal_monthly" = "Done! The monthly plan starts at your next renewal, on %1$@.";
+"subscription_message_billed_from_renewal" = "Done! You're on the monthly plan now, first charged on %1$@.";
+"subscription_message_starts_at_renewal" = "Done! The monthly plan starts at your next renewal, on %1$@.";
+"subscription_message_switched_monthly" = "Done! You're on the monthly plan now.";
 "subscription_message_undone_annual" = "Change undone. You stay on the annual plan.";
 "subscription_message_undone_monthly" = "Change undone. You stay on the monthly plan.";
 "subscription_message_failed" = "Couldn't change the plan. Please try again.";

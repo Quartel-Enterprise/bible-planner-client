@@ -185,6 +185,7 @@ function SwitchCard({ state, strings, events }: SectionProps) {
   const notes: Record<string, string> = {
     charged_today_days_added: strings.noteChargedTodayDaysAdded,
     charged_today_rest_refunded: strings.noteChargedTodayRestRefunded,
+    switched_now_billed_at_renewal: strings.noteSwitchedNowBilledAtRenewal(renewal),
     at_next_renewal: strings.noteAtNextRenewal(renewal),
     in_portal: strings.notePortal,
   }
@@ -278,6 +279,7 @@ function Confirmations({ state, strings, events }: SectionProps) {
     const bodies: Record<string, string> = {
       charged_today_days_added: strings.confirmBodyChargedTodayDaysAdded,
       charged_today_rest_refunded: strings.confirmBodyChargedTodayRestRefunded,
+      switched_now_billed_at_renewal: strings.confirmBodySwitchedNowBilledAtRenewal(renewal),
       at_next_renewal: strings.confirmBodyAtNextRenewal(renewal),
       in_portal: strings.confirmBodyPortal,
     }

@@ -124,11 +124,14 @@ enum SubscriptionManagementKind: String {
 enum PlanSwitchTimingKind: String {
     case chargedTodayDaysAdded = "CHARGED_TODAY_DAYS_ADDED"
     case chargedTodayRestRefunded = "CHARGED_TODAY_REST_REFUNDED"
+    case switchedNowBilledAtRenewal = "SWITCHED_NOW_BILLED_AT_RENEWAL"
     case atNextRenewal = "AT_NEXT_RENEWAL"
     case portal = "IN_PORTAL"
+    /// A timing this app doesn't know yet: the page then promises nothing about charges.
+    case unknown = ""
 
     init(_ timing: PlanSwitchTiming) {
-        self = PlanSwitchTimingKind(rawValue: timing.name) ?? .chargedTodayRestRefunded
+        self = PlanSwitchTimingKind(rawValue: timing.name) ?? .unknown
     }
 }
 
