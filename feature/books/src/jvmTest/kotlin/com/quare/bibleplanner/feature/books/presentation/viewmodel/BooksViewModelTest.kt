@@ -1643,6 +1643,23 @@ internal class BooksViewModelTest {
         }
 
     @Test
+    fun `GIVEN a tracked search and a tapped suggestion WHEN typing the same query again THEN tracks it again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(loadBookNames = LoadBookNames { tiedBookNames })
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax"))
+            advanceUntilIdle()
+            sendEvent(BooksUiEvent.OnSearchSuggestionClick(successState().searchCorrection!!.suggestions.single()))
+
+            // When
+            sendEvent(BooksUiEvent.OnSearchQueryChange("Jonax"))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(2, trackedEvents.count { it.first == AnalyticsEventNames.BOOKS_SEARCH_USED })
+        }
+
+    @Test
     fun `GIVEN favorites WHEN misspelling a book that is not one THEN shows no books nor correction`() =
         runTest(testDispatcher) {
             // Given
@@ -2626,6 +2643,21 @@ internal class BooksViewModelTest {
 
             // When
             sendEvent(BooksUiEvent.OnVoiceSearchResult("Matthew"))
+            advanceUntilIdle()
+
+            // Then
+            assertTrue(trackedEvents.none { (name, _) -> name == AnalyticsEventNames.BOOKS_SEARCH_USED })
+        }
+
+    @Test
+    fun `GIVEN a typed search pending tracking WHEN clearing the search THEN does not track it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BooksUiEvent.OnSearchQueryChange("gen"))
+
+            // When
+            sendEvent(BooksUiEvent.OnClearSearch)
             advanceUntilIdle()
 
             // Then

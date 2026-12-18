@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
+import com.quare.bibleplanner.core.search.presentation.DelayedSearchTracker
 import com.quare.bibleplanner.core.search.presentation.FilterSelection
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
@@ -24,16 +25,12 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersi
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.toAnalyticsValue
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 class BibleVersionViewModel internal constructor(
     private val setSelectedVersion: SetSelectedVersion,
@@ -45,7 +42,6 @@ class BibleVersionViewModel internal constructor(
     trackEvent: TrackEvent,
     uiStateFactory: BibleVersionsUiStateFactory,
 ) : TrackedViewModel<BibleVersionUiEvent>(trackEvent) {
-    private val searchTrackDebounceDelay: Duration = 1.seconds
     private val filterOptions: List<BibleVersionFilterType> =
         listOf(BibleVersionFilterType.Downloaded) + Language.entries.map(BibleVersionFilterType::ByLanguage)
     private val filterSelection = FilterSelection(
@@ -55,7 +51,7 @@ class BibleVersionViewModel internal constructor(
             .map { group -> filterOptions.filter { type -> type.group == group }.toSet() },
     )
     private val filters = MutableStateFlow(createFilters(query = ""))
-    private var searchTrackJob: Job? = null
+    private val searchTracker = DelayedSearchTracker(viewModelScope)
 
     val uiState: StateFlow<BibleVersionsUiState> = uiStateFactory
         .create(filters)
@@ -107,12 +103,9 @@ class BibleVersionViewModel internal constructor(
         trackSearchUsed(query)
     }
 
-    // Why: the list follows every keystroke, so one event per typing burst, sent once the person stops typing.
+    // Why: the count is read once the typing stops, so it is the result of the search the person ended on.
     private fun trackSearchUsed(query: String) {
-        searchTrackJob?.cancel()
-        if (query.isBlank()) return
-        searchTrackJob = viewModelScope.launch {
-            delay(searchTrackDebounceDelay)
+        searchTracker.onQueryChange(query = query) {
             val resultCount = (uiState.value as? BibleVersionsUiState.Success)
                 ?.groups
                 ?.sumOf { it.versions.size }
@@ -144,7 +137,7 @@ class BibleVersionViewModel internal constructor(
 
     private fun clearFilters() {
         // Why: a search still waiting to be tracked would report the whole list as its result count.
-        searchTrackJob?.cancel()
+        searchTracker.cancel()
         filterSelection.clear()
         filters.value = createFilters(query = "")
     }
