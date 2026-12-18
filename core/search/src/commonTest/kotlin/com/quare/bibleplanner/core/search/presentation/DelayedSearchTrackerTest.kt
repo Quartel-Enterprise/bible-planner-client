@@ -281,6 +281,20 @@ internal class DelayedSearchTrackerTest {
             assertEquals(emptyList(), tracked)
         }
 
+    @Test
+    fun `GIVEN a pending query WHEN reported again with newer results THEN tracks the newer results once`() =
+        testScope.runTest {
+            // Given
+            tracker.onQueryChange(query = "genezis") { tracked += "not corrected" }
+
+            // When
+            tracker.onQueryChange(query = "genezis") { tracked += "corrected" }
+            wait(trackDelay)
+
+            // Then
+            assertEquals(listOf("corrected"), tracked)
+        }
+
     private fun type(query: String) {
         tracker.onQueryChange(
             query = query,

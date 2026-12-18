@@ -14,6 +14,7 @@ class DelayedSearchTracker(
     private val trackDelay: Duration = 1.seconds
     private var trackJob: Job? = null
     private var lastQuery: String? = null
+    private var pendingTrack: (() -> Unit)? = null
 
     // Why: [track] runs after the delay, so it can read the results of the search the person ended on.
     fun onQueryChange(
@@ -21,13 +22,21 @@ class DelayedSearchTracker(
         track: () -> Unit,
     ) {
         // Why: a field can report the text it already holds (focus, recomposition), which is no new typing.
-        if (query == lastQuery) return
+        if (query == lastQuery) {
+            // Why: the repeat may carry results that loaded since, which the pending search should report.
+            if (pendingTrack != null) pendingTrack = track
+            return
+        }
         lastQuery = query
         trackJob?.cancel()
+        pendingTrack = null
         if (query.isBlank()) return
+        pendingTrack = track
         trackJob = scope.launch {
             delay(trackDelay)
-            track()
+            val pending = pendingTrack
+            pendingTrack = null
+            pending?.invoke()
         }
     }
 
@@ -40,6 +49,7 @@ class DelayedSearchTracker(
     fun cancel() {
         trackJob?.cancel()
         trackJob = null
+        pendingTrack = null
         lastQuery = null
     }
 }
