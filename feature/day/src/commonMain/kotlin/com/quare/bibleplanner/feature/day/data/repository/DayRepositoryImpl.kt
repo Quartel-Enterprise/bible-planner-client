@@ -55,11 +55,10 @@ internal class DayRepositoryImpl(
     }
 
     override fun getReadTimestampsFlow(): Flow<Map<PlanDayLocationModel, Long>> = dayLocalDataSource
-        .getDaysWithReadTimestampFlow()
+        .getDayReadTimestampsFlow()
         .map { entities ->
             entities
                 .mapNotNull { entity ->
-                    val readTimestamp = entity.readTimestamp ?: return@mapNotNull null
                     // Why: synced rows come unchecked, and a newer app may have a plan this one doesn't know.
                     val readingPlanType = ReadingPlanType.entries.find { it.name == entity.readingPlanType }
                         ?: return@mapNotNull null
@@ -67,7 +66,7 @@ internal class DayRepositoryImpl(
                         weekNumber = entity.weekNumber,
                         dayNumber = entity.dayNumber,
                         readingPlanType = readingPlanType,
-                    ) to readTimestamp
+                    ) to entity.readTimestamp
                 }.toMap()
             // Why: Room emits on every write to the table, notes and sync flags included.
         }.distinctUntilChanged()

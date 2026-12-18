@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.Milestone
+import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.OverallProgress
 import com.quare.bibleplanner.feature.readingplan.domain.model.PlanMotivationMessage.Streak
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.GetPlanMotivationMessage
 import kotlinx.coroutines.flow.first
@@ -128,6 +129,23 @@ internal class ObservePlansByWeekUseCaseTest {
         // Then
         assertEquals(now, plans.chronologicalOrder.getDay(1).readTimestamp)
     }
+
+    @Test
+    fun `GIVEN old chapters dated at once by the first sign in WHEN observing THEN they are not read today`() =
+        runTest {
+            // Given
+            prepareScenario(
+                readChapters = (1..CHAPTERS).associateWith { now },
+                storedTimestamps = emptyMap(),
+                hasUnreadBooks = true,
+            )
+
+            // When
+            val plans = observePlansByWeek().first()
+
+            // Then
+            assertEquals(OverallProgress.Zero, getMessage(plans))
+        }
 
     private fun daysAgo(count: Int): Long = (now.milliseconds - count.days).inWholeMilliseconds
 

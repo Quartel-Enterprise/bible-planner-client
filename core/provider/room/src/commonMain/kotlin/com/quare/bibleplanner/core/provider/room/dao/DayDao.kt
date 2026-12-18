@@ -6,6 +6,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Update
 import com.quare.bibleplanner.core.provider.room.entity.DayEntity
+import com.quare.bibleplanner.core.provider.room.relation.DayReadTimestamp
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -40,8 +41,10 @@ interface DayDao {
         readingPlanType: String,
     ): List<DayEntity>
 
-    @Query("SELECT * FROM days WHERE readTimestamp IS NOT NULL")
-    fun getDaysWithReadTimestampFlow(): Flow<List<DayEntity>>
+    @Query(
+        "SELECT weekNumber, dayNumber, readingPlanType, readTimestamp FROM days WHERE readTimestamp IS NOT NULL",
+    )
+    fun getDayReadTimestampsFlow(): Flow<List<DayReadTimestamp>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDay(day: DayEntity): Long

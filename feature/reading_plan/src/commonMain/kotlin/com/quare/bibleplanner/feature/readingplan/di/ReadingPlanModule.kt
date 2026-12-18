@@ -49,7 +49,12 @@ val readingPlanModule = module {
     factoryOf(::ResolveResumeReadTargetUseCase).bind<ResolveResumeReadTarget>()
     factoryOf(::BibleProgressMilestoneTracker)
     factoryOf(::ReadingStreakMilestoneTracker)
-    factoryOf(::ObservePlansByWeekUseCase).bind<ObservePlansByWeek>()
+    factory<ObservePlansByWeek> {
+        ObservePlansByWeekUseCase(
+            getPlansByWeek = get(),
+            dayRepository = get(),
+        )
+    }
     factory<UpdateDayReadStatus> { UpdateDayReadStatus(get<UpdateDayReadStatusUseCase>()::invoke) }
 
     viewModelOf(::ReadingPlanViewModel)
