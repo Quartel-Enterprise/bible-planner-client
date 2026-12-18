@@ -55,12 +55,7 @@ class BibleVersionViewModel internal constructor(
             .filter(BibleVersionFilterGroup::isExclusive)
             .map { group -> filterOptions.filter { type -> type.group == group }.toSet() },
     )
-    private val filters = MutableStateFlow(
-        createFilters(
-            query = "",
-            pinnedVersionId = null,
-        ),
-    )
+    private val filters = MutableStateFlow(createClearedFilters())
     private var searchTrackJob: Job? = null
 
     val uiState: StateFlow<BibleVersionsUiState> = uiStateFactory
@@ -153,12 +148,7 @@ class BibleVersionViewModel internal constructor(
 
     private fun toggleFilter(filterType: BibleVersionFilterType) {
         val isActive = filterSelection.toggle(filterType)
-        filters.update {
-            createFilters(
-                query = it.query,
-                pinnedVersionId = it.pinnedVersionId,
-            )
-        }
+        filters.update(::createSelectedFilters)
         trackEvent(
             name = AnalyticsEventNames.BIBLE_VERSION_FILTER_TOGGLED,
             params = buildMap {
@@ -175,28 +165,23 @@ class BibleVersionViewModel internal constructor(
         // Why: a search still waiting to be tracked would report the whole list as its result count.
         searchTrackJob?.cancel()
         filterSelection.clear()
-        filters.value = createFilters(
-            query = "",
-            pinnedVersionId = null,
-        )
+        filters.value = createClearedFilters()
     }
 
     private fun updateFilterSelection(change: () -> Unit) {
         change()
-        filters.update {
-            createFilters(
-                query = it.query,
-                pinnedVersionId = it.pinnedVersionId,
-            )
-        }
+        filters.update(::createSelectedFilters)
     }
 
-    private fun createFilters(
-        query: String,
-        pinnedVersionId: String?,
-    ): BibleVersionFilters = BibleVersionFilters(
-        query = query,
-        pinnedVersionId = pinnedVersionId,
+    private fun createClearedFilters(): BibleVersionFilters = BibleVersionFilters(
+        query = "",
+        pinnedVersionId = null,
+        activeFilters = filterSelection.activeTypes,
+        isFilterMenuVisible = filterSelection.isMenuVisible,
+    )
+
+    // Why: the filter selection changed, so what was typed and the pinned suggestion carry over as they were.
+    private fun createSelectedFilters(current: BibleVersionFilters): BibleVersionFilters = current.copy(
         activeFilters = filterSelection.activeTypes,
         isFilterMenuVisible = filterSelection.isMenuVisible,
     )

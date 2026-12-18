@@ -15,6 +15,7 @@ import kotlin.reflect.KType
 import kotlin.reflect.KTypeParameter
 import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.primaryConstructor
+import kotlin.reflect.full.withNullability
 import kotlin.reflect.jvm.isAccessible
 
 /*
@@ -65,9 +66,10 @@ class ArgumentDecoder(
                 val element = arguments[parameter.name]
                 when {
                     element != null -> parameter to decode(
-                        type = (parameter.type.classifier as? KTypeParameter)?.let(
-                            typeArguments::get,
-                        ) ?: parameter.type,
+                        type = getResolvedType(
+                            type = parameter.type,
+                            typeArguments = typeArguments,
+                        ),
                         element = element,
                     )
 
@@ -81,6 +83,15 @@ class ArgumentDecoder(
                 }
             }.toMap()
     }
+
+    // Why: a K? parameter stays nullable once K is resolved, so a JSON null still reads as null.
+    private fun getResolvedType(
+        type: KType,
+        typeArguments: Map<KTypeParameter, KType>,
+    ): KType = (type.classifier as? KTypeParameter)
+        ?.let(typeArguments::get)
+        ?.let { argument -> if (type.isMarkedNullable) argument.withNullability(true) else argument }
+        ?: type
 
     fun getSignature(parameters: List<KParameter>): String = parameters
         .filter { parameter -> parameter.kind == KParameter.Kind.VALUE }

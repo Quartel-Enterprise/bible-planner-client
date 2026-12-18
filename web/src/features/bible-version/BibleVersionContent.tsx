@@ -1,5 +1,5 @@
 import { Download, Languages, Pause, Play, RefreshCw, SearchX, Trash2, X, type LucideIcon } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { LoadingState } from '@/components/LoadingState'
@@ -13,7 +13,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { ListFilterMenu } from '@/features/search/ListMenus'
 import type { SearchSuggestion } from '@/features/search/model'
 import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
-import type { SearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
+import { type SearchFieldReplacement, useSearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
@@ -252,7 +252,7 @@ function BibleVersionBody({
   isDialog: boolean
 }) {
   const { bibleVersion: strings } = useMessages()
-  const [searchField, setSearchField] = useState<SearchFieldReplacement | null>(null)
+  const { replacement: searchField, replace: resetSearchField } = useSearchFieldReplacement(state)
   if (state?.status === 'error') {
     return (
       <div className="flex flex-col items-center gap-4 py-4 text-center">
@@ -268,9 +268,6 @@ function BibleVersionBody({
     )
   }
   if (state?.status !== 'success') return <LoadingState />
-  const resetSearchField = (query: string) => {
-    setSearchField({ version: (searchField?.version ?? 0) + 1, query })
-  }
   const clear = () => {
     resetSearchField('')
     events.handleClearFilters()

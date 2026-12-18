@@ -57,9 +57,10 @@ internal class BibleVersionMatcher(
         val allowedIds = bibles
             .filter { bible -> isAllowed(bible, activeFilters) }
             .map { bible -> bible.version.id }
+        val allowedIdSet = allowedIds.toSet()
         if (query.isBlank()) {
             return BibleVersionMatch(
-                ids = allowedIds.toSet(),
+                ids = allowedIdSet,
                 correction = null,
             )
         }
@@ -94,7 +95,7 @@ internal class BibleVersionMatcher(
                 typedQuery = query,
                 names = names,
                 shownIds = shownIds,
-                isAllowed = { id -> id in allowedIds },
+                isAllowed = allowedIdSet::contains,
             ),
         )
     }

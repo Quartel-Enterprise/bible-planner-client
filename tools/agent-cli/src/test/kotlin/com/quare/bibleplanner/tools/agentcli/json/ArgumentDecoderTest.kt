@@ -100,7 +100,7 @@ internal class ArgumentDecoderTest {
     @Test
     fun `GIVEN a generic class argument WHEN building the event THEN reads its type parameter as declared`() {
         // Given
-        val arguments = """{"labeled": {"id": "NVI", "label": "Nova Versão Internacional"}}"""
+        val arguments = """{"labeled": {"id": "NVI", "parentId": "NVT", "label": "Nova Versão Internacional"}}"""
 
         // When
         val event = build(SampleUiEvent.OnLabeled::class, arguments)
@@ -110,6 +110,28 @@ internal class ArgumentDecoderTest {
             expected = SampleUiEvent.OnLabeled(
                 labeled = SampleLabeled(
                     id = "NVI",
+                    parentId = "NVT",
+                    label = "Nova Versão Internacional",
+                ),
+            ),
+            actual = event,
+        )
+    }
+
+    @Test
+    fun `GIVEN a null for a nullable type parameter WHEN building the event THEN reads it as null`() {
+        // Given
+        val arguments = """{"labeled": {"id": "NVI", "parentId": null, "label": "Nova Versão Internacional"}}"""
+
+        // When
+        val event = build(SampleUiEvent.OnLabeled::class, arguments)
+
+        // Then
+        assertEquals(
+            expected = SampleUiEvent.OnLabeled(
+                labeled = SampleLabeled(
+                    id = "NVI",
+                    parentId = null,
                     label = "Nova Versão Internacional",
                 ),
             ),

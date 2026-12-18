@@ -8,10 +8,10 @@ export interface SearchFieldReplacement {
 
 /*
  * Why: the search field keeps its own text, so a text put in it from outside (a tapped suggestion, or the spoken text
- * once a voice search ends) mounts a new field that starts from it. state is the tab's, null while it loads; replace
- * puts a text in the field.
+ * once a voice search ends) mounts a new field that starts from it. state is the screen's, null while it loads, and has
+ * no voiceSearch where the screen has no voice search; replace puts a text in the field.
  */
-export function useSearchFieldReplacement(state: { voiceSearch: string; searchQuery: string } | null | undefined) {
+export function useSearchFieldReplacement(state: { voiceSearch?: string; searchQuery: string } | null | undefined) {
   const [replacement, setReplacement] = useState<SearchFieldReplacement | null>(null)
   const [seenVoiceSearch, setSeenVoiceSearch] = useState(state?.voiceSearch)
   const replace = (query: string) => {
