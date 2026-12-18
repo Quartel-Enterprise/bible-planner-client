@@ -5,18 +5,21 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.bibleversion.presentation.BibleVersionViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
+import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use the sealed BibleVersionsUiState, an enum or a Long, so the versions cross as plain
  * values: status is "loading", "error" or "success", and groups (empty until it succeeds, or when nothing matches)
  * keep the order the ViewModel gives the languages. A filter option's type is "downloaded" or a language's locale tag,
- * as group.language is.
+ * as group.language is. searchCorrection is set when a typo shows the closest name's versions; its suggestion ids are
+ * version ids.
  */
 class JsBibleVersionsState internal constructor(
     val status: String,
     val groups: Array<JsBibleVersionGroup>,
     val searchQuery: String,
+    val searchCorrection: JsSearchCorrection?,
     val filterOptions: Array<JsFilterOption>,
     val isFiltering: Boolean,
     val hasNoResults: Boolean,
@@ -87,6 +90,14 @@ class BibleVersionPresenter {
 
     fun handleSearchQueryChange(query: String) {
         send(BibleVersionUiEvent.OnSearchQueryChange(query))
+    }
+
+    // Why: a suggestion no longer on screen (the search changed meanwhile) is ignored, and false tells the field so.
+    fun handleSearchSuggestionClick(versionId: String): Boolean {
+        val state = holder.viewModel.uiState.value as? BibleVersionsUiState.Success ?: return false
+        val suggestion = state.searchCorrection?.suggestions?.find { it.id == versionId } ?: return false
+        send(BibleVersionUiEvent.OnSearchSuggestionClick(suggestion))
+        return true
     }
 
     fun handleFilterToggle(filter: String) {

@@ -12,8 +12,12 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KParameter
 import kotlin.reflect.KType
+import kotlin.reflect.KTypeParameter
+import kotlin.reflect.KTypeProjection
+import kotlin.reflect.full.createType
 import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.primaryConstructor
+import kotlin.reflect.full.withNullability
 import kotlin.reflect.jvm.isAccessible
 
 /*
@@ -24,9 +28,11 @@ import kotlin.reflect.jvm.isAccessible
 class ArgumentDecoder(
     private val json: Json,
 ) {
+    // Why: typeArguments are a generic class's (SearchSuggestionModel<String>), so a K parameter is read as a String.
     fun build(
         kClass: KClass<*>,
         arguments: JsonObject,
+        typeArguments: Map<KTypeParameter, KType> = emptyMap(),
     ): Any {
         kClass.objectInstance?.let { instance ->
             require(arguments.isEmpty()) { "${kClass.simpleName} takes no arguments" }
@@ -41,6 +47,7 @@ class ArgumentDecoder(
                 function = constructor,
                 parameters = constructor.parameters,
                 arguments = arguments,
+                typeArguments = typeArguments,
             ),
         )
     }
@@ -49,6 +56,7 @@ class ArgumentDecoder(
         function: KFunction<*>,
         parameters: List<KParameter>,
         arguments: JsonObject,
+        typeArguments: Map<KTypeParameter, KType> = emptyMap(),
     ): Map<KParameter, Any?> {
         val names = parameters.mapNotNull(KParameter::name)
         val unknown = arguments.keys - names.toSet()
@@ -60,7 +68,10 @@ class ArgumentDecoder(
                 val element = arguments[parameter.name]
                 when {
                     element != null -> parameter to decode(
-                        type = parameter.type,
+                        type = getResolvedType(
+                            type = parameter.type,
+                            typeArguments = typeArguments,
+                        ),
                         element = element,
                     )
 
@@ -73,6 +84,39 @@ class ArgumentDecoder(
                     )
                 }
             }.toMap()
+    }
+
+    /*
+     * Why: K is resolved wherever it sits (K, List<K>, Map<String, K>), and a K? parameter stays nullable once K is
+     * resolved, so a JSON null still reads as null. A sealed subtype's own type parameters are not resolved.
+     */
+    private fun getResolvedType(
+        type: KType,
+        typeArguments: Map<KTypeParameter, KType>,
+    ): KType {
+        if (typeArguments.isEmpty()) return type
+        return when (val classifier = type.classifier) {
+            is KTypeParameter -> typeArguments[classifier]
+                ?.let { argument -> if (type.isMarkedNullable) argument.withNullability(true) else argument }
+                ?: type
+
+            is KClass<*> if type.arguments.isNotEmpty() -> classifier.createType(
+                arguments = type.arguments.map { projection ->
+                    KTypeProjection(
+                        variance = projection.variance,
+                        type = projection.type?.let { argumentType ->
+                            getResolvedType(
+                                type = argumentType,
+                                typeArguments = typeArguments,
+                            )
+                        },
+                    )
+                },
+                nullable = type.isMarkedNullable,
+            )
+
+            else -> type
+        }
     }
 
     fun getSignature(parameters: List<KParameter>): String = parameters
@@ -131,6 +175,10 @@ class ArgumentDecoder(
             element is JsonObject -> build(
                 kClass = kClass,
                 arguments = element,
+                typeArguments = kClass.typeParameters
+                    .zip(type.arguments)
+                    .mapNotNull { (parameter, argument) -> argument.type?.let { parameter to it } }
+                    .toMap(),
             )
 
             else -> throw IllegalArgumentException("expected a JSON object for ${kClass.simpleName}")

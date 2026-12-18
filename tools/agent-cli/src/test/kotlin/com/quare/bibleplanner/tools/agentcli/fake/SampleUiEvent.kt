@@ -25,6 +25,10 @@ internal sealed interface SampleUiEvent {
         val holder: SampleHolder,
     ) : SampleUiEvent
 
+    data class OnLabeled(
+        val labeled: SampleLabeled<String>,
+    ) : SampleUiEvent
+
     // Why: a plain class, since data classes may not have defaults and the decoder must skip optional arguments.
     class OnStep(
         val step: Int = 3,

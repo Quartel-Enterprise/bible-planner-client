@@ -5,8 +5,6 @@ import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
@@ -24,6 +22,8 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.presentation.testing.ViewModelTestStore
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.FakeEpisodePlaybackController
 import com.quare.bibleplanner.feature.episodes.book
@@ -289,7 +289,7 @@ internal class EpisodesViewModelSearchTest {
             // Then
             val state = getLoadedState()
             assertEquals(
-                BookSearchCorrectionModel(
+                SearchCorrectionModel<BookId>(
                     shownName = "Genesis",
                     typedQuery = "genesys",
                     suggestions = emptyList(),
@@ -304,7 +304,7 @@ internal class EpisodesViewModelSearchTest {
         viewModelStore.runTest {
             // Given
             prepareScenario(language = Language.PORTUGUESE_BRAZIL)
-            val suggestion = BookSearchSuggestionModel(
+            val suggestion = SearchSuggestionModel<BookId>(
                 id = BookId.JOB,
                 name = "Jó",
             )
@@ -330,7 +330,7 @@ internal class EpisodesViewModelSearchTest {
             prepareScenario(language = Language.PORTUGUESE_BRAZIL)
             viewModel.onEvent(
                 EpisodesUiEvent.OnSearchSuggestionClick(
-                    BookSearchSuggestionModel(
+                    SearchSuggestionModel<BookId>(
                         id = BookId.JOB,
                         name = "Jó",
                     ),
@@ -543,7 +543,7 @@ internal class EpisodesViewModelSearchTest {
             // Given
             prepareScenario()
             viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("genesys"))
-            val suggestion = BookSearchSuggestionModel(
+            val suggestion = SearchSuggestionModel<BookId>(
                 id = BookId.EXO,
                 name = "Exodus",
             )

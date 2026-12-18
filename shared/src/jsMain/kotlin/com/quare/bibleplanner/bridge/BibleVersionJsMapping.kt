@@ -29,6 +29,7 @@ internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
                 )
             }.toTypedArray(),
         searchQuery = searchQuery,
+        searchCorrection = searchCorrection?.toJs(String::toString),
         filterOptions = filterOptions
             .map { option ->
                 JsFilterOption(
@@ -46,6 +47,7 @@ private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVe
     status = status,
     groups = emptyArray(),
     searchQuery = "",
+    searchCorrection = null,
     filterOptions = emptyArray(),
     isFiltering = false,
     hasNoResults = false,

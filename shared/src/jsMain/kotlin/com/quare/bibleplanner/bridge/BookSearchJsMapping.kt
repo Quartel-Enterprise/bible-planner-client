@@ -3,9 +3,9 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 
 /*
  * Why: the Books and Episodes tabs search the same way (a corrected typo, a reference notice, voice search), so both
@@ -29,13 +29,13 @@ internal fun BookReferenceNoticeModel.toJs(): JsBookReferenceNotice = when (this
     )
 }
 
-internal fun BookSearchCorrectionModel.toJs(): JsBookSearchCorrection = JsBookSearchCorrection(
+internal fun <K : Any> SearchCorrectionModel<K>.toJs(idOf: (K) -> String): JsSearchCorrection = JsSearchCorrection(
     shownName = shownName,
     typedQuery = typedQuery,
     suggestions = suggestions
         .map { suggestion ->
-            JsBookSuggestion(
-                id = suggestion.id.name,
+            JsSearchSuggestion(
+                id = idOf(suggestion.id),
                 name = suggestion.name,
             )
         }.toTypedArray(),

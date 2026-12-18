@@ -10,7 +10,7 @@ The Episodes search found nothing matching the typed text, showed the closest bo
 
 ## Trigger source
 
-`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodesViewModel.kt` — `EpisodesUiEvent.OnSearchSuggestionClick(suggestion: BookSearchSuggestionModel)`
+`feature/episodes/src/commonMain/kotlin/com/quare/bibleplanner/feature/episodes/presentation/viewmodel/EpisodesViewModel.kt` — `EpisodesUiEvent.OnSearchSuggestionClick(suggestion: SearchSuggestionModel<BookId>)`
 
 ## Parameters
 

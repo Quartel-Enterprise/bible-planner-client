@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.books.presentation.model
 
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
@@ -9,6 +8,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 
 sealed interface BooksUiEvent : UiEvent {
     data class OnSearchQueryChange(
@@ -20,7 +20,7 @@ sealed interface BooksUiEvent : UiEvent {
     }
 
     data class OnSearchSuggestionClick(
-        val suggestion: BookSearchSuggestionModel,
+        val suggestion: SearchSuggestionModel<BookId>,
     ) : BooksUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BOOKS_SEARCH_SUGGESTION_CLICKED,

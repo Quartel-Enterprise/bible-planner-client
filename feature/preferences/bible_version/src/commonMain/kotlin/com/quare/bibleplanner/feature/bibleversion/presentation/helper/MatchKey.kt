@@ -6,5 +6,6 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersi
 internal data class MatchKey(
     val query: String,
     val activeFilters: Set<BibleVersionFilterType>,
+    val pinnedVersionId: String?,
     val versions: List<MatchedVersion>,
 )

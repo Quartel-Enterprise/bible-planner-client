@@ -24,7 +24,7 @@ class JsBooksState internal constructor(
     val testament: String,
     val searchQuery: String,
     val highlightQuery: String,
-    val searchCorrection: JsBookSearchCorrection?,
+    val searchCorrection: JsSearchCorrection?,
     val passages: Array<JsBookPassage>,
     val referenceNotice: JsBookReferenceNotice?,
     val voiceSearch: String,
@@ -75,17 +75,18 @@ class JsBook internal constructor(
 )
 
 /*
- * Why: set when nothing matched the search as typed: the books shown are those of shownName, and each suggestion is
- * another name just as close, which handleSearchSuggestionClick puts in the search field.
+ * Why: set when nothing matched the search as typed: the items shown (books, series, versions) are those of shownName,
+ * and each suggestion is another name just as close, which the presenter's handleSearchSuggestionClick puts in the
+ * search field.
  */
-class JsBookSearchCorrection internal constructor(
+class JsSearchCorrection internal constructor(
     val shownName: String,
     val typedQuery: String,
-    val suggestions: Array<JsBookSuggestion>,
+    val suggestions: Array<JsSearchSuggestion>,
 )
 
-// Why: id is the BookId name ("JOB") and name is already localized.
-class JsBookSuggestion internal constructor(
+// Why: id is the BookId name ("JOB") or the version id ("NVI"), and name is already localized.
+class JsSearchSuggestion internal constructor(
     val id: String,
     val name: String,
 )

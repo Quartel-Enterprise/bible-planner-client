@@ -35,15 +35,16 @@ internal class BibleVersionsUiStateFactory(
         data: Map<Language, List<BibleModel>>,
         filters: BibleVersionFilters,
     ): BibleVersionsUiState.Success {
-        val matchingIds = matcher.findMatchingIds(
+        val match = matcher.findMatch(
             query = filters.query,
             bibles = data.values.flatten(),
             activeFilters = filters.activeFilters,
+            pinnedVersionId = filters.pinnedVersionId,
         )
         return BibleVersionsUiState.Success(
             groups = data.mapNotNull { (language, versions) ->
                 versions
-                    .filter { bible -> bible.version.id in matchingIds }
+                    .filter { bible -> bible.version.id in match.ids }
                     .takeIf { it.isNotEmpty() }
                     ?.let { matching ->
                         BibleVersionGroupUiModel(
@@ -53,6 +54,7 @@ internal class BibleVersionsUiStateFactory(
                     }
             },
             searchQuery = filters.query,
+            searchCorrection = match.correction,
             // Why: only the languages there is a version of, in the list's order, after the downloaded filter.
             filterOptions = (
                 listOf(BibleVersionFilterType.Downloaded) +

@@ -1,7 +1,7 @@
 /*
- * The shapes of the shared library's search types that the Books and Episodes tabs both read (JsBookSearchCorrection,
- * JsBookReferenceNotice, JsMicrophonePicker and the voice search fields of JsBooksState and JsEpisodesState), so the
- * components take plain objects in tests and the real classes in the app.
+ * The shapes of the shared library's search types that the Books and Episodes tabs both read (JsSearchCorrection, which
+ * the Bible versions read too, JsBookReferenceNotice, JsMicrophonePicker and the voice search fields of JsBooksState
+ * and JsEpisodesState), so the components take plain objects in tests and the real classes in the app.
  */
 
 export interface SearchSuggestion {

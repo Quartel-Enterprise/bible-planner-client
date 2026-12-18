@@ -18,7 +18,7 @@ ESTUDIO Y CHAT
 Cada lectura viene con una visión general del pasaje, su contexto histórico y preguntas para reflexionar — y un chat que ya conoce el texto del día.
 
 TU CUENTA, TUS DISPOSITIVOS
-Inicia sesión y tu progreso, tus resaltados y tus notas quedan guardados en el servidor y sincronizados entre iPhone y iPad. Cambias de dispositivo y no pierdes nada.
+Inicia sesión y tu progreso, tus resaltados y tus notas quedan guardados en el servidor y sincronizados entre iPhone, iPad y Mac. Cambias de dispositivo y no pierdes nada.
 
 A TU MANERA
 Tema claro y oscuro, fuente y tamaño de texto ajustables, en español, portugués e inglés.
