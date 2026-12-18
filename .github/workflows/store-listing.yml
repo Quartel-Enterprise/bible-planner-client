@@ -1,0 +1,73 @@
+name: store-listing
+
+# Sends the App Store listing text of fastlane/metadata/<locale>/ (docs/store-listing-metadata.md) between
+# releases, with the `upload_listing` lanes: the iPhone and iPad version's name, subtitle, keywords and
+# description, and the Mac version's keywords and description. By hand only, on main:
+#
+#   gh workflow run store-listing.yml -f ios=false   # the Mac's alone
+#
+# The text only: no build, no screenshots, no submission. A live version's text is read-only, so the
+# version written on is the editable one, or the one app_version names, created when it is missing.
+on:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "App Store, iPhone and iPad"
+        type: boolean
+        default: true
+      macos:
+        description: "App Store, Mac"
+        type: boolean
+        default: true
+      app_version:
+        description: "The version to write on, X.Y.Z, created when it is missing. Blank writes on the editable one"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One run at a time. Not the release's group: GitHub keeps one pending run per group, so a listing run
+# waiting there would cancel a release waiting too. Don't run it while a release runs, which writes the
+# same versions.
+concurrency:
+  group: store-listing
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: ${{ matrix.platform == 'ios' && 'App Store — iPhone and iPad' || 'App Store — Mac' }}
+    # Both off would leave the matrix empty, which GitHub fails the run on.
+    if: ${{ github.ref == 'refs/heads/main' && (inputs.ios || inputs.macos) }}
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        platform: [ios, mac]
+        exclude:
+          - platform: ${{ !inputs.ios && 'ios' || 'none' }}
+          - platform: ${{ !inputs.macos && 'mac' || 'none' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      - name: Upload the listing text
+        run: fastlane ${{ matrix.platform }} upload_listing
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_VERSION: ${{ inputs.app_version }}
