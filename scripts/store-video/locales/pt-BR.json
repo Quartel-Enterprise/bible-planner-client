@@ -1,0 +1,95 @@
+{
+  "appLanguage": "pt-BR",
+  "theme": "dark",
+  "voice": {
+    "id": "",
+    "name": "",
+    "model": "eleven_v4",
+    "languageCode": "pt",
+    "stability": 0.5,
+    "similarity": 0.75,
+    "takes": 3,
+    "take": 1
+  },
+  "music": {
+    "prompt": "Warm, hopeful, gentle instrumental for the preview video of a Bible reading app. Soft felt piano, light acoustic guitar picking, airy pads, subtle warm bass and light brushed percussion that builds a little, around 92 BPM, peaceful and optimistic, modern. Sits under a voiceover: sparse arrangement, no lead melody fighting the voice. Clean ending with a soft final chord.",
+    "seconds": 32
+  },
+  "lines": [
+    "A Bíblia inteira, um dia por vez.",
+    "E os sessenta e seis livros, em episódios.",
+    "Dê o play e entenda cada livro.",
+    "Leia aqui mesmo, e entenda o que você leu.",
+    "Ficou a dúvida? Pergunte à IA.",
+    "E ouça o capítulo, verso a verso.",
+    "Planner Bíblico. Funciona até sem internet."
+  ],
+  "endCard": { "name": "Planner Bíblico", "chips": ["Funciona offline", "Estudo e episódios"] },
+  "thumbnail": { "headline": ["A Bíblia inteira,", "um dia por vez."], "back": "plan.png", "front": "episode_player.png" },
+  "scenes": [
+    { "open": "plan", "waitFor": "Progresso do plano", "still": "plan" },
+    { "open": "plan", "waitFor": "Progresso do plano", "record": "plan_scroll", "swipe": [540, 1560, 700, 26000], "retime": [1.0, 1.4, 0.6, 250, 2150] },
+    { "open": "episodes", "waitFor": "Pentateuco", "record": "episodes_scroll", "swipe": [540, 1700, 300, 30000], "retime": [1.0, 1.8, 0.6, 330, 2150] },
+    { "open": "episode_player", "waitFor": "Antes de começar", "record": "player", "watch": [3, 8] },
+    { "open": "episode_player", "waitFor": "Antes de começar", "still": "episode_player" },
+    { "open": "read", "waitFor": "Estudo", "record": "reader", "swipe": [540, 1700, 900, 24000], "retime": [0.8, 1.2, 0.5, 250, 2050] },
+    { "open": "study", "waitFor": "Resumo", "record": "study", "swipe": [540, 1700, 900, 24000], "retime": [0.8, 1.2, 0.5, 420, 2400] },
+    { "open": "chat", "waitFor": "Assistente", "still": "chat" },
+    { "open": "read", "waitFor": "Estudo", "before": [{ "desc": "Ouvir" }], "record": "listening", "watch": [3, 8] }
+  ],
+  "shots": [
+    {
+      "title": ["A Bíblia inteira,", "um dia por vez."],
+      "whip": false,
+      "steps": [
+        { "kind": "play", "clip": "plan_scroll", "from": 0, "to": 0.8 },
+        { "kind": "freeze", "seconds": 1.8, "fy": 0.42, "cards": [{ "x": 42, "y": 800, "w": 996, "h": 480, "delay": 0.2, "radius": 60, "tilt": -2 }] },
+        { "kind": "play", "clip": "plan_scroll", "from": 0.8, "to": 2.0 }
+      ]
+    },
+    {
+      "title": ["Os 66 livros,", "em episódios."],
+      "pro": true,
+      "whip": false,
+      "steps": [
+        { "kind": "play", "clip": "episodes_scroll", "from": 0, "to": 0.7, "enter": "push" },
+        { "kind": "freeze", "seconds": 1.6, "fy": 0.35, "cards": [{ "x": 42, "y": 440, "w": 996, "h": 460, "delay": 0.2, "radius": 40, "tilt": 2 }] },
+        { "kind": "play", "clip": "episodes_scroll", "from": 0.7, "to": 2.7 }
+      ]
+    },
+    {
+      "title": ["Dê o play e", "entenda cada livro."],
+      "pro": true,
+      "whip": false,
+      "steps": [
+        { "kind": "play", "clip": "player", "from": 0, "to": 4.2, "enter": "push" }
+      ]
+    },
+    {
+      "title": ["Leia aqui mesmo.", "Entenda o que leu."],
+      "whip": true,
+      "steps": [
+        { "kind": "play", "clip": "reader", "from": 0.4, "to": 2.0 },
+        { "kind": "play", "clip": "study", "from": 0, "to": 0.7, "enter": "push" },
+        { "kind": "freeze", "seconds": 2.0, "fy": 0.4, "cards": [{ "x": 42, "y": 700, "w": 996, "h": 500, "delay": 0.2, "radius": 40, "tilt": -2 }] },
+        { "kind": "play", "clip": "study", "from": 0.7, "to": 1.4 }
+      ]
+    },
+    {
+      "title": ["Ficou a dúvida?", "Pergunte à IA."],
+      "whip": false,
+      "steps": [
+        { "kind": "still", "img": "chat.png", "seconds": 0.7, "enter": "push" },
+        { "kind": "freeze", "seconds": 2.8, "fy": 0.45, "cards": [{ "x": 240, "y": 760, "w": 820, "h": 190, "delay": 0.2, "radius": 50, "tilt": 2 }, { "x": 42, "y": 970, "w": 840, "h": 830, "delay": 0.8, "radius": 50, "tilt": -1 }] }
+      ]
+    },
+    {
+      "title": ["Ouça o capítulo,", "verso a verso."],
+      "whip": true,
+      "steps": [
+        { "kind": "play", "clip": "listening", "from": 0, "to": 4.0 }
+      ]
+    }
+  ],
+  "endSeconds": 3.8
+}

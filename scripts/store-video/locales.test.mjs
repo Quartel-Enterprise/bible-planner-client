@@ -1,0 +1,66 @@
+// What Google Play asks of a preview video, and what keeps each locale's video true to its app, checked on the
+// locales' files: nothing here needs a recording.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { playLocalesOf, readVideos, secondsOf, shotSecondsOf } from "./locales.mjs";
+
+const SCREEN = { width: 1080, height: 2400 };
+// Prices, rankings and calls to action Play refuses, in the three languages.
+const REFUSED = /\b(gr[aá]tis|gratuit\w*|free|baixe|download|descarga|instal\w+|melhor|mejor|best|#1|n[ºo°] ?1|oferta|sale)\b/i;
+// Spanish has no narrated Bible version.
+const NARRATION = /\b(ou[çc]a|listen|escucha\w*|narra\w*)\b/i;
+
+for (const [locale, video] of readVideos()) {
+  const words = [...video.lines, ...video.shots.flatMap(({ title }) => title), video.endCard.name, ...video.endCard.chips, ...video.thumbnail.headline];
+
+  test(`${locale}: Play autoplays the whole video`, () => {
+    assert.ok(secondsOf(video) <= 30, `${secondsOf(video)}s`);
+  });
+
+  test(`${locale}: at least 80% of it is the app`, () => {
+    assert.ok(video.endSeconds / secondsOf(video) <= 0.2);
+  });
+
+  test(`${locale}: the episodes start within the first ten seconds`, () => {
+    const index = video.shots.findIndex(({ steps }) => steps.some(({ clip }) => clip === "player"));
+    const start = shotSecondsOf(video).slice(0, index).reduce((sum, seconds) => sum + seconds, 0);
+    assert.ok(index > 0 && start < 10, `the player starts at ${start}s`);
+  });
+
+  test(`${locale}: every shot has its line, and the end card one`, () => {
+    assert.equal(video.lines.length, video.shots.length + 1);
+  });
+
+  test(`${locale}: no word Play refuses`, () => {
+    assert.deepEqual(words.filter((text) => REFUSED.test(text)), []);
+  });
+
+  test(`${locale}: every shot shows a scene it records`, () => {
+    const clips = video.scenes.map(({ record }) => record).filter(Boolean);
+    const stills = video.scenes.map(({ still }) => still && `${still}.png`).filter(Boolean);
+    const steps = video.shots.flatMap(({ steps }) => steps);
+    assert.deepEqual(steps.filter(({ clip }) => clip && !clips.includes(clip)), []);
+    assert.deepEqual(steps.filter(({ img }) => img && !stills.includes(img)), []);
+    assert.deepEqual([video.thumbnail.back, video.thumbnail.front].filter((still) => !stills.includes(still)), []);
+  });
+
+  test(`${locale}: every lifted card is inside the screen, and follows a step that moves`, () => {
+    for (const { steps } of video.shots) {
+      assert.notEqual(steps[0].kind, "freeze");
+      for (const { x, y, w, h } of steps.flatMap(({ cards }) => cards ?? [])) {
+        assert.ok(x >= 0 && y >= 0 && x + w <= SCREEN.width && y + h <= SCREEN.height, JSON.stringify({ x, y, w, h }));
+      }
+    }
+  });
+
+  test(`${locale}: some Play listing shows it`, () => {
+    assert.ok(playLocalesOf(locale).length > 0);
+  });
+
+  if (locale === "es") {
+    test("es: no narration, which the app has in no Spanish version", () => {
+      assert.deepEqual(words.filter((text) => NARRATION.test(text)), []);
+      assert.ok(!video.scenes.some(({ open }) => open === "listening"));
+    });
+  }
+}

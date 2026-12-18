@@ -14,14 +14,20 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
+import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.create
+import platform.Foundation.writeToFile
 
 /*
  * Why: the App Store captures (docs/store-listing-screenshots.md) launch a Debug build with the -StoreScreenshots*
@@ -59,10 +65,12 @@ object StoreScreenshots {
         directory = freshDirectory
         media = StoreScreenshotsMedia(
             language = getSampleLanguage(languageTag),
-            directory = freshDirectory,
             picturesDirectory = checkNotNull(picturesDirectory) {
                 "-StoreScreenshotsPictures names the folder of scripts/store-screenshots/episodes"
             },
+            silentAudioPath = writeSilentAudio(freshDirectory),
+            narrationVerses = StoreScreenshotsNarration.createStillVerses(),
+            introductionTimeline = StoreScreenshotsTimeline.STILL,
         )
     }
 
@@ -114,6 +122,24 @@ object StoreScreenshots {
                 }
             },
         )
+    }
+
+    @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+    private fun writeSilentAudio(directory: String): String {
+        val path = "$directory/silence.wav"
+        val bytes = createSilentAudio()
+        val isWritten = bytes.usePinned { pinned ->
+            NSData
+                .create(
+                    bytes = pinned.addressOf(0),
+                    length = bytes.size.toULong(),
+                ).writeToFile(
+                    path = path,
+                    atomically = true,
+                )
+        }
+        check(isWritten) { "Couldn't write $path" }
+        return path
     }
 
     @OptIn(ExperimentalForeignApi::class)

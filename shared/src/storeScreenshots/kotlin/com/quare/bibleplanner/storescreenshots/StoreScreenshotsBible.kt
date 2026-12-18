@@ -52,7 +52,7 @@ internal object StoreScreenshotsBible {
         listOf("$bookDirectory $chapter:1")
     }
 
-    private fun sampleVersesOf(versionId: String): List<String> = when (versionId) {
+    fun sampleVersesOf(versionId: String): List<String> = when (versionId) {
         "ACF" -> portugueseVerses
         "RVR" -> spanishVerses
         else -> englishVerses

@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.utils.isDebuggable
 import com.quare.bibleplanner.di.androidAppModule
 import com.quare.bibleplanner.di.androidPlatformModules
 import com.quare.bibleplanner.di.initializeKoin
+import com.quare.bibleplanner.storescreenshots.StoreVideo
 import org.koin.android.ext.koin.androidContext
 import org.koin.mp.KoinPlatform
 
@@ -34,10 +35,12 @@ class MainApplication :
             config = {
                 androidContext(context)
             },
-            platformModules = androidPlatformModules + androidAppModule,
+            // Why: the store video's sample reading, in the one debug build that carries it (docs/store-video.md).
+            platformModules = androidPlatformModules + androidAppModule + StoreVideo.createModules(context),
         )
         KoinPlatform.getKoin().get<CrashReporter>().configure(isDebug = isDebug)
         // Why: an episode download Android ended with the app goes on from the bytes it kept.
         KoinPlatform.getKoin().get<ResumeInterruptedEpisodeDownloads>().invoke()
+        StoreVideo.seedOrOpen()
     }
 }

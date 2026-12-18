@@ -122,6 +122,14 @@ jobs:
       - name: Test the store art scripts
         run: node --test 'scripts/store-screenshots/**/*.test.mjs'
 
+      # The store videos' locales, their Play links and the narration's requests: making a video needs an emulator and
+      # ElevenLabs (docs/store-video.md).
+      - name: Test the store video scripts
+        if: ${{ !cancelled() }}
+        run: |
+          node --test 'scripts/store-video/**/*.test.mjs'
+          python3 -m unittest discover -s scripts/store-video
+
       - name: Test the heavy build queue
         if: ${{ !cancelled() }}
         run: node --test scripts/heavy-check.test.mjs

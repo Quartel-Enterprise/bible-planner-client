@@ -55,6 +55,12 @@ internal class StoreScreenshotsSeed(
     )
 
     suspend fun seed(run: StoreScreenshotsRun) {
+        seedReading(run)
+        seedScreen(run)
+    }
+
+    // Why: what every screen stands on: the language, the theme and the plan with its days read.
+    suspend fun seedReading(run: StoreScreenshotsRun) {
         val language = getSampleLanguage(run.languageTag)
         val versionId = StoreScreenshotsBible.versionIdOf(language)
         koin.get<InitializeBooksIfNeededUseCase>()()
@@ -73,8 +79,13 @@ internal class StoreScreenshotsSeed(
             readingPlanType = ReadingPlanType.BOOKS,
             notes = getSampleNote(language),
         )
+    }
+
+    suspend fun seedScreen(run: StoreScreenshotsRun) {
+        val language = getSampleLanguage(run.languageTag)
+        val versionId = StoreScreenshotsBible.versionIdOf(language)
         when (run.screen) {
-            // Why: the Apple seed starts the narration itself, once the reader is open (StoreScreenshotsMedia).
+            // Why: the Apple seed starts the narration itself, once the reader is open (StoreScreenshots).
             StoreScreenshotsScreen.READ, StoreScreenshotsScreen.LISTENING -> downloadBible(versionId)
 
             StoreScreenshotsScreen.ANNOTATIONS -> {
@@ -94,7 +105,7 @@ internal class StoreScreenshotsSeed(
                 generateSampleStudy()
                 StoreScreenshotsChat(koin.get()).seed(
                     language = language,
-                    now = today,
+                    now = clock.getDeviceTimestamp(),
                 )
             }
 

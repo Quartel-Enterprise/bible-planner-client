@@ -7,10 +7,6 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesResultModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeTimelineModel
-import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
-import com.quare.bibleplanner.core.episodes.domain.model.TimelineCueModel
-import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -23,6 +19,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 internal class StoreScreenshotsEpisodes(
     private val picturesDirectory: String,
     private val audioPath: String,
+    private val introductionTimeline: StoreScreenshotsTimeline,
 ) : EpisodesRepository {
     // Why: every book's series, in the Bible's order, so no list ends on a book whose episodes seem yet to come.
     private val episodeCounts: Map<BookId, Int> = BookId.entries
@@ -199,29 +196,11 @@ internal class StoreScreenshotsEpisodes(
         language: Language,
     ): EpisodeMediaResultModel = EpisodeMediaResultModel.Success(
         EpisodeMediaModel(
-            timeline = EpisodeTimelineModel(
+            timeline = introductionTimeline.create(
                 title = genesisEpisodes.first().titleOf(language),
-                speakers = emptyMap(),
-                lines = emptyList(),
-                cues = listOf(
-                    TimelineCueModel(
-                        startSeconds = 0.0,
-                        endSeconds = INTRODUCTION_SECONDS.toDouble(),
-                        text = subtitleOf(language),
-                        speakerId = null,
-                    ),
-                ),
-                scenes = listOf(
-                    TimelineSceneModel(
-                        imageUrl = pictureUrlOf("origins"),
-                        imageCacheKey = "origins",
-                        motion = SceneMotionModel.ZOOM_IN,
-                        fromSeconds = 0.0,
-                        toSeconds = INTRODUCTION_SECONDS.toDouble(),
-                    ),
-                ),
-                elements = emptyList(),
-                parts = emptyList(),
+                language = language,
+                sceneUrl = pictureUrlOf(StoreScreenshotsTimeline.SCENE),
+                seconds = INTRODUCTION_SECONDS.toDouble(),
             ),
             audioUrl = "file://$audioPath",
             audioFilePath = audioPath,
@@ -285,12 +264,6 @@ internal class StoreScreenshotsEpisodes(
     }
 
     private fun pictureUrlOf(name: String): String = "file://$picturesDirectory/$name.webp"
-
-    private fun subtitleOf(language: Language): String = when (language) {
-        Language.ENGLISH -> "It's the story of all humanity."
-        Language.PORTUGUESE_BRAZIL -> "É a história da humanidade inteira."
-        Language.SPANISH -> "Es la historia de toda la humanidad."
-    }
 
     private class SampleEpisode(
         private val english: String,
