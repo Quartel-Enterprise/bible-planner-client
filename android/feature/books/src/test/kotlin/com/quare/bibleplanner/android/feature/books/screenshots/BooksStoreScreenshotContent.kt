@@ -21,7 +21,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
-import kotlin.math.roundToInt
 
 internal const val BOOKS_SCREENSHOT = "books"
 
@@ -158,7 +157,8 @@ private fun SampleBook.toPresentationModel(): BookPresentationModel {
         name = id.getBookName(),
         chapterProgressText = "$chaptersRead / $totalChapters",
         progress = progress,
-        percentageText = "${(progress * 100).roundToInt()}%",
+        // Why: truncated, as BookPresentationMapper writes it, so 18 of 27 reads 66% as in the app.
+        percentageText = "${(progress * 100).toInt()}%",
         isCompleted = chaptersRead == totalChapters,
         isFavorite = isFavorite,
     )

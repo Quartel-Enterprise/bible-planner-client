@@ -103,7 +103,9 @@ export function readPixels(png) {
   const { width, height } = describePng(png);
   const pixels = Buffer.alloc(width * height * 4, 0xff);
   for (const { y, row, channels } of scanlinesOf(png)) {
-    for (let x = 0; x < width; x++) row.copy(pixels, (y * width + x) * 4, x * channels, (x + 1) * channels);
+    // Why: an RGBA row is already laid out as the pixels are, so it goes in whole instead of one pixel at a time.
+    if (channels === 4) row.copy(pixels, y * width * 4);
+    else for (let x = 0; x < width; x++) row.copy(pixels, (y * width + x) * 4, x * channels, (x + 1) * channels);
   }
   return { width, height, pixels };
 }

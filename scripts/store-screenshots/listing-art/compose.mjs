@@ -391,9 +391,9 @@ async function main() {
       for (const [index, entry] of story.entries()) {
         const words = copy.get(tag)?.get(entry.screen);
         if (!words) missing.push(`copy.tsv has no ${tag} ${entry.screen}`);
-        const capture = captureOf(device, entry, tag);
-        if (!capture) missing.push(`no capture of ${entry.file} for ${device} (${specOf(device, entry.screen).slot}) in ${tag}`);
         const spec = specOf(device, entry.screen);
+        const capture = captureOf(device, entry, tag);
+        if (!capture) missing.push(`no capture of ${entry.file} for ${device} (${spec.slot}) in ${tag}`);
         const callout = CALLOUTS[spec.slot]?.[entry.screen];
         const card = callout && capture ? findCard(readPixels(readFileSync(capture.file)), callout, spec.points) : null;
         if (callout && capture && !card) {

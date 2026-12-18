@@ -6,11 +6,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.read.ReadNarrowScreen
 import com.quare.bibleplanner.android.feature.read.ReadWideScreen
+import com.quare.bibleplanner.android.feature.read.ReaderWidthLayout
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -19,7 +20,6 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 internal const val READ_SCREENSHOT = "read"
 internal const val LISTENING_SCREENSHOT = "listening"
 internal const val ANNOTATIONS_SCREENSHOT = "annotations"
-private const val WIDE_LAYOUT_MIN_WIDTH_DP = 840
 
 /**
  * The native reader as the Play listing shows it: dark, in the app's colors like the app root draws it, in its wide
@@ -41,23 +41,26 @@ internal fun ReadStoreScreenshotContent(
                 color = MaterialTheme.colorScheme.background,
             ) {
                 val listState = rememberLazyListState()
-                if (LocalConfiguration.current.screenWidthDp >= WIDE_LAYOUT_MIN_WIDTH_DP) {
-                    ReadWideScreen(
-                        state = state,
-                        listening = listening,
-                        listState = listState,
-                        onEvent = {},
-                        onListeningEvent = {},
-                    )
-                } else {
-                    ReadNarrowScreen(
-                        state = state,
-                        listening = listening,
-                        listState = listState,
-                        isPane = false,
-                        onEvent = {},
-                        onListeningEvent = {},
-                    )
+                // Why: the app's own rule for a reader alone in its window, so the shot picks the layout the app would.
+                ReaderWidthLayout {
+                    if (LocalIsWideLayout.current) {
+                        ReadWideScreen(
+                            state = state,
+                            listening = listening,
+                            listState = listState,
+                            onEvent = {},
+                            onListeningEvent = {},
+                        )
+                    } else {
+                        ReadNarrowScreen(
+                            state = state,
+                            listening = listening,
+                            listState = listState,
+                            isPane = false,
+                            onEvent = {},
+                            onListeningEvent = {},
+                        )
+                    }
                 }
             }
         }

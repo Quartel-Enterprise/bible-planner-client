@@ -289,7 +289,7 @@ internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
             title = next.titles.getValue(locale),
             firstChapter = next.chapters?.first,
             lastChapter = next.chapters?.last,
-            durationMinutes = next.minutes,
+            durationMinutes = next.wholeMinutes,
             isLocked = false,
         ),
         hasPreviousEpisode = false,
@@ -309,7 +309,10 @@ internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
     )
 }
 
-private val SampleEpisode.minutes: Int get() = (seconds + SECONDS_PER_MINUTE / 2) / SECONDS_PER_MINUTE
+// Why: rounded up, as the app's episode rows show a length (EpisodeRowMapper).
+private val SampleEpisode.rowMinutes: Int get() = (seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+// Why: whole minutes, as the app's next-episode card shows a length (EpisodePlayerUiStateMapper).
+private val SampleEpisode.wholeMinutes: Int get() = seconds / SECONDS_PER_MINUTE
 
 // Why: a scene with no words on it, since an episode's own thumbnail carries its title in one language.
 private fun SampleEpisode.toRow(
@@ -321,7 +324,7 @@ private fun SampleEpisode.toRow(
     thumbnailUrl = getPicturePath("episode_$number"),
     firstChapter = chapters?.first,
     lastChapter = chapters?.last,
-    durationMinutes = minutes,
+    durationMinutes = rowMinutes,
     progressPercent = if (number == 0) FULL_PERCENT * POSITION_SECONDS / seconds else 0,
     isFinished = false,
     isLocked = false,

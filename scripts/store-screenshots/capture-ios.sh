@@ -109,7 +109,12 @@ xcodebuild build-for-testing \
 
 failed=()
 for slot in $SLOTS; do
-    udid="$(simulator_for "$slot")"
+    # Why: a slot whose device no installed runtime takes (the Duo has one of its own) fails alone, not the whole run.
+    if ! udid="$(simulator_for "$slot")" || [ -z "$udid" ]; then
+        echo "Failed $slot: no simulator for it"
+        failed+=("$slot")
+        continue
+    fi
     echo "Capturing $slot on $udid"
     xcrun simctl bootstatus "$udid" -b > /dev/null
     if [ "$slot" = iphoneduoopen ] && ! wait_for_open_duo "$udid"; then
