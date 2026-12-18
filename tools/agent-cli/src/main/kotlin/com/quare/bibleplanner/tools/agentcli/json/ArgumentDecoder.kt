@@ -12,6 +12,7 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KParameter
 import kotlin.reflect.KType
+import kotlin.reflect.KTypeParameter
 import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.isAccessible
@@ -24,9 +25,11 @@ import kotlin.reflect.jvm.isAccessible
 class ArgumentDecoder(
     private val json: Json,
 ) {
+    // Why: typeArguments are a generic class's (SearchSuggestionModel<String>), so a K parameter is read as a String.
     fun build(
         kClass: KClass<*>,
         arguments: JsonObject,
+        typeArguments: Map<KTypeParameter, KType> = emptyMap(),
     ): Any {
         kClass.objectInstance?.let { instance ->
             require(arguments.isEmpty()) { "${kClass.simpleName} takes no arguments" }
@@ -41,6 +44,7 @@ class ArgumentDecoder(
                 function = constructor,
                 parameters = constructor.parameters,
                 arguments = arguments,
+                typeArguments = typeArguments,
             ),
         )
     }
@@ -49,6 +53,7 @@ class ArgumentDecoder(
         function: KFunction<*>,
         parameters: List<KParameter>,
         arguments: JsonObject,
+        typeArguments: Map<KTypeParameter, KType> = emptyMap(),
     ): Map<KParameter, Any?> {
         val names = parameters.mapNotNull(KParameter::name)
         val unknown = arguments.keys - names.toSet()
@@ -60,7 +65,9 @@ class ArgumentDecoder(
                 val element = arguments[parameter.name]
                 when {
                     element != null -> parameter to decode(
-                        type = parameter.type,
+                        type = (parameter.type.classifier as? KTypeParameter)?.let(
+                            typeArguments::get,
+                        ) ?: parameter.type,
                         element = element,
                     )
 
@@ -131,6 +138,10 @@ class ArgumentDecoder(
             element is JsonObject -> build(
                 kClass = kClass,
                 arguments = element,
+                typeArguments = kClass.typeParameters
+                    .zip(type.arguments)
+                    .mapNotNull { (parameter, argument) -> argument.type?.let { parameter to it } }
+                    .toMap(),
             )
 
             else -> throw IllegalArgumentException("expected a JSON object for ${kClass.simpleName}")

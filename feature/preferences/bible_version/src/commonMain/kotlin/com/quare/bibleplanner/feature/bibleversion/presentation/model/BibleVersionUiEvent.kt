@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 
 sealed interface BibleVersionUiEvent : UiEvent {
     data class OnDownload(
@@ -77,6 +78,15 @@ sealed interface BibleVersionUiEvent : UiEvent {
     ) : BibleVersionUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.BIBLE_VERSION_SEARCH_USED,
+        )
+    }
+
+    data class OnSearchSuggestionClick(
+        val suggestion: SearchSuggestionModel<String>,
+    ) : BibleVersionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.BIBLE_VERSION_SEARCH_SUGGESTION_CLICKED,
+            params = mapOf(AnalyticsParams.VERSION_ID to suggestion.id),
         )
     }
 

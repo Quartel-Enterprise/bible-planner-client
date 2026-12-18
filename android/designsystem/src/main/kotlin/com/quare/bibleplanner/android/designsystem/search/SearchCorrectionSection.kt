@@ -25,15 +25,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.R
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 
-// Why: the closest name to a typo and the names as close as it, on the Books and Episodes tabs alike.
+// Why: the closest name to a typo and the names as close as it, on every searchable list (books, series, versions).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SearchCorrectionSection(
-    correction: BookSearchCorrectionModel,
-    onSuggestionClick: (BookSearchSuggestionModel) -> Unit,
+fun <K : Any> SearchCorrectionSection(
+    correction: SearchCorrectionModel<K>,
+    onSuggestionClick: (SearchSuggestionModel<K>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -80,7 +80,7 @@ fun SearchCorrectionSection(
 }
 
 @Composable
-private fun showingText(correction: BookSearchCorrectionModel): AnnotatedString {
+private fun showingText(correction: SearchCorrectionModel<*>): AnnotatedString {
     val text = stringResource(
         R.string.search_showing,
         correction.shownName,

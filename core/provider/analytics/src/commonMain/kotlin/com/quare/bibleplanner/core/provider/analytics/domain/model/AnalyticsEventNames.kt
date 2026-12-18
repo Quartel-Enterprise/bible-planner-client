@@ -100,6 +100,7 @@ object AnalyticsEventNames {
     const val BIBLE_VERSION_DOWNLOAD_RETRY_CLICKED = "bible_version_download_retry_clicked"
     const val BIBLE_VERSION_UPDATE_CLICKED = "bible_version_update_clicked"
     const val BIBLE_VERSION_SEARCH_USED = "bible_version_search_used"
+    const val BIBLE_VERSION_SEARCH_SUGGESTION_CLICKED = "bible_version_search_suggestion_clicked"
     const val BIBLE_VERSION_FILTER_MENU_OPENED = "bible_version_filter_menu_opened"
     const val BIBLE_VERSION_FILTER_MENU_DISMISSED = "bible_version_filter_menu_dismissed"
     const val BIBLE_VERSION_FILTER_TOGGLED = "bible_version_filter_toggled"

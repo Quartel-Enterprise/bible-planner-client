@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.tools.agentcli.json
 
 import com.quare.bibleplanner.tools.agentcli.fake.SampleContent
+import com.quare.bibleplanner.tools.agentcli.fake.SampleLabeled
 import com.quare.bibleplanner.tools.agentcli.fake.SampleTone
 import com.quare.bibleplanner.tools.agentcli.fake.SampleUiEvent
 import kotlinx.serialization.json.Json
@@ -93,6 +94,26 @@ internal class ArgumentDecoderTest {
         assertEquals(
             expected = "shown",
             actual = (event as SampleUiEvent.OnHolder).holder.visible,
+        )
+    }
+
+    @Test
+    fun `GIVEN a generic class argument WHEN building the event THEN reads its type parameter as declared`() {
+        // Given
+        val arguments = """{"labeled": {"id": "NVI", "label": "Nova Versão Internacional"}}"""
+
+        // When
+        val event = build(SampleUiEvent.OnLabeled::class, arguments)
+
+        // Then
+        assertEquals(
+            expected = SampleUiEvent.OnLabeled(
+                labeled = SampleLabeled(
+                    id = "NVI",
+                    label = "Nova Versão Internacional",
+                ),
+            ),
+            actual = event,
         )
     }
 
@@ -190,7 +211,17 @@ internal class ArgumentDecoderTest {
 
         // Then
         assertEquals(
-            expected = listOf("OnContent", "OnCount", "OnHolder", "OnItems", "OnRename", "OnReset", "OnStep", "OnTone"),
+            expected = listOf(
+                "OnContent",
+                "OnCount",
+                "OnHolder",
+                "OnItems",
+                "OnLabeled",
+                "OnRename",
+                "OnReset",
+                "OnStep",
+                "OnTone",
+            ),
             actual = subclasses.sortedBy { it },
         )
     }

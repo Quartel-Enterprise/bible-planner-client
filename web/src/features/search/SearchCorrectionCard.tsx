@@ -13,7 +13,7 @@ export function SearchCorrectionCard({
   correction: SearchCorrection
   onSuggestionClick: (suggestion: SearchSuggestion) => void
 }) {
-  const strings = useMessages().books
+  const strings = useMessages().listOptions
   return (
     <div className="flex flex-col gap-3">
       <p role="status" className="rounded-xl bg-muted px-4 py-3 text-sm leading-5">

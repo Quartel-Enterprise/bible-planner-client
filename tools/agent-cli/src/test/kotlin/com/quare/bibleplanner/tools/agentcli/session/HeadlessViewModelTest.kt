@@ -134,7 +134,17 @@ internal class HeadlessViewModelTest {
 
         // Then
         assertEquals(
-            expected = listOf("OnContent", "OnCount", "OnHolder", "OnItems", "OnRename", "OnReset", "OnStep", "OnTone"),
+            expected = listOf(
+                "OnContent",
+                "OnCount",
+                "OnHolder",
+                "OnItems",
+                "OnLabeled",
+                "OnRename",
+                "OnReset",
+                "OnStep",
+                "OnTone",
+            ),
             actual = eventNames.sortedBy { it },
         )
     }
@@ -156,7 +166,7 @@ internal class HeadlessViewModelTest {
 
         // Then
         assertEquals(
-            expected = 8,
+            expected = 9,
             actual = genericHeadless.eventTypes.size,
         )
         assertEquals(

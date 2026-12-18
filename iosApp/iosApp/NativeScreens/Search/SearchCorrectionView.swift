@@ -1,12 +1,13 @@
 import Shared
 import SwiftUI
 
-/// Shown above the results when nothing matched the search as typed: which book's results are shown instead, and
-/// the other names just as close, which replace the search text when tapped.
-struct SearchCorrectionView: View {
-    let correction: BookSearchCorrectionModel
+/// Shown above the results when nothing matched the search as typed: which name's results (a book, a series, a Bible
+/// version) are shown instead, and the other names just as close, which replace the search text when tapped. Key is
+/// the list's id type (BookId, or the version id's NSString).
+struct SearchCorrectionView<Key: AnyObject>: View {
+    let correction: SearchCorrectionModel<Key>
     let strings: SearchText
-    let onSuggestionClick: (BookSearchSuggestionModel) -> Void
+    let onSuggestionClick: (SearchSuggestionModel<Key>) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -20,7 +21,7 @@ struct SearchCorrectionView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .frame(minHeight: 34)
-                    ForEach(correction.suggestions, id: \.id) { suggestion in
+                    ForEach(correction.suggestions, id: \.self) { suggestion in
                         Button(suggestion.name) {
                             onSuggestionClick(suggestion)
                         }

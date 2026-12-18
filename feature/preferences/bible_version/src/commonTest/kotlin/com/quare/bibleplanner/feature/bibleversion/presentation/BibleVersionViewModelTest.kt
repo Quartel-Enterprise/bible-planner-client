@@ -90,6 +90,7 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     searchQuery = "",
+                    searchCorrection = null,
                     filterOptions = listOf(
                         FilterOptionModel(
                             type = BibleVersionFilterType.Downloaded,
@@ -301,6 +302,7 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     searchQuery = "",
+                    searchCorrection = null,
                     filterOptions = listOf(
                         FilterOptionModel(
                             type = BibleVersionFilterType.Downloaded,

@@ -10,8 +10,6 @@ import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophone
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchSuggestionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchFailure
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
@@ -31,6 +29,8 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
@@ -1363,7 +1363,7 @@ internal class BooksViewModelTest {
             val state = successState()
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
             assertEquals(
-                BookSearchCorrectionModel(
+                SearchCorrectionModel<BookId>(
                     shownName = "Genesis",
                     typedQuery = "genezis",
                     suggestions = emptyList(),
@@ -1456,11 +1456,11 @@ internal class BooksViewModelTest {
             val state = successState()
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
             assertEquals(
-                BookSearchCorrectionModel(
+                SearchCorrectionModel<BookId>(
                     shownName = "Jonas",
                     typedQuery = "Jonax",
                     suggestions = listOf(
-                        BookSearchSuggestionModel(
+                        SearchSuggestionModel<BookId>(
                             id = BookId.EXO,
                             name = "Jonah",
                         ),
@@ -1556,7 +1556,7 @@ internal class BooksViewModelTest {
     fun `GIVEN a suggestion WHEN clicking it THEN tracks the click with the book id`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
-        val suggestion = BookSearchSuggestionModel(
+        val suggestion = SearchSuggestionModel<BookId>(
             id = BookId.EXO,
             name = "Exodus",
         )
@@ -2406,7 +2406,7 @@ internal class BooksViewModelTest {
             val state = successState()
             assertEquals(listOf(BookId.GEN), state.filteredBooks.map { it.id })
             assertEquals(
-                BookSearchCorrectionModel(
+                SearchCorrectionModel<BookId>(
                     shownName = "Genesis",
                     typedQuery = "genezis",
                     suggestions = emptyList(),

@@ -26,6 +26,7 @@ import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListTitle
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
+import com.quare.bibleplanner.android.designsystem.search.SearchCorrectionSection
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 
@@ -172,6 +173,17 @@ private fun BibleVersionGroupsList(
         ),
         verticalArrangement = Arrangement.spacedBy(segmentedListGap),
     ) {
+        state.searchCorrection?.let { correction ->
+            item(key = "search_correction") {
+                SearchCorrectionSection(
+                    correction = correction,
+                    onSuggestionClick = { suggestion ->
+                        onEvent(BibleVersionUiEvent.OnSearchSuggestionClick(suggestion))
+                    },
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
+            }
+        }
         item(key = "description") {
             Text(
                 text = stringResource(R.string.bible_version_description),

@@ -10,7 +10,7 @@ The Books search found nothing matching the typed text, showed the closest book 
 
 ## Trigger source
 
-`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BooksViewModel.kt` — `BooksUiEvent.OnSearchSuggestionClick(suggestion: BookSearchSuggestionModel)`
+`feature/books/src/commonMain/kotlin/com/quare/bibleplanner/feature/books/presentation/viewmodel/BooksViewModel.kt` — `BooksUiEvent.OnSearchSuggestionClick(suggestion: SearchSuggestionModel<BookId>)`
 
 ## Parameters
 

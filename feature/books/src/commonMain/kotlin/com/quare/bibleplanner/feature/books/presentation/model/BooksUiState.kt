@@ -2,10 +2,11 @@ package com.quare.bibleplanner.feature.books.presentation.model
 
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 
 sealed interface BooksUiState {
     data object Loading : BooksUiState
@@ -16,7 +17,7 @@ sealed interface BooksUiState {
         val selectedTestamentFilter: BookTestamentFilter,
         val searchQuery: String,
         val highlightQuery: String,
-        val searchCorrection: BookSearchCorrectionModel?,
+        val searchCorrection: SearchCorrectionModel<BookId>?,
         val referencePassages: List<BookPassageModel>,
         val referenceNotice: BookReferenceNoticeModel?,
         val voiceSearch: BookVoiceSearchState,

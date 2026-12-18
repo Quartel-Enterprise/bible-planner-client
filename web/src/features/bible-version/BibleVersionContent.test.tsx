@@ -183,6 +183,55 @@ describe('BibleVersionContent', () => {
     expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search versions' }).value).toBe('')
   })
 
+  it('names the closest version a typo shows and puts a tapped suggestion in the field', () => {
+    const events = fakeEvents()
+    render(
+      <BibleVersionContent
+        state={aState({
+          searchQuery: 'nova versao internacionall',
+          searchCorrection: {
+            shownName: 'Nova Versão Internacional',
+            typedQuery: 'nova versao internacionall',
+            suggestions: [{ id: 'NVT', name: 'Nova Versão Transformadora' }],
+          },
+        })}
+        events={events}
+      />,
+    )
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Showing Nova Versão Internacional · you typed “nova versao internacionall”',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Nova Versão Transformadora' }))
+
+    expect(events.handleSearchSuggestionClick).toHaveBeenCalledWith('NVT')
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search versions' }).value).toBe(
+      'Nova Versão Transformadora',
+    )
+  })
+
+  it('keeps the field as typed when the suggestion is no longer on screen', () => {
+    const events = fakeEvents()
+    events.handleSearchSuggestionClick.mockReturnValue(false)
+    render(
+      <BibleVersionContent
+        state={aState({
+          searchQuery: 'kjb',
+          searchCorrection: {
+            shownName: 'King James Version',
+            typedQuery: 'kjb',
+            suggestions: [{ id: 'KJ21', name: 'King James 21' }],
+          },
+        })}
+        events={events}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'King James 21' }))
+
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search versions' }).value).toBe('kjb')
+  })
+
   it('says the filters, not the search, hide every version', () => {
     render(
       <BibleVersionContent

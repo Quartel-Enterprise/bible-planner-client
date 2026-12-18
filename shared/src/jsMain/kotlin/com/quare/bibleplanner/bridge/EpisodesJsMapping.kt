@@ -2,6 +2,7 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.books.presentation.model.key
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
@@ -47,7 +48,7 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
                 )
             }.toTypedArray(),
         searchNotice = searchNotice?.toJs(),
-        searchCorrection = searchCorrection?.toJs(),
+        searchCorrection = searchCorrection?.toJs(BookId::name),
         isSearchEmpty = isSearchEmpty,
         isFilterEmpty = isFilterEmpty,
         sortOrder = sortOrder?.toJsKey(),

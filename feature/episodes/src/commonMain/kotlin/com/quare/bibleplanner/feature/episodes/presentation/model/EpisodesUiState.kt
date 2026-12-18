@@ -2,10 +2,11 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
-import com.quare.bibleplanner.core.books.presentation.model.BookSearchCorrectionModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 
 sealed interface EpisodesUiState {
     data object Loading : EpisodesUiState
@@ -24,7 +25,7 @@ sealed interface EpisodesUiState {
         val groups: List<EpisodeBookGroupUiModel>,
         val searchEpisodes: List<EpisodeSearchEpisodeUiModel>,
         val searchNotice: BookReferenceNoticeModel?,
-        val searchCorrection: BookSearchCorrectionModel?,
+        val searchCorrection: SearchCorrectionModel<BookId>?,
         val isSearchEmpty: Boolean,
         val isFilterEmpty: Boolean,
         val sortOrder: NameSortOrder?,

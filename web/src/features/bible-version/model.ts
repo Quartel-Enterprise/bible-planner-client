@@ -4,6 +4,7 @@
  */
 
 import type { ListFilterOption } from '@/features/search/ListMenus'
+import type { SearchCorrection } from '@/features/search/model'
 
 export interface BibleVersion {
   readonly id: string
@@ -33,6 +34,8 @@ export interface BibleVersionsState {
   /** Only the versions the search and the filters keep; empty while loading, on an error or when nothing matches. */
   readonly groups: readonly BibleVersionGroup[]
   readonly searchQuery: string
+  /** Set when nothing matched the search as typed: the versions shown are those of the closest name. */
+  readonly searchCorrection: SearchCorrection | null | undefined
   /**
    * "downloaded" (group "downloads"), then a locale tag for every language there is a version of (group "language"),
    * the app's language first.
@@ -53,6 +56,8 @@ export interface BibleVersionEvents {
   handleUpdate(versionId: string): void
   handleDelete(versionId: string): void
   handleSearchQueryChange(query: string): void
+  /** Puts a "Did you mean" version's name in the search; false when it is no longer on screen. */
+  handleSearchSuggestionClick(versionId: string): boolean
   /** filter is one of filterOptions' types. */
   handleFilterToggle(filter: string): void
   handleFilterMenuOpenChange(isOpen: boolean): void

@@ -407,7 +407,7 @@ private struct BooksContent: View {
         }
     }
 
-    private func correctionView(_ correction: BookSearchCorrectionModel) -> some View {
+    private func correctionView(_ correction: SearchCorrectionModel<BookId>) -> some View {
         SearchCorrectionView(correction: correction, strings: searchStrings) { suggestion in
             onEvent(BooksUiEventOnSearchSuggestionClick(suggestion: suggestion))
         }

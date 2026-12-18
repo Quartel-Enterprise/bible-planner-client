@@ -512,6 +512,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [bible_version_download_retry_clicked](events/bible_version_download_retry_clicked.md) | P2 | BibleVersions |
 | [bible_version_update_clicked](events/bible_version_update_clicked.md) | P1 | BibleVersions |
 | [bible_version_search_used](events/bible_version_search_used.md) | P2 | BibleVersions |
+| [bible_version_search_suggestion_clicked](events/bible_version_search_suggestion_clicked.md) | P2 | BibleVersions |
 | [bible_version_filter_menu_opened](events/bible_version_filter_menu_opened.md) | P2 | BibleVersions |
 | [bible_version_filter_menu_dismissed](events/bible_version_filter_menu_dismissed.md) | P2 | BibleVersions |
 | [bible_version_filter_toggled](events/bible_version_filter_toggled.md) | P2 | BibleVersions |

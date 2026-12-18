@@ -11,6 +11,9 @@ import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { ListFilterMenu } from '@/features/search/ListMenus'
+import type { SearchSuggestion } from '@/features/search/model'
+import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
+import type { SearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { cn } from '@/lib/utils'
@@ -188,24 +191,25 @@ function FilterMenu({ state, events }: { state: BibleVersionsState; events: Bibl
 }
 
 /*
- * Why: the field keeps what is typed and the ViewModel filters on every keystroke. "Clear filters" also drops the
- * query, so it mounts a new, empty field (searchKey) before the ViewModel's empty query comes back.
+ * Why: the field keeps what is typed and the ViewModel filters on every keystroke. "Clear filters" drops the query and
+ * a tapped suggestion replaces it, so each mounts a new field (searchField) holding that text before the ViewModel's
+ * query comes back.
  */
 function SearchToolbar({
   state,
   events,
-  searchKey,
+  searchField,
 }: {
   state: BibleVersionsState
   events: BibleVersionEvents
-  searchKey: number
+  searchField: SearchFieldReplacement | null
 }) {
   const { bibleVersion: strings } = useMessages()
   return (
     <div className="flex items-center gap-2">
       <SearchField
-        key={searchKey}
-        initialQuery={searchKey === 0 ? state.searchQuery : ''}
+        key={searchField?.version ?? 0}
+        initialQuery={searchField ? searchField.query : state.searchQuery}
         label={strings.search}
         placeholder={strings.search}
         clearLabel={strings.clearSearch}
@@ -248,7 +252,7 @@ function BibleVersionBody({
   isDialog: boolean
 }) {
   const { bibleVersion: strings } = useMessages()
-  const [searchKey, setSearchKey] = useState(0)
+  const [searchField, setSearchField] = useState<SearchFieldReplacement | null>(null)
   if (state?.status === 'error') {
     return (
       <div className="flex flex-col items-center gap-4 py-4 text-center">
@@ -264,20 +268,29 @@ function BibleVersionBody({
     )
   }
   if (state?.status !== 'success') return <LoadingState />
+  const resetSearchField = (query: string) => {
+    setSearchField({ version: (searchField?.version ?? 0) + 1, query })
+  }
   const clear = () => {
-    setSearchKey((key) => key + 1)
+    resetSearchField('')
     events.handleClearFilters()
+  }
+  const onSuggestionClick = (suggestion: SearchSuggestion) => {
+    if (events.handleSearchSuggestionClick(suggestion.id)) resetSearchField(suggestion.name)
   }
   return (
     <div className="flex flex-col gap-4">
       {/* Why: the search stays in reach while the list scrolls, under the frame's header (3.5rem) on a phone. */}
       <div className={cn('sticky z-10 -my-2 bg-background py-2', isDialog ? 'top-0' : 'top-14')}>
-        <SearchToolbar state={state} events={events} searchKey={searchKey} />
+        <SearchToolbar state={state} events={events} searchField={searchField} />
       </div>
       {state.hasNoResults ? (
         <NoResults state={state} onClear={clear} />
       ) : (
         <>
+          {state.searchCorrection && (
+            <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
+          )}
           <p className="text-sm text-muted-foreground">{strings.description}</p>
           <VersionGroups state={state} events={events} />
         </>

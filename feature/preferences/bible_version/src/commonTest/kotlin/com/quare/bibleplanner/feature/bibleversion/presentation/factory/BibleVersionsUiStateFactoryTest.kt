@@ -5,6 +5,8 @@ import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
+import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
@@ -20,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class BibleVersionsUiStateFactoryTest {
@@ -50,6 +53,17 @@ internal class BibleVersionsUiStateFactoryTest {
         name = "Nueva Version Internacional",
         downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.6f),
     )
+    private val reinaValera = bibleModel(
+        id = "RVR",
+        language = Language.SPANISH,
+        name = "Reina Valera",
+    )
+    private val reinaValora = bibleModel(
+        id = "RVO",
+        language = Language.SPANISH,
+        name = "Reina Valora",
+        downloadStatus = DownloadStatusModel.NotStarted,
+    )
     private lateinit var factory: BibleVersionsUiStateFactory
 
     @Test
@@ -70,6 +84,7 @@ internal class BibleVersionsUiStateFactoryTest {
                     ),
                 ),
                 searchQuery = "",
+                searchCorrection = null,
                 filterOptions = listOf(
                     FilterOptionModel(
                         type = BibleVersionFilterType.Downloaded,
@@ -299,6 +314,65 @@ internal class BibleVersionsUiStateFactoryTest {
         }
 
     @Test
+    fun `GIVEN a name with a typo WHEN creating the state THEN shows the closest version and the correction`() =
+        runTest {
+            // Given
+            prepareScenario(bibles = listOf(acf, reinaValera, reinaValora))
+
+            // When
+            val state = createState(filters(query = "Reina Valura "))
+
+            // Then
+            val success = assertIs<BibleVersionsUiState.Success>(state)
+            assertEquals(
+                expected = listOf(
+                    BibleVersionGroupUiModel(
+                        language = Language.SPANISH,
+                        versions = listOf(reinaValera),
+                    ),
+                ),
+                actual = success.groups,
+            )
+            assertEquals(
+                expected = SearchCorrectionModel(
+                    shownName = "Reina Valera",
+                    typedQuery = "Reina Valura",
+                    suggestions = listOf(
+                        SearchSuggestionModel(
+                            id = "RVO",
+                            name = "Reina Valora",
+                        ),
+                    ),
+                ),
+                actual = success.searchCorrection,
+            )
+            assertEquals(
+                expected = "Reina Valura ",
+                actual = success.searchQuery,
+            )
+        }
+
+    @Test
+    fun `GIVEN a typo of a name the filters hide WHEN creating the state THEN has no correction and no results`() =
+        runTest {
+            // Given
+            prepareScenario(bibles = listOf(acf, ara))
+
+            // When
+            val state = createState(
+                filters(
+                    query = "Almeida Corrigida Fiell",
+                    activeFilters = setOf(BibleVersionFilterType.Downloaded),
+                ),
+            )
+
+            // Then
+            val success = assertIs<BibleVersionsUiState.Success>(state)
+            assertNull(success.searchCorrection)
+            assertTrue(success.hasNoResults)
+        }
+
+    @Test
     fun `GIVEN the filter menu open WHEN creating the state THEN shows the menu as visible`() = runTest {
         // Given
         prepareScenario(bibles = listOf(acf))
@@ -320,6 +394,7 @@ internal class BibleVersionsUiStateFactoryTest {
     ): BibleVersionFilters = BibleVersionFilters(
         query = query,
         activeFilters = activeFilters,
+        pinnedVersionId = null,
         isFilterMenuVisible = isFilterMenuVisible,
     )
 
