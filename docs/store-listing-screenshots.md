@@ -49,7 +49,8 @@ A quick look at a few: `ART_LOCALES=en-US` narrows the drawing and the staging t
 
 `frame-play.sh` does the same for Google Play: it wipes `build/outputs/play-art-captures/`, draws the
 [Play captures](#play-captures-of-a-native-screen) (`./gradlew capturePlayArt -PplayArt`; `SKIP_PLAY_CAPTURES=true`
-draws the ones already there), draws Play's three devices with `ART_STORE=play node compose.mjs`, and stages them with
+draws the ones already there), draws Play's three devices with `ART_STORE=play node compose.mjs` and the
+[feature graphic](#the-search-and-header-images) with `search-art.mjs`, and stages them with
 `listing-art/stage-play.mjs` in `fastlane/metadata/android/<locale>/images/{phoneScreenshots,sevenInchScreenshots,tenInchScreenshots}/<file>.png`,
 each language under every Play locale of its row of `locales.tsv` (`es` under `es-419`, `es-ES` and `es-US`). It
 replaces each locale's `images/` folder whole and leaves the versioned listing words beside it alone. Play sorts a
@@ -117,12 +118,14 @@ into `store_listings/search-art/<tag>/`, with the words of `listing-art/search-c
 | `feature-graphic.png` | 1024x500 | Google Play's recommendations, and the cover of the listing's video |
 
 ```bash
-node scripts/store-screenshots/listing-art/search-art.mjs                  # all three, needs the iPhone's captures
-ART_STORE=play node scripts/store-screenshots/listing-art/search-art.mjs   # the feature graphic alone
+node scripts/store-screenshots/listing-art/search-art.mjs                       # all three, needs the iPhone's and Play's captures
+ART_STORE=app-store node scripts/store-screenshots/listing-art/search-art.mjs   # Apple's two, needs the iPhone's captures
+ART_STORE=play node scripts/store-screenshots/listing-art/search-art.mjs        # the feature graphic, needs Play's captures
 ```
 
 The day cards are the plan's first five days in the books order, each with a scene its chapters tell. Everything that
-says what the app does stays inside `safe` (Apple's art safe area), and the run stops when a word leaves it.
+says what the app does stays inside `safe` (Apple's art safe area), and the run stops when a word leaves it. On the feature graphic they also keep off the center, where Google Play puts
+the video's play button. A phone whose screen `SCREENS` marks `pro` wears the Pro badge, as on the shelf.
 
 `frame-play.sh` draws the feature graphic and stages it as `images/featureGraphic.png`, so it goes up with the
 screenshots. **Nothing uploads Apple's two**: they go up by hand in App Store Connect, under **Product Page Information ›
@@ -313,11 +316,12 @@ per display size, so Play takes the first eight.
 | To change | Edit |
 | --- | --- |
 | A title | `scripts/store-screenshots/listing-art/copy.tsv`, for both stores |
+| The search and header images | their words in `listing-art/search-copy.tsv`, their layout in `ASSETS` and `DAYS` of `listing-art/search-art.mjs` |
 | The order, a screen in or out of a store | `storyOf` in `listing-art/compose.mjs` and the table above |
 | The part of a screen drawn larger | `CALLOUTS` in `compose.mjs` |
 | The episodes' pictures | `scripts/store-screenshots/episodes` |
 | The look, a device's size or layout | `DEVICES`, `PHONE`, `TABLET` and the page's CSS in `compose.mjs` |
-| A language | a row of `locales.tsv`, its rows of `copy.tsv`, and the app's own translations (`add-translation`) |
+| A language | a row of `locales.tsv`, its rows of `copy.tsv` and `search-copy.tsv`, and the app's own translations (`add-translation`) |
 | What an App Store or Mac screen shows | its seed in `shared/src/storeScreenshots` ([SwiftUI captures](#swiftui-captures)) |
 | The Mac window's size | `StoreScreenshotsRun.windowSize`, with `mac` in `DEVICES` |
 | An App Store screen's theme, or a new screen | its row of `scripts/store-screenshots/screens.tsv`, and `StoreScreenshotsScreen` for a new one |

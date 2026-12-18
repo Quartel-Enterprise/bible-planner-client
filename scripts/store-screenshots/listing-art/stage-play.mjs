@@ -1,6 +1,7 @@
 // Stages Google Play's listing art (store_listings/listing-art/play_*/<tag>/, compose.mjs draws it) where supply
 // uploads from: fastlane/metadata/android/<Play locale>/images/<image type>/<file>.png, each image under the name
-// compose.mjs gave it (Play sorts a shelf by file name). Each language goes to every Play locale of its row of
+// compose.mjs gave it (Play sorts a shelf by file name), and the feature graphic (store_listings/search-art/<tag>/,
+// search-art.mjs draws it) as images/featureGraphic.png. Each language goes to every Play locale of its row of
 // locales.tsv.
 //
 //   node scripts/store-screenshots/listing-art/stage-play.mjs
@@ -8,7 +9,6 @@
 //
 // Everything is checked before anything is replaced, and a locale's images/ folder is replaced whole, so a screen that
 // was renamed or dropped can't stay on the listing. The listing's words beside it are versioned and left alone.
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { narrowed, readLocales, ROOT } from "../tables.mjs";
@@ -21,20 +21,19 @@ export const IMAGE_TYPES = { play_phone: "phoneScreenshots", play_tablet_7: "sev
 
 /** The screenshots, and the feature graphic beside them, where `supply` reads each. */
 export function planPlayStaging({ locales, art = OUTPUT, search = SEARCH_OUTPUT, metadata = METADATA }) {
-  const graphics = locales.flatMap(({ tag, playLocales }) => {
-    const from = join(search, tag, "feature-graphic.png");
-    if (!existsSync(from)) throw new Error(`Nothing staged: no feature graphic in ${tag}: run search-art.mjs`);
-    return playLocales.map((playLocale) => ({ from, to: join(metadata, playLocale, "images", "featureGraphic.png") }));
-  });
-  const screenshots = planStaging({
+  return planStaging({
     locales,
     devices: PLAY_DEVICES,
     art,
     storeLocalesOf: (locale) => locale.playLocales,
     targetOf: (playLocale, device, name) => join(metadata, playLocale, "images", IMAGE_TYPES[device], name),
     folderOf: (playLocale) => join(metadata, playLocale, "images"),
+    extraOf: ({ tag }) => ({
+      from: join(search, tag, "feature-graphic.png"),
+      targetOf: (playLocale) => join(metadata, playLocale, "images", "featureGraphic.png"),
+      drawnBy: "search-art.mjs",
+    }),
   });
-  return { ...screenshots, copies: [...screenshots.copies, ...graphics] };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
