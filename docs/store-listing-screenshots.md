@@ -36,7 +36,7 @@ The listings' words are versioned instead of generated — see
 ```
 
 `frame-app-store.sh` takes the [SwiftUI captures](#swiftui-captures) (`capture-ios.sh`, for the languages of
-`ART_LOCALES`; `SKIP_IOS_CAPTURES=true` draws the ones already in `build/`), draws the four App Store devices with `compose.mjs`
+`ART_LOCALES`; `SKIP_IOS_CAPTURES=true` draws the ones already in `build/`), draws the five App Store devices with `compose.mjs`
 into `store_listings/listing-art/<device>/<tag>/<file>.png`, and stages them for `deliver` with
 `listing-art/stage-app-store.mjs` in `fastlane/screenshots/<locale>/<file>_<device>.png`, flat per locale, each
 language under every App Store locale of its row of `locales.tsv` (Spanish under `es-MX` and `es-ES`). `deliver`
@@ -72,6 +72,7 @@ the Mac's Google Chrome, or a Chrome on the `PATH`.
   screen's capture, module and theme. An image is written as `<place>_<screen>.png` (`02_episodes.png`), since both
   stores sort a shelf by file name; the captures carry no number. `DEVICES` lists the canvases: `iphone_6_5`
   (1284x2778), `iphone_6_7` (1290x2796), `ipad_13` (2732x2048), `ipad_11` (2388x1668, drawing the 13" capture), the
+  iPhone Duo's `iphone_duo` (1398x2034 closed, 2853x2007 open), the
   Mac's `mac` (2880x1800, drawing the window as it is, with a shadow in place of a bezel) and Google Play's
   `play_phone` (1242x2484), `play_tablet_7` and `play_tablet_10` (2560x1440). Phones stand up, tablets lie down, where
   the app shows its two panes.
@@ -85,9 +86,13 @@ the Mac's Google Chrome, or a Chrome on the `PATH`.
   isn't there fails the run: measure it again.
 - **The Pro badge** sits on every screen `SCREENS` marks `pro`: the App Store asks a screenshot to say when what it
   shows is paid for. Never write "free" on an image: Google Play refuses prices and offers there.
+- **The iPhone Duo has one shelf for its two displays.** Each screen is drawn from one of them: the ones with two panes
+  to show from the open display (`OPEN_SCREENS`), the rest from the closed one. `specOf` gives the canvas of a screen.
+- **The page is photographed in strips** (`screenshotStrips`), put back together by `png.mjs`: Node's WebSocket drops
+  the connection on a message as large as a whole iPad page of artwork.
 - **The status bar is drawn by the art**, over the strip the capture leaves empty on top: Apple's 9:41 and the
   Dynamic Island on an iPhone, 9:41 on an iPad, Android's 12:00 on Play's devices, light on a dark screen and dark on
-  the light one. That is why the SwiftUI captures hide the app's own status bar.
+  the light one. The iPhone Duo gets none: its own sits beside the camera, among the app's buttons. That is why the SwiftUI captures hide the app's own status bar.
 - **Where a capture comes from.** An App Store screen is drawn from its SwiftUI capture in
   `build/outputs/swiftui-screenshot-captures/`, a Play screen from its capture in `build/outputs/play-art-captures/`.
   A missing one fails the run. `compose.mjs` also refuses a `screens.tsv` that misses a screen of `SCREENS`, or
@@ -144,7 +149,8 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      thread, which the chat screen then opens.
    - **The episodes and the narration.** On Apple, `StoreScreenshotsMedia` swaps what only real users reach: the
      episodes' repository (`StoreScreenshotsEpisodes`, the first published series with their real counts and titles),
-     the chapter's audio and its access, and Pro, so no lock covers a series. The pictures are the published ones, the
+     the chapter's audio and its access, the study of Genesis 1 a wide reader shows beside the text
+     (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published ones, the
      files of `scripts/store-screenshots/episodes`, with no words on them since an episode's own thumbnail carries its
      title. The players run for real on a silent file. Spanish gets no narration, as in the app.
    - **The screen.** Last, `seedAndOpen` opens the screen's tab or pushes its route (`StoreScreenshotsScreen`): no
@@ -154,11 +160,17 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      Debug build compiles: its `Compile Kotlin Framework` phase passes `-Pbibleplanner.storeScreenshots=true`. Every
      other build compiles the no-op twin in `appleStoreScreenshotsOff`.
 3. **The slots.** `capture-ios.sh` builds the UI tests once (`build-for-testing`), then runs them
-   (`test-without-building`) on one simulator per slot, "Store screenshots <slot>", made once on the newest iOS
+   (`test-without-building`, never in parallel, which would boot a clone of the simulator) on one simulator per slot, "Store screenshots <slot>", made once on the newest iOS
    runtime. The slots and their devices:
    - `iphone65`: iPhone 14 Plus.
    - `iphone67`: iPhone 15 Pro Max.
-   - `ipad13`: 12.9-inch iPad Pro, 6th generation.
+   - `ipad13`: 12.9-inch iPad Pro, 6th generation, lying down.
+   - `iphoneduo` and `iphoneduoopen`: one iPhone Duo, closed and then open.
+
+   Each slot's simulator is made on the newest installed runtime that takes its device: the iPhone Duo has a runtime
+   of its own. **The Duo boots closed and no command line tool opens it.** For `iphoneduoopen` the script names the
+   simulator and waits ten minutes (`STORE_SCREENSHOTS_OPEN_TIMEOUT`) for someone to press Open in Device Hub, or for
+   Claude's iOS Simulator tool to do it (`set_posture`), then goes on by itself.
 
    Each device's screen is the size of the slot's canvas in `compose.mjs`, in points and scale. The iPad 11"
    art draws the 13" capture. Each slot's log is in `build/store-screenshots/logs/`.

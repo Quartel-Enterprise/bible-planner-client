@@ -127,7 +127,7 @@ export const DEVICES = {
 };
 
 // What the iPhone Duo shows open: its one shelf takes each screen from either display, and these have two panes to show.
-const OPEN_SCREENS = ["plan", "episodes", "episode_player"];
+const OPEN_SCREENS = ["plan", "episodes", "reader", "episode_player"];
 
 /** The canvas of one screen on a device: the device's own, but for the screens the iPhone Duo shows open. */
 export function specOf(device, screen) {
