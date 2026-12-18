@@ -1,15 +1,13 @@
 package com.quare.bibleplanner.android.screenshots.testing
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
 
 /**
- * A screen of the art: the file name compose.mjs reads it under (its STORY), what to do before the capture, as a tap on
- * a tab, and the screen itself for a case's language and device.
+ * A screen of the art: the file name compose.mjs reads it under (its SCREENS) and the screen itself for a case's
+ * language and device.
  */
 class PlayArtScreen(
     val fileName: String,
-    val beforeCapture: (rule: ComposeContentTestRule, tag: String) -> Unit = { _, _ -> },
     val content: @Composable (PlayArtCase) -> Unit,
 )
 

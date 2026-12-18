@@ -6,21 +6,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.read.ReadNarrowScreen
+import com.quare.bibleplanner.android.feature.read.ReadWideScreen
+import com.quare.bibleplanner.android.feature.read.ReaderWidthLayout
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
+import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 
-// Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
-internal const val READ_SCREENSHOT = "02_read"
+internal const val READ_SCREENSHOT = "read"
+internal const val LISTENING_SCREENSHOT = "listening"
+internal const val ANNOTATIONS_SCREENSHOT = "annotations"
 
 /**
- * The native reader as the Play listing shows it: dark, in the app's colors like the app root draws it,
- * and in its narrow layout on every form factor, as the shared shot was.
+ * The native reader as the Play listing shows it: dark, in the app's colors like the app root draws it, in its wide
+ * layout on the tablets. The study or the player the app shows beside a wide reader is another module's, so the
+ * reader is drawn as it is with that pane closed.
  */
 @Composable
-internal fun ReadStoreScreenshotContent(locale: String) {
+internal fun ReadStoreScreenshotContent(
+    state: ReadUiState,
+    listening: ReadListeningUiState,
+) {
     AppTheme(
         theme = Theme.DARK,
         contrastType = ContrastType.Standard,
@@ -30,14 +40,28 @@ internal fun ReadStoreScreenshotContent(locale: String) {
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,
             ) {
-                ReadNarrowScreen(
-                    state = sampleReadUiState(locale = locale),
-                    listening = sampleListeningUiState(locale),
-                    listState = rememberLazyListState(),
-                    isPane = false,
-                    onEvent = {},
-                    onListeningEvent = {},
-                )
+                val listState = rememberLazyListState()
+                // Why: the app's own rule for a reader alone in its window, so the shot picks the layout the app would.
+                ReaderWidthLayout {
+                    if (LocalIsWideLayout.current) {
+                        ReadWideScreen(
+                            state = state,
+                            listening = listening,
+                            listState = listState,
+                            onEvent = {},
+                            onListeningEvent = {},
+                        )
+                    } else {
+                        ReadNarrowScreen(
+                            state = state,
+                            listening = listening,
+                            listState = listState,
+                            isPane = false,
+                            onEvent = {},
+                            onListeningEvent = {},
+                        )
+                    }
+                }
             }
         }
     }

@@ -16,7 +16,7 @@ export function planStaging({ locales, devices, art, storeLocalesOf, targetOf, f
     const storeLocales = storeLocalesOf(locale);
     if (!storeLocales.length) problems.push(`locales.tsv gives ${locale.tag} no store locale`);
     for (const device of devices) {
-      const expected = storyOf(device).map((entry) => `${entry.file}.png`);
+      const expected = storyOf(device, locale.tag).map((entry) => `${entry.name}.png`);
       const folder = join(art, device, locale.tag);
       let found = [];
       try {

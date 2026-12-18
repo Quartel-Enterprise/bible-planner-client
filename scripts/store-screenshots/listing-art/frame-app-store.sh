@@ -28,6 +28,7 @@ for device in ${ART_DEVICES//,/ }; do
         iphone_6_5) slot=iphone65 ;;
         iphone_6_7) slot=iphone67 ;;
         ipad_13 | ipad_11) slot=ipad13 ;;
+        iphone_duo) slot="iphoneduo iphoneduoopen" ;;
         *)
             echo "❌ ART_DEVICES names $device, which isn't an App Store device"
             exit 1
@@ -40,7 +41,7 @@ for device in ${ART_DEVICES//,/ }; do
 done
 
 if [ "${SKIP_IOS_CAPTURES:-false}" != "true" ]; then
-    STORE_SCREENSHOTS_SLOTS="${slots:-iphone65 iphone67 ipad13}" STORE_SCREENSHOTS_LOCALES="${ART_LOCALES:-}" \
+    STORE_SCREENSHOTS_SLOTS="${slots:-iphone65 iphone67 ipad13 iphoneduo iphoneduoopen}" STORE_SCREENSHOTS_LOCALES="${ART_LOCALES:-}" \
         "$ROOT/scripts/store-screenshots/capture-ios.sh"
 fi
 ART_STORE=app-store node "$ART/compose.mjs"

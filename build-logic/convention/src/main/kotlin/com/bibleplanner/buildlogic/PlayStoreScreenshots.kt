@@ -20,6 +20,7 @@ import java.time.Duration
 // dies.
 private const val PLAY_ART_ROOT = "outputs/play-art-captures"
 private const val PLAY_ART_OUTPUT_PROPERTY = "playArt.outputDir"
+private const val PLAY_ART_EPISODES_PROPERTY = "playArt.episodesDir"
 private const val PLAY_ART_LOCALES_PROPERTY = "playArt.locales"
 private const val PLAY_ART_DEVICES_PROPERTY = "playArt.devices"
 private const val PLAY_ART_GRADLE_PROPERTY = "playArt"
@@ -29,6 +30,7 @@ private const val README_HERO_DEVICE = "playphone"
 private const val PLAY_ART_CLASS_PATTERN = "*PlayArtCaptures"
 private const val ART_LOCALES_VARIABLE = "ART_LOCALES"
 private const val LOCALES_TABLE = "scripts/store-screenshots/locales.tsv"
+private const val EPISODE_PICTURES = "scripts/store-screenshots/episodes"
 private const val TEST_HEAP = "2g"
 private const val RENDER_TIMEOUT_MINUTES = 15L
 private const val SCREENSHOT_TESTING_MODULE = ":android:screenshots:testing"
@@ -60,6 +62,7 @@ fun Project.configurePlayStoreScreenshots() {
         .dir(PLAY_ART_ROOT)
         .get()
         .asFile
+    val episodePictures = rootProject.file(EPISODE_PICTURES)
     val localesTable = rootProject.file(LOCALES_TABLE)
     val drawsReadmeHero = providers.gradleProperty(README_HERO_GRADLE_PROPERTY).isPresent
     val locales = readPlayArtLocales(
@@ -83,9 +86,11 @@ fun Project.configurePlayStoreScreenshots() {
         maxHeapSize = TEST_HEAP
         timeout.set(Duration.ofMinutes(RENDER_TIMEOUT_MINUTES))
         systemProperty(PLAY_ART_OUTPUT_PROPERTY, playArtDir.absolutePath)
+        systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
         systemProperty(PLAY_ART_LOCALES_PROPERTY, locales.joinToString(","))
         systemProperty(PLAY_ART_DEVICES_PROPERTY, if (drawsReadmeHero) README_HERO_DEVICE else "")
         inputs.file(localesTable)
+        inputs.dir(episodePictures)
         // Why: the captures are no declared output, since every module writes into the one folder compose.mjs reads,
         // so a run asked for them always draws them. A build cache hit would restore the test results without them,
         // so it is no more allowed than an up-to-date skip.

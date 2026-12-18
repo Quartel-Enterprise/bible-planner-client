@@ -6,11 +6,11 @@ import XCTest
 /// `$STORE_SCREENSHOTS_OUTPUT/<module>/<slot>/<locale>/<fileName>.png`, where the framing reads it.
 /// `scripts/store-screenshots/capture-ios.sh` runs it, once per simulator slot; anything else skips it.
 final class StoreScreenshotsUITests: XCTestCase {
-    /// Long enough for the seeded screen to load its rows and the tab switch to finish.
+    /// Long enough for the seeded screen to load its rows and the narration to reach the second verse.
     private let settleSeconds: UInt32 = 4
 
     override func setUpWithError() throws {
-        // A missing tab must not go on to photograph the wrong screen under the shot's file name.
+        // A failed launch must not go on to photograph the wrong screen under the shot's file name.
         continueAfterFailure = false
     }
 
@@ -37,28 +37,30 @@ final class StoreScreenshotsUITests: XCTestCase {
         let screens = try readTable("\(tables)/screens.tsv").filter { row in
             onlyScreens.isEmpty || onlyScreens.contains(row[2])
         }
-        XCUIDevice.shared.orientation = .portrait
+        // Turned before the launch, so the app lays itself out for it from its first frame.
+        XCUIDevice.shared.orientation = isLyingDown(slot) ? .landscapeLeft : .portrait
 
         for locale in locales {
             for screen in screens {
-                try capture(screen: screen, locale: locale, slot: slot, output: output)
+                try capture(screen: screen, locale: locale, slot: slot, tables: tables, output: output)
             }
         }
     }
 
-    private func capture(screen: [String], locale: [String], slot: String, output: String) throws {
-        let (code, module, fileName, theme, tab) = (screen[0], screen[1], screen[2], screen[3], screen[4])
+    private func capture(screen: [String], locale: [String], slot: String, tables: String, output: String) throws {
+        let (code, module, fileName, theme) = (screen[0], screen[1], screen[2], screen[3])
         let (tag, appleLanguage, appleLocale) = (locale[0], locale[1], locale[2])
         let app = XCUIApplication()
         app.launchArguments = [
             "-StoreScreenshotsLanguage", tag,
             "-StoreScreenshotsTheme", theme,
             "-StoreScreenshotsScreen", code,
+            "-StoreScreenshotsPictures", "\(tables)/episodes",
             "-AppleLanguages", "(\(appleLanguage))",
             "-AppleLocale", appleLocale,
         ]
         app.launch()
-        tap(tab, in: app, for: "\(fileName) in \(tag)")
+        if isLyingDown(slot) { waitUntilLyingDown(app, for: "\(fileName) in \(tag)") }
         sleep(settleSeconds)
 
         let directory = URL(fileURLWithPath: output)
@@ -66,8 +68,11 @@ final class StoreScreenshotsUITests: XCTestCase {
             .appendingPathComponent(slot)
             .appendingPathComponent(tag)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let screenshot = XCUIScreen.main.screenshot()
-        try screenshot.pngRepresentation.write(to: directory.appendingPathComponent("\(fileName).png"))
+        let screenshot = slot == "iphoneduoopen" ? try innerDisplayScreenshot() : XCUIScreen.main.screenshot()
+        let isUpright = screenshot.image.size.height > screenshot.image.size.width
+        XCTAssertEqual(isUpright, !isLyingDown(slot) && slot != "iphoneduoopen", "\(slot) was captured on its other side")
+        let png = isUpright ? screenshot.pngRepresentation : pngAsSeen(screenshot.image)
+        try png.write(to: directory.appendingPathComponent("\(fileName).png"))
 
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = "\(module)/\(slot)/\(tag)/\(fileName)"
@@ -76,32 +81,47 @@ final class StoreScreenshotsUITests: XCTestCase {
         app.terminate()
     }
 
-    /// What `screens.tsv` says to tap before the capture, found by position since the titles are in the capture's
-    /// language: a tab of the tab bar, or a tab of the study's segmented control.
-    private func tap(_ tab: String, in app: XCUIApplication, for capture: String) {
-        switch tab {
-        case "-":
-            return
-        case "books":
-            // The tabs are Plans, Books and Profile, in every language.
-            let booksTab = app.tabBars.buttons.element(boundBy: 1)
-            XCTAssertTrue(booksTab.waitForExistence(timeout: 30), "No Books tab for \(capture)")
-            booksTab.tap()
-        case "context", "questions":
-            // The study's tabs are Summary, Context and Questions. The seeded study opens by itself once it loads.
-            // Found by their identifier (DayStudyView), so the iPad's other pane, the plan's own picker included,
-            // can't answer instead.
-            let studyTabs = app.segmentedControls["dayStudyTabs"]
-            XCTAssertTrue(studyTabs.waitForExistence(timeout: 30), "No study tabs for \(capture)")
-            studyTabs.buttons.element(boundBy: tab == "context" ? 1 : 2).tap()
-            if tab == "questions" {
-                // The first question's card, open so the tab shows an answer.
-                let firstQuestion = app.buttons["dayStudyQuestion-0"]
-                XCTAssertTrue(firstQuestion.waitForExistence(timeout: 10), "No question to open for \(capture)")
-                firstQuestion.tap()
+    /// The iPad is captured in landscape, as the listing shows it.
+    private func isLyingDown(_ slot: String) -> Bool {
+        slot.hasPrefix("ipad")
+    }
+
+    private func waitUntilLyingDown(_ app: XCUIApplication, for capture: String) {
+        let deadline = Date().addingTimeInterval(30)
+        // Any of them: the episode player's picture in picture is a window of no size, listed first.
+        while !app.windows.allElementsBoundByIndex.contains(where: { $0.frame.width > $0.frame.height }) {
+            guard Date() < deadline else {
+                XCTFail("The app's window is still upright on an iPad lying down, for \(capture)")
+                return
             }
-        default:
-            XCTFail("screens.tsv names an unknown tab, \(tab), for \(capture)")
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+    }
+
+    /// The open iPhone Duo draws on its inner display, which XCTest lists as a second screen: the larger of the Duo's
+    /// own two. The simulator's resizable scene display, larger still, is left out.
+    private func innerDisplayScreenshot() throws -> XCUIScreenshot {
+        let screenshots = XCUIScreen.screens.map { $0.screenshot() }.filter { screenshot in
+            screenshot.image.cgImage.map { max($0.width, $0.height) <= 2853 } ?? false
+        }
+        return try XCTUnwrap(
+            screenshots.max { $0.image.size.width * $0.image.scale < $1.image.size.width * $1.image.scale },
+            "The iPhone Duo has no display to photograph"
+        )
+    }
+
+    /// The image drawn again the way it is seen: XCTest may hand a screen lying down as upright pixels with a rotation
+    /// tag, which the art doesn't read.
+    private func pngAsSeen(_ image: UIImage) -> Data {
+        let size = CGSize(
+            width: (image.size.width * image.scale).rounded(),
+            height: (image.size.height * image.scale).rounded()
+        )
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
         }
     }
 

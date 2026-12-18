@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { deflateSync, inflateSync } from "node:zlib";
 import { test } from "node:test";
-import { describePng, withoutAlpha } from "./png.mjs";
+import { describePng, stackedWithoutAlpha } from "./png.mjs";
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -23,7 +23,7 @@ function rgbaPng(width, rows) {
   return Buffer.concat([SIGNATURE, chunk("IHDR", header), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 
-// The picture's pixels as RGB, read back through the filters withoutAlpha wrote.
+// The picture's pixels as RGB, read back through the filters stackedWithoutAlpha wrote.
 function pixelsOf(png) {
   const { width, height } = describePng(png);
   let offset = 8;
@@ -62,7 +62,7 @@ test("drops the alpha channel and keeps every color, whatever filter the rows ca
     { filter: 1, bytes: [7, 8, 9, 255, 1, 1, 1, 0] },
   ]);
 
-  const flat = withoutAlpha(png);
+  const flat = stackedWithoutAlpha([png]);
 
   assert.deepEqual(describePng(flat), { width: 2, height: 3, depth: 8, colorType: 2 });
   assert.deepEqual(pixelsOf(flat), [
@@ -75,11 +75,16 @@ test("drops the alpha channel and keeps every color, whatever filter the rows ca
 test("refuses a picture with a pixel that isn't opaque", () => {
   const png = rgbaPng(1, [{ filter: 0, bytes: [1, 2, 3, 128] }]);
 
-  assert.throws(() => withoutAlpha(png), /not opaque/);
+  assert.throws(() => stackedWithoutAlpha([png]), /not opaque/);
 });
 
-test("hands back a picture that has no alpha channel as it is", () => {
-  const png = withoutAlpha(rgbaPng(1, [{ filter: 0, bytes: [1, 2, 3, 255] }]));
+test("stacks strips of one width into a single picture without alpha", () => {
+  const top = rgbaPng(1, [{ filter: 0, bytes: [1, 2, 3, 255] }, { filter: 0, bytes: [4, 5, 6, 255] }]);
+  const bottom = rgbaPng(1, [{ filter: 0, bytes: [7, 8, 9, 255] }]);
 
-  assert.equal(withoutAlpha(png), png);
+  const stacked = stackedWithoutAlpha([top, bottom]);
+
+  assert.deepEqual(describePng(stacked), { width: 1, height: 3, depth: 8, colorType: 2 });
+  assert.deepEqual(pixelsOf(stacked), [[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
+  assert.throws(() => stackedWithoutAlpha([top, rgbaPng(2, [{ filter: 0, bytes: [0, 0, 0, 255, 0, 0, 0, 255] }])]), /different widths/);
 });

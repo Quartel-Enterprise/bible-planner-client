@@ -5,8 +5,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
+import com.quare.bibleplanner.core.chapterlistening.domain.repository.ReaderSidePanelRepository
 import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.model.navigation.MainTabRequests
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +37,7 @@ object StoreScreenshots {
 
     private var run: StoreScreenshotsRun? = null
     private var directory: String? = null
+    private var media: StoreScreenshotsMedia? = null
     private val clock = StoreScreenshotsClock()
 
     /*
@@ -41,13 +48,22 @@ object StoreScreenshots {
         languageTag: String,
         isDark: Boolean,
         screenCode: String?,
+        picturesDirectory: String?,
     ) {
         run = StoreScreenshotsRun(
             languageTag = languageTag,
             isDark = isDark,
             screen = StoreScreenshotsScreen.fromCode(screenCode),
         )
-        directory = createFreshDirectory()
+        val freshDirectory = createFreshDirectory()
+        directory = freshDirectory
+        media = StoreScreenshotsMedia(
+            language = getSampleLanguage(languageTag),
+            directory = freshDirectory,
+            picturesDirectory = checkNotNull(picturesDirectory) {
+                "-StoreScreenshotsPictures names the folder of scripts/store-screenshots/episodes"
+            },
+        )
     }
 
     // Why: blocks the launch until the reading is there, off the main thread, so no seed step waits on it.
@@ -59,14 +75,30 @@ object StoreScreenshots {
                 koin = koin,
                 clock = clock,
             ).seed(run)
+            // Why: beside a wide reader, the narration's shot shows its player and not the chapter's study.
+            if (run.screen == StoreScreenshotsScreen.LISTENING) {
+                koin.get<ReaderSidePanelRepository>().set(ReaderSidePanel.LISTEN)
+            }
         }
+        run.screen.tab?.let(koin.get<MainTabRequests>()::request)
         run.screen.route?.let(koin.get<Navigator>()::navigate)
+        if (run.screen == StoreScreenshotsScreen.LISTENING) {
+            koin.get<ChapterListeningController>().startChapter(
+                chapter = ChapterLocationModel(
+                    bookId = BookId.GEN,
+                    chapterNumber = 1,
+                ),
+                shouldForceCanonOrder = false,
+            )
+        }
     }
 
     internal fun createModules(): List<Module> {
         val run = run ?: return emptyList()
         val directory = directory ?: return emptyList()
+        val media = media ?: return emptyList()
         return listOf(
+            media.createModule(),
             createStoreScreenshotsModule(
                 run = run,
                 clock = clock,

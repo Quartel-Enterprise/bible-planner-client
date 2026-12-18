@@ -4,19 +4,18 @@
 #   ./scripts/store-screenshots/capture-mac.sh
 #   STORE_SCREENSHOTS_LOCALES=pt-BR ./scripts/store-screenshots/capture-mac.sh
 #
-# It builds the Debug Mac app, then launches it once per language of locales.tsv and screen of screens.tsv that opens
-# with no tab to tap (the tab column's "-"), seeded with the sample reading as on iOS, and photographs its window into
+# It builds the Debug Mac app, then launches it once per language of locales.tsv and screen of screens.tsv,
+# seeded with the sample reading as on iOS, and photographs its window into
 #   build/outputs/swiftui-screenshot-captures/<module>/mac/<locale>/<fileName>.png
 # which listing-art/compose.mjs lays out. No UI test drives it, as one does on the simulators (capture-ios.sh): a Mac's
 # test runner is sandboxed and can't write the captures out. The app sizes its window by itself, hides the other apps'
 # windows and prints the window's number (StoreScreenshotsRun), and `screencapture` photographs that window alone,
-# which takes the Screen Recording permission for whatever runs this script (System Settings > Privacy & Security). It
-# also needs Full Disk Access there, to save and put back the sandboxed app's defaults in its container.
+# which takes the Screen Recording permission for whatever runs this script (System Settings > Privacy & Security).
+# The build has an identity of its own and no sandbox, so it leaves the installed app's defaults and data alone.
 #
 # The app takes this Mac's screen for the whole run, about ten seconds per capture: leave the keyboard and mouse alone
 # until it ends. The run stops at the first capture when the window is on a display that isn't Retina, whose captures
-# the art would blur. The app's own defaults (its language and window frame, which the captures change) are put back
-# once the run ends, however it ends.
+# the art would blur.
 
 set -euo pipefail
 
@@ -28,9 +27,10 @@ DERIVED_DATA="$WORK/DerivedData-mac"
 LOGS="$WORK/logs"
 APP="$DERIVED_DATA/Build/Products/Debug/BiblePlanner.app"
 APP_OUTPUT="$WORK/mac-app-output.txt"
-BUNDLE_ID="com.quare.bibleplanner.BiblePlanner"
-SAVED_DEFAULTS="$WORK/mac-app-defaults.plist"
-CONTAINER="$HOME/Library/Containers/$BUNDLE_ID"
+# An identity of the captures' own, so a run never reads or changes the defaults and data of the installed app.
+ID_SUFFIX=".storescreenshots"
+BUNDLE_ID="com.quare.bibleplanner.BiblePlanner$ID_SUFFIX"
+PICTURES="$TABLES/episodes"
 LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
 # Some screens of screens.tsv by file name (scripts/readme-hero takes the plan's two), or all of them.
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
@@ -66,77 +66,6 @@ quit_app() {
     pkill -9 -f "$process" 2> /dev/null || true
 }
 
-# The app's defaults, which the developer's installed Bible Planner reads too: the seed sets the app's language there
-# (AppleLanguages), and AppKit the window's saved frame. They are kept before the first launch and put back once the
-# captures end, whatever they stopped on, with the app quit first so it can't write them again after.
-save_defaults() {
-    mkdir -p "$WORK"
-    # Why: an earlier run left it there when it couldn't import it back, and this run would overwrite or remove it.
-    if [ -e "$SAVED_DEFAULTS" ]; then
-        echo "❌ $SAVED_DEFAULTS holds the app's defaults an earlier run couldn't put back: import them" \
-            "(defaults import $BUNDLE_ID $SAVED_DEFAULTS) or remove the file, then run this again"
-        exit 1
-    fi
-    # Why: the app is sandboxed, so its defaults live in its container, which macOS hides from a terminal without the
-    # permission to read other apps' data. `defaults read` then answers as for an app with no defaults, and the run
-    # would change them with no copy to put back.
-    # Before the app's first sandboxed launch its container doesn't exist yet, so another app's container stands in:
-    # one whose Data/Library shows, or else the first one, since a terminal without the permission may see none.
-    # A glob, since under `pipefail` and `set -e` a `find | head` ends the script silently when find gets a SIGPIPE.
-    local probe="$CONTAINER" candidate
-    if [ ! -d "$probe/Data/Library" ]; then
-        probe=""
-        for candidate in "$HOME/Library/Containers"/*; do
-            if [ -d "$candidate/Data/Library" ]; then
-                probe="$candidate"
-                break
-            fi
-            if [ -z "$probe" ] && [ -d "$candidate" ]; then
-                probe="$candidate"
-            fi
-        done
-    fi
-    if [ -n "$probe" ] && ! ls "$probe/Data/Library" > /dev/null 2>&1; then
-        echo "❌ This terminal can't read the apps' containers ($probe): give it Full Disk Access" \
-            "(System Settings > Privacy & Security), then run this again"
-        exit 1
-    fi
-    if ! defaults read "$BUNDLE_ID" > /dev/null 2>&1; then
-        had_defaults=false
-    elif defaults export "$BUNDLE_ID" "$SAVED_DEFAULTS"; then
-        had_defaults=true
-    else
-        # Why: carrying on would wipe the app's defaults at the end with no copy to put back.
-        echo "❌ Couldn't save the app's defaults ($BUNDLE_ID), so the run stops before it changes them"
-        exit 1
-    fi
-}
-
-restore_defaults() {
-    quit_app
-    # Why: `defaults import` only adds keys, so the domain is emptied first, or the window frame and AppleLanguages the
-    # captures wrote stay. `defaults read` succeeds on an emptied domain too, so a saved export can hold no keys.
-    defaults delete "$BUNDLE_ID" 2> /dev/null || true
-    if [ "$had_defaults" != true ]; then
-        # Why: when ~/Library/Containers held no container for save_defaults to check, a missing Full Disk Access
-        # shows only now, and the delete above then fails as quietly as on a domain that is already empty.
-        if [ -d "$CONTAINER" ] && { defaults read "$BUNDLE_ID" > /dev/null 2>&1 \
-            || ! ls "$CONTAINER/Data/Library" > /dev/null 2>&1; }; then
-            echo "❌ Couldn't remove the defaults the captures left (the language and window frame) from" \
-                "$CONTAINER: give this terminal Full Disk Access, then run defaults delete $BUNDLE_ID"
-        else
-            echo "Removed the defaults the captures left: the app had none before"
-        fi
-    elif defaults import "$BUNDLE_ID" "$SAVED_DEFAULTS"; then
-        rm -f "$SAVED_DEFAULTS"
-        echo "Put the app's own defaults back"
-    else
-        # Why: the domain is already emptied, so the export is the only copy left of the app's own defaults.
-        echo "❌ Couldn't put the app's own defaults back: they are kept in $SAVED_DEFAULTS" \
-            "(defaults import $BUNDLE_ID $SAVED_DEFAULTS)"
-    fi
-}
-
 wanted_locale() {
     [ -z "$LOCALES" ] && return 0
     case ",${LOCALES// /}," in
@@ -153,6 +82,9 @@ xcodebuild build \
     -configuration Debug \
     -destination 'platform=macOS,arch=arm64' \
     -derivedDataPath "$DERIVED_DATA" \
+    STORE_SCREENSHOTS_ID_SUFFIX="$ID_SUFFIX" \
+    STORE_SCREENSHOTS_ENTITLEMENTS=macosApp/storeScreenshots.entitlements \
+    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
     > "$LOGS/build-mac.log" 2>&1 || {
     tail -40 "$LOGS/build-mac.log"
     echo "❌ The Mac app didn't build"
@@ -164,8 +96,9 @@ if [ ! -d "$APP" ]; then
 fi
 
 quit_app
-save_defaults
-trap restore_defaults EXIT
+trap quit_app EXIT
+# The last run's window frame and language, which the app keeps in its defaults.
+defaults delete "$BUNDLE_ID" 2> /dev/null || true
 
 captured=0
 while IFS=$'\t' read -r tag apple_language apple_locale _ _; do
@@ -177,8 +110,7 @@ while IFS=$'\t' read -r tag apple_language apple_locale _ _; do
             rm -rf "${OUTPUT:?}/$module/$SLOT/$tag"
         done
     fi
-    while IFS=$'\t' read -r code module file_name theme tab; do
-        [ "$tab" = "-" ] || continue
+    while IFS=$'\t' read -r code module file_name theme; do
         if [ -n "$SCREENS" ]; then
             case ",${SCREENS// /}," in
                 *",$file_name,"*) ;;
@@ -192,6 +124,7 @@ while IFS=$'\t' read -r tag apple_language apple_locale _ _; do
         : > "$APP_OUTPUT"
         open -n --stdout "$APP_OUTPUT" "$APP" --args \
             -StoreScreenshotsLanguage "$tag" -StoreScreenshotsTheme "$theme" -StoreScreenshotsScreen "$code" \
+            -StoreScreenshotsPictures "$PICTURES" \
             -AppleLanguages "($apple_language)" -AppleLocale "$apple_locale" < /dev/null
         window=""
         for _ in $(seq $((WINDOW_TIMEOUT * 5))); do

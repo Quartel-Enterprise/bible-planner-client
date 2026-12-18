@@ -12,8 +12,7 @@ import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import kotlinx.coroutines.flow.emptyFlow
 
-// Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
-internal const val CHAT_SCREENSHOT = "09_chat"
+internal const val CHAT_SCREENSHOT = "chat"
 
 /** The native chat as the Play listing shows it: dark, in the app's colors like the app root draws it. */
 @Composable

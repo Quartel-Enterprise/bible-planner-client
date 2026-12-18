@@ -21,7 +21,7 @@ test("splits each store's locales", () => {
 });
 
 test("refuses a screen written twice for one language", () => {
-  assert.throws(() => parseCopy("# tag\tscreen\ttitle\tdescription\nen-US\tplan\tA\tB\nen-US\tplan\tC\tD\n"), /en-US plan twice/);
+  assert.throws(() => parseCopy("# tag\tscreen\ttitle\nen-US\tplan\tA\nen-US\tplan\tB\n"), /en-US plan twice/);
 });
 
 test("narrows to the names asked for, in the list's order, and refuses an unknown one", () => {

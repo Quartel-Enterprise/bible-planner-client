@@ -17,8 +17,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardQu
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
 import software.quare.loadable.Loadable
 
-// Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
-internal const val DAY_SCREENSHOT = "03_day"
+internal const val DAY_SCREENSHOT = "day"
 
 private const val FREE_LIMIT = 3
 

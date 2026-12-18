@@ -875,7 +875,7 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = macosApp/macosApp.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(STORE_SCREENSHOTS_ENTITLEMENTS:default=macosApp/macosApp.entitlements)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -897,7 +897,7 @@
 					"$(inherited)",
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.quare.bibleplanner.BiblePlanner;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.quare.bibleplanner.BiblePlanner$(STORE_SCREENSHOTS_ID_SUFFIX)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;

@@ -1,5 +1,9 @@
 package com.quare.bibleplanner.android.feature.chat.screenshots
 
+import com.quare.bibleplanner.core.date.RelativeTime
+import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationBucket
+import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationGroupUiModel
+import com.quare.bibleplanner.feature.chat.presentation.model.ChatConversationUiModel
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatHistoryUiState
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatInputMode
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatMessageUiModel
@@ -16,11 +20,8 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiState
  * opens, so the thread stays short enough to fit a phone frame in every locale: the list then has
  * nowhere to scroll and the question stays at the top. A longer answer would push it off the shot.
  *
- * The history stays empty for a duller reason: under Robolectric it is a closed drawer at every
- * size, because the frame measures its content narrower than the sidebar's 840dp breakpoint — the
- * same reason the day study screenshots hand their screen `isWide` by hand. Nothing in it is
- * composed there. The iPad capture on the iOS simulator is 1024dp wide, though, so it does show the
- * sidebar, with its empty-history state.
+ * The history holds the thread itself, as it does in the Apple seed: the tablets show it in the sidebar beside the
+ * thread, and the phone keeps it in a closed drawer.
  */
 private val contextLabelByLocale = mapOf(
     "en-US" to "Genesis 1-3",
@@ -66,19 +67,10 @@ private val suggestionsByLocale = mapOf(
         "¿Dónde estaba el Edén?",
     ),
 )
-private val emptyHistory = ChatHistoryUiState(
-    isOpen = false,
-    query = "",
-    groups = emptyList(),
-    hasConversations = false,
-    expandedActionsId = null,
-    renamingId = null,
-    renameDraft = "",
-    deletingId = null,
-)
+private const val CONVERSATION_ID = "conversation"
 
 internal fun sampleChatUiState(locale: String): ChatUiState = ChatUiState(
-    activeConversationId = "conversation",
+    activeConversationId = CONVERSATION_ID,
     contextLabel = contextLabelByLocale.getValue(locale),
     messages = listOf(
         ChatMessageUiModel(
@@ -109,5 +101,29 @@ internal fun sampleChatUiState(locale: String): ChatUiState = ChatUiState(
     isThinking = false,
     isAnswering = false,
     failure = null,
-    history = emptyHistory,
+    history = createHistory(locale),
+)
+
+private fun createHistory(locale: String): ChatHistoryUiState = ChatHistoryUiState(
+    isOpen = false,
+    query = "",
+    groups = listOf(
+        ChatConversationGroupUiModel(
+            bucket = ChatConversationBucket.Today,
+            conversations = listOf(
+                ChatConversationUiModel(
+                    id = CONVERSATION_ID,
+                    title = questionByLocale.getValue(locale),
+                    preview = answerByLocale.getValue(locale).substringBefore('\n'),
+                    relativeTime = RelativeTime.JustNow,
+                    isActive = true,
+                ),
+            ),
+        ),
+    ),
+    hasConversations = true,
+    expandedActionsId = null,
+    renamingId = null,
+    renameDraft = "",
+    deletingId = null,
 )

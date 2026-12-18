@@ -1,3 +1,5 @@
+import com.bibleplanner.buildlogic.configurePlayStoreScreenshots
+
 plugins {
     alias(libs.plugins.bibleplanner.android.compose)
 }
@@ -15,3 +17,5 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.coil.compose)
 }
+
+configurePlayStoreScreenshots()

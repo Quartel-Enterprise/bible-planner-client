@@ -64,8 +64,6 @@ abstract class PlayArtCaptures(
         )
         compose.setContent { case.screen.content(case) }
         compose.waitForIdle()
-        case.screen.beforeCapture(compose, case.tag)
-        compose.waitForIdle()
         val screen = compose
             .onRoot()
             .captureToImage()
