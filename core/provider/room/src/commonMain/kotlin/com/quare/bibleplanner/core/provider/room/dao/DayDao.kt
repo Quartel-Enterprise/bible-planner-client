@@ -40,6 +40,9 @@ interface DayDao {
         readingPlanType: String,
     ): List<DayEntity>
 
+    @Query("SELECT * FROM days WHERE readTimestamp IS NOT NULL")
+    fun getDaysWithReadTimestampFlow(): Flow<List<DayEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDay(day: DayEntity): Long
 

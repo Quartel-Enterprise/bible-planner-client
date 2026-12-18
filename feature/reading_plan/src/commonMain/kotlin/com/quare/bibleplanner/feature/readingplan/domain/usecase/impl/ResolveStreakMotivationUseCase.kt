@@ -31,13 +31,15 @@ internal class ResolveStreakMotivationUseCase(
             expected = expected.minus(1, DateTimeUnit.DAY)
         }
 
+        // Why: the message says "first day", wrong after a gap or after days read before dates were kept.
+        val hasUndatedReading = days.any { it.isRead && it.readTimestamp == null }
         return when {
             count >= 100 -> Streak.Day100
             count >= 30 -> Streak.Day30
             count >= 14 -> Streak.Day14
             count >= 7 -> Streak.Day7
             count >= 3 -> Streak.Day3
-            count >= 1 -> Streak.Day1
+            readDates.size == 1 && !hasUndatedReading -> Streak.Day1
             else -> null
         }
     }

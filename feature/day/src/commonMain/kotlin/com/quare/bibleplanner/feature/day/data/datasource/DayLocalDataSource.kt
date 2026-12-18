@@ -29,6 +29,8 @@ internal class DayLocalDataSource(
         readingPlanType = readingPlanType,
     )
 
+    fun getDaysWithReadTimestampFlow(): Flow<List<DayEntity>> = dayDao.getDaysWithReadTimestampFlow()
+
     suspend fun updateDayReadStatus(
         weekNumber: Int,
         dayNumber: Int,

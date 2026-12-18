@@ -27,6 +27,8 @@ internal open class ThrowingDayDao : DayDao {
         readingPlanType: String,
     ): List<DayEntity> = error("Unexpected call")
 
+    override fun getDaysWithReadTimestampFlow(): Flow<List<DayEntity>> = error("Unexpected call")
+
     override suspend fun insertDay(day: DayEntity): Long = error("Unexpected call")
 
     override suspend fun insertDays(days: List<DayEntity>): List<Long> = error("Unexpected call")

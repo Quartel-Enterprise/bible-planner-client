@@ -1,12 +1,14 @@
 package com.quare.bibleplanner.feature.day.data.repository
 
 import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.repository.DayRepository
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.feature.day.data.datasource.DayLocalDataSource
 import com.quare.bibleplanner.feature.day.data.mapper.DayEntityToModelMapper
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 internal class DayRepositoryImpl(
@@ -51,6 +53,24 @@ internal class DayRepositoryImpl(
         )
         return dayEntityToModelMapper.map(entity, dayModel)
     }
+
+    override fun getReadTimestampsFlow(): Flow<Map<PlanDayLocationModel, Long>> = dayLocalDataSource
+        .getDaysWithReadTimestampFlow()
+        .map { entities ->
+            entities
+                .mapNotNull { entity ->
+                    val readTimestamp = entity.readTimestamp ?: return@mapNotNull null
+                    // Why: synced rows come unchecked, and a newer app may have a plan this one doesn't know.
+                    val readingPlanType = ReadingPlanType.entries.find { it.name == entity.readingPlanType }
+                        ?: return@mapNotNull null
+                    PlanDayLocationModel(
+                        weekNumber = entity.weekNumber,
+                        dayNumber = entity.dayNumber,
+                        readingPlanType = readingPlanType,
+                    ) to readTimestamp
+                }.toMap()
+            // Why: Room emits on every write to the table, notes and sync flags included.
+        }.distinctUntilChanged()
 
     override suspend fun updateDayReadStatus(
         weekNumber: Int,

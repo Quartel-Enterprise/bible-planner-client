@@ -17,6 +17,7 @@ internal fun List<WeekPlanModel>.applyReadOverride(
                 } else {
                     day.copy(
                         isRead = isRead,
+                        readTimestamp = day.readTimestamp.takeIf { isRead },
                         passages = day.passages.map { it.copy(isRead = isRead) },
                     )
                 }
