@@ -160,6 +160,25 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     }
 
     @Test
+    fun `GIVEN Google Play reports no plan yet WHEN changing to monthly THEN applies it and saves none`() = runTest {
+        // Given
+        prepareScenario(
+            initialStatus = annualPro(store = PurchaseStore.PLAY_STORE),
+            statusAfterPurchase = null,
+        )
+
+        // When
+        val result = useCase(ProPlanType.MONTHLY)
+
+        // Then
+        assertEquals(
+            expected = Result.success(PlanChangeOutcome.APPLIED),
+            actual = result,
+        )
+        assertTrue(pendingPlanChangeRepository.saves.isEmpty())
+    }
+
+    @Test
     fun `GIVEN no expiration date WHEN the store keeps the current plan THEN counts the change as applied`() = runTest {
         // Given
         prepareScenario(
