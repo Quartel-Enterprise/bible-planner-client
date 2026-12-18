@@ -1383,8 +1383,10 @@ export const messages: Record<Locale, Messages> = {
       savePercent: (a: number) => `SAVE ${String(a)}%`,
       switchToAnnual: 'Switch to annual',
       switchToMonthly: 'Switch to monthly',
-      noteAtOnce: (a: string) => `Takes effect now. The new plan is first charged on ${a}; nothing is charged today.`,
-      noteAppStore: 'The App Store shows when the change starts before you confirm.',
+      noteChargedTodayDaysAdded: 'Starts now. Google Play charges the annual price today and adds the days left on your monthly plan to your year.',
+      noteChargedTodayRestRefunded: 'Starts now. The App Store charges the annual price today and refunds the unused part of your month.',
+      noteAtNextRenewal: (a: string) => `Starts at your next renewal, on ${a}. Nothing is charged today.`,
+      noteSwitchedNowBilledAtRenewal: (a: string) => `Switches now. Nothing is charged today: the monthly price is charged from your next renewal, on ${a}.`,
       notePortal: 'Opens the subscriber portal, where the change is made.',
       manageSection: 'Manage',
       cancelSubscription: 'Cancel subscription',
@@ -1403,8 +1405,10 @@ export const messages: Record<Locale, Messages> = {
       confirmSwitchMonthlyTitle: 'Switch to the monthly plan?',
       now: 'Now',
       newPlan: 'New plan',
-      confirmBodyAtOnce: (a: string) => `The new plan starts now. Nothing is charged today: Google Play charges it for the first time on ${a}.`,
-      confirmBodyAppStore: (a: string) => `The App Store confirms the price and when the change starts. If it starts at the renewal, you stay on your current plan until ${a}.`,
+      confirmBodyChargedTodayDaysAdded: 'The annual plan starts now. Google Play charges its full price today, and the days left on your monthly plan are added to your year, so you don\'t pay for them twice.',
+      confirmBodyChargedTodayRestRefunded: 'The annual plan starts now. The App Store charges its price today and refunds the part of this month you haven\'t used.',
+      confirmBodyAtNextRenewal: (a: string) => `The monthly plan starts at your next renewal, on ${a}. Nothing is charged today, and you keep everything until then.`,
+      confirmBodySwitchedNowBilledAtRenewal: (a: string) => `You move to the monthly plan now and stay Pro without a break. Nothing is charged today: Google Play charges the monthly price from your next renewal, on ${a}.`,
       confirmBodyPortal: 'The change is made in the subscriber portal, in a new tab.',
       confirmChange: 'Confirm change',
       openPortal: 'Open portal',
@@ -1419,9 +1423,10 @@ export const messages: Record<Locale, Messages> = {
       cancelNoteGooglePlay: 'Google Play opens your subscription\'s page so you can finish.',
       cancelNoteAppStore: 'The App Store opens right here so you can finish.',
       cancelNotePortal: 'The subscriber portal opens in a new tab.',
-      messageSwitchedAnnual: 'Done! You\'re on the annual plan now.',
+      messageChargedToday: 'Done! You\'re on the annual plan now. It was charged today.',
+      messageBilledFromRenewal: (a: string) => `Done! You're on the monthly plan now, first charged on ${a}.`,
+      messageStartsAtRenewal: (a: string) => `Done! The monthly plan starts at your next renewal, on ${a}.`,
       messageSwitchedMonthly: 'Done! You\'re on the monthly plan now.',
-      messageScheduled: (a: string) => `Change scheduled for ${a}.`,
       messageUndoneAnnual: 'Change undone. You stay on the annual plan.',
       messageUndoneMonthly: 'Change undone. You stay on the monthly plan.',
       messageFailed: 'Couldn\'t change the plan. Please try again.',
@@ -2887,8 +2892,10 @@ export const messages: Record<Locale, Messages> = {
       savePercent: (a: number) => `ECONOMIZE ${String(a)}%`,
       switchToAnnual: 'Mudar para o anual',
       switchToMonthly: 'Mudar para o mensal',
-      noteAtOnce: (a: string) => `Vale na hora. A primeira cobrança do novo plano é em ${a}; nada é cobrado hoje.`,
-      noteAppStore: 'A App Store mostra quando a troca começa antes de você confirmar.',
+      noteChargedTodayDaysAdded: 'Vale na hora. A Google Play cobra o plano anual hoje e soma ao seu ano os dias que faltam do plano mensal.',
+      noteChargedTodayRestRefunded: 'Vale na hora. A App Store cobra o plano anual hoje e devolve a parte do mês que você não usou.',
+      noteAtNextRenewal: (a: string) => `Começa na próxima renovação, em ${a}. Nada é cobrado hoje.`,
+      noteSwitchedNowBilledAtRenewal: (a: string) => `Vale na hora. Nada é cobrado hoje: o valor mensal é cobrado a partir da próxima renovação, em ${a}.`,
       notePortal: 'Abre o portal do assinante, onde a troca é feita.',
       manageSection: 'Gerenciar',
       cancelSubscription: 'Cancelar assinatura',
@@ -2907,8 +2914,10 @@ export const messages: Record<Locale, Messages> = {
       confirmSwitchMonthlyTitle: 'Mudar para o plano mensal?',
       now: 'Agora',
       newPlan: 'Novo plano',
-      confirmBodyAtOnce: (a: string) => `O novo plano começa agora. Nada é cobrado hoje: a Google Play faz a primeira cobrança em ${a}.`,
-      confirmBodyAppStore: (a: string) => `A App Store confirma o valor e quando a troca começa. Se começar na renovação, você segue no plano atual até ${a}.`,
+      confirmBodyChargedTodayDaysAdded: 'O plano anual começa agora. A Google Play cobra o valor cheio hoje, e os dias que faltam do plano mensal são somados ao seu ano, para você não pagar por eles duas vezes.',
+      confirmBodyChargedTodayRestRefunded: 'O plano anual começa agora. A App Store cobra o valor hoje e devolve a parte deste mês que você não usou.',
+      confirmBodyAtNextRenewal: (a: string) => `O plano mensal começa na próxima renovação, em ${a}. Nada é cobrado hoje, e você mantém tudo até lá.`,
+      confirmBodySwitchedNowBilledAtRenewal: (a: string) => `Você passa para o plano mensal agora e segue Pro sem interrupção. Nada é cobrado hoje: a Google Play cobra o valor mensal a partir da próxima renovação, em ${a}.`,
       confirmBodyPortal: 'A troca é feita no portal do assinante, em uma nova aba.',
       confirmChange: 'Confirmar troca',
       openPortal: 'Abrir portal',
@@ -2923,9 +2932,10 @@ export const messages: Record<Locale, Messages> = {
       cancelNoteGooglePlay: 'A Google Play abre na página da sua assinatura para você concluir.',
       cancelNoteAppStore: 'A App Store abre aqui mesmo para você concluir.',
       cancelNotePortal: 'O portal do assinante abre em uma nova aba.',
-      messageSwitchedAnnual: 'Pronto! Agora você está no plano anual.',
+      messageChargedToday: 'Pronto! Agora você está no plano anual. A cobrança foi feita hoje.',
+      messageBilledFromRenewal: (a: string) => `Pronto! Agora você está no plano mensal, com a primeira cobrança em ${a}.`,
+      messageStartsAtRenewal: (a: string) => `Pronto! O plano mensal começa na próxima renovação, em ${a}.`,
       messageSwitchedMonthly: 'Pronto! Agora você está no plano mensal.',
-      messageScheduled: (a: string) => `Troca agendada para ${a}.`,
       messageUndoneAnnual: 'Troca desfeita. Você segue no plano anual.',
       messageUndoneMonthly: 'Troca desfeita. Você segue no plano mensal.',
       messageFailed: 'Não foi possível trocar o plano. Tente de novo.',
@@ -4406,8 +4416,10 @@ export const messages: Record<Locale, Messages> = {
       savePercent: (a: number) => `AHORRA ${String(a)}%`,
       switchToAnnual: 'Cambiar al anual',
       switchToMonthly: 'Cambiar al mensual',
-      noteAtOnce: (a: string) => `Se aplica al instante. El nuevo plan se cobra por primera vez el ${a}; hoy no se cobra nada.`,
-      noteAppStore: 'La App Store muestra cuándo empieza el cambio antes de que confirmes.',
+      noteChargedTodayDaysAdded: 'Se aplica al instante. Google Play cobra el plan anual hoy y suma a tu año los días que le quedan al plan mensual.',
+      noteChargedTodayRestRefunded: 'Se aplica al instante. La App Store cobra el plan anual hoy y te devuelve la parte del mes que no usaste.',
+      noteAtNextRenewal: (a: string) => `Empieza en tu próxima renovación, el ${a}. Hoy no se cobra nada.`,
+      noteSwitchedNowBilledAtRenewal: (a: string) => `Se aplica al instante. Hoy no se cobra nada: el precio mensual se cobra desde tu próxima renovación, el ${a}.`,
       notePortal: 'Abre el portal del suscriptor, donde se hace el cambio.',
       manageSection: 'Gestionar',
       cancelSubscription: 'Cancelar suscripción',
@@ -4426,8 +4438,10 @@ export const messages: Record<Locale, Messages> = {
       confirmSwitchMonthlyTitle: '¿Cambiar al plan mensual?',
       now: 'Ahora',
       newPlan: 'Plan nuevo',
-      confirmBodyAtOnce: (a: string) => `El nuevo plan empieza ahora. Hoy no se cobra nada: Google Play hace el primer cobro el ${a}.`,
-      confirmBodyAppStore: (a: string) => `La App Store confirma el precio y cuándo empieza el cambio. Si empieza en la renovación, sigues en tu plan actual hasta el ${a}.`,
+      confirmBodyChargedTodayDaysAdded: 'El plan anual empieza ahora. Google Play cobra su precio completo hoy, y los días que le quedan al plan mensual se suman a tu año, para que no los pagues dos veces.',
+      confirmBodyChargedTodayRestRefunded: 'El plan anual empieza ahora. La App Store cobra su precio hoy y te devuelve la parte de este mes que no usaste.',
+      confirmBodyAtNextRenewal: (a: string) => `El plan mensual empieza en tu próxima renovación, el ${a}. Hoy no se cobra nada y mantienes todo hasta entonces.`,
+      confirmBodySwitchedNowBilledAtRenewal: (a: string) => `Pasas al plan mensual ahora y sigues siendo Pro sin interrupción. Hoy no se cobra nada: Google Play cobra el precio mensual desde tu próxima renovación, el ${a}.`,
       confirmBodyPortal: 'El cambio se hace en el portal del suscriptor, en una pestaña nueva.',
       confirmChange: 'Confirmar cambio',
       openPortal: 'Abrir portal',
@@ -4442,9 +4456,10 @@ export const messages: Record<Locale, Messages> = {
       cancelNoteGooglePlay: 'Google Play abre la página de tu suscripción para que termines.',
       cancelNoteAppStore: 'La App Store se abre aquí mismo para que termines.',
       cancelNotePortal: 'El portal del suscriptor se abre en una pestaña nueva.',
-      messageSwitchedAnnual: '¡Listo! Ahora estás en el plan anual.',
+      messageChargedToday: '¡Listo! Ahora estás en el plan anual. El cobro se hizo hoy.',
+      messageBilledFromRenewal: (a: string) => `¡Listo! Ahora estás en el plan mensual, con el primer cobro el ${a}.`,
+      messageStartsAtRenewal: (a: string) => `¡Listo! El plan mensual empieza en tu próxima renovación, el ${a}.`,
       messageSwitchedMonthly: '¡Listo! Ahora estás en el plan mensual.',
-      messageScheduled: (a: string) => `Cambio programado para el ${a}.`,
       messageUndoneAnnual: 'Cambio deshecho. Sigues en el plan anual.',
       messageUndoneMonthly: 'Cambio deshecho. Sigues en el plan mensual.',
       messageFailed: 'No se pudo cambiar el plan. Inténtalo de nuevo.',
@@ -5865,8 +5880,10 @@ export interface SubscriptionDetailsMessages {
   savePercent: (a: number) => string
   switchToAnnual: string
   switchToMonthly: string
-  noteAtOnce: (a: string) => string
-  noteAppStore: string
+  noteChargedTodayDaysAdded: string
+  noteChargedTodayRestRefunded: string
+  noteAtNextRenewal: (a: string) => string
+  noteSwitchedNowBilledAtRenewal: (a: string) => string
   notePortal: string
   manageSection: string
   cancelSubscription: string
@@ -5885,8 +5902,10 @@ export interface SubscriptionDetailsMessages {
   confirmSwitchMonthlyTitle: string
   now: string
   newPlan: string
-  confirmBodyAtOnce: (a: string) => string
-  confirmBodyAppStore: (a: string) => string
+  confirmBodyChargedTodayDaysAdded: string
+  confirmBodyChargedTodayRestRefunded: string
+  confirmBodyAtNextRenewal: (a: string) => string
+  confirmBodySwitchedNowBilledAtRenewal: (a: string) => string
   confirmBodyPortal: string
   confirmChange: string
   openPortal: string
@@ -5901,9 +5920,10 @@ export interface SubscriptionDetailsMessages {
   cancelNoteGooglePlay: string
   cancelNoteAppStore: string
   cancelNotePortal: string
-  messageSwitchedAnnual: string
+  messageChargedToday: string
+  messageBilledFromRenewal: (a: string) => string
+  messageStartsAtRenewal: (a: string) => string
   messageSwitchedMonthly: string
-  messageScheduled: (a: string) => string
   messageUndoneAnnual: string
   messageUndoneMonthly: string
   messageFailed: string

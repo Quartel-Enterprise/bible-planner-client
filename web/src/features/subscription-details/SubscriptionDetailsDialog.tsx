@@ -36,8 +36,10 @@ export function SubscriptionDetailsDialog() {
       const isAnnual = message.plan === 'annual'
       const date = formatLocalDateTime(message.date, locale, { dateStyle: 'medium' }) ?? ''
       const text = {
-        switched: isAnnual ? strings.messageSwitchedAnnual : strings.messageSwitchedMonthly,
-        scheduled: strings.messageScheduled(date),
+        charged_today: strings.messageChargedToday,
+        billed_from_renewal: strings.messageBilledFromRenewal(date),
+        starts_at_renewal: strings.messageStartsAtRenewal(date),
+        switched_to_monthly: strings.messageSwitchedMonthly,
         undone: isAnnual ? strings.messageUndoneAnnual : strings.messageUndoneMonthly,
         failed: strings.messageFailed,
       }[message.message]

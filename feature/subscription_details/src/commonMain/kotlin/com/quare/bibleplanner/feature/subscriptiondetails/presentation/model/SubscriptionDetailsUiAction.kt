@@ -14,7 +14,7 @@ sealed interface SubscriptionDetailsUiAction {
     data class ShowPlanChangeMessage(
         val message: PlanChangeMessage,
         val plan: ProPlanType,
-        // Why: when a scheduled change starts; null for the other messages.
+        // Why: the renewal the monthly plan is billed or starts from; null for the other messages.
         val date: LocalDateTime?,
     ) : SubscriptionDetailsUiAction
 }

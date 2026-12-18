@@ -109,6 +109,16 @@ internal class SubscriptionDetailsViewModelTest {
         productIdentifier = PLAY_MONTHLY_PRODUCT,
         store = PurchaseStore.PLAY_STORE,
     )
+    private val iphoneMonthly = proStatus(
+        planType = ProPlanType.MONTHLY,
+        productIdentifier = IPHONE_MONTHLY_PRODUCT,
+        store = PurchaseStore.APP_STORE,
+    )
+    private val playAnnual = proStatus(
+        planType = ProPlanType.ANNUAL,
+        productIdentifier = PLAY_ANNUAL_PRODUCT,
+        store = PurchaseStore.PLAY_STORE,
+    )
     private val iphoneAnnual = proStatus(
         planType = ProPlanType.ANNUAL,
         productIdentifier = IPHONE_ANNUAL_PRODUCT,
@@ -222,7 +232,7 @@ internal class SubscriptionDetailsViewModelTest {
                         targetPlan = ProPlanType.ANNUAL,
                         targetPriceText = ANNUAL_PRICE,
                         savingsPercent = 32,
-                        timing = PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL,
+                        timing = PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED,
                     ),
                     pendingChange = null,
                     isOffline = false,
@@ -369,7 +379,7 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN an iPhone annual plan on the iPhone WHEN observing THEN offers the monthly plan decided by Apple`() =
+    fun `GIVEN an iPhone annual plan on the iPhone WHEN observing THEN offers the monthly plan at the next renewal`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -389,11 +399,40 @@ internal class SubscriptionDetailsViewModelTest {
                         targetPlan = ProPlanType.MONTHLY,
                         targetPriceText = MONTHLY_PRICE,
                         savingsPercent = null,
-                        timing = PlanSwitchTiming.DECIDED_BY_APP_STORE,
+                        timing = PlanSwitchTiming.AT_NEXT_RENEWAL,
                     ),
                 ),
                 listOf(state.management, state.hasManagePage, state.planSwitch),
             )
+        }
+
+    @Test
+    fun `GIVEN an iPhone monthly plan on the iPhone WHEN observing THEN offers the annual plan charged today`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = iphoneMonthly,
+                catalog = iphoneCatalog,
+            )
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertEquals(PlanSwitchTiming.CHARGED_TODAY_REST_REFUNDED, state.planSwitch?.timing)
+        }
+
+    @Test
+    fun `GIVEN a Google Play annual plan sold here WHEN observing THEN offers monthly now billed at the renewal`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(status = playAnnual)
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertEquals(PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL, state.planSwitch?.timing)
         }
 
     @Test
@@ -541,7 +580,7 @@ internal class SubscriptionDetailsViewModelTest {
                     targetPlan = ProPlanType.ANNUAL,
                     targetPriceText = null,
                     savingsPercent = null,
-                    timing = PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL,
+                    timing = PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED,
                 ),
                 state.planSwitch,
             )
@@ -751,7 +790,7 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN the store applies the switch WHEN confirming THEN shows it switched and tracks applied`() =
+    fun `GIVEN the store applies the annual plan WHEN confirming THEN shows it charged today and tracks applied`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -768,7 +807,7 @@ internal class SubscriptionDetailsViewModelTest {
                 listOf(
                     listOf(
                         SubscriptionDetailsUiAction.ShowPlanChangeMessage(
-                            message = PlanChangeMessage.SWITCHED,
+                            message = PlanChangeMessage.CHARGED_TODAY,
                             plan = ProPlanType.ANNUAL,
                             date = null,
                         ),
@@ -785,7 +824,67 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN the store schedules the switch WHEN confirming THEN shows it scheduled at renewal and tracks it`() =
+    fun `GIVEN Google Play applies the monthly plan WHEN confirming THEN shows it billed from renewal as applied`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = playAnnual,
+                changeResult = Result.success(PlanChangeOutcome.APPLIED),
+            )
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnConfirmPlanSwitch)
+
+            // Then
+            assertEquals(
+                listOf(
+                    listOf(
+                        SubscriptionDetailsUiAction.ShowPlanChangeMessage(
+                            message = PlanChangeMessage.BILLED_FROM_RENEWAL,
+                            plan = ProPlanType.MONTHLY,
+                            date = expirationDate,
+                        ),
+                    ),
+                    listOf(
+                        mapOf<String, Any>(
+                            AnalyticsParams.SUBSCRIPTION_PLAN to "monthly",
+                            AnalyticsParams.RESULT to "applied",
+                        ),
+                    ),
+                ),
+                listOf(actions, trackedParams(AnalyticsEventNames.SUBSCRIPTION_PLAN_SWITCH_COMPLETED)),
+            )
+        }
+
+    @Test
+    fun `GIVEN a monthly switch without a renewal date WHEN confirming THEN shows it switched without a date`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = playAnnual.copy(expirationDate = null),
+                changeResult = Result.success(PlanChangeOutcome.APPLIED),
+            )
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnSwitchPlanClick)
+
+            // When
+            viewModel.onEvent(SubscriptionDetailsUiEvent.OnConfirmPlanSwitch)
+
+            // Then
+            assertEquals(
+                listOf<SubscriptionDetailsUiAction>(
+                    SubscriptionDetailsUiAction.ShowPlanChangeMessage(
+                        message = PlanChangeMessage.SWITCHED_TO_MONTHLY,
+                        plan = ProPlanType.MONTHLY,
+                        date = null,
+                    ),
+                ),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN the store schedules the switch WHEN confirming THEN shows it starts at renewal and tracks it`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(
@@ -803,7 +902,7 @@ internal class SubscriptionDetailsViewModelTest {
                 listOf(
                     listOf(
                         SubscriptionDetailsUiAction.ShowPlanChangeMessage(
-                            message = PlanChangeMessage.SCHEDULED,
+                            message = PlanChangeMessage.STARTS_AT_RENEWAL,
                             plan = ProPlanType.MONTHLY,
                             date = expirationDate,
                         ),

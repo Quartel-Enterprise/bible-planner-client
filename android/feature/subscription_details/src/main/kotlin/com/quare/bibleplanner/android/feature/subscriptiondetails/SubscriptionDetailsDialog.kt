@@ -94,13 +94,21 @@ private fun ConfirmPlanSwitchDialog(
             )
             Text(
                 text = when (planSwitch.timing) {
-                    PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL -> stringResource(
-                        R.string.subscription_details_confirm_body_at_once,
+                    PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED -> stringResource(
+                        R.string.subscription_details_confirm_body_charged_today_days_added,
+                    )
+
+                    PlanSwitchTiming.CHARGED_TODAY_REST_REFUNDED -> stringResource(
+                        R.string.subscription_details_confirm_body_charged_today_rest_refunded,
+                    )
+
+                    PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL -> stringResource(
+                        R.string.subscription_details_confirm_body_switched_now_billed_at_renewal,
                         renewal,
                     )
 
-                    PlanSwitchTiming.DECIDED_BY_APP_STORE -> stringResource(
-                        R.string.subscription_details_confirm_body_app_store,
+                    PlanSwitchTiming.AT_NEXT_RENEWAL -> stringResource(
+                        R.string.subscription_details_confirm_body_at_next_renewal,
                         renewal,
                     )
 

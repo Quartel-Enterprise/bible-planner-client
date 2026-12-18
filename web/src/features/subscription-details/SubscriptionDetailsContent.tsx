@@ -183,8 +183,10 @@ function SwitchCard({ state, strings, events }: SectionProps) {
   const toAnnual = state.switchTargetPlan === 'annual'
   const renewal = useDate(state.expirationDate)
   const notes: Record<string, string> = {
-    at_once_charged_at_renewal: strings.noteAtOnce(renewal),
-    decided_by_app_store: strings.noteAppStore,
+    charged_today_days_added: strings.noteChargedTodayDaysAdded,
+    charged_today_rest_refunded: strings.noteChargedTodayRestRefunded,
+    switched_now_billed_at_renewal: strings.noteSwitchedNowBilledAtRenewal(renewal),
+    at_next_renewal: strings.noteAtNextRenewal(renewal),
     in_portal: strings.notePortal,
   }
   const note = notes[state.switchTiming ?? 'in_portal']
@@ -275,8 +277,10 @@ function Confirmations({ state, strings, events }: SectionProps) {
     const toAnnual = state.switchTargetPlan === 'annual'
     const isPortal = state.switchTiming === 'in_portal'
     const bodies: Record<string, string> = {
-      at_once_charged_at_renewal: strings.confirmBodyAtOnce(renewal),
-      decided_by_app_store: strings.confirmBodyAppStore(renewal),
+      charged_today_days_added: strings.confirmBodyChargedTodayDaysAdded,
+      charged_today_rest_refunded: strings.confirmBodyChargedTodayRestRefunded,
+      switched_now_billed_at_renewal: strings.confirmBodySwitchedNowBilledAtRenewal(renewal),
+      at_next_renewal: strings.confirmBodyAtNextRenewal(renewal),
       in_portal: strings.confirmBodyPortal,
     }
     return (

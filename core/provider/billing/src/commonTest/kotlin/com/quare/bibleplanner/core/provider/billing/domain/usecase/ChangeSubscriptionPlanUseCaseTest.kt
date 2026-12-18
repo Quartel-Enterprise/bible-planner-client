@@ -99,16 +99,16 @@ internal class ChangeSubscriptionPlanUseCaseTest {
         }
 
     @Test
-    fun `GIVEN the App Store keeps the plan WHEN changing to annual THEN schedules it for the expiration date`() =
+    fun `GIVEN the App Store keeps the plan WHEN changing to monthly THEN schedules it for the expiration date`() =
         runTest {
             // Given
             prepareScenario(
-                initialStatus = monthlyPro(store = PurchaseStore.APP_STORE),
+                initialStatus = annualPro(store = PurchaseStore.APP_STORE),
                 statusAfterPurchase = null,
             )
 
             // When
-            val result = useCase(ProPlanType.ANNUAL)
+            val result = useCase(ProPlanType.MONTHLY)
 
             // Then
             assertEquals(
@@ -116,10 +116,29 @@ internal class ChangeSubscriptionPlanUseCaseTest {
                 actual = result,
             )
             assertEquals(
-                expected = listOf(keptChangeToAnnual()),
+                expected = listOf(keptChangeToMonthly()),
                 actual = pendingPlanChangeRepository.saves,
             )
         }
+
+    @Test
+    fun `GIVEN the App Store reports no plan yet WHEN changing to annual THEN applies it and saves none`() = runTest {
+        // Given
+        prepareScenario(
+            initialStatus = monthlyPro(store = PurchaseStore.APP_STORE),
+            statusAfterPurchase = null,
+        )
+
+        // When
+        val result = useCase(ProPlanType.ANNUAL)
+
+        // Then
+        assertEquals(
+            expected = Result.success(PlanChangeOutcome.APPLIED),
+            actual = result,
+        )
+        assertTrue(pendingPlanChangeRepository.saves.isEmpty())
+    }
 
     @Test
     fun `GIVEN Google Play reports no plan yet WHEN changing to annual THEN applies it and saves none`() = runTest {
@@ -141,16 +160,35 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     }
 
     @Test
-    fun `GIVEN no expiration date WHEN the store keeps the current plan THEN counts the change as applied`() = runTest {
+    fun `GIVEN Google Play reports no plan yet WHEN changing to monthly THEN applies it and saves none`() = runTest {
         // Given
         prepareScenario(
-            initialStatus = monthlyPro(store = PurchaseStore.APP_STORE).copy(expirationDate = null),
+            initialStatus = annualPro(store = PurchaseStore.PLAY_STORE),
             statusAfterPurchase = null,
-            keptChange = keptChangeToAnnual(),
         )
 
         // When
-        val result = useCase(ProPlanType.ANNUAL)
+        val result = useCase(ProPlanType.MONTHLY)
+
+        // Then
+        assertEquals(
+            expected = Result.success(PlanChangeOutcome.APPLIED),
+            actual = result,
+        )
+        assertTrue(pendingPlanChangeRepository.saves.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN no expiration date WHEN the store keeps the current plan THEN counts the change as applied`() = runTest {
+        // Given
+        prepareScenario(
+            initialStatus = annualPro(store = PurchaseStore.APP_STORE).copy(expirationDate = null),
+            statusAfterPurchase = null,
+            keptChange = keptChangeToMonthly(),
+        )
+
+        // When
+        val result = useCase(ProPlanType.MONTHLY)
 
         // Then
         assertEquals(
@@ -179,7 +217,7 @@ internal class ChangeSubscriptionPlanUseCaseTest {
 
             // Then
             assertEquals(
-                expected = Result.success(PlanChangeOutcome.SCHEDULED),
+                expected = Result.success(PlanChangeOutcome.APPLIED),
                 actual = result,
             )
             assertEquals(
@@ -321,6 +359,12 @@ internal class ChangeSubscriptionPlanUseCaseTest {
     private fun keptChangeToAnnual(): PendingPlanChange = PendingPlanChange(
         targetPlan = ProPlanType.ANNUAL,
         fromProductIdentifier = MONTHLY_PRODUCT,
+        effectiveDate = expirationDate,
+    )
+
+    private fun keptChangeToMonthly(): PendingPlanChange = PendingPlanChange(
+        targetPlan = ProPlanType.MONTHLY,
+        fromProductIdentifier = ANNUAL_PRODUCT,
         effectiveDate = expirationDate,
     )
 

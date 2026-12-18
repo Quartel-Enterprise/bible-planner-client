@@ -238,22 +238,26 @@ class SubscriptionDetailsViewModel(
         packages: List<StorePackage>?,
     ): PlanSwitchUiModel? {
         val target = status.planType.toOtherPlan() ?: return null
+        val isPlay = status.store == PurchaseStore.PLAY_STORE
+        val toAnnual = target == ProPlanType.ANNUAL
         val canSwitchHere = management == SubscriptionManagement.IN_APP || management == SubscriptionManagement.PORTAL
         if (!canSwitchHere || !status.willRenew || hasPendingChange) return null
         val monthly = packages?.firstOrNull { it.type == StorePackageType.MONTHLY }
         val annual = packages?.firstOrNull { it.type == StorePackageType.ANNUAL }
-        val targetPackage = if (target == ProPlanType.ANNUAL) annual else monthly
+        val targetPackage = if (toAnnual) annual else monthly
         return PlanSwitchUiModel(
             targetPlan = target,
             targetPriceText = targetPackage?.priceString,
             savingsPercent = calculateAnnualSavingsPercent(
                 monthly = monthly,
                 annual = annual,
-            ).takeIf { target == ProPlanType.ANNUAL },
+            ).takeIf { toAnnual },
             timing = when {
                 management == SubscriptionManagement.PORTAL -> PlanSwitchTiming.IN_PORTAL
-                status.store == PurchaseStore.PLAY_STORE -> PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL
-                else -> PlanSwitchTiming.DECIDED_BY_APP_STORE
+                isPlay && toAnnual -> PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED
+                isPlay -> PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL
+                toAnnual -> PlanSwitchTiming.CHARGED_TODAY_REST_REFUNDED
+                else -> PlanSwitchTiming.AT_NEXT_RENEWAL
             },
         )
     }
@@ -339,19 +343,30 @@ class SubscriptionDetailsViewModel(
                     ),
                 ),
             )
-            val message = when (outcome) {
-                PlanChangeOutcome.APPLIED -> PlanChangeMessage.SWITCHED
-
-                PlanChangeOutcome.SCHEDULED -> PlanChangeMessage.SCHEDULED
-
+            val renewalDate = subscription.status.expirationDate
+            val message = when {
                 // Why: a sheet the subscriber closed is their answer, not a failure to report.
-                null -> PlanChangeMessage.FAILED.takeIf { error !is BillingException.UserCancelled }
-            } ?: return@launch
+                outcome == null && error is BillingException.UserCancelled -> return@launch
+
+                outcome == null -> PlanChangeMessage.FAILED
+
+                // Why: both stores move up to the annual plan at once, charged today.
+                planSwitch.targetPlan == ProPlanType.ANNUAL -> PlanChangeMessage.CHARGED_TODAY
+
+                renewalDate == null -> PlanChangeMessage.SWITCHED_TO_MONTHLY
+
+                outcome == PlanChangeOutcome.APPLIED -> PlanChangeMessage.BILLED_FROM_RENEWAL
+
+                else -> PlanChangeMessage.STARTS_AT_RENEWAL
+            }
             uiAction.emit(
                 SubscriptionDetailsUiAction.ShowPlanChangeMessage(
                     message = message,
                     plan = planSwitch.targetPlan,
-                    date = subscription.status.expirationDate.takeIf { outcome == PlanChangeOutcome.SCHEDULED },
+                    date = renewalDate.takeIf {
+                        message == PlanChangeMessage.BILLED_FROM_RENEWAL ||
+                            message == PlanChangeMessage.STARTS_AT_RENEWAL
+                    },
                 ),
             )
         }
