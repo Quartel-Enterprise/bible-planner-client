@@ -13,6 +13,8 @@ import kotlin.reflect.KFunction
 import kotlin.reflect.KParameter
 import kotlin.reflect.KType
 import kotlin.reflect.KTypeParameter
+import kotlin.reflect.KTypeProjection
+import kotlin.reflect.full.createType
 import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.full.withNullability
@@ -84,14 +86,38 @@ class ArgumentDecoder(
             }.toMap()
     }
 
-    // Why: a K? parameter stays nullable once K is resolved, so a JSON null still reads as null.
+    /*
+     * Why: K is resolved wherever it sits (K, List<K>, Map<String, K>), and a K? parameter stays nullable once K is
+     * resolved, so a JSON null still reads as null. A sealed subtype's own type parameters are not resolved.
+     */
     private fun getResolvedType(
         type: KType,
         typeArguments: Map<KTypeParameter, KType>,
-    ): KType = (type.classifier as? KTypeParameter)
-        ?.let(typeArguments::get)
-        ?.let { argument -> if (type.isMarkedNullable) argument.withNullability(true) else argument }
-        ?: type
+    ): KType {
+        if (typeArguments.isEmpty()) return type
+        return when (val classifier = type.classifier) {
+            is KTypeParameter -> typeArguments[classifier]
+                ?.let { argument -> if (type.isMarkedNullable) argument.withNullability(true) else argument }
+                ?: type
+
+            is KClass<*> if type.arguments.isNotEmpty() -> classifier.createType(
+                arguments = type.arguments.map { projection ->
+                    KTypeProjection(
+                        variance = projection.variance,
+                        type = projection.type?.let { argumentType ->
+                            getResolvedType(
+                                type = argumentType,
+                                typeArguments = typeArguments,
+                            )
+                        },
+                    )
+                },
+                nullable = type.isMarkedNullable,
+            )
+
+            else -> type
+        }
+    }
 
     fun getSignature(parameters: List<KParameter>): String = parameters
         .filter { parameter -> parameter.kind == KParameter.Kind.VALUE }

@@ -72,20 +72,26 @@ internal class BibleVersionMatcher(
                     .contains(typed)
             }.map { bible -> bible.version.id }
         val names = bibles.associate { bible -> bible.version.id to bible.version.name }
-        if (pinnedVersionId == null) nameSearch.unpin() else nameSearch.pin(pinnedVersionId)
+        /*
+         * Why: a tapped suggestion shows that version alone while the query is still its name. The pin lives in the
+         * screen's filters, not in NameSearch, whose pin also keeps names ending with the tapped one ("1 João").
+         */
+        if (pinnedVersionId != null && names[pinnedVersionId] == query) {
+            return BibleVersionMatch(
+                ids = setOf(pinnedVersionId).intersect(allowedIdSet),
+                correction = null,
+            )
+        }
         val result = nameSearch.search(
             query = query,
             names = names,
         )
         // Why: an abbreviation typed right beats a version whose name is only close to it.
         val correction = result.correction?.takeIf { abbreviationIds.isEmpty() }
-        val matchingIds = when {
-            // Why: the pin also keeps names ending with the tapped one ("1 João"), which for versions is another one.
-            result.pinnedName != null && pinnedVersionId != null -> setOf(pinnedVersionId)
-
-            result.correction != null && abbreviationIds.isNotEmpty() -> abbreviationIds.toSet()
-
-            else -> result.ids + abbreviationIds
+        val matchingIds = if (result.correction != null && abbreviationIds.isNotEmpty()) {
+            abbreviationIds.toSet()
+        } else {
+            result.ids + abbreviationIds
         }
         val shownIds = allowedIds.filter { id -> id in matchingIds }
         return BibleVersionMatch(
