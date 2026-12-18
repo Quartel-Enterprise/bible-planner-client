@@ -13,7 +13,6 @@ import com.quare.bibleplanner.android.feature.daystudy.DayStudyContent
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 
-// Why: the prefixes are the listing's order, the same slots the shared screen's shots held (see docs/store-listing-screenshots.md).
 internal const val DAY_STUDY_SCREENSHOT = "day_study"
 
 /** The native day study as the Play listing shows it: dark, in the app's colors like the app root draws it. */

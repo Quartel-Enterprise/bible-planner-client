@@ -86,7 +86,7 @@ internal enum class StoreScreenshotsScreen(
         tab = null,
     ),
 
-    // Why: the study the seed caches opens by itself; the UI test taps its context and questions tabs.
+    // Why: the study the seed caches opens by itself.
     STUDY(
         code = "study",
         route = DayStudyNavRoute(

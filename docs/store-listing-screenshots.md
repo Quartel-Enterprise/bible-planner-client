@@ -148,7 +148,7 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      `StoreScreenshotsChat` writes the study's first question and its answer straight into Room, as the day's
      thread, which the chat screen then opens.
    - **The episodes and the narration.** On Apple, `StoreScreenshotsMedia` swaps what only real users reach: the
-     episodes' repository (`StoreScreenshotsEpisodes`, the first published series with their real counts and titles),
+     episodes' repository (`StoreScreenshotsEpisodes`, every published series with its real count),
      the chapter's audio and its access, the study of Genesis 1 a wide reader shows beside the text
      (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published ones, the
      files of `scripts/store-screenshots/episodes`, with no words on them since an episode's own thumbnail carries its
@@ -160,8 +160,8 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      Debug build compiles: its `Compile Kotlin Framework` phase passes `-Pbibleplanner.storeScreenshots=true`. Every
      other build compiles the no-op twin in `appleStoreScreenshotsOff`.
 3. **The slots.** `capture-ios.sh` builds the UI tests once (`build-for-testing`), then runs them
-   (`test-without-building`, never in parallel, which would boot a clone of the simulator) on one simulator per slot, "Store screenshots <slot>", made once on the newest iOS
-   runtime. The slots and their devices:
+   (`test-without-building`, never in parallel, which would boot a clone of the simulator) on one simulator per slot,
+   "Store screenshots <slot>", made once. The slots and their devices:
    - `iphone65`: iPhone 14 Plus.
    - `iphone67`: iPhone 15 Pro Max.
    - `ipad13`: 12.9-inch iPad Pro, 6th generation, lying down.
@@ -235,8 +235,7 @@ android/feature/<module>/src/test/kotlin/.../screenshots/
 (native graphics, SDK 35, since Robolectric has no SDK 37) whose companion's `@Parameters` function returns
 `playArtCases(PlayArtScreen(fileName) { content }, …)`: one case per Play device (`PlayArtDevice`: a 412dp phone at
 xxhdpi, a 960x600dp 7" and a 1280x800dp 10" tablet, both lying down, at xhdpi), language of `locales.tsv` and screen. Each case sets
-Robolectric's qualifiers to its language and device, draws the content, runs the screen's `beforeCapture` (a click
-on a tab, say), and writes
+Robolectric's qualifiers to its language and device, draws the content, and writes
 `build/outputs/play-art-captures/<slot>/<tag>/<file>.png` with a 32dp strip on top in the color of the screen's own
 top edge, where the art draws Android's status bar.
 

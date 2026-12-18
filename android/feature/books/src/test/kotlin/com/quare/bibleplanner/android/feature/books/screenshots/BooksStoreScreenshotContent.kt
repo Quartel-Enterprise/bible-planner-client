@@ -23,7 +23,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlin.math.roundToInt
 
-// Why: the prefix is the listing's order, the same slot the shared screen's shot held (see docs/store-listing-screenshots.md).
 internal const val BOOKS_SCREENSHOT = "books"
 
 private val pentateuch = listOf(

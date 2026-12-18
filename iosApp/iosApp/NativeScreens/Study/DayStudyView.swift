@@ -110,8 +110,6 @@ private struct DayStudyTabsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                // The App Store captures' UI test picks the study's tabs by it (docs/store-listing-screenshots.md).
-                .accessibilityIdentifier("dayStudyTabs")
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
@@ -208,8 +206,6 @@ private struct DayStudyTabsView: View {
                     detail: question.answer,
                     isExpanded: isExpanded("question-\(index)")
                 )
-                // The App Store captures' UI test opens the first question by it.
-                .accessibilityIdentifier("dayStudyQuestion-\(index)")
             }
             askAboutReadingCard
         }

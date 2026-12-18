@@ -11,7 +11,6 @@ import com.quare.bibleplanner.android.feature.readingplan.ReadingPlanContent
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 
-// Why: the prefixes are the listing's order, the same slots the shared screen's shots held (see docs/store-listing-screenshots.md).
 internal const val READING_PLAN_SCREENSHOT = "reading_plan"
 internal const val READING_PLAN_LIGHT_SCREENSHOT = "reading_plan_light"
 
