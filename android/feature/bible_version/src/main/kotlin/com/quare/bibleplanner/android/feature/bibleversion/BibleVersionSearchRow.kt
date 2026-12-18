@@ -3,31 +3,22 @@ package com.quare.bibleplanner.android.feature.bibleversion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
-import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldState
+import com.quare.bibleplanner.android.designsystem.search.ListSearchField
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterGroup
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
@@ -56,58 +47,29 @@ internal fun BibleVersionSearchRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BibleVersionSearchField(
     query: String,
     onEvent: (BibleVersionUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Why: the field keeps what is typed and the ViewModel follows it, which also clears it from "Clear filters".
-    val synced = rememberSyncedTextFieldState(
-        value = query,
-        onValueChange = { onEvent(BibleVersionUiEvent.OnSearchQueryChange(it)) },
-    )
-    DockedSearchBar(
-        inputField = {
-            SearchBarDefaults.InputField(
-                state = synced.textFieldState,
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.bible_version_search),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                    )
-                },
-                trailingIcon = {
-                    if (synced.textFieldState.text.isNotEmpty()) {
-                        IconButton(onClick = { onEvent(BibleVersionUiEvent.OnSearchQueryChange("")) }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.bible_version_clear_search),
-                            )
-                        }
-                    }
-                },
+    ListSearchField(
+        query = query,
+        placeholder = stringResource(R.string.bible_version_search),
+        isPlaceholderDimmed = false,
+        clearContentDescription = stringResource(R.string.bible_version_clear_search),
+        onQueryChange = { text -> onEvent(BibleVersionUiEvent.OnSearchQueryChange(text)) },
+        onSearch = {},
+        onClear = { onEvent(BibleVersionUiEvent.OnSearchQueryChange("")) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
             )
         },
-        expanded = false,
-        onExpandedChange = {},
+        emptyTrailingIcon = null,
         modifier = modifier,
-        shape = CircleShape,
-        colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {}
+    )
 }
 
 @Composable

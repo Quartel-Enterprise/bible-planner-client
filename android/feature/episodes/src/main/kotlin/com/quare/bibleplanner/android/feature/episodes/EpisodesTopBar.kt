@@ -13,45 +13,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.HistoryEdu
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timelapse
-import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
+import com.quare.bibleplanner.android.designsystem.search.ListSearchField
 import com.quare.bibleplanner.android.designsystem.search.ListSortButton
+import com.quare.bibleplanner.android.designsystem.search.VoiceSearchButton
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterGroup
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
-import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-private const val PLACEHOLDER_ALPHA = 0.6f
 private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
 private val barSidePadding = 16.dp
@@ -134,7 +124,6 @@ internal fun EpisodesTopBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EpisodesSearchField(
     query: String,
@@ -142,57 +131,27 @@ private fun EpisodesSearchField(
     onEvent: (EpisodesUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    DockedSearchBar(
-        inputField = {
-            SearchBarDefaults.InputField(
-                query = query,
-                onQueryChange = { text -> onEvent(EpisodesUiEvent.OnSearchQueryChange(text)) },
-                onSearch = { onEvent(EpisodesUiEvent.OnSearchSubmit) },
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.episodes_search),
-                        modifier = Modifier
-                            .alpha(PLACEHOLDER_ALPHA)
-                            .fillMaxWidth(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = stringResource(R.string.episodes_search_icon),
-                    )
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onEvent(EpisodesUiEvent.OnSearchClear) }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.episodes_clear_search),
-                            )
-                        }
-                    } else if (isVoiceSearchAvailable) {
-                        IconButton(onClick = { onEvent(EpisodesUiEvent.OnVoiceSearchClick) }) {
-                            Icon(
-                                imageVector = Icons.Default.Mic,
-                                contentDescription = stringResource(DesignSystemR.string.search_voice_search),
-                            )
-                        }
-                    }
-                },
+    ListSearchField(
+        query = query,
+        placeholder = stringResource(R.string.episodes_search),
+        isPlaceholderDimmed = true,
+        clearContentDescription = stringResource(R.string.episodes_clear_search),
+        onQueryChange = { text -> onEvent(EpisodesUiEvent.OnSearchQueryChange(text)) },
+        onSearch = { onEvent(EpisodesUiEvent.OnSearchSubmit) },
+        onClear = { onEvent(EpisodesUiEvent.OnSearchClear) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = stringResource(R.string.episodes_search_icon),
             )
         },
-        expanded = false,
-        onExpandedChange = {},
+        emptyTrailingIcon = if (isVoiceSearchAvailable) {
+            { VoiceSearchButton(onClick = { onEvent(EpisodesUiEvent.OnVoiceSearchClick) }) }
+        } else {
+            null
+        },
         modifier = modifier,
-        shape = CircleShape,
-        colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {}
+    )
 }
 
 private fun EpisodeFilterType.toLabelRes(): Int = when (this) {
