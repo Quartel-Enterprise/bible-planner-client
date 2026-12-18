@@ -133,9 +133,8 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      is never asked for. The developer's own data on the simulator is left alone.
    - **The sample reading.** `seedAndOpen` seeds it through the app's own use cases: the language, the Bible
      version of that language (WEB, ACF, RVR), the theme, the books-order plan started 15 weeks and 3 days ago, so
-     today is week 16 in 1 Kings, every day before today read, and the last 14 of them read on consecutive dates up
-     to today, so the plan shows the 14-day streak message. The streak chip counts the plan's days read in a row
-     from its start, so real data can't make it show 14 at week 16: it shows 108. Genesis 1-3 (week 1, day 1) gets
+     today is week 16 in 1 Kings, every day before today read, each on the date after its own, so the last one was read
+     today. The dates run on without a gap: the streak chip shows 108 days and the message under it the 100-day one. Genesis 1-3 (week 1, day 1) gets
      the day shot's note in each language (`StoreScreenshotsSample`).
    - **A fake Supabase.** The seed's Koin module swaps the `SupabaseClient` for one whose Ktor engine is a
      `MockEngine` (`StoreScreenshotsServer`), as the E2E app's `FakeSupabaseServer` does, with the same fake Storage

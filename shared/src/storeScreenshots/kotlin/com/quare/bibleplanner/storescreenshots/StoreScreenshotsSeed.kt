@@ -32,9 +32,8 @@ import kotlin.time.Duration.Companion.days
 
 /*
  * Why: the reading the Play plan shot shows: the first 15 weeks and three days of the 16th read, today the 16th
- * week's fourth day. The streak message counts the consecutive dates read ending today, so the last 14 days were each
- * read a day after their own date, up to today, and the days before them on their own date, which leaves the one
- * day gap that starts the streak. The language's Bible version is selected, and what the screen shows of Genesis 1-3
+ * week's fourth day. Each day was read on the date after its own, the last one today, so the dates read run on without
+ * a gap and the streak message counts the same days as the streak beside it. The language's Bible version is selected, and what the screen shows of Genesis 1-3
  * comes from the fake server (StoreScreenshotsServer) through the app's own code: the reader's verses downloaded, the
  * study generated once, so it is cached and opens by itself. The chat's thread is stored (StoreScreenshotsChat).
  */
@@ -174,9 +173,7 @@ internal class StoreScreenshotsSeed(
     private suspend fun markSampleDaysRead(planStart: Long) {
         val updateDayReadStatus = koin.get<UpdateDayReadStatusUseCase>()
         repeat(READ_DAYS) { dayIndex ->
-            val isInStreak = dayIndex >= READ_DAYS - STREAK_DAYS
-            val readDayOffset = if (isInStreak) dayIndex + 1 else dayIndex
-            clock.pinnedTimestamp = planStart + readDayOffset.days.inWholeMilliseconds
+            clock.pinnedTimestamp = planStart + (dayIndex + 1).days.inWholeMilliseconds
             updateDayReadStatus(
                 weekNumber = dayIndex / DAYS_PER_WEEK + 1,
                 dayNumber = dayIndex % DAYS_PER_WEEK + 1,
@@ -207,7 +204,6 @@ internal class StoreScreenshotsSeed(
         const val CURRENT_WEEK = 16
         const val DAYS_READ_THIS_WEEK = 3
         const val READ_DAYS = (CURRENT_WEEK - 1) * DAYS_PER_WEEK + DAYS_READ_THIS_WEEK
-        const val STREAK_DAYS = 14
         const val NOTED_VERSE = 3
     }
 }
