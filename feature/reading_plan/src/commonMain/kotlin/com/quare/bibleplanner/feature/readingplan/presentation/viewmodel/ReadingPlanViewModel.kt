@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.readingplan.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.plan.PlansModel
@@ -59,6 +60,7 @@ class ReadingPlanViewModel internal constructor(
     private val updateDayReadStatus: UpdateDayReadStatus,
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
+    private val currentTimestampProvider: CurrentTimestampProvider,
     factory: ReadingPlanStateFactory,
     observePlansByWeek: ObservePlansByWeek,
     getSelectedReadingPlanFlow: GetSelectedReadingPlanFlow,
@@ -457,30 +459,16 @@ class ReadingPlanViewModel internal constructor(
     }
 
     private fun PlansModel.withReadOverrides(): PlansModel {
-        if (pendingReadOverrides.isEmpty()) return this
-        var chronological = chronologicalOrder
-        var books = booksOrder
-        pendingReadOverrides.forEach { (key, isRead) ->
-            when (key.plan) {
-                ReadingPlanType.CHRONOLOGICAL ->
-                    chronological = chronological.applyReadOverride(
-                        weekNumber = key.weekNumber,
-                        dayNumber = key.dayNumber,
-                        isRead = isRead,
-                    )
-
-                ReadingPlanType.BOOKS ->
-                    books = books.applyReadOverride(
-                        weekNumber = key.weekNumber,
-                        dayNumber = key.dayNumber,
-                        isRead = isRead,
-                    )
-            }
+        val nowMillis = currentTimestampProvider.getCurrentTimestamp()
+        return pendingReadOverrides.entries.fold(this) { plans, (key, isRead) ->
+            plans.applyReadOverride(
+                readingPlanType = key.plan,
+                weekNumber = key.weekNumber,
+                dayNumber = key.dayNumber,
+                isRead = isRead,
+                nowMillis = nowMillis,
+            )
         }
-        return copy(
-            chronologicalOrder = chronological,
-            booksOrder = books,
-        )
     }
 
     private fun reconcileReadOverrides(authoritative: PlansModel) {

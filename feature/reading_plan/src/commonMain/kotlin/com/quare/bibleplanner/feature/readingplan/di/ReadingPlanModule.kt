@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.feature.readingplan.di
 
-import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.tracker.BibleProgressMilestoneTracker
 import com.quare.bibleplanner.feature.readingplan.domain.tracker.ReadingStreakMilestoneTracker
@@ -19,6 +18,7 @@ import com.quare.bibleplanner.feature.readingplan.domain.usecase.UpdateDayReadSt
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.FindFirstWeekWithUnreadBookUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.GetPlanMotivationMessageUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.GetSelectedReadingPlanFlowUseCase
+import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ObservePlansByWeekUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveDaySituationMotivationUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveMilestoneMotivationUseCase
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.ResolveOverallProgressMotivationUseCase
@@ -49,7 +49,12 @@ val readingPlanModule = module {
     factoryOf(::ResolveResumeReadTargetUseCase).bind<ResolveResumeReadTarget>()
     factoryOf(::BibleProgressMilestoneTracker)
     factoryOf(::ReadingStreakMilestoneTracker)
-    factory<ObservePlansByWeek> { ObservePlansByWeek(get<GetPlansByWeekUseCase>()::invoke) }
+    factory<ObservePlansByWeek> {
+        ObservePlansByWeekUseCase(
+            getPlansByWeek = get(),
+            dayRepository = get(),
+        )
+    }
     factory<UpdateDayReadStatus> { UpdateDayReadStatus(get<UpdateDayReadStatusUseCase>()::invoke) }
 
     viewModelOf(::ReadingPlanViewModel)

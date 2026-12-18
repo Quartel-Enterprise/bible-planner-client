@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.day.data.repository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
@@ -244,6 +245,65 @@ internal class DayRepositoryImplTest {
 
             // Then
             assertEquals(1, count)
+        }
+
+    @Test
+    fun `GIVEN a read day and one with only notes WHEN observing the reading dates THEN holds only the read day`() =
+        runTest(testDispatcher) {
+            // Given
+            repository.updateDayReadStatus(
+                weekNumber = 2,
+                dayNumber = 3,
+                readingPlanType = ReadingPlanType.BOOKS,
+                isRead = true,
+                readTimestamp = 11L,
+            )
+            repository.updateDayNotes(
+                weekNumber = 2,
+                dayNumber = 4,
+                readingPlanType = ReadingPlanType.BOOKS,
+                notes = "note",
+            )
+
+            // When
+            val readTimestamps = repository.getReadTimestampsFlow().first()
+
+            // Then
+            assertEquals(
+                mapOf(
+                    PlanDayLocationModel(
+                        weekNumber = 2,
+                        dayNumber = 3,
+                        readingPlanType = ReadingPlanType.BOOKS,
+                    ) to 11L,
+                ),
+                readTimestamps,
+            )
+        }
+
+    @Test
+    fun `GIVEN a synced day of an unknown plan WHEN observing the reading dates THEN leaves it out`() =
+        runTest(testDispatcher) {
+            // Given
+            database.database.dayDao().insertDay(
+                DayEntity(
+                    id = 0,
+                    weekNumber = 2,
+                    dayNumber = 3,
+                    readingPlanType = "FUTURE_PLAN",
+                    isRead = false,
+                    readTimestamp = 11L,
+                    notes = null,
+                    metaUpdatedAt = 11L,
+                    isMetaPendingSync = false,
+                ),
+            )
+
+            // When
+            val readTimestamps = repository.getReadTimestampsFlow().first()
+
+            // Then
+            assertEquals(emptyMap(), readTimestamps)
         }
 
     private suspend fun storedEntity(): DayEntity? = database.database.dayDao().getDayByWeekAndDay(

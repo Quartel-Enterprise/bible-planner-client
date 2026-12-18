@@ -1287,6 +1287,7 @@ internal class ReadingPlanViewModelTest {
             },
             requestLoginNudgeIfNeeded = { loginNudges++ },
             navigator = navigator,
+            currentTimestampProvider = { 0L },
             factory = ReadingPlanStateFactory(),
             observePlansByWeek = { plans },
             getSelectedReadingPlanFlow = { selectedPlan },

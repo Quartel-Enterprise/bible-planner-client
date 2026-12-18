@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.plan.domain.repository
 
 import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import kotlinx.coroutines.flow.Flow
 
@@ -16,6 +17,9 @@ interface DayRepository {
         dayNumber: Int,
         readingPlanType: ReadingPlanType,
     ): DayModel?
+
+    // Why: epoch milliseconds, of the days whose reading date is stored; a read day may have none.
+    fun getReadTimestampsFlow(): Flow<Map<PlanDayLocationModel, Long>>
 
     suspend fun updateDayReadStatus(
         weekNumber: Int,
