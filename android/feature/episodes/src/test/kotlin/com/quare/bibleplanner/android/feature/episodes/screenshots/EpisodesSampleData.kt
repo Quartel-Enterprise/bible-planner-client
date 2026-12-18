@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.episodes.presentation.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookGroupUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterType
@@ -22,6 +23,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiMo
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSleepTimerUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSpeedControlUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSubtitleUiModel
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import kotlin.time.Duration.Companion.seconds
 
@@ -90,6 +92,11 @@ private val pentateuch = listOf(
         episodeCount = 10,
         listenedCount = 0,
     ),
+)
+private val nextExodusTitles = createSampleTexts(
+    english = "The Book of the Covenant",
+    portuguese = "O livro da aliança",
+    spanish = "El libro del pacto",
 )
 private val historicalBooks = listOf(
     SampleSeries(
@@ -186,7 +193,7 @@ private val languages = mapOf(
 
 internal fun sampleEpisodesUiState(locale: String): EpisodesUiState = EpisodesUiState.Loaded(
     searchQuery = "",
-    continueListening = null,
+    continueListening = createContinueListening(locale),
     groups = listOf(
         EpisodeBookGroupUiModel(
             group = BookGroup.Pentateuch,
@@ -216,6 +223,22 @@ internal fun sampleEpisodesUiState(locale: String): EpisodesUiState = EpisodesUi
     voiceSearch = BookVoiceSearchState.Hidden,
     microphonePicker = null,
 )
+
+// Why: the card the app draws for this progress, Exodus' first episode not heard yet, as the Apple shots show it.
+private fun createContinueListening(locale: String): EpisodesContinueUiModel {
+    val exodus = pentateuch[1]
+    return EpisodesContinueUiModel(
+        bookId = exodus.bookId,
+        bookName = exodus.names.getValue(locale),
+        episodeNumber = exodus.listenedCount,
+        title = nextExodusTitles.getValue(locale),
+        thumbnailUrl = getPicturePath(exodus.slug),
+        progressPercent = 0,
+        kind = ContinueEpisodeKind.START,
+        isLocked = false,
+        isFinished = false,
+    )
+}
 
 internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
     val introduction = genesisEpisodes.first()
@@ -311,6 +334,7 @@ internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
 
 // Why: rounded up, as the app's episode rows show a length (EpisodeRowMapper).
 private val SampleEpisode.rowMinutes: Int get() = (seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+
 // Why: whole minutes, as the app's next-episode card shows a length (EpisodePlayerUiStateMapper).
 private val SampleEpisode.wholeMinutes: Int get() = seconds / SECONDS_PER_MINUTE
 

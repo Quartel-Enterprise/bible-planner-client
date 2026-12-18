@@ -94,7 +94,7 @@ function iphoneCallouts(width, statusBar) {
  */
 export const CALLOUTS = {
   playphone: {
-    episodes: { x: 16, w: 380, from: 140, min: 60, max: 177, probe: 24, edge: 2, width: 0.92 },
+    episodes: { x: 16, w: 380, from: 270, min: 200, max: 177, probe: 24, edge: 2, width: 0.92 },
     episode_player: { x: 0, w: 412, y: 32, h: 232, width: 0.94, isRaised: true },
     listening: { x: 16, w: 380, from: 700, min: 50, probe: 60, edge: 2, width: 0.92 },
     plan: { x: 16, w: 380, from: 300, min: 150, probe: 24, edge: 2, width: 0.92 },
@@ -307,7 +307,7 @@ body{position:relative;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"
 h1{position:absolute;font-weight:800;letter-spacing:-.03em;line-height:1.08}h1 span{display:block;width:max-content;white-space:nowrap}
 .stage{position:absolute;top:0}.path{position:absolute;left:0;top:0}
 .pro{position:absolute;padding:.28em .8em;border-radius:99em;background:#fff;color:#2F4BC9;font-weight:800;line-height:1.25}
-.callout{position:absolute;background-repeat:no-repeat;box-shadow:0 50px 100px rgba(6,12,48,.6),0 0 0 4px rgba(255,255,255,.24)}
+.callout{position:absolute;overflow:hidden;box-shadow:0 50px 100px rgba(6,12,48,.6),0 0 0 4px rgba(255,255,255,.24)}.callout img{position:absolute}
 .device{position:absolute;background:linear-gradient(145deg,#4b5468,#151a27 35%,#0b0e16 70%,#3d4659);box-shadow:0 70px 140px rgba(6,12,48,.55),0 18px 44px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12)}
 .screen{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
 .screen>img{display:block;width:100%;height:100%}
@@ -341,7 +341,7 @@ function pathOf(spec, index, count) {
 function calloutOf(spec, layout, capture, callout, card) {
   if (!callout || !card) return "";
   const box = calloutBoxOf(spec, layout, callout, card);
-  return `<div class="callout" style="left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border-radius:${Math.round(20 * box.scale)}px;background-image:url(${pathToFileURL(capture).href});background-size:${Math.round(spec.points * box.scale)}px auto;background-position:${-Math.round(callout.x * box.scale)}px ${-Math.round(card.y * box.scale)}px"></div>`;
+  return `<div class="callout" style="left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border-radius:${Math.round(20 * box.scale)}px;"><img src="${pathToFileURL(capture).href}" alt="" style="width:${Math.round(spec.points * box.scale)}px;left:${-Math.round(callout.x * box.scale)}px;top:${-Math.round(card.y * box.scale)}px"></div>`;
 }
 
 // Above a phone's title, and in the corner of a wide canvas, whose title leaves no room over it.

@@ -142,8 +142,3 @@ export function stackedWithoutAlpha(pngs) {
     chunkOf("IEND", Buffer.alloc(0)),
   ]);
 }
-
-/** The same picture without its alpha channel. */
-export function withoutAlpha(png) {
-  return describePng(png).colorType === COLOR_RGB ? png : stackedWithoutAlpha([png]);
-}
