@@ -6,9 +6,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import com.quare.bibleplanner.android.designsystem.theme.AppTheme
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.feature.read.ReadNarrowScreen
+import com.quare.bibleplanner.android.feature.read.ReadWideScreen
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
@@ -17,10 +19,12 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 internal const val READ_SCREENSHOT = "read"
 internal const val LISTENING_SCREENSHOT = "listening"
 internal const val ANNOTATIONS_SCREENSHOT = "annotations"
+private const val WIDE_LAYOUT_MIN_WIDTH_DP = 840
 
 /**
- * The native reader as the Play listing shows it: dark, in the app's colors like the app root draws it,
- * and in its narrow layout on every form factor, as the shared shot was.
+ * The native reader as the Play listing shows it: dark, in the app's colors like the app root draws it, in its wide
+ * layout on the tablets. The study or the player the app shows beside a wide reader is another module's, so the
+ * reader is drawn as it is with that pane closed.
  */
 @Composable
 internal fun ReadStoreScreenshotContent(
@@ -36,14 +40,25 @@ internal fun ReadStoreScreenshotContent(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,
             ) {
-                ReadNarrowScreen(
-                    state = state,
-                    listening = listening,
-                    listState = rememberLazyListState(),
-                    isPane = false,
-                    onEvent = {},
-                    onListeningEvent = {},
-                )
+                val listState = rememberLazyListState()
+                if (LocalConfiguration.current.screenWidthDp >= WIDE_LAYOUT_MIN_WIDTH_DP) {
+                    ReadWideScreen(
+                        state = state,
+                        listening = listening,
+                        listState = listState,
+                        onEvent = {},
+                        onListeningEvent = {},
+                    )
+                } else {
+                    ReadNarrowScreen(
+                        state = state,
+                        listening = listening,
+                        listState = listState,
+                        isPane = false,
+                        onEvent = {},
+                        onListeningEvent = {},
+                    )
+                }
             }
         }
     }

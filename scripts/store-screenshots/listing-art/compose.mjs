@@ -393,7 +393,13 @@ async function main() {
         if (!words) missing.push(`copy.tsv has no ${tag} ${entry.screen}`);
         const capture = captureOf(device, entry, tag);
         if (!capture) missing.push(`no capture of ${entry.file} for ${device} (${specOf(device, entry.screen).slot}) in ${tag}`);
-        plan.push({ device, tag, entry, words, capture, index, count: story.length });
+        const spec = specOf(device, entry.screen);
+        const callout = CALLOUTS[spec.slot]?.[entry.screen];
+        const card = callout && capture ? findCard(readPixels(readFileSync(capture.file)), callout, spec.points) : null;
+        if (callout && capture && !card) {
+          missing.push(`no card for the callout in ${capture.file}: measure CALLOUTS.${spec.slot}.${entry.screen} again`);
+        }
+        plan.push({ device, tag, entry, words, capture, index, count: story.length, spec, callout, card });
       }
     }
   }
@@ -407,13 +413,8 @@ async function main() {
   }
   const chrome = await launchChrome();
   try {
-    for (const { device, tag, entry, words, capture, index, count } of plan) {
-      const spec = specOf(device, entry.screen);
-      const png = await readFile(capture.file);
-      const { width, height } = describePng(png);
-      const callout = CALLOUTS[spec.slot]?.[entry.screen];
-      const card = callout ? findCard(readPixels(png), callout, spec.points) : null;
-      if (callout && !card) throw new Error(`${capture.file} has no card for its callout: measure CALLOUTS.${spec.slot}.${entry.screen} again`);
+    for (const { device, tag, entry, words, capture, index, count, spec, callout, card } of plan) {
+      const { width, height } = describePng(await readFile(capture.file));
       const layout = layoutOf(spec, width, height);
       const page = join(PAGES, `${device}-${tag}-${entry.name}.html`);
       await writeFile(page, pageOf({ spec, layout, capture: capture.file, words, theme: entry.theme, isPro: entry.pro, tag, index, count, callout, card }));

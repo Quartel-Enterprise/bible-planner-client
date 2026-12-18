@@ -88,6 +88,7 @@ the Mac's Google Chrome, or a Chrome on the `PATH`.
   shows is paid for. Never write "free" on an image: Google Play refuses prices and offers there.
 - **The iPhone Duo has one shelf for its two displays.** Each screen is drawn from one of them: the ones with two panes
   to show from the open display (`OPEN_SCREENS`), the rest from the closed one. `specOf` gives the canvas of a screen.
+  The two canvases have different sizes, so the dashed line doesn't join up where the shelf goes from one to the other.
 - **The page is photographed in strips** (`screenshotStrips`), put back together by `png.mjs`: Node's WebSocket drops
   the connection on a message as large as a whole iPad page of artwork.
 - **The status bar is drawn by the art**, over the strip the capture leaves empty on top: Apple's 9:41 and the
@@ -308,8 +309,9 @@ Things that bite:
   group's explanation there.
 - **Robolectric has no SDK 37.** The library and `PlayArtCaptures` pin the SDK; a hand-written Robolectric test in
   these source sets needs `@Config(sdk = [36])`.
-- **The study is drawn narrow on Play's tablets.** The other screens measure their own width and show two panes on
-  them, 960 and 1280 dp wide.
+- **Play's tablets show one pane of the reader and the study.** The other screens measure their own width, 960 and
+  1280 dp, and show two panes. The reader is drawn in its wide layout with its side pane closed, since the study and
+  the player beside it belong to other modules.
 
 ## The README image
 
