@@ -14,7 +14,7 @@ struct StoreScreenshotsRun {
     let languageTag: String
     let isDark: Bool
     let screenCode: String?
-    /// The folder of the sample episodes' pictures, scripts/store-screenshots/episodes or the Mac's copy of it.
+    /// The folder of the sample episodes' pictures, scripts/store-screenshots/episodes.
     let picturesDirectory: String?
 
     /// Set only when the app was launched with `-StoreScreenshotsLanguage`, which a person never does.

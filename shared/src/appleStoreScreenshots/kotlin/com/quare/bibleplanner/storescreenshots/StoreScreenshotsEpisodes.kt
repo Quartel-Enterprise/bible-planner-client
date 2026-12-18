@@ -31,6 +31,28 @@ internal class StoreScreenshotsEpisodes(
                 listOf(10, 151, 11, 7, 4, 22, 14, 4, 16, 7, 5, 2, 5, 1, 2, 4, 2, 2, 2, 2, 6, 2) +
                 listOf(18, 12, 18, 14, 19, 10, 10, 7, 4, 7, 5, 4, 2, 2, 5, 2, 2, 1, 10, 5, 5, 2, 4, 1, 1, 1, 12),
         ).toMap()
+
+    // Why: the short books whose series has no introduction, so it starts at episode 1.
+    private val booksWithoutIntroduction = setOf(
+        BookId.RUT,
+        BookId.JOL,
+        BookId.OBA,
+        BookId.JON,
+        BookId.NAM,
+        BookId.HAB,
+        BookId.ZEP,
+        BookId.HAG,
+        BookId.MAL,
+        BookId.FIRST_TH,
+        BookId.SECOND_TH,
+        BookId.SECOND_TI,
+        BookId.TIT,
+        BookId.PHM,
+        BookId.SECOND_PE,
+        BookId.SECOND_JN,
+        BookId.THIRD_JN,
+        BookId.JUD,
+    )
     private val coverNames = mapOf(
         BookId.GEN to "genesis",
         BookId.EXO to "exodus",
@@ -245,11 +267,10 @@ internal class StoreScreenshotsEpisodes(
             bookId = bookId,
             episodeCount = count,
             parts = emptyList(),
-            // Why: a short book has no introduction, so its first episode is number 1.
             episodes = List(count) { index ->
                 createEpisode(
                     bookId = bookId,
-                    number = if (bookId == BookId.RUT) index + 1 else index,
+                    number = if (bookId in booksWithoutIntroduction) index + 1 else index,
                 )
             },
             coverUrl = coverNames[bookId]?.let(::pictureUrlOf),
