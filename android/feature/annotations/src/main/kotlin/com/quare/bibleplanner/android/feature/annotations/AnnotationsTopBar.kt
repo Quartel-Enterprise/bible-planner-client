@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -124,10 +123,8 @@ private fun AnnotationsSearchField(
     ListSearchField(
         query = query,
         placeholder = placeholder,
-        isPlaceholderDimmed = false,
         clearContentDescription = stringResource(R.string.annotations_clear_search),
         onQueryChange = { text -> onEvent(AnnotationsUiEvent.OnSearchQueryChange(text)) },
-        onSearch = {},
         onClear = { onEvent(AnnotationsUiEvent.OnSearchClearClick) },
         leadingIcon = {
             if (isCollapsible) {
@@ -139,8 +136,7 @@ private fun AnnotationsSearchField(
                 )
             }
         },
-        emptyTrailingIcon = null,
-        // Why: the request reaches the field inside, the first focusable under the pill.
-        modifier = modifier.focusRequester(focusRequester),
+        modifier = modifier,
+        focusRequester = focusRequester,
     )
 }

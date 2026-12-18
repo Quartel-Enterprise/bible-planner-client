@@ -56,10 +56,8 @@ private fun BibleVersionSearchField(
     ListSearchField(
         query = query,
         placeholder = stringResource(R.string.bible_version_search),
-        isPlaceholderDimmed = false,
         clearContentDescription = stringResource(R.string.bible_version_clear_search),
         onQueryChange = { text -> onEvent(BibleVersionUiEvent.OnSearchQueryChange(text)) },
-        onSearch = {},
         onClear = { onEvent(BibleVersionUiEvent.OnSearchQueryChange("")) },
         leadingIcon = {
             Icon(
@@ -67,7 +65,6 @@ private fun BibleVersionSearchField(
                 contentDescription = null,
             )
         },
-        emptyTrailingIcon = null,
         modifier = modifier,
     )
 }

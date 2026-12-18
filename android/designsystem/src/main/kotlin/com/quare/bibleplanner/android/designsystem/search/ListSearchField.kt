@@ -3,6 +3,7 @@ package com.quare.bibleplanner.android.designsystem.search
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -20,7 +21,12 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,6 +34,7 @@ import com.quare.bibleplanner.android.designsystem.text.rememberSyncedTextFieldS
 
 private const val DIMMED_PLACEHOLDER_ALPHA = 0.6f
 private val searchBarIconOffset = 4.dp
+private val searchFieldMaxWidth = 720.dp
 
 /*
  * Why: a list's search filters the list below it as you type, so it isn't a Material SearchBar. That one only opens an
@@ -38,15 +45,17 @@ private val searchBarIconOffset = 4.dp
 fun ListSearchField(
     query: String,
     placeholder: String,
-    isPlaceholderDimmed: Boolean,
     clearContentDescription: String,
     onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
     onClear: () -> Unit,
     leadingIcon: @Composable () -> Unit,
-    emptyTrailingIcon: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    isPlaceholderDimmed: Boolean = false,
+    onSearch: () -> Unit = {},
+    emptyTrailingIcon: (@Composable () -> Unit)? = null,
+    focusRequester: FocusRequester? = null,
 ) {
+    val searchDescription = stringResource(android.R.string.search_go)
     // Why: the field keeps what is typed and the ViewModel follows it, which also clears it from the ViewModel.
     val synced = rememberSyncedTextFieldState(
         value = query,
@@ -61,7 +70,12 @@ fun ListSearchField(
     ) {
         TextField(
             state = synced.textFieldState,
-            modifier = Modifier.fillMaxWidth(),
+            // Why: the search bar's field capped its width and was announced as a search, which a text field isn't.
+            modifier = Modifier
+                .widthIn(max = searchFieldMaxWidth)
+                .fillMaxWidth()
+                .then(if (focusRequester == null) Modifier else Modifier.focusRequester(focusRequester))
+                .semantics { contentDescription = searchDescription },
             placeholder = {
                 Text(
                     text = placeholder,
@@ -98,7 +112,7 @@ fun ListSearchField(
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             onKeyboardAction = {
-                // Why: a search right after the last key would otherwise act on the ViewModel's previous query.
+                // Why: the ViewModel gets the latest typed text before the search, not after it.
                 synced.sendLatest()
                 onSearch()
             },
