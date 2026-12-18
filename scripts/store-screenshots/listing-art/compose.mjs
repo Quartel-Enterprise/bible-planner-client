@@ -24,7 +24,7 @@ export const OUTPUT = join(ROOT, "store_listings/listing-art");
 const PAGES = join(ROOT, "build/outputs/listing-art-pages", String(process.pid));
 
 // The shelf's blues, one per image in order, around the logo's #4A6CF7: each runs into the next image's.
-export const COLORS = ["#3D5FEA", "#2F4BC9", "#3A5AE0", "#2A43B8", "#2438A0", "#3D5FEA", "#2A43B8", "#2438A0", "#2F4BC9", "#3D5FEA"];
+const COLORS = ["#3D5FEA", "#2F4BC9", "#3A5AE0", "#2A43B8", "#2438A0", "#3D5FEA", "#2A43B8", "#2438A0", "#2F4BC9", "#3D5FEA"];
 
 /**
  * The screens the art draws: the capture's file name, the module the Apple captures are filed under, and the theme the
