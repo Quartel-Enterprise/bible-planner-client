@@ -129,11 +129,14 @@ enum ProScreens {
     ) -> String {
         let isAnnual = ProPlanKind(action.plan) == .annual
         switch action.message.name {
-        case "SWITCHED":
-            return strings.text(isAnnual ? "subscription_message_switched_annual" : "subscription_message_switched_monthly")
-        case "SCHEDULED":
+        case "CHARGED_TODAY":
+            return strings.text("subscription_message_charged_today")
+        case "STARTS_AT_RENEWAL":
             let date = action.date.map { strings.dateText(kotlinIsoDateTime: $0.description) } ?? ""
-            return strings.format("subscription_message_scheduled", date)
+            return strings.format(
+                isAnnual ? "subscription_message_starts_at_renewal_annual" : "subscription_message_starts_at_renewal_monthly",
+                date
+            )
         case "UNDONE":
             return strings.text(isAnnual ? "subscription_message_undone_annual" : "subscription_message_undone_monthly")
         default:

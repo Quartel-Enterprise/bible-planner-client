@@ -285,12 +285,13 @@ struct SubscriptionDetailsView: View {
 
     private func timingNote(_ planSwitch: PlanSwitchUiModel, renewal: String?, strings: ProText) -> String {
         switch PlanSwitchTimingKind(planSwitch.timing) {
-        case .atOnce:
+        case .chargedTodayDaysAdded: strings.text("subscription_note_charged_today_days_added")
+        case .chargedTodayRestRefunded: strings.text("subscription_note_charged_today_rest_refunded")
+        case .atNextRenewal:
             strings.format(
-                "subscription_note_at_once",
+                "subscription_note_at_next_renewal",
                 renewal.map { strings.dateText(kotlinIsoDateTime: $0) } ?? ""
             )
-        case .appStore: strings.text("subscription_note_app_store")
         case .portal: strings.text("subscription_note_portal")
         }
     }

@@ -60,16 +60,14 @@ internal fun SubscriptionDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEnt
 private fun Context.toPlanChangeText(action: SubscriptionDetailsUiAction.ShowPlanChangeMessage): String {
     val isAnnual = action.plan == ProPlanType.ANNUAL
     return when (action.message) {
-        PlanChangeMessage.SWITCHED -> getString(
-            if (isAnnual) {
-                R.string.subscription_details_message_switched_annual
-            } else {
-                R.string.subscription_details_message_switched_monthly
-            },
-        )
+        PlanChangeMessage.CHARGED_TODAY -> getString(R.string.subscription_details_message_charged_today)
 
-        PlanChangeMessage.SCHEDULED -> getString(
-            R.string.subscription_details_message_scheduled,
+        PlanChangeMessage.STARTS_AT_RENEWAL -> getString(
+            if (isAnnual) {
+                R.string.subscription_details_message_starts_at_renewal_annual
+            } else {
+                R.string.subscription_details_message_starts_at_renewal_monthly
+            },
             action.date?.let { date -> formatMediumDate(date) }.orEmpty(),
         )
 

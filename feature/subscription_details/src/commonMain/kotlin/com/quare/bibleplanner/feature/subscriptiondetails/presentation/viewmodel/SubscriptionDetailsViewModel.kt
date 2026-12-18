@@ -252,8 +252,9 @@ class SubscriptionDetailsViewModel(
             ).takeIf { target == ProPlanType.ANNUAL },
             timing = when {
                 management == SubscriptionManagement.PORTAL -> PlanSwitchTiming.IN_PORTAL
-                status.store == PurchaseStore.PLAY_STORE -> PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL
-                else -> PlanSwitchTiming.DECIDED_BY_APP_STORE
+                target == ProPlanType.MONTHLY -> PlanSwitchTiming.AT_NEXT_RENEWAL
+                status.store == PurchaseStore.PLAY_STORE -> PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED
+                else -> PlanSwitchTiming.CHARGED_TODAY_REST_REFUNDED
             },
         )
     }
@@ -339,19 +340,25 @@ class SubscriptionDetailsViewModel(
                     ),
                 ),
             )
-            val message = when (outcome) {
-                PlanChangeOutcome.APPLIED -> PlanChangeMessage.SWITCHED
+            val isUpgradeApplied = outcome == PlanChangeOutcome.APPLIED && planSwitch.targetPlan == ProPlanType.ANNUAL
+            val message = when {
+                isUpgradeApplied -> PlanChangeMessage.CHARGED_TODAY
 
-                PlanChangeOutcome.SCHEDULED -> PlanChangeMessage.SCHEDULED
+                // Why: Google Play applies the monthly plan at once but bills it from the renewal, as a schedule would.
+                outcome != null -> PlanChangeMessage.STARTS_AT_RENEWAL
 
                 // Why: a sheet the subscriber closed is their answer, not a failure to report.
-                null -> PlanChangeMessage.FAILED.takeIf { error !is BillingException.UserCancelled }
-            } ?: return@launch
+                error is BillingException.UserCancelled -> return@launch
+
+                else -> PlanChangeMessage.FAILED
+            }
             uiAction.emit(
                 SubscriptionDetailsUiAction.ShowPlanChangeMessage(
                     message = message,
                     plan = planSwitch.targetPlan,
-                    date = subscription.status.expirationDate.takeIf { outcome == PlanChangeOutcome.SCHEDULED },
+                    date = subscription.status.expirationDate.takeIf {
+                        message == PlanChangeMessage.STARTS_AT_RENEWAL
+                    },
                 ),
             )
         }

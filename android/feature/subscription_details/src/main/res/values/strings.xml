@@ -40,8 +40,9 @@
     <string name="subscription_details_save_percent">SAVE %1$d%%</string>
     <string name="subscription_details_switch_to_annual">Switch to annual</string>
     <string name="subscription_details_switch_to_monthly">Switch to monthly</string>
-    <string name="subscription_details_note_at_once">Takes effect now. The new plan is first charged on %1$s; nothing is charged today.</string>
-    <string name="subscription_details_note_app_store">The App Store shows when the change starts before you confirm.</string>
+    <string name="subscription_details_note_charged_today_days_added">Starts now. Google Play charges the annual price today and adds the days left on your monthly plan to your year.</string>
+    <string name="subscription_details_note_charged_today_rest_refunded">Starts now. The App Store charges the annual price today and refunds the unused part of your month.</string>
+    <string name="subscription_details_note_at_next_renewal">Starts at your next renewal, on %1$s. Nothing is charged today.</string>
     <string name="subscription_details_note_portal">Opens the subscriber portal, where the change is made.</string>
     <string name="subscription_details_manage_section">Manage</string>
     <string name="subscription_details_cancel_subscription">Cancel subscription</string>
@@ -60,8 +61,9 @@
     <string name="subscription_details_confirm_switch_monthly_title">Switch to the monthly plan?</string>
     <string name="subscription_details_now">Now</string>
     <string name="subscription_details_new_plan">New plan</string>
-    <string name="subscription_details_confirm_body_at_once">The new plan starts now. Nothing is charged today: Google Play charges it for the first time on %1$s.</string>
-    <string name="subscription_details_confirm_body_app_store">The App Store confirms the price and when the change starts. If it starts at the renewal, you stay on your current plan until %1$s.</string>
+    <string name="subscription_details_confirm_body_charged_today_days_added">The annual plan starts now. Google Play charges its full price today, and the days left on your monthly plan are added to your year, so you don\'t pay for them twice.</string>
+    <string name="subscription_details_confirm_body_charged_today_rest_refunded">The annual plan starts now. The App Store charges its price today and refunds the part of this month you haven\'t used.</string>
+    <string name="subscription_details_confirm_body_at_next_renewal">The monthly plan starts at your next renewal, on %1$s. Nothing is charged today, and you keep everything until then.</string>
     <string name="subscription_details_confirm_body_portal">The change is made in the subscriber portal, in a new tab.</string>
     <string name="subscription_details_confirm_change">Confirm change</string>
     <string name="subscription_details_open_portal">Open portal</string>
@@ -76,9 +78,9 @@
     <string name="subscription_details_cancel_note_google_play">Google Play opens your subscription\'s page so you can finish.</string>
     <string name="subscription_details_cancel_note_app_store">The App Store opens right here so you can finish.</string>
     <string name="subscription_details_cancel_note_portal">The subscriber portal opens in a new tab.</string>
-    <string name="subscription_details_message_switched_annual">Done! You\'re on the annual plan now.</string>
-    <string name="subscription_details_message_switched_monthly">Done! You\'re on the monthly plan now.</string>
-    <string name="subscription_details_message_scheduled">Change scheduled for %1$s.</string>
+    <string name="subscription_details_message_charged_today">Done! You\'re on the annual plan now. It was charged today.</string>
+    <string name="subscription_details_message_starts_at_renewal_annual">Done! The annual plan starts at your next renewal, on %1$s.</string>
+    <string name="subscription_details_message_starts_at_renewal_monthly">Done! The monthly plan starts at your next renewal, on %1$s.</string>
     <string name="subscription_details_message_undone_annual">Change undone. You stay on the annual plan.</string>
     <string name="subscription_details_message_undone_monthly">Change undone. You stay on the monthly plan.</string>
     <string name="subscription_details_message_failed">Couldn\'t change the plan. Please try again.</string>

@@ -133,8 +133,9 @@
 "subscription_save_percent" = "SAVE %1$d%%";
 "subscription_switch_to_annual" = "Switch to annual";
 "subscription_switch_to_monthly" = "Switch to monthly";
-"subscription_note_at_once" = "Takes effect now. The new plan is first charged on %1$@; nothing is charged today.";
-"subscription_note_app_store" = "The App Store shows when the change starts before you confirm.";
+"subscription_note_charged_today_days_added" = "Starts now. Google Play charges the annual price today and adds the days left on your monthly plan to your year.";
+"subscription_note_charged_today_rest_refunded" = "Starts now. The App Store charges the annual price today and refunds the unused part of your month.";
+"subscription_note_at_next_renewal" = "Starts at your next renewal, on %1$@. Nothing is charged today.";
 "subscription_note_portal" = "Opens the subscriber portal, where the change is made.";
 "subscription_manage_section" = "Manage";
 "subscription_cancel_subscription" = "Cancel subscription";
@@ -153,8 +154,9 @@
 "subscription_confirm_switch_monthly_title" = "Switch to the monthly plan?";
 "subscription_now" = "Now";
 "subscription_new_plan" = "New plan";
-"subscription_confirm_body_at_once" = "The new plan starts now. Nothing is charged today: Google Play charges it for the first time on %1$@.";
-"subscription_confirm_body_app_store" = "The App Store confirms the price and when the change starts. If it starts at the renewal, you stay on your current plan until %1$@.";
+"subscription_confirm_body_charged_today_days_added" = "The annual plan starts now. Google Play charges its full price today, and the days left on your monthly plan are added to your year, so you don't pay for them twice.";
+"subscription_confirm_body_charged_today_rest_refunded" = "The annual plan starts now. The App Store charges its price today and refunds the part of this month you haven't used.";
+"subscription_confirm_body_at_next_renewal" = "The monthly plan starts at your next renewal, on %1$@. Nothing is charged today, and you keep everything until then.";
 "subscription_confirm_body_portal" = "The change is made in the subscriber portal, in a new tab.";
 "subscription_confirm_change" = "Confirm change";
 "subscription_open_portal" = "Open portal";
@@ -169,9 +171,9 @@
 "subscription_cancel_note_google_play" = "Google Play opens your subscription's page so you can finish.";
 "subscription_cancel_note_app_store" = "The App Store opens right here so you can finish.";
 "subscription_cancel_note_portal" = "The subscriber portal opens in a new tab.";
-"subscription_message_switched_annual" = "Done! You're on the annual plan now.";
-"subscription_message_switched_monthly" = "Done! You're on the monthly plan now.";
-"subscription_message_scheduled" = "Change scheduled for %1$@.";
+"subscription_message_charged_today" = "Done! You're on the annual plan now. It was charged today.";
+"subscription_message_starts_at_renewal_annual" = "Done! The annual plan starts at your next renewal, on %1$@.";
+"subscription_message_starts_at_renewal_monthly" = "Done! The monthly plan starts at your next renewal, on %1$@.";
 "subscription_message_undone_annual" = "Change undone. You stay on the annual plan.";
 "subscription_message_undone_monthly" = "Change undone. You stay on the monthly plan.";
 "subscription_message_failed" = "Couldn't change the plan. Please try again.";

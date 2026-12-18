@@ -12,10 +12,10 @@ import org.koin.mp.KoinPlatform
  * Why: TypeScript can't use the sealed SubscriptionDetailsUiState, so it crosses as plain values: status is "loading",
  * "loaded" or "free" (no Pro subscription), the enums cross as their lowercase keys (planType "monthly", "annual",
  * "unknown"; store "app_store", "play_store", "web"; management "in_app", "portal", "website", "google_play",
- * "app_store_other_app", "app_store_elsewhere", "granted"; switchTiming "at_once_charged_at_renewal",
- * "decided_by_app_store", "in_portal"; dialog "confirm_plan_switch", "confirm_cancel") and the dates as local ISO
- * date-times ("2026-01-31T07:05"), each null when unknown or while it isn't "loaded". The switch* values are null
- * when there is no plan to switch to, and pending* when no change waits for the renewal.
+ * "app_store_other_app", "app_store_elsewhere", "granted"; switchTiming "charged_today_days_added",
+ * "charged_today_rest_refunded", "at_next_renewal", "in_portal"; dialog "confirm_plan_switch", "confirm_cancel")
+ * and the dates as local ISO date-times ("2026-01-31T07:05"), each null when unknown or while it isn't "loaded". The
+ * switch* values are null when there is no plan to switch to, and pending* when no change waits for the renewal.
  */
 class JsSubscriptionDetailsState internal constructor(
     val status: String,
@@ -37,7 +37,10 @@ class JsSubscriptionDetailsState internal constructor(
     val dialog: String?,
 )
 
-// Why: message is the PlanChangeMessage key ("switched", "scheduled", "undone", "failed"), plan the plan's key.
+/*
+ * Why: message is the PlanChangeMessage key ("charged_today", "starts_at_renewal", "undone", "failed"), plan the
+ * plan's key.
+ */
 class JsPlanChangeMessage internal constructor(
     val message: String,
     val plan: String,

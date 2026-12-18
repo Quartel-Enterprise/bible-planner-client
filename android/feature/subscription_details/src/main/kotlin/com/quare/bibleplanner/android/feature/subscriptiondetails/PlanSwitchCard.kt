@@ -178,12 +178,18 @@ private fun timingNote(
     timing: PlanSwitchTiming,
     renewalDate: LocalDateTime?,
 ): String = when (timing) {
-    PlanSwitchTiming.AT_ONCE_CHARGED_AT_RENEWAL -> stringResource(
-        R.string.subscription_details_note_at_once,
-        renewalDate?.let { date -> rememberMediumDateLabel(date.date) }.orEmpty(),
+    PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED -> stringResource(
+        R.string.subscription_details_note_charged_today_days_added,
     )
 
-    PlanSwitchTiming.DECIDED_BY_APP_STORE -> stringResource(R.string.subscription_details_note_app_store)
+    PlanSwitchTiming.CHARGED_TODAY_REST_REFUNDED -> stringResource(
+        R.string.subscription_details_note_charged_today_rest_refunded,
+    )
+
+    PlanSwitchTiming.AT_NEXT_RENEWAL -> stringResource(
+        R.string.subscription_details_note_at_next_renewal,
+        renewalDate?.let { date -> rememberMediumDateLabel(date.date) }.orEmpty(),
+    )
 
     PlanSwitchTiming.IN_PORTAL -> stringResource(R.string.subscription_details_note_portal)
 }

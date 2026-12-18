@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
+import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.toBillingException
 import com.quare.bibleplanner.core.provider.billing.mapper.toProEntitlement
@@ -11,9 +12,11 @@ import com.revenuecat.purchases.kmp.models.Package
 import com.revenuecat.purchases.kmp.result.awaitPurchaseResult
 
 /*
- * Why: on Google Play the new plan replaces the old one at once and is first charged on the old one's renewal date
- * (WITHOUT_PRORATION), so nothing is charged on the day and the app sees the change right away. The App Store ignores
- * the old product and moves the subscription within its group by itself.
+ * Why: on Google Play both plans are base plans of one subscription, which only accepts CHARGE_FULL_PRICE and
+ * WITHOUT_PRORATION. Moving to the annual plan charges its full price today and adds the unused monthly days to the
+ * year (CHARGE_FULL_PRICE, Play's way of paying the difference now); moving to the monthly plan charges nothing today
+ * and bills it from the old renewal date (WITHOUT_PRORATION). Either way the app sees the change right away. The App
+ * Store ignores both arguments and moves the subscription within its group by itself.
  */
 internal class GetPlanChangePurchaseResultMobileUseCase(
     private val purchases: Purchases,
@@ -30,7 +33,11 @@ internal class GetPlanChangePurchaseResultMobileUseCase(
                 packageToPurchase = safePackage,
                 // Why: Google Play matches the old subscription by its ID, reported here with its base plan.
                 oldProductId = oldProductIdentifier.substringBefore(PLAY_BASE_PLAN_SEPARATOR),
-                replacementMode = GoogleReplacementMode.WITHOUT_PRORATION,
+                replacementMode = if (storePackage.type == StorePackageType.ANNUAL) {
+                    GoogleReplacementMode.CHARGE_FULL_PRICE
+                } else {
+                    GoogleReplacementMode.WITHOUT_PRORATION
+                },
             ).fold(
                 onSuccess = { purchase ->
                     Result.success(

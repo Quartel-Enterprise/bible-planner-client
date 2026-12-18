@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.feature.subscriptiondetails.presentation.model
 
 enum class PlanChangeMessage {
-    SWITCHED,
-    SCHEDULED,
+    CHARGED_TODAY,
+    STARTS_AT_RENEWAL,
     UNDONE,
     FAILED,
 }

@@ -133,8 +133,9 @@
 "subscription_save_percent" = "ECONOMIZE %1$d%%";
 "subscription_switch_to_annual" = "Mudar para o anual";
 "subscription_switch_to_monthly" = "Mudar para o mensal";
-"subscription_note_at_once" = "Vale na hora. A primeira cobrança do novo plano é em %1$@; nada é cobrado hoje.";
-"subscription_note_app_store" = "A App Store mostra quando a troca começa antes de você confirmar.";
+"subscription_note_charged_today_days_added" = "Vale na hora. A Google Play cobra o plano anual hoje e soma ao seu ano os dias que faltam do plano mensal.";
+"subscription_note_charged_today_rest_refunded" = "Vale na hora. A App Store cobra o plano anual hoje e devolve a parte do mês que você não usou.";
+"subscription_note_at_next_renewal" = "Começa na próxima renovação, em %1$@. Nada é cobrado hoje.";
 "subscription_note_portal" = "Abre o portal do assinante, onde a troca é feita.";
 "subscription_manage_section" = "Gerenciar";
 "subscription_cancel_subscription" = "Cancelar assinatura";
@@ -153,8 +154,9 @@
 "subscription_confirm_switch_monthly_title" = "Mudar para o plano mensal?";
 "subscription_now" = "Agora";
 "subscription_new_plan" = "Novo plano";
-"subscription_confirm_body_at_once" = "O novo plano começa agora. Nada é cobrado hoje: a Google Play faz a primeira cobrança em %1$@.";
-"subscription_confirm_body_app_store" = "A App Store confirma o valor e quando a troca começa. Se começar na renovação, você segue no plano atual até %1$@.";
+"subscription_confirm_body_charged_today_days_added" = "O plano anual começa agora. A Google Play cobra o valor cheio hoje, e os dias que faltam do plano mensal são somados ao seu ano, para você não pagar por eles duas vezes.";
+"subscription_confirm_body_charged_today_rest_refunded" = "O plano anual começa agora. A App Store cobra o valor hoje e devolve a parte deste mês que você não usou.";
+"subscription_confirm_body_at_next_renewal" = "O plano mensal começa na próxima renovação, em %1$@. Nada é cobrado hoje, e você mantém tudo até lá.";
 "subscription_confirm_body_portal" = "A troca é feita no portal do assinante, em uma nova aba.";
 "subscription_confirm_change" = "Confirmar troca";
 "subscription_open_portal" = "Abrir portal";
@@ -169,9 +171,9 @@
 "subscription_cancel_note_google_play" = "A Google Play abre na página da sua assinatura para você concluir.";
 "subscription_cancel_note_app_store" = "A App Store abre aqui mesmo para você concluir.";
 "subscription_cancel_note_portal" = "O portal do assinante abre em uma nova aba.";
-"subscription_message_switched_annual" = "Pronto! Agora você está no plano anual.";
-"subscription_message_switched_monthly" = "Pronto! Agora você está no plano mensal.";
-"subscription_message_scheduled" = "Troca agendada para %1$@.";
+"subscription_message_charged_today" = "Pronto! Agora você está no plano anual. A cobrança foi feita hoje.";
+"subscription_message_starts_at_renewal_annual" = "Pronto! O plano anual começa na próxima renovação, em %1$@.";
+"subscription_message_starts_at_renewal_monthly" = "Pronto! O plano mensal começa na próxima renovação, em %1$@.";
 "subscription_message_undone_annual" = "Troca desfeita. Você segue no plano anual.";
 "subscription_message_undone_monthly" = "Troca desfeita. Você segue no plano mensal.";
 "subscription_message_failed" = "Não foi possível trocar o plano. Tente de novo.";

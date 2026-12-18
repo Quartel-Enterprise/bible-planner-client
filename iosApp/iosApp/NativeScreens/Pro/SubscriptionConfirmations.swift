@@ -36,8 +36,9 @@ struct SubscriptionSwitchConfirmation: View {
 
     private func bodyText(_ timing: PlanSwitchTimingKind, renewal: String) -> String {
         switch timing {
-        case .atOnce: strings.format("subscription_confirm_body_at_once", renewal)
-        case .appStore: strings.format("subscription_confirm_body_app_store", renewal)
+        case .chargedTodayDaysAdded: strings.text("subscription_confirm_body_charged_today_days_added")
+        case .chargedTodayRestRefunded: strings.text("subscription_confirm_body_charged_today_rest_refunded")
+        case .atNextRenewal: strings.format("subscription_confirm_body_at_next_renewal", renewal)
         case .portal: strings.text("subscription_confirm_body_portal")
         }
     }

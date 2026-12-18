@@ -1343,10 +1343,17 @@ store's own page (Google Play's, with the subscription's ID) or Apple's sheet; `
 RevenueCat's customer portal; the others say where the plan is managed, and `GRANTED` (Pro the team granted) has
 nothing to change.
 
-The store decides when a new plan starts. Google Play replaces it at once and first charges it on the old renewal date
-(`GoogleReplacementMode.WITHOUT_PRORATION`, which needs no real-time notifications), so nothing is charged on the day.
-The App Store moves at once only to a plan of a higher level in the subscription group, and otherwise at the renewal,
-without telling the app. So `ChangeSubscriptionPlanUseCase` reads the plan the store reports right after the purchase
+The store decides when a new plan starts. On Google Play both plans are base plans of one subscription, which only
+accepts `CHARGE_FULL_PRICE` and `WITHOUT_PRORATION` (`CHARGE_PRORATED_PRICE` fails there, and it also needs the new
+plan to cost more per day, which the annual one doesn't). So the annual plan replaces the monthly one at once, charged
+in full today with the unused monthly days added to the year (`GoogleReplacementMode.CHARGE_FULL_PRICE`, Play's way of
+paying the difference now), and the monthly plan replaces the annual one at once but is first charged on the old
+renewal date (`WITHOUT_PRORATION`); neither needs real-time notifications. In the App Store group "Premium" the annual
+plan is a level above the monthly one, so Apple moves to it at once, charging it today and refunding the unused part of
+the month, and moves to the monthly plan at the renewal, without telling the app. `PlanSwitchTiming` tells the page
+which of these it promises before the subscriber confirms, and `PlanChangeMessage` what happened after. A move to the
+annual plan is always applied, whatever RevenueCat reported yet. For a move to the monthly plan on the App Store,
+`ChangeSubscriptionPlanUseCase` reads the plan the store reports right after the purchase
 (`GetPlanChangePurchaseResultUseCase`); when it isn't the new one yet, it keeps a `PendingPlanChange` in DataStore (on
 this device only, the renewal as an instant), which the page shows as scheduled, with an undo that buys the current plan
 again (`PurchasePlanReplacingCurrentUseCase` does both purchases), until the subscription no longer matches it, when
