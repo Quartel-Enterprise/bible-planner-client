@@ -16,7 +16,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 
 /*
- * Why: the first published series with their real episode counts, and Genesis' first episodes with their real titles and
+ * Why: the published series with their real episode counts, and Genesis' episodes with their real titles and
  * lengths (bible-planner-media), the same the Play shots show (EpisodesSampleData): keep both in sync. The episode that
  * plays is the free introduction, with one of its own scenes and a line of its own script.
  */
@@ -24,16 +24,13 @@ internal class StoreScreenshotsEpisodes(
     private val picturesDirectory: String,
     private val audioPath: String,
 ) : EpisodesRepository {
-    private val episodeCounts = mapOf(
-        BookId.GEN to 16,
-        BookId.EXO to 13,
-        BookId.LEV to 8,
-        BookId.NUM to 13,
-        BookId.DEU to 10,
-        BookId.JOS to 8,
-        BookId.JDG to 10,
-        BookId.RUT to 2,
-    )
+    // Why: every book's series, in the Bible's order, so no list ends on a book whose episodes seem yet to come.
+    private val episodeCounts: Map<BookId, Int> = BookId.entries
+        .zip(
+            listOf(16, 13, 8, 13, 10, 8, 10, 2, 12, 10, 11, 11, 9, 13, 5, 7, 5) +
+                listOf(10, 151, 11, 7, 4, 22, 14, 4, 16, 7, 5, 2, 5, 1, 2, 4, 2, 2, 2, 2, 6, 2) +
+                listOf(18, 12, 18, 14, 19, 10, 10, 7, 4, 7, 5, 4, 2, 2, 5, 2, 2, 1, 10, 5, 5, 2, 4, 1, 1, 1, 12),
+        ).toMap()
     private val coverNames = mapOf(
         BookId.GEN to "genesis",
         BookId.EXO to "exodus",
@@ -43,6 +40,9 @@ internal class StoreScreenshotsEpisodes(
         BookId.JOS to "joshua",
         BookId.JDG to "judges",
         BookId.RUT to "ruth",
+        BookId.FIRST_SA to "1-samuel",
+        BookId.SECOND_SA to "2-samuel",
+        BookId.FIRST_KI to "1-kings",
     )
     private val genesisEpisodes = listOf(
         SampleEpisode(
@@ -108,6 +108,70 @@ internal class StoreScreenshotsEpisodes(
             chapters = 24..27,
             seconds = 833,
             picture = "episode_7",
+        ),
+        SampleEpisode(
+            english = "Jacob on the Run",
+            portuguese = "Jacó em fuga",
+            spanish = "Jacob en fuga",
+            chapters = 28..32,
+            seconds = 681,
+            picture = "episode_8",
+        ),
+        SampleEpisode(
+            english = "The Name Israel",
+            portuguese = "O nome Israel",
+            spanish = "El nombre Israel",
+            chapters = 33..36,
+            seconds = 743,
+            picture = "episode_9",
+        ),
+        SampleEpisode(
+            english = "The Dreamer",
+            portuguese = "O sonhador",
+            spanish = "El soñador",
+            chapters = 37..37,
+            seconds = 648,
+            picture = "episode_10",
+        ),
+        SampleEpisode(
+            english = "Two Paths",
+            portuguese = "Dois caminhos",
+            spanish = "Dos caminos",
+            chapters = 38..39,
+            seconds = 658,
+            picture = "episode_11",
+        ),
+        SampleEpisode(
+            english = "From Prison to Palace",
+            portuguese = "Da prisão ao palácio",
+            spanish = "De la cárcel al palacio",
+            chapters = 40..41,
+            seconds = 667,
+            picture = "episode_12",
+        ),
+        SampleEpisode(
+            english = "The Brothers' Test",
+            portuguese = "O teste dos irmãos",
+            spanish = "La prueba de los hermanos",
+            chapters = 42..44,
+            seconds = 701,
+            picture = "episode_13",
+        ),
+        SampleEpisode(
+            english = "I Am Joseph",
+            portuguese = "Eu sou José",
+            spanish = "Yo soy José",
+            chapters = 45..46,
+            seconds = 663,
+            picture = "episode_14",
+        ),
+        SampleEpisode(
+            english = "God Meant It for Good",
+            portuguese = "Deus o tornou em bem",
+            spanish = "Dios lo encaminó a bien",
+            chapters = 47..50,
+            seconds = 701,
+            picture = "episode_15",
         ),
     )
     private val nextExodusEpisode = SampleEpisode(
@@ -188,12 +252,12 @@ internal class StoreScreenshotsEpisodes(
                     number = if (bookId == BookId.RUT) index + 1 else index,
                 )
             },
-            coverUrl = pictureUrlOf(coverNames.getValue(bookId)),
+            coverUrl = coverNames[bookId]?.let(::pictureUrlOf),
         )
     }
 
     /*
-     * Why: only Genesis' first episodes and the one Exodus goes on from are named on a screen; the rest are there for
+     * Why: only Genesis' episodes and the one Exodus goes on from are named on a screen; the rest are there for
      * their series' count.
      */
     private fun createEpisode(

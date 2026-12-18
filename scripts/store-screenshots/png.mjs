@@ -108,24 +108,30 @@ export function readPixels(png) {
   return { width, height, pixels };
 }
 
-/** The same picture without its alpha channel. Refuses a pixel that isn't opaque: dropping it would change the image. */
-export function withoutAlpha(png) {
-  const { width, colorType } = describePng(png);
-  if (colorType === COLOR_RGB) return png;
+/**
+ * The pictures of one width stacked from top to bottom, without their alpha channel. Refuses a pixel that isn't opaque:
+ * dropping it would change the image.
+ */
+export function stackedWithoutAlpha(pngs) {
+  const { width } = describePng(pngs[0]);
   let previousRgb = Buffer.alloc(width * 3);
   const rows = [];
-  for (const { y, row } of scanlinesOf(png)) {
-    const rgb = Buffer.alloc(width * 3);
-    for (let x = 0; x < width; x++) {
-      if (row[x * 4 + 3] !== 0xff) throw new Error(`The pixel at ${x},${y} is not opaque`);
-      rgb[x * 3] = row[x * 4];
-      rgb[x * 3 + 1] = row[x * 4 + 1];
-      rgb[x * 3 + 2] = row[x * 4 + 2];
+  for (const png of pngs) {
+    if (describePng(png).width !== width) throw new Error("The pictures to stack have different widths");
+    for (const { row, channels } of scanlinesOf(png)) {
+      const rgb = Buffer.alloc(width * 3);
+      for (let x = 0; x < width; x++) {
+        if (channels === 4 && row[x * 4 + 3] !== 0xff) throw new Error(`The pixel at ${x},${rows.length} is not opaque`);
+        rgb[x * 3] = row[x * channels];
+        rgb[x * 3 + 1] = row[x * channels + 1];
+        rgb[x * 3 + 2] = row[x * channels + 2];
+      }
+      rows.push(filtered(rgb, previousRgb, 3));
+      previousRgb = rgb;
     }
-    rows.push(filtered(rgb, previousRgb, 3));
-    previousRgb = rgb;
   }
-  const header = Buffer.from(chunksOf(png).find((chunk) => chunk.type === "IHDR").data);
+  const header = Buffer.from(chunksOf(pngs[0]).find((chunk) => chunk.type === "IHDR").data);
+  header.writeUInt32BE(rows.length, 4);
   header[9] = COLOR_RGB;
   return Buffer.concat([
     SIGNATURE,
@@ -133,4 +139,9 @@ export function withoutAlpha(png) {
     chunkOf("IDAT", deflateSync(Buffer.concat(rows), { level: 6 })),
     chunkOf("IEND", Buffer.alloc(0)),
   ]);
+}
+
+/** The same picture without its alpha channel. */
+export function withoutAlpha(png) {
+  return describePng(png).colorType === COLOR_RGB ? png : stackedWithoutAlpha([png]);
 }

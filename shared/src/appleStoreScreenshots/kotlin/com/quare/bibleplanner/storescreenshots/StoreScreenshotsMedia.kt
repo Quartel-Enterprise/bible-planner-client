@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListenin
 import com.quare.bibleplanner.core.chapterlistening.domain.repository.ChapterAudioRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetChapterListeningAccess
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.FindCachedChapterStudy
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodesRepository
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUser
@@ -48,6 +49,9 @@ internal class StoreScreenshotsMedia(
             }
             // Why: the sample reader has Pro, so no lock covers the series the captures show; the art says it is Pro's.
             factory<ObserveIsProUser> { ObserveIsProUser { flowOf(true) } }
+            factory<FindCachedChapterStudy> {
+                FindCachedChapterStudy { StoreScreenshotsChapterStudy.createStudy(language) }
+            }
             single<ChapterAudioRepository> { SampleChapterAudioRepository(silentAudioPath) }
             factory<GetChapterListeningAccess> { GetChapterListeningAccess { ChapterListeningAccessModel.Open } }
             // Why: the app narrates no Spanish version, so its captures don't offer it either.

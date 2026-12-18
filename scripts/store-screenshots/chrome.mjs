@@ -194,6 +194,19 @@ export async function launchChrome() {
       if (path) await writeFile(path, image)
       return image
     },
+    /**
+     * The page as PNGs of at most `stripHeight` pixels each, from top to bottom. Node's WebSocket drops the connection
+     * on a message as large as a whole iPad page of artwork.
+     */
+    async screenshotStrips(width, height, stripHeight = 512) {
+      const strips = []
+      for (let y = 0; y < height; y += stripHeight) {
+        const clip = { x: 0, y, width, height: Math.min(stripHeight, height - y), scale: 1 }
+        const { data } = await send('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: false })
+        strips.push(Buffer.from(data, 'base64'))
+      }
+      return strips
+    },
     async close() {
       socket.close()
       await stop()

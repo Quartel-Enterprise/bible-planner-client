@@ -13,14 +13,15 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { launchChrome } from "../chrome.mjs";
-import { describePng, readPixels, withoutAlpha } from "../png.mjs";
+import { describePng, readPixels, stackedWithoutAlpha } from "../png.mjs";
 import { narrowed, parseCopy, readLocales, readTable, ROOT, TABLES } from "../tables.mjs";
 
 const HERE = import.meta.dirname;
 export const SWIFTUI_CAPTURES = join(ROOT, "build/outputs/swiftui-screenshot-captures");
 export const PLAY_CAPTURES = join(ROOT, "build/outputs/play-art-captures");
 export const OUTPUT = join(ROOT, "store_listings/listing-art");
-const PAGES = join(ROOT, "build/outputs/listing-art-pages");
+// A folder of the run's own, so two runs can draw different devices side by side.
+const PAGES = join(ROOT, "build/outputs/listing-art-pages", String(process.pid));
 
 // The shelf's blues, one per image in order, around the logo's #4A6CF7: each runs into the next image's.
 const COLORS = ["#3D5FEA", "#2F4BC9", "#3A5AE0", "#2A43B8", "#2438A0", "#3D5FEA", "#2A43B8", "#2438A0", "#2F4BC9", "#3D5FEA"];
@@ -64,6 +65,13 @@ const MAC = {
   wide: true, titleLeft: 0.05, titleTop: 0.034, title: 0.05, deviceTop: 0.118, deviceWidth: 0.78, bezel: 0, radius: 0, path: 0.4, window: true,
 };
 
+// The iPhone Duo closed, a phone less tall, and open, its inner display lying down, wide enough for the two panes. Its
+// status bar sits beside its camera, among the app's own buttons, so the art draws none.
+const DUO = {
+  titleLeft: 0.065, titleTop: 0.112, title: 0.086, deviceTop: 0.4, deviceWidth: 0.76, bezel: 0.017, radius: 0.1, path: 1.2,
+};
+const DUO_OPEN = { ...TABLET, deviceTop: 0.13, bezel: 0.0095, radius: 0.035 };
+
 // An iPhone's callouts by its screen's width and the height of its status bar, which is all that moves them.
 function iphoneCallouts(width, statusBar) {
   const card = { x: 20, w: width - 40, probe: 36, edge: 4, width: 0.92 };
@@ -106,6 +114,10 @@ export const CALLOUTS = {
 export const DEVICES = {
   iphone_6_5: { store: "apple", width: 1284, height: 2778, slot: "iphone65", points: 428, status: "iphone", ...PHONE },
   iphone_6_7: { store: "apple", width: 1290, height: 2796, slot: "iphone67", points: 430, status: "iphone", ...PHONE },
+  iphone_duo: {
+    store: "apple", width: 1398, height: 2034, slot: "iphoneduo", points: 466, status: "none", ...DUO,
+    open: { store: "apple", width: 2853, height: 2007, slot: "iphoneduoopen", points: 951, status: "none", ...DUO_OPEN },
+  },
   ipad_13: { store: "apple", width: 2732, height: 2048, slot: "ipad13", points: 1366, status: "ipad", ...TABLET },
   ipad_11: { store: "apple", width: 2388, height: 1668, slot: "ipad13", points: 1366, status: "ipad", ...TABLET },
   mac: { store: "mac", width: 2880, height: 1800, slot: "mac", points: 1440, status: "none", ...MAC },
@@ -113,6 +125,15 @@ export const DEVICES = {
   play_tablet_7: { store: "play", width: 2560, height: 1440, slot: "playtablet7", points: 960, status: "android", ...TABLET },
   play_tablet_10: { store: "play", width: 2560, height: 1440, slot: "playtablet10", points: 1280, status: "android", ...TABLET },
 };
+
+// What the iPhone Duo shows open: its one shelf takes each screen from either display, and these have two panes to show.
+const OPEN_SCREENS = ["plan", "episodes", "episode_player"];
+
+/** The canvas of one screen on a device: the device's own, but for the screens the iPhone Duo shows open. */
+export function specOf(device, screen) {
+  const { open, ...spec } = DEVICES[device];
+  return open && OPEN_SCREENS.includes(screen) ? { ...spec, ...open } : spec;
+}
 
 export const APP_STORE_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "apple");
 export const PLAY_DEVICES = Object.keys(DEVICES).filter((device) => DEVICES[device].store === "play");
@@ -160,7 +181,7 @@ export function disagreementsWith(screens) {
  * the App Store's from the iOS or the Mac app, filed by module and slot.
  */
 export function captureOf(device, entry, tag, roots = { SWIFTUI_CAPTURES, PLAY_CAPTURES }) {
-  const { store, slot } = DEVICES[device];
+  const { store, slot } = specOf(device, entry.screen);
   const candidate = store === "play"
     ? { source: "Robolectric", file: join(roots.PLAY_CAPTURES, slot, tag, `${entry.file}.png`) }
     : { source: "SwiftUI", file: join(roots.SWIFTUI_CAPTURES, entry.module, slot, tag, `${entry.file}.png`) };
@@ -296,24 +317,25 @@ h1{position:absolute;font-weight:800;letter-spacing:-.03em;line-height:1.08}h1 s
 .icons{position:absolute;display:flex;align-items:center}.icons i{display:block;height:100%}.icons svg{display:block;width:100%;height:100%;fill:currentColor}`;
 
 // The line of the plan through the whole shelf, behind the devices: a dashed curve over a lighter ground, with a day
-// ticked off beside each device. Drawn once for the shelf's width, so each image's slice runs on into the next.
-function pathOf(spec, count) {
+// ticked off beside each device. Each image shows its slice of it, so the line runs on into the next. Only the
+// slice is laid out: a whole iPad shelf is 27,000 pixels wide, which Chrome doesn't always survive.
+function pathOf(spec, index, count) {
   const [W, H, y] = [spec.width, spec.height, spec.path * spec.width];
   const swing = 0.05 * W;
   let curve = `M0,${y}`;
-  for (let index = 0; index < count; index++) {
-    const bend = index % 2 ? swing : -swing;
-    curve += ` C${(index + 1 / 3) * W},${y + bend} ${(index + 2 / 3) * W},${y + bend} ${(index + 1) * W},${y}`;
+  for (let at = 0; at < count; at++) {
+    const bend = at % 2 ? swing : -swing;
+    curve += ` C${(at + 1 / 3) * W},${y + bend} ${(at + 2 / 3) * W},${y + bend} ${(at + 1) * W},${y}`;
   }
   const radius = 0.026 * (spec.wide ? 0.6 * W : W);
-  const days = Array.from({ length: count }, (_, index) => {
+  const days = Array.from({ length: count }, (_, at) => {
     const t = (1 - spec.deviceWidth) / 4;
-    const x = (index + t) * W;
-    const dayY = y + 3 * t * (1 - t) * (index % 2 ? swing : -swing);
+    const x = (at + t) * W;
+    const dayY = y + 3 * t * (1 - t) * (at % 2 ? swing : -swing);
     return `<g transform="translate(${x},${dayY}) scale(${radius / 12})"><circle r="12" fill="#fff"/><path d="M-5,0.5 L-1.5,4 L5.5,-3.5" fill="none" stroke="#2F4BC9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   }).join("");
   const dash = 0.02 * (spec.wide ? 0.5 * W : W);
-  return `<svg class="path" width="${count * W}" height="${H}"><path d="${curve} L${count * W},${H} L0,${H} Z" fill="rgba(255,255,255,.1)"/><path d="${curve}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="${dash / 4}" stroke-dasharray="${dash} ${dash}" stroke-linecap="round"/>${days}</svg>`;
+  return `<svg class="path" width="${W}" height="${H}" viewBox="${index * W} 0 ${W} ${H}"><path d="${curve} L${count * W},${H} L0,${H} Z" fill="rgba(255,255,255,.1)"/><path d="${curve}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="${dash / 4}" stroke-dasharray="${dash} ${dash}" stroke-linecap="round"/>${days}</svg>`;
 }
 
 function calloutOf(spec, layout, capture, callout, card) {
@@ -338,7 +360,7 @@ export function pageOf({ spec, layout, capture, words, theme, isPro, tag, index,
   const lines = spec.wide ? [words.title.join(" ")] : words.title;
   const left = Math.round(spec.titleLeft * W);
   return `<!doctype html><html lang="${tag}"><head><meta charset="utf-8"><style>${CSS}html,body{width:${W}px;height:${spec.height}px}</style></head><body>
-<div class="stage" style="left:${-index * W}px;width:${count * W}px;height:${spec.height}px;background:linear-gradient(90deg,${stops})">${pathOf(spec, count)}</div>
+<div class="stage" style="width:${W}px;height:${spec.height}px;background:linear-gradient(90deg,${stops}) ${-index * W}px 0/${count * W}px 100%">${pathOf(spec, index, count)}</div>
 <h1 data-width="${W - 2 * left}" style="left:${left}px;top:${Math.round(spec.titleTop * W)}px;font-size:${Math.round(spec.title * W)}px">${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join("")}</h1>
 ${isPro ? proBadgeOf(spec) : ""}<div class="device${spec.window ? " window" : ""}" style="left:${layout.left}px;top:${layout.top}px;width:${layout.deviceWidth}px;height:${layout.deviceHeight}px;padding:${layout.bezel}px;border-radius:${layout.radius}px"><div class="screen" style="border-radius:${layout.screenRadius}px"><img src="${pathToFileURL(capture).href}" alt="">${statusBarOf(spec, layout, theme)}</div></div>
 ${calloutOf(spec, layout, capture, callout, card)}</body></html>`;
@@ -370,7 +392,7 @@ async function main() {
         const words = copy.get(tag)?.get(entry.screen);
         if (!words) missing.push(`copy.tsv has no ${tag} ${entry.screen}`);
         const capture = captureOf(device, entry, tag);
-        if (!capture) missing.push(`no capture of ${entry.file} for ${device} (${DEVICES[device].slot}) in ${tag}`);
+        if (!capture) missing.push(`no capture of ${entry.file} for ${device} (${specOf(device, entry.screen).slot}) in ${tag}`);
         plan.push({ device, tag, entry, words, capture, index, count: story.length });
       }
     }
@@ -386,7 +408,7 @@ async function main() {
   const chrome = await launchChrome();
   try {
     for (const { device, tag, entry, words, capture, index, count } of plan) {
-      const spec = DEVICES[device];
+      const spec = specOf(device, entry.screen);
       const png = await readFile(capture.file);
       const { width, height } = describePng(png);
       const callout = CALLOUTS[spec.slot]?.[entry.screen];
@@ -405,7 +427,7 @@ async function main() {
       await mkdir(folder, { recursive: true });
       const file = join(folder, `${entry.name}.png`);
       if (overflowing) console.warn(`${file}: the title is still too long for its place: ${overflowing}`);
-      const flat = withoutAlpha(await chrome.screenshot());
+      const flat = stackedWithoutAlpha(await chrome.screenshotStrips(spec.width, spec.height));
       const size = describePng(flat);
       if (size.width !== spec.width || size.height !== spec.height) {
         throw new Error(`${file} came out ${size.width}x${size.height}, not ${spec.width}x${spec.height}`);
@@ -415,6 +437,7 @@ async function main() {
     }
   } finally {
     await chrome.close();
+    await rm(PAGES, { recursive: true, force: true });
   }
 }
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { deflateSync, inflateSync } from "node:zlib";
 import { test } from "node:test";
-import { describePng, withoutAlpha } from "./png.mjs";
+import { describePng, stackedWithoutAlpha, withoutAlpha } from "./png.mjs";
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -82,4 +82,15 @@ test("hands back a picture that has no alpha channel as it is", () => {
   const png = withoutAlpha(rgbaPng(1, [{ filter: 0, bytes: [1, 2, 3, 255] }]));
 
   assert.equal(withoutAlpha(png), png);
+});
+
+test("stacks strips of one width into a single picture without alpha", () => {
+  const top = rgbaPng(1, [{ filter: 0, bytes: [1, 2, 3, 255] }, { filter: 0, bytes: [4, 5, 6, 255] }]);
+  const bottom = rgbaPng(1, [{ filter: 0, bytes: [7, 8, 9, 255] }]);
+
+  const stacked = stackedWithoutAlpha([top, bottom]);
+
+  assert.deepEqual(describePng(stacked), { width: 1, height: 3, depth: 8, colorType: 2 });
+  assert.deepEqual(pixelsOf(stacked), [[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
+  assert.throws(() => stackedWithoutAlpha([top, rgbaPng(2, [{ filter: 0, bytes: [0, 0, 0, 255, 0, 0, 0, 255] }])]), /different widths/);
 });

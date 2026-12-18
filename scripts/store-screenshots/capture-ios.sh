@@ -18,7 +18,10 @@ WORK="$ROOT/build/store-screenshots"
 DERIVED_DATA="$WORK/DerivedData"
 LOGS="$WORK/logs"
 SCHEME="iosAppStoreScreenshots"
-SLOTS="${STORE_SCREENSHOTS_SLOTS:-iphone65 iphone67 ipad13}"
+SLOTS="${STORE_SCREENSHOTS_SLOTS:-iphone65 iphone67 ipad13 iphoneduo iphoneduoopen}"
+# How long the open Duo's slot waits for someone, or a tool, to open it, and its inner display's number in `simctl io`.
+OPEN_TIMEOUT="${STORE_SCREENSHOTS_OPEN_TIMEOUT:-600}"
+DUO_INNER_DISPLAY=3
 LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
 # Some screens of screens.tsv by file name (scripts/readme-hero takes the plan's two), or all of them.
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
@@ -30,8 +33,9 @@ device_type() {
         iphone65) echo "iPhone 14 Plus" ;;                       # 428x926 @3x
         iphone67) echo "iPhone 15 Pro Max" ;;                    # 430x932 @3x
         ipad13) echo "iPad Pro (12.9-inch) (6th generation)" ;;  # 1024x1366 @2x
+        iphoneduo | iphoneduoopen) echo "iPhone Duo" ;;          # 466x678 @3x closed, 951x669 @3x open
         *)
-            echo "Unknown slot $1: one of iphone65, iphone67, ipad13" >&2
+            echo "Unknown slot $1: one of iphone65, iphone67, ipad13, iphoneduo, iphoneduoopen" >&2
             exit 1
             ;;
     esac
@@ -43,9 +47,33 @@ newest_ios_runtime() {
         | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty'
 }
 
-# One simulator per slot, "Store screenshots <slot>", made once and reused.
+# Whether the Duo is open: its inner display, off and upright while closed, then draws the screen lying down.
+duo_is_open() {
+    local probe width height
+    probe="$(mktemp -d)"
+    xcrun simctl io "$1" screenshot --display="$DUO_INNER_DISPLAY" "$probe/inner.png" > /dev/null 2>&1 || true
+    width="$(sips -g pixelWidth "$probe/inner.png" 2> /dev/null | awk '/pixelWidth/ { print $2 }')"
+    height="$(sips -g pixelHeight "$probe/inner.png" 2> /dev/null | awk '/pixelHeight/ { print $2 }')"
+    rm -rf "$probe"
+    [ "${width:-0}" -gt "${height:-0}" ]
+}
+
+# The Duo boots closed, and no command line tool moves its hinge: Device Hub's Open button does.
+wait_for_open_duo() {
+    local waited=0
+    echo "Open the simulator \"Store screenshots iphoneduo\" ($1): Device Hub, the Open button under the device"
+    until duo_is_open "$1"; do
+        [ "$waited" -lt "$OPEN_TIMEOUT" ] || return 1
+        sleep 2
+        waited=$((waited + 2))
+    done
+    # The fold's animation.
+    sleep 3
+}
+
+# One simulator per slot, "Store screenshots <slot>", made once and reused. The Duo's two slots share theirs.
 simulator_for() {
-    local slot="$1" name="Store screenshots $1" device runtime udid
+    local slot="$1" name="Store screenshots ${1%open}" device runtime udid
     udid="$(xcrun simctl list devices --json | jq -r --arg name "$name" \
         '[.devices[][] | select(.name == $name and .isAvailable)][0].udid // empty')"
     if [ -z "$udid" ]; then
@@ -84,6 +112,12 @@ for slot in $SLOTS; do
     udid="$(simulator_for "$slot")"
     echo "Capturing $slot on $udid"
     xcrun simctl bootstatus "$udid" -b > /dev/null
+    if [ "$slot" = iphoneduoopen ] && ! wait_for_open_duo "$udid"; then
+        echo "Failed $slot: nobody opened it in $OPEN_TIMEOUT seconds"
+        failed+=("$slot")
+        xcrun simctl shutdown "$udid" || true
+        continue
+    fi
     # Only the languages and screens this run captures, so a run limited to some keeps the others' captures.
     for module in $(captured_modules); do
         if [ -n "$SCREENS" ]; then

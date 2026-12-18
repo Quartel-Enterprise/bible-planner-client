@@ -28,10 +28,10 @@ test("stages every device's images under each App Store locale of the language, 
 
   const count = stage(planAppStoreStaging({ locales: [SPANISH], art: drawnArt("es"), staged }));
 
-  assert.equal(count, 2 * 4 * 10);
+  assert.equal(count, 2 * 5 * 10);
   for (const locale of SPANISH.appStoreLocales) {
     const files = readdirSync(join(staged, locale));
-    assert.equal(files.length, 40);
+    assert.equal(files.length, 50);
     assert.ok(files.includes("01_plan_iphone_6_5.png"));
     assert.ok(files.includes("02_episodes_ipad_11.png"));
   }

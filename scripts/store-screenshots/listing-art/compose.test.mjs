@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseCopy, readLocales, readTable, TABLES } from "../tables.mjs";
-import { APP_STORE_DEVICES, captureOf, MAC_DEVICES, DEVICES, devicesOf, disagreementsWith, hasCaptures, layoutOf, pageOf, PLAY_DEVICES, SCREENS, storyOf, calloutBoxOf, findCard } from "./compose.mjs";
+import { APP_STORE_DEVICES, captureOf, MAC_DEVICES, DEVICES, devicesOf, disagreementsWith, hasCaptures, layoutOf, specOf, pageOf, PLAY_DEVICES, SCREENS, storyOf, calloutBoxOf, findCard } from "./compose.mjs";
 
 test("copy.tsv has a title of one or two lines for every image of every shelf, and no other", () => {
   const copy = parseCopy(readFileSync(join(import.meta.dirname, "copy.tsv"), "utf8"));
@@ -43,7 +43,7 @@ test("Spanish, which the app narrates no version in, shows the annotations in th
 test("an App Store screen comes from the iOS app's capture, a Play one from Robolectric's", () => {
   const root = mkdtempSync(join(tmpdir(), "listing-art-"));
   const roots = { SWIFTUI_CAPTURES: join(root, "swiftui"), PLAY_CAPTURES: join(root, "play") };
-  const plan = SCREENS.plan;
+  const plan = { screen: "plan", ...SCREENS.plan };
   const write = (folder) => {
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, `${plan.file}.png`), "");
@@ -97,10 +97,11 @@ test("a run draws one store's devices, some devices, or every device with captur
   assert.deepEqual(devicesOf({}, () => true), Object.keys(DEVICES));
 });
 
-const captures = { iphone65: [1284, 2778], iphone67: [1290, 2796], ipad13: [2732, 2048], playphone: [1236, 2676], playtablet7: [1920, 1200], playtablet10: [2560, 1600], mac: [2880, 1856] };
+const captures = { iphone65: [1284, 2778], iphone67: [1290, 2796], ipad13: [2732, 2048], playphone: [1236, 2676], playtablet7: [1920, 1200], playtablet10: [2560, 1600], mac: [2880, 1856], iphoneduo: [1398, 2034], iphoneduoopen: [2852, 2006] };
 
 test("the device keeps the capture's proportions and sits inside the sides, under the title", () => {
-  for (const [device, spec] of Object.entries(DEVICES)) {
+  const specs = Object.keys(DEVICES).flatMap((device) => ["plan", "chat"].map((screen) => [device, specOf(device, screen)]));
+  for (const [device, spec] of specs) {
     const [width, height] = captures[spec.slot];
     const layout = layoutOf(spec, width, height);
     const screenRatio = (layout.deviceHeight - 2 * layout.bezel) / (layout.deviceWidth - 2 * layout.bezel);
@@ -148,7 +149,8 @@ test("a page escapes its title, draws its own slice of the shelf and the status 
   const page = pageWith("iphone_6_7", { title: ["A <b>", "\"q\" & r"] });
 
   assert.match(page, /<span>A &lt;b&gt;<\/span><span>&quot;q&quot; &amp; r<\/span>/);
-  assert.match(page, /class="stage" style="left:-1290px;width:10320px/);
+  assert.match(page, / -1290px 0\/10320px 100%/);
+  assert.match(page, /viewBox="1290 0 1290 2796"/);
   assert.match(page, /color:#000/);
   assert.match(page, />9:41</);
   assert.doesNotMatch(page, /class="pro"/);
@@ -160,4 +162,9 @@ test("a Mac page writes the title as one line and draws the window as it is, wit
   assert.match(page, /<span>One, two\.<\/span>/);
   assert.match(page, /class="device window"/);
   assert.doesNotMatch(page, /class="status"/);
+});
+
+test("the iPhone Duo's shelf takes a screen with two panes from the open display and the rest from the closed one", () => {
+  assert.deepEqual(["plan", "chat"].map((screen) => specOf("iphone_duo", screen).slot), ["iphoneduoopen", "iphoneduo"]);
+  assert.equal(specOf("iphone_6_7", "plan").slot, "iphone67");
 });

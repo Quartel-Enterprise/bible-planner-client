@@ -6,6 +6,8 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ReaderSidePanel
+import com.quare.bibleplanner.core.chapterlistening.domain.repository.ReaderSidePanelRepository
 import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -73,6 +75,10 @@ object StoreScreenshots {
                 koin = koin,
                 clock = clock,
             ).seed(run)
+            // Why: beside a wide reader, the narration's shot shows its player and not the chapter's study.
+            if (run.screen == StoreScreenshotsScreen.LISTENING) {
+                koin.get<ReaderSidePanelRepository>().set(ReaderSidePanel.LISTEN)
+            }
         }
         run.screen.tab?.let(koin.get<MainTabRequests>()::request)
         run.screen.route?.let(koin.get<Navigator>()::navigate)

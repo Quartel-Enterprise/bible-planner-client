@@ -68,8 +68,10 @@ final class StoreScreenshotsUITests: XCTestCase {
             .appendingPathComponent(slot)
             .appendingPathComponent(tag)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let screenshot = XCUIScreen.main.screenshot()
-        let png = isLyingDown(slot) ? lyingDownPNG(of: screenshot.image) : screenshot.pngRepresentation
+        let screenshot = slot == "iphoneduoopen" ? try innerDisplayScreenshot() : XCUIScreen.main.screenshot()
+        let isUpright = screenshot.image.size.height > screenshot.image.size.width
+        XCTAssertEqual(isUpright, !isLyingDown(slot) && slot != "iphoneduoopen", "\(slot) was captured on its other side")
+        let png = isUpright ? screenshot.pngRepresentation : pngAsSeen(screenshot.image)
         try png.write(to: directory.appendingPathComponent("\(fileName).png"))
 
         let attachment = XCTAttachment(screenshot: screenshot)
@@ -85,9 +87,9 @@ final class StoreScreenshotsUITests: XCTestCase {
     }
 
     private func waitUntilLyingDown(_ app: XCUIApplication, for capture: String) {
-        let window = app.windows.firstMatch
         let deadline = Date().addingTimeInterval(30)
-        while !(window.exists && window.frame.width > window.frame.height) {
+        // Any of them: the episode player's picture in picture is a window of no size, listed first.
+        while !app.windows.allElementsBoundByIndex.contains(where: { $0.frame.width > $0.frame.height }) {
             guard Date() < deadline else {
                 XCTFail("The app's window is still upright on an iPad lying down, for \(capture)")
                 return
@@ -96,10 +98,21 @@ final class StoreScreenshotsUITests: XCTestCase {
         }
     }
 
+    /// The open iPhone Duo draws on its inner display, which XCTest lists as a second screen: the larger of the Duo's
+    /// own two. The simulator's resizable scene display, larger still, is left out.
+    private func innerDisplayScreenshot() throws -> XCUIScreenshot {
+        let screenshots = XCUIScreen.screens.map { $0.screenshot() }.filter { screenshot in
+            screenshot.image.cgImage.map { max($0.width, $0.height) <= 2853 } ?? false
+        }
+        return try XCTUnwrap(
+            screenshots.max { $0.image.size.width * $0.image.scale < $1.image.size.width * $1.image.scale },
+            "The iPhone Duo has no display to photograph"
+        )
+    }
+
     /// The image drawn again the way it is seen: XCTest may hand a screen lying down as upright pixels with a rotation
     /// tag, which the art doesn't read.
-    private func lyingDownPNG(of image: UIImage) -> Data {
-        XCTAssertGreaterThan(image.size.width, image.size.height, "The iPad's screen was captured upright")
+    private func pngAsSeen(_ image: UIImage) -> Data {
         let size = CGSize(
             width: (image.size.width * image.scale).rounded(),
             height: (image.size.height * image.scale).rounded()
