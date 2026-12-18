@@ -369,6 +369,7 @@ class BooksViewModel internal constructor(
         }
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
         searchTracker.cancel()
+        searchTracker.onQueryReplaced(query)
         updateState(searchQuery = query)
         trackEvent(
             name = AnalyticsEventNames.BOOKS_VOICE_SEARCH_RECOGNIZED,

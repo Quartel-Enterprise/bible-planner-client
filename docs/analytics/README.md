@@ -59,7 +59,7 @@ Because this test reads files outside its own module's normal Gradle inputs, `co
 - GA4 has no boolean parameter type, so `TrackEventUseCase` sends every Kotlin `Boolean` as the string `"true"` or `"false"`, and the catalog lists those parameters as strings. Filter on the string in explorations and in the BigQuery export (`is_read = "true"`).
 - Confirmation dialogs use the `*_confirmed` / `*_cancelled` suffix pair.
 - Enum-valued parameters use `snake_case` values (`day_screen`, `user_cancelled`).
-- Search fields report every keystroke, so their `*_search_used` event goes through `DelayedSearchTracker` (`:core:search`): one event a second after the typing stops, none for a blank query or for the same text reported again, and `cancel()` drops a search the screen replaced before then (a cleared field, a spoken query). Each screen passes its own event and parameters.
+- Search fields report every keystroke, so their `*_search_used` event goes through `DelayedSearchTracker` (`:core:search`): one event a second after the typing stops, none for a blank query or for the same text reported again, and `cancel()` drops a search the screen replaced before then (a cleared field, a spoken query). Text the screen writes into the field itself (a tapped suggestion, a spoken query) goes to `onQueryReplaced()`, so the field echoing it back is not counted as typing. Each screen passes its own event and parameters.
 
 ## Standard parameter dictionary
 

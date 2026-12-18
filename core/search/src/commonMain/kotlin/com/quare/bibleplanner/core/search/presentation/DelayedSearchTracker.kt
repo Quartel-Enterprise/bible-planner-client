@@ -31,7 +31,7 @@ class DelayedSearchTracker(
         }
     }
 
-    // Why: the screen put text in the field itself (a suggestion), so its echo is no typing and the pending search stays.
+    // Why: the screen wrote this text itself (a suggestion), so its echo is no typing and the pending search stays.
     fun onQueryReplaced(query: String) {
         lastQuery = query
     }

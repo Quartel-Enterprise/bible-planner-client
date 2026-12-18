@@ -182,6 +182,7 @@ class EpisodesViewModel internal constructor(
             is EpisodesUiEvent.OnSearchSuggestionClick -> {
                 // Why: the typed text gave way to the tapped name, so the search it was waiting to track never ended.
                 searchTracker.cancel()
+                searchTracker.onQueryReplaced(event.suggestion.name)
                 catalogSearcher.pin(event.suggestion.id)
                 searchQuery.value = event.suggestion.name
             }
@@ -501,6 +502,7 @@ class EpisodesViewModel internal constructor(
         }
         // Why: the spoken search replaces a typed one still waiting to be tracked, which the person never finished.
         searchTracker.cancel()
+        searchTracker.onQueryReplaced(query)
         catalogSearcher.unpin()
         /*
          * Why: the sheet closes in the state that searches the spoken text, as the web field takes the query of the
