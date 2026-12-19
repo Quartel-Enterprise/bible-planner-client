@@ -87,8 +87,8 @@ holds only what can be read while it is up. The sample reader is on the first da
 
 **Say only what the recording shows.** The titles start from `scripts/store-screenshots/listing-art/copy.tsv`, which the
 user approved, reworded where the story needs it. Neither the chat's title, the same as in the
-screenshots, nor its line says "AI", which puts some readers off: both speak of studying at one's own pace. Titles fade
-in and rise a little, with no per-word bounce or blur.
+screenshots, nor its line says "AI", which puts some readers off: they speak of going deeper, and the line adds that it
+is at one's own pace. Titles fade in and rise a little, with no per-word bounce or blur.
 
 **Spanish has no narration**: the app narrates no Spanish Bible version, so the es video shows highlights and notes in
 that shot's place, and a test refuses the word.
