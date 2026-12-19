@@ -391,11 +391,12 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   visibly, and never holds the binary. Betas, test tracks and drafts skip it.
 - **The Mac App Store's too**, with `APP_VERSION=X.Y.Z fastlane mac upload_screenshots`, which
   captures, draws, stages and uploads every locale to the Mac app's editable version.
-- **The App Store's are uploaded by hand, from a Mac.** Their captures need the simulator and a
-  look before they go anywhere, so the release no longer renders them: App Store Connect copies the
+- **The App Store's are made by hand, on a Mac, and sent through GitHub**, which has the key
+  ([Sending a set made on a Mac](#sending-a-set-made-on-a-mac)). Their captures need the simulator and a
+  look before they go anywhere, so the release doesn't render them: App Store Connect copies the
   previous version's screenshots onto a new version, which the release creates right after its
   gate (`ios-prepare-version`), and `ios-submit` submits with those. To refresh them, while the
-  version is editable (before the release submits it, or with `submit_for_review` off):
+  version is editable, send a set before the release. With the key on the Mac, the lanes do the same from there:
   `APP_VERSION=X.Y.Z fastlane ios prepare_version` if the release hasn't created it yet, then
   `APP_VERSION=X.Y.Z fastlane ios upload_screenshots`, which captures, draws, stages and uploads
   every locale, then tidies the shelves. A submitted version's screenshots are locked, and the
@@ -422,14 +423,13 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   version. It defaults to `validate_only`, which regenerates and validates against the Play API
   without publishing, and uploads the rendered Play images as a `store-screenshots` artifact either
   way. To look at the App Store images between releases, run `frame-app-store.sh` on a Mac.
-- **Duplicates on App Store Connect are removed after the last upload, and the shelves sorted.**
-  `deliver` re-uploads a screenshot when App Store Connect has not yet published its checksum, so
-  a shelf can end up with the same file twice; `fastlane ios finish_screenshots` walks the editable
-  version once every locale is in, drops every later copy, puts every shelf in file-name order (trying a
-  shelf again for a little while when App Store Connect has not finished deleting a copy), then
-  checks that no locale was left without screenshots. A shelf it can't tidy up doesn't stop the
-  others. For every locale at once, `fastlane ios upload_screenshots` does all of it itself; after
-  per-locale uploads, run `fastlane ios finish_screenshots`.
+- **The shelves are sorted and checked after the last upload, and nothing is removed.** `fastlane ios
+  finish_screenshots` (or `mac`) puts every shelf of the editable version in file-name order, then fails naming
+  each one that isn't as staged (`listing-art/shelves.mjs`): a file it lacks, lists twice or never got whole, a
+  shelf a locale doesn't have. `deliver` re-uploads a screenshot when App Store Connect has not yet published its
+  checksum, so a shelf can list the same file twice. **Don't delete one of the two**: they can be one screenshot
+  under two ids, and both go, as Blitz Split found out. Send the locale again instead. For every locale at once, `upload_screenshots`
+  does all of it itself; after per-locale uploads, run `finish_screenshots`.
 - **Create the App Store version before capturing the screenshots.** Creating a version,
   App Store Connect copies the previous version's screenshots into it, and keeps at it for a while.
   In 2.13.0 the first upload created the version and deleted en-US while the copy was still
@@ -438,13 +438,40 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   uploads failed though every screenshot had landed. So the release's `ios-prepare-version` runs
   `fastlane ios prepare_version` right after the gate, and the copy is over long before the first
   upload; run it by hand first when the release hasn't. Should a stray still get through, the upload carries on
-  past `deliver`'s refused sort, and `finish_screenshots` removes it and sorts, provided it sits
-  behind the new screenshot.
+  past `deliver`'s refused sort, and `finish_screenshots` names the shelf, for its locale to be sent again.
 - **"Screenshot Set Already Exists!" is retried in place.** `deliver` deletes a locale's
   screenshots before it uploads, and App Store Connect can still hold a deleted screenshot set when
   `deliver` recreates it. The iOS lane waits 30 seconds and runs the upload again, up to three
   attempts. If the race outlasts them, the lane names the locale left empty: upload it again
   with `locale:<code>`. Until then the `submit` lane won't submit the build.
+
+### Sending a set made on a Mac
+
+Once `frame-app-store.sh` and `frame-mac.sh` staged the images and you looked at them:
+
+```bash
+node scripts/store-screenshots/listing-art/local-set.mjs send 2.16.0
+```
+
+It refuses a set that isn't whole (a locale, a shelf or an image missing, a wrong size, a file cut short), since the
+upload replaces every screenshot of a locale with the set's. Then it packs the images and sends them as the assets of a
+**draft** release, `store-screenshots-2.16.0`, which only people who can push to the repository see and which has no tag.
+`--dry-run` stops before sending, `--platform ios` or `--platform mac` sends one version's alone, and `--replace` takes
+the place of a set of the same name. Upload it with the version to write on, created when it is missing:
+
+```bash
+gh workflow run app-store-screenshots.yml -f set=2.16.0 -f app_version=2.16.0
+```
+
+The run checks the set again, uploads one locale at a time, sorts and checks the shelves, and removes the draft once all
+of it passed. It sends the screenshots alone: no build, no text, no submission. Until the draft is gone:
+
+- **A locale failed, or the last check names a shelf**: use the re-run button of that locale's `Send` job. The jobs after
+  it run again with it.
+- **The check says to run the tidy-up again**: re-run its `Sort and check` job.
+
+Send it **before** dispatching the release. The run refuses to start while a release is going, because the release
+submits the version and a submitted one takes no screenshots, but a release doesn't look for this run: wait for it to end.
 
 The Play service account needs the **Manage store presence** permission for listing uploads;
 release permissions alone let AAB uploads through while screenshot validation fails with "the

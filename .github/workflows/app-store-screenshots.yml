@@ -1,0 +1,271 @@
+name: app-store-screenshots
+
+# Sends App Store screenshots made on a Mac to App Store Connect, where only GitHub has the key
+# (docs/store-listing-screenshots.md#sending-a-set-made-on-a-mac). By hand only, on main:
+#
+#   node scripts/store-screenshots/listing-art/local-set.mjs send 2.16.0            # on the Mac
+#   gh workflow run app-store-screenshots.yml -f set=2.16.0 -f app_version=2.16.0   # then this
+#
+# The set travels as the assets of a draft GitHub release. `check` refuses one that isn't whole, `send` uploads one
+# locale of one version per job, `tidy` sorts the shelves and checks that they are as staged, and `finish` removes the
+# draft once all of that passed. A locale App Store Connect refused is sent again with its own job's re-run button, and
+# the jobs after it run again with it.
+#
+# The screenshots only: no build, no text, no submission.
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: "The set's name, as local-set.mjs sent it"
+        type: string
+        required: true
+      app_version:
+        description: "The version to write on, X.Y.Z, created when it is missing. Blank writes on the editable one"
+        type: string
+        default: ""
+      ios:
+        description: "App Store, iPhone and iPad"
+        type: boolean
+        default: true
+      mac:
+        description: "App Store, Mac"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One run at a time. Not the release's group: GitHub keeps one pending run per group, so a run waiting there would
+# cancel a release waiting too. `check` and each upload refuse to run beside a release instead.
+concurrency:
+  group: app-store-screenshots
+  cancel-in-progress: false
+
+env:
+  SET_TAG: store-screenshots-${{ inputs.set }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  check:
+    name: Check the set
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # A draft release shows only to a token that can write the repository's contents.
+      contents: write
+      actions: read
+    outputs:
+      uploads: ${{ steps.check.outputs.uploads }}
+    steps:
+      - name: Check the branch and the inputs
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+          IOS: ${{ inputs.ios }}
+          MAC: ${{ inputs.mac }}
+          SET: ${{ inputs.set }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "The screenshots are sent from main only, not from $GITHUB_REF"
+          [ "$IOS" = true ] || [ "$MAC" = true ] || fail "Neither version is selected"
+          [[ "$SET" =~ ^[0-9A-Za-z][0-9A-Za-z.-]{0,39}$ ]] || fail "The set's name is the one local-set.mjs sent it under"
+          [[ -z "$APP_VERSION" || "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "app_version is X.Y.Z, or blank"
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Check that no release is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+
+      - name: Fetch the set
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IOS: ${{ inputs.ios }}
+          MAC: ${{ inputs.mac }}
+        run: ./scripts/store-screenshots/listing-art/fetch-set.sh
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Check the set
+        id: check
+        run: node scripts/store-screenshots/listing-art/local-set.mjs check ${{ !inputs.mac && '--platform ios' || !inputs.ios && '--platform mac' || '' }}
+
+      - name: Hand the set to the upload jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-store-screenshots
+          path: fastlane/screenshots*/*/*.png
+          retention-days: 7
+          if-no-files-found: error
+
+  prepare:
+    name: Prepare the ${{ matrix.platform == 'mac' && 'Mac' || 'iPhone and iPad' }} version
+    needs: check
+    if: ${{ inputs.app_version != '' }}
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        platform: [ios, mac]
+        exclude:
+          - platform: ${{ !inputs.ios && 'ios' || 'none' }}
+          - platform: ${{ !inputs.mac && 'mac' || 'none' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      # App Store Connect copies the previous version's screenshots onto a new one for a while, and an upload that
+      # starts meanwhile leaves strays on the shelves.
+      - name: Make the version the editable one, and let App Store Connect fill it
+        run: fastlane ${{ matrix.platform }} prepare_version wait_for_copy:true
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_VERSION: ${{ inputs.app_version }}
+
+  # One after the other: deliver deletes a locale's shelves and makes them again, and App Store Connect is slow to see
+  # it, so two uploads at once on one version would meet.
+  send:
+    name: Send ${{ matrix.platform }} ${{ matrix.locale }}
+    needs: [check, prepare]
+    if: ${{ !cancelled() && needs.check.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.prepare.result) }}
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.check.outputs.uploads) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      # Again here: a locale's job re-run later starts without `check`.
+      - name: Check that no release is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      - name: Download the set
+        uses: actions/download-artifact@v8
+        with:
+          name: app-store-screenshots
+          path: fastlane
+
+      - name: Upload the screenshots
+        run: fastlane ${{ matrix.platform }} upload_screenshots skip_render:true locale:${{ matrix.locale }}
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_VERSION: ${{ inputs.app_version }}
+
+  tidy:
+    name: Sort and check the ${{ matrix.platform == 'mac' && 'Mac' || 'iPhone and iPad' }} shelves
+    needs: send
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.send.result) }}
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, mac]
+        exclude:
+          - platform: ${{ !inputs.ios && 'ios' || 'none' }}
+          - platform: ${{ !inputs.mac && 'mac' || 'none' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Check that no release is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+
+      # The lane asks listing-art/shelves.mjs whether the shelves are as staged.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Sort the shelves and check them
+        run: fastlane ${{ matrix.platform }} finish_screenshots
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+
+  # Only once every locale landed and every shelf is as staged: until then the set is what a locale is sent again from.
+  # A version the set holds and this run left out is still to send, so it keeps the set too.
+  finish:
+    name: Remove the set
+    needs: [send, tidy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Remove the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IOS: ${{ inputs.ios }}
+          MAC: ${{ inputs.mac }}
+        run: |
+          set -euo pipefail
+          release="$(gh release view "$SET_TAG" --json isDraft,assets)"
+          if [ "$(jq -r .isDraft <<< "$release")" != true ]; then
+            echo "::error::$SET_TAG is a published release, not a set"
+            exit 1
+          fi
+          left="$(jq -r --arg ios "$IOS" --arg mac "$MAC" '[.assets[].name | select((. == "ios.tar" and $ios != "true") or (. == "mac.tar" and $mac != "true"))] | join(", ")' <<< "$release")"
+          if [ -n "$left" ]; then
+            echo "::notice::The set was kept: $left wasn't sent. Once it isn't needed: gh release delete $SET_TAG --yes"
+            exit 0
+          fi
+          gh release delete "$SET_TAG" --yes
