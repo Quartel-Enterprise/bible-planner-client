@@ -2,8 +2,8 @@
 // which the release's `android upload` lane sends with the rest of the listing's text (docs/store-video.md):
 //
 //   node scripts/store-video/play-link.mjs <locale> <YouTube address>
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "../store-screenshots/tables.mjs";
 import { playLocalesOf } from "./locales.mjs";
@@ -26,9 +26,13 @@ export function watchAddressOf(address) {
 function main([locale, address]) {
   if (!locale || !address) throw new Error("usage: play-link.mjs <locale> <YouTube address>");
   const watch = watchAddressOf(address);
-  for (const playLocale of playLocalesOf(locale)) {
-    const file = join(ROOT, "fastlane/metadata/android", playLocale, "video.txt");
-    writeFileSync(file, `${watch}\n`);
+  const files = playLocalesOf(locale).map((playLocale) => join(ROOT, "fastlane/metadata/android", playLocale, "video.txt"));
+  // All of the language's listings or none, so they never show different videos.
+  const missing = files.map(dirname).filter((folder) => !existsSync(folder));
+  if (missing.length > 0) throw new Error(`No listing folder: ${missing.join(", ")}`);
+  for (const file of files) {
+    // No line break at the end: fastlane sends the file as it is, and the address has to be only that.
+    writeFileSync(file, watch);
     console.log(`${file}: ${watch}`);
   }
 }

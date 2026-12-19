@@ -124,3 +124,8 @@ ktlint_quare_named_arguments_ignored_callees = list
 # ReadingOrderFixtures' vararg passage, called from the other tests of the module
 [feature/read/src/commonTest/**]
 ktlint_quare_named_arguments_ignored_callees = passage
+
+# fastlane sends each listing file as it is. A line break at the end of the titles and descriptions is only text, which
+# Play has always taken; in an address it could break the link, so this one has none (scripts/store-video/play-link.mjs).
+[fastlane/metadata/android/*/video.txt]
+insert_final_newline = false

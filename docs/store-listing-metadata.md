@@ -27,7 +27,7 @@ fastlane/metadata/
         title.txt                   # 30 characters
         short_description.txt       # 80 characters
         full_description.txt        # 4000 characters — indexed by Play search
-        video.txt                   # the preview video's YouTube address, once there is one (store-video.md)
+        video.txt                   # the preview video's YouTube address (store-video.md)
     <locale>/                       # App Store, uploaded by `deliver`
         name.txt                    # 30 characters
         subtitle.txt                # 30 characters — indexed

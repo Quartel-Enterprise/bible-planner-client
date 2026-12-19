@@ -110,12 +110,13 @@ that shot's place, and a test refuses the word.
 
 ## Publishing
 
-By hand, on YouTube: monetization off, embedding allowed, the 9x16 thumbnail. Then
-`node scripts/store-video/play-link.mjs <locale> <address>` writes the watch address to
-`fastlane/metadata/android/<locale>/video.txt` for every Play locale of the language (es-419, es-ES and es-US share
+By hand, on YouTube (the [Bible Planner channel](https://www.youtube.com/@bible.planner)): monetization off, embedding
+allowed, the 9x16 thumbnail. Then `node scripts/store-video/play-link.mjs <locale> <address>` writes the watch address
+to `fastlane/metadata/android/<locale>/video.txt` for every Play locale of the language (es-419, es-ES and es-US share
 one). The release's `android upload` lane sends that file with the rest of the listing
 ([store-listing-metadata.md](store-listing-metadata.md)); a locale without the file keeps what Play has. Never commit an
-empty one: it would take the video off the listing.
+empty one: it would take the video off the listing. YouTube can't swap a published video's file, so a new version is a
+new address: run `play-link.mjs` again.
 
 ## Things that bite
 
