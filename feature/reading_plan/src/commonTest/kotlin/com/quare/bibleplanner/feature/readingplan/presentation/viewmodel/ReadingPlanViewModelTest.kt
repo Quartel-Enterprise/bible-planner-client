@@ -37,6 +37,7 @@ import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlan
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -161,6 +162,54 @@ internal class ReadingPlanViewModelTest {
         }
 
     @Test
+    fun `GIVEN the plans arrived before the stored plan WHEN it arrives THEN expands its week to resume`() =
+        runTest(testDispatcher) {
+            // Given
+            val storedPlan = MutableSharedFlow<ReadingPlanType>(replay = 1)
+            prepareScenario(
+                initialPlans = plans(
+                    readDays = 0,
+                    booksReadDays = 9,
+                ),
+                selectedPlanFlow = storedPlan,
+            )
+
+            // When
+            storedPlan.emit(ReadingPlanType.BOOKS)
+
+            // Then
+            val state = loaded()
+            assertEquals(
+                expected = ReadingPlanType.BOOKS,
+                actual = state.selectedReadingPlan,
+            )
+            assertEquals(
+                expected = listOf(2),
+                actual = expandedWeekNumbers(),
+            )
+            assertEquals(
+                expected = 2,
+                actual = state.scrollToWeekNumber,
+            )
+            assertTrue(state.scrollToWeekIsAutomatic)
+        }
+
+    @Test
+    fun `GIVEN the stored plan is not known yet WHEN the plans arrive THEN keeps loading`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            initialPlans = null,
+            selectedPlanFlow = MutableSharedFlow(),
+        )
+
+        // When
+        plans.emit(plans(readDays = 9))
+
+        // Then
+        assertIs<ReadingPlanUiState.Loading>(viewModel.uiState.value)
+    }
+
+    @Test
     fun `GIVEN a completed plan WHEN it loads THEN does not scroll anywhere`() = runTest(testDispatcher) {
         // Given
         prepareScenario(initialPlans = plans(readDays = 21))
@@ -214,6 +263,23 @@ internal class ReadingPlanViewModelTest {
         }
 
     @Test
+    fun `GIVEN another plan without progress was selected WHEN the plans change THEN keeps the expanded weeks`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(initialPlans = plans(readDays = 9))
+            selectedPlan.value = ReadingPlanType.BOOKS
+
+            // When
+            plans.emit(plans(readDays = 9))
+
+            // Then
+            assertEquals(
+                expected = listOf(2),
+                actual = expandedWeekNumbers(),
+            )
+        }
+
+    @Test
     fun `GIVEN the loaded plans WHEN the books plan is selected THEN shows the books order weeks`() =
         runTest(testDispatcher) {
             // Given
@@ -232,6 +298,33 @@ internal class ReadingPlanViewModelTest {
                 expected = 2,
                 actual = state.weekPlans.size,
             )
+        }
+
+    @Test
+    fun `GIVEN the loaded plans WHEN another plan is selected THEN keeps the expanded weeks and does not scroll`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                initialPlans = plans(
+                    readDays = 0,
+                    booksReadDays = 9,
+                ),
+            )
+            viewModel.onEvent(ReadingPlanUiEvent.OnScrollToWeekCompleted)
+
+            // When
+            selectedPlan.value = ReadingPlanType.BOOKS
+
+            // Then
+            assertEquals(
+                expected = listOf(1),
+                actual = expandedWeekNumbers(),
+            )
+            assertEquals(
+                expected = 0,
+                actual = loaded().scrollToWeekNumber,
+            )
+            assertFalse(loaded().scrollToWeekIsAutomatic)
         }
 
     @Test
@@ -1172,6 +1265,7 @@ internal class ReadingPlanViewModelTest {
 
     private fun plans(
         readDays: Int,
+        booksReadDays: Int = 0,
         todayGlobalIndex: Int? = null,
     ): PlansModel = PlansModel(
         chronologicalOrder = weeks(
@@ -1181,7 +1275,7 @@ internal class ReadingPlanViewModelTest {
         ),
         booksOrder = weeks(
             count = 2,
-            readDays = 0,
+            readDays = booksReadDays,
             todayGlobalIndex = null,
         ),
     )
@@ -1239,6 +1333,7 @@ internal class ReadingPlanViewModelTest {
     private fun TestScope.prepareScenario(
         initialPlans: PlansModel? = plans(readDays = 0),
         resolveResumeReadTarget: ResolveResumeReadTarget? = null,
+        selectedPlanFlow: Flow<ReadingPlanType>? = null,
     ) {
         val navigator = Navigator()
         val collectedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
@@ -1290,7 +1385,7 @@ internal class ReadingPlanViewModelTest {
             currentTimestampProvider = { 0L },
             factory = ReadingPlanStateFactory(),
             observePlansByWeek = { plans },
-            getSelectedReadingPlanFlow = { selectedPlan },
+            getSelectedReadingPlanFlow = { selectedPlanFlow ?: selectedPlan },
             calculateBibleProgress = CalculateBibleProgressUseCase(booksRepository),
             findFirstWeekWithUnreadBook = FindFirstWeekWithUnreadBookUseCase(),
             requestReviewIfNeeded = { trigger -> collectedTriggers += trigger },

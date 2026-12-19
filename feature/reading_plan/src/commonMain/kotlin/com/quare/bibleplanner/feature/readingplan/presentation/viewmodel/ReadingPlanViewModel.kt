@@ -32,6 +32,7 @@ import com.quare.bibleplanner.feature.readingplan.domain.usecase.ResolveResumeRe
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.SetSelectedReadingPlan
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.UpdateDayReadStatus
 import com.quare.bibleplanner.feature.readingplan.presentation.factory.ReadingPlanStateFactory
+import com.quare.bibleplanner.feature.readingplan.presentation.helper.WeekExpansion
 import com.quare.bibleplanner.feature.readingplan.presentation.mapper.DeleteProgressMapper
 import com.quare.bibleplanner.feature.readingplan.presentation.mapper.WeeksPlanPresentationMapper
 import com.quare.bibleplanner.feature.readingplan.presentation.mapper.applyReadOverride
@@ -47,6 +48,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -84,10 +88,8 @@ class ReadingPlanViewModel internal constructor(
 
     private var currentPlansModel: PlansModel? = null
     private var currentBibleProgress: Float = 0f
-    private val expandedWeeks = mutableSetOf<Int>()
+    private val weekExpansion = WeekExpansion(findFirstWeekWithUnreadBook)
     private val pendingReadOverrides = mutableMapOf<DayReadKey, Boolean>()
-    private var lastAuthoritativeReadDayCount: Int? = null
-    private var isFirstLoad = true
     private var resumeReadingJob: Job? = null
 
     init {
@@ -110,59 +112,18 @@ class ReadingPlanViewModel internal constructor(
                 }
             }
         }
-        observe(getSelectedReadingPlanFlow()) { selectedPlan ->
-            uiState.update { currentState ->
-                val plansModel = currentPlansModel
-                if (plansModel == null) {
-                    when (currentState) {
-                        is ReadingPlanUiState.Loaded -> currentState.copy(selectedReadingPlan = selectedPlan)
-                        is ReadingPlanUiState.Loading -> currentState.copy(selectedReadingPlan = selectedPlan)
-                    }
-                } else {
-                    buildLoadedState(
-                        selectedPlan = selectedPlan,
-                        selectedWeeks = plansModel.withReadOverrides().weeksFor(selectedPlan),
-                        base = currentState,
-                    )
-                }
-            }
-        }
-        observe(observePlansByWeek()) { plansModel ->
-            reconcileReadOverrides(plansModel)
-            currentPlansModel = plansModel
-            val authoritativeReadDays = plansModel
-                .weeksFor(uiState.value.selectedReadingPlan)
-                .sumOf { week -> week.days.count { it.isRead } }
-            val previousReadDays = lastAuthoritativeReadDayCount
-            val progressWasReset = previousReadDays != null && previousReadDays > 0 && authoritativeReadDays == 0
-            lastAuthoritativeReadDayCount = authoritativeReadDays
-            uiState.update { currentState ->
-                val selectedPlan = currentState.selectedReadingPlan
-                val selectedWeeks = plansModel.withReadOverrides().weeksFor(selectedPlan)
-
-                var scrollToWeekNumber = currentState.scrollToWeekNumber
-                var scrollToWeekIsAutomatic = currentState.scrollToWeekIsAutomatic
-                if (isFirstLoad) {
-                    val firstUnreadWeekNumber = findFirstWeekWithUnreadBook(selectedWeeks)
-                    if (firstUnreadWeekNumber != null) {
-                        expandedWeeks.add(firstUnreadWeekNumber)
-                        scrollToWeekNumber = firstUnreadWeekNumber
-                        scrollToWeekIsAutomatic = true
-                    }
-                    isFirstLoad = false
-                } else if (progressWasReset) {
-                    expandedWeeks.clear()
-                    findFirstWeekWithUnreadBook(selectedWeeks)?.let { expandedWeeks.add(it) }
-                }
-
-                buildLoadedState(
-                    selectedPlan = selectedPlan,
-                    selectedWeeks = selectedWeeks,
-                    base = currentState,
-                    scrollToWeekNumber = scrollToWeekNumber,
-                    scrollToWeekIsAutomatic = scrollToWeekIsAutomatic,
-                )
-            }
+        // Why: either flow can emit first, and the first load must expand the week of the selected plan.
+        observe(
+            combine(
+                observePlansByWeek(),
+                getSelectedReadingPlanFlow().distinctUntilChanged().onEach(::showPlanWhileLoading),
+                ::Pair,
+            ),
+        ) { (plansModel, selectedPlan) ->
+            showPlans(
+                plansModel = plansModel,
+                selectedPlan = selectedPlan,
+            )
         }
         observe(uiState) { state ->
             (state as? ReadingPlanUiState.Loaded)
@@ -173,6 +134,38 @@ class ReadingPlanViewModel internal constructor(
                         requestReviewIfNeeded(ReviewTrigger.STREAK_MILESTONE)
                     }
                 }
+        }
+    }
+
+    private fun showPlanWhileLoading(selectedPlan: ReadingPlanType) {
+        updateState { state ->
+            when (state) {
+                is ReadingPlanUiState.Loaded -> state
+                is ReadingPlanUiState.Loading -> state.copy(selectedReadingPlan = selectedPlan)
+            }
+        }
+    }
+
+    private fun showPlans(
+        plansModel: PlansModel,
+        selectedPlan: ReadingPlanType,
+    ) {
+        reconcileReadOverrides(plansModel)
+        currentPlansModel = plansModel
+        val selectedWeeks = plansModel.withReadOverrides().weeksFor(selectedPlan)
+        val weekToResume = weekExpansion.onWeeksChange(
+            plan = selectedPlan,
+            storedWeeks = plansModel.weeksFor(selectedPlan),
+            shownWeeks = selectedWeeks,
+        )
+        updateState { state ->
+            buildLoadedState(
+                selectedPlan = selectedPlan,
+                selectedWeeks = selectedWeeks,
+                base = state,
+                scrollToWeekNumber = weekToResume ?: state.scrollToWeekNumber,
+                scrollToWeekIsAutomatic = weekToResume != null || state.scrollToWeekIsAutomatic,
+            )
         }
     }
 
@@ -309,11 +302,7 @@ class ReadingPlanViewModel internal constructor(
     }
 
     private fun toggleWeekExpansion(weekNumber: Int) {
-        if (expandedWeeks.contains(weekNumber)) {
-            expandedWeeks.remove(weekNumber)
-        } else {
-            expandedWeeks.add(weekNumber)
-        }
+        weekExpansion.toggle(weekNumber)
         updateLoaded { state ->
             state.copy(weekPlans = state.weekPlans.map { it.weekPlan }.mapToPresentation())
         }
@@ -321,7 +310,7 @@ class ReadingPlanViewModel internal constructor(
             name = AnalyticsEventNames.PLAN_WEEK_TOGGLED,
             params = mapOf(
                 AnalyticsParams.WEEK_NUMBER to weekNumber,
-                AnalyticsParams.IS_EXPANDED to expandedWeeks.contains(weekNumber),
+                AnalyticsParams.IS_EXPANDED to (weekNumber in weekExpansion.expandedWeeks),
             ),
         )
     }
@@ -341,7 +330,7 @@ class ReadingPlanViewModel internal constructor(
 
     private fun scrollAndFlashToDay(dayRef: PlanDayRef?) {
         if (dayRef == null) return
-        expandedWeeks.add(dayRef.weekNumber)
+        weekExpansion.expand(dayRef.weekNumber)
         updateLoaded { state ->
             val targetGroup = state.weekPlans
                 .find { it.weekPlan.number == dayRef.weekNumber }
@@ -443,8 +432,7 @@ class ReadingPlanViewModel internal constructor(
         val newCurrentWeek = effectiveWeeks
             .firstOrNull { week -> week.days.any { !it.isRead } }
             ?.number
-        expandedWeeks.clear()
-        newCurrentWeek?.let { expandedWeeks.add(it) }
+        weekExpansion.expandOnly(newCurrentWeek)
     }
 
     private fun rebuildLoadedFromCurrentModel() {
@@ -565,7 +553,7 @@ class ReadingPlanViewModel internal constructor(
     private fun List<WeekPlanModel>.mapToPresentation(): List<WeekPlanPresentationModel> =
         weeksPlanPresentationMapper.map(
             weeks = this,
-            expandedWeeks = expandedWeeks,
+            expandedWeeks = weekExpansion.expandedWeeks,
         )
 
     private fun emitUiAction(action: ReadingPlanUiAction) {
