@@ -124,8 +124,10 @@ ART_STORE=play node scripts/store-screenshots/listing-art/search-art.mjs        
 ```
 
 The day cards are the plan's first five days in the books order, each with a scene its chapters tell. Everything that
-says what the app does stays inside `safe` (Apple's art safe area), and the run stops when a word leaves it. On the feature graphic they also keep off the center, where Google Play puts
-the video's play button. A phone whose screen `SCREENS` marks `pro` wears the Pro badge, as on the shelf.
+says what the app does stays inside `safe` (Apple's art safe area), and the run stops when a word leaves it. On the
+feature graphic they also keep off the center, where Google Play puts the video's play button. A phone whose screen
+`SCREENS` marks `pro` wears the Pro badge, as on the shelf. Apple's two show no such screen: the App Store crops them, and
+a crop can leave the badge out. A unit test refuses one there.
 
 `frame-play.sh` draws the feature graphic and stages it as `images/featureGraphic.png`, so it goes up with the
 screenshots. **Nothing uploads Apple's two**: they go up by hand in App Store Connect, under **Product Page Information ›

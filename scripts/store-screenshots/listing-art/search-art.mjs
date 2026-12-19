@@ -32,13 +32,13 @@ const DAYS = [
  * The images: their canvas, the part of it every size the store crops it to keeps (`safe`, Apple's art safe area; on
  * Google Play, what is off the edges), the part the words keep off (`covered`, where Google Play puts the video's play
  * button), the phones with their left, top, width and tilt, and how many day cards. Apple's sizes are its creative assets
- * specifications.
+ * specifications. Its two show no Pro screen: the store crops them, and a crop can leave the Pro badge out.
  */
 export const ASSETS = {
   header: {
     device: "iphone_6_7", width: 3840, height: 1646, safe: { x: 1097, y: 493, width: 1646, height: 661 }, days: 5,
     words: { left: 1097, top: 507, width: 1646, size: 98, isCentered: true }, card: 296, gap: 34,
-    phones: [["books", -110, 250, 640, -9], ["reader", 420, 120, 640, -5], ["episode_player", 2780, 120, 640, 5], ["study", 3310, 250, 640, 9]],
+    phones: [["books", -110, 250, 640, -9], ["reader", 420, 120, 640, -5], ["plan", 2780, 120, 640, 5], ["study", 3310, 250, 640, 9]],
   },
   "search-results": {
     device: "iphone_6_7", width: 3840, height: 2560, safe: { x: 836, y: 765, width: 2168, height: 1030 }, days: 3,
