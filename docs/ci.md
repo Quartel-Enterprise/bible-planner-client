@@ -142,12 +142,28 @@ ones out of the 10 GB budget, so the next pull request rebuilt the Kotlin/Native
 
 ### macOS runners
 
-`macos-app` and the release's `macos-build` run on the `xcode-27` label, the other macOS jobs on
-`macos-latest`. Kotlin/Native's
-Apple platform libraries are generated from one Xcode's SDKs (Xcode 27 since Kotlin 2.5), and the macOS
-framework linked with the macOS 26 SDK of `macos-latest` fails on the symbols that SDK lacks
-(`Undefined symbols … AVFoundation`); the iOS SDK of Xcode 26 still links. When a Kotlin release moves
-the SDK again, move the label of the jobs whose links fail.
+Every job that builds an Apple app runs on the `xcode-27` label: `ios-app`'s `xcode-build` and
+`macos-app`, and the release's `ios-build` and `macos-build`. The release's upload and submit jobs
+build nothing and stay on `macos-latest`, which has Xcode 26. Two things ask for Xcode 27:
+
+- **App Store Connect.** From April 2027 it refuses an iPhone or iPad app built with an older SDK than
+  iOS 27's. Release 2.16.0, the last one built with Xcode 26, was taken with the warning ITMS-90725.
+- **Kotlin/Native.** Its Apple platform libraries are generated from one Xcode's SDKs (Xcode 27 since
+  Kotlin 2.5), and the macOS framework linked with the macOS 26 SDK fails on the symbols that SDK lacks
+  (`Undefined symbols … AVFoundation`).
+
+Both apps then build with one Xcode, so Swift code needs no `#if compiler` for an API of the iOS 27
+SDK, only `if #available`. The four jobs select `^27.1`, the first Xcode with the SDK the code uses, so
+an image without it fails at that step; a local build needs it too
+([prerequisites](getting-started.md)). When Apple or a Kotlin release asks for a newer SDK, move all
+four jobs together.
+
+`xcode-27` is a standard label, free on a public repository like `macos-latest`, on the same machine as
+its M1 (3 cores, 7 GB). The two queue alike: in the `ios-app` runs of mid-December 2026, 14 of 20
+`macos-latest` jobs and 14 of 19 `xcode-27` ones started within 15 seconds, and the others waited 1 to
+11 minutes on both. The `~/.konan` entries of the iOS jobs (`konan-macOS-…`) and the Mac ones
+(`konan-macos-target-macOS-…`) stay apart, since each holds the library caches of its own target.
+Neither names the Xcode: the iOS entry `macos-latest` had saved restores on `xcode-27`.
 
 When GitHub is short of hosted macOS arm64 runners, a job waits for one for 15 minutes and is then
 cancelled with `The job was not acquired by Runner of type hosted even after multiple attempts`. No
@@ -606,7 +622,8 @@ Most of the release workflow's `ios-build` job is one Gradle task,
 minutes from a cold cache; the link takes the rest. A release framework is built with link-time
 optimization, every module compiled and optimized together, and for this app that needs about
 13 GB in the Gradle daemon and another 3 to 6 GB in the linker it starts. No standard runner has
-that much, so how long the link takes follows from the machine, not from the build's settings:
+that much, so how long the link takes follows from the machine, not from the build's settings.
+Measured with Xcode 26, in September 2026:
 
 | Machine | Link | Swap in use |
 |---|---|---|
@@ -617,8 +634,12 @@ that much, so how long the link takes follows from the machine, not from the bui
 
 `macos-latest` hands out either of the first two. Of 21 jobs measured in one evening, on
 2026-09-28, 7 were given the M2 Pro; the pinned labels (`macos-26`, `macos-15`, `macos-14`) gave
-the M1 in all 25. So `ios-build` stays on `macos-latest`, and its first step says on the run's page
-which machine it got.
+the M1 in all 25.
+
+`ios-build` runs on `xcode-27` since December 2026 ([why](#macos-runners)), which gives up the chance of
+an M2 Pro. Three unsigned archives of the Release app there, all on the M1, took 17, 21 and 25 minutes in
+all, the link and the Swift build included; release 2.16.0's whole `ios-build` job took 33 minutes on
+`macos-latest`'s M1. The job's first step says on the run's page which machine it got.
 
 What was measured and ruled out, each of them once, with the heap of 8 GB `gradle.properties`
 asks for as the baseline:

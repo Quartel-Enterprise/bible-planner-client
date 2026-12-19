@@ -79,7 +79,9 @@ jobs:
   xcode-build:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
-    runs-on: macos-latest
+    # The Xcode release.yml's ios-build ships with: App Store Connect takes only iOS 27 SDK builds from
+    # April 2027, and macos-latest has Xcode 26. See docs/ci.md, "macOS runners".
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout code
@@ -87,10 +89,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Select the latest stable Xcode
+      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
+      - name: Select Xcode 27
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '^27.1'
 
       # The Xcode project's "Compile Kotlin Framework" build phase runs
       # ./gradlew :shared:embedAndSignAppleFrameworkForXcode, which inherits this job's environment:
@@ -203,8 +206,7 @@ jobs:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
     # Kotlin 2.5's macOS platform libraries are built against the macOS 27 SDK, which macos-latest
-    # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols. The iOS
-    # SDK of Xcode 26 still links, so the iOS jobs stay on macos-latest.
+    # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols.
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -213,10 +215,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Select the latest stable Xcode
+      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
+      - name: Select Xcode 27
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '^27.1'
 
       # The Xcode project's "Compile Kotlin Framework" build phase runs Gradle with this job's environment, as in
       # xcode-build.

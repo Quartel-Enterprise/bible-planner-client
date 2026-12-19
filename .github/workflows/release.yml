@@ -312,12 +312,18 @@ jobs:
     name: iOS — build the IPA
     needs: plan
     if: ${{ inputs.ios }}
-    runs-on: macos-latest
+    # App Store Connect takes only iOS 27 SDK builds from April 2027 (ITMS-90725), and macos-latest has
+    # Xcode 26: see "macOS runners" in docs/ci.md.
+    runs-on: xcode-27
     environment: Production
+    env:
+      # As macos-build, which signs with the same identity on the same image.
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
     steps:
-      # macos-latest hands out one of two machines, and the release link that takes most of this
-      # job runs in 26 minutes on one and in 10 on the other: see "iOS release link" in
-      # docs/ci.md. Said on the run's page, so a slow build can be told from a slow machine.
+      # The release link takes most of this job, and how long follows from the machine: see "iOS
+      # release link" in docs/ci.md. Said on the run's page, so a slow build can be told from a slow
+      # machine.
       - name: Describe the runner
         run: |
           machine="$(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores, $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
@@ -332,10 +338,11 @@ jobs:
           ref: ${{ needs.plan.outputs.notes_ref }}
           fetch-depth: 1
 
-      - name: Select the latest stable Xcode
+      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
+      - name: Select Xcode 27
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '^27.1'
 
       - name: Bump version
         run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
@@ -558,10 +565,11 @@ jobs:
           ref: ${{ needs.plan.outputs.notes_ref }}
           fetch-depth: 1
 
-      - name: Select the latest stable Xcode
+      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
+      - name: Select Xcode 27
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '^27.1'
 
       # As iOS: Apple refuses a suffixed version string, so a beta keeps the plain X.Y.Z.
       - name: Bump version

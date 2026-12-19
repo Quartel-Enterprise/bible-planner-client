@@ -51,7 +51,7 @@ flowchart TD
 | `android-build` | ubuntu | yes | Checks out the commit `plan` read, folds the release notes, builds the signed AAB and saves it as a build artifact |
 | `android-upload` | ubuntu | yes | Folds the release notes and uploads the AAB to Google Play with its "What's new" |
 | `android-screenshots` | ubuntu | yes | Calls the `store screenshots` workflow: one job renders the Play screenshots, then one job per locale uploads them |
-| `ios-build` | macOS | yes | Checks out the commit `plan` read, folds the release notes, builds the signed IPA and saves it as a build artifact |
+| `ios-build` | macOS (`xcode-27`) | yes | Checks out the commit `plan` read, folds the release notes, builds the signed IPA and saves it as a build artifact |
 | `ios-upload` | macOS | yes | Uploads the IPA to App Store Connect — the binary only |
 | `ios-prepare-version` | ubuntu | yes | Creates the editable App Store version next to `ios-build`, so App Store Connect has copied the previous version's screenshots into it long before `ios-submit`. Non-blocking |
 | `ios-submit` | macOS | yes | Folds the release notes, updates the App Store listing and submits the uploaded build for review |
