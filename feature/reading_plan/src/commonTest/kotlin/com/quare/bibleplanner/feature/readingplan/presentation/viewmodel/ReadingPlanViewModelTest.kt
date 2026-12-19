@@ -263,6 +263,23 @@ internal class ReadingPlanViewModelTest {
         }
 
     @Test
+    fun `GIVEN another plan without progress was selected WHEN the plans change THEN keeps the expanded weeks`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(initialPlans = plans(readDays = 9))
+            selectedPlan.value = ReadingPlanType.BOOKS
+
+            // When
+            plans.emit(plans(readDays = 9))
+
+            // Then
+            assertEquals(
+                expected = listOf(2),
+                actual = expandedWeekNumbers(),
+            )
+        }
+
+    @Test
     fun `GIVEN the loaded plans WHEN the books plan is selected THEN shows the books order weeks`() =
         runTest(testDispatcher) {
             // Given

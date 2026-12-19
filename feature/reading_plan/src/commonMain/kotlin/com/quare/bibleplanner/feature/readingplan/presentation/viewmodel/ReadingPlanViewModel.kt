@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -111,8 +112,10 @@ class ReadingPlanViewModel internal constructor(
                 }
             }
         }
-        observe(getSelectedReadingPlanFlow()) { selectedPlan ->
+        observe(getSelectedReadingPlanFlow().distinctUntilChanged()) { selectedPlan ->
             isSelectedPlanKnown = true
+            // Why: the reset check compares the read days of one plan, so switching plans must not look like a reset.
+            lastAuthoritativeReadDayCount = currentPlansModel?.readDayCountFor(selectedPlan)
             uiState.update { currentState ->
                 when (currentState) {
                     is ReadingPlanUiState.Loading -> currentState.copy(selectedReadingPlan = selectedPlan)
@@ -149,9 +152,7 @@ class ReadingPlanViewModel internal constructor(
     }
 
     private fun showPlans(plansModel: PlansModel) {
-        val authoritativeReadDays = plansModel
-            .weeksFor(uiState.value.selectedReadingPlan)
-            .sumOf { week -> week.days.count { it.isRead } }
+        val authoritativeReadDays = plansModel.readDayCountFor(uiState.value.selectedReadingPlan)
         val previousReadDays = lastAuthoritativeReadDayCount
         val progressWasReset = previousReadDays != null && previousReadDays > 0 && authoritativeReadDays == 0
         lastAuthoritativeReadDayCount = authoritativeReadDays
@@ -554,6 +555,9 @@ class ReadingPlanViewModel internal constructor(
         ReadingPlanType.CHRONOLOGICAL -> chronologicalOrder
         ReadingPlanType.BOOKS -> booksOrder
     }
+
+    private fun PlansModel.readDayCountFor(plan: ReadingPlanType): Int =
+        weeksFor(plan).sumOf { week -> week.days.count { it.isRead } }
 
     private fun onOverflowOptionClick(option: OverflowOption) {
         when (option) {
