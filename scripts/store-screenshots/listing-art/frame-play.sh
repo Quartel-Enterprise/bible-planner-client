@@ -7,7 +7,8 @@
 # 1. Robolectric draws the native screens bare (./gradlew capturePlayArt -PplayArt) into
 #    build/outputs/play-art-captures/. SKIP_PLAY_CAPTURES=true draws the captures already there.
 # 2. compose.mjs lays out Google Play's three devices into store_listings/listing-art/.
-# 3. stage-play.mjs copies them to fastlane/metadata/android/<locale>/images/.
+# 3. search-art.mjs draws the feature graphic into store_listings/search-art/.
+# 4. stage-play.mjs copies them all to fastlane/metadata/android/<locale>/images/.
 #
 # Any machine: needs Node 22 and a Chrome (../chrome.mjs finds it), and the local files a debug build does.
 
@@ -22,4 +23,5 @@ if [ "${SKIP_PLAY_CAPTURES:-false}" != "true" ]; then
     "$ROOT/gradlew" -p "$ROOT" capturePlayArt -PplayArt
 fi
 ART_STORE=play node "$ART/compose.mjs"
+ART_STORE=play node "$ART/search-art.mjs"
 node "$ART/stage-play.mjs"

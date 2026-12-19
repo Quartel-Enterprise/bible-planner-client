@@ -391,7 +391,8 @@ platform :android do
           skip_upload_apk: true,
           skip_upload_metadata: true,
           skip_upload_changelogs: true,
-          skip_upload_images: true,
+          # The feature graphic, the only one staged: supply leaves alone a kind of image with no file.
+          skip_upload_images: false,
           skip_upload_screenshots: false,
           # Compares each staged image's SHA-256 with what Play holds and sends only the ones that
           # differ, in place of clearing every shelf and uploading all of them: a release whose

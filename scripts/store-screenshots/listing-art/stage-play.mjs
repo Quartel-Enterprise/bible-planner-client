@@ -1,6 +1,7 @@
 // Stages Google Play's listing art (store_listings/listing-art/play_*/<tag>/, compose.mjs draws it) where supply
 // uploads from: fastlane/metadata/android/<Play locale>/images/<image type>/<file>.png, each image under the name
-// compose.mjs gave it (Play sorts a shelf by file name). Each language goes to every Play locale of its row of
+// compose.mjs gave it (Play sorts a shelf by file name), and the feature graphic (store_listings/search-art/<tag>/,
+// search-art.mjs draws it) as images/featureGraphic.png. Each language goes to every Play locale of its row of
 // locales.tsv.
 //
 //   node scripts/store-screenshots/listing-art/stage-play.mjs
@@ -12,12 +13,14 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { narrowed, readLocales, ROOT } from "../tables.mjs";
 import { OUTPUT, PLAY_DEVICES } from "./compose.mjs";
+import { SEARCH_OUTPUT } from "./search-art.mjs";
 import { planStaging, stage } from "./staging.mjs";
 
 export const METADATA = join(ROOT, "fastlane/metadata/android");
 export const IMAGE_TYPES = { play_phone: "phoneScreenshots", play_tablet_7: "sevenInchScreenshots", play_tablet_10: "tenInchScreenshots" };
 
-export function planPlayStaging({ locales, art = OUTPUT, metadata = METADATA }) {
+/** The screenshots, and the feature graphic beside them, where `supply` reads each. */
+export function planPlayStaging({ locales, art = OUTPUT, search = SEARCH_OUTPUT, metadata = METADATA }) {
   return planStaging({
     locales,
     devices: PLAY_DEVICES,
@@ -25,6 +28,11 @@ export function planPlayStaging({ locales, art = OUTPUT, metadata = METADATA }) 
     storeLocalesOf: (locale) => locale.playLocales,
     targetOf: (playLocale, device, name) => join(metadata, playLocale, "images", IMAGE_TYPES[device], name),
     folderOf: (playLocale) => join(metadata, playLocale, "images"),
+    extraOf: ({ tag }) => ({
+      from: join(search, tag, "feature-graphic.png"),
+      targetOf: (playLocale) => join(metadata, playLocale, "images", "featureGraphic.png"),
+      drawnBy: "search-art.mjs",
+    }),
   });
 }
 

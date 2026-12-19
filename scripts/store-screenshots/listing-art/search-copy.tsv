@@ -1,0 +1,8 @@
+# The words of the images the stores show in search and at the top of the page (search-art.mjs), in each language of
+# ../locales.tsv: the app's name on that store, the three images' phrases (`|` breaks a line), the word for a day of the
+# plan, the book on the day cards and the feature graphic's two chips. Google Play refuses prices, offers and calls to
+# action on the feature graphic.
+# tag	name	header	search	feature	day	book	chips
+en-US	Bible Planner	Your whole Bible, one day at a time.	Your whole Bible,|one day at a time.	Your whole Bible,|one day at a time	Day	Genesis	Works offline|Study and episodes
+pt-BR	Planner Bíblico	A Bíblia inteira, um dia por vez.	A Bíblia inteira,|um dia por vez.	A Bíblia inteira,|um dia por vez	Dia	Gênesis	Funciona offline|Estudo e episódios
+es	Planner Bíblico	La Biblia entera, un día a la vez.	La Biblia entera,|un día a la vez.	La Biblia entera,|un día a la vez	Día	Génesis	Funciona sin conexión|Estudio y episodios

@@ -21,15 +21,23 @@ function drawnArt(tag, { leaveOut } = {}) {
   return art;
 }
 
+function drawnGraphic(tag) {
+  const search = mkdtempSync(join(tmpdir(), "search-"));
+  mkdirSync(join(search, tag), { recursive: true });
+  writeFileSync(join(search, tag, "feature-graphic.png"), "");
+  return search;
+}
+
 test("stages each device's eight images under its image type, in every Play locale of the language", () => {
   const metadata = mkdtempSync(join(tmpdir(), "metadata-"));
   mkdirSync(join(metadata, "es-419", "images", "phoneScreenshots"), { recursive: true });
   writeFileSync(join(metadata, "es-419", "images", "phoneScreenshots", "10_stale.png"), "");
   mkdirSync(join(metadata, "es-419", "changelogs"), { recursive: true });
 
-  const count = stage(planPlayStaging({ locales: [SPANISH], art: drawnArt("es"), metadata }));
+  const count = stage(planPlayStaging({ locales: [SPANISH], art: drawnArt("es"), search: drawnGraphic("es"), metadata }));
 
-  assert.equal(count, 3 * 3 * 8);
+  assert.equal(count, 3 * 3 * 8 + 3);
+  assert.ok(existsSync(join(metadata, "es-ES", "images", "featureGraphic.png")));
   for (const locale of SPANISH.playLocales) {
     for (const type of ["phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots"]) {
       assert.deepEqual(readdirSync(join(metadata, locale, "images", type)).length, 8, `${locale} ${type}`);
@@ -44,8 +52,18 @@ test("stages nothing while a device lacks an image", () => {
   const metadata = mkdtempSync(join(tmpdir(), "metadata-"));
 
   assert.throws(
-    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "play_tablet_7/03_reader" }), metadata }),
+    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "play_tablet_7/03_reader" }), search: drawnGraphic("es"), metadata }),
     /play_tablet_7 es lacks 03_reader\.png/,
+  );
+  assert.deepEqual(readdirSync(metadata), []);
+});
+
+test("names a missing feature graphic and a missing image together", () => {
+  const metadata = mkdtempSync(join(tmpdir(), "metadata-"));
+
+  assert.throws(
+    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "play_phone/01_plan" }), search: drawnGraphic("pt-BR"), metadata }),
+    /es lacks feature-graphic\.png: run search-art\.mjs[\s\S]*play_phone es lacks 01_plan\.png/,
   );
   assert.deepEqual(readdirSync(metadata), []);
 });

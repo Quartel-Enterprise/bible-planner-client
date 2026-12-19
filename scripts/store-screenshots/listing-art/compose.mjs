@@ -300,7 +300,7 @@ export function statusBarOf(spec, layout, theme) {
   return `<div class="status" style="height:${p(32)};color:${color};font:500 ${p(14)}/1 var(--android)"><span style="position:absolute;left:${p(22)};top:${p(9)}">12:00</span><span class="icons" style="right:${p(18)};top:${p(9)};gap:${p(4)};height:${p(14)}"><i style="width:${p(14)}">${ANDROID_WIFI}</i><i style="width:${p(14)}">${ANDROID_SIGNAL}</i><i style="width:${p(14)}">${ANDROID_BATTERY}</i></span></div>`;
 }
 
-const CSS = `
+export const CSS = `
 :root{--ios:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Roboto,Arial,sans-serif;--android:Roboto,"Google Sans",Inter,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0}html,body{overflow:hidden;background:${COLORS[0]}}
 body{position:relative;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,Roboto,"Noto Sans",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -362,8 +362,17 @@ export function pageOf({ spec, layout, capture, words, theme, isPro, tag, index,
   return `<!doctype html><html lang="${tag}"><head><meta charset="utf-8"><style>${CSS}html,body{width:${W}px;height:${spec.height}px}</style></head><body>
 <div class="stage" style="width:${W}px;height:${spec.height}px;background:linear-gradient(90deg,${stops}) ${-index * W}px 0/${count * W}px 100%">${pathOf(spec, index, count)}</div>
 <h1 data-width="${W - 2 * left}" style="left:${left}px;top:${Math.round(spec.titleTop * W)}px;font-size:${Math.round(spec.title * W)}px">${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join("")}</h1>
-${isPro ? proBadgeOf(spec) : ""}<div class="device${spec.window ? " window" : ""}" style="left:${layout.left}px;top:${layout.top}px;width:${layout.deviceWidth}px;height:${layout.deviceHeight}px;padding:${layout.bezel}px;border-radius:${layout.radius}px"><div class="screen" style="border-radius:${layout.screenRadius}px"><img src="${pathToFileURL(capture).href}" alt="">${statusBarOf(spec, layout, theme)}</div></div>
+${isPro ? proBadgeOf(spec) : ""}${deviceOf(spec, layout, capture, theme)}
 ${calloutOf(spec, layout, capture, callout, card)}</body></html>`;
+}
+
+/**
+ * A device showing a capture under its status bar, at `layout`'s place unless `left` and `top` move it, turned by `tilt`
+ * degrees, with `badge` drawn over it.
+ */
+export function deviceOf(spec, layout, capture, theme, { left = layout.left, top = layout.top, tilt = 0, badge = "" } = {}) {
+  const transform = tilt ? `;transform:rotate(${tilt}deg)` : "";
+  return `<div class="device${spec.window ? " window" : ""}" style="left:${left}px;top:${top}px;width:${layout.deviceWidth}px;height:${layout.deviceHeight}px;padding:${layout.bezel}px;border-radius:${layout.radius}px${transform}"><div class="screen" style="border-radius:${layout.screenRadius}px"><img src="${pathToFileURL(capture).href}" alt="">${statusBarOf(spec, layout, theme)}</div>${badge}</div>`;
 }
 
 // Shrinks the title until its longest line fits, then says when it still doesn't.
