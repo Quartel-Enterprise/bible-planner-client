@@ -42,12 +42,13 @@ PLAY_SERVER_ERROR_MESSAGE = "Google Api Error: Server error".freeze
 PLAY_SERVER_ERROR_ATTEMPTS = 3
 PLAY_SERVER_ERROR_WAIT_SECONDS = 30
 # What App Store Connect answers when a shelf is reordered while it holds a screenshot it is still
-# copying over from the previous version, or one it has not finished deleting — see
-# upload_app_store_screenshots and tidy_app_store_screenshots — and how often, and how far apart,
-# the tidy-up tries again after deleting:
+# copying over from the previous version, or lists more than the 10 deliver reads — see
+# upload_app_store_screenshots:
 SCREENSHOT_REORDER_REFUSED_MESSAGE = "Can't Add/Remove Relationship when reorder Set".freeze
-SCREENSHOT_REORDER_ATTEMPTS = 3
-SCREENSHOT_REORDER_WAIT_SECONDS = 10
+# How long App Store Connect is given to copy the previous version's screenshots onto a new one:
+VERSION_COPY_WAIT_SECONDS = 600
+# The most App Store Connect lists per page of a shelf's screenshots, far more than a shelf holds:
+APP_STORE_SHELF_PAGE_SIZE = 200
 
 # Appended on its own line when items had to be dropped to fit the limit.
 TRUNCATION_SUFFIX = {
@@ -673,21 +674,22 @@ platform :ios do
   end
 
   desc "Tidy the editable App Store version up once upload_screenshots has run for every locale:"
-  desc "remove the duplicate screenshots deliver leaves behind, keeping each shelf's first, put every"
-  desc "shelf in file-name order, and report whether every locale still has screenshots at all. Run it"
-  desc "after the last per-locale upload, while the version is editable."
+  desc "put every shelf in file-name order, and fail naming the ones that aren't as staged. Run it after"
+  desc "the last per-locale upload, while the version is editable."
   lane :finish_screenshots do
     app_store_api_key
-    finish_app_store_screenshots
+    tidy_app_store_screenshots
   end
 
   desc "Make APP_VERSION the editable App Store version, creating it when it does not exist yet."
   desc "Run it before capturing the screenshots, so App Store Connect is done copying the previous"
   desc "version's screenshots into a new version long before the first upload — see"
   desc "upload_app_store_screenshots."
-  lane :prepare_version do
+  desc "wait_for_copy:true gives a version it just created the time of that copy, for an upload that"
+  desc "starts right after."
+  lane :prepare_version do |options|
     app_store_api_key
-    prepare_app_store_version(ENV.fetch("APP_VERSION"))
+    prepare_app_store_version(ENV.fetch("APP_VERSION"), wait_for_copy: options[:wait_for_copy])
   end
 end
 
@@ -859,7 +861,7 @@ platform :mac do
         UI.important("No release notes staged — leaving the Mac build without submitting it for review.")
       end
 
-      # The Mac's screenshots go up by hand (`fastlane mac upload_screenshots`), as the iPhone's do.
+      # The Mac's screenshots go up before the release, as the iPhone's do (app-store-screenshots.yml).
       if submit
         locales = mac_locales || app_store_listing_locales(app_identifier: MAC_BUNDLE_ID, platform: connect_platform)
         incomplete = locales_missing_app_store_screenshots(
@@ -909,10 +911,11 @@ platform :mac do
 
   desc "Make APP_VERSION the editable Mac App Store version, creating it when it does not exist yet — the"
   desc "iOS `prepare_version`, on the record's macOS platform."
-  lane :prepare_version do
+  lane :prepare_version do |options|
     app_store_api_key
     prepare_app_store_version(
       ENV.fetch("APP_VERSION"),
+      wait_for_copy: options[:wait_for_copy],
       app_identifier: MAC_BUNDLE_ID,
       platform: Spaceship::ConnectAPI::Platform::MAC_OS,
     )
@@ -923,6 +926,8 @@ platform :mac do
   desc "a Retina display, by hand. The Mac app is the macOS platform of the iOS app's record; APP_VERSION"
   desc "names its editable version, created if missing."
   desc "Options: skip_render (true|false) — upload what is already staged under fastlane/screenshots_mac/."
+  desc "locale (e.g. es-MX) — upload that locale's screenshots alone, without the tidy-up of"
+  desc "`finish_screenshots`, which then runs once after the last of them."
   lane :upload_screenshots do |options|
     repo_root = File.expand_path("..")
     api_key = app_store_api_key
@@ -930,22 +935,34 @@ platform :mac do
     upload_app_store_screenshots(
       api_key,
       File.join(repo_root, "fastlane/screenshots_mac"),
-      nil,
+      options[:locale],
       app_identifier: MAC_BUNDLE_ID,
       platform: "osx",
     )
-    # The same duplicates and unsorted shelves the iOS upload leaves (tidy_app_store_screenshots).
+    # The same unsorted shelves the iOS upload leaves (tidy_app_store_screenshots).
+    next if options[:locale]
+
+    tidy_app_store_screenshots(app_identifier: MAC_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::MAC_OS)
+  end
+
+  desc "The iOS `finish_screenshots`, on the Mac version."
+  lane :finish_screenshots do
+    app_store_api_key
     tidy_app_store_screenshots(app_identifier: MAC_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::MAC_OS)
   end
 end
 
 # Makes `version_string` the editable App Store version of the app, creating it when it does not
-# exist yet. Needs the Spaceship session app_store_api_key sets.
-def prepare_app_store_version(version_string, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
+# exist yet. Needs the Spaceship session app_store_api_key sets. With wait_for_copy, one it just
+# created gets VERSION_COPY_WAIT_SECONDS, for App Store Connect to copy the previous version's screenshots.
+def prepare_app_store_version(version_string, wait_for_copy: false, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   app = Spaceship::ConnectAPI::App.find(app_identifier)
   store = platform == Spaceship::ConnectAPI::Platform::MAC_OS ? "Mac App Store" : "App Store"
+  # A version that is renamed is not a new one: nothing is copied onto it.
+  is_new = app.get_edit_app_store_version(platform: platform).nil?
   if app.ensure_version!(version_string, platform: platform)
     UI.success("Set the editable #{store} version to '#{version_string}'")
+    sleep(VERSION_COPY_WAIT_SECONDS) if wait_for_copy && is_new
   else
     UI.message("'#{version_string}' is already the editable #{store} version")
   end
@@ -1076,8 +1093,8 @@ end
 # refuses to reorder a shelf holding such a copy: all four locales' uploads failed although every
 # screenshot had landed. So the version is created before the screenshots are captured
 # (`prepare_version`), and the copy is long over when the first upload starts. Should a copy still
-# get through, the refusal no longer fails an upload that landed: tidy_app_store_screenshots removes
-# the copies and sorts the shelves after the last locale.
+# get through, the refusal no longer fails an upload that landed: tidy_app_store_screenshots sorts the
+# shelves after the last locale, and names the one holding the copy for its locale to be sent again.
 #
 # The Mac app's go up the same way, under its own app_identifier with deliver's `osx` platform.
 def upload_app_store_screenshots(api_key, screenshots_path, locale, app_identifier: APP_BUNDLE_ID, platform: "ios")
@@ -1107,7 +1124,8 @@ def upload_app_store_screenshots(api_key, screenshots_path, locale, app_identifi
     end
     # Only finish_screenshots sorts after the last locale.
     if tolerated && locale
-      UI.important("Once every locale is in, run `fastlane ios finish_screenshots` to sort the shelves")
+      lanes = platform == "osx" ? "mac" : "ios"
+      UI.important("Once every locale is in, run `fastlane #{lanes} finish_screenshots` to sort the shelves")
     end
   end
 end
@@ -1117,19 +1135,6 @@ def app_store_shelves(version)
   version.get_app_store_version_localizations.map do |localization|
     [localization, localization.get_app_screenshot_sets]
   end
-end
-
-# What comes after the last screenshot upload: the version is tidied up, and checked for a locale
-# left with no screenshots at all. The check runs even when the tidy-up fails, since such a locale
-# is what the `submit` lane would then leave unsubmitted.
-def finish_app_store_screenshots
-  tidy_app_store_screenshots
-ensure
-  # deliver deletes every existing screenshot before re-uploading (overwrite_screenshots: true),
-  # so an upload that failed partway — the "Screenshot Set Already Exists!" race once its retries
-  # ran out, say — can leave a locale with none at all, which Apple rejects at review submission
-  # with a bare "is not in valid state": upload that locale again before the version is submitted.
-  report_app_store_screenshots_completeness(app_store_listing_locales)
 end
 
 # Runs the block again when it fails with an error whose message includes `message`: `attempts`
@@ -1163,18 +1168,15 @@ rescue => e
   true
 end
 
-# Removes, shelf by shelf, the duplicate screenshots the uploads leave on the editable version, then
-# puts each shelf in file-name order, the order they are staged in — what deliver does at the end
-# of an upload, and what a per-locale upload can't be left to (see upload_app_store_screenshots).
-# App Store Connect publishes a screenshot's checksum asynchronously, and deliver's post-upload check
-# reads it to decide what landed; when it lags, deliver calls the screenshot missing and uploads it
-# again, so a shelf ends up with the same file twice (2.9.0 shipped four such pairs, all in pt-BR).
-# Screenshot order is the shelf order, so the later copy is the stray. A copy of the previous
-# version's screenshot left by the version copy race goes the same way, provided it sits behind the
-# new upload. App Store Connect finishes deleting a little after it reports a screenshot gone, so a
-# shelf just rid of one is reordered up to SCREENSHOT_REORDER_ATTEMPTS times. A shelf it refuses to
-# tidy up doesn't stop the others; the error is raised once every shelf was tried. Idempotent: a
-# clean version is a no-op.
+# Puts every shelf of the editable version in file-name order, the order they are staged in — what
+# deliver does at the end of an upload, and what a per-locale upload can't be left to (see
+# upload_app_store_screenshots) — then checks that each is as it was staged, and fails naming the ones
+# that aren't. A shelf App Store Connect refuses to sort doesn't stop the others.
+#
+# It removes nothing. deliver uploads a screenshot again when App Store Connect has not published its
+# checksum yet, so a shelf can list the same file twice (2.9.0 shipped four such pairs, all in pt-BR).
+# Those can be one screenshot under two ids, and deleting either deletes both: Blitz Split's tidy-up
+# took a file off a shelf that way. Sending the locale again is what puts such a shelf right.
 def tidy_app_store_screenshots(app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   require "naturally"
 
@@ -1182,39 +1184,69 @@ def tidy_app_store_screenshots(app_identifier: APP_BUNDLE_ID, platform: Spaceshi
   version = app.get_edit_app_store_version(platform: platform)
   UI.user_error!("No editable App Store version to tidy screenshots up on") if version.nil?
 
-  removed = 0
-  sorted = 0
-  refused = []
-  app_store_shelves(version).each do |localization, sets|
-    sets.each do |set|
-      shelf = "#{localization.locale}/#{set.screenshot_display_type}"
-      begin
-        strays = set.app_screenshots.group_by(&:file_name).flat_map { |_, copies| copies.drop(1) }
-        strays.each do |stray|
-          UI.important("Removing duplicate #{shelf}/#{stray.file_name}")
-          stray.delete!
-          removed += 1
-        end
-
-        remaining = set.app_screenshots - strays
-        sorted_ids = Naturally.sort(remaining, by: :file_name).map(&:id)
-        next if remaining.map(&:id) == sorted_ids
-
-        attempts = strays.empty? ? 1 : SCREENSHOT_REORDER_ATTEMPTS
-        retrying_on(SCREENSHOT_REORDER_REFUSED_MESSAGE, attempts: attempts, wait_seconds: SCREENSHOT_REORDER_WAIT_SECONDS) do
-          set.reorder_screenshots(app_screenshot_ids: sorted_ids)
-        end
-        UI.message("Sorted #{shelf}")
-        sorted += 1
-      rescue => e
-        UI.error("Could not tidy #{shelf} up: #{e.message.lines.first.strip}")
-        refused << shelf
-      end
+  localizations = app_store_shelves(version)
+  shelves = localizations.flat_map do |localization, sets|
+    sets.map do |set|
+      shelf = read_app_store_shelf(localization.locale, set)
+      sort_app_store_shelf(set, shelf) ? read_app_store_shelf(localization.locale, set) : shelf
     end
   end
 
-  UI.success("Removed #{removed} duplicate screenshot(s) and sorted #{sorted} shelf(s) on App Store Connect")
-  UI.user_error!("App Store Connect refused to tidy #{refused.join(', ')} up") if refused.any?
+  check_app_store_shelves(
+    platform: platform == Spaceship::ConnectAPI::Platform::MAC_OS ? "mac" : "ios",
+    locales: localizations.map { |localization, _| localization.locale },
+    shelves: shelves,
+  )
+end
+
+# One shelf as shelves.mjs takes it: every screenshot it lists, in shelf order. Read in full, since a
+# shelf comes with the first 10 alone and one that lists a file twice holds 11. isWhole is false when
+# the shelf's order and its screenshots' details don't name the same ones.
+def read_app_store_shelf(locale, set)
+  client = Spaceship::ConnectAPI.tunes_request_client
+  read = lambda do |path|
+    pages = client.get("v1/appScreenshotSets/#{set.id}/#{path}", { limit: APP_STORE_SHELF_PAGE_SIZE }).all_pages
+    pages.flat_map { |page| page.body.fetch("data") }
+  end
+  ids = read.call("relationships/appScreenshots").map { |screenshot| screenshot.fetch("id") }
+  attributes = read.call("appScreenshots").to_h { |screenshot| [screenshot.fetch("id"), screenshot.fetch("attributes")] }
+  screenshots = ids.select { |id| attributes.key?(id) }.map do |id|
+    { id: id, fileName: attributes[id]["fileName"], state: attributes[id].dig("assetDeliveryState", "state") }
+  end
+  # An id the order lists twice is a shelf listing a file twice, which the check names, not a read cut short.
+  { locale: locale, shelf: set.screenshot_display_type, isWhole: ids.uniq.sort == attributes.keys.sort, screenshots: screenshots }
+rescue => e
+  UI.error("Could not read #{locale}/#{set.screenshot_display_type}: #{e.message.lines.first.to_s.strip}")
+  { locale: locale, shelf: set.screenshot_display_type, isWhole: false, screenshots: [] }
+end
+
+# Returns whether an order was sent, so the shelf has to be read again. One that wasn't read whole is
+# left alone: App Store Connect refuses an order that leaves a screenshot out.
+def sort_app_store_shelf(set, shelf)
+  screenshots = shelf[:screenshots]
+  return false unless shelf[:isWhole] && screenshots.all? { |screenshot| screenshot[:fileName] }
+
+  sorted = Naturally.sort_by(screenshots) { |screenshot| screenshot[:fileName] }
+  # By name: sort_by isn't stable, and two entries of one file swapped are no order to send.
+  return false if sorted.map { |screenshot| screenshot[:fileName] } == screenshots.map { |screenshot| screenshot[:fileName] }
+
+  UI.message("Sorting #{shelf[:locale]}/#{shelf[:shelf]}")
+  set.reorder_screenshots(app_screenshot_ids: sorted.map { |screenshot| screenshot[:id] })
+  true
+rescue => e
+  UI.error("Could not sort #{shelf[:locale]}/#{shelf[:shelf]}: #{e.message.lines.first.to_s.strip}")
+  true
+end
+
+# Fails naming every shelf that isn't as staged. What a shelf should hold is decided, and tested, in
+# listing-art/shelves.mjs, so this needs Node.
+def check_app_store_shelves(read)
+  Dir.mktmpdir("app-store-shelves-") do |dir|
+    file = File.join(dir, "read.json")
+    File.write(file, JSON.generate(read))
+    script = File.join(File.expand_path(".."), "scripts/store-screenshots/listing-art/shelves.mjs")
+    sh("node", script, file, error_callback: ->(_) { UI.user_error!("The shelves on App Store Connect aren't as staged: they are listed above") })
+  end
 end
 
 # The locales among `locales` whose editable App Store version has no screenshot at all right now,
