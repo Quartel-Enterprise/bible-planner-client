@@ -15,6 +15,7 @@ on:
     paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
+      - '.github/actions/select-xcode/**'
       - 'iosApp/**'
       - 'shared/**'
       - 'feature/**'
@@ -33,6 +34,7 @@ on:
     paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
+      - '.github/actions/select-xcode/**'
       - 'iosApp/**'
       - 'shared/**'
       - 'feature/**'
@@ -89,11 +91,8 @@ jobs:
         with:
           fetch-depth: 1
 
-      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
-      - name: Select Xcode 27
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '^27.1'
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
 
       # The Xcode project's "Compile Kotlin Framework" build phase runs
       # ./gradlew :shared:embedAndSignAppleFrameworkForXcode, which inherits this job's environment:
@@ -215,11 +214,8 @@ jobs:
         with:
           fetch-depth: 1
 
-      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
-      - name: Select Xcode 27
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '^27.1'
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
 
       # The Xcode project's "Compile Kotlin Framework" build phase runs Gradle with this job's environment, as in
       # xcode-build.

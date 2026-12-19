@@ -153,8 +153,8 @@ build nothing and stay on `macos-latest`, which has Xcode 26. Two things ask for
   (`Undefined symbols … AVFoundation`).
 
 Both apps then build with one Xcode, so Swift code needs no `#if compiler` for an API of the iOS 27
-SDK, only `if #available`. The four jobs select `^27.1`, the first Xcode with the SDK the code uses, so
-an image without it fails at that step; a local build needs it too
+SDK, only `if #available`. The four jobs select Xcode through `.github/actions/select-xcode`: `^27.1`, the
+first with the SDK the code uses, so an image without it fails at that step; a local build needs it too
 ([prerequisites](getting-started.md)). When Apple or a Kotlin release asks for a newer SDK, move all
 four jobs together.
 
@@ -658,8 +658,9 @@ everything else on it is slower.
 
 What would shorten it, each at a price that is not the build's to pay on its own:
 
-- **A larger runner.** `macos-latest-xlarge` is the M2 Pro above, every time. It is billed per
-  minute on a public repository too, and needs a plan that offers larger runners.
+- **A larger runner.** `macos-latest-xlarge` is the M2 Pro above, every time, but has Xcode 26, which
+  `ios-build` refuses: it would take `xcode-27-xlarge`, not measured here. They are billed per minute
+  on a public repository too, and need a plan that offers larger runners.
 - **The release binary cache** (`kotlin.native.binary.enableReleaseBinaryCache`). Each module is
   compiled into a cache of its own instead of all together: 10 minutes on the M1 instead of 26,
   7 on the M2 Pro instead of 10, 37 seconds locally once the caches exist. It gives up link-time

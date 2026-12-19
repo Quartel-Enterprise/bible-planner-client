@@ -309,7 +309,7 @@ jobs:
     runs-on: xcode-27
     environment: Production
     env:
-      # As macos-build, which signs with the same identity on the same image.
+      # fastlane reads the signing identity's name, "Antônio Vieira", with a US-ASCII regex otherwise.
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
     steps:
@@ -330,11 +330,8 @@ jobs:
           ref: ${{ needs.plan.outputs.notes_ref }}
           fetch-depth: 1
 
-      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
-      - name: Select Xcode 27
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '^27.1'
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
 
       - name: Bump version
         run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
@@ -537,11 +534,8 @@ jobs:
           ref: ${{ needs.plan.outputs.notes_ref }}
           fetch-depth: 1
 
-      # 27.1 at least, the first with the SDK the Swift code uses (docs/getting-started.md).
-      - name: Select Xcode 27
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '^27.1'
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
 
       # As iOS: Apple refuses a suffixed version string, so a beta keeps the plain X.Y.Z.
       - name: Bump version
