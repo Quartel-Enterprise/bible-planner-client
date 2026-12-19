@@ -1,10 +1,18 @@
 // What Google Play asks of a preview video, and what keeps each locale's video true to its app, checked on the
 // locales' files: nothing here needs a recording.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
+import { parseCopy, TABLES } from "../store-screenshots/tables.mjs";
 import { playLocalesOf, readVideos, secondsOf, shotSecondsOf } from "./locales.mjs";
 
 const SCREEN = { width: 1080, height: 2400 };
+// The screenshots' titles (docs/store-listing-screenshots.md), which the chat's shares with the video.
+const COPY = parseCopy(readFileSync(join(TABLES, "listing-art/copy.tsv"), "utf8"));
+// "AI" puts some readers off, so the chat's title and line never say it.
+// Case-sensitive: Portuguese's "ia" (went) is a word of its own.
+const AI = /(?<!\p{L})(AI|IA)(?!\p{L})|[Aa]rtificia\p{L}*/u;
 // Prices, rankings and calls to action Play refuses, in the three languages.
 const REFUSED = /#\s?1(?!\d)|(?<!\p{L})(gr[aá]tis|gratuit\p{L}*|free|baix(e|ar|a|ando)|downloads?|desc[aá]rg\p{L}*|inst[aá]l\p{L}+|melhor(es)?|mejor(es)?|best|n([ºo°.]|[uú]mero|umber)\s?(1|um|uno|one)|ofertas?|sale)(?!\p{L})/iu;
 // Spanish has no narrated Bible version.
@@ -19,6 +27,11 @@ test("the words Play refuses are found however they are written", () => {
 test("the narration's words are found however they are written", () => {
   assert.deepEqual(["Escúchala", "Escucha", "La narración", "Listening"].filter((text) => !NARRATION.test(text)), []);
   assert.deepEqual(["Resalta y anota", "Planner Bíblico"].filter((text) => NARRATION.test(text)), []);
+});
+
+test("the words for AI are found however they are written", () => {
+  assert.deepEqual(["Ask the AI.", "Pergunte à IA", "Inteligencia artificial", "AI-powered"].filter((text) => !AI.test(text)), []);
+  assert.deepEqual(["Eu ia ler", "Go deeper.", "Vá mais fundo.", "Ve más a fondo."].filter((text) => AI.test(text)), []);
 });
 
 for (const [locale, video] of readVideos()) {
@@ -65,6 +78,13 @@ for (const [locale, video] of readVideos()) {
         assert.ok(x >= 0 && y >= 0 && x + w <= SCREEN.width && y + h <= SCREEN.height, JSON.stringify({ x, y, w, h }));
       }
     }
+  });
+
+  test(`${locale}: the chat's title is the screenshots', and neither it nor its line says AI`, () => {
+    const chat = video.shots.findIndex(({ steps }) => steps.some(({ img }) => img === "chat.png"));
+    assert.ok(chat >= 0, "no shot shows the chat");
+    assert.deepEqual(video.shots[chat].title, COPY.get(locale)?.get("chat")?.title);
+    assert.deepEqual([...video.shots[chat].title, video.lines[chat]].filter((text) => AI.test(text)), []);
   });
 
   test(`${locale}: some Play listing shows it`, () => {
