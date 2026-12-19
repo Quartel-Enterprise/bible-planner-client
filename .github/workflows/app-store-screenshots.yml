@@ -133,13 +133,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       # App Store Connect copies the previous version's screenshots onto a new one for a while, and an upload that
       # starts meanwhile leaves strays on the shelves.
@@ -179,13 +174,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Download the set
         uses: actions/download-artifact@v8
@@ -229,13 +219,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       # The lane asks listing-art/shelves.mjs whether the shelves are as staged.
       - name: Setup Node
