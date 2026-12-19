@@ -98,19 +98,6 @@ A retried `android-build`, `ios-build` or `macos-build` builds the commit `plan`
 is by then: a build that failed for something in the code needs the fix merged and a new run. The
 other jobs check out `main`, so a lane fixed there (`fastlane/Fastfile`) reaches the retry.
 
-### The Mac alone
-
-`finalize` tags the release once both phone apps are in, also when the Mac's jobs failed. A Mac build
-that needs a fix then catches up in a run of its own: merge the fix and start the workflow with `macos`
-alone. `plan` takes the version and the build number of the last release, which `main` has, in place
-of the next ones, and nothing is tagged or committed again. It refuses the run once
-`release-notes/unreleased/` has a note: `main` then holds changes that version didn't ship, and the Mac
-goes out with the next release.
-
-```bash
-gh workflow run release.yml -f android=false -f ios=false -f macos=true
-```
-
 The signed binaries are kept as artifacts for one day and the screenshots for seven, so a retry has
 to happen within that window. After it, start a new run.
 
@@ -120,6 +107,26 @@ already holds the run's versionCode, so the bump has to reach `main`. Re-run the
 within the artifacts' day; `finalize` comes back after them and finds the release published. The screenshot jobs
 are the exception to everything above: they never hold a release, see
 [Store listing screenshots](#store-listing-screenshots).
+
+### The Mac alone
+
+`finalize` tags the release once both phone apps are in, also when the Mac's jobs failed. A Mac build
+that needs a fix then catches up in a run of its own: merge the fix and start the workflow with `macos`
+alone. `plan` takes the version and the build number of the last release, which `main` has, in place
+of the next ones, and nothing is tagged or committed again. It refuses the run once
+`release-notes/unreleased/` has a note, or once a pre-release moved `main`'s versionCode past the
+release's: `main` then holds changes that version didn't ship, and the Mac goes out with the next
+release.
+
+It catches up only with a Mac build that never reached App Store Connect, one whose `macos-build` or
+`macos-upload` failed. App Store Connect holds a build number once it took the package, even one it
+then found invalid: `macos-upload` skips a build it already holds, so a fixed package of the same
+number would never go up, and `macos-submit` would send the old one. A Mac build that needs a fix
+after it was uploaded goes out with the next release.
+
+```bash
+gh workflow run release.yml -f android=false -f ios=false -f macos=true
+```
 
 ## Triggering a release
 

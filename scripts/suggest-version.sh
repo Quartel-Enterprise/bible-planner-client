@@ -17,7 +17,8 @@
 # When MAC_ALONE=true, the run releases the Mac app alone, to catch up with a
 # release its Mac jobs failed in: it takes the versionName and the versionCode of
 # version.xcconfig as they are, and is refused once main has release notes the
-# last release didn't tell, whose changes no other store has yet.
+# last release didn't tell, whose changes no other store has yet, or once a
+# pre-release moved the versionCode past the tagged release's.
 #
 # When PRERELEASE=true, also computes `display_version` as X.Y.Z-beta-N where N
 # is the next number after the existing X.Y.Z-beta-* tags. Otherwise
@@ -61,6 +62,13 @@ if [[ "${MAC_ALONE:-false}" == "true" ]]; then
   fi
   if ! git rev-parse -q --verify "refs/tags/${current_version}" > /dev/null; then
     echo "Error: ${current_version} has no tag, so there is no release for the Mac to catch up with" >&2
+    exit 1
+  fi
+  # A pre-release commits its versionCode and leaves the versionName at the last stable, whose tag
+  # then still exists: the build number must be the one the tagged release shipped.
+  tagged_code="$(git show "refs/tags/${current_version}:${VERSION_FILE}" | grep -E '^versionCode=' | cut -d= -f2 || true)"
+  if [[ "$tagged_code" != "$current_code" ]]; then
+    echo "Error: main's versionCode ${current_code} is not the one ${current_version} shipped (${tagged_code:-unknown}): a pre-release came after it, release the Mac with Android and iOS" >&2
     exit 1
   fi
   if [[ -n "$(git ls-files 'release-notes/unreleased/*.json')" ]]; then
