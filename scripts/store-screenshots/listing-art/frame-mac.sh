@@ -5,7 +5,7 @@
 #   ./scripts/store-screenshots/listing-art/frame-mac.sh
 #   ART_LOCALES=pt-BR ./scripts/store-screenshots/listing-art/frame-mac.sh
 #
-# 1. capture-mac.sh photographs the seeded Mac app's window, every screen of screens.tsv with no tab to tap, into
+# 1. capture-mac.sh photographs the seeded Mac app's window, every screen of screens.tsv, into
 #    build/outputs/swiftui-screenshot-captures/. SKIP_MAC_CAPTURES=true draws the captures already there.
 # 2. compose.mjs draws the Mac's canvas into store_listings/listing-art/mac/.
 # 3. stage-mac.mjs copies it to fastlane/screenshots_mac/<locale>/.

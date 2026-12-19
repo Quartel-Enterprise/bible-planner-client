@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readLocales } from "../tables.mjs";
+import { SCREENS } from "./compose.mjs";
 import { ASSETS, assetsOf, parseSearchCopy } from "./search-art.mjs";
 
 test("search-copy.tsv has every word of every image in every language of locales.tsv", () => {
@@ -21,4 +22,15 @@ test("a run draws one store's images or all of them", () => {
   assert.deepEqual(assetsOf("app-store"), ["header", "search-results"]);
   assert.deepEqual(assetsOf(undefined), Object.keys(ASSETS));
   assert.throws(() => assetsOf("mac"), /ART_STORE is app-store or play/);
+});
+
+test("Apple's images show no Pro screen, since a crop can leave its badge out", () => {
+  for (const name of assetsOf("app-store")) {
+    assert.deepEqual(ASSETS[name].phones.map(([screen]) => screen).filter((screen) => SCREENS[screen].pro), [], name);
+  }
+});
+
+test("search-copy.tsv refuses a language written twice", () => {
+  const row = "es\tName\tHeader\tSearch\tFeature\tDay\tBook\tOne|Two";
+  assert.throws(() => parseSearchCopy(`# tag\tname\theader\tsearch\tfeature\tday\tbook\tchips\n${row}\n${row}\n`), /has es twice/);
 });

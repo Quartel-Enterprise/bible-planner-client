@@ -58,12 +58,12 @@ test("stages nothing while a device lacks an image", () => {
   assert.deepEqual(readdirSync(metadata), []);
 });
 
-test("stages nothing while a language has no feature graphic", () => {
+test("names a missing feature graphic and a missing image together", () => {
   const metadata = mkdtempSync(join(tmpdir(), "metadata-"));
 
   assert.throws(
-    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es"), search: drawnGraphic("pt-BR"), metadata }),
-    /no feature graphic in es/,
+    () => planPlayStaging({ locales: [SPANISH], art: drawnArt("es", { leaveOut: "play_phone/01_plan" }), search: drawnGraphic("pt-BR"), metadata }),
+    /es lacks feature-graphic\.png: run search-art\.mjs[\s\S]*play_phone es lacks 01_plan\.png/,
   );
   assert.deepEqual(readdirSync(metadata), []);
 });

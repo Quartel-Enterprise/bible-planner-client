@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
@@ -52,7 +53,8 @@ internal fun EpisodePlayerStoreScreenshotContent(locale: String) {
 
 @Composable
 private fun StoreScreenshotSurface(content: @Composable () -> Unit) {
-    loadSamplePictures()
+    // Why: the loader is built and installed once for the shot, not again on every recomposition.
+    remember { installSampleImageLoader() }
     AppTheme(
         theme = Theme.DARK,
         contrastType = ContrastType.Standard,
@@ -69,7 +71,7 @@ private fun StoreScreenshotSurface(content: @Composable () -> Unit) {
 
 // Why: the capture doesn't wait for a picture that loads on another thread, so each is read where it is asked for.
 @OptIn(DelicateCoilApi::class)
-private fun loadSamplePictures() {
+private fun installSampleImageLoader(): ImageLoader {
     val imageLoader = ImageLoader
         .Builder(RuntimeEnvironment.getApplication())
         .coroutineContext(Dispatchers.Unconfined)
@@ -84,4 +86,5 @@ private fun loadSamplePictures() {
             }
         }.build()
     SingletonImageLoader.setUnsafe(imageLoader)
+    return imageLoader
 }

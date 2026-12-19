@@ -62,8 +62,8 @@ jobs:
       - name: Install the art's fonts
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends fonts-inter fonts-roboto
 
-      # Robolectric draws the bare native screens, compose.mjs frames them and stage-play.mjs
-      # stages them under fastlane/metadata/android/<locale>/images/.
+      # Robolectric draws the bare native screens, compose.mjs frames them, search-art.mjs
+      # draws the feature graphic and stage-play.mjs stages them under fastlane/metadata/android/<locale>/images/.
       - name: Render the screenshots
         run: ./scripts/store-screenshots/listing-art/frame-play.sh
 

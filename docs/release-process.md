@@ -309,14 +309,11 @@ workflow once the AAB is on the production track with a completed rollout. That 
 non-blocking, so a failure never holds the binary.
 
 The App Store's are not part of the release: they are captured from the SwiftUI app on a Mac's
-simulator, looked at, and uploaded by hand with `fastlane ios upload_screenshots` while the version
-is editable (see [Store listing screenshots](store-listing-screenshots.md#how-they-reach-the-stores)).
+simulator, looked at, and sent by hand through the `app-store-screenshots` workflow **before** the release is
+dispatched (see [Sending a set made on a Mac](store-listing-screenshots.md#sending-a-set-made-on-a-mac)).
 `ios-prepare-version` creates the version right after the gate, and App Store Connect copies the
 previous version's screenshots onto it, so `ios-submit` submits with those when nobody uploaded new
-ones. To upload new ones, do it before `ios-submit` runs, or release with `submit_for_review`
-off. The Mac's are captured from the Mac app's window and uploaded by hand the same way, with
-`fastlane mac upload_screenshots` while `macos-prepare-version`'s version is editable, before
-`macos-submit` runs. The `submit` lane leaves the build unsubmitted when a locale has no screenshots at all, which
+ones. The Mac's are captured from the Mac app's window and go in the same set, onto the Mac's version. The `submit` lane leaves the build unsubmitted when a locale has no screenshots at all, which
 Apple would refuse to review: upload that locale's, then submit from App Store Connect or re-run
 `ios-submit`.
 
@@ -423,8 +420,8 @@ them.
    The release sends the description and the keywords from `fastlane/metadata`, and the
    `store-listing` workflow sends them between releases. App Store Connect copied the support and
    marketing URLs from iOS when it made the platform.
-3. The Mac screenshots, `fastlane mac upload_screenshots`, once the version exists
-   (`fastlane mac prepare_version` with `APP_VERSION`, or the release's `macos-prepare-version`).
+3. The Mac screenshots, through the `app-store-screenshots` workflow, which creates the version it is given
+   ([Sending a set made on a Mac](store-listing-screenshots.md#sending-a-set-made-on-a-mac)).
 
 The App Store Connect API key, the match passphrase and its SSH key are the iOS release's
 secrets, unchanged.
@@ -563,7 +560,7 @@ To bump versions outside the pipeline (Android, iOS and macOS at once):
 | Item | Value |
 |------|-------|
 | Workflow | `.github/workflows/release.yml` |
-| Fastlane lanes | `fastlane/Fastfile` (`android build`, `upload`, `upload_screenshots`, `upload_data_safety`; `ios build`, `upload`, `upload_screenshots`, `finish_screenshots`, `submit`, `prepare_version`; `mac build`, `upload`, `submit`, `prepare_version`, `upload_screenshots`) |
+| Fastlane lanes | `fastlane/Fastfile` (`android build`, `upload`, `upload_screenshots`, `upload_data_safety`; `ios build`, `upload`, `upload_screenshots`, `finish_screenshots`, `submit`, `prepare_version`; `mac build`, `upload`, `submit`, `prepare_version`, `upload_screenshots`, `finish_screenshots`) |
 | iOS and macOS certificates | fastlane match — private repo `bible-planner-certs` |
 | Approval gate | `Production` GitHub Environment (required reviewers) |
 
