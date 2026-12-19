@@ -28,8 +28,7 @@ From [Add preview assets](https://support.google.com/googleplay/android-develope
 
 - **A little over 30 seconds.** Play sets no limit, but only the first 30 autoplay: the plan, the episodes and the study
   fit in them, with the episodes on screen within the first 10. In 27 the story felt rushed, and in 39 the voice kept
-  going silent: leave 1 to 2 seconds between lines. Scenes follow
-  one another with a push, not a whip.
+  going silent: leave 1 to 2 seconds between lines. Scenes follow one another with a push, not a whip.
 - **At least 80% of it is the app's real experience**: every screen is a recording of the app, never a mockup; only
   the end card is ours.
 - **No fingers on screen**, **no black bars**, a portrait video.
@@ -56,7 +55,7 @@ From [Add preview assets](https://support.google.com/googleplay/android-develope
 A debug build reads `files/store-video` at start (`StoreVideo.kt` in `shared/src/androidStoreScreenshots`), which
 `record.py` writes with `run-as`: a language tag, `dark` or `light`, and the code of the screen to open
 (`StoreScreenshotsScreen`). The app then runs on the seed the App Store captures share (`shared/src/storeScreenshots`:
-the plan read for 108 days in a row, Genesis 1, its study, a chat, every published series of episodes), signed out, on a
+the first day of the plan, Genesis 1-3, its study, a chat, every published series of episodes), signed out, on a
 fake Supabase, and on a Room and a DataStore of its own, so the developer's data outlives a run. Only a build with
 `-Pbibleplanner.storeScreenshots=true` compiles any of it; every other APK, a release's included, has the no-op twin in
 `androidStoreScreenshotsOff`.
@@ -86,10 +85,10 @@ as read, what explains it, and the name. The first frame already shows the quest
 holds only what can be read while it is up. The sample reader is on the first day of the plan
 (`StoreScreenshotsReader.FIRST_DAY`), not weeks in as in the screenshots, so the screen answers the question.
 
-**Say only what the recording shows**, and keep the titles in step with
-`scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. The opening's question and the
-chat's title are the exceptions: neither the chat's title nor its line says "AI", which puts some readers off, and both speak of studying at one's own pace. Titles fade in and rise a little, with no
-per-word bounce or blur.
+**Say only what the recording shows.** The titles start from `scripts/store-screenshots/listing-art/copy.tsv`, which the
+user approved, reworded where the story needs it. Neither the chat's title nor its line says "AI", which puts some
+readers off: both speak of studying at one's own pace. Titles fade in and rise a little, with no per-word bounce or
+blur.
 
 **Spanish has no narration**: the app narrates no Spanish Bible version, so the es video shows highlights and notes in
 that shot's place, and a test refuses the word.
@@ -127,7 +126,8 @@ empty one: it would take the video off the listing.
   set `hw.lcd.height=2400` and drop its `skin` lines.
 - **Another language moves the layout**: check each card's rectangle on its frame (`public/*.png`) before trusting it.
 - **Nothing else should load the Mac while it records**: a busy emulator stalls the app and the scrolls stutter.
-- **The emulator is put back as it was**: the animation scales, Show taps, demo mode and the suspended apps.
+- **The emulator is put back as it was**: the animation scales, Show taps, demo mode, the dark theme and the suspended
+  apps.
 - **A drag must not start on something that a long press opens.**
 - **Remotion's license** is free for individuals and companies of up to three people
   ([remotion.pro](https://www.remotion.pro/license)).
