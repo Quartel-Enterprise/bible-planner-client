@@ -11,10 +11,6 @@
     "takes": 4,
     "take": 2
   },
-  "music": {
-    "prompt": "Warm, hopeful, gentle instrumental for the preview video of a Bible reading app. Soft felt piano, light acoustic guitar picking, airy pads, subtle warm bass and light brushed percussion that builds a little, around 92 BPM, peaceful and optimistic, modern. Sits under a voiceover: sparse arrangement, no lead melody fighting the voice. Clean ending with a soft final chord.",
-    "seconds": 42
-  },
   "lines": [
     "¿Empezaste a leer la Biblia y la dejaste a la mitad?",
     "Aquí vuelves a empezar, solo con la lectura de hoy.",

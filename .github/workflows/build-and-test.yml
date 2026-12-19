@@ -171,6 +171,11 @@ jobs:
       - name: Assemble the Android release and run the app's unit tests
         run: ./gradlew :androidApp:assembleRelease :androidApp:testDebugUnitTest
 
+      # Only a build with this flag compiles the store video's sample reading (docs/store-video.md), and nobody makes one
+      # until the next video: a change that breaks it has to show here.
+      - name: Compile the store video's sample reading
+        run: ./gradlew :shared:compileAndroidMain -Pbibleplanner.storeScreenshots=true
+
       # The native screens' unit tests render the Play listing shots of the screens that moved to
       # android/* (see docs/store-listing-screenshots.md), so a shot that stops rendering fails the
       # pull request. A step of their own, after R8: a Robolectric JVM next to R8 and the daemons

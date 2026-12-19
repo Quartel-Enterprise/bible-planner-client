@@ -11,6 +11,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
+source "$HERE/common.sh"
 LOCALE=${1:?usage: generate.sh <locale> [--skip-record] [scene ...]}
 shift
 RECORD=1
@@ -47,20 +48,18 @@ fi
 "$VENV/bin/python" -I "$HERE/record.py" "$LOCALE" --stills
 
 "$VENV/bin/python" -I "$HERE/elevenlabs.py" narration "$LOCALE"
-"$VENV/bin/python" -I "$HERE/elevenlabs.py" music "$LOCALE"
+"$VENV/bin/python" -I "$HERE/elevenlabs.py" music
 "$VENV/bin/python" -I "$HERE/elevenlabs.py" prepare "$LOCALE"
 
 # The end card's icon and the two sound effects, made here so no binary lives in the repository.
-cp "$ROOT/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/bible_planner_logo.png" "$PUBLIC/icon.png"
+copy_icon
 ffmpeg -y -v error -f lavfi -i "anoisesrc=d=0.55:c=pink:a=0.6:seed=7" \
   -af "highpass=f=250,lowpass=f=3500,afade=t=in:d=0.3:curve=exp,afade=t=out:st=0.3:d=0.25,volume=0.5,aformat=channel_layouts=stereo" \
   "$PUBLIC/whoosh.wav"
 ffmpeg -y -v error -f lavfi -i "sine=f=660:d=0.18" -f lavfi -i "sine=f=1320:d=0.18" \
   -filter_complex "[0][1]amix=2,afade=t=out:d=0.17:curve=exp,volume=0.35,aformat=channel_layouts=stereo" "$PUBLIC/pop.wav"
 
-cd "$HERE/remotion"
-# A Remotion bump changes the lock: npm's own copy of it is then older, and the packages are installed again.
-[[ node_modules/.package-lock.json -nt package-lock.json ]] || npm ci --no-audit --no-fund
+enter_remotion
 npx remotion render src/index.ts StoreVideo "$OUT/raw.mp4" --props="$OUT/props.json" --public-dir="$PUBLIC" \
   --codec=h264 --crf=16 --log=error
 # -14 LUFS, YouTube's loudness, where the Play listing's video lives.

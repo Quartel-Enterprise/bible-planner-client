@@ -41,10 +41,10 @@ From [Add preview assets](https://support.google.com/googleplay/android-develope
 
 | Piece | What it does |
 |---|---|
-| [`locales/<locale>.json`](../scripts/store-video/locales/pt-BR.json) | Everything a language changes: the narration's lines, the voice, the music's prompt, the scenes to record and the shots the video plays (titles, steps, the lifted cards' rectangles) |
+| [`locales/<locale>.json`](../scripts/store-video/locales/pt-BR.json) | Everything a language changes: the narration's lines, the voice, the scenes to record and the shots the video plays (titles, steps, the lifted cards' rectangles) |
 | [`record.py`](../scripts/store-video/record.py) | Starts the app on the sample reading in that language, cleans the status bar, and records each scene |
 | [`retime.py`](../scripts/store-video/retime.py) | Turns each slow recorded drag into a smooth eased 60 fps scroll |
-| [`elevenlabs.py`](../scripts/store-video/elevenlabs.py) | The narration's takes and the music, then the chosen take for the render |
+| [`elevenlabs.py`](../scripts/store-video/elevenlabs.py) | The narration's takes and the music ([`music.json`](../scripts/store-video/music.json)), then the chosen take for the render |
 | [`remotion/`](../scripts/store-video/remotion/src/StoreVideo.tsx) | The composition, with [Remotion](https://www.remotion.dev), in the screenshots' blues (`theme.ts`) |
 | [`generate.sh`](../scripts/store-video/generate.sh) | All of it in order, then the loudness YouTube expects (-14 LUFS) |
 | [`thumbnail.sh`](../scripts/store-video/thumbnail.sh) | The YouTube thumbnails, 1280x720 and 1080x1920 (the one YouTube shows for a vertical video). Play's feature graphic is [the listing art's](store-listing-screenshots.md), not this one's |
@@ -106,7 +106,7 @@ that shot's place, and a test refuses the word.
   takes, to be picked by ear again.
 - **The voices**, picked by ear by the user among native speakers: Mayla for pt-BR, Lara for en-US, Liz for es, on
   `eleven_v4`.
-- **The music** is one prompt for the three, so one track: it is kept beside the locales' folders, not in each.
+- **The music** is one track for the three (`music.json`), kept beside the locales' folders, not in each.
 
 ## Publishing
 

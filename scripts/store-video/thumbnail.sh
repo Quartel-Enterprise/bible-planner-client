@@ -10,6 +10,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
+source "$HERE/common.sh"
 LOCALE=${1:?usage: thumbnail.sh <locale>}
 JSON="$HERE/locales/$LOCALE.json"
 OUT="$ROOT/build/store-video/$LOCALE"
@@ -31,10 +32,8 @@ node -e '
   fs.writeFileSync(out, JSON.stringify(props));
 ' "$JSON" "$PUBLIC" "$OUT/thumbnail-props.json"
 
-cp "$ROOT/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/bible_planner_logo.png" "$PUBLIC/icon.png"
-cd "$HERE/remotion"
-# A Remotion bump changes the lock: npm's own copy of it is then older, and the packages are installed again.
-[[ node_modules/.package-lock.json -nt package-lock.json ]] || npm ci --no-audit --no-fund
+copy_icon
+enter_remotion
 # One bundle for the two stills, instead of each still bundling the project again
 BUNDLE="$OUT/thumbnail-bundle"
 rm -rf "$BUNDLE"

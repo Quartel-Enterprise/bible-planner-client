@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridHighlightMo
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineGridRowModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlin.math.ceil
 
 /*
  * Why: what the player draws of Genesis' free introduction, from its published script (bible-planner-media): the scene
@@ -42,7 +43,7 @@ internal enum class StoreScreenshotsTimeline {
                 ),
             )
 
-            PLAYING -> List(PASSAGES) { passage -> passage * PASSAGE_SECONDS }.flatMap { passageStart ->
+            PLAYING -> getPassageStarts(seconds).flatMap { passageStart ->
                 getOriginsLines(language).mapIndexed { index, text ->
                     createCue(
                         text = text,
@@ -58,18 +59,28 @@ internal enum class StoreScreenshotsTimeline {
                 imageCacheKey = SCENE,
                 motion = SceneMotionModel.ZOOM_IN,
                 fromSeconds = 0.0,
-                toSeconds = if (this == PLAYING) PLAYING_SCENE_SECONDS else seconds,
+                toSeconds = seconds,
             ),
         ),
-        elements = if (this == PLAYING) listOf(createParts(language)) else emptyList(),
+        elements = if (this == PLAYING) {
+            getPassageStarts(seconds).map { passageStart -> createParts(language, passageStart) }
+        } else {
+            emptyList()
+        },
         parts = emptyList(),
     )
 
-    private fun createParts(language: Language): TimelineElementModel = TimelineElementModel.Grid(
+    private fun getPassageStarts(seconds: Double): List<Double> =
+        List(ceil(seconds / PASSAGE_SECONDS).toInt()) { passage -> passage * PASSAGE_SECONDS }
+
+    private fun createParts(
+        language: Language,
+        passageStart: Double,
+    ): TimelineElementModel = TimelineElementModel.Grid(
         rows = listOf(
             TimelineGridRowModel(
                 label = getBookName(language),
-                appearsAtSeconds = PARTS_SECONDS,
+                appearsAtSeconds = passageStart + PARTS_SECONDS,
                 cells = getPartNames(language).mapIndexed { index, name ->
                     TimelineGridCellModel(
                         kicker = "${if (language == Language.ENGLISH) "Chs." else "Caps."} ${partChapters[index]}",
@@ -81,12 +92,12 @@ internal enum class StoreScreenshotsTimeline {
         highlights = listOf(
             TimelineGridHighlightModel(
                 column = 0,
-                fromSeconds = ORIGINS_SECONDS,
-                toSeconds = PLAYING_SCENE_SECONDS,
+                fromSeconds = passageStart + ORIGINS_SECONDS,
+                toSeconds = passageStart + PASSAGE_SECONDS,
             ),
         ),
-        fromSeconds = PARTS_SECONDS,
-        toSeconds = PLAYING_SCENE_SECONDS,
+        fromSeconds = passageStart + PARTS_SECONDS,
+        toSeconds = passageStart + PASSAGE_SECONDS,
     )
 
     private fun createCue(
@@ -140,7 +151,5 @@ internal enum class StoreScreenshotsTimeline {
         private const val PARTS_SECONDS = 0.6
         private const val ORIGINS_SECONDS = 2.4
         private const val PASSAGE_SECONDS = 12.0
-        private const val PASSAGES = 5
-        private const val PLAYING_SCENE_SECONDS = PASSAGE_SECONDS * PASSAGES
     }
 }

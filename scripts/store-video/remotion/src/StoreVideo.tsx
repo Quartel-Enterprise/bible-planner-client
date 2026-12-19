@@ -1,5 +1,6 @@
 import { Backdrop, ProBadge } from './Backdrop';
 import { BEZEL_GRADIENT, BLUE, fontFamily, PHONE_SHADOW } from './theme';
+import timing from './timing.json';
 import {
   AbsoluteFill,
   Audio,
@@ -28,8 +29,9 @@ const BOX_LEFT = (1080 - BOX_W) / 2;
 const PHONE_TOP = 505;
 const PX = SCREEN_W / SRC_W; // a pixel of the recording -> a pixel of the phone's screen
 const PUSH = f(0.38);
-const VOICE_AT = f(0.25);
-const END_VOICE_AT = f(0.5);
+// How far into its shot a line starts, and the last one into the end card: elevenlabs.py checks the lines fit by them.
+const VOICE_AT = f(timing.voiceAtSeconds);
+const END_VOICE_AT = f(timing.endVoiceAtSeconds);
 
 // A rectangle of the recording, in its 1080x2400 pixels, lifted out of the screen while the screen holds still.
 // `rise` is how many pixels of the video it goes up, for one low on the screen to come to the middle.

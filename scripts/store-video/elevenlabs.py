@@ -1,7 +1,7 @@
 """The store preview video's narration and music, from ElevenLabs (docs/store-video.md).
 
     python elevenlabs.py narration <locale>   # every take of the script, into build/store-video/<locale>/voice/
-    python elevenlabs.py music <locale>       # the background track, into build/store-video/music-<hash>.mp3
+    python elevenlabs.py music                # the background track, into build/store-video/music-<hash>.mp3
     python elevenlabs.py prepare <locale>     # the chosen take, cut into its lines, and the music into public/; the render's props
 
 Spends credits of the ElevenLabs account the key belongs to, so it never asks twice for the same audio: each file is
@@ -21,6 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 API = "https://api.elevenlabs.io/v1"
+HERE = Path(__file__).parent
+TIMING = json.loads((HERE / "remotion/src/timing.json").read_text())  # when StoreVideo.tsx starts each line
 
 
 def key():
@@ -44,7 +46,7 @@ def post(path, body):
 
 
 def locale_paths(locale):
-    config = json.loads((Path(__file__).parent / "locales" / f"{locale}.json").read_text())
+    config = json.loads((HERE / "locales" / f"{locale}.json").read_text())
     base = ROOT / "build/store-video" / locale
     return config, base
 
@@ -126,19 +128,23 @@ def music_request(track):
     }
 
 
+def music_track():
+    """One track for every locale's video."""
+    return json.loads((HERE / "music.json").read_text())
+
+
 def music_file(track):
-    """Shared by the locales, whose videos have the same music."""
     return ROOT / "build/store-video" / f"music-{digest(music_request(track))}.mp3"
 
 
-def music(locale):
-    config, _ = locale_paths(locale)
-    out = music_file(config["music"])
+def music():
+    track = music_track()
+    out = music_file(track)
     if out.exists():
         print(f"{out.name} is already there")
         return
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(post("music?output_format=mp3_44100_192", music_request(config["music"])))
+    out.write_bytes(post("music?output_format=mp3_44100_192", music_request(track)))
     print(out)
 
 
@@ -149,11 +155,12 @@ def seconds(path):
 
 
 def check_lines_fit(locale, config, durations):
-    """The shots' lengths come from their steps, not from the lines, and StoreVideo.tsx starts each line 0.25 s into its
-    shot (the end card's 0.5 s in): a longer line would still be playing when the next one starts."""
+    """The shots' lengths come from their steps, not from the lines, and StoreVideo.tsx starts each line a moment into
+    its shot (timing.json): a longer line would still be playing when the next one starts."""
     lengths = [sum(step["to"] - step["from"] if step["kind"] == "play" else step["seconds"] for step in shot["steps"])
                for shot in config["shots"]]
-    room = [length - 0.25 for length in lengths] + [config["endSeconds"] - 0.5]
+    room = [length - TIMING["voiceAtSeconds"] for length in lengths]
+    room.append(config["endSeconds"] - TIMING["endVoiceAtSeconds"])
     late = [f"line {i + 1}: {spoken:.2f}s in {fits:.2f}s" for i, (spoken, fits) in enumerate(zip(durations, room))
             if spoken > fits]
     if late:
@@ -188,7 +195,7 @@ def prepare(locale):
                         f"atrim={start:.3f}:{end:.3f},asetpts=PTS-STARTPTS,{fades}", str(out)], check=True)
         durations.append(seconds(out))
     check_lines_fit(locale, config, durations)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(music_file(config["music"])), "-ar", "48000",
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(music_file(music_track())), "-ar", "48000",
                     str(public / "music.wav")],
                    check=True)
     video = {key: config[key] for key in ("shots", "endCard", "endSeconds")}
@@ -198,6 +205,9 @@ def prepare(locale):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("narration", "music", "prepare"):
+    if sys.argv[1:] == ["music"]:
+        music()
+    elif len(sys.argv) == 3 and sys.argv[1] in ("narration", "prepare"):
+        {"narration": narration, "prepare": prepare}[sys.argv[1]](sys.argv[2])
+    else:
         raise SystemExit(__doc__)
-    {"narration": narration, "music": music, "prepare": prepare}[sys.argv[1]](sys.argv[2])

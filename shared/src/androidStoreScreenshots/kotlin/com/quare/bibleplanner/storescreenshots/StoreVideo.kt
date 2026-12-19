@@ -33,6 +33,7 @@ import java.io.File
  */
 object StoreVideo {
     private const val FLAG = "store-video"
+    private const val FLAG_PARTS = 3
     private const val READY = "store-video.ready"
     private const val DATABASE = "store-video.db"
     private const val DATA_DIRECTORY = "store-video-data"
@@ -44,14 +45,10 @@ object StoreVideo {
     fun createModules(context: Context): List<Module> {
         val flag = File(context.filesDir, FLAG)
         if (!context.isDebuggable() || !flag.exists()) return emptyList()
-        val (languageTag, theme, screenCode) = flag.readText().trim().split(' ')
-        val language = getSampleLanguage(languageTag)
+        val run = readRun(flag) ?: return emptyList()
+        val language = getSampleLanguage(run.languageTag)
         val session = Session(
-            run = StoreScreenshotsRun(
-                languageTag = languageTag,
-                isDark = theme == "dark",
-                screen = StoreScreenshotsScreen.fromCode(screenCode),
-            ),
+            run = run,
             clock = StoreScreenshotsClock(),
             ready = File(context.filesDir, READY),
         )
@@ -126,9 +123,25 @@ object StoreVideo {
         }
     }
 
+    // Why: a flag a failed recording left half written would stop the app at every launch, so it is dropped.
+    private fun readRun(flag: File): StoreScreenshotsRun? {
+        val content = flag.readText().trim()
+        val parts = content.split(' ')
+        val screen = StoreScreenshotsScreen.entries.firstOrNull { it.code == parts.last() }
+        if (parts.size != FLAG_PARTS || screen == null) {
+            Logger.e { "Ignoring files/$FLAG, which names no screen of the sample reading: $content" }
+            flag.delete()
+            return null
+        }
+        return StoreScreenshotsRun(
+            languageTag = parts[0],
+            isDark = parts[1] == "dark",
+            screen = screen,
+        )
+    }
+
     // Why: highlights and notes stand in for the narration in Spanish, which the app narrates no version of.
     private fun getSeededScreens(run: StoreScreenshotsRun): List<StoreScreenshotsScreen> = listOf(
-        StoreScreenshotsScreen.EPISODES,
         if (getSampleLanguage(run.languageTag) == Language.SPANISH) {
             StoreScreenshotsScreen.ANNOTATIONS
         } else {
