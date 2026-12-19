@@ -249,7 +249,9 @@ def open_screen(config, screen):
 
 def snapshot():
     """What the recording changes on the emulator, for teardown to put back."""
+    night = (adb("shell", "cmd", "uimode", "night", capture=True) or "").strip().rsplit(" ", 1)[-1]  # "Night mode: no"
     return {
+        "night": night,
         "settings": [(table, key, (adb("shell", "settings", "get", table, key, capture=True) or "").strip())
                      for table, key, _ in SETTINGS],
         "preferences": run_as(f"cat {PREFERENCES} 2>/dev/null", check=False, capture=True) or "",
@@ -265,6 +267,8 @@ def setup(config):
     run_as(f"rm -f {FILES}/store-video.ready")
     for table, key, value in SETTINGS:
         adb("shell", "settings", "put", table, key, value)
+    # The system's own theme too, for the keyboard to match the app.
+    adb("shell", "cmd", "uimode", "night", "yes" if config["theme"] == "dark" else "no", capture=True)
     for command in DEMO:
         demo(*command)
     for package in SUSPENDED:
@@ -285,6 +289,8 @@ def teardown(saved):
                        input=saved["preferences"], text=True, check=False)
     else:
         run_as(f"rm -f {PREFERENCES}", check=False)
+    if saved["night"] in ("yes", "no", "auto"):
+        adb("shell", "cmd", "uimode", "night", saved["night"], check=False, capture=True)
     for table, key, value in saved["settings"]:
         if value in ("", "null"):
             adb("shell", "settings", "delete", table, key, check=False)
