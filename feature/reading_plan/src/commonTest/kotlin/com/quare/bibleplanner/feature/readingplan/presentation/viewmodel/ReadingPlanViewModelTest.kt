@@ -324,6 +324,7 @@ internal class ReadingPlanViewModelTest {
                 expected = 0,
                 actual = loaded().scrollToWeekNumber,
             )
+            assertFalse(loaded().scrollToWeekIsAutomatic)
         }
 
     @Test
