@@ -738,23 +738,25 @@ platform :mac do
     )
 
     # The package is written to build/macos/ so the workflow can hand it to the `upload` lane (a
-    # separate job). No shared scheme is committed: xcodebuild makes the macosApp one from the target.
+    # separate job).
     derived_data = File.join(repo_root, "build/derived_data")
-    build_mac_app(
-      project: File.join(repo_root, XCODE_PROJECT),
-      scheme: MAC_SCHEME,
-      configuration: "Release",
-      destination: "generic/platform=macOS",
-      export_method: "app-store",
-      output_directory: File.join(repo_root, "build/macos"),
-      output_name: "BiblePlanner",
-      derived_data_path: derived_data,
-      export_options: {
-        signingStyle: "manual",
-        provisioningProfiles: { MAC_BUNDLE_ID => profile },
-        installerSigningCertificate: MAC_INSTALLER_IDENTITY,
-      },
-    )
+    with_mac_scheme(File.join(repo_root, XCODE_PROJECT)) do
+      build_mac_app(
+        project: File.join(repo_root, XCODE_PROJECT),
+        scheme: MAC_SCHEME,
+        configuration: "Release",
+        destination: "generic/platform=macOS",
+        export_method: "app-store",
+        output_directory: File.join(repo_root, "build/macos"),
+        output_name: "BiblePlanner",
+        derived_data_path: derived_data,
+        export_options: {
+          signingStyle: "manual",
+          provisioningProfiles: { MAC_BUNDLE_ID => profile },
+          installerSigningCertificate: MAC_INSTALLER_IDENTITY,
+        },
+      )
+    end
 
     # As for iOS: the Xcode phase's upload is best effort on CI, so the dSYMs go to Crashlytics again
     # here. Non-fatal.
@@ -1128,6 +1130,23 @@ def upload_app_store_screenshots(api_key, screenshots_path, locale, app_identifi
       UI.important("Once every locale is in, run `fastlane #{lanes} finish_screenshots` to sort the shelves")
     end
   end
+end
+
+# Runs the block with the Mac app's scheme shared in the checkout. None is committed: xcodebuild makes
+# one per target, but gym reads only the shared ones and, finding none, takes the project's name for the
+# only scheme, so it archived iosApp in place of the Mac app. Removed after the block: with the Mac's
+# alone there, gym would no longer find iosApp.
+def with_mac_scheme(project_path)
+  target = Xcodeproj::Project.open(project_path).targets.find { |candidate| candidate.name == MAC_SCHEME }
+  UI.user_error!("No #{MAC_SCHEME} target in #{project_path}") unless target
+
+  scheme = Xcodeproj::XCScheme.new
+  scheme.add_build_target(target)
+  scheme.set_launch_target(target)
+  scheme.save_as(project_path, MAC_SCHEME, true)
+  yield
+ensure
+  FileUtils.rm_f(File.join(project_path, "xcshareddata/xcschemes", "#{MAC_SCHEME}.xcscheme"))
 end
 
 # Every localization of the version with its screenshot sets.
