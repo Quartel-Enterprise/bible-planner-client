@@ -246,6 +246,8 @@ jobs:
   finish:
     name: Remove the set
     needs: [send, tidy]
+    # Spelled out: without an `if`, a `prepare` that was skipped would skip this one too.
+    if: ${{ !cancelled() && needs.send.result == 'success' && needs.tidy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

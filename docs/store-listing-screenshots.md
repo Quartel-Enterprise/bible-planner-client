@@ -389,9 +389,7 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   workflow (`listing-art/frame-play.sh`, on Linux) after the AAB is on the production track with a
   completed rollout. It is non-blocking: a failure ships the release with the previous images,
   visibly, and never holds the binary. Betas, test tracks and drafts skip it.
-- **The Mac App Store's too**, with `APP_VERSION=X.Y.Z fastlane mac upload_screenshots`, which
-  captures, draws, stages and uploads every locale to the Mac app's editable version.
-- **The App Store's are made by hand, on a Mac, and sent through GitHub**, which has the key
+- **The App Store's, the Mac's included, are made by hand, on a Mac, and sent through GitHub**, which has the key
   ([Sending a set made on a Mac](#sending-a-set-made-on-a-mac)). Their captures need the simulator and a
   look before they go anywhere, so the release doesn't render them: App Store Connect copies the
   previous version's screenshots onto a new version, which the release creates right after its
@@ -399,7 +397,7 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
   version is editable, send a set before the release. With the key on the Mac, the lanes do the same from there:
   `APP_VERSION=X.Y.Z fastlane ios prepare_version` if the release hasn't created it yet, then
   `APP_VERSION=X.Y.Z fastlane ios upload_screenshots`, which captures, draws, stages and uploads
-  every locale, then tidies the shelves. A submitted version's screenshots are locked, and the
+  every locale, then tidies the shelves; `fastlane mac` has the same two lanes for the Mac's. A submitted version's screenshots are locked, and the
   `submit` lane leaves the build unsubmitted while a locale has none at all.
 - **Rendering and uploading can be separate.** Play's workflow renders on one job and uploads on
   others, with the images handed over as the `store-screenshots` artifact: the render is the slow

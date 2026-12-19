@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -132,4 +132,9 @@ test("a published release, a changed archive and one that holds anything else ar
     execFileSync("tar", ["-cf", join(out, "mac.tar"), "-C", out, "Fastfile"]);
   });
   assert.throws(() => fetchSet(odd), refusal(/isn't <locale>\/<image>\.png/));
+  const linked = sentSet((out) => {
+    symlinkSync("/etc/hosts", join(set.folder, "en-US/00_link.png"));
+    pack({ ...set, files: ["en-US/00_link.png", ...set.files] }, out);
+  });
+  assert.throws(() => fetchSet(linked), refusal(/isn't <locale>\/<image>\.png/));
 });

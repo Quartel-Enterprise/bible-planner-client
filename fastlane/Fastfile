@@ -861,7 +861,7 @@ platform :mac do
         UI.important("No release notes staged — leaving the Mac build without submitting it for review.")
       end
 
-      # The Mac's screenshots go up by hand (`fastlane mac upload_screenshots`), as the iPhone's do.
+      # The Mac's screenshots go up before the release, as the iPhone's do (app-store-screenshots.yml).
       if submit
         locales = mac_locales || app_store_listing_locales(app_identifier: MAC_BUNDLE_ID, platform: connect_platform)
         incomplete = locales_missing_app_store_screenshots(
@@ -958,9 +958,11 @@ end
 def prepare_app_store_version(version_string, wait_for_copy: false, app_identifier: APP_BUNDLE_ID, platform: Spaceship::ConnectAPI::Platform::IOS)
   app = Spaceship::ConnectAPI::App.find(app_identifier)
   store = platform == Spaceship::ConnectAPI::Platform::MAC_OS ? "Mac App Store" : "App Store"
+  # A version that is renamed is not a new one: nothing is copied onto it.
+  is_new = app.get_edit_app_store_version(platform: platform).nil?
   if app.ensure_version!(version_string, platform: platform)
     UI.success("Set the editable #{store} version to '#{version_string}'")
-    sleep(VERSION_COPY_WAIT_SECONDS) if wait_for_copy
+    sleep(VERSION_COPY_WAIT_SECONDS) if wait_for_copy && is_new
   else
     UI.message("'#{version_string}' is already the editable #{store} version")
   end

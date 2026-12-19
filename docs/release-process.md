@@ -560,7 +560,7 @@ To bump versions outside the pipeline (Android, iOS and macOS at once):
 | Item | Value |
 |------|-------|
 | Workflow | `.github/workflows/release.yml` |
-| Fastlane lanes | `fastlane/Fastfile` (`android build`, `upload`, `upload_screenshots`, `upload_data_safety`; `ios build`, `upload`, `upload_screenshots`, `finish_screenshots`, `submit`, `prepare_version`; `mac build`, `upload`, `submit`, `prepare_version`, `upload_screenshots`) |
+| Fastlane lanes | `fastlane/Fastfile` (`android build`, `upload`, `upload_screenshots`, `upload_data_safety`; `ios build`, `upload`, `upload_screenshots`, `finish_screenshots`, `submit`, `prepare_version`; `mac build`, `upload`, `submit`, `prepare_version`, `upload_screenshots`, `finish_screenshots`) |
 | iOS and macOS certificates | fastlane match — private repo `bible-planner-certs` |
 | Approval gate | `Production` GitHub Environment (required reviewers) |
 

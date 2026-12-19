@@ -20,7 +20,11 @@ fetch() {
     gh release download "$SET_TAG" --dir "$FETCHED" --pattern "$archive" || fail "The set has no $archive: it was sent without that version"
     (cd "$FETCHED" && grep -F "  $archive" SHA256SUMS | shasum -a 256 --check) || fail "$archive isn't the one that was sent"
     # Only images in a locale's folder are written, which is all local-set.mjs packs: no link, and no path out of it.
-    if tar -tvf "$FETCHED/$archive" | grep -qv '^-' || tar -tf "$FETCHED/$archive" | grep -qvE '^[A-Za-z-]+/[A-Za-z0-9_]+\.png$'; then
+    # Listed first and searched after: a grep -q that stops early would fail the tar feeding it, and pass for a clean list.
+    local entries paths
+    entries="$(tar -tvf "$FETCHED/$archive")"
+    paths="$(tar -tf "$FETCHED/$archive")"
+    if grep -qv '^-' <<< "$entries" || grep -qvE '^[A-Za-z-]+/[A-Za-z0-9_]+\.png$' <<< "$paths"; then
         fail "$archive holds something that isn't <locale>/<image>.png"
     fi
     rm -rf "${ROOT:?}/$folder"

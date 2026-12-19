@@ -16,8 +16,8 @@ name: release
 #      number as iOS. A full release
 #      also refreshes the Play listing's screenshots; a pre-release leaves
 #      them alone. The App Store's and the Mac App Store's are captured on a Mac
-#      and uploaded by hand (`fastlane ios upload_screenshots`, `fastlane mac
-#      upload_screenshots`, see docs/store-listing-screenshots.md):
+#      and sent before the release with app-store-screenshots.yml (see
+#      docs/store-listing-screenshots.md); without a new set,
 #      App Store Connect copies the previous version's onto the new one.
 #      A stable release of both phone apps also deploys the website,
 #      web.bibleplanner.app, from the same commit, version and notes.
@@ -627,9 +627,7 @@ jobs:
           if-no-files-found: error
 
   # As ios-prepare-version, on the record's macOS platform: created early, so App Store Connect is done
-  # copying the previous version's screenshots long before macos-submit, and the version is editable
-  # for the screenshots uploaded by hand (`fastlane mac upload_screenshots`). Should this fail,
-  # macos-submit creates the version as before.
+  # copying the previous version's screenshots long before macos-submit. Should this fail, macos-submit creates the version as before.
   macos-prepare-version:
     name: macOS — create the Mac App Store version
     needs: [plan]
