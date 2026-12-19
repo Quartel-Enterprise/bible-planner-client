@@ -42,18 +42,22 @@ export function check({ platform, locales, shelves }) {
   const table = readLocales();
   const problems = [];
   const held = new Map();
+  // A locale with a shelf that wasn't read whole may hold the device it seems to lack: its line says to run the tidy-up
+  // again, which a "has no shelf" beside it, asking for the locale to be sent again, would contradict.
+  const unread = new Set();
   for (const shelf of shelves) {
     const device = deviceOf(shelf, devices, table);
     const key = `${shelf.locale} ${device}`;
     const expected = device ? shelfOf(device, shelf.locale, table).map(({ file }) => file) : [];
     if (device) held.set(key, true);
+    if (!shelf.isWhole) unread.add(shelf.locale);
     problems.push(...problemsOf(shelf, expected).map((problem) => `${shelf.locale} ${shelf.shelf} ${problem}`));
     if (!shelf.screenshots.length && shelf.isWhole) problems.push(`${shelf.locale} ${shelf.shelf} is empty`);
   }
   const staged = table.flatMap(({ appStoreLocales }) => appStoreLocales);
   for (const locale of new Set([...locales, ...staged])) {
     if (!staged.includes(locale)) problems.push(`${locale} is on the version and not in locales.tsv`);
-    else for (const device of devices) if (!held.has(`${locale} ${device}`)) problems.push(`${locale} has no ${device} shelf`);
+    else if (!unread.has(locale)) for (const device of devices) if (!held.has(`${locale} ${device}`)) problems.push(`${locale} has no ${device} shelf`);
   }
   return problems;
 }

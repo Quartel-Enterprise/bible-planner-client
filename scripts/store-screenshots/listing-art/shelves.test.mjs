@@ -51,6 +51,12 @@ test("a shelf, or a locale's every shelf, that isn't there is named", () => {
   assert.deepEqual(check(read), ["en-US has no iphone_duo shelf", ...PLATFORMS.ios.devices.map((device) => `es-ES has no ${device} shelf`)]);
 });
 
+test("a shelf whose read failed only asks for the tidy-up again, not for its locale to be sent", () => {
+  const read = asStaged("mac");
+  read.shelves[0] = { ...read.shelves[0], isWhole: false, screenshots: [] };
+  assert.deepEqual(check(read), ["en-US APP_mac could not be read whole: run the tidy-up again"]);
+});
+
 test("a shelf that couldn't be read whole is not taken for a good one, and an extra locale is named", () => {
   const read = asStaged("mac");
   read.shelves[0].isWhole = false;

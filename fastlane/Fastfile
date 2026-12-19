@@ -1226,7 +1226,8 @@ def read_app_store_shelf(locale, set)
   screenshots = ids.select { |id| attributes.key?(id) }.map do |id|
     { id: id, fileName: attributes[id]["fileName"], state: attributes[id].dig("assetDeliveryState", "state") }
   end
-  { locale: locale, shelf: set.screenshot_display_type, isWhole: ids.sort == attributes.keys.sort, screenshots: screenshots }
+  # An id the order lists twice is a shelf listing a file twice, which the check names, not a read cut short.
+  { locale: locale, shelf: set.screenshot_display_type, isWhole: ids.uniq.sort == attributes.keys.sort, screenshots: screenshots }
 rescue => e
   UI.error("Could not read #{locale}/#{set.screenshot_display_type}: #{e.message.lines.first.to_s.strip}")
   { locale: locale, shelf: set.screenshot_display_type, isWhole: false, screenshots: [] }
@@ -1239,7 +1240,8 @@ def sort_app_store_shelf(set, shelf)
   return false unless shelf[:isWhole] && screenshots.all? { |screenshot| screenshot[:fileName] }
 
   sorted = Naturally.sort_by(screenshots) { |screenshot| screenshot[:fileName] }
-  return false if sorted == screenshots
+  # By name: sort_by isn't stable, and two entries of one file swapped are no order to send.
+  return false if sorted.map { |screenshot| screenshot[:fileName] } == screenshots.map { |screenshot| screenshot[:fileName] }
 
   UI.message("Sorting #{shelf[:locale]}/#{shelf[:shelf]}")
   set.reorder_screenshots(app_screenshot_ids: sorted.map { |screenshot| screenshot[:id] })
@@ -1255,7 +1257,7 @@ def check_app_store_shelves(read)
   Dir.mktmpdir("app-store-shelves-") do |dir|
     file = File.join(dir, "read.json")
     File.write(file, JSON.generate(read))
-    script = File.join(File.expand_path("..", __dir__), "scripts/store-screenshots/listing-art/shelves.mjs")
+    script = File.join(File.expand_path(".."), "scripts/store-screenshots/listing-art/shelves.mjs")
     sh("node", script, file, error_callback: ->(_) { UI.user_error!("The shelves on App Store Connect aren't as staged: they are listed above") })
   end
 end
