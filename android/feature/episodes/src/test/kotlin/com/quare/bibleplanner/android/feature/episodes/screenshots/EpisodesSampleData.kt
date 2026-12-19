@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 
 // The Play shots' episodes: the published series' own names, counts, titles and lengths (bible-planner-media), and
 // the covers and scene of scripts/store-screenshots/episodes, which the Apple seed serves too
-// (shared/src/appleStoreScreenshots, StoreScreenshotsEpisodes): keep both in sync.
+// (shared/src/storeScreenshots, StoreScreenshotsEpisodes): keep both in sync.
 
 private const val EPISODES_DIRECTORY_PROPERTY = "playArt.episodesDir"
 private const val SECONDS_PER_MINUTE = 60

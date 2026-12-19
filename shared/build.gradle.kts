@@ -15,8 +15,9 @@ composeCompiler {
 }
 
 // Why: the store captures' seed (docs/store-listing-screenshots.md) is compiled only into the framework of an Xcode
-// Debug build and the JS library scripts/readme-hero builds, which pass this; every other build, a release's and the
-// deployed site's included, gets its no-op twin.
+// Debug build, the JS library scripts/readme-hero builds and the debug APK the store video records
+// (docs/store-video.md), which pass this; every other build, a release's and the deployed site's included, gets its
+// no-op twin.
 val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
 
 // The platform's seed (<platform>StoreScreenshots) with the flag, or its twin without.
@@ -150,6 +151,21 @@ kotlin {
             // Room: framework SQLite driver, so the Android app does not ship the
             // bundled libsqliteJni.so native library (missing-ABI-split crashes).
             implementation(libs.androidx.sqlite.framework)
+        }
+
+        androidMain {
+            kotlin.srcDir(getStoreScreenshotsSourceDir("android"))
+            if (includesStoreScreenshots) {
+                kotlin.srcDir("src/storeScreenshots/kotlin")
+                dependencies {
+                    // Why: the seed runs on a DataStore of its own, and writes studies, chats and episodes.
+                    implementation(projects.core.provider.dataStore)
+                    implementation(projects.core.chapterStudy)
+                    implementation(projects.core.dayStudy)
+                    implementation(projects.core.date)
+                    addStoreScreenshotsSeedDependencies()
+                }
+            }
         }
 
         // Why: the iOS and the macOS app start the store captures' seed, and the React app's library starts it for the

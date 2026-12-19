@@ -1,0 +1,109 @@
+{
+  "appLanguage": "es",
+  "theme": "dark",
+  "voice": {
+    "id": "F3pPb09f6SpwgQJHax6h",
+    "name": "Liz - Sweet & Warm Storyteller",
+    "model": "eleven_v4",
+    "languageCode": "es",
+    "stability": 0.3,
+    "similarity": 0.75,
+    "takes": 4,
+    "take": 2
+  },
+  "lines": [
+    "¿Empezaste a leer la Biblia y la dejaste a la mitad?",
+    "Aquí vuelves a empezar, solo con la lectura de hoy.",
+    "Y cada uno de los sesenta y seis libros tiene episodios que explican la historia.",
+    "Cada lectura viene con un estudio.",
+    "¿Te surgió una pregunta? Puedes ir más a fondo, a tu ritmo.",
+    "Y lo que más te toque, puedes resaltarlo y anotarlo.",
+    "Planner Bíblico. Un plan para leer. Episodios para entender."
+  ],
+  "endCard": { "name": "Planner Bíblico", "slogan": ["Un plan para leer.", "Episodios para entender."], "chips": ["Funciona sin conexión", "Estudio en cada lectura"] },
+  "thumbnail": { "headline": ["La Biblia entera,", "un día a la vez."], "back": "plan.png", "front": "episode_player.png" },
+  "scenes": [
+    { "open": "plan", "waitFor": "Progreso del plan", "still": "plan" },
+    { "open": "plan", "waitFor": "Progreso del plan", "record": "plan_mark", "tap": { "desc": "Marcar como leído" }, "after": 4, "trim": [5.9, 8.9] },
+    { "open": "episodes", "waitFor": "Pentateuco", "record": "episodes_scroll", "swipe": [540, 1960, 1140, 14000], "retime": [0.8, 1.9, 0.6, 320, 2120] },
+    { "open": "episode_player", "waitFor": "Antes de empezar", "still": "episode_player" },
+    { "open": "episode_player", "waitFor": "Antes de empezar", "record": "player", "watch": [2, 9] },
+    { "open": "episode_player", "waitFor": "Antes de empezar", "record": "player_list", "swipe": [540, 2100, 1200, 14000], "retime": [0.3, 1.8, 0.5, 780, 2330] },
+    { "open": "study", "waitFor": "Resumen", "still": "study" },
+    { "open": "chat", "waitFor": "Asistente", "still": "chat" },
+    { "open": "annotations", "waitFor": "GÉNESIS", "record": "annotations", "tap": { "desc": "Abrir nota" }, "after": 5, "trim": [2.6, 6] }
+  ],
+  "shots": [
+    {
+      "title": ["¿Dejaste la Biblia", "a la mitad?"],
+      "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.9 }]
+    },
+    {
+      "title": ["Retoma con la", "lectura de hoy."],
+      "steps": [
+        {
+          "kind": "play",
+          "clip": "plan_mark",
+          "from": 3.9,
+          "to": 8.7,
+          "fy": 0.2,
+          "cards": [{ "x": 20, "y": 290, "w": 1040, "h": 1222, "delay": 0.3, "radius": 64, "tilt": 0 }]
+        }
+      ]
+    },
+    {
+      "title": ["Los 66 libros,", "en episodios."],
+      "pro": true,
+      "steps": [
+        { "kind": "play", "clip": "episodes_scroll", "from": 0.4, "to": 2.3, "enter": "push" },
+        {
+          "kind": "play",
+          "clip": "player",
+          "from": 0,
+          "to": 2.4,
+          "enter": "push",
+          "fy": 0.2,
+          "cards": [{ "x": 0, "y": 143, "w": 1080, "h": 607, "delay": 0.5, "radius": 40, "tilt": 0 }]
+        },
+        { "kind": "play", "clip": "player_list", "from": 0, "to": 2.0, "pin": 750 }
+      ]
+    },
+    {
+      "title": ["Un estudio para", "cada lectura."],
+      "steps": [
+        { "kind": "still", "img": "study.png", "seconds": 0.8, "enter": "push" },
+        {
+          "kind": "freeze",
+          "seconds": 3.2,
+          "fy": 0.5,
+          "cards": [{ "x": 52, "y": 1735, "w": 976, "h": 602, "rise": 620, "delay": 0.1, "radius": 48, "tilt": -1 }]
+        }
+      ]
+    },
+    {
+      "title": ["¿Una pregunta?", "Ve más a fondo."],
+      "steps": [
+        { "kind": "still", "img": "chat.png", "seconds": 0.8, "enter": "push" },
+        {
+          "kind": "freeze",
+          "seconds": 4.3,
+          "fy": 0.4,
+          "cards": [{ "x": 30, "y": 770, "w": 1030, "h": 540, "delay": 0.2, "radius": 56, "tilt": -1 }]
+        }
+      ]
+    },
+    {
+      "title": ["Resalta y anota", "cada versículo."],
+      "steps": [
+        {
+          "kind": "play",
+          "clip": "annotations",
+          "from": 0,
+          "to": 4.7,
+          "enter": "push"
+        }
+      ]
+    }
+  ],
+  "endSeconds": 5.2
+}

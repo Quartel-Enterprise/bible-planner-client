@@ -1,0 +1,111 @@
+{
+  "appLanguage": "en-US",
+  "theme": "dark",
+  "voice": {
+    "id": "vChnJZ1Cu89g2XXumPfT",
+    "name": "Lara - Natural, Relatable & Engaging",
+    "model": "eleven_v4",
+    "languageCode": "en",
+    "stability": 0.3,
+    "similarity": 0.75,
+    "takes": 4,
+    "take": 4
+  },
+  "lines": [
+    "Ever started reading the Bible and stopped halfway?",
+    "Here, you start again with just today's reading.",
+    "And every one of the sixty-six books has episodes that explain the story.",
+    "Each reading comes with a study.",
+    "Got a question? You can go deeper, at your own pace.",
+    "And on busy days, just listen.",
+    "Bible Planner. A plan to read. Episodes to understand."
+  ],
+  "endCard": { "name": "Bible Planner", "slogan": ["A plan to read.", "Episodes to understand."], "chips": ["Works offline", "A study for each reading"] },
+  "thumbnail": { "headline": ["Your whole Bible,", "one day at a time."], "back": "plan.png", "front": "episode_player.png" },
+  "scenes": [
+    { "open": "plan", "waitFor": "Plan progress", "still": "plan" },
+    { "open": "plan", "waitFor": "Plan progress", "record": "plan_mark", "tap": { "desc": "Mark as read" }, "after": 4, "trim": [5.9, 8.9] },
+    { "open": "episodes", "waitFor": "Pentateuch", "record": "episodes_scroll", "swipe": [540, 1960, 1140, 14000], "retime": [0.8, 1.9, 0.6, 320, 2120] },
+    { "open": "episode_player", "waitFor": "Before We Begin", "still": "episode_player" },
+    { "open": "episode_player", "waitFor": "Before We Begin", "record": "player", "watch": [2, 9] },
+    { "open": "episode_player", "waitFor": "Before We Begin", "record": "player_list", "swipe": [540, 2100, 1200, 14000], "retime": [0.3, 1.8, 0.5, 780, 2330] },
+    { "open": "study", "waitFor": "Summary", "still": "study" },
+    { "open": "chat", "waitFor": "Assistant", "still": "chat" },
+    { "open": "read", "waitFor": "GENESIS", "record": "listening", "tap": { "desc": "Listen to the chapter" }, "after": 8, "trim": [0.4, 7] }
+  ],
+  "shots": [
+    {
+      "title": ["Stopped halfway", "through the Bible?"],
+      "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.9 }]
+    },
+    {
+      "title": ["Start again with", "today's reading."],
+      "steps": [
+        {
+          "kind": "play",
+          "clip": "plan_mark",
+          "from": 3.9,
+          "to": 8.7,
+          "fy": 0.2,
+          "cards": [{ "x": 20, "y": 290, "w": 1040, "h": 1222, "delay": 0.3, "radius": 64, "tilt": 0 }]
+        }
+      ]
+    },
+    {
+      "title": ["All 66 books,", "episode by episode."],
+      "pro": true,
+      "steps": [
+        { "kind": "play", "clip": "episodes_scroll", "from": 0.4, "to": 2.3, "enter": "push" },
+        {
+          "kind": "play",
+          "clip": "player",
+          "from": 0,
+          "to": 2.4,
+          "enter": "push",
+          "fy": 0.2,
+          "cards": [{ "x": 0, "y": 143, "w": 1080, "h": 607, "delay": 0.5, "radius": 40, "tilt": 0 }]
+        },
+        { "kind": "play", "clip": "player_list", "from": 0, "to": 2.0, "pin": 750 }
+      ]
+    },
+    {
+      "title": ["A study for", "every reading."],
+      "steps": [
+        { "kind": "still", "img": "study.png", "seconds": 0.8, "enter": "push" },
+        {
+          "kind": "freeze",
+          "seconds": 3.2,
+          "fy": 0.5,
+          "cards": [{ "x": 52, "y": 1672, "w": 976, "h": 602, "rise": 580, "delay": 0.1, "radius": 48, "tilt": -1 }]
+        }
+      ]
+    },
+    {
+      "title": ["Got a question?", "Go deeper."],
+      "steps": [
+        { "kind": "still", "img": "chat.png", "seconds": 0.8, "enter": "push" },
+        {
+          "kind": "freeze",
+          "seconds": 4.3,
+          "fy": 0.4,
+          "cards": [{ "x": 30, "y": 715, "w": 1030, "h": 480, "delay": 0.2, "radius": 56, "tilt": -1 }]
+        }
+      ]
+    },
+    {
+      "title": ["No time to read?", "Listen."],
+      "steps": [
+        {
+          "kind": "play",
+          "clip": "listening",
+          "from": 1.2,
+          "to": 4.5,
+          "enter": "push",
+          "fy": 0.4,
+          "cards": [{ "x": 24, "y": 680, "w": 1032, "h": 570, "delay": 0.6, "radius": 40, "tilt": 0 }]
+        }
+      ]
+    }
+  ],
+  "endSeconds": 5.2
+}

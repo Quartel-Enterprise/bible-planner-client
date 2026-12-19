@@ -4,6 +4,7 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.di.initializeKoinForWeb
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsClock
+import com.quare.bibleplanner.storescreenshots.StoreScreenshotsReader
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsRun
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsScreen
 import com.quare.bibleplanner.storescreenshots.StoreScreenshotsSeed
@@ -44,5 +45,6 @@ fun startStoreScreenshots(
     StoreScreenshotsSeed(
         koin = KoinPlatform.getKoin(),
         clock = clock,
+        reader = StoreScreenshotsReader.WEEKS_IN,
     ).seed(run)
 }

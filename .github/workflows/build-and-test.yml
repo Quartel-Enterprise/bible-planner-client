@@ -122,6 +122,14 @@ jobs:
       - name: Test the store art scripts
         run: node --test 'scripts/store-screenshots/**/*.test.mjs'
 
+      # The store videos' locales, their Play links and the narration's requests: making a video needs an emulator and
+      # ElevenLabs (docs/store-video.md).
+      - name: Test the store video scripts
+        if: ${{ !cancelled() }}
+        run: |
+          node --test 'scripts/store-video/**/*.test.mjs'
+          python3 -m unittest discover -s scripts/store-video
+
       - name: Test the heavy build queue
         if: ${{ !cancelled() }}
         run: node --test scripts/heavy-check.test.mjs
@@ -162,6 +170,11 @@ jobs:
       # creates unit tests for by default (testBuildType).
       - name: Assemble the Android release and run the app's unit tests
         run: ./gradlew :androidApp:assembleRelease :androidApp:testDebugUnitTest
+
+      # Only a build with this flag compiles the store video's sample reading (docs/store-video.md), and nobody makes one
+      # until the next video: a change that breaks it has to show here.
+      - name: Compile the store video's sample reading
+        run: ./gradlew :shared:compileAndroidMain -Pbibleplanner.storeScreenshots=true
 
       # The native screens' unit tests render the Play listing shots of the screens that moved to
       # android/* (see docs/store-listing-screenshots.md), so a shot that stops rendering fails the
