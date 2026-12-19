@@ -124,3 +124,7 @@ ktlint_quare_named_arguments_ignored_callees = list
 # ReadingOrderFixtures' vararg passage, called from the other tests of the module
 [feature/read/src/commonTest/**]
 ktlint_quare_named_arguments_ignored_callees = passage
+
+# fastlane sends this file as it is, and Play wants only the address (scripts/store-video/play-link.mjs).
+[fastlane/metadata/android/*/video.txt]
+insert_final_newline = false
