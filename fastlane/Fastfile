@@ -751,6 +751,9 @@ platform :mac do
         output_directory: File.join(repo_root, "build/macos"),
         output_name: "BiblePlanner",
         derived_data_path: derived_data,
+        # Why: left to look it up, gym 2.243 reads the certificate's whole name as binary and dies printing
+        # its accent ("Antônio"). It is the export option below, under gym's own name.
+        installer_cert_name: MAC_INSTALLER_IDENTITY,
         export_options: {
           signingStyle: "manual",
           provisioningProfiles: { MAC_BUNDLE_ID => profile },

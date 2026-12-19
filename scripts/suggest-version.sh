@@ -12,7 +12,12 @@
 #      higher when they only fix or there is none. See docs/release-notes.md.
 #
 # The current version is read from version.xcconfig, the single source of truth
-# shared by Android, iOS and macOS. versionCode is always its value + 1.
+# shared by Android, iOS and macOS. versionCode is its value + 1.
+#
+# When MAC_ALONE=true, the run releases the Mac app alone, to catch up with a
+# release its Mac jobs failed in: it takes the versionName and the versionCode of
+# version.xcconfig as they are, and is refused once main has release notes the
+# last release didn't tell, whose changes no other store has yet.
 #
 # When PRERELEASE=true, also computes `display_version` as X.Y.Z-beta-N where N
 # is the next number after the existing X.Y.Z-beta-* tags. Otherwise
@@ -49,7 +54,23 @@ next_code=$(( current_code + 1 ))
 # stops it here, before the approval gate.
 notes_version="$(node scripts/release/release-notes.mjs next-version)"
 
-if [[ -n "$input_version" ]]; then
+if [[ "${MAC_ALONE:-false}" == "true" ]]; then
+  if [[ -n "$input_version" && "$input_version" != "$current_version" ]]; then
+    echo "Error: the Mac alone is released as ${current_version}, the last release, not ${input_version}" >&2
+    exit 1
+  fi
+  if ! git rev-parse -q --verify "refs/tags/${current_version}" > /dev/null; then
+    echo "Error: ${current_version} has no tag, so there is no release for the Mac to catch up with" >&2
+    exit 1
+  fi
+  if [[ -n "$(git ls-files 'release-notes/unreleased/*.json')" ]]; then
+    echo "Error: main has changes ${current_version} didn't ship (release-notes/unreleased/): release the Mac with Android and iOS" >&2
+    exit 1
+  fi
+  version="$current_version"
+  next_code="$current_code"
+  source_desc="the last release's, for the Mac app alone"
+elif [[ -n "$input_version" ]]; then
   version="$input_version"
   source_desc="provided manually via the workflow input (the release notes' fragments lead to ${notes_version})"
 else

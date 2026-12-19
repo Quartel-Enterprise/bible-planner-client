@@ -1,0 +1,19 @@
+name: 'Set up fastlane'
+description: >-
+  Installs Ruby and the one fastlane version the lanes of fastlane/Fastfile were checked with. Every job used to take
+  the newest, and 2.243.0 came out between two releases and broke the Mac's build.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.3'
+
+    # Moved on purpose only: after a run of the lanes with the new version. Blitz Split pins the same one.
+    - name: Install fastlane
+      shell: bash
+      env:
+        FASTLANE_VERSION: '2.241.2'
+      run: gem install fastlane -v "$FASTLANE_VERSION" --no-document

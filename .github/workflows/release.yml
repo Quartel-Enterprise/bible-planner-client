@@ -139,12 +139,13 @@ jobs:
           exit 1
 
       # The Mac build takes the run's build number, and only finalize commits it, which needs both
-      # phone apps. A Mac run without them would leave main's versionCode behind, and the next
-      # release would reuse a build number the Mac App Store already holds.
+      # phone apps. With one of them, the run would leave main's versionCode behind, and the next
+      # release would reuse a build number the Mac App Store already holds. Alone, the Mac takes the
+      # version and the build number of the last release, which main has (MAC_ALONE below).
       - name: Validate the Mac inputs
-        if: ${{ inputs.macos && !(inputs.android && inputs.ios) }}
+        if: ${{ inputs.macos && inputs.android != inputs.ios }}
         run: |
-          echo "::error::The Mac app is released with both Android and iOS, so finalize can commit the versionCode bump."
+          echo "::error::The Mac app is released with both Android and iOS, so finalize can commit the versionCode bump, or alone, to catch up with the last release."
           exit 1
 
       - name: Checkout code
@@ -166,6 +167,7 @@ jobs:
         run: ./scripts/suggest-version.sh "${{ inputs.version }}"
         env:
           PRERELEASE: ${{ inputs.prerelease }}
+          MAC_ALONE: ${{ inputs.macos && !inputs.android && !inputs.ios }}
 
   android-build:
     name: Android — build the AAB
@@ -196,13 +198,8 @@ jobs:
       - name: Setup Gradle and Java
         uses: ./.github/actions/gradle
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Decode signing and build secrets
         env:
@@ -252,13 +249,8 @@ jobs:
       - name: Fold the release notes
         run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Decode the Play Store service account
         env:
@@ -365,13 +357,8 @@ jobs:
           key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Prepare SSH access to the certificates repo
         env:
@@ -432,13 +419,8 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Create the App Store version
         run: fastlane ios prepare_version
@@ -464,13 +446,8 @@ jobs:
       - name: Bump version
         run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Download the IPA build artifact
         uses: actions/download-artifact@v8
@@ -510,13 +487,8 @@ jobs:
       - name: Fold the release notes
         run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       # Not uploaded again: the lane reads the version and the build number off it, to know which
       # build to wait for.
@@ -586,13 +558,8 @@ jobs:
           key: konan-macos-target-${{ runner.os }}-${{ steps.kotlin.outputs.version }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-macos-target-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Prepare SSH access to the certificates repo
         env:
@@ -654,13 +621,8 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Create the Mac App Store version
         run: fastlane mac prepare_version
@@ -687,13 +649,8 @@ jobs:
       - name: Bump version
         run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Download the package build artifact
         uses: actions/download-artifact@v8
@@ -730,13 +687,8 @@ jobs:
       - name: Fold the release notes
         run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       # Not uploaded again: the lane reads the version and the build number off it.
       - name: Download the package build artifact
