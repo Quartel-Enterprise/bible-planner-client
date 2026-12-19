@@ -6,25 +6,25 @@
     "name": "Mayla - Engaging, Versatile, Smooth",
     "model": "eleven_v4",
     "languageCode": "pt",
-    "stability": 0.5,
+    "stability": 0.3,
     "similarity": 0.75,
-    "takes": 2,
-    "take": 2
+    "takes": 4,
+    "take": 3
   },
   "music": {
     "prompt": "Warm, hopeful, gentle instrumental for the preview video of a Bible reading app. Soft felt piano, light acoustic guitar picking, airy pads, subtle warm bass and light brushed percussion that builds a little, around 92 BPM, peaceful and optimistic, modern. Sits under a voiceover: sparse arrangement, no lead melody fighting the voice. Clean ending with a soft final chord.",
     "seconds": 32
   },
   "lines": [
-    "A Bíblia inteira, um dia por vez.",
-    "E os sessenta e seis livros, em episódios.",
-    "Dê o play e entenda cada livro.",
-    "Leia aqui mesmo, e entenda o que você leu.",
-    "Ficou a dúvida? Pergunte à IA.",
-    "E ouça o capítulo, verso a verso.",
-    "Planner Bíblico. Funciona até sem internet."
+    "Ler a Bíblia inteira fica mais leve, um dia de cada vez.",
+    "E pra cada um dos sessenta e seis livros, tem episódios:",
+    "é só dar o play, e entender o que você vai ler.",
+    "Você lê aqui mesmo, e já estuda o capítulo.",
+    "Surgiu uma pergunta? Dá pra ir mais fundo, no seu tempo.",
+    "E se preferir, é só ouvir, verso a verso.",
+    "Planner Bíblico. Um plano pra ler. Episódios pra entender."
   ],
-  "endCard": { "name": "Planner Bíblico", "chips": ["Funciona offline", "Estudo e episódios"] },
+  "endCard": { "name": "Planner Bíblico", "slogan": ["Um plano pra ler.", "Episódios pra entender."], "chips": ["Funciona offline", "Estudo e episódios"] },
   "thumbnail": { "headline": ["A Bíblia inteira,", "um dia por vez."], "back": "plan.png", "front": "episode_player.png" },
   "scenes": [
     { "open": "plan", "waitFor": "Progresso do plano", "before": [{ "text": "Semana 16", "unless": "Dia 106" }], "still": "plan" },
@@ -64,7 +64,7 @@
           "fy": 0.4,
           "cards": [{ "x": 42, "y": 780, "w": 996, "h": 468, "delay": 0.2, "radius": 56, "tilt": 2 }]
         },
-        { "kind": "play", "clip": "episodes_scroll", "from": 0.6, "to": 2.5 }
+        { "kind": "play", "clip": "episodes_scroll", "from": 0.6, "to": 2.2 }
       ]
     },
     {
@@ -76,7 +76,7 @@
           "kind": "play",
           "clip": "player",
           "from": 0,
-          "to": 4.0,
+          "to": 3.5,
           "enter": "push",
           "fy": 0.2,
           "cards": [{ "x": 0, "y": 143, "w": 1080, "h": 607, "delay": 0.7, "radius": 40, "tilt": 0 }]
@@ -87,25 +87,25 @@
       "title": ["Leia aqui mesmo.", "Entenda o que leu."],
       "whip": true,
       "steps": [
-        { "kind": "play", "clip": "reader", "from": 0.4, "to": 2.0 },
+        { "kind": "play", "clip": "reader", "from": 0.4, "to": 1.7 },
         { "kind": "play", "clip": "study", "from": 0, "to": 0.6, "enter": "push" },
         {
           "kind": "freeze",
-          "seconds": 2.1,
+          "seconds": 1.9,
           "fy": 0.42,
           "cards": [{ "x": 52, "y": 783, "w": 976, "h": 486, "delay": 0.2, "radius": 48, "tilt": -2 }]
         },
-        { "kind": "play", "clip": "study", "from": 0.6, "to": 1.2 }
+        { "kind": "play", "clip": "study", "from": 0.6, "to": 1.1 }
       ]
     },
     {
-      "title": ["Ficou a dúvida?", "Pergunte à IA."],
+      "title": ["Surgiu uma pergunta?", "Vá mais fundo."],
       "whip": false,
       "steps": [
         { "kind": "still", "img": "chat.png", "seconds": 0.7, "enter": "push" },
         {
           "kind": "freeze",
-          "seconds": 2.9,
+          "seconds": 3.5,
           "fy": 0.5,
           "cards": [{ "x": 30, "y": 785, "w": 1030, "h": 1055, "delay": 0.2, "radius": 56, "tilt": -1 }]
         }
@@ -119,12 +119,12 @@
           "kind": "play",
           "clip": "listening",
           "from": 0,
-          "to": 4.6,
+          "to": 3.9,
           "fy": 0.4,
           "cards": [{ "x": 52, "y": 690, "w": 976, "h": 380, "delay": 1.0, "radius": 40, "tilt": 0 }]
         }
       ]
     }
   ],
-  "endSeconds": 4.0
+  "endSeconds": 5.0
 }

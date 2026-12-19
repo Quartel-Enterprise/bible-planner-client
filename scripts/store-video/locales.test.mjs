@@ -11,7 +11,7 @@ const REFUSED = /\b(gr[aá]tis|gratuit\w*|free|baixe|download|descarga|instal\w+
 const NARRATION = /\b(ou[çc]a|listen|escucha\w*|narra\w*)\b/i;
 
 for (const [locale, video] of readVideos()) {
-  const words = [...video.lines, ...video.shots.flatMap(({ title }) => title), video.endCard.name, ...video.endCard.chips, ...video.thumbnail.headline];
+  const words = [...video.lines, ...video.shots.flatMap(({ title }) => title), video.endCard.name, ...video.endCard.slogan, ...video.endCard.chips, ...video.thumbnail.headline];
 
   test(`${locale}: Play autoplays the whole video`, () => {
     assert.ok(secondsOf(video) <= 30, `${secondsOf(video)}s`);

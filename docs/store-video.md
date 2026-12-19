@@ -79,7 +79,8 @@ recording's 1080x2400 pixels. Screens change with the video's own push, never th
 catches as flashes.
 
 **Say only what the recording shows**, and keep the titles in step with
-`scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. Titles fade in and rise a little, with no
+`scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. The chat's is the exception: neither its title
+nor its line says "AI", which puts some readers off, and both speak of studying at one's own pace. Titles fade in and rise a little, with no
 per-word bounce or blur.
 
 **Spanish has no narration**: the app narrates no Spanish Bible version, so the es video shows highlights and notes in
@@ -90,6 +91,9 @@ that shot's place, and a test refuses the word.
 - **The key** is read from `ELEVENLABS_API_KEY` or `~/.elevenlabs_key` (mode 600), never from the repository, and never
   printed. It needs Text to Speech, Voices (read) and Music Generation.
 - **The plan must be a paid one**: the free one's audio isn't licensed for commercial use.
+- **The script is read in one go**, with the lines written the way people talk, and `elevenlabs.py prepare` cuts it into
+  the shots' lines at its pauses. Lines asked for one by one, worded like slogans, sounded chopped and read out.
+  `prepare` refuses a take that runs two lines together: pick another one.
 - **Credits**: one take of a language's lines is about 300, a track about 450. `elevenlabs.py` never asks twice for the
   same audio, since each file is named after a hash of its request; a fresh checkout has none of them, so it makes new
   takes, to be picked by ear again.

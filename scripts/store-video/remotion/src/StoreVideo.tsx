@@ -45,7 +45,7 @@ type Step =
 type Shot = { title: string[]; pro?: boolean; whip: boolean; steps: Step[] };
 // What scripts/store-video/locales/<locale>.json holds that the video draws, handed over in props.json by
 // elevenlabs.py prepare, so a new locale needs no change here.
-export type Locale = { shots: Shot[]; endSeconds: number; endCard: { name: string; chips: string[] } };
+export type Locale = { shots: Shot[]; endSeconds: number; endCard: { name: string; slogan: string[]; chips: string[] } };
 
 export type StoreVideoProps = { video: Locale; voiceSeconds: number[]; musicSeconds: number };
 
@@ -314,7 +314,7 @@ const Title = ({ shot, total }: { shot: Shot; total: number }) => {
       ) : null}
       <div style={{ position: 'absolute', left: TITLE_LEFT, top: 148 }}>
         {shot.title.map((line, i) => (
-          <div key={line} style={{ ...titleStyle, ...appear(4 + i * 8) }}>
+          <div key={line} style={{ ...titleStyle, fontSize: titleSizeOf(shot.title), ...appear(4 + i * 8) }}>
             {line}
           </div>
         ))}
@@ -324,9 +324,14 @@ const Title = ({ shot, total }: { shot: Shot; total: number }) => {
 };
 
 const TITLE_LEFT = 76;
+const TITLE_SIZE = 98;
+const TITLE_FITS = 19; // characters of a line that stay clear of the right edge at TITLE_SIZE
+const titleSizeOf = (title: string[]) => {
+  const longest = Math.max(...title.map((line) => line.length));
+  return longest > TITLE_FITS ? (TITLE_SIZE * (TITLE_FITS - 0.6)) / longest : TITLE_SIZE;
+};
 const titleStyle: React.CSSProperties = {
   color: 'white',
-  fontSize: 98,
   fontWeight: 800,
   lineHeight: 1.1,
   letterSpacing: -3.5,
@@ -354,19 +359,32 @@ const EndCard = ({ tl }: { tl: Timeline }) => {
       <div style={{ fontSize: 112, fontWeight: 800, color: 'white', letterSpacing: -3, opacity: name, transform: `translateY(${(1 - name) * 40}px)` }}>
         {tl.endCard.name}
       </div>
+      <div style={{ textAlign: 'center', marginTop: -16 }}>
+        {tl.endCard.slogan.map((line, i) => {
+          const p = spring({ frame: frame - 60 - i * 40, fps, config: { damping: 16 } });
+          return (
+            <div
+              key={line}
+              style={{ color: 'white', fontSize: 68, fontWeight: 700, lineHeight: 1.25, letterSpacing: -1.5, opacity: p, transform: `translateY(${(1 - p) * 24}px)` }}
+            >
+              {line}
+            </div>
+          );
+        })}
+      </div>
       <div style={{ display: 'flex', gap: 24 }}>
         {tl.endCard.chips.map((chip, i) => {
-          const p = spring({ frame: frame - 60 - i * 10, fps, config: { damping: 14 } });
+          const p = spring({ frame: frame - 140 - i * 10, fps, config: { damping: 14 } });
           return (
             <div
               key={chip}
               style={{
-                padding: '22px 36px',
+                padding: '18px 32px',
                 borderRadius: 999,
                 background: 'rgba(255,255,255,0.16)',
                 border: '2px solid rgba(255,255,255,0.4)',
                 color: 'white',
-                fontSize: 40,
+                fontSize: 34,
                 fontWeight: 700,
                 opacity: p,
                 transform: `translateY(${(1 - p) * 40}px)`,
