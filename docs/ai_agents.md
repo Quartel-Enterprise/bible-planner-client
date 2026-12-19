@@ -20,6 +20,7 @@ This document describes the architecture conventions of this project. Follow the
 - [@docs/performance.md](performance.md)
 - [@docs/store-listing-screenshots.md](store-listing-screenshots.md)
 - [@docs/store-listing-metadata.md](store-listing-metadata.md)
+- [@docs/store-video.md](store-video.md)
 - [@docs/getting-started.md](getting-started.md)
 - [@docs/agent-cli.md](agent-cli.md)
 - [@docs/code-quality.md](code-quality.md)

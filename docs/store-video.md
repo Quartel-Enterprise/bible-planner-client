@@ -1,0 +1,121 @@
+# Store preview video
+
+Google Play shows one preview video above a listing's screenshots, and autoplays its first 30 seconds muted on home,
+search and the listing. Ours is **generated, not edited by hand**: the real Android app recorded on an emulator, on
+the store captures' sample reading, inside a 3D phone with parts of the screen lifted out of it, the words of the
+narration on screen, a narrator and a music bed. There is one per listing language, the three of
+`scripts/store-screenshots/locales.tsv`: **pt-BR**, **en-US** and **es**. Nothing the scripts produce is versioned:
+recordings, audio, the video and its thumbnails live in `build/store-video/<locale>/`, and the video goes to YouTube.
+
+```bash
+./scripts/heavy-check.sh ./gradlew :androidApp:assembleDebug -Pbibleplanner.storeScreenshots=true
+export ANDROID_ADB_SERVER_PORT=<port> ANDROID_SERIAL=emulator-<port>   # the task's own emulator
+adb -s "$ANDROID_SERIAL" install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
+scripts/store-video/generate.sh pt-BR                  # records, voices, composes: store-video-pt-BR.mp4
+scripts/store-video/generate.sh pt-BR --skip-record    # compose again from the recordings already made
+scripts/store-video/generate.sh pt-BR study player     # record only these scenes again, then compose
+scripts/store-video/thumbnail.sh pt-BR                 # the YouTube thumbnails
+node scripts/store-video/play-link.mjs pt-BR <address> # once it is on YouTube: the listings' video.txt
+```
+
+It needs `adb`, `ffmpeg`, `node` and `python3`, an ElevenLabs key, and an emulator of the task's own
+([task-emulator.md](../.claude/skills/task-emulator.md)).
+
+## Play's rules the video follows
+
+From [Add preview assets](https://support.google.com/googleplay/android-developer/answer/9866151) (Preview video);
+`locales.test.mjs` checks what can be read from a locale's file.
+
+- **At most 30 seconds**, since only those autoplay, with the episodes on screen within the first 10.
+- **At least 80% of it is the app's real experience**: every screen is a recording of the app, never a mockup; only
+  the end card is ours.
+- **No fingers on screen**, **no black bars**, a portrait video.
+- **Works muted**: the narration's words are on screen.
+- **No call to action, ranking or price**: no "Download now", "Best", "Free" or "Sale". The shots of the episodes wear
+  the screenshots' Pro badge, since all but the introductions are the paid plan's.
+- **Ads off and embeddable** on YouTube.
+
+## What runs
+
+| Piece | What it does |
+|---|---|
+| [`locales/<locale>.json`](../scripts/store-video/locales/pt-BR.json) | Everything a language changes: the narration's lines, the voice, the music's prompt, the scenes to record and the shots the video plays (titles, steps, the lifted cards' rectangles) |
+| [`record.py`](../scripts/store-video/record.py) | Starts the app on the sample reading in that language, cleans the status bar, and records each scene |
+| [`retime.py`](../scripts/store-video/retime.py) | Turns each slow recorded drag into a smooth eased 60 fps scroll |
+| [`elevenlabs.py`](../scripts/store-video/elevenlabs.py) | The narration's takes and the music, then the chosen take for the render |
+| [`remotion/`](../scripts/store-video/remotion/src/StoreVideo.tsx) | The composition, with [Remotion](https://www.remotion.dev), in the screenshots' blues (`theme.ts`) |
+| [`generate.sh`](../scripts/store-video/generate.sh) | All of it in order, then the loudness YouTube expects (-14 LUFS) |
+| [`thumbnail.sh`](../scripts/store-video/thumbnail.sh) | The YouTube thumbnails, 1280x720 and 1080x1920 (the one YouTube shows for a vertical video). Play's feature graphic is [the listing art's](store-listing-screenshots.md), not this one's |
+| [`play-link.mjs`](../scripts/store-video/play-link.mjs) | The video's address, in the Play listings of its language |
+
+### The sample reading on Android
+
+A debug build reads `files/store-video` at start (`StoreVideo.kt` in `shared/src/androidStoreScreenshots`), which
+`record.py` writes with `run-as`: a language tag, `dark` or `light`, and the code of the screen to open
+(`StoreScreenshotsScreen`). The app then runs on the seed the App Store captures share (`shared/src/storeScreenshots`:
+the plan read for 108 days in a row, Genesis 1, its study, a chat, every published series of episodes), signed out, on a
+fake Supabase, and on a Room and a DataStore of its own, so the developer's data outlives a run. Only a build with
+`-Pbibleplanner.storeScreenshots=true` compiles any of it; every other APK, a release's included, has the no-op twin in
+`androidStoreScreenshotsOff`.
+
+The first launch seeds the reading in the background and writes `files/store-video.ready`; `record.py` waits for it,
+then starts the app again for each scene, straight on its screen. The players run for real on a silent file: the
+episode plays a passage of Genesis' published introduction over and over (`StoreScreenshotsTimeline`), and the chapter's
+narration lights its words at about the pace the app's voice reads them (`StoreScreenshotsNarration`). `record.py`
+deletes the files and puts the app's language back when it ends.
+
+### Scenes and shots
+
+A scene opens the app (`open`), waits for a text (`waitFor`), then is one of:
+
+- `still`: a screenshot.
+- `record` with `swipe` and `retime`: a slow drag, re-timed. The emulator's recorder captures a fast one unevenly.
+- `record` with `tap` and `trim`: from just before the screen answers the tap.
+- `record` with `watch`: a screen that moves by itself, an episode playing.
+
+A shot is one line of narration over one or more steps: `play` (a stretch of a recording, with cards that can lift out
+of it while it moves), `freeze` (the last frame held while cards lift) and `still`. Cards are rectangles in the
+recording's 1080x2400 pixels. Screens change with the video's own push, never the app's transition, which the recorder
+catches as flashes.
+
+**Say only what the recording shows**, and keep the titles in step with
+`scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. Titles fade in and rise a little, with no
+per-word bounce or blur.
+
+**Spanish has no narration**: the app narrates no Spanish Bible version, so the es video shows highlights and notes in
+that shot's place, and a test refuses the word.
+
+## ElevenLabs
+
+- **The key** is read from `ELEVENLABS_API_KEY` or `~/.elevenlabs_key` (mode 600), never from the repository, and never
+  printed. It needs Text to Speech, Voices (read) and Music Generation.
+- **The plan must be a paid one**: the free one's audio isn't licensed for commercial use.
+- **Credits**: one take of a language's lines is about 300, a track about 450. `elevenlabs.py` never asks twice for the
+  same audio, since each file is named after a hash of its request; a fresh checkout has none of them, so it makes new
+  takes, to be picked by ear again.
+- **The voices**, picked by ear by the user among native speakers: Mayla for pt-BR, Lara for en-US, Liz for es, on
+  `eleven_v4`.
+- **The music** is one prompt for the three. It is cached per locale, so copy `music-<hash>.mp3` from one locale's
+  folder to another's before `music`, or each gets a track of its own.
+
+## Publishing
+
+By hand, on YouTube: monetization off, embedding allowed, the 9x16 thumbnail. Then
+`node scripts/store-video/play-link.mjs <locale> <address>` writes the watch address to
+`fastlane/metadata/android/<locale>/video.txt` for every Play locale of the language (es-419, es-ES and es-US share
+one). The release's `android upload` lane sends that file with the rest of the listing
+([store-listing-metadata.md](store-listing-metadata.md)); a locale without the file keeps what Play has. Never commit an
+empty one: it would take the video off the listing.
+
+## Things that bite
+
+- **The recording drives the emulator `ANDROID_SERIAL` names, and refuses to run without one**: a bare `adb` would
+  reach a phone that happens to be plugged in.
+- **Coordinates are the emulator's**: 1080x2400 at 420 dpi. The `Pixel_9` config the task emulators copy is 2424 tall, so
+  set `hw.lcd.height=2400` and drop its `skin` lines.
+- **Another language moves the layout**: check each card's rectangle on its frame (`public/*.png`) before trusting it.
+- **Nothing else should load the Mac while it records**: a busy emulator stalls the app and the scrolls stutter.
+- **The emulator is put back as it was**: the animation scales, Show taps, demo mode and the suspended apps.
+- **A drag must not start on something that a long press opens.**
+- **Remotion's license** is free for individuals and companies of up to three people
+  ([remotion.pro](https://www.remotion.pro/license)).

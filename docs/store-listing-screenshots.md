@@ -171,7 +171,8 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      so the screen finds it cached and opens it by itself. The chat needs a signed-in user to send, so
      `StoreScreenshotsChat` writes the study's first question and its answer straight into Room, as the day's
      thread, which the chat screen then opens.
-   - **The episodes and the narration.** On Apple, `StoreScreenshotsMedia` swaps what only real users reach: the
+   - **The episodes and the narration.** `StoreScreenshotsMedia` (on Apple, and on Android for the
+     [store video](store-video.md)) swaps what only real users reach: the
      episodes' repository (`StoreScreenshotsEpisodes`, every published series with its real count),
      the chapter's audio and its access, the study of Genesis 1 a wide reader shows beside the text
      (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published ones, the
@@ -180,7 +181,7 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
    - **The screen.** Last, `seedAndOpen` opens the screen's tab or pushes its route (`StoreScreenshotsScreen`): no
      capture taps anything.
    - **Compiled out of a release.** The seed lives in `shared/src/storeScreenshots` (shared with the
-     [README image](#the-readme-image)'s web capture) and `shared/src/appleStoreScreenshots`, which only the Xcode
+     [README image](#the-readme-image)'s web capture and the [store video](store-video.md)'s Android recording) and `shared/src/appleStoreScreenshots`, which only the Xcode
      Debug build compiles: its `Compile Kotlin Framework` phase passes `-Pbibleplanner.storeScreenshots=true`. Every
      other build compiles the no-op twin in `appleStoreScreenshotsOff`.
 3. **The slots.** `capture-ios.sh` builds the UI tests once (`build-for-testing`), then runs them
@@ -373,8 +374,8 @@ by hand on a machine that can't make every capture (Linux: Android and the web),
 build/outputs/readme-hero docs/images` leaves out the devices it has no captures for, for a draft; `generate.sh`
 refuses to.
 
-The common seed lives in `shared/src/storeScreenshots` (compiled into `appleMain` and `jsMain` only with the flag),
-`StoreScreenshotsModule.kt` holding the Koin overrides both platforms start with; the Apple-only parts (the run's own
+The common seed lives in `shared/src/storeScreenshots` (compiled into `androidMain`, `appleMain` and `jsMain` only with
+the flag), `StoreScreenshotsModule.kt` holding the Koin overrides every platform starts with; the Apple-only parts (the run's own
 Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`.
 
 ## How they reach the stores

@@ -25,7 +25,7 @@ const BEZEL = 14;
 const BOX_W = SCREEN_W + BEZEL * 2;
 const BOX_H = SCREEN_H + BEZEL * 2;
 const BOX_LEFT = (1080 - BOX_W) / 2;
-const PHONE_TOP = 470;
+const PHONE_TOP = 505;
 const PX = SCREEN_W / SRC_W; // a pixel of the recording -> a pixel of the phone's screen
 const PUSH = f(0.38);
 const VOICE_AT = f(0.25);
@@ -34,8 +34,9 @@ const END_VOICE_AT = f(0.5);
 // A rectangle of the recording, in its 1080x2400 pixels, lifted out of the screen while the screen holds still.
 type Card = { x: number; y: number; w: number; h: number; delay: number; radius: number; tilt: number };
 type Step =
-  // Plays clip seconds [from, to). `push` slides it in over the last frame of the step before, like a navigation.
-  | { kind: 'play'; clip: string; from: number; to: number; enter?: string }
+  // Plays clip seconds [from, to). `push` slides it in over the last frame of the step before, like a navigation. Its
+  // cards, if any, lift out of the screen while it plays, with the recording still moving inside them.
+  | { kind: 'play'; clip: string; from: number; to: number; enter?: string; fy?: number; cards?: Card[] }
   // Holds the frame where the step before stopped, so the cards lifted from it always match the screen.
   | { kind: 'freeze'; seconds: number; fy: number; cards: Card[] }
   // A screen with nothing moving on it, shown as an image; it can be pushed in like a play.
@@ -76,13 +77,16 @@ const lastFrameOf = (p: Placed): string =>
       ? p.step.img
       : lastFrameOf(p.prev!);
 
+const cardsOf = (step: Step): Card[] => (step.kind === 'still' ? [] : (step.cards ?? []));
+const focusOf = (step: Step): number => (step.kind === 'still' ? 0.5 : (step.fy ?? 0.5));
+
 const ease = Easing.bezier(0.65, 0, 0.35, 1);
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-// How far the camera has settled flat on a freeze (0..1), and the freeze it is on.
-const freezeAt = (tl: Timeline, frame: number) => {
+// How far the camera has settled flat on a step that lifts cards (0..1), and that step.
+const liftedAt = (tl: Timeline, frame: number) => {
   for (const p of tl.placed) {
-    if (p.step.kind !== 'freeze') continue;
+    if (!cardsOf(p.step).length) continue;
     const ramp = f(0.4);
     const b = Math.min(
       interpolate(frame, [p.start - f(0.1), p.start + ramp], [0, 1], { ...clamp, easing: ease }),
@@ -123,8 +127,8 @@ const camAt = (tl: Timeline, frame: number): Cam => {
       cam.blur += (1 - Math.abs(d)) * 10;
     }
   }
-  const { b, p } = freezeAt(tl, frame);
-  if (p && p.step.kind === 'freeze') {
+  const { b, p } = liftedAt(tl, frame);
+  if (p) {
     const mix = (a: number, z: number) => a + (z - a) * b;
     cam = {
       ...cam,
@@ -132,7 +136,7 @@ const camAt = (tl: Timeline, frame: number): Cam => {
       y: mix(cam.y, 0),
       rx: mix(cam.rx, 0),
       ry: mix(cam.ry, 0),
-      fy: mix(cam.fy, p.step.fy),
+      fy: mix(cam.fy, focusOf(p.step)),
       swing: mix(cam.swing, 0),
     };
   }
@@ -179,8 +183,8 @@ const Phone = ({ tl }: { tl: Timeline }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const cam = camAt(tl, frame);
-  const { p } = freezeAt(tl, frame);
-  const lift = p && p.step.kind === 'freeze' ? Math.max(0, ...p.step.cards.map((c) => liftOf(frame, p, c, fps))) : 0;
+  const { p } = liftedAt(tl, frame);
+  const lift = p ? Math.max(0, ...cardsOf(p.step).map((c) => liftOf(frame, p, c, fps))) : 0;
   return (
     <AbsoluteFill style={{ perspective: 2400, opacity: interpolate(frame, [0, f(0.45)], [0, 1], clamp) }}>
       <div
@@ -190,7 +194,7 @@ const Phone = ({ tl }: { tl: Timeline }) => {
           top: PHONE_TOP,
           width: BOX_W,
           height: BOX_H,
-          borderRadius: 70,
+          borderRadius: 98,
           background: BEZEL_GRADIENT,
           padding: BEZEL,
           boxShadow: PHONE_SHADOW,
@@ -199,7 +203,7 @@ const Phone = ({ tl }: { tl: Timeline }) => {
           filter: `blur(${cam.blur}px)`,
         }}
       >
-        <div style={{ width: SCREEN_W, height: SCREEN_H, borderRadius: 56, overflow: 'hidden', position: 'relative', background: '#111418' }}>
+        <div style={{ width: SCREEN_W, height: SCREEN_H, borderRadius: 84, overflow: 'hidden', position: 'relative', background: '#111418' }}>
           {tl.placed.map((pl, i) => (
             <Sequence key={i} from={pl.start} durationInFrames={pl.dur} layout="none">
               <StepView placed={pl} />
@@ -252,17 +256,18 @@ const StepView = ({ placed: pl }: { placed: Placed }) => {
 const Cards = ({ tl }: { tl: Timeline }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const { p } = freezeAt(tl, frame);
-  if (!p || p.step.kind !== 'freeze') return null;
+  const { p } = liftedAt(tl, frame);
+  if (!p) return null;
+  const { step } = p;
   const cam = camAt(tl, frame);
-  const still = staticFile(lastFrameOf(p.prev!));
   return (
     <AbsoluteFill>
-      {p.step.cards.map((card, i) => {
+      {cardsOf(step).map((card, i) => {
         const lift = liftOf(frame, p, card, fps);
         if (lift <= 0.001) return null;
         const { X, Y } = project(cam, card.x, card.y);
         const k = PX * cam.scale;
+        const screen: React.CSSProperties = { position: 'absolute', left: -card.x * k, top: -card.y * k, width: SRC_W * k, height: SRC_H * k };
         return (
           <div
             key={i}
@@ -278,7 +283,13 @@ const Cards = ({ tl }: { tl: Timeline }) => {
               boxShadow: `0 ${40 * lift}px ${90 * lift}px rgba(0,0,0,${0.6 * lift}), 0 0 0 ${2 * lift}px rgba(255,255,255,${0.28 * lift})`,
             }}
           >
-            <Img src={still} style={{ position: 'absolute', left: -card.x * k, top: -card.y * k, width: SRC_W * k, height: SRC_H * k }} />
+            {step.kind === 'play' ? (
+              <Sequence from={p.start} durationInFrames={p.dur} layout="none">
+                <OffthreadVideo src={staticFile(`${step.clip}.mp4`)} startFrom={f(step.from)} muted style={screen} />
+              </Sequence>
+            ) : (
+              <Img src={staticFile(lastFrameOf(p.prev!))} style={screen} />
+            )}
           </div>
         );
       })}
@@ -297,11 +308,11 @@ const Title = ({ shot, total }: { shot: Shot; total: number }) => {
   return (
     <AbsoluteFill style={{ opacity: out }}>
       {shot.pro ? (
-        <div style={{ position: 'absolute', left: TITLE_LEFT, top: 92, ...appear(4) }}>
+        <div style={{ position: 'absolute', left: TITLE_LEFT, top: 74, ...appear(4) }}>
           <ProBadge fontSize={34} />
         </div>
       ) : null}
-      <div style={{ position: 'absolute', left: TITLE_LEFT, top: 172 }}>
+      <div style={{ position: 'absolute', left: TITLE_LEFT, top: 148 }}>
         {shot.title.map((line, i) => (
           <div key={line} style={{ ...titleStyle, ...appear(4 + i * 8) }}>
             {line}
@@ -404,13 +415,11 @@ const Sound = ({ tl, voiceSeconds, musicSeconds }: { tl: Timeline; voiceSeconds:
         </Sequence>
       ))}
       {tl.placed.flatMap((p) =>
-        p.step.kind === 'freeze'
-          ? p.step.cards.map((c, i) => (
-              <Sequence key={`${p.start}-${i}`} from={p.start + f(c.delay)} durationInFrames={f(0.3)}>
-                <Audio src={staticFile('pop.wav')} volume={0.4} />
-              </Sequence>
-            ))
-          : [],
+        cardsOf(p.step).map((c, i) => (
+          <Sequence key={`${p.start}-${i}`} from={p.start + f(c.delay)} durationInFrames={f(0.3)}>
+            <Audio src={staticFile('pop.wav')} volume={0.4} />
+          </Sequence>
+        )),
       )}
     </>
   );

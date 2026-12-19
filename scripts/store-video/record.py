@@ -1,6 +1,7 @@
 """Records the scenes of the store preview video on a running Android emulator (docs/store-video.md).
 
     ANDROID_SERIAL=emulator-<port> python record.py <locale> [scene ...]
+    python record.py <locale> --stills    # no emulator: only the stills, of the clips already recorded
 
 Starts the debug app on the store captures' sample reading in the locale's language (files/store-video, read by
 StoreVideo.kt), cleans the status bar (demo mode, the apps that post notifications suspended), then walks the locale's
@@ -309,13 +310,15 @@ def stills(config, out_dir):
 
 def main():
     locale = sys.argv[1]
-    device()
     only = set(sys.argv[2:])
     config = json.loads((Path(__file__).parent / "locales" / f"{locale}.json").read_text())
     out_dir = ROOT / "build/store-video" / locale / "public"
     raw_dir = ROOT / "build/store-video" / locale / "raw"
     out_dir.mkdir(parents=True, exist_ok=True)
     raw_dir.mkdir(parents=True, exist_ok=True)
+    if only == {"--stills"}:
+        stills(config, out_dir)
+        return
     saved = snapshot()
     try:
         setup(config)
@@ -326,6 +329,8 @@ def main():
             open_screen(config, scene["open"])
             wait_for(scene["waitFor"], seconds=120)
             for target in scene.get("before", []):
+                if "unless" in target and any(text == target["unless"] for text, _, _ in nodes()):
+                    continue  # the screen already shows what this tap opens
                 tap(target)
                 time.sleep(2)
             if "record" in scene:
@@ -337,7 +342,6 @@ def main():
                                 CLEAN_BAR_FILTER, str(out_dir / f"{name}.png")], input=screen, check=True)
     finally:
         teardown(saved)
-    stills(config, out_dir)
 
 
 if __name__ == "__main__":

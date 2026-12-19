@@ -42,6 +42,9 @@ if (( RECORD )); then
   "$VENV/bin/python" -I "$HERE/record.py" "$LOCALE" ${@+"$@"}  # macOS bash 3.2 calls an empty "$@" unbound
 fi
 
+# Apart from the recording: a shot whose steps changed needs other stills of the same clips.
+"$VENV/bin/python" -I "$HERE/record.py" "$LOCALE" --stills
+
 "$VENV/bin/python" -I "$HERE/elevenlabs.py" narration "$LOCALE"
 "$VENV/bin/python" -I "$HERE/elevenlabs.py" music "$LOCALE"
 "$VENV/bin/python" -I "$HERE/elevenlabs.py" prepare "$LOCALE"

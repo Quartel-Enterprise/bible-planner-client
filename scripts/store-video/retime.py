@@ -13,16 +13,16 @@ from PIL import Image
 
 FPS = 60
 WIDTH, HEIGHT = 1080, 2400
-# The status bar's notification icons, between the clock and the Wi-Fi: demo mode doesn't hide every app's, so this
-# stretch is painted over, frame by frame, with the bar's own top rows, above the icons (it follows a sheet's scrim
-# too). Not the rows under the bar: a list scrolling there would be smeared up into it.
-ICONS_X0, ICONS_X1, BAR_BOTTOM, BAR_TOP_ROW = 120, 860, 62, 2
-CLEAN_BAR_FILTER = (f"split[a][b];[b]crop={ICONS_X1 - ICONS_X0}:2:{ICONS_X0}:{BAR_TOP_ROW},"
+# The status bar between the clock and the Wi-Fi, where the recorder draws the emulated phone's camera and demo mode
+# leaves some apps' notification icons: painted over, frame by frame, with the color the bar has above both, clear of
+# the screen's round corner (so it follows a sheet's scrim too).
+ICONS_X0, ICONS_X1, BAR_BOTTOM, COLOR_X, COLOR_Y = 130, 860, 136, 300, 2
+CLEAN_BAR_FILTER = (f"split[a][b];[b]crop=2:2:{COLOR_X}:{COLOR_Y},"
                     f"scale={ICONS_X1 - ICONS_X0}:{BAR_BOTTOM}:flags=neighbor[fill];[a][fill]overlay={ICONS_X0}:0")
 
 
 def clean_bar(image):
-    image[0:BAR_BOTTOM, ICONS_X0:ICONS_X1] = image[BAR_TOP_ROW, ICONS_X0:ICONS_X1]
+    image[0:BAR_BOTTOM, ICONS_X0:ICONS_X1] = image[COLOR_Y, COLOR_X]
     return image
 
 
