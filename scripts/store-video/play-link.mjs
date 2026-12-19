@@ -28,7 +28,8 @@ function main([locale, address]) {
   const watch = watchAddressOf(address);
   for (const playLocale of playLocalesOf(locale)) {
     const file = join(ROOT, "fastlane/metadata/android", playLocale, "video.txt");
-    writeFileSync(file, `${watch}\n`);
+    // No line break at the end: fastlane sends the file as it is, and the address has to be only that.
+    writeFileSync(file, watch);
     console.log(`${file}: ${watch}`);
   }
 }
