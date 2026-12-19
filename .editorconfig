@@ -125,6 +125,7 @@ ktlint_quare_named_arguments_ignored_callees = list
 [feature/read/src/commonTest/**]
 ktlint_quare_named_arguments_ignored_callees = passage
 
-# fastlane sends this file as it is, and Play wants only the address (scripts/store-video/play-link.mjs).
+# fastlane sends each listing file as it is. A line break at the end of the titles and descriptions is only text, which
+# Play has always taken; in an address it could break the link, so this one has none (scripts/store-video/play-link.mjs).
 [fastlane/metadata/android/*/video.txt]
 insert_final_newline = false
