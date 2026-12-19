@@ -26,6 +26,7 @@ from retime import CLEAN_BAR_FILTER, FPS, retime  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "com.quare.bibleplanner"
+NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
 SUSPENDED = ["com.google.android.gm", "com.google.android.googlequicksearchbox"]
 DEMO = [
     ["enter"],
@@ -240,8 +241,10 @@ def open_screen(config, screen):
 def snapshot():
     """What the recording changes on the emulator, for teardown to put back."""
     night = (adb("shell", "cmd", "uimode", "night", capture=True) or "").strip().rsplit(" ", 1)[-1]  # "Night mode: no"
+    package = adb("shell", "dumpsys", "package", PACKAGE, check=False, capture=True) or ""
     return {
         "night": night,
+        "notifications": f"{NOTIFICATIONS}: granted=true" in package,
         "settings": [(table, key, (adb("shell", "settings", "get", table, key, capture=True) or "").strip())
                      for table, key, _ in SETTINGS],
         "preferences": run_as(f"cat {PREFERENCES} 2>/dev/null", check=False, capture=True) or "",
@@ -252,7 +255,7 @@ def setup(config):
     """Seeds the sample reading on a first launch; each scene then starts the app again on its own screen."""
     # A freshly installed app has no files folder until it first runs.
     run_as(f"mkdir -p {FILES}")
-    adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
+    adb("shell", "pm", "grant", PACKAGE, NOTIFICATIONS, check=False)
     push_pictures()
     run_as(f"rm -f {FILES}/store-video.ready")
     for table, key, value in SETTINGS:
@@ -279,6 +282,8 @@ def teardown(saved):
                        input=saved["preferences"], text=True, check=False)
     else:
         run_as(f"rm -f {PREFERENCES}", check=False)
+    if not saved["notifications"]:
+        adb("shell", "pm", "revoke", PACKAGE, NOTIFICATIONS, check=False)
     if saved["night"] in ("yes", "no", "auto"):
         adb("shell", "cmd", "uimode", "night", saved["night"], check=False, capture=True)
     for table, key, value in saved["settings"]:

@@ -22,7 +22,7 @@ fi
 OUT="$ROOT/build/store-video/$LOCALE"
 PUBLIC="$OUT/public"
 [[ -f "$HERE/locales/$LOCALE.json" ]] || { echo "No scripts/store-video/locales/$LOCALE.json" >&2; exit 1; }
-for tool in adb ffmpeg ffprobe node npm python3; do
+for tool in ffmpeg ffprobe node npm python3; do
   command -v "$tool" >/dev/null || { echo "$tool is missing (docs/store-video.md)" >&2; exit 1; }
 done
 mkdir -p "$PUBLIC"
@@ -37,6 +37,7 @@ if [[ ! -f "$VENV/.installed" || "$HERE/requirements.txt" -nt "$VENV/.installed"
 fi
 
 if (( RECORD )); then
+  command -v adb >/dev/null || { echo "adb is missing (docs/store-video.md)" >&2; exit 1; }
   [[ ${ANDROID_SERIAL:-} == emulator-* ]] || { echo "Set ANDROID_SERIAL to the task's emulator (docs/store-video.md)" >&2; exit 1; }
   adb -s "$ANDROID_SERIAL" get-state >/dev/null 2>&1 || { echo "$ANDROID_SERIAL is not running" >&2; exit 1; }
   "$VENV/bin/python" -I "$HERE/record.py" "$LOCALE" ${@+"$@"}  # macOS bash 3.2 calls an empty "$@" unbound
@@ -58,7 +59,8 @@ ffmpeg -y -v error -f lavfi -i "sine=f=660:d=0.18" -f lavfi -i "sine=f=1320:d=0.
   -filter_complex "[0][1]amix=2,afade=t=out:d=0.17:curve=exp,volume=0.35,aformat=channel_layouts=stereo" "$PUBLIC/pop.wav"
 
 cd "$HERE/remotion"
-[[ -d node_modules ]] || npm ci --no-audit --no-fund
+# A Remotion bump changes the lock: npm's own copy of it is then older, and the packages are installed again.
+[[ node_modules/.package-lock.json -nt package-lock.json ]] || npm ci --no-audit --no-fund
 npx remotion render src/index.ts StoreVideo "$OUT/raw.mp4" --props="$OUT/props.json" --public-dir="$PUBLIC" \
   --codec=h264 --crf=16 --log=error
 # -14 LUFS, YouTube's loudness, where the Play listing's video lives.
