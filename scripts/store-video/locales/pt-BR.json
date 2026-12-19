@@ -24,7 +24,7 @@
     "E se preferir, é só ouvir, verso a verso.",
     "Planner Bíblico. Um plano pra ler. Episódios pra entender."
   ],
-  "endCard": { "name": "Planner Bíblico", "slogan": ["Um plano pra ler.", "Episódios pra entender."], "chips": ["Funciona offline", "Estudo e episódios"] },
+  "endCard": { "name": "Planner Bíblico", "slogan": ["Um plano pra ler.", "Episódios pra entender."], "chips": ["Funciona offline", "Estudo em cada leitura"] },
   "thumbnail": { "headline": ["A Bíblia inteira,", "um dia por vez."], "back": "plan.png", "front": "episode_player.png" },
   "scenes": [
     { "open": "plan", "waitFor": "Progresso do plano", "before": [{ "text": "Semana 16", "unless": "Dia 106" }], "still": "plan" },
