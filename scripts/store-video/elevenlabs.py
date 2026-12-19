@@ -1,7 +1,7 @@
 """The store preview video's narration and music, from ElevenLabs (docs/store-video.md).
 
     python elevenlabs.py narration <locale>   # every take of the script, into build/store-video/<locale>/voice/
-    python elevenlabs.py music <locale>       # the background track, into build/store-video/<locale>/music-<hash>.mp3
+    python elevenlabs.py music <locale>       # the background track, into build/store-video/music-<hash>.mp3
     python elevenlabs.py prepare <locale>     # the chosen take, cut into its lines, and the music into public/; the render's props
 
 Spends credits of the ElevenLabs account the key belongs to, so it never asks twice for the same audio: each file is
@@ -126,17 +126,18 @@ def music_request(track):
     }
 
 
-def music_file(base, track):
-    return base / f"music-{digest(music_request(track))}.mp3"
+def music_file(track):
+    """Shared by the locales, whose videos have the same music."""
+    return ROOT / "build/store-video" / f"music-{digest(music_request(track))}.mp3"
 
 
 def music(locale):
-    config, base = locale_paths(locale)
-    out = music_file(base, config["music"])
+    config, _ = locale_paths(locale)
+    out = music_file(config["music"])
     if out.exists():
         print(f"{out.name} is already there")
         return
-    base.mkdir(parents=True, exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(post("music?output_format=mp3_44100_192", music_request(config["music"])))
     print(out)
 
@@ -187,7 +188,7 @@ def prepare(locale):
                         f"atrim={start:.3f}:{end:.3f},asetpts=PTS-STARTPTS,{fades}", str(out)], check=True)
         durations.append(seconds(out))
     check_lines_fit(locale, config, durations)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(music_file(base, config["music"])), "-ar", "48000",
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(music_file(config["music"])), "-ar", "48000",
                     str(public / "music.wav")],
                    check=True)
     video = {key: config[key] for key in ("shots", "endCard", "endSeconds")}

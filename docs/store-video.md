@@ -106,8 +106,7 @@ that shot's place, and a test refuses the word.
   takes, to be picked by ear again.
 - **The voices**, picked by ear by the user among native speakers: Mayla for pt-BR, Lara for en-US, Liz for es, on
   `eleven_v4`.
-- **The music** is one prompt for the three. It is cached per locale, so copy `music-<hash>.mp3` from one locale's
-  folder to another's before `music`, or each gets a track of its own.
+- **The music** is one prompt for the three, so one track: it is kept beside the locales' folders, not in each.
 
 ## Publishing
 

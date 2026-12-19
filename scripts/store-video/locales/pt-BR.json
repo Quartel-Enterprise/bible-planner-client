@@ -40,12 +40,10 @@
   "shots": [
     {
       "title": ["Já parou a Bíblia", "no meio?"],
-      "whip": false,
       "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.9 }]
     },
     {
       "title": ["Recomece pela", "leitura de hoje."],
-      "whip": false,
       "steps": [
         {
           "kind": "play",
@@ -60,7 +58,6 @@
     {
       "title": ["Os 66 livros,", "em episódios."],
       "pro": true,
-      "whip": false,
       "steps": [
         { "kind": "play", "clip": "episodes_scroll", "from": 0.4, "to": 2.3, "enter": "push" },
         {
@@ -77,7 +74,6 @@
     },
     {
       "title": ["Um estudo pra", "cada leitura."],
-      "whip": false,
       "steps": [
         { "kind": "still", "img": "study.png", "seconds": 0.8, "enter": "push" },
         {
@@ -90,7 +86,6 @@
     },
     {
       "title": ["Surgiu uma pergunta?", "Vá mais fundo."],
-      "whip": false,
       "steps": [
         { "kind": "still", "img": "chat.png", "seconds": 0.8, "enter": "push" },
         {
@@ -103,7 +98,6 @@
     },
     {
       "title": ["Sem tempo de ler?", "Ouça."],
-      "whip": false,
       "steps": [
         {
           "kind": "play",

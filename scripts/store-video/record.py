@@ -5,7 +5,7 @@
 
 Starts the debug app on the store captures' sample reading in the locale's language (files/store-video, read by
 StoreVideo.kt), cleans the status bar (demo mode, the apps that post notifications suspended), then walks the locale's
-"scenes": each opens the app on its screen, taps found by their text, a slow drag recorded per scene and re-timed into
+"scenes": each opens the app on its screen, a tap found by its content description, a slow drag recorded per scene and re-timed into
 a smooth 60 fps clip, a screen that moves by itself recorded as it plays, screenshots for screens shown still. Writes
 build/store-video/<locale>/public/<scene>.mp4 and .png, plus the stills the video's freezes and pushes need. Puts the
 emulator back as it was, even when a step fails.
@@ -81,16 +81,8 @@ def nodes():
 
 
 def find(target, found):
-    """The first node matching target: its whole text, its whole content description, or the start of the content
-    description (a card that merges its words into one, as "Gênesis, 16/16 concluídos…")."""
-    for text, desc, center in found:
-        if (
-            ("text" in target and text == target["text"])
-            or ("desc" in target and desc == target["desc"])
-            or ("descStarts" in target and desc.startswith(target["descStarts"]))
-        ):
-            return center
-    return None
+    """The first node whose content description is the target's."""
+    return next((center for _, desc, center in found if desc == target["desc"]), None)
 
 
 def wait_for(text, seconds=60):
@@ -185,8 +177,6 @@ def record_scene(scene, out_dir, raw_dir):
         lead, length = scene["trim"]
         time.sleep(max(2.5, lead + 1))  # a long lead shows the screen before the tap
         tap(scene["tap"])
-        if "shows" in scene:
-            wait_for(scene["shows"])  # a busy emulator answers the tap late: wait for the screen it opens
         time.sleep(scene.get("after", 3))
         stop_recording()
         # The tap lands whenever a busy emulator gets to it: the clip starts lead seconds before the screen changes.
@@ -334,11 +324,6 @@ def main():
                 continue
             open_screen(config, scene["open"])
             wait_for(scene["waitFor"], seconds=120)
-            for target in scene.get("before", []):
-                if "unless" in target and any(text == target["unless"] for text, _, _ in nodes()):
-                    continue  # the screen already shows what this tap opens
-                tap(target)
-                time.sleep(2)
             if "record" in scene:
                 record_scene(scene, out_dir, raw_dir)
             else:

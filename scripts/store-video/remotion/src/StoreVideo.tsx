@@ -44,7 +44,7 @@ type Step =
   // A screen with nothing moving on it, shown as an image; it can be pushed in like a play.
   | { kind: 'still'; img: string; seconds: number; enter?: string };
 // `pro` wears the listing's Pro badge over the title, where what the shot shows is mostly the paid plan's.
-type Shot = { title: string[]; pro?: boolean; whip: boolean; steps: Step[] };
+type Shot = { title: string[]; pro?: boolean; steps: Step[] };
 // What scripts/store-video/locales/<locale>.json holds that the video draws, handed over in props.json by
 // elevenlabs.py prepare, so a new locale needs no change here.
 export type Locale = { shots: Shot[]; endSeconds: number; endCard: { name: string; slogan: string[]; chips: string[] } };
@@ -52,7 +52,7 @@ export type Locale = { shots: Shot[]; endSeconds: number; endCard: { name: strin
 export type StoreVideoProps = { video: Locale; voiceSeconds: number[]; musicSeconds: number };
 
 type Placed = { step: Step; start: number; dur: number; shot: number; prev?: Placed };
-type Timeline = Locale & { placed: Placed[]; shotStarts: number[]; endAt: number; duration: number; whips: number[] };
+type Timeline = Locale & { placed: Placed[]; shotStarts: number[]; endAt: number; duration: number };
 
 // The steps of every shot laid end to end, in frames.
 export const timelineOf = (locale: Locale): Timeline => {
@@ -68,8 +68,7 @@ export const timelineOf = (locale: Locale): Timeline => {
     });
   });
   shotStarts.push(at);
-  const whips = locale.shots.map((shot, i) => (shot.whip ? shotStarts[i] : -1)).filter((x) => x >= 0);
-  return { ...locale, placed, shotStarts, endAt: at, duration: at + f(locale.endSeconds), whips };
+  return { ...locale, placed, shotStarts, endAt: at, duration: at + f(locale.endSeconds) };
 };
 
 const lastFrameOf = (p: Placed): string =>
@@ -99,7 +98,7 @@ const liftedAt = (tl: Timeline, frame: number) => {
   return { b: 0, p: undefined };
 };
 
-type Cam = { scale: number; y: number; rx: number; ry: number; fy: number; swing: number; blur: number };
+type Cam = { scale: number; y: number; rx: number; ry: number; fy: number };
 const camAt = (tl: Timeline, frame: number): Cam => {
   const { shotStarts, endAt } = tl;
   const shot = Math.max(0, shotStarts.findIndex((s, i) => frame >= s && frame < (shotStarts[i + 1] ?? Infinity)));
@@ -118,17 +117,7 @@ const camAt = (tl: Timeline, frame: number): Cam => {
     rx: 7 + (1 - enter) * 16 + 20 * exit,
     ry: (1 - enter) * -22 + turn * 9 + drift,
     fy: 0.5,
-    swing: 0,
-    blur: 0,
   };
-  // A whip at each shot that cuts to another place: a quick swing with motion blur.
-  for (const w of tl.whips) {
-    const d = (frame - w) / f(0.2);
-    if (Math.abs(d) < 1) {
-      cam.swing += (d < 0 ? -1 : 1) * (1 - Math.abs(d)) * 30;
-      cam.blur += (1 - Math.abs(d)) * 10;
-    }
-  }
   const { b, p } = liftedAt(tl, frame);
   if (p) {
     const mix = (a: number, z: number) => a + (z - a) * b;
@@ -139,7 +128,6 @@ const camAt = (tl: Timeline, frame: number): Cam => {
       rx: mix(cam.rx, 0),
       ry: mix(cam.ry, 0),
       fy: mix(cam.fy, focusOf(p.step)),
-      swing: mix(cam.swing, 0),
     };
   }
   return cam;
@@ -201,8 +189,7 @@ const Phone = ({ tl }: { tl: Timeline }) => {
           padding: BEZEL,
           boxShadow: PHONE_SHADOW,
           transformOrigin: `50% ${cam.fy * 100}%`,
-          transform: `translateY(${cam.y}px) rotateX(${cam.rx}deg) rotateY(${cam.ry + cam.swing}deg) scale(${cam.scale})`,
-          filter: `blur(${cam.blur}px)`,
+          transform: `translateY(${cam.y}px) rotateX(${cam.rx}deg) rotateY(${cam.ry}deg) scale(${cam.scale})`,
         }}
       >
         <div style={{ width: SCREEN_W, height: SCREEN_H, borderRadius: 84, overflow: 'hidden', position: 'relative', background: '#111418' }}>
@@ -414,7 +401,7 @@ const EndCard = ({ tl }: { tl: Timeline }) => {
 };
 
 // The narration, line by line; the music under it, lower while a line plays, ending on the video's last frame; a
-// whoosh at each whip and a pop for each lifted card.
+// whoosh as the phone leaves and a pop for each lifted card.
 const Sound = ({ tl, voiceSeconds, musicSeconds }: { tl: Timeline; voiceSeconds: number[]; musicSeconds: number }) => {
   const last = voiceSeconds.length - 1;
   const spans = [
@@ -441,11 +428,9 @@ const Sound = ({ tl, voiceSeconds, musicSeconds }: { tl: Timeline; voiceSeconds:
       <Sequence from={tl.endAt + END_VOICE_AT}>
         <Audio src={staticFile(`voice${last + 1}.wav`)} />
       </Sequence>
-      {[...tl.whips, tl.endAt].map((at) => (
-        <Sequence key={at} from={at - f(0.3)} durationInFrames={f(0.6)}>
-          <Audio src={staticFile('whoosh.wav')} volume={0.5} />
-        </Sequence>
-      ))}
+      <Sequence from={tl.endAt - f(0.3)} durationInFrames={f(0.6)}>
+        <Audio src={staticFile('whoosh.wav')} volume={0.5} />
+      </Sequence>
       {tl.placed.flatMap((p) =>
         cardsOf(p.step).map((c, i) => (
           <Sequence key={`${p.start}-${i}`} from={p.start + f(c.delay)} durationInFrames={f(0.3)}>

@@ -1,6 +1,6 @@
 """Turns a slow, unevenly captured drag into a smooth eased scroll at 60 fps (docs/store-video.md).
 
-The emulator's recorder captures a fast scroll at an uneven ~15 fps, so each scene is a slow drag (24 to 30 s) that
+The emulator's recorder captures a fast scroll at an uneven ~15 fps, so each scene is a slow drag (about 14 s) that
 gives hundreds of frames. Each frame's scroll offset is measured by phase correlation against the one before; every
 output frame then takes the captured frame whose offset is nearest to an eased curve, and the few pixels left are
 closed by shifting the scrolling band, with the rows it uncovers taken from the next (or previous) frame.

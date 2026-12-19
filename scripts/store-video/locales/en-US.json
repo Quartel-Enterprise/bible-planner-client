@@ -40,12 +40,10 @@
   "shots": [
     {
       "title": ["Stopped halfway", "through the Bible?"],
-      "whip": false,
       "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.9 }]
     },
     {
       "title": ["Start again with", "today's reading."],
-      "whip": false,
       "steps": [
         {
           "kind": "play",
@@ -60,7 +58,6 @@
     {
       "title": ["All 66 books,", "episode by episode."],
       "pro": true,
-      "whip": false,
       "steps": [
         { "kind": "play", "clip": "episodes_scroll", "from": 0.4, "to": 2.3, "enter": "push" },
         {
@@ -77,7 +74,6 @@
     },
     {
       "title": ["A study for", "every reading."],
-      "whip": false,
       "steps": [
         { "kind": "still", "img": "study.png", "seconds": 0.8, "enter": "push" },
         {
@@ -90,7 +86,6 @@
     },
     {
       "title": ["Got a question?", "Go deeper."],
-      "whip": false,
       "steps": [
         { "kind": "still", "img": "chat.png", "seconds": 0.8, "enter": "push" },
         {
@@ -103,7 +98,6 @@
     },
     {
       "title": ["No time to read?", "Listen."],
-      "whip": false,
       "steps": [
         {
           "kind": "play",

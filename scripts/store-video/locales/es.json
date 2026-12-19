@@ -40,12 +40,10 @@
   "shots": [
     {
       "title": ["¿Dejaste la Biblia", "a la mitad?"],
-      "whip": false,
       "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.9 }]
     },
     {
       "title": ["Retoma con la", "lectura de hoy."],
-      "whip": false,
       "steps": [
         {
           "kind": "play",
@@ -60,7 +58,6 @@
     {
       "title": ["Los 66 libros,", "en episodios."],
       "pro": true,
-      "whip": false,
       "steps": [
         { "kind": "play", "clip": "episodes_scroll", "from": 0.4, "to": 2.3, "enter": "push" },
         {
@@ -77,7 +74,6 @@
     },
     {
       "title": ["Un estudio para", "cada lectura."],
-      "whip": false,
       "steps": [
         { "kind": "still", "img": "study.png", "seconds": 0.8, "enter": "push" },
         {
@@ -90,7 +86,6 @@
     },
     {
       "title": ["¿Una pregunta?", "Ve más a fondo."],
-      "whip": false,
       "steps": [
         { "kind": "still", "img": "chat.png", "seconds": 0.8, "enter": "push" },
         {
@@ -103,7 +98,6 @@
     },
     {
       "title": ["Resalta y anota", "cada versículo."],
-      "whip": false,
       "steps": [
         {
           "kind": "play",

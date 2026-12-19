@@ -6,9 +6,15 @@ import { playLocalesOf, readVideos, secondsOf, shotSecondsOf } from "./locales.m
 
 const SCREEN = { width: 1080, height: 2400 };
 // Prices, rankings and calls to action Play refuses, in the three languages.
-const REFUSED = /\b(gr[aá]tis|gratuit\w*|free|baixe|download|descarga|instal\w+|melhor|mejor|best|#1|n[ºo°] ?1|oferta|sale)\b/i;
+const REFUSED = /#\s?1(?!\d)|(?<!\p{L})(gr[aá]tis|gratuit\p{L}*|free|baix(e|ar|a|ando)|downloads?|desc[aá]rg\p{L}*|inst[aá]l\p{L}+|melhor(es)?|mejor(es)?|best|n([ºo°.]|[uú]mero|umber)\s?(1|um|uno|one)|ofertas?|sale)(?!\p{L})/iu;
 // Spanish has no narrated Bible version.
 const NARRATION = /\b(ou[çc]a|listen|escucha\w*|narra\w*)\b/i;
+
+test("the words Play refuses are found however they are written", () => {
+  const refused = ["O app #1", "Descárgala", "Vale baixar", "Los mejores planes", "O número 1", "Number one", "Grátis", "Instálalo"];
+  assert.deepEqual(refused.filter((text) => !REFUSED.test(text)), []);
+  assert.deepEqual(["Os 66 livros", "Baixo", "Start again with", "#12"].filter((text) => REFUSED.test(text)), []);
+});
 
 for (const [locale, video] of readVideos()) {
   const words = [...video.lines, ...video.shots.flatMap(({ title }) => title), video.endCard.name, ...video.endCard.slogan, ...video.endCard.chips, ...video.thumbnail.headline];
