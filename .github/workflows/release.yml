@@ -627,7 +627,8 @@ jobs:
           if-no-files-found: error
 
   # As ios-prepare-version, on the record's macOS platform: created early, so App Store Connect is done
-  # copying the previous version's screenshots long before macos-submit. Should this fail, macos-submit creates the version as before.
+  # copying the previous version's screenshots long before macos-submit. Should this fail, macos-submit
+  # creates the version as before.
   macos-prepare-version:
     name: macOS — create the Mac App Store version
     needs: [plan]
