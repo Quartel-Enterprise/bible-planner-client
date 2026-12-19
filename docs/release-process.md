@@ -108,6 +108,26 @@ within the artifacts' day; `finalize` comes back after them and finds the releas
 are the exception to everything above: they never hold a release, see
 [Store listing screenshots](#store-listing-screenshots).
 
+### The Mac alone
+
+`finalize` tags the release once both phone apps are in, also when the Mac's jobs failed. A Mac build
+that needs a fix then catches up in a run of its own: merge the fix and start the workflow with `macos`
+alone. `plan` takes the version and the build number of the last release, which `main` has, in place
+of the next ones, and nothing is tagged or committed again. It refuses the run once
+`release-notes/unreleased/` has a note, or once a pre-release moved `main`'s versionCode past the
+release's: `main` then holds changes that version didn't ship, and the Mac goes out with the next
+release.
+
+It catches up only with a Mac build that never reached App Store Connect, one whose `macos-build` or
+`macos-upload` failed. App Store Connect holds a build number once it took the package, even one it
+then found invalid: `macos-upload` skips a build it already holds, so a fixed package of the same
+number would never go up, and `macos-submit` would send the old one. A Mac build that needs a fix
+after it was uploaded goes out with the next release.
+
+```bash
+gh workflow run release.yml -f android=false -f ios=false -f macos=true
+```
+
 ## Triggering a release
 
 1. Nothing to prepare for the notes: every pull request with a change people notice left its
@@ -120,7 +140,7 @@ are the exception to everything above: they never hold a release, see
    - **android**, **ios**, **macos** — the platforms to release: Google Play, the App Store and
      the Mac App Store. `android` and `ios` default to `true`; `macos` to `false` until the Mac App
      Store is set up ([Mac App Store](#mac-app-store)). At least one, and `macos` only with both
-     `android` and `ios`.
+     `android` and `ios`, or [alone](#the-mac-alone).
    - **track** — Android Play Store track: `production` (default), `beta`, `alpha`, `internal`.
    - **complete_android_release** — `true` (default) rolls the Android release out; `false`
      uploads it to the track as a draft you release manually from the Play Console.
@@ -404,9 +424,9 @@ compliance.
 
 The workflow's `macos` input defaults to `false` until these are done; set it to `true` in
 `release.yml` and `MACOS_DEFAULT` in `scripts/release/_common.sh` once the first Mac release landed.
-The Mac is released only together with Android and iOS: its build takes the run's build number,
-which only `finalize` commits, and `finalize` needs both phone apps. `plan` refuses `macos` without
-them.
+The Mac is released together with Android and iOS: its build takes the run's build number,
+which only `finalize` commits, and `finalize` needs both phone apps. `plan` refuses `macos` with one of
+them; [alone](#the-mac-alone), it only catches up with the last release.
 
 0. The app itself is ready for the store: the App Sandbox (PR #1026; App Store Connect refuses a
    package without it) and purchases through StoreKit (PR #1028; review rejects the web checkout

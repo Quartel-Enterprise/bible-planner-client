@@ -106,13 +106,8 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-
-      - name: Install fastlane
-        run: gem install fastlane --no-document
+      - name: Set up fastlane
+        uses: ./.github/actions/fastlane
 
       - name: Decode the Play Store service account
         env:

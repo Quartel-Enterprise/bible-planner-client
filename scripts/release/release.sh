@@ -88,8 +88,8 @@ else
 fi
 
 # --- macos ----------------------------------------------------------------
-# Only with both phone apps: the workflow refuses the Mac without them, since only then does
-# finalize commit the build number the Mac build takes.
+# Only with both phone apps: only then does finalize commit the build number the Mac build takes. The
+# Mac alone, to catch up with a release it failed in, is started by hand (docs/release-process.md).
 macos="false"
 if [ "$android" = "true" ] && [ "$ios" = "true" ]; then
   if [ "$MACOS_DEFAULT" = "true" ]; then macos_hint="Y/n"; else macos_hint="y/N"; fi
