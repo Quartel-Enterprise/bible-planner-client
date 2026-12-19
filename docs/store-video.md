@@ -78,9 +78,13 @@ of it while it moves), `freeze` (the last frame held while cards lift) and `stil
 recording's 1080x2400 pixels. Screens change with the video's own push, never the app's transition, which the recorder
 catches as flashes.
 
+**The video tells a story, not a list of features**: whoever stopped reading the Bible halfway, today's reading marked
+as read, what explains it, and the name. The first frame already shows the question and the phone, and a lifted card
+holds only what can be read while it is up.
+
 **Say only what the recording shows**, and keep the titles in step with
-`scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. The chat's is the exception: neither its title
-nor its line says "AI", which puts some readers off, and both speak of studying at one's own pace. Titles fade in and rise a little, with no
+`scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. The opening's question and the
+chat's title are the exceptions: neither the chat's title nor its line says "AI", which puts some readers off, and both speak of studying at one's own pace. Titles fade in and rise a little, with no
 per-word bounce or blur.
 
 **Spanish has no narration**: the app narrates no Spanish Bible version, so the es video shows highlights and notes in

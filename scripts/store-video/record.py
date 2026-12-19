@@ -182,13 +182,13 @@ def record_scene(scene, out_dir, raw_dir):
         trim(raw, out_dir / f"{name}.mp4", start, length)
         print(f"{name}: {frame_count(raw)} frames, {length}s from {start:.2f}s")
     else:
-        time.sleep(2.5)
+        lead, length = scene["trim"]
+        time.sleep(max(2.5, lead + 1))  # a long lead shows the screen before the tap
         tap(scene["tap"])
         if "shows" in scene:
             wait_for(scene["shows"])  # a busy emulator answers the tap late: wait for the screen it opens
         time.sleep(scene.get("after", 3))
         stop_recording()
-        lead, length = scene["trim"]
         # The tap lands whenever a busy emulator gets to it: the clip starts lead seconds before the screen changes.
         start = max(0.0, first_change(raw, after=2.0) - lead)
         trim(raw, out_dir / f"{name}.mp4", start, length)

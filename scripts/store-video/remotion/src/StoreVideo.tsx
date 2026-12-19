@@ -35,8 +35,9 @@ const END_VOICE_AT = f(0.5);
 type Card = { x: number; y: number; w: number; h: number; delay: number; radius: number; tilt: number };
 type Step =
   // Plays clip seconds [from, to). `push` slides it in over the last frame of the step before, like a navigation. Its
-  // cards, if any, lift out of the screen while it plays, with the recording still moving inside them.
-  | { kind: 'play'; clip: string; from: number; to: number; enter?: string; fy?: number; cards?: Card[] }
+  // cards, if any, lift out of the screen while it plays, with the recording still moving inside them. `pin` holds the
+  // top rows of the step before's last frame: an episode's captions would race over a scroll re-timed from a slow drag.
+  | { kind: 'play'; clip: string; from: number; to: number; enter?: string; fy?: number; cards?: Card[]; pin?: number }
   // Holds the frame where the step before stopped, so the cards lifted from it always match the screen.
   | { kind: 'freeze'; seconds: number; fy: number; cards: Card[] }
   // A screen with nothing moving on it, shown as an image; it can be pushed in like a play.
@@ -106,7 +107,7 @@ const camAt = (tl: Timeline, frame: number): Cam => {
     ...clamp,
     easing: ease,
   });
-  // The opening: the phone rises into place, settling softly.
+  // The opening: the phone, on screen from the first frame, rises into place and settles softly.
   const enter = interpolate(frame, [0, f(1.5)], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
   const exit = interpolate(frame, [endAt, endAt + f(0.8)], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
   const drift = Math.sin(frame / 50) * 2;
@@ -168,7 +169,7 @@ export const StoreVideo = ({ video, voiceSeconds, musicSeconds }: StoreVideoProp
       <Cards tl={tl} />
       {tl.shots.map((shot, i) => (
         <Sequence key={i} from={tl.shotStarts[i]} durationInFrames={tl.shotStarts[i + 1] - tl.shotStarts[i]}>
-          <Title shot={shot} total={tl.shotStarts[i + 1] - tl.shotStarts[i]} />
+          <Title shot={shot} opens={i === 0} total={tl.shotStarts[i + 1] - tl.shotStarts[i]} />
         </Sequence>
       ))}
       <Sequence from={tl.endAt}>
@@ -186,7 +187,7 @@ const Phone = ({ tl }: { tl: Timeline }) => {
   const { p } = liftedAt(tl, frame);
   const lift = p ? Math.max(0, ...cardsOf(p.step).map((c) => liftOf(frame, p, c, fps))) : 0;
   return (
-    <AbsoluteFill style={{ perspective: 2400, opacity: interpolate(frame, [0, f(0.45)], [0, 1], clamp) }}>
+    <AbsoluteFill style={{ perspective: 2400 }}>
       <div
         style={{
           position: 'absolute',
@@ -238,6 +239,16 @@ const StepView = ({ placed: pl }: { placed: Placed }) => {
     ) : (
       <Img src={staticFile(lastFrameOf(step.kind === 'still' ? pl : pl.prev!))} style={full} />
     );
+  if (step.kind === 'play' && step.pin && pl.prev) {
+    return (
+      <>
+        {content}
+        <div style={{ ...full, height: step.pin * PX, overflow: 'hidden' }}>
+          <Img src={staticFile(lastFrameOf(pl.prev))} style={full} />
+        </div>
+      </>
+    );
+  }
   if (step.kind === 'freeze' || step.enter !== 'push' || !pl.prev) return content;
   const t = interpolate(frame, [0, PUSH], [0, 1], { ...clamp, easing: Easing.bezier(0.2, 0, 0, 1) });
   return (
@@ -297,11 +308,13 @@ const Cards = ({ tl }: { tl: Timeline }) => {
   );
 };
 
-// The words of the narration on screen, so the video works muted: each line fades in and rises a little.
-const Title = ({ shot, total }: { shot: Shot; total: number }) => {
+// The words of the narration on screen, so the video works muted: each line fades in and rises a little, but
+// the opening's, which the video's first frame already shows.
+const Title = ({ shot, opens, total }: { shot: Shot; opens: boolean; total: number }) => {
   const frame = useCurrentFrame();
   const out = interpolate(frame, [total - 12, total], [1, 0], clamp);
   const appear = (from: number) => {
+    if (opens) return {};
     const p = interpolate(frame, [from, from + 22], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
     return { opacity: p, transform: `translateY(${(1 - p) * 24}px)` };
   };
