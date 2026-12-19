@@ -559,7 +559,9 @@ would merge and only fail the next release.
   one, so the job writes a placeholder with made-up values before building. It is never committed,
   and pull requests from forks, which get no secrets, build too.
 - **No shared scheme.** The repository commits none, and `xcodebuild` creates the schemes from the
-  targets, as it does the `iosApp` one for fastlane's build in `release.yml`.
+  targets. fastlane's gym reads only shared schemes: with none, it takes the project's name, `iosApp`,
+  for the only one, so the `mac build` lane shares a `macosApp` scheme for its archive and removes it
+  after (`with_mac_scheme` in the `Fastfile`).
 - **No index store.** `COMPILER_INDEX_STORE_ENABLE=NO` skips the index every Swift and Clang compile
   writes for Xcode's code navigation, for the app and its Swift packages (Firebase, Google Sign-In,
   ads), which no CI step reads.
