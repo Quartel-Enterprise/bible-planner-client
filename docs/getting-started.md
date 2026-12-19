@@ -5,7 +5,7 @@
 - JDK 21 or higher
 - Android Studio or IntelliJ IDEA
 - Android SDK, for Android development
-- Xcode (macOS only), for iOS development
+- Xcode 27.1 or later (macOS only), for iOS and macOS development: the Swift code uses the iOS 27.1 SDK
 - Node.js 18 or higher, for the copied-code check (`./scripts/cpd.sh`); 22.12 or higher for the React web app
 
 ## Local configuration

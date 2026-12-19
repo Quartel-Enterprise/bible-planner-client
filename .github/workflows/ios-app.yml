@@ -15,6 +15,7 @@ on:
     paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
+      - '.github/actions/select-xcode/**'
       - 'iosApp/**'
       - 'shared/**'
       - 'feature/**'
@@ -33,6 +34,7 @@ on:
     paths:
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
+      - '.github/actions/select-xcode/**'
       - 'iosApp/**'
       - 'shared/**'
       - 'feature/**'
@@ -79,7 +81,9 @@ jobs:
   xcode-build:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
-    runs-on: macos-latest
+    # The Xcode release.yml's ios-build ships with: App Store Connect takes only iOS 27 SDK builds from
+    # April 2027, and macos-latest has Xcode 26. See docs/ci.md, "macOS runners".
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout code
@@ -87,10 +91,8 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Select the latest stable Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
 
       # The Xcode project's "Compile Kotlin Framework" build phase runs
       # ./gradlew :shared:embedAndSignAppleFrameworkForXcode, which inherits this job's environment:
@@ -203,8 +205,7 @@ jobs:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
     # Kotlin 2.5's macOS platform libraries are built against the macOS 27 SDK, which macos-latest
-    # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols. The iOS
-    # SDK of Xcode 26 still links, so the iOS jobs stay on macos-latest.
+    # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols.
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -213,10 +214,8 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Select the latest stable Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
+      - name: Select Xcode
+        uses: ./.github/actions/select-xcode
 
       # The Xcode project's "Compile Kotlin Framework" build phase runs Gradle with this job's environment, as in
       # xcode-build.
