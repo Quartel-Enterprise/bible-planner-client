@@ -1,13 +1,15 @@
 # The words of the store listing's art (docs/store-listing-screenshots.md): a title for each screen of compose.mjs's
 # storyOf, in each language of ../locales.tsv. `|` breaks it in two lines on a phone; a tablet and the Mac write it as
 # one. Keep each line short: a longer one shrinks the whole title.
+# The chat's title doesn't say "AI", which puts some readers off: it is the same as in the preview videos
+# (scripts/store-video/locales).
 # tag	screen	title
 en-US	plan	Your whole Bible,|one day at a time.
 en-US	episodes	All 66 books,|episode by episode.
 en-US	reader	Read right here,|inside your plan.
 en-US	study	Understand|what you read.
 en-US	episode_player	Press play,|learn each book.
-en-US	chat	Still wondering?|Ask the AI.
+en-US	chat	Got a question?|Go deeper.
 en-US	listening	Listen along,|verse by verse.
 en-US	annotations	Highlight it.|Make it yours.
 en-US	books	See how far|you've come.
@@ -17,7 +19,7 @@ pt-BR	episodes	Os 66 livros,|em episódios.
 pt-BR	reader	Leia aqui mesmo,|sem sair do plano.
 pt-BR	study	Entenda o que|você leu.
 pt-BR	episode_player	Dê o play e|entenda cada livro.
-pt-BR	chat	Ficou a dúvida?|Pergunte à IA.
+pt-BR	chat	Surgiu uma pergunta?|Vá mais fundo.
 pt-BR	listening	Ouça o capítulo,|verso a verso.
 pt-BR	annotations	Marque e anote|cada versículo.
 pt-BR	books	Veja até onde|você já chegou.
@@ -27,7 +29,7 @@ es	episodes	Los 66 libros,|en episodios.
 es	reader	Lee aquí mismo,|sin salir del plan.
 es	study	Entiende|lo que leíste.
 es	episode_player	Dale play y|entiende cada libro.
-es	chat	¿Te quedó una duda?|Pregúntale a la IA.
+es	chat	¿Una pregunta?|Ve más a fondo.
 es	annotations	Resalta y anota|cada versículo.
 es	books	Mira cuánto|has avanzado.
 es	day	Marca capítulo|por capítulo.
