@@ -468,8 +468,8 @@ of it passed. It sends the screenshots alone: no build, no text, no submission. 
   it run again with it.
 - **The check says to run the tidy-up again**: re-run its `Sort and check` job.
 
-Send it **before** dispatching the release. The run refuses to start while a release is going, because the release
-submits the version and a submitted one takes no screenshots, but a release doesn't look for this run: wait for it to end.
+Send it **before** dispatching the release, which submits the version: a submitted one takes no screenshots. Each of the
+two refuses to start while the other is going.
 
 The Play service account needs the **Manage store presence** permission for listing uploads;
 release permissions alone let AAB uploads through while screenshot validation fails with "the

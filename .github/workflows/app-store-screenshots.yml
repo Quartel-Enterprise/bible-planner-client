@@ -27,7 +27,7 @@ on:
         description: "App Store, iPhone and iPad"
         type: boolean
         default: true
-      mac:
+      macos:
         description: "App Store, Mac"
         type: boolean
         default: true
@@ -36,7 +36,8 @@ permissions:
   contents: read
 
 # One run at a time. Not the release's group: GitHub keeps one pending run per group, so a run waiting there would
-# cancel a release waiting too. Every job that writes refuses to run beside a release instead.
+# cancel a release waiting too. Every job that writes refuses to run beside a release instead,
+# and a release refuses to start beside this.
 concurrency:
   group: app-store-screenshots
   cancel-in-progress: false
@@ -61,13 +62,13 @@ jobs:
         env:
           APP_VERSION: ${{ inputs.app_version }}
           IOS: ${{ inputs.ios }}
-          MAC: ${{ inputs.mac }}
+          MAC: ${{ inputs.macos }}
           SET: ${{ inputs.set }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
           [ "$GITHUB_REF" = refs/heads/main ] || fail "The screenshots are sent from main only, not from $GITHUB_REF"
           [ "$IOS" = true ] || [ "$MAC" = true ] || fail "Neither version is selected"
-          [[ "$SET" =~ ^[0-9A-Za-z][0-9A-Za-z.-]{0,39}$ ]] || fail "The set's name is the one local-set.mjs sent it under"
+          [[ "$SET" =~ ^[0-9A-Za-z]([0-9A-Za-z.-]{0,38}[0-9A-Za-z])?$ && "$SET" != *..* ]] || fail "The set's name is the one local-set.mjs sent it under"
           [[ -z "$APP_VERSION" || "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "app_version is X.Y.Z, or blank"
 
       - name: Checkout code
@@ -78,13 +79,13 @@ jobs:
       - name: Check that no release is running
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+        run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
       - name: Fetch the set
         env:
           GH_TOKEN: ${{ github.token }}
           IOS: ${{ inputs.ios }}
-          MAC: ${{ inputs.mac }}
+          MAC: ${{ inputs.macos }}
         run: ./scripts/store-screenshots/listing-art/fetch-set.sh
 
       - name: Setup Node
@@ -94,7 +95,7 @@ jobs:
 
       - name: Check the set
         id: check
-        run: node scripts/store-screenshots/listing-art/local-set.mjs check ${{ !inputs.mac && '--platform ios' || !inputs.ios && '--platform mac' || '' }}
+        run: node scripts/store-screenshots/listing-art/local-set.mjs check ${{ !inputs.macos && '--platform ios' || !inputs.ios && '--platform mac' || '' }}
 
       - name: Hand the set to the upload jobs
         uses: actions/upload-artifact@v7
@@ -119,7 +120,7 @@ jobs:
         platform: [ios, mac]
         exclude:
           - platform: ${{ !inputs.ios && 'ios' || 'none' }}
-          - platform: ${{ !inputs.mac && 'mac' || 'none' }}
+          - platform: ${{ !inputs.macos && 'mac' || 'none' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -130,7 +131,7 @@ jobs:
       - name: Check that no release is running
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+        run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -176,7 +177,7 @@ jobs:
       - name: Check that no release is running
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+        run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -216,7 +217,7 @@ jobs:
         platform: [ios, mac]
         exclude:
           - platform: ${{ !inputs.ios && 'ios' || 'none' }}
-          - platform: ${{ !inputs.mac && 'mac' || 'none' }}
+          - platform: ${{ !inputs.macos && 'mac' || 'none' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -226,7 +227,7 @@ jobs:
       - name: Check that no release is running
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/store-screenshots/listing-art/refuse-during-release.sh
+        run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh release.yml
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -265,7 +266,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IOS: ${{ inputs.ios }}
-          MAC: ${{ inputs.mac }}
+          MAC: ${{ inputs.macos }}
         run: |
           set -euo pipefail
           release="$(gh release view "$SET_TAG" --json isDraft,assets)"

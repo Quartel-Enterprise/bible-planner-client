@@ -112,6 +112,9 @@ jobs:
   plan:
     name: Plan release version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.resolve.outputs.version }}
       display_version: ${{ steps.resolve.outputs.display_version }}
@@ -149,6 +152,14 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      # It writes on the App Store versions this submits, and a submitted version takes no more screenshots.
+      - name: Check that no App Store screenshots are going up
+        if: ${{ inputs.ios || inputs.macos }}
+        run: ./scripts/store-screenshots/listing-art/refuse-while-running.sh app-store-screenshots.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
       - name: Resolve version
         id: resolve

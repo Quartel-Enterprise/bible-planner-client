@@ -23,10 +23,10 @@ import { STAGED as MAC_STAGED } from "./stage-mac.mjs";
 const REPOSITORY = "Quartel-Enterprise/bible-planner-client";
 const WORKFLOW = "app-store-screenshots.yml";
 const CHECKSUMS = "SHA256SUMS";
-/** The App Store versions: where each one's images are staged, and the devices whose shelves it has. */
+/** The App Store versions: the workflow's input for it, where its images are staged, and the devices whose shelves it has. */
 export const PLATFORMS = {
-  ios: { label: "iPhone and iPad", folder: IOS_STAGED, devices: APP_STORE_DEVICES },
-  mac: { label: "Mac", folder: MAC_STAGED, devices: MAC_DEVICES },
+  ios: { label: "iPhone and iPad", input: "ios", folder: IOS_STAGED, devices: APP_STORE_DEVICES },
+  mac: { label: "Mac", input: "macos", folder: MAC_STAGED, devices: MAC_DEVICES },
 };
 // A whole PNG ends with this chunk: one a copy cut short has the header and not the end.
 const PNG_END = Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
@@ -154,7 +154,7 @@ function send({ name, platforms, isDryRun, isReplacing }, sets) {
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
-  const left = Object.keys(PLATFORMS).filter((platform) => !platforms.includes(platform)).map((platform) => ` -f ${platform}=false`);
+  const left = Object.keys(PLATFORMS).filter((platform) => !platforms.includes(platform)).map((platform) => ` -f ${PLATFORMS[platform].input}=false`);
   console.log(`Sent as the draft release ${tag}. Upload it to App Store Connect while no release runs, with the version to write on:\n\n  gh workflow run ${WORKFLOW} --repo ${REPOSITORY} -f set=${name} -f app_version=X.Y.Z${left.join("")}`);
 }
 

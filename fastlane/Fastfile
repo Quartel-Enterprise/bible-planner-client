@@ -678,7 +678,7 @@ platform :ios do
   desc "the last per-locale upload, while the version is editable."
   lane :finish_screenshots do
     app_store_api_key
-    finish_app_store_screenshots
+    tidy_app_store_screenshots
   end
 
   desc "Make APP_VERSION the editable App Store version, creating it when it does not exist yet."
@@ -1135,19 +1135,6 @@ def app_store_shelves(version)
   version.get_app_store_version_localizations.map do |localization|
     [localization, localization.get_app_screenshot_sets]
   end
-end
-
-# What comes after the last screenshot upload: the version is tidied up, and checked for a locale
-# left with no screenshots at all. The check runs even when the tidy-up fails, since such a locale
-# is what the `submit` lane would then leave unsubmitted.
-def finish_app_store_screenshots
-  tidy_app_store_screenshots
-ensure
-  # deliver deletes every existing screenshot before re-uploading (overwrite_screenshots: true),
-  # so an upload that failed partway — the "Screenshot Set Already Exists!" race once its retries
-  # ran out, say — can leave a locale with none at all, which Apple rejects at review submission
-  # with a bare "is not in valid state": upload that locale again before the version is submitted.
-  report_app_store_screenshots_completeness(app_store_listing_locales)
 end
 
 # Runs the block again when it fails with an error whose message includes `message`: `attempts`
