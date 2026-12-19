@@ -8,12 +8,17 @@ const SCREEN = { width: 1080, height: 2400 };
 // Prices, rankings and calls to action Play refuses, in the three languages.
 const REFUSED = /#\s?1(?!\d)|(?<!\p{L})(gr[aá]tis|gratuit\p{L}*|free|baix(e|ar|a|ando)|downloads?|desc[aá]rg\p{L}*|inst[aá]l\p{L}+|melhor(es)?|mejor(es)?|best|n([ºo°.]|[uú]mero|umber)\s?(1|um|uno|one)|ofertas?|sale)(?!\p{L})/iu;
 // Spanish has no narrated Bible version.
-const NARRATION = /\b(ou[çc]a|listen|escucha\w*|narra\w*)\b/i;
+const NARRATION = /(?<!\p{L})(ou[çc]a|listen\p{L}*|esc[uú]ch\p{L}*|narra\p{L}*)(?!\p{L})/iu;
 
 test("the words Play refuses are found however they are written", () => {
   const refused = ["O app #1", "Descárgala", "Vale baixar", "Los mejores planes", "O número 1", "Number one", "Grátis", "Instálalo"];
   assert.deepEqual(refused.filter((text) => !REFUSED.test(text)), []);
   assert.deepEqual(["Os 66 livros", "Baixo", "Start again with", "#12"].filter((text) => REFUSED.test(text)), []);
+});
+
+test("the narration's words are found however they are written", () => {
+  assert.deepEqual(["Escúchala", "Escucha", "La narración", "Listening"].filter((text) => !NARRATION.test(text)), []);
+  assert.deepEqual(["Resalta y anota", "Planner Bíblico"].filter((text) => NARRATION.test(text)), []);
 });
 
 for (const [locale, video] of readVideos()) {

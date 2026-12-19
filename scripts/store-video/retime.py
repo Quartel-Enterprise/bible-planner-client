@@ -13,6 +13,7 @@ from PIL import Image
 
 FPS = 60
 WIDTH, HEIGHT = 1080, 2400
+MIN_SCROLL = 100  # pixels; the scenes' drags scroll about 800
 # The status bar between the clock and the Wi-Fi, where the recorder draws the emulated phone's camera and demo mode
 # leaves some apps' notification icons: painted over, frame by frame, with the color the bar has above both, clear of
 # the screen's round corner (so it follows a sheet's scrim too).
@@ -69,6 +70,9 @@ def retime(frames_dir, out, hold0, duration, hold1, band0, band1):
         previous = current
     offsets = np.array(offsets)
     total = offsets[-1]
+    # A drag that started on something a long press opens, or that the app missed, scrolls nothing: a still clip.
+    if total < MIN_SCROLL:
+        raise SystemExit(f"{out}: the drag scrolled {total:.0f}px; record it again")
     start = max(0, int(np.argmax(offsets > 1.0)) - 1)
     end = int(np.argmax(offsets >= total - 0.5))
     ease = _bezier(0.4, 0.0, 0.15, 1.0)

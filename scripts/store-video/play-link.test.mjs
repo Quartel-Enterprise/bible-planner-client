@@ -16,7 +16,15 @@ for (const address of [
   });
 }
 
-for (const address of ["", "aB3_-dEfGh1", "https://vimeo.com/123", "https://www.youtube.com/@canal", "https://youtu.be/"]) {
+for (const address of [
+  "",
+  "aB3_-dEfGh1",
+  "https://vimeo.com/123",
+  "https://www.youtube.com/@canal",
+  "https://youtu.be/",
+  "https://www.youtube.com/c/aB3_-dEfGh1",
+  "https://www.youtube.com/user/aB3_-dEfGh1",
+]) {
   test(`"${address}" is refused`, () => {
     assert.throws(() => watchAddressOf(address));
   });

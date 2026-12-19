@@ -10,6 +10,7 @@ a smooth 60 fps clip, a screen that moves by itself recorded as it plays, screen
 build/store-video/<locale>/public/<scene>.mp4 and .png, plus the stills the video's freezes and pushes need. Puts the
 emulator back as it was, even when a step fails.
 """
+import html
 import json
 import math
 import os
@@ -22,6 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with python -I, which leaves this folder out
+import numpy as np  # noqa: E402
 from retime import CLEAN_BAR_FILTER, FPS, retime  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,7 +79,8 @@ def nodes():
     found = []
     for text, desc, bounds in re.findall(r'text="([^"]*)"[^>]*content-desc="([^"]*)"[^>]*bounds="([^"]*)"', xml):
         x0, y0, x1, y1 = map(int, re.findall(r"\d+", bounds))
-        found.append((text.replace("\xa0", " "), desc, ((x0 + x1) // 2, (y0 + y1) // 2)))
+        # The dump escapes &, < and quotes, so a label holding one only matches once unescaped.
+        found.append((html.unescape(text).replace("\xa0", " "), html.unescape(desc), ((x0 + x1) // 2, (y0 + y1) // 2)))
     return found
 
 
@@ -124,16 +127,15 @@ def first_change(path, after):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", "scale=54:120,format=gray", "-fps_mode",
                           "passthrough", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
     frame_size = 54 * 120
-    previous = None
-    for i, t in enumerate(times):
-        current = raw[i * frame_size:(i + 1) * frame_size]
-        if len(current) < frame_size:
-            break
-        if previous is not None and t > after:
-            diff = sum(abs(a - b) for a, b in zip(current, previous)) / frame_size
-            if diff > 1.5:
-                return t
-        previous = current
+    count = min(len(times), len(raw) // frame_size)
+    if count < 2:
+        raise SystemExit(f"{path} holds {count} frame(s); record it again")
+    frames = np.frombuffer(raw, dtype=np.uint8, count=count * frame_size).reshape(count, frame_size).astype(np.int16)
+    # diffs[i - 1] is how much frame i differs from the one before it.
+    diffs = np.abs(np.diff(frames, axis=0)).mean(axis=1)
+    for i in range(1, count):
+        if times[i] > after and diffs[i - 1] > 1.5:
+            return times[i]
     raise SystemExit(f"nothing changed on screen in {path} after {after}s")
 
 
@@ -181,7 +183,8 @@ def record_scene(scene, out_dir, raw_dir):
         time.sleep(scene.get("after", 3))
         stop_recording()
         # The tap lands whenever a busy emulator gets to it: the clip starts lead seconds before the screen changes.
-        start = max(0.0, first_change(raw, after=2.0) - lead)
+        # Nothing before lead is searched, since the tap comes after it: a screen's own motion there isn't the tap's.
+        start = max(0.0, first_change(raw, after=max(2.0, lead)) - lead)
         trim(raw, out_dir / f"{name}.mp4", start, length)
         print(f"{name}: {frame_count(raw)} frames, trimmed to {length}s from {start:.2f}s")
 
@@ -271,6 +274,8 @@ def setup(config):
 
 
 def teardown(saved):
+    # A scene that failed while recording leaves the emulator's recorder running, which the next run's start refuses.
+    adb("emu", "screenrecord", "stop", check=False)
     for package in SUSPENDED:
         adb("shell", "pm", "unsuspend", package, check=False)
     demo("exit", check=False)  # a failure here must not skip putting the rest back
@@ -320,6 +325,9 @@ def main():
     if only == {"--stills"}:
         stills(config, out_dir)
         return
+    unknown = only - {scene.get("record") or scene.get("still") for scene in config["scenes"]}
+    if unknown:
+        raise SystemExit(f"{locale}.json has no scene {', '.join(sorted(unknown))}")
     saved = snapshot()
     try:
         setup(config)

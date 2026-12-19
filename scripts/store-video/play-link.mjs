@@ -9,13 +9,16 @@ import { ROOT } from "../store-screenshots/tables.mjs";
 import { playLocalesOf } from "./locales.mjs";
 
 const HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "studio.youtube.com", "youtu.be"];
+// The paths whose second part is a video's id; a channel's (/c/, /user/) can be 11 characters too.
+const VIDEO_PATHS = ["shorts", "video", "embed", "live", "v"];
 
 /** The watch address Play asks for, from any address YouTube shows for the video: its page, Short, share link or Studio page. */
 export function watchAddressOf(address) {
   const url = URL.canParse(address) ? new URL(address) : null;
   if (!url || !HOSTS.includes(url.hostname)) throw new Error(`${address} is not a YouTube address`);
   const parts = url.pathname.split("/").filter(Boolean);
-  const id = url.searchParams.get("v") ?? (url.hostname === "youtu.be" ? parts[0] : parts[1]);
+  const pathId = url.hostname === "youtu.be" ? parts[0] : VIDEO_PATHS.includes(parts[0]) ? parts[1] : undefined;
+  const id = url.searchParams.get("v") ?? pathId;
   if (!/^[\w-]{11}$/.test(id ?? "")) throw new Error(`${address} names no video`);
   return `https://www.youtube.com/watch?v=${id}`;
 }
