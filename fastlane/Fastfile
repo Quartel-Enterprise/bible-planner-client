@@ -727,9 +727,10 @@ platform :mac do
 
     # Manual signing for Release at build time only, as for iOS: the committed project keeps
     # automatic signing for local builds.
+    project = File.join(repo_root, XCODE_PROJECT)
     update_code_signing_settings(
       use_automatic_signing: false,
-      path: File.join(repo_root, XCODE_PROJECT),
+      path: project,
       team_id: APPLE_TEAM_ID,
       targets: [MAC_SCHEME],
       code_sign_identity: "Apple Distribution",
@@ -740,9 +741,9 @@ platform :mac do
     # The package is written to build/macos/ so the workflow can hand it to the `upload` lane (a
     # separate job).
     derived_data = File.join(repo_root, "build/derived_data")
-    with_mac_scheme(File.join(repo_root, XCODE_PROJECT)) do
+    with_mac_scheme(project) do
       build_mac_app(
-        project: File.join(repo_root, XCODE_PROJECT),
+        project: project,
         scheme: MAC_SCHEME,
         configuration: "Release",
         destination: "generic/platform=macOS",
@@ -1135,18 +1136,25 @@ end
 # Runs the block with the Mac app's scheme shared in the checkout. None is committed: xcodebuild makes
 # one per target, but gym reads only the shared ones and, finding none, takes the project's name for the
 # only scheme, so it archived iosApp in place of the Mac app. Removed after the block: with the Mac's
-# alone there, gym would no longer find iosApp.
+# alone there, gym would no longer find iosApp. One already shared, by hand in Xcode, is used and kept.
 def with_mac_scheme(project_path)
-  target = Xcodeproj::Project.open(project_path).targets.find { |candidate| candidate.name == MAC_SCHEME }
-  UI.user_error!("No #{MAC_SCHEME} target in #{project_path}") unless target
+  require "xcodeproj"
 
-  scheme = Xcodeproj::XCScheme.new
-  scheme.add_build_target(target)
-  scheme.set_launch_target(target)
-  scheme.save_as(project_path, MAC_SCHEME, true)
-  yield
-ensure
-  FileUtils.rm_f(File.join(project_path, "xcshareddata/xcschemes", "#{MAC_SCHEME}.xcscheme"))
+  scheme_path = File.join(project_path, "xcshareddata/xcschemes", "#{MAC_SCHEME}.xcscheme")
+  return yield if File.exist?(scheme_path)
+
+  begin
+    target = Xcodeproj::Project.open(project_path).targets.find { |candidate| candidate.name == MAC_SCHEME }
+    UI.user_error!("No #{MAC_SCHEME} target in #{project_path}") unless target
+
+    scheme = Xcodeproj::XCScheme.new
+    scheme.add_build_target(target)
+    scheme.set_launch_target(target)
+    scheme.save_as(project_path, MAC_SCHEME, true)
+    yield
+  ensure
+    FileUtils.rm_f(scheme_path)
+  end
 end
 
 # Every localization of the version with its screenshot sets.
