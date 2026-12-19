@@ -26,8 +26,9 @@ It needs `adb`, `ffmpeg`, `node` and `python3`, an ElevenLabs key, and an emulat
 From [Add preview assets](https://support.google.com/googleplay/android-developer/answer/9866151) (Preview video);
 `locales.test.mjs` checks what can be read from a locale's file.
 
-- **About 40 seconds.** Play sets no limit, but only the first 30 autoplay: the plan, the episodes and the study fit in
-  them, with the episodes on screen within the first 10. Squeezed into 30, the whole story felt rushed. Scenes follow
+- **A little over 30 seconds.** Play sets no limit, but only the first 30 autoplay: the plan, the episodes and the study
+  fit in them, with the episodes on screen within the first 10. In 27 the story felt rushed, and in 39 the voice kept
+  going silent: leave 1 to 2 seconds between lines. Scenes follow
   one another with a push, not a whip.
 - **At least 80% of it is the app's real experience**: every screen is a recording of the app, never a mockup; only
   the end card is ours.
@@ -82,7 +83,8 @@ catches as flashes.
 
 **The video tells a story, not a list of features**: whoever stopped reading the Bible halfway, today's reading marked
 as read, what explains it, and the name. The first frame already shows the question and the phone, and a lifted card
-holds only what can be read while it is up.
+holds only what can be read while it is up. The sample reader is on the first day of the plan
+(`StoreScreenshotsReader.FIRST_DAY`), not weeks in as in the screenshots, so the screen answers the question.
 
 **Say only what the recording shows**, and keep the titles in step with
 `scripts/store-screenshots/listing-art/copy.tsv`, which the user approved. The opening's question and the

@@ -31,8 +31,8 @@ import org.koin.core.Koin
 import kotlin.time.Duration.Companion.days
 
 /*
- * Why: the reading the Play plan shot shows: the first 15 weeks and three days of the 16th read, today the 16th
- * week's fourth day. Each day was read on the date after its own, the last one today, so the dates read run on without
+ * Why: the reading the Play plan shot shows (StoreScreenshotsReader.WEEKS_IN): the first 15 weeks and three days of the
+ * 16th read, today the 16th week's fourth day. Each day was read on the date after its own, the last one today, so the dates read run on without
  * a gap and the streak message counts the same days as the streak beside it. The language's Bible version is selected, and what the screen shows of Genesis 1-3
  * comes from the fake server (StoreScreenshotsServer) through the app's own code: the reader's verses downloaded, the
  * study generated once, so it is cached and opens by itself. The chat's thread is stored (StoreScreenshotsChat).
@@ -40,6 +40,7 @@ import kotlin.time.Duration.Companion.days
 internal class StoreScreenshotsSeed(
     private val koin: Koin,
     private val clock: StoreScreenshotsClock,
+    private val reader: StoreScreenshotsReader,
 ) {
     private val sampleHighlights = mapOf(
         PresetHighlightColor.YELLOW to listOf(1),
@@ -48,11 +49,15 @@ internal class StoreScreenshotsSeed(
     )
 
     // Why: the Play shot's series, one finished, one well on its way and one begun (EpisodesSampleData).
-    private val sampleListenedEpisodes = mapOf(
-        BookId.GEN to 16,
-        BookId.EXO to 9,
-        BookId.LEV to 2,
-    )
+    private val sampleListenedEpisodes = when (reader) {
+        StoreScreenshotsReader.WEEKS_IN -> mapOf(
+            BookId.GEN to 16,
+            BookId.EXO to 9,
+            BookId.LEV to 2,
+        )
+
+        StoreScreenshotsReader.FIRST_DAY -> emptyMap()
+    }
 
     suspend fun seed(run: StoreScreenshotsRun) {
         seedReading(run)
@@ -70,7 +75,7 @@ internal class StoreScreenshotsSeed(
         koin.get<SetThemeOption>()(if (run.isDark) Theme.DARK else Theme.LIGHT)
         koin.get<PlanRepository>().setSelectedReadingPlan(ReadingPlanType.BOOKS)
         val today = clock.getDeviceTimestamp()
-        val planStart = today - READ_DAYS.days.inWholeMilliseconds
+        val planStart = today - reader.readDays.days.inWholeMilliseconds
         koin.get<SetPlanStartTimeUseCase>()(SetPlanStartTimeUseCase.Strategy.SpecificTime(planStart))
         markSampleDaysRead(planStart)
         koin.get<UpdateDayNotesUseCase>()(
@@ -105,6 +110,7 @@ internal class StoreScreenshotsSeed(
                 generateSampleStudy()
                 StoreScreenshotsChat(koin.get()).seed(
                     language = language,
+                    reader = reader,
                     now = clock.getDeviceTimestamp(),
                 )
             }
@@ -183,7 +189,7 @@ internal class StoreScreenshotsSeed(
 
     private suspend fun markSampleDaysRead(planStart: Long) {
         val updateDayReadStatus = koin.get<UpdateDayReadStatusUseCase>()
-        repeat(READ_DAYS) { dayIndex ->
+        repeat(reader.readDays) { dayIndex ->
             clock.pinnedTimestamp = planStart + (dayIndex + 1).days.inWholeMilliseconds
             updateDayReadStatus(
                 weekNumber = dayIndex / DAYS_PER_WEEK + 1,
@@ -212,9 +218,6 @@ internal class StoreScreenshotsSeed(
 
     private companion object {
         const val DAYS_PER_WEEK = 7
-        const val CURRENT_WEEK = 16
-        const val DAYS_READ_THIS_WEEK = 3
-        const val READ_DAYS = (CURRENT_WEEK - 1) * DAYS_PER_WEEK + DAYS_READ_THIS_WEEK
         const val NOTED_VERSE = 3
     }
 }

@@ -62,8 +62,10 @@ object StoreVideo {
             data.deleteRecursively()
         }
         data.mkdirs()
-        // Why: the activity reads its language before Koin's is known, from the app's preferences; record.py puts the
-        // developer's back.
+        /*
+         * Why: the activity reads its language before Koin's is known, from the app's preferences; record.py puts the
+         * developer's back.
+         */
         context.applyAppLanguageLocale(language)
         val silence = File(data, "silence.wav").apply { if (!exists()) writeBytes(createSilentAudio()) }
         return listOf(
@@ -115,6 +117,7 @@ object StoreVideo {
                 val seed = StoreScreenshotsSeed(
                     koin = koin,
                     clock = session.clock,
+                    reader = StoreScreenshotsReader.FIRST_DAY,
                 )
                 seed.seedReading(session.run)
                 getSeededScreens(session.run).forEach { screen -> seed.seedScreen(session.run.copy(screen = screen)) }

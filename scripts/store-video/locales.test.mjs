@@ -15,7 +15,7 @@ for (const [locale, video] of readVideos()) {
 
   test(`${locale}: it is short, and the plan, the episodes and the study fit in the 30 s Play autoplays`, () => {
     assert.ok(secondsOf(video) <= 45, `${secondsOf(video)}s`);
-    const study = video.shots.findIndex(({ steps }) => steps.some(({ clip }) => clip === "study"));
+    const study = video.shots.findIndex(({ steps }) => steps.some(({ img }) => img === "study.png"));
     const end = shotSecondsOf(video).slice(0, study + 1).reduce((sum, seconds) => sum + seconds, 0);
     assert.ok(study > 0 && end <= 30, `the study ends at ${end}s`);
   });

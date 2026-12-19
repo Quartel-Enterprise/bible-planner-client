@@ -21,6 +21,9 @@ internal enum class StoreScreenshotsTimeline {
     PLAYING,
     ;
 
+    private val lineStarts = listOf(0.0, 2.4, 5.4, 9.2)
+    private val partChapters = listOf("1–11", "12–36", "37–50")
+
     fun create(
         title: String,
         language: Language,
@@ -139,7 +142,5 @@ internal enum class StoreScreenshotsTimeline {
         private const val PASSAGE_SECONDS = 12.0
         private const val PASSAGES = 5
         private const val PLAYING_SCENE_SECONDS = PASSAGE_SECONDS * PASSAGES
-        private val lineStarts = listOf(0.0, 2.4, 5.4, 9.2)
-        private val partChapters = listOf("1–11", "12–36", "37–50")
     }
 }

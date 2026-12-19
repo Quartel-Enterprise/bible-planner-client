@@ -32,7 +32,8 @@ const VOICE_AT = f(0.25);
 const END_VOICE_AT = f(0.5);
 
 // A rectangle of the recording, in its 1080x2400 pixels, lifted out of the screen while the screen holds still.
-type Card = { x: number; y: number; w: number; h: number; delay: number; radius: number; tilt: number };
+// `rise` is how many pixels of the video it goes up, for one low on the screen to come to the middle.
+type Card = { x: number; y: number; w: number; h: number; delay: number; radius: number; tilt: number; rise?: number };
 type Step =
   // Plays clip seconds [from, to). `push` slides it in over the last frame of the step before, like a navigation. Its
   // cards, if any, lift out of the screen while it plays, with the recording still moving inside them. `pin` holds the
@@ -290,7 +291,7 @@ const Cards = ({ tl }: { tl: Timeline }) => {
               height: card.h * k,
               overflow: 'hidden',
               borderRadius: card.radius * k * (1 + 0.3 * lift),
-              transform: `translateY(${-30 * lift}px) scale(${1 + 0.28 * lift}) rotateZ(${card.tilt * lift}deg)`,
+              transform: `translateY(${-(card.rise ?? 30) * lift}px) scale(${1 + 0.28 * lift}) rotateZ(${card.tilt * lift}deg)`,
               boxShadow: `0 ${40 * lift}px ${90 * lift}px rgba(0,0,0,${0.6 * lift}), 0 0 0 ${2 * lift}px rgba(255,255,255,${0.28 * lift})`,
             }}
           >

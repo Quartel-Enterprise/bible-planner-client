@@ -82,6 +82,7 @@ object StoreScreenshots {
             StoreScreenshotsSeed(
                 koin = koin,
                 clock = clock,
+                reader = StoreScreenshotsReader.WEEKS_IN,
             ).seed(run)
             // Why: beside a wide reader, the narration's shot shows its player and not the chapter's study.
             if (run.screen == StoreScreenshotsScreen.LISTENING) {

@@ -18,9 +18,13 @@ internal class StoreScreenshotsChat(
 ) {
     suspend fun seed(
         language: Language,
+        reader: StoreScreenshotsReader,
         now: Long,
     ) {
-        val (question, answer) = getExchange(language)
+        val (question, answer) = when (reader) {
+            StoreScreenshotsReader.WEEKS_IN -> getSerpentExchange(language)
+            StoreScreenshotsReader.FIRST_DAY -> getRestExchange(language)
+        }
         chatDao.upsertConversations(
             listOf(
                 ChatConversationEntity(
@@ -63,7 +67,7 @@ internal class StoreScreenshotsChat(
         Language.SPANISH -> "Génesis 1-3"
     }
 
-    private fun getExchange(language: Language): Pair<String, String> = when (language) {
+    private fun getSerpentExchange(language: Language): Pair<String, String> = when (language) {
         Language.ENGLISH ->
             "If everything God made was good, where did the serpent come from?" to
                 "Genesis introduces the serpent without explaining it. Chapter 3 calls it the most " +
@@ -87,6 +91,30 @@ internal class StoreScreenshotsChat(
                 "salió.\n\nEse silencio es deliberado. Al capítulo le importa mucho más lo que la pareja " +
                 "hace con la pregunta de la serpiente que la criatura que la formula — el peso está en la " +
                 "elección, no en el tentador."
+    }
+
+    // Why: someone starting the Bible again asks something gentler than where evil came from.
+    private fun getRestExchange(language: Language): Pair<String, String> = when (language) {
+        Language.ENGLISH ->
+            "Why did God rest on the seventh day?" to
+                "Genesis 2 doesn't speak of tiredness: God rests because the work was complete. He " +
+                "blesses the seventh day and sets it apart from the others.\n\nIt is the first thing the " +
+                "Bible calls holy: not a place, but a day. Rest completes creation instead of just " +
+                "pausing it."
+
+        Language.PORTUGUESE_BRAZIL ->
+            "Por que Deus descansou no sétimo dia?" to
+                "Gênesis 2 não fala de cansaço: Deus descansa porque a obra estava completa. Ele " +
+                "abençoa o sétimo dia e o separa dos outros.\n\nÉ a primeira coisa que a Bíblia chama " +
+                "de santa: não um lugar, mas um dia. O descanso completa a criação, em vez de só " +
+                "interrompê-la."
+
+        Language.SPANISH ->
+            "¿Por qué Dios descansó el séptimo día?" to
+                "Génesis 2 no habla de cansancio: Dios descansa porque la obra estaba completa. " +
+                "Bendice el séptimo día y lo aparta de los demás.\n\nEs lo primero que la Biblia llama " +
+                "santo: no un lugar, sino un día. El descanso completa la creación, en vez de solo " +
+                "interrumpirla."
     }
 
     private companion object {

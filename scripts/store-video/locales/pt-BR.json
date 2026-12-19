@@ -9,7 +9,7 @@
     "stability": 0.3,
     "similarity": 0.75,
     "takes": 4,
-    "take": 3
+    "take": 4
   },
   "music": {
     "prompt": "Warm, hopeful, gentle instrumental for the preview video of a Bible reading app. Soft felt piano, light acoustic guitar picking, airy pads, subtle warm bass and light brushed percussion that builds a little, around 92 BPM, peaceful and optimistic, modern. Sits under a voiceover: sparse arrangement, no lead melody fighting the voice. Clean ending with a soft final chord.",
@@ -17,7 +17,7 @@
   },
   "lines": [
     "Já começou a ler a Bíblia e parou no meio?",
-    "Aqui, você só precisa pensar na leitura de hoje.",
+    "Aqui, você recomeça só com a leitura de hoje.",
     "E pra cada um dos sessenta e seis livros, tem episódios que explicam a história.",
     "Cada leitura vem com um estudo.",
     "Surgiu uma pergunta? Dá pra ir mais fundo, no seu tempo.",
@@ -27,14 +27,13 @@
   "endCard": { "name": "Planner Bíblico", "slogan": ["Um plano pra ler.", "Episódios pra entender."], "chips": ["Funciona offline", "Estudo em cada leitura"] },
   "thumbnail": { "headline": ["A Bíblia inteira,", "um dia por vez."], "back": "plan.png", "front": "episode_player.png" },
   "scenes": [
-    { "open": "plan", "waitFor": "Progresso do plano", "before": [{ "text": "Semana 16", "unless": "Dia 106" }], "still": "plan" },
-    { "open": "plan", "waitFor": "Progresso do plano", "record": "plan_mark", "tap": { "desc": "Marcar como lido" }, "after": 4, "trim": [5.4, 9.2] },
-    { "open": "episodes", "waitFor": "Pentateuco", "record": "episodes_scroll", "swipe": [540, 1960, 1140, 14000], "retime": [0.8, 2.4, 0.6, 320, 2120] },
+    { "open": "plan", "waitFor": "Progresso do plano", "still": "plan" },
+    { "open": "plan", "waitFor": "Progresso do plano", "record": "plan_mark", "tap": { "desc": "Marcar como lido" }, "after": 4, "trim": [5.9, 8.9] },
+    { "open": "episodes", "waitFor": "Pentateuco", "record": "episodes_scroll", "swipe": [540, 1960, 1140, 14000], "retime": [0.8, 1.9, 0.6, 320, 2120] },
     { "open": "episode_player", "waitFor": "Antes de começar", "still": "episode_player" },
     { "open": "episode_player", "waitFor": "Antes de começar", "record": "player", "watch": [2, 9] },
-    { "open": "episode_player", "waitFor": "Antes de começar", "record": "player_list", "swipe": [540, 2100, 1200, 14000], "retime": [0.3, 2.2, 0.5, 780, 2330] },
-    { "open": "read", "waitFor": "GÊNESIS", "record": "reader", "swipe": [540, 1700, 1000, 14000], "retime": [0.8, 1.2, 0.5, 310, 2120] },
-    { "open": "study", "waitFor": "Resumo", "record": "study", "swipe": [540, 2150, 1350, 14000], "retime": [0.8, 1.2, 0.5, 440, 2330] },
+    { "open": "episode_player", "waitFor": "Antes de começar", "record": "player_list", "swipe": [540, 2100, 1200, 14000], "retime": [0.3, 1.8, 0.5, 780, 2330] },
+    { "open": "study", "waitFor": "Resumo", "still": "study" },
     { "open": "chat", "waitFor": "Assistente", "still": "chat" },
     { "open": "read", "waitFor": "GÊNESIS", "record": "listening", "tap": { "desc": "Ouvir o capítulo" }, "after": 8, "trim": [0.4, 7] }
   ],
@@ -42,17 +41,17 @@
     {
       "title": ["Já parou a Bíblia", "no meio?"],
       "whip": false,
-      "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.8 }]
+      "steps": [{ "kind": "play", "clip": "plan_mark", "from": 0, "to": 3.9 }]
     },
     {
-      "title": ["Só a leitura", "de hoje."],
+      "title": ["Recomece pela", "leitura de hoje."],
       "whip": false,
       "steps": [
         {
           "kind": "play",
           "clip": "plan_mark",
-          "from": 3.8,
-          "to": 9.0,
+          "from": 3.9,
+          "to": 8.7,
           "fy": 0.2,
           "cards": [{ "x": 20, "y": 290, "w": 1040, "h": 1190, "delay": 0.3, "radius": 64, "tilt": 0 }]
         }
@@ -63,30 +62,29 @@
       "pro": true,
       "whip": false,
       "steps": [
-        { "kind": "play", "clip": "episodes_scroll", "from": 0.2, "to": 2.8, "enter": "push" },
+        { "kind": "play", "clip": "episodes_scroll", "from": 0.4, "to": 2.3, "enter": "push" },
         {
           "kind": "play",
           "clip": "player",
           "from": 0,
-          "to": 3.0,
+          "to": 2.4,
           "enter": "push",
           "fy": 0.2,
           "cards": [{ "x": 0, "y": 143, "w": 1080, "h": 607, "delay": 0.5, "radius": 40, "tilt": 0 }]
         },
-        { "kind": "play", "clip": "player_list", "from": 0, "to": 2.5, "pin": 750 }
+        { "kind": "play", "clip": "player_list", "from": 0, "to": 2.0, "pin": 750 }
       ]
     },
     {
       "title": ["Um estudo pra", "cada leitura."],
       "whip": false,
       "steps": [
-        { "kind": "play", "clip": "reader", "from": 0.2, "to": 1.6, "enter": "push" },
-        { "kind": "play", "clip": "study", "from": 0, "to": 0.8, "enter": "push" },
+        { "kind": "still", "img": "study.png", "seconds": 0.8, "enter": "push" },
         {
           "kind": "freeze",
-          "seconds": 3.0,
-          "fy": 0.1,
-          "cards": [{ "x": 0, "y": 150, "w": 1080, "h": 290, "delay": 0.1, "radius": 48, "tilt": -1 }]
+          "seconds": 3.2,
+          "fy": 0.5,
+          "cards": [{ "x": 52, "y": 1672, "w": 976, "h": 602, "rise": 580, "delay": 0.1, "radius": 48, "tilt": -1 }]
         }
       ]
     },
@@ -94,12 +92,12 @@
       "title": ["Surgiu uma pergunta?", "Vá mais fundo."],
       "whip": false,
       "steps": [
-        { "kind": "still", "img": "chat.png", "seconds": 1.0, "enter": "push" },
+        { "kind": "still", "img": "chat.png", "seconds": 0.8, "enter": "push" },
         {
           "kind": "freeze",
-          "seconds": 5.2,
+          "seconds": 4.3,
           "fy": 0.4,
-          "cards": [{ "x": 30, "y": 785, "w": 1030, "h": 678, "delay": 0.2, "radius": 56, "tilt": -1 }]
+          "cards": [{ "x": 30, "y": 785, "w": 1030, "h": 535, "delay": 0.2, "radius": 56, "tilt": -1 }]
         }
       ]
     },
@@ -111,13 +109,13 @@
           "kind": "play",
           "clip": "listening",
           "from": 1.2,
-          "to": 6.2,
+          "to": 4.5,
           "enter": "push",
           "fy": 0.4,
-          "cards": [{ "x": 52, "y": 690, "w": 976, "h": 380, "delay": 0.9, "radius": 40, "tilt": 0 }]
+          "cards": [{ "x": 24, "y": 680, "w": 1032, "h": 400, "delay": 0.6, "radius": 40, "tilt": 0 }]
         }
       ]
     }
   ],
-  "endSeconds": 5.5
+  "endSeconds": 5.2
 }
