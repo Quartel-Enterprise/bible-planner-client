@@ -216,6 +216,9 @@ struct EpisodePlayerView: View {
                 sendVisible()
             }
             #if os(iOS)
+            // The page's background, under every layout (the phone's and the Duo's draw none of their own): it covers the
+            // layer below, which would show the scene again behind the page.
+            .background(Color(uiColor: .systemGroupedBackground))
             // The system's Picture-in-Picture window takes its video from here, only while this page is the one shown.
             .background { EpisodePictureInPictureLayer(pictureInPicture: pictureInPicture) }
             .onChange(of: loaded.map(ObjectIdentifier.init), initial: true) {
@@ -453,7 +456,6 @@ private struct NarrowEpisodeWatchPage: View {
                 }
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground))
     }
 }
 

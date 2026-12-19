@@ -46,7 +46,6 @@ struct EpisodeWatchDuoSplit: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground))
     }
 }
 
@@ -75,7 +74,6 @@ struct EpisodeWatchDuoColumn: View {
                 open(foldRange: foldRange)
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground))
     }
 
     private func open(foldRange: ClosedRange<CGFloat>?) -> some View {
