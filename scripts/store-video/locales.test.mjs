@@ -13,8 +13,11 @@ const NARRATION = /\b(ou[çc]a|listen|escucha\w*|narra\w*)\b/i;
 for (const [locale, video] of readVideos()) {
   const words = [...video.lines, ...video.shots.flatMap(({ title }) => title), video.endCard.name, ...video.endCard.slogan, ...video.endCard.chips, ...video.thumbnail.headline];
 
-  test(`${locale}: Play autoplays the whole video`, () => {
-    assert.ok(secondsOf(video) <= 30, `${secondsOf(video)}s`);
+  test(`${locale}: it is short, and the plan, the episodes and the study fit in the 30 s Play autoplays`, () => {
+    assert.ok(secondsOf(video) <= 45, `${secondsOf(video)}s`);
+    const study = video.shots.findIndex(({ steps }) => steps.some(({ clip }) => clip === "study"));
+    const end = shotSecondsOf(video).slice(0, study + 1).reduce((sum, seconds) => sum + seconds, 0);
+    assert.ok(study > 0 && end <= 30, `the study ends at ${end}s`);
   });
 
   test(`${locale}: at least 80% of it is the app`, () => {

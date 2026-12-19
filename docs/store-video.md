@@ -26,7 +26,9 @@ It needs `adb`, `ffmpeg`, `node` and `python3`, an ElevenLabs key, and an emulat
 From [Add preview assets](https://support.google.com/googleplay/android-developer/answer/9866151) (Preview video);
 `locales.test.mjs` checks what can be read from a locale's file.
 
-- **At most 30 seconds**, since only those autoplay, with the episodes on screen within the first 10.
+- **About 40 seconds.** Play sets no limit, but only the first 30 autoplay: the plan, the episodes and the study fit in
+  them, with the episodes on screen within the first 10. Squeezed into 30, the whole story felt rushed. Scenes follow
+  one another with a push, not a whip.
 - **At least 80% of it is the app's real experience**: every screen is a recording of the app, never a mockup; only
   the end card is ours.
 - **No fingers on screen**, **no black bars**, a portrait video.

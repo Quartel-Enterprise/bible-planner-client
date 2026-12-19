@@ -1,7 +1,7 @@
 import { AbsoluteFill } from 'remotion';
 import { BLUE, BRIGHT_BLUE, DEEP_BLUE } from './theme';
 
-const DAYS = 16;
+const DAYS = 20; // enough to cross the screen for 45 s, the longest a video gets (locales.test.mjs)
 const DAY_GAP = 360;
 const LINE_Y = 1560;
 const at = (x: number) => LINE_Y + Math.sin(x / 290) * 26;
