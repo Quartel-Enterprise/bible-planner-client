@@ -8,7 +8,8 @@
 # BuildKonfig bakes into the library as plain strings: anyone can read them in the published
 # bundle. So the site only builds with keys a browser may see: `--write-properties` writes a
 # local.properties from a full one on stdin, keeping only BROWSER_KEYS. The web-site workflow does
-# that with the Production environment's secret before building. Without local.properties the site
+# that with the Production environment's secret before building, and it fails when one of REQUIRED_KEYS
+# has no value, since the site would be published with a feature that can't work. Without local.properties the site
 # builds with empty keys and can't sign in or sync, which is all web.yml's checks need.
 #
 # Usage:
@@ -36,11 +37,29 @@ BROWSER_KEYS=(
   USDT_TRC20
 )
 
+# The keys a published site can't go without: the backend, and the subscriptions it sells.
+REQUIRED_KEYS=(
+  SUPABASE_URL
+  SUPABASE_API_KEY
+  REVENUECAT_WEB_BILLING_API_KEY
+  REVENUECAT_WEB_PURCHASE_LINK
+)
+
 if [ "${1:-}" = "--write-properties" ]; then
   pattern="^[[:space:]]*($(IFS='|'; echo "${BROWSER_KEYS[*]}"))[[:space:]]*[=:]"
   grep -E "$pattern" > "$PROPERTIES_FILE" || true
   if [ ! -s "$PROPERTIES_FILE" ]; then
     echo "::error::No browser key found in the properties: the site would build without its keys." >&2
+    exit 1
+  fi
+  missing=()
+  for key in "${REQUIRED_KEYS[@]}"; do
+    # The last line of a repeated key is the one BuildKonfig keeps.
+    { grep -E "^[[:space:]]*${key}[[:space:]]*[=:]" "$PROPERTIES_FILE" || true; } | tail -n 1 |
+      grep -qE "[=:][[:space:]]*[^[:space:]]" || missing+=("$key")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    echo "::error::The site would be published without: ${missing[*]}" >&2
     exit 1
   fi
   exit 0

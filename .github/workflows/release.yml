@@ -759,6 +759,8 @@ jobs:
         uses: ./.github/actions/web-deploy
         with:
           local-properties: ${{ secrets.LOCAL_PROPERTIES }}
+          revenuecat-web-billing-api-key: ${{ secrets.REVENUECAT_WEB_BILLING_API_KEY }}
+          revenuecat-web-purchase-link: ${{ secrets.REVENUECAT_WEB_PURCHASE_LINK }}
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           require-deploy: 'true'

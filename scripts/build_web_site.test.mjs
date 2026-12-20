@@ -1,0 +1,62 @@
+// The tests of build_web_site.sh --write-properties, which picks the keys the published website is built with:
+// node --test scripts/build_web_site.test.mjs
+//
+// The script writes to the local.properties of its own checkout, so each test runs a copy in a temporary folder.
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "build_web_site.sh");
+const REQUIRED = [
+  "SUPABASE_URL=https://example.supabase.co",
+  "SUPABASE_API_KEY=key",
+  "REVENUECAT_WEB_BILLING_API_KEY=rcb_key",
+  "REVENUECAT_WEB_PURCHASE_LINK=https://pay.rev.cat/token",
+];
+
+let folder;
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), "build-web-site-"));
+  mkdirSync(join(folder, "scripts"));
+  copyFileSync(SCRIPT, join(folder, "scripts", "build_web_site.sh"));
+});
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+const writeProperties = (lines) =>
+  spawnSync("bash", [join(folder, "scripts", "build_web_site.sh"), "--write-properties"], {
+    input: `${lines.join("\n")}\n`,
+    encoding: "utf8",
+  });
+
+test("keeps the browser keys and drops the server secrets", () => {
+  const { status } = writeProperties([...REQUIRED, "GH_TOKEN=secret"]);
+
+  assert.equal(status, 0);
+  assert.deepEqual(readFileSync(join(folder, "local.properties"), "utf8").trim().split("\n"), REQUIRED);
+});
+
+test("fails without the web billing keys, naming them", () => {
+  const { status, stderr } = writeProperties(REQUIRED.slice(0, 2));
+
+  assert.equal(status, 1);
+  assert.match(stderr, /REVENUECAT_WEB_BILLING_API_KEY REVENUECAT_WEB_PURCHASE_LINK/);
+});
+
+test("fails on a required key with no value", () => {
+  const { status, stderr } = writeProperties([...REQUIRED.slice(0, 3), "REVENUECAT_WEB_PURCHASE_LINK= "]);
+
+  assert.equal(status, 1);
+  assert.match(stderr, /without: REVENUECAT_WEB_PURCHASE_LINK$/m);
+});
+
+test("fails when a later blank line overrides a required key", () => {
+  const { status, stderr } = writeProperties([...REQUIRED, "REVENUECAT_WEB_PURCHASE_LINK="]);
+
+  assert.equal(status, 1);
+  assert.match(stderr, /without: REVENUECAT_WEB_PURCHASE_LINK$/m);
+});

@@ -11,6 +11,12 @@ inputs:
   local-properties:
     description: "The Production environment's LOCAL_PROPERTIES: only its browser-safe keys reach the build."
     required: true
+  revenuecat-web-billing-api-key:
+    description: "The Web Billing app's public key, from the repository secret: LOCAL_PROPERTIES doesn't hold it."
+    required: true
+  revenuecat-web-purchase-link:
+    description: "The Web Purchase Link of the subscriptions, from the repository secret, as the key above."
+    required: true
   cloudflare-api-token:
     description: 'Account > Cloudflare Pages > Edit.'
     required: false
@@ -51,12 +57,23 @@ runs:
       shell: bash
       env:
         LOCAL_PROPERTIES: ${{ inputs.local-properties }}
+        WEB_BILLING_API_KEY: ${{ inputs.revenuecat-web-billing-api-key }}
+        WEB_PURCHASE_LINK: ${{ inputs.revenuecat-web-purchase-link }}
       run: |
         if [ -z "$LOCAL_PROPERTIES" ]; then
           echo "::error::The LOCAL_PROPERTIES secret is empty: the site would build without its keys."
           exit 1
         fi
-        printf '%s\n' "$LOCAL_PROPERTIES" | ./scripts/build_web_site.sh --write-properties
+        # The last value of a key wins, so an empty secret is left out instead of blanking LOCAL_PROPERTIES' own.
+        {
+          printf '%s\n' "$LOCAL_PROPERTIES"
+          if [ -n "$WEB_BILLING_API_KEY" ]; then
+            printf 'REVENUECAT_WEB_BILLING_API_KEY=%s\n' "$WEB_BILLING_API_KEY"
+          fi
+          if [ -n "$WEB_PURCHASE_LINK" ]; then
+            printf 'REVENUECAT_WEB_PURCHASE_LINK=%s\n' "$WEB_PURCHASE_LINK"
+          fi
+        } | ./scripts/build_web_site.sh --write-properties
 
     - name: Build the site
       shell: bash
