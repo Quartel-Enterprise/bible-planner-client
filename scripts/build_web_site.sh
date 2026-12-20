@@ -8,9 +8,10 @@
 # BuildKonfig bakes into the library as plain strings: anyone can read them in the published
 # bundle. So the site only builds with keys a browser may see: `--write-properties` writes a
 # local.properties from a full one on stdin, keeping only BROWSER_KEYS, and fails when one of REQUIRED_KEYS
-# has no value, since the site would be published with a feature that can't work. The web-deploy action does
-# that with the Production environment's LOCAL_PROPERTIES, plus the Web Billing pair's repository secrets
-# appended after it, before building. Without local.properties the site
+# has no value, since the site would be published with a feature that can't work. An environment variable named
+# after one of OVERRIDE_KEYS wins over stdin's value, and an empty one keeps it. The web-deploy action runs it
+# before building, with the Production environment's LOCAL_PROPERTIES on stdin and the Web Billing pair's
+# repository secrets in the environment. Without local.properties the site
 # builds with empty keys and can't sign in or sync, which is all web.yml's checks need.
 #
 # Usage:
@@ -46,6 +47,12 @@ REQUIRED_KEYS=(
   REVENUECAT_WEB_PURCHASE_LINK
 )
 
+# The keys CI keeps as secrets of their own, read from the environment.
+OVERRIDE_KEYS=(
+  REVENUECAT_WEB_BILLING_API_KEY
+  REVENUECAT_WEB_PURCHASE_LINK
+)
+
 if [ "${1:-}" = "--write-properties" ]; then
   pattern="^[[:space:]]*($(IFS='|'; echo "${BROWSER_KEYS[*]}"))[[:space:]]*[=:]"
   grep -E "$pattern" > "$PROPERTIES_FILE" || true
@@ -53,6 +60,18 @@ if [ "${1:-}" = "--write-properties" ]; then
     echo "::error::No browser key found in the properties: the site would build without its keys." >&2
     exit 1
   fi
+  # An odd number of backslashes at the end joins the next line to this one, which would hide that line's key.
+  if grep -qE '(^|[^\])(\\\\)*\\$' "$PROPERTIES_FILE"; then
+    echo "::error::A browser key's line ends in a backslash, which would swallow the next one." >&2
+    exit 1
+  fi
+  for key in "${OVERRIDE_KEYS[@]}"; do
+    # Java properties keep a trailing space, so one pasted into a secret would break the key or the link.
+    value="${!key:-}"
+    value="${value//[[:space:]]/}"
+    # The last line of a repeated key wins, so an empty secret is left out instead of blanking stdin's value.
+    [ -z "$value" ] || printf '%s=%s\n' "$key" "$value" >> "$PROPERTIES_FILE"
+  done
   missing=()
   for key in "${REQUIRED_KEYS[@]}"; do
     # The last line of a repeated key is the one BuildKonfig keeps.
