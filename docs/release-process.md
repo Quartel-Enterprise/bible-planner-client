@@ -584,7 +584,8 @@ To bump versions outside the pipeline (Android, iOS and macOS at once):
 | iOS and macOS certificates | fastlane match — private repo `bible-planner-certs` |
 | Approval gate | `Production` GitHub Environment (required reviewers) |
 
-All secrets are stored in the `Production` environment, never committed:
+The secrets are never committed. All but the website's two RevenueCat ones below are stored in the `Production`
+environment:
 
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICES_JSON`,
@@ -593,6 +594,10 @@ All secrets are stored in the `Production` environment, never committed:
 `MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 (the website's deploy, see [docs/ci.md](ci.md)), and `SITE_RELEASE_NOTES_TOKEN`
 ([The site's token](#the-sites-token)), the only one a release works without.
+
+`REVENUECAT_WEB_BILLING_API_KEY` and `REVENUECAT_WEB_PURCHASE_LINK` are repository secrets instead: the website's
+deploy adds them to its build, over any value in `LOCAL_PROPERTIES`, and fails when either has no value in both
+(see [docs/ci.md](ci.md)).
 
 `LOCAL_PROPERTIES` holds the contents of `local.properties` (minus `sdk.dir`) — the
 build-time values consumed by BuildKonfig (Supabase, RevenueCat, donation addresses, the

@@ -694,7 +694,9 @@ never while one is going: until its merge-back lands, `main` still has the previ
 BuildKonfig bakes local.properties' keys into the shared library as plain strings that anyone can
 read in the published bundle, so the job writes only the keys a browser may see
 (`scripts/build_web_site.sh --write-properties`, which keeps its `BROWSER_KEYS`), and fails on an
-empty secret.
+empty secret or when one of its `REQUIRED_KEYS` has no value. The RevenueCat Web Billing pair comes from the
+repository secrets `REVENUECAT_WEB_BILLING_API_KEY` and `REVENUECAT_WEB_PURCHASE_LINK`, which win over
+`LOCAL_PROPERTIES`.
 It then runs `scripts/build_web_site.sh` (the library, `npm ci` and
 `npm run build`), lint and the Vitest tests, uploads `web/dist` as the `web-site` artifact, and
 deploys it with `wrangler pages deploy` to the Cloudflare Pages project `bible-planner-web`, served at

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "text": {
+        "en": "Fixed a problem that kept the Pro subscription options from loading on the web.",
+        "pt": "Corrigimos um problema que impedia as opções de assinatura do Pro de carregar na web.",
+        "es": "Corregimos un problema que impedía cargar las opciones de suscripción de Pro en la web."
+      }
+    }
+  ]
+}

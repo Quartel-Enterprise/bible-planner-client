@@ -103,7 +103,8 @@ jobs:
 
   # The Node scripts that lay the store listing's art out and stage it (scripts/store-screenshots). Drawing needs the
   # captures, which a Mac or Robolectric makes, so CI runs their tests alone. See docs/store-listing-screenshots.md.
-  # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, which no other job reaches.
+  # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, and of the keys
+  # scripts/build_web_site.sh lets into the published website, which no other job reaches.
   store-art-scripts:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
@@ -133,6 +134,10 @@ jobs:
       - name: Test the heavy build queue
         if: ${{ !cancelled() }}
         run: node --test scripts/heavy-check.test.mjs
+
+      - name: Test the website's keys
+        if: ${{ !cancelled() }}
+        run: node --test scripts/build_web_site.test.mjs
 
   build:
     needs: review-gate

@@ -5,6 +5,8 @@ name: web-site
 # Cloudflare Pages project bible-planner-web, served at https://web.bibleplanner.app.
 # The deploy needs the Production environment's CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
 # CLOUDFLARE_ACCOUNT_ID secrets; without them the job only uploads the artifact.
+# It also needs the repository secrets REVENUECAT_WEB_BILLING_API_KEY and REVENUECAT_WEB_PURCHASE_LINK, unless
+# LOCAL_PROPERTIES holds them: it fails when either has no value in both.
 # A stable release deploys the site as well (release.yml's `react` job), at the released version and with its notes;
 # run this one by hand from the Actions tab on main to publish main between releases, never while a release is
 # going: until its merge-back lands, main still has the previous version and would replace the release's deploy.
@@ -45,6 +47,8 @@ jobs:
         uses: ./.github/actions/web-deploy
         with:
           local-properties: ${{ secrets.LOCAL_PROPERTIES }}
+          revenuecat-web-billing-api-key: ${{ secrets.REVENUECAT_WEB_BILLING_API_KEY }}
+          revenuecat-web-purchase-link: ${{ secrets.REVENUECAT_WEB_PURCHASE_LINK }}
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
