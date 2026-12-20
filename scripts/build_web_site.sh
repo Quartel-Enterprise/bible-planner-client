@@ -7,9 +7,10 @@
 # The keys the app reaches (Supabase, RevenueCat, analytics...) come from local.properties, which
 # BuildKonfig bakes into the library as plain strings: anyone can read them in the published
 # bundle. So the site only builds with keys a browser may see: `--write-properties` writes a
-# local.properties from a full one on stdin, keeping only BROWSER_KEYS. The web-site workflow does
-# that with the Production environment's secret before building, and it fails when one of REQUIRED_KEYS
-# has no value, since the site would be published with a feature that can't work. Without local.properties the site
+# local.properties from a full one on stdin, keeping only BROWSER_KEYS, and fails when one of REQUIRED_KEYS
+# has no value, since the site would be published with a feature that can't work. The web-deploy action does
+# that with the Production environment's LOCAL_PROPERTIES, plus the Web Billing pair's repository secrets
+# appended after it, before building. Without local.properties the site
 # builds with empty keys and can't sign in or sync, which is all web.yml's checks need.
 #
 # Usage:

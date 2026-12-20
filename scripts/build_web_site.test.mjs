@@ -54,6 +54,22 @@ test("fails on a required key with no value", () => {
   assert.match(stderr, /without: REVENUECAT_WEB_PURCHASE_LINK$/m);
 });
 
+test("accepts a colon as the separator", () => {
+  const { status } = writeProperties([...REQUIRED.slice(0, 3), "REVENUECAT_WEB_PURCHASE_LINK: https://pay.rev.cat/token"]);
+
+  assert.equal(status, 0);
+});
+
+test("doesn't take the sandbox link for the production one", () => {
+  const { status, stderr } = writeProperties([
+    ...REQUIRED.slice(0, 3),
+    "REVENUECAT_WEB_PURCHASE_LINK_SANDBOX=https://pay.rev.cat/sandbox/token",
+  ]);
+
+  assert.equal(status, 1);
+  assert.match(stderr, /without: REVENUECAT_WEB_PURCHASE_LINK$/m);
+});
+
 test("fails when a later blank line overrides a required key", () => {
   const { status, stderr } = writeProperties([...REQUIRED, "REVENUECAT_WEB_PURCHASE_LINK="]);
 
