@@ -351,7 +351,11 @@ private struct ReadingPlanContent: View {
             Button(role: kind == .deleteProgress ? .destructive : nil) {
                 onEvent(ReadingPlanUiEventOnOverflowOptionClick(option: option))
             } label: {
-                Label(strings.overflowTitle(kind), systemImage: strings.overflowSymbol(kind))
+                Label {
+                    Text(strings.overflowTitle(kind))
+                } icon: {
+                    strings.overflowIcon(kind)
+                }
             }
         }
     }
