@@ -74,7 +74,9 @@ each platform, is in [Getting started](docs/getting-started.md).
 
 The source is public to read, but it is not open source. It is licensed under the
 [PolyForm Strict License 1.0.0](./LICENSE.md): noncommercial use only, with no distribution and no
-changes or derived works. The license does not cover the Bible Planner name, icon or brand, nor the
+changes or derived works. These terms apply from this change on: earlier versions remain under the
+license they were published with. Outside contributions are not accepted for now, but feedback
+through issues is welcome. The license does not cover the Bible Planner name, icon or brand, nor the
 third-party code in the repository, which keeps its own license: the Gradle wrapper and the Room web
 worker (Apache 2.0), the shadcn/ui components in `web/src/components/ui` (MIT), and the libraries in
 [Third-party notices](docs/third-party-notices.md).

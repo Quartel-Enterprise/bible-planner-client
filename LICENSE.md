@@ -60,4 +60,7 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 
 ---
 
-Required Notice: Copyright (c) 2025 Bible Planner
+Required Notice: Copyright (c) 2025-2026 Quartel Enterprise
+
+These terms do not license the Bible Planner name, icon or brand. Third-party code in this repository
+keeps its own license.
