@@ -112,9 +112,11 @@ that shot's place, and a test refuses the word.
 
 By hand, on YouTube: monetization off, embedding allowed, the 9x16 thumbnail. Each language gets its own channel, all
 managed by the app's Google account: [@bible.planner](https://www.youtube.com/@bible.planner) for en-US and
-[@bible.planner.brasil](https://www.youtube.com/@bible.planner.brasil) for pt-BR. The es video stays on @bible.planner
-until `@bible.planner.espanol` exists. YouTube can't move a video between channels: it is uploaded again, and the old
-one is left unlisted, not deleted, while a published listing still points at it.
+[@bible.planner.brasil](https://www.youtube.com/@bible.planner.brasil) for pt-BR. The es video stays on
+[@bible.planner](https://www.youtube.com/@bible.planner) until the planned `@bible.planner.espanol` exists. YouTube
+can't move a video between channels: it is uploaded again, and the old one is left unlisted, not deleted, while a
+published listing still points at it. Once a release with the new `video.txt` is live on Play, the old one can be
+deleted: its address is in that file's history (`git log -p`).
 
 Then `node scripts/store-video/play-link.mjs <locale> <address>` writes the watch address to
 `fastlane/metadata/android/<locale>/video.txt` for every Play locale of the language (es-419, es-ES and es-US share
