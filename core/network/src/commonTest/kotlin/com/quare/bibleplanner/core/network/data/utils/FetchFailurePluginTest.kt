@@ -15,6 +15,7 @@ internal class FetchFailurePluginTest {
 
     @AfterTest
     fun tearDown() {
+        client.close()
     }
 
     @Test
@@ -28,7 +29,6 @@ internal class FetchFailurePluginTest {
 
         // Then
         assertEquals("Fail to fetch", failure.message)
-        client.close()
     }
 
     @Test

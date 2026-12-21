@@ -16,7 +16,7 @@ import kotlin.test.assertNotNull
 
 internal class HttpClientTest {
     @Test
-    fun `GIVEN the app http client WHEN creating it THEN installs the timeout and json content negotiation`() {
+    fun `GIVEN the app http client WHEN creating it THEN installs the timeout, json and fetch failure plugins`() {
         // Given
         val createClient = ::getHttpClient
 
