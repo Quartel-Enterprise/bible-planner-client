@@ -11,6 +11,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.getProfileDetailPane
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
@@ -25,7 +26,7 @@ import org.koin.compose.viewmodel.koinViewModel
 // Why: like the account's page, a sheet over the Profile on a phone and the panel beside it on a wide screen.
 internal fun SubscriptionDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane() + getProfileDetailPane(route = this),
+    metadata = getSheetPane() + getLandscapeDialogPane() + getProfileDetailPane(route = this),
 ) {
     val viewModel = koinViewModel<SubscriptionDetailsViewModel>()
     val appSnackbarController = koinInject<AppSnackbarController>()

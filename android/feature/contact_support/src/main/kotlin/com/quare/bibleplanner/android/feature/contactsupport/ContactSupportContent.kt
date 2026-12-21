@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AlternateEmail
@@ -21,16 +22,13 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -40,10 +38,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
 import com.quare.bibleplanner.android.designsystem.icon.SheetIconTile
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
-import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
+import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
+import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -54,26 +52,20 @@ import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactS
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import software.quare.loadable.valueOrNull
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ContactSupportContent(
     uiState: ContactSupportUiState,
     snackbarHostState: SnackbarHostState,
     onEvent: (ContactSupportUiEvent) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetCloseGuard = rememberSheetCloseGuard()
     // Why: a double tap on open email would otherwise launch the email app twice.
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = { sheetCloseGuard.close { onEvent(ContactSupportUiEvent.OnDismiss) } },
-        sheetState = sheetState,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
-    ) {
+    // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
+    val scrollState = rememberScrollState()
+    SheetOrSidePanel(
+        sheetCloseGuard = sheetCloseGuard,
+        onDismiss = { onEvent(ContactSupportUiEvent.OnDismiss) },
+    ) { hasCloseButton ->
         Box {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,7 +76,7 @@ internal fun ContactSupportContent(
                         start = 24.dp,
                         end = 24.dp,
                         bottom = 16.dp,
-                    ).verticalScroll(rememberScrollState()),
+                    ).verticalScroll(scrollState),
             ) {
                 SheetIconTile(imageVector = Icons.Rounded.Email)
                 Spacer(modifier = Modifier.height(12.dp))
@@ -137,6 +129,19 @@ internal fun ContactSupportContent(
                 ) {
                     Text(text = stringResource(R.string.contact_support_copy_email))
                 }
+            }
+            if (hasCloseButton) {
+                SheetCloseButton(
+                    onClick = { sheetCloseGuard.close { onEvent(ContactSupportUiEvent.OnDismiss) } },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = 8.dp)
+                        // Why: opaque in the sheet's color, so a card scrolling under it doesn't draw through the X.
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = CircleShape,
+                        ),
+                )
             }
             SnackbarHost(
                 modifier = Modifier.align(Alignment.BottomCenter),

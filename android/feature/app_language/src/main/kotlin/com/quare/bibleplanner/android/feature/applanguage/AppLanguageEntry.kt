@@ -7,13 +7,14 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.getProfileDetailPane
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.feature.applanguage.presentation.AppLanguageViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 internal fun AppLanguageNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane() + getProfileDetailPane(route = this),
+    metadata = getSheetPane() + getLandscapeDialogPane() + getProfileDetailPane(route = this),
 ) {
     val viewModel = koinViewModel<AppLanguageViewModel>()
     val uiState by viewModel.uiState.collectAsState()

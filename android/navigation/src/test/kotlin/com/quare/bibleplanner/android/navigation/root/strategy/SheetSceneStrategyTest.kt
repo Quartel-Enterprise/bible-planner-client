@@ -25,7 +25,7 @@ internal class SheetSceneStrategyTest {
         key = ReaderAppearanceNavRoute,
         metadata = getSheetPane(),
     )
-    private val strategy = SheetSceneStrategy()
+    private val strategy = SheetSceneStrategy(isLandscape = { false })
 
     @Test
     fun `GIVEN a sheet on top WHEN calculating THEN overlays it on the entries below`() {

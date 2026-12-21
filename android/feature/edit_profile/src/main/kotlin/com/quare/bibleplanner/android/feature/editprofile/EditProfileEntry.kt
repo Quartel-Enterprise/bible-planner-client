@@ -6,6 +6,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.feature.editprofile.presentation.model.EditProfileUiEvent
 import com.quare.bibleplanner.feature.editprofile.presentation.viewmodel.EditProfileViewModel
@@ -14,7 +15,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun EditProfileNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane(),
+    metadata = getSheetPane() + getLandscapeDialogPane(),
 ) {
     val viewModel = koinViewModel<EditProfileViewModel>()
     val navigator = koinInject<Navigator>()

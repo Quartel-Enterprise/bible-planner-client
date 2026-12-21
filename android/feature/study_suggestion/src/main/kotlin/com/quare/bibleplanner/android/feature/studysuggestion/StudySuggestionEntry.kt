@@ -10,6 +10,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.getProfileDetailPane
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
@@ -21,7 +22,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun StudySuggestionNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane() + getProfileDetailPane(route = this),
+    metadata = getSheetPane() + getLandscapeDialogPane() + getProfileDetailPane(route = this),
 ) {
     val viewModel = koinViewModel<StudySuggestionViewModel>()
     val uiState by viewModel.uiState.collectAsState()

@@ -10,6 +10,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.clipboard.toClipEntry
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.DonationNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.feature.donation.presentation.DonationUiAction
 import com.quare.bibleplanner.feature.donation.presentation.DonationViewModel
@@ -17,7 +18,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun DonationNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane(),
+    metadata = getSheetPane() + getLandscapeDialogPane(),
 ) {
     val viewModel = koinViewModel<DonationViewModel>()
     val uiState by viewModel.uiState.collectAsState()

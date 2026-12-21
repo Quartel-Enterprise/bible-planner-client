@@ -38,10 +38,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -56,10 +54,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
 import com.quare.bibleplanner.android.designsystem.icon.SheetIconTile
 import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
-import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
+import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.feature.donation.presentation.DonationSection
@@ -79,18 +76,13 @@ internal fun DonationContent(
     uiState: DonationUiState,
     onEvent: (DonationUiEvent) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetCloseGuard = rememberSheetCloseGuard()
-    val onDismiss = { sheetCloseGuard.close { onEvent(DonationUiEvent.Dismiss) } }
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+    val onDismiss = { onEvent(DonationUiEvent.Dismiss) }
+    // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
+    val scrollState = rememberScrollState()
+    SheetOrSidePanel(
+        sheetCloseGuard = sheetCloseGuard,
+        onDismiss = onDismiss,
     ) {
         // Why: the X stays over the sheet's top corner while the ways to give scroll under it.
         Box(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) {
@@ -98,7 +90,7 @@ internal fun DonationContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
@@ -133,7 +125,7 @@ internal fun DonationContent(
                 }
             }
             SheetCloseButton(
-                onClick = onDismiss,
+                onClick = { sheetCloseGuard.close(onDismiss) },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = 8.dp)

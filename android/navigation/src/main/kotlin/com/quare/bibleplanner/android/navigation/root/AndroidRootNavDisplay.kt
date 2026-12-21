@@ -159,6 +159,8 @@ fun AndroidRootNavDisplay(
         val isWide = !isTabletop && (maxWidth > studyPanelMinWidth || isBookHalfOpened)
         // Why: wide alone would make a dialog of the day on a phone on its side, which has no height for one.
         val fitsWideDialog = isWide && maxHeight >= dayDialogMinHeight
+        // Why: read through a state, so a rotation changes an open sheet's form without replacing its scene.
+        val isLandscape by rememberUpdatedState(maxWidth > maxHeight)
         // Why: standing like a laptop, a book takes the whole window and splits it at the hinge instead.
         val isSidePanelEnabled = !isTabletop &&
             ((maxWidth >= bookPanelMinWidth && maxHeight >= bookPanelMinHeight) || bookFold?.isHalfOpened == true)
@@ -227,7 +229,7 @@ fun AndroidRootNavDisplay(
                                     paneGap = bookPaneGap,
                                 )
                             },
-                            SheetSceneStrategy(),
+                            SheetSceneStrategy(isLandscape = { isLandscape }),
                             DialogSceneStrategy(),
                             remember(fitsWideDialog) { WideDialogSceneStrategy(isEnabled = fitsWideDialog) },
                             remember(isWide, readingFraction, readingFractionRange, studyPanelFoldSplit) {

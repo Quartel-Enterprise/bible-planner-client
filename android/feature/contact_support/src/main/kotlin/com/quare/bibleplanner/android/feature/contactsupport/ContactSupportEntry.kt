@@ -21,6 +21,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.clipboard.toClipEntry
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiAction
 import com.quare.bibleplanner.feature.contactsupport.presentation.viewmodel.ContactSupportViewModel
@@ -28,7 +29,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun ContactSupportNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane(),
+    metadata = getSheetPane() + getLandscapeDialogPane(),
 ) {
     val viewModel = koinViewModel<ContactSupportViewModel>()
     val uiState by viewModel.uiState.collectAsState()
