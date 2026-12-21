@@ -19,10 +19,12 @@ internal class FetchFailurePluginTest {
     }
 
     @Test
-    fun `GIVEN the browser fails a fetch WHEN requesting THEN throws an IOException`() = runTest {
+    fun `GIVEN an engine whose failed requests are errors WHEN one fails THEN throws an IOException`() = runTest {
         // Given
-        // Why: what Ktor's browser engine throws for a request with no network or refused by CORS.
-        prepareScenario(Error("Fail to fetch"))
+        prepareScenario(
+            error = Error("Fail to fetch"),
+            isFailedRequest = true,
+        )
 
         // When
         val failure = assertFailsWith<IOException> { client.get(URL) }
@@ -32,9 +34,12 @@ internal class FetchFailurePluginTest {
     }
 
     @Test
-    fun `GIVEN any other error WHEN requesting THEN it goes on as it is`() = runTest {
+    fun `GIVEN an engine that throws IOException WHEN an error is thrown THEN it goes on as it is`() = runTest {
         // Given
-        prepareScenario(Error("Out of memory"))
+        prepareScenario(
+            error = Error("Out of memory"),
+            isFailedRequest = false,
+        )
 
         // When
         val failure = assertFailsWith<Error> { client.get(URL) }
@@ -43,9 +48,14 @@ internal class FetchFailurePluginTest {
         assertEquals("Out of memory", failure.message)
     }
 
-    private fun prepareScenario(error: Error) {
+    private fun prepareScenario(
+        error: Error,
+        isFailedRequest: Boolean,
+    ) {
         client = HttpClient(FakeHttpEngine { throw error }) {
-            install(FetchFailurePlugin)
+            install(FetchFailurePlugin) {
+                this.isFailedRequest = { isFailedRequest }
+            }
         }
     }
 
