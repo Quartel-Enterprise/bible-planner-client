@@ -26,6 +26,7 @@ internal class HttpClientTest {
         // Then
         assertNotNull(client.plugin(HttpTimeout))
         assertNotNull(client.plugin(ContentNegotiation))
+        assertNotNull(client.plugin(FetchFailurePlugin))
         client.close()
     }
 
