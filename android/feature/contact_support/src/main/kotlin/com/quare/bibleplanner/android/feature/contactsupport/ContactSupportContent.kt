@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AlternateEmail
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.icon.SheetIconTile
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
+import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
 import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
@@ -61,7 +63,7 @@ internal fun ContactSupportContent(
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = { onEvent(ContactSupportUiEvent.OnDismiss) },
-    ) {
+    ) { hasCloseButton ->
         Box {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -125,6 +127,19 @@ internal fun ContactSupportContent(
                 ) {
                     Text(text = stringResource(R.string.contact_support_copy_email))
                 }
+            }
+            if (hasCloseButton) {
+                SheetCloseButton(
+                    onClick = { sheetCloseGuard.close { onEvent(ContactSupportUiEvent.OnDismiss) } },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = 8.dp)
+                        // Why: opaque in the sheet's color, so a card scrolling under it doesn't draw through the X.
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = CircleShape,
+                        ),
+                )
             }
             SnackbarHost(
                 modifier = Modifier.align(Alignment.BottomCenter),

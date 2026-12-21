@@ -34,7 +34,7 @@ internal fun SubscriptionDetailsContent(
     onClose: () -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
-    // Why: in the panel beside the Profile tab the page has no sheet to swipe away, so it gets a close button.
+    // Why: in the panel beside the Profile tab or a landscape dialog there is no sheet to swipe away, so it gets an X.
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onClose,

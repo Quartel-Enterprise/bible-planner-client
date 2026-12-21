@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.editprofile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -21,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListColumn
+import com.quare.bibleplanner.android.designsystem.sheet.SheetCloseButton
 import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
@@ -38,7 +41,7 @@ internal fun EditPhotoSourceContent(
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onDismiss,
-    ) {
+    ) { hasCloseButton ->
         Column(
             modifier = Modifier
                 .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
@@ -51,12 +54,19 @@ internal fun EditPhotoSourceContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = stringResource(R.string.edit_profile_photo_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Medium,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.edit_profile_photo_title),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                if (hasCloseButton) {
+                    SheetCloseButton(onClick = { sheetCloseGuard.close(onDismiss) })
+                }
+            }
             SegmentedListColumn {
                 if (profile?.hasProviderPhoto == true && !profile.isUsingProviderPhoto) {
                     SheetOptionRow(
