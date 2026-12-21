@@ -1,7 +1,6 @@
 import {
   BookOpen,
   Bookmark,
-  CalendarDays,
   CircleArrowDown,
   Crown,
   FileText,
@@ -16,6 +15,7 @@ import {
   UserX,
 } from 'lucide-react'
 
+import { CalendarEditIcon } from '@/components/CalendarEditIcon'
 import { InstagramIcon } from '@/components/InstagramIcon'
 import { LoadingState } from '@/components/LoadingState'
 import { Button } from '@/components/ui/button'
@@ -130,7 +130,7 @@ function PreferencesSection({ state, events }: SectionProps) {
         onClick={itemClick(events, 'BIBLE_VERSION')}
       />
       <ProfileRow
-        icon={<CalendarDays />}
+        icon={<CalendarEditIcon />}
         title={strings.startDate}
         subtitle={planStartDateSubtitle(state, locale, strings)}
         isSubtitleLoading={state.isPlanStartDateLoading}

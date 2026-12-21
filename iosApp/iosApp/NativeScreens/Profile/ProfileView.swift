@@ -151,7 +151,7 @@ private struct ProfileList: View {
                 ProfileRow(
                     title: strings.text("instagram"),
                     systemImage: "InstagramGlyph",
-                    isAssetImage: true,
+                    image: .assetGlyph,
                     accessory: .externalLink,
                     action: { model.select(.instagram) }
                 )
@@ -253,7 +253,8 @@ private struct ProfileList: View {
             )
             ProfileRow(
                 title: strings.text("start_date"),
-                systemImage: "calendar",
+                systemImage: "calendar.badge.pencil",
+                image: .customSymbol,
                 subtitle: strings.planStartDateSubtitle(state),
                 isSubtitleLoading: NativeLoadable.shared.isLoading(loadable: state.planStartDate),
                 action: { model.select(.editPlanStartDay) }

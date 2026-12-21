@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
@@ -353,6 +353,6 @@ private fun OverflowOption.toTitleRes(): Int = when (this) {
 }
 
 private fun OverflowOption.toIcon(): ImageVector = when (this) {
-    OverflowOption.EDIT_START_DAY -> Icons.Default.Edit
+    OverflowOption.EDIT_START_DAY -> Icons.Default.EditCalendar
     OverflowOption.DELETE_PROGRESS -> Icons.Default.Delete
 }

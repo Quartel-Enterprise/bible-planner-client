@@ -4,6 +4,8 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.feature.readingplan.presentation.model.OverflowOption
+import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiAction
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiEvent
 import com.quare.bibleplanner.feature.readingplan.presentation.viewmodel.ReadingPlanViewModel
 import org.koin.mp.KoinPlatform
@@ -182,6 +184,30 @@ class ReadingPlanPresenter {
 
     fun handleFlashCompleted() {
         send(ReadingPlanUiEvent.OnFlashCompleted)
+    }
+
+    fun handleOverflowClick() {
+        send(ReadingPlanUiEvent.OnOverflowClick)
+    }
+
+    fun handleOverflowDismiss() {
+        send(ReadingPlanUiEvent.OnOverflowDismiss)
+    }
+
+    fun handleEditStartDayClick() {
+        send(ReadingPlanUiEvent.OnOverflowOptionClick(OverflowOption.EDIT_START_DAY))
+    }
+
+    fun handleDeleteProgressClick() {
+        send(ReadingPlanUiEvent.OnOverflowOptionClick(OverflowOption.DELETE_PROGRESS))
+    }
+
+    // Why: with nothing read the ViewModel opens no confirmation and only says so.
+    fun observeNoProgressToDelete(onNoProgress: () -> Unit): JsWatch {
+        val watch = holder.viewModel.actionWatcher.observe { action ->
+            if (action == ReadingPlanUiAction.ShowNoProgressToDelete) onNoProgress()
+        }
+        return JsWatch(watch::cancel)
     }
 
     fun dispose() {

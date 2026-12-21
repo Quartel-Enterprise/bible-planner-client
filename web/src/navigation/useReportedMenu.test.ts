@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useReportedMenu } from './useReportedMenu'
+import { useReportedMenu } from '@/navigation/useReportedMenu'
 
 function renderMenu() {
   const onOpen = vi.fn()

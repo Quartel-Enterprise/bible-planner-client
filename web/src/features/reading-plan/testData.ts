@@ -120,5 +120,9 @@ export function fakeEvents() {
     handleSkipToTodayClick: vi.fn<() => void>(),
     handleScrollToWeekCompleted: vi.fn<() => void>(),
     handleFlashCompleted: vi.fn<() => void>(),
+    handleOverflowClick: vi.fn<() => void>(),
+    handleOverflowDismiss: vi.fn<() => void>(),
+    handleEditStartDayClick: vi.fn<() => void>(),
+    handleDeleteProgressClick: vi.fn<() => void>(),
   } satisfies ReadingPlanEvents
 }

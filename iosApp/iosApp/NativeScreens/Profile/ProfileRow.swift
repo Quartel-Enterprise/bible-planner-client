@@ -9,13 +9,21 @@ enum ProfileRowAccessory {
     case progress
 }
 
+/// Where a profile row's symbol comes from.
+enum ProfileRowImage {
+    case systemSymbol
+    /// A custom symbol of the asset catalog, sized by the font like an SF Symbol.
+    case customSymbol
+    /// A template image of the asset catalog, for a brand's glyph.
+    case assetGlyph
+}
+
 /// A row of the profile: a symbol in the tint, a title and an optional value. A row that deletes reads like the
 /// others: red is for the button that confirms it.
 struct ProfileRow: View {
     let title: String
     let systemImage: String
-    /// `systemImage` names a template image of the asset catalog instead of an SF Symbol, for a brand's glyph.
-    var isAssetImage = false
+    var image = ProfileRowImage.systemSymbol
     var subtitle: String? = nil
     /// Draws a placeholder where the subtitle goes while its value loads.
     var isSubtitleLoading = false
@@ -27,7 +35,7 @@ struct ProfileRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                ProfileRowSymbol(systemImage: systemImage, isAssetImage: isAssetImage)
+                ProfileRowSymbol(systemImage: systemImage, image: image)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .foregroundStyle(Color.primary)
@@ -79,7 +87,7 @@ struct ProfileRow: View {
 /// with Dynamic Type.
 struct ProfileRowSymbol: View {
     let systemImage: String
-    var isAssetImage = false
+    var image = ProfileRowImage.systemSymbol
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 28
     /// The size of an asset glyph beside the SF Symbols of the other rows at the body font.
     @ScaledMetric(relativeTo: .body) private var assetSize: CGFloat = bodySymbolSize
@@ -93,14 +101,18 @@ struct ProfileRowSymbol: View {
 
     @ViewBuilder
     private var symbol: some View {
-        if isAssetImage {
+        switch image {
+        case .systemSymbol:
+            Image(systemName: systemImage)
+                .font(.body)
+        case .customSymbol:
+            Image(systemImage)
+                .font(.body)
+        case .assetGlyph:
             Image(systemImage)
                 .resizable()
                 .scaledToFit()
                 .frame(width: assetSize, height: assetSize)
-        } else {
-            Image(systemName: systemImage)
-                .font(.body)
         }
     }
 }
