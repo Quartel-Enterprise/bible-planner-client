@@ -49,8 +49,6 @@ private struct ReadingPlanContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.legibilityWeight) private var legibilityWeight
     #else
     @State private var isWideWindow = false
     #endif
@@ -353,27 +351,13 @@ private struct ReadingPlanContent: View {
             Button(role: kind == .deleteProgress ? .destructive : nil) {
                 onEvent(ReadingPlanUiEventOnOverflowOptionClick(option: option))
             } label: {
-                overflowLabel(kind)
+                Label {
+                    Text(strings.overflowTitle(kind))
+                } icon: {
+                    strings.overflowIcon(kind)
+                }
             }
         }
-    }
-
-    private func overflowLabel(_ kind: OverflowOptionKind) -> some View {
-        Label {
-            Text(strings.overflowTitle(kind))
-        } icon: {
-            overflowIcon(kind)
-        }
-    }
-
-    private func overflowIcon(_ kind: OverflowOptionKind) -> Image {
-        #if os(iOS)
-        if kind == .editStartDay {
-            let icon = UIImage.calendarEdit(dynamicTypeSize: dynamicTypeSize, legibilityWeight: legibilityWeight)
-            return Image(uiImage: icon)
-        }
-        #endif
-        return Image(systemName: strings.overflowSymbol(kind))
     }
 
     // MARK: Scrolling

@@ -46,10 +46,11 @@ struct ReadingPlanText: Equatable, LocalizedStringTable {
         }
     }
 
-    func overflowSymbol(_ option: OverflowOptionKind) -> String {
+    func overflowIcon(_ option: OverflowOptionKind) -> Image {
         switch option {
-        case .editStartDay: "calendar"
-        case .deleteProgress: "trash"
+        // Why: a custom symbol from the asset catalog, since SF Symbols has no calendar with a pencil.
+        case .editStartDay: Image("calendar.badge.pencil")
+        case .deleteProgress: Image(systemName: "trash")
         }
     }
 
