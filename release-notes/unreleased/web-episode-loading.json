@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "text": {
+        "en": "Fixed a problem that could leave a screen loading forever on the web. When the connection fails, you now see a message and can try again.",
+        "pt": "Corrigimos um problema que podia deixar uma tela carregando sem parar na web. Quando a conexão falha, agora aparece um aviso e você pode tentar de novo.",
+        "es": "Corregimos un problema que podía dejar una pantalla cargando sin parar en la web. Cuando la conexión falla, ahora aparece un aviso y puedes volver a intentarlo."
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.data.datasource
 
+import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -22,6 +23,7 @@ internal fun createRevenueCatHttpClient(
     config: DesktopBillingConfig,
     engine: HttpClientEngine,
 ): HttpClient = HttpClient(engine) {
+    install(FetchFailurePlugin)
     defaultRequest {
         url(BASE_URL)
         accept(ContentType.Application.Json)

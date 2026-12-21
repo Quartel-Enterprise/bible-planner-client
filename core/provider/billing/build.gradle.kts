@@ -117,6 +117,7 @@ kotlin {
         val nonMobileMain = create("nonMobileMain") {
             dependsOn(commonMain.get())
             dependencies {
+                implementation(projects.core.network)
                 implementation(libs.ktor.client.core)
                 implementation(libs.ktor.client.contentNegotiation)
                 implementation(libs.ktor.serialization.kotlinxJson)

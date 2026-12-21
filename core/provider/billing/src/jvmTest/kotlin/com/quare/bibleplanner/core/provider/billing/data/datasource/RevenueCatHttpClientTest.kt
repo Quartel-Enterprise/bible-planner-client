@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.core.provider.billing.data.datasource
 
+import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
 import com.quare.bibleplanner.core.provider.billing.data.config.DesktopBillingConfig
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.pluginOrNull
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.HttpSendPipeline
 import io.ktor.client.request.get
@@ -12,6 +14,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 
 class RevenueCatHttpClientTest {
     private lateinit var httpClient: HttpClient
@@ -63,6 +66,15 @@ class RevenueCatHttpClientTest {
                 actual = request.headers[HttpHeaders.Accept],
             )
         }
+
+    @Test
+    fun `GIVEN the RevenueCat client WHEN creating it THEN maps a failed browser fetch to an IOException`() {
+        // When
+        val plugin = httpClient.pluginOrNull(FetchFailurePlugin)
+
+        // Then
+        assertNotNull(plugin)
+    }
 }
 
 private class RequestIntercepted : RuntimeException()

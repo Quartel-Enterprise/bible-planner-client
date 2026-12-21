@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.functions.createEdgeFunctionHeadersPlugin
 import io.github.jan.supabase.SupabaseClient
@@ -34,6 +35,7 @@ internal fun getSupabaseClient(
     requestTimeout = supabaseRequestTimeout
     defaultLoggingFactory = ::KermitSupabaseLoggingProcessor
     httpConfig {
+        install(FetchFailurePlugin)
         install(createEdgeFunctionHeadersPlugin(edgeFunctionHeaders))
     }
     install(Auth) {
