@@ -14,6 +14,7 @@ private const val BASE_URL = "https://api.borarachar.com"
 private const val REQUEST_TIMEOUT_MILLIS = 10_000L
 
 internal fun getHttpClient(): HttpClient = HttpClient {
+    install(FetchFailurePlugin)
     defaultRequest {
         url(BASE_URL)
         contentType(ContentType.Application.Json)
