@@ -2,7 +2,6 @@ package com.quare.bibleplanner.android.navigation.root.scene
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.contains
@@ -21,13 +20,13 @@ internal class SheetScene(
     private val entry: NavEntry<NavKey>,
     override val previousEntries: List<NavEntry<NavKey>>,
     private val exitAnimation: SheetExitAnimation,
+    isLandscape: () -> Boolean,
 ) : OverlayScene<NavKey> {
     override val entries: List<NavEntry<NavKey>> = listOf(entry)
     override val overlaidEntries: List<NavEntry<NavKey>> = previousEntries
 
     override val content: @Composable () -> Unit = {
-        val windowSize = LocalWindowInfo.current.containerSize
-        val isDialog = LandscapeDialogPaneKey in entry.metadata && windowSize.width > windowSize.height
+        val isDialog = LandscapeDialogPaneKey in entry.metadata && isLandscape()
         CompositionLocalProvider(
             LocalSheetExitAnimation provides exitAnimation,
             LocalIsSheetDialog provides isDialog,

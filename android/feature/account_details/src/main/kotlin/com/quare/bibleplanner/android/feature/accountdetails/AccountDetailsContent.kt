@@ -48,6 +48,8 @@ internal fun AccountDetailsContent(
     val sheetCloseGuard = rememberSheetCloseGuard()
     val renameGuard = rememberSheetCloseGuard()
     // Why: in the panel beside the Profile tab or a landscape dialog there is no sheet to swipe away, so it gets an X.
+    // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
+    val scrollState = rememberScrollState()
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onClose,
@@ -56,7 +58,7 @@ internal fun AccountDetailsContent(
             modifier = Modifier
                 .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(
                     start = 20.dp,
                     end = 20.dp,

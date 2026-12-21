@@ -39,6 +39,8 @@ internal fun EditProfileContent(
     onEvent: (EditProfileUiEvent) -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
+    // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
+    val scrollState = rememberScrollState()
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onDismiss,
@@ -47,7 +49,7 @@ internal fun EditProfileContent(
             modifier = Modifier
                 .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(
                     start = 20.dp,
                     end = 20.dp,

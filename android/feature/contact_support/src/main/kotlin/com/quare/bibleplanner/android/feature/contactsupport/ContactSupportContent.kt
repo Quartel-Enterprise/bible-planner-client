@@ -60,6 +60,8 @@ internal fun ContactSupportContent(
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     // Why: a double tap on open email would otherwise launch the email app twice.
+    // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
+    val scrollState = rememberScrollState()
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = { onEvent(ContactSupportUiEvent.OnDismiss) },
@@ -74,7 +76,7 @@ internal fun ContactSupportContent(
                         start = 24.dp,
                         end = 24.dp,
                         bottom = 16.dp,
-                    ).verticalScroll(rememberScrollState()),
+                    ).verticalScroll(scrollState),
             ) {
                 SheetIconTile(imageVector = Icons.Rounded.Email)
                 Spacer(modifier = Modifier.height(12.dp))

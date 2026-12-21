@@ -43,6 +43,8 @@ fun AppModalBottomSheet(
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
     val onClose = { sheetCloseGuard.close(onDismiss) }
+    // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
+    val scrollState = rememberScrollState()
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onDismiss,
@@ -54,7 +56,7 @@ fun AppModalBottomSheet(
                 modifier = Modifier
                     .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(
                         start = horizontalPadding,
                         end = horizontalPadding,

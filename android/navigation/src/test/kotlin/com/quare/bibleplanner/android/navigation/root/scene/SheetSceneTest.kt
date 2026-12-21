@@ -28,6 +28,7 @@ internal class SheetSceneTest {
             entry = sheetEntry,
             previousEntries = listOf(homeEntry),
             exitAnimation = exitAnimation,
+            isLandscape = { false },
         )
     }
 
@@ -66,6 +67,7 @@ internal class SheetSceneTest {
             entry = sheetEntry,
             previousEntries = listOf(homeEntry),
             exitAnimation = SheetExitAnimation(),
+            isLandscape = { false },
         )
 
         // When
