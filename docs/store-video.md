@@ -110,7 +110,7 @@ that shot's place, and a test refuses the word.
 
 ## Publishing
 
-By hand, on YouTube: monetization off, embedding allowed, the 9x16 thumbnail. Each language has its own channel, all
+By hand, on YouTube: monetization off, embedding allowed, the 9x16 thumbnail. Each language gets its own channel, all
 managed by the app's Google account: [@bible.planner](https://www.youtube.com/@bible.planner) for en-US and
 [@bible.planner.brasil](https://www.youtube.com/@bible.planner.brasil) for pt-BR. The es video stays on @bible.planner
 until `@bible.planner.espanol` exists. YouTube can't move a video between channels: it is uploaded again, and the old
