@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "In the reading plan menu, “Plan Start Day” now has an icon of a calendar with a pencil, showing that you can change the day.",
+        "pt": "No menu do plano de leitura, “Data de início do plano” agora tem um ícone de calendário com lápis, mostrando que você pode mudar a data.",
+        "es": "En el menú del plan de lectura, “Día de inicio del plan” ahora tiene un icono de calendario con lápiz, que indica que puedes cambiar el día."
+      }
+    }
+  ]
+}

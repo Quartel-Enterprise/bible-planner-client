@@ -351,9 +351,26 @@ private struct ReadingPlanContent: View {
             Button(role: kind == .deleteProgress ? .destructive : nil) {
                 onEvent(ReadingPlanUiEventOnOverflowOptionClick(option: option))
             } label: {
-                Label(strings.overflowTitle(kind), systemImage: strings.overflowSymbol(kind))
+                overflowLabel(kind)
             }
         }
+    }
+
+    @ViewBuilder
+    private func overflowLabel(_ kind: OverflowOptionKind) -> some View {
+        #if os(iOS)
+        if kind == .editStartDay {
+            Label {
+                Text(strings.overflowTitle(kind))
+            } icon: {
+                Image(uiImage: .calendarEdit)
+            }
+        } else {
+            Label(strings.overflowTitle(kind), systemImage: strings.overflowSymbol(kind))
+        }
+        #else
+        Label(strings.overflowTitle(kind), systemImage: strings.overflowSymbol(kind))
+        #endif
     }
 
     // MARK: Scrolling
