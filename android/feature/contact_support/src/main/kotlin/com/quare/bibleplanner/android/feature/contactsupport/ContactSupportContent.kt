@@ -21,16 +21,13 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -40,10 +37,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.fold.foldHalfSheet
 import com.quare.bibleplanner.android.designsystem.icon.SheetIconTile
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
-import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimationEffect
+import com.quare.bibleplanner.android.designsystem.sheet.SheetOrSidePanel
 import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -54,25 +50,17 @@ import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactS
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import software.quare.loadable.valueOrNull
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ContactSupportContent(
     uiState: ContactSupportUiState,
     snackbarHostState: SnackbarHostState,
     onEvent: (ContactSupportUiEvent) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetCloseGuard = rememberSheetCloseGuard()
     // Why: a double tap on open email would otherwise launch the email app twice.
-    SheetExitAnimationEffect(
-        animateOut = sheetState::hide,
-        animateBackIn = sheetState::show,
-    )
-    ModalBottomSheet(
-        modifier = Modifier.foldHalfSheet(),
-        onDismissRequest = { sheetCloseGuard.close { onEvent(ContactSupportUiEvent.OnDismiss) } },
-        sheetState = sheetState,
-        sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+    SheetOrSidePanel(
+        sheetCloseGuard = sheetCloseGuard,
+        onDismiss = { onEvent(ContactSupportUiEvent.OnDismiss) },
     ) {
         Box {
             Column(

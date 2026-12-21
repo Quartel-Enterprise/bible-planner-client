@@ -2,11 +2,15 @@ package com.quare.bibleplanner.android.navigation.root.scene
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.contains
 import androidx.navigation3.scene.OverlayScene
+import com.quare.bibleplanner.android.designsystem.sheet.LocalIsSheetDialog
 import com.quare.bibleplanner.android.designsystem.sheet.LocalSheetExitAnimation
 import com.quare.bibleplanner.android.designsystem.sheet.SheetExitAnimation
+import com.quare.bibleplanner.core.model.route.LandscapeDialogPaneKey
 
 /*
  * Why: a dialog scene leaves composition the moment its entry is popped, so a sheet closed by
@@ -22,7 +26,12 @@ internal class SheetScene(
     override val overlaidEntries: List<NavEntry<NavKey>> = previousEntries
 
     override val content: @Composable () -> Unit = {
-        CompositionLocalProvider(LocalSheetExitAnimation provides exitAnimation) {
+        val windowSize = LocalWindowInfo.current.containerSize
+        val isDialog = LandscapeDialogPaneKey in entry.metadata && windowSize.width > windowSize.height
+        CompositionLocalProvider(
+            LocalSheetExitAnimation provides exitAnimation,
+            LocalIsSheetDialog provides isDialog,
+        ) {
             entry.Content()
         }
     }

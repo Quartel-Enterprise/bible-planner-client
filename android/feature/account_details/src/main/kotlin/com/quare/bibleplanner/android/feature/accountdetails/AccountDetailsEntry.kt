@@ -11,6 +11,7 @@ import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.android.designsystem.theme.ExpressiveTheme
 import com.quare.bibleplanner.android.navigation.getProfileDetailPane
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.getLandscapeDialogPane
 import com.quare.bibleplanner.core.model.route.getSheetPane
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
@@ -23,7 +24,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 internal fun AccountDetailsNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     key = this,
-    metadata = getSheetPane() + getProfileDetailPane(route = this),
+    metadata = getSheetPane() + getLandscapeDialogPane() + getProfileDetailPane(route = this),
 ) {
     val viewModel = koinViewModel<AccountDetailsViewModel>()
     val appSnackbarController = koinInject<AppSnackbarController>()

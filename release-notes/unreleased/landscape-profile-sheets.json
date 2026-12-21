@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["android"],
+      "text": {
+        "en": "In landscape, the options you open from the Profile screen, such as donating or talking to support, now appear in a centered window instead of a panel at the bottom.",
+        "pt": "Com o aparelho na horizontal, as opções abertas pela tela Perfil, como doar ou falar com o suporte, agora aparecem em uma janela no centro, e não em um painel na parte de baixo.",
+        "es": "En horizontal, las opciones que abres desde la pantalla Perfil, como donar o hablar con soporte, ahora aparecen en una ventana en el centro, en lugar de un panel en la parte inferior."
+      }
+    }
+  ]
+}

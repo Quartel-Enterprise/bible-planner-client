@@ -167,6 +167,7 @@ internal class RouteConversionsTest {
             VerseSelectionPaneKey,
             ChapterStudyPaneKey,
             SheetPaneKey,
+            LandscapeDialogPaneKey,
         )
 
         // When
@@ -176,6 +177,7 @@ internal class RouteConversionsTest {
             getVerseSelectionPane(),
             getChapterStudyPane(),
             getSheetPane(),
+            getLandscapeDialogPane(),
         )
 
         // Then

@@ -132,7 +132,9 @@ injected via `parametersOf(route)`, never via `SavedStateHandle.toRoute()`.
 
 The entry's metadata says how `AndroidRootNavDisplay` lays it out: `getSheetPane()` for a bottom sheet,
 which `SheetSceneStrategy` keeps composed after it is popped until it has animated away, and
-`DialogSceneStrategy.dialog()` for a dialog. Close a sheet by navigating back only, never by hiding it
+`DialogSceneStrategy.dialog()` for a dialog. A sheet that also has `getLandscapeDialogPane()` is drawn as a
+dialog on a window wider than tall, as long as its content goes through `SheetOrSidePanel` or
+`AppModalBottomSheet`. Close a sheet by navigating back only, never by hiding it
 first and waiting.
 
 ## Composable Structure

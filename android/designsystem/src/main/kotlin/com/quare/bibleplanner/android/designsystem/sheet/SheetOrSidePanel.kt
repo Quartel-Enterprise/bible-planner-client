@@ -20,7 +20,9 @@ private val sidePanelTopPadding = 16.dp
  * Why: a screen that is a bottom sheet over the app is the page of a side panel when the root navigation opens it
  * beside the screen it came from. One place decides which, so both forms close through the same guard: a swipe or
  * a tap outside for the sheet, the system back for the panel, which the screen then tracks as its own dismissal.
- * The content is told when it is in the panel, where it needs a close button of its own.
+ * A route that asks for it ([LocalIsSheetDialog]) is a dialog instead of a
+ * sheet. The content is told when there is no sheet to swipe away, in the panel or the dialog, where it needs a close
+ * button of its own.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,12 +30,21 @@ fun SheetOrSidePanel(
     sheetCloseGuard: SheetCloseGuard,
     onDismiss: () -> Unit,
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    content: @Composable (isInSidePanel: Boolean) -> Unit,
+    content: @Composable (hasCloseButton: Boolean) -> Unit,
 ) {
     val onClose = { sheetCloseGuard.close(onDismiss) }
     if (LocalIsInSidePanel.current) {
         BackHandler(onBack = onClose)
         Box(modifier = Modifier.padding(top = sidePanelTopPadding)) { content(true) }
+        return
+    }
+    if (LocalIsSheetDialog.current) {
+        SheetDialog(
+            onDismissRequest = onClose,
+            maxWidth = sheetMaxWidth,
+        ) {
+            Box(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) { content(true) }
+        }
         return
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
