@@ -3,12 +3,25 @@
     {
       "kind": "improved",
       "platforms": [
-        "all"
+        "android"
       ],
       "text": {
-        "en": "More places where you change the reading plan's start date now show a calendar with a pencil, such as the Profile screen and the plan menu.",
-        "pt": "Mais lugares onde você muda a data de início do plano de leitura agora mostram um calendário com lápis, como a tela Perfil e o menu do plano.",
-        "es": "Más lugares donde cambias la fecha de inicio del plan de lectura ahora muestran un calendario con lápiz, como la pantalla Perfil y el menú del plan."
+        "en": "The plan menu's option to change the start date now shows a calendar with a pencil, as on the Profile screen.",
+        "pt": "A opção do menu do plano para mudar a data de início agora mostra um calendário com lápis, como na tela Perfil.",
+        "es": "La opción del menú del plan para cambiar la fecha de inicio ahora muestra un calendario con lápiz, como en la pantalla Perfil."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
+        "ios",
+        "mac",
+        "web"
+      ],
+      "text": {
+        "en": "The plan start date on the Profile screen now shows a calendar with a pencil, as in the plan menu.",
+        "pt": "A data de início do plano na tela Perfil agora mostra um calendário com lápis, como no menu do plano.",
+        "es": "La fecha de inicio del plan en la pantalla Perfil ahora muestra un calendario con lápiz, como en el menú del plan."
       }
     },
     {

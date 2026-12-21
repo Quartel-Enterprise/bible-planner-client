@@ -29,9 +29,9 @@ import type { AnnotationPeriodKey, AnnotationTypeKey } from '@/i18n/messages'
 import { bookName, labelOf } from '@/lib/format'
 import { keyedLookup } from '@/lib/keyed'
 import { cn } from '@/lib/utils'
+import { useReportedMenu } from '@/navigation/useReportedMenu'
 import { colorName, periodLabel, swatchColor } from './format'
 import type { AnnotationColorFilter, AnnotationsContent, AnnotationsEvents, BookNames } from './model'
-import { useReportedMenu } from '@/navigation/useReportedMenu'
 
 const typeIcons: Record<AnnotationTypeKey, LucideIcon> = {
   all: LayoutGrid,

@@ -9,9 +9,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
+import { useReportedMenu } from '@/navigation/useReportedMenu'
 import { highlightBackground, passageTitle } from './format'
 import type { AnnotationItem, AnnotationsEvents, BookNames } from './model'
-import { useReportedMenu } from '@/navigation/useReportedMenu'
 
 /** The passage's marks: its highlight color behind an icon for each of highlighted, saved and noted. */
 function AnnotationTile({ item }: { item: AnnotationItem }) {
