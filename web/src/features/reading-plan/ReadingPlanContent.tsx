@@ -5,6 +5,7 @@ import { PlanHeroCard } from './PlanHeroCard'
 import { PlanOrderSwitch } from './PlanOrderSwitch'
 import { PlanProgressCard } from './PlanProgressCard'
 import { PlanLayout } from './PlanLayout'
+import { PlanOptionsMenu } from './PlanOptionsMenu'
 import { PlanOverviewSkeleton, PlanWeeksSkeleton, ReadingPlanSkeleton } from './PlanSkeleton'
 import { weekElementId } from './format'
 import { WeekSections } from './WeekSections'
@@ -72,13 +73,16 @@ export function ReadingPlanContent({ state, bookNames, events }: Props) {
       isLoading={!loaded}
       overview={
         <>
-          <div className="w-fit max-w-full">
-            <PlanOrderSwitch
-              plan={state.plan}
-              onPlanChange={(plan) => {
-                events.handlePlanClick(plan)
-              }}
-            />
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-fit max-w-full min-w-0">
+              <PlanOrderSwitch
+                plan={state.plan}
+                onPlanChange={(plan) => {
+                  events.handlePlanClick(plan)
+                }}
+              />
+            </div>
+            <PlanOptionsMenu events={events} />
           </div>
           {loaded ? (
             <>

@@ -36,6 +36,11 @@ export type MotivationKey =
 /** The Plans tab. Book names aren't here: they come from the shared resources through loadBookNames(). */
 export interface ReadingPlanMessages {
   planOrder: string
+  moreOptions: string
+  editStartDay: string
+  deleteProgress: string
+  noProgressToDelete: string
+  ok: string
   orderChronological: string
   orderBooks: string
   progressTitle: string
@@ -676,6 +681,11 @@ export const messages: Record<Locale, Messages> = {
     error: { message: 'Something went wrong. Please try again.', retry: 'Try again' },
     readingPlan: {
       planOrder: 'Reading order',
+      moreOptions: 'More options',
+      editStartDay: 'Plan start day',
+      deleteProgress: 'Delete progress',
+      noProgressToDelete: 'You haven\'t made any progress to delete yet.',
+      ok: 'OK',
       orderChronological: 'Chronological Order',
       orderBooks: 'Book Order',
       progressTitle: 'Plan progress',
@@ -2180,6 +2190,11 @@ export const messages: Record<Locale, Messages> = {
     error: { message: 'Algo deu errado. Por favor, tente novamente.', retry: 'Tentar novamente' },
     readingPlan: {
       planOrder: 'Ordem de leitura',
+      moreOptions: 'Mais opções',
+      editStartDay: 'Data de início do plano',
+      deleteProgress: 'Deletar progresso',
+      noProgressToDelete: 'Você não tem nenhum progresso para deletar ainda.',
+      ok: 'OK',
       orderChronological: 'Ordem Cronológica',
       orderBooks: 'Ordem dos Livros',
       progressTitle: 'Progresso do plano',
@@ -3695,6 +3710,11 @@ export const messages: Record<Locale, Messages> = {
     error: { message: 'Algo salió mal. Por favor, inténtalo de nuevo.', retry: 'Intentar de nuevo' },
     readingPlan: {
       planOrder: 'Orden de lectura',
+      moreOptions: 'Más opciones',
+      editStartDay: 'Día de inicio del plan',
+      deleteProgress: 'Eliminar progreso',
+      noProgressToDelete: 'Aún no tienes ningún progreso para eliminar.',
+      ok: 'Aceptar',
       orderChronological: 'Orden Cronológico',
       orderBooks: 'Orden de los Libros',
       progressTitle: 'Progreso del plan',

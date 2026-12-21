@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "More places where you change the reading plan's start date now show a calendar with a pencil, such as the Profile screen and the plan menu.",
+        "pt": "Mais lugares onde você muda a data de início do plano de leitura agora mostram um calendário com lápis, como a tela Perfil e o menu do plano.",
+        "es": "Más lugares donde cambias la fecha de inicio del plan de lectura ahora muestran un calendario con lápiz, como la pantalla Perfil y el menú del plan."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "The reading plan now has a menu to change the plan's start date or delete your progress.",
+        "pt": "O plano de leitura agora tem um menu para mudar a data de início do plano ou deletar o seu progresso.",
+        "es": "El plan de lectura ahora tiene un menú para cambiar la fecha de inicio del plan o eliminar tu progreso."
+      }
+    }
+  ]
+}

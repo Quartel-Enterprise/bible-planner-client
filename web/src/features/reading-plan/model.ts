@@ -89,6 +89,10 @@ export interface ReadingPlanEvents {
   handleSkipToTodayClick(): void
   handleScrollToWeekCompleted(): void
   handleFlashCompleted(): void
+  handleOverflowClick(): void
+  handleOverflowDismiss(): void
+  handleEditStartDayClick(): void
+  handleDeleteProgressClick(): void
 }
 
 export type { BookNames } from '@/lib/format'

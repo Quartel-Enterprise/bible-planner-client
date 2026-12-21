@@ -44,6 +44,31 @@ describe('ReadingPlanContent', () => {
     })
   })
 
+  describe('options menu', () => {
+    it.each([
+      ['Plan start day', 'handleEditStartDayClick'],
+      ['Delete progress', 'handleDeleteProgressClick'],
+    ] as const)('sends the %s option', (name, handler) => {
+      const { events } = renderContent(aState())
+
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'More options' }), { button: 0, ctrlKey: false })
+      fireEvent.click(screen.getByRole('menuitem', { name }))
+
+      expect(events[handler]).toHaveBeenCalledOnce()
+      expect(events.handleOverflowClick).toHaveBeenCalledOnce()
+      expect(events.handleOverflowDismiss).not.toHaveBeenCalled()
+    })
+
+    it('reports the menu closed without a choice', () => {
+      const { events } = renderContent(aState())
+
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'More options' }), { button: 0, ctrlKey: false })
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+
+      expect(events.handleOverflowDismiss).toHaveBeenCalledOnce()
+    })
+  })
+
   describe('plan order', () => {
     it('marks the selected plan', () => {
       renderContent(aState({ plan: 'books' }))

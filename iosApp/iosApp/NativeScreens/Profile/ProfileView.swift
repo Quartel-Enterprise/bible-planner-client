@@ -253,7 +253,8 @@ private struct ProfileList: View {
             )
             ProfileRow(
                 title: strings.text("start_date"),
-                systemImage: "calendar",
+                systemImage: "calendar.badge.pencil",
+                isCustomSymbol: true,
                 subtitle: strings.planStartDateSubtitle(state),
                 isSubtitleLoading: NativeLoadable.shared.isLoading(loadable: state.planStartDate),
                 action: { model.select(.editPlanStartDay) }

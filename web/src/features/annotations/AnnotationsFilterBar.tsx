@@ -31,7 +31,7 @@ import { keyedLookup } from '@/lib/keyed'
 import { cn } from '@/lib/utils'
 import { colorName, periodLabel, swatchColor } from './format'
 import type { AnnotationColorFilter, AnnotationsContent, AnnotationsEvents, BookNames } from './model'
-import { useReportedMenu } from './useReportedMenu'
+import { useReportedMenu } from '@/navigation/useReportedMenu'
 
 const typeIcons: Record<AnnotationTypeKey, LucideIcon> = {
   all: LayoutGrid,
