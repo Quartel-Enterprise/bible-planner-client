@@ -12,7 +12,7 @@ plans, progress tracking, and a beautiful, customizable interface.
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![supabase-kt](https://img.shields.io/badge/supabase--kt-3FCF8E?logo=supabase&logoColor=white)](https://github.com/supabase-community/supabase-kt)
 [![Firebase](https://img.shields.io/badge/Firebase-DD2C00?logo=firebase&logoColor=white)](https://firebase.google.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE.md)
+[![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm%20Strict%201.0.0-blue.svg)](./LICENSE.md)
 
 | Android | iOS and macOS | Web (Windows, Linux and any browser) |
 | -- | -- | -- |
@@ -72,4 +72,11 @@ each platform, is in [Getting started](docs/getting-started.md).
 
 ## 📄 License
 
-This project is licensed under the MIT License. See [LICENSE.md](./LICENSE.md) for details.
+The source is public to read, but it is not open source. It is licensed under the
+[PolyForm Strict License 1.0.0](./LICENSE.md): noncommercial use only, with no distribution and no
+changes or derived works. These terms apply from this change on: earlier versions remain under the
+license they were published with. Outside contributions are not accepted for now, but feedback
+through issues is welcome. The license does not cover the Bible Planner name, icon or brand, nor the
+third-party code in the repository, which keeps its own license: the Gradle wrapper and the Room web
+worker (Apache 2.0), the shadcn/ui components in `web/src/components/ui` (MIT), and the libraries in
+[Third-party notices](docs/third-party-notices.md).
