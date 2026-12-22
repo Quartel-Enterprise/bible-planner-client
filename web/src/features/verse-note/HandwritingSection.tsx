@@ -38,12 +38,12 @@ export function HandwritingSection({
       <div className="rounded-lg bg-muted p-3">
         <NoteDrawingImage drawing={state.drawing} className="max-h-72 w-full" />
       </div>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
         <p className="flex-1 text-[13px] leading-[18px] text-muted-foreground">{strings.readOnlyHint}</p>
         <Button
           variant="ghost"
           size="sm"
-          className="-mr-2 text-destructive hover:text-destructive"
+          className="-ml-2.5 self-start text-destructive hover:text-destructive sm:-mr-2 sm:ml-0"
           disabled={isDisabled}
           onClick={() => {
             events.handleClearDrawingClick()

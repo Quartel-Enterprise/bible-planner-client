@@ -1,7 +1,8 @@
-import { Check, ChevronRight, CircleCheck, LineSquiggle, NotebookPen, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, NotebookPen, Sparkles } from 'lucide-react'
 import { memo, useRef, type CSSProperties } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { HandwritingIcon } from '@/features/note-drawing/HandwritingIcon'
 import { StudyBadge } from '@/features/study/StudyBadge'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { bookName } from '@/lib/format'
@@ -217,7 +218,7 @@ const VerseRow = memo(function VerseRow({
               events.handleNoteClick(bookId, chapterNumber, verse.number)
             }}
           >
-            {verse.isNoteHandwritten ? <LineSquiggle aria-hidden /> : <NotebookPen aria-hidden />}
+            {verse.isNoteHandwritten ? <HandwritingIcon /> : <NotebookPen aria-hidden />}
           </Button>
         )}
       </p>

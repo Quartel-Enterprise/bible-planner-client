@@ -1,8 +1,8 @@
-import { LineSquiggle } from 'lucide-react'
 import { use } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
+import { HandwritingIcon } from './HandwritingIcon'
 import type { NoteDrawingState } from './model'
 import { NoteDrawingImage } from './NoteDrawingImage'
 import { RenderNoteDrawingContext } from './renderNoteDrawing'
@@ -25,7 +25,7 @@ export function NoteDrawingPreview({
   if (state?.drawing) return <NoteDrawingImage drawing={state.drawing} fit={fit} className={className} />
   return (
     <span className={cn('flex items-center gap-1.5 text-xs text-muted-foreground', className)}>
-      <LineSquiggle aria-hidden className="size-3.5 shrink-0" />
+      <HandwritingIcon className="size-3.5 shrink-0" />
       {strings.handwritten}
     </span>
   )
