@@ -4,7 +4,10 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlight
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveChapterAnnotationsUseCase
 import com.quare.bibleplanner.core.verseannotations.fake.FakeSavedVerseRepository
@@ -23,6 +26,7 @@ internal class ObserveChapterAnnotationsUseCaseTest {
         chapterNumber = 3,
     )
     private val yellow = HighlightColor.Preset(PresetHighlightColor.YELLOW)
+    private val green = HighlightColor.Preset(PresetHighlightColor.GREEN)
     private lateinit var useCase: ObserveChapterAnnotationsUseCase
 
     @Test
@@ -102,17 +106,94 @@ internal class ObserveChapterAnnotationsUseCaseTest {
             )
         }
 
+    @Test
+    fun `GIVEN verses with ranges WHEN observing the chapter THEN gives the ranges of the verses that have any`() =
+        runTest {
+            // Given
+            val range = VerseHighlightRange(
+                ref = verseRef(1),
+                startOffset = 0,
+                endOffset = 4,
+                color = green,
+                quote = "Deus",
+                updatedAtEpochMillis = 0L,
+            )
+            prepareScenario(
+                initialPhrases = listOf(
+                    phrases(
+                        verseNumber = 1,
+                        ranges = listOf(range),
+                    ),
+                    phrases(
+                        verseNumber = 7,
+                        displacedColor = green,
+                    ),
+                ),
+            )
+
+            // When
+            val annotations = useCase(testChapter).first()
+
+            // Then
+            assertEquals(
+                expected = mapOf(1 to listOf(range)),
+                actual = annotations.highlightRangesByVerse,
+            )
+        }
+
+    @Test
+    fun `GIVEN displaced ranges WHEN observing the chapter THEN colors their verses unless they have their own`() =
+        runTest {
+            // Given
+            prepareScenario(
+                initialPhrases = listOf(1, 7).map { verseNumber ->
+                    phrases(
+                        verseNumber = verseNumber,
+                        displacedColor = green,
+                    )
+                },
+            )
+
+            // When
+            val annotations = useCase(testChapter).first()
+
+            // Then
+            assertEquals(
+                expected = mapOf(
+                    1 to yellow,
+                    7 to green,
+                ),
+                actual = annotations.highlightColorByVerse,
+            )
+        }
+
+    private fun phrases(
+        verseNumber: Int,
+        ranges: List<VerseHighlightRange> = emptyList(),
+        displacedColor: HighlightColor? = null,
+    ): VersePhraseHighlights = VersePhraseHighlights(
+        ref = verseRef(verseNumber),
+        ranges = ranges,
+        displacedHighlight = displacedColor?.let { color ->
+            VerseHighlight(
+                ref = verseRef(verseNumber),
+                color = color,
+                updatedAtEpochMillis = 0L,
+            )
+        },
+    )
+
     private fun verseRef(verseNumber: Int): VerseRef = VerseRef(
         chapter = testChapter,
         verseNumber = verseNumber,
     )
 
-    private fun prepareScenario() {
+    private fun prepareScenario(initialPhrases: List<VersePhraseHighlights> = emptyList()) {
         useCase = ObserveChapterAnnotationsUseCase(
             verseHighlightRepository = FakeVerseHighlightRepository(
                 initialColors = mapOf(verseRef(1) to yellow),
             ),
-            verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
+            verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(initialPhrases = initialPhrases),
             savedVerseRepository = FakeSavedVerseRepository(initialSavedRefs = setOf(verseRef(2))),
             verseNoteRepository = FakeVerseNoteRepository(
                 initialNotes = listOf(

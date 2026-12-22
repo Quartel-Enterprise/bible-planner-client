@@ -32,6 +32,7 @@ internal class RemoveCustomHighlightColorUseCaseTest {
     private lateinit var useCase: RemoveCustomHighlightColorUseCase
     private lateinit var paletteRepository: FakeHighlightPaletteRepository
     private lateinit var highlightRepository: FakeVerseHighlightRepository
+    private lateinit var rangeRepository: FakeVerseHighlightRangeRepository
 
     @Test
     fun `GIVEN highlights made with a custom color WHEN removing it keeping them THEN drops only the color`() =
@@ -51,6 +52,7 @@ internal class RemoveCustomHighlightColorUseCaseTest {
                 expected = mapOf(highlightedRef to customColor),
                 actual = highlightRepository.colors.value,
             )
+            assertTrue(rangeRepository.removedColorKeys.isEmpty())
         }
 
     @Test
@@ -72,6 +74,10 @@ internal class RemoveCustomHighlightColorUseCaseTest {
                 actual = highlightRepository.removedColorKeys,
             )
             assertTrue(highlightRepository.colors.value.isEmpty())
+            assertEquals(
+                expected = listOf(customColor.key),
+                actual = rangeRepository.removedColorKeys,
+            )
         }
 
     private fun prepareScenario() {
@@ -79,10 +85,11 @@ internal class RemoveCustomHighlightColorUseCaseTest {
         highlightRepository = FakeVerseHighlightRepository(
             initialColors = mapOf(highlightedRef to customColor),
         )
+        rangeRepository = FakeVerseHighlightRangeRepository()
         useCase = RemoveCustomHighlightColorUseCase(
             highlightPaletteRepository = paletteRepository,
             verseHighlightRepository = highlightRepository,
-            verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
+            verseHighlightRangeRepository = rangeRepository,
         )
     }
 }
