@@ -157,6 +157,7 @@ struct EpisodePlayerView: View {
                 onPercentPress: { percent in
                     model.send(EpisodePlayerUiEventOnShortcutPercentPress(percent: Int32(percent)))
                 },
+                isEscapeEnabled: isFullScreen,
                 onEscape: leavePanelOrFullScreen
             )
             .pageBar { bar in
