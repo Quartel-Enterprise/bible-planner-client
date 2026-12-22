@@ -11,13 +11,15 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 
 /*
  * Why: a margin has a canvas per note but one bar, so the canvases share the tool, and undo goes back through them in
- * the order they were written on. Each canvas outlives its place on the screen, since the list drops what scrolls away.
+ * the order they were written on. A canvas with steps to undo outlives its place on the screen, since the list drops
+ * what scrolls away; any other goes with it, or a long reading would keep one for every verse that passed by.
  */
 @Stable
 class NoteCanvasGroupState<Key : Any> {
     private val selectedToolState = mutableStateOf(NoteCanvasTool.PEN)
     private val canvases = mutableMapOf<Key, NoteCanvasState>()
     private val receivedDrawings = mutableMapOf<Key, NoteDrawing?>()
+    private val shownCounts = mutableMapOf<Key, Int>()
     private val undoKeys = mutableStateListOf<Key>()
     private val redoKeys = mutableStateListOf<Key>()
 
@@ -73,14 +75,39 @@ class NoteCanvasGroupState<Key : Any> {
         )
     }
 
+    // Why: a layout that takes another's place shows the canvas before the other lets it go, which may have dropped it.
+    fun keepCanvas(
+        key: Key,
+        canvas: NoteCanvasState,
+    ) {
+        shownCounts[key] = (shownCounts[key] ?: 0) + 1
+        if (canvases.put(key, canvas) == null) receivedDrawings[key] = canvas.noteDrawing
+    }
+
+    fun releaseCanvas(key: Key) {
+        val shownCount = (shownCounts[key] ?: 0) - 1
+        if (shownCount > 0) {
+            shownCounts[key] = shownCount
+            return
+        }
+        shownCounts.remove(key)
+        if (canvases[key]?.isDisposable == true) {
+            canvases.remove(key)
+            receivedDrawings.remove(key)
+        }
+    }
+
     /*
      * Why: any note of the chapter brings all of them again, and one may still come as it was before the stroke just
      * made on it. Only a drawing that changed since the last time says something.
      */
-    fun onDrawingsReceived(getDrawing: (key: Key) -> NoteDrawing?) {
-        canvases.forEach { (key, canvas) ->
+    fun onDrawingsReceived(
+        isReceived: (key: Key) -> Boolean,
+        getDrawing: (key: Key) -> NoteDrawing?,
+    ) {
+        canvases.filterKeys(isReceived).forEach { (key, canvas) ->
             val drawing = getDrawing(key)
-            if (drawing !== receivedDrawings[key]) {
+            if (drawing != receivedDrawings[key]) {
                 receivedDrawings[key] = drawing
                 canvas.onDrawingReceived(drawing)
             }
@@ -89,7 +116,7 @@ class NoteCanvasGroupState<Key : Any> {
 
     /*
      * Why: an undo and a redo in a row may reach the view model as no change at all, so the echo of the empty canvas
-     * never comes. Kept, it would make the note's deletion pass for that echo. Call it once the canvases are still.
+     * never comes. Kept, it would make the note's deletion pass for that echo, being the same empty canvas. Call it once the canvases are still.
      */
     fun forgetEchoes() {
         canvases.values.forEach(NoteCanvasState::forgetEchoes)

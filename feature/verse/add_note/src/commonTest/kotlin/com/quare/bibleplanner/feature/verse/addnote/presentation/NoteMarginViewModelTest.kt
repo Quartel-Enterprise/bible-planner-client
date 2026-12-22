@@ -706,6 +706,34 @@ internal class NoteMarginViewModelTest {
     }
 
     @Test
+    fun `GIVEN strokes saved on a note since deleted WHEN it comes back with another drawing THEN shows that one`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            draw(firstDrawing)
+            restPen()
+            noteStore.publish()
+            runCurrent()
+            val savedNote = assertNotNull(noteStore(savedNoteIds().single()))
+            noteStore.deleteAllAndPublish()
+            runCurrent()
+
+            // When
+            noteStore.putAndPublish(
+                drawnMarginNote(
+                    drawing = secondDrawing,
+                    id = savedNote.id,
+                    verseNumbers = savedNote.verseNumbers,
+                    drawingUpdatedAt = savedNote.updatedAtEpochMillis,
+                ),
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(secondDrawing, marginNotes.single().noteDrawing)
+        }
+
+    @Test
     fun `GIVEN strokes already saved WHEN a newer drawing arrives from another device THEN shows the newer one`() =
         viewModelStore.runTest {
             // Given

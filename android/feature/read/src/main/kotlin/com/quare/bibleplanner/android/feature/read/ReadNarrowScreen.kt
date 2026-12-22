@@ -89,7 +89,7 @@ internal fun ReadNarrowScreen(
     noteMarginPage?.let { page ->
         NoteMarginChaptersEffect(
             state = page.state,
-            chapters = (state.content as? ReadContentUiState.Success)?.chapters.orEmpty(),
+            readUiState = state,
         )
     }
     var bottomOverlayHeightPx by remember { mutableFloatStateOf(0f) }

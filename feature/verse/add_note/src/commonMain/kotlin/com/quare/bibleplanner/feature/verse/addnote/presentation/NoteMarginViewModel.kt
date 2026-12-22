@@ -97,7 +97,14 @@ class NoteMarginViewModel internal constructor(
     val actionWatcher: FlowWatcher<NoteMarginUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     init {
-        viewModelScope.launch { notes.collect { dropLandedDrafts() } }
+        viewModelScope.launch {
+            var listedNoteIds = emptySet<String>()
+            notes.collect { marginNotes ->
+                dropLandedDrafts()
+                dropPassedDrawings(listedNoteIds)
+                listedNoteIds = marginNotes.map { it.verseNote.id }.toSet()
+            }
+        }
     }
 
     override fun handleEvent(event: NoteMarginUiEvent) {
@@ -251,6 +258,20 @@ class NoteMarginViewModel internal constructor(
     private fun dropLandedDrafts() {
         drafts.update { current ->
             current.filterValues { draft -> !draft.hasLanded(findNote(draft.noteId)?.verseNote) }
+        }
+    }
+
+    // Why: a note just saved for the first time may not be listed yet, and still needs its drawing when it is.
+    private fun dropPassedDrawings(previousNoteIds: Set<String>) {
+        savedDrawings.update { current ->
+            current.filter { (noteId, saved) ->
+                val listedNote = findNote(noteId)?.verseNote
+                if (listedNote == null) {
+                    noteId !in previousNoteIds
+                } else {
+                    listedNote.updatedAtEpochMillis <= saved.noteUpdatedAtEpochMillis
+                }
+            }
         }
     }
 

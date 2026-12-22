@@ -9,6 +9,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -100,7 +101,7 @@ internal class NoteCanvasGroupStateTest {
         canvas.draw(secondStroke)
 
         // When
-        group.onDrawingsReceived { null }
+        receiveDrawing(null)
 
         // Then
         assertNull(canvas.noteDrawing)
@@ -118,7 +119,7 @@ internal class NoteCanvasGroupStateTest {
         canvas.draw(secondStroke)
 
         // When
-        group.onDrawingsReceived { storedDrawing }
+        receiveDrawing(storedDrawing)
 
         // Then
         assertEquals(listOf(firstStroke, secondStroke), canvas.noteDrawing?.strokes)
@@ -146,13 +147,13 @@ internal class NoteCanvasGroupStateTest {
         val canvas = getCanvas(FIRST_KEY)
         canvas.draw(firstStroke)
         val drawnDrawing = canvas.noteDrawing
-        group.onDrawingsReceived { drawnDrawing }
+        receiveDrawing(drawnDrawing)
         group.undo()
         group.redo()
         group.forgetEchoes()
 
         // When
-        group.onDrawingsReceived { null }
+        receiveDrawing(null)
 
         // Then
         assertNull(canvas.noteDrawing)
@@ -168,6 +169,78 @@ internal class NoteCanvasGroupStateTest {
 
         // Then
         assertSame(canvas, sameCanvas)
+    }
+
+    @Test
+    fun `GIVEN a canvas nobody wrote on WHEN it leaves the screen THEN the group lets it go`() {
+        // Given
+        val canvas = getCanvas(FIRST_KEY)
+        keepCanvas(canvas)
+
+        // When
+        group.releaseCanvas(FIRST_KEY)
+
+        // Then
+        assertNotSame(canvas, getCanvas(FIRST_KEY))
+    }
+
+    @Test
+    fun `GIVEN a canvas written on WHEN it leaves the screen THEN can still be undone`() {
+        // Given
+        val canvas = getCanvas(FIRST_KEY)
+        keepCanvas(canvas)
+        canvas.draw(firstStroke)
+
+        // When
+        group.releaseCanvas(FIRST_KEY)
+        group.undo()
+
+        // Then
+        assertSame(canvas, getCanvas(FIRST_KEY))
+        assertNull(canvas.noteDrawing)
+    }
+
+    @Test
+    fun `GIVEN another layout about to show a canvas WHEN the first lets it go THEN both are the same one`() {
+        // Given
+        val canvas = getCanvas(FIRST_KEY)
+        keepCanvas(canvas)
+
+        // When
+        group.releaseCanvas(FIRST_KEY)
+        keepCanvas(canvas)
+
+        // Then
+        assertSame(canvas, getCanvas(FIRST_KEY))
+    }
+
+    @Test
+    fun `GIVEN a stroke WHEN an equal drawing comes back as another object THEN can still be undone`() {
+        // Given
+        val canvas = getCanvas(FIRST_KEY)
+        canvas.draw(firstStroke)
+
+        // When
+        receiveDrawing(canvas.noteDrawing?.copy())
+        group.forgetEchoes()
+        receiveDrawing(canvas.noteDrawing?.copy())
+
+        // Then
+        assertTrue(group.canUndo)
+    }
+
+    private fun keepCanvas(canvas: NoteCanvasState) {
+        group.keepCanvas(
+            key = FIRST_KEY,
+            canvas = canvas,
+        )
+    }
+
+    private fun receiveDrawing(noteDrawing: NoteDrawing?) {
+        group.onDrawingsReceived(
+            isReceived = { true },
+            getDrawing = { noteDrawing },
+        )
     }
 
     private fun getCanvas(

@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.android.feature.read
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasGroupState
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasState
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -12,7 +14,8 @@ import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMargi
 // Why: vertical reading has several chapters in one list, each with its own notes, and all of them under one bar.
 @Stable
 internal class NoteMarginState {
-    private val chapters = mutableStateMapOf<ChapterRef, NoteMarginChapter>()
+    // Why: a state for each, so a stroke in one chapter doesn't draw the cells of the others again.
+    private val chapters = mutableStateMapOf<ChapterRef, MutableState<NoteMarginChapter>>()
 
     val canvasGroup = NoteCanvasGroupState<NoteMarginSlot>()
 
@@ -22,18 +25,25 @@ internal class NoteMarginState {
         chapter: ChapterRef,
         marginChapter: NoteMarginChapter,
     ) {
-        chapters[chapter] = marginChapter
-        canvasGroup.onDrawingsReceived { slot -> findNote(slot)?.noteDrawing }
+        val chapterState = chapters[chapter]
+        if (chapterState == null) {
+            chapters[chapter] = mutableStateOf(marginChapter)
+        } else {
+            chapterState.value = marginChapter
+        }
+        canvasGroup.onDrawingsReceived(
+            isReceived = { slot -> slot.chapter == chapter },
+            getDrawing = { slot -> findNote(slot)?.noteDrawing },
+        )
     }
 
-    // Why: a note over several verses stands beside the first of them.
     fun getNotes(
         chapter: ChapterRef,
         verseNumber: Int,
     ): List<MarginNoteUiModel> = chapters[chapter]
-        ?.marginNotes
+        ?.value
+        ?.getNotes(verseNumber)
         .orEmpty()
-        .filter { note -> note.verseNumbers.first() == verseNumber }
 
     fun getCanvas(slot: NoteMarginSlot): NoteCanvasState = canvasGroup.getOrCreateCanvas(
         key = slot,
@@ -50,7 +60,7 @@ internal class NoteMarginState {
         chapter: ChapterRef,
         noteId: String,
     ) {
-        chapters[chapter]?.onEvent?.invoke(NoteMarginUiEvent.OnNoteClick(noteId))
+        chapters[chapter]?.value?.onEvent?.invoke(NoteMarginUiEvent.OnNoteClick(noteId))
     }
 
     fun discardStrokes(
@@ -70,7 +80,7 @@ internal class NoteMarginState {
         slot: NoteMarginSlot,
         noteDrawing: NoteDrawing,
     ) {
-        chapters[slot.chapter]?.onEvent?.invoke(
+        chapters[slot.chapter]?.value?.onEvent?.invoke(
             NoteMarginUiEvent.OnDrawingChange(
                 noteId = findNote(slot)?.noteId,
                 verseNumber = slot.verseNumber,

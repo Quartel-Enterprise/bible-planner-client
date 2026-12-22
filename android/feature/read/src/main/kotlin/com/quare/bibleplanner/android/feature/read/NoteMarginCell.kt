@@ -12,14 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,10 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
+import com.quare.bibleplanner.android.notedrawing.canvas.NoteCanvasState
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteDrawingTooLargeMessage
 import com.quare.bibleplanner.android.notedrawing.canvas.NoteMarginCanvasBox
 import com.quare.bibleplanner.android.notedrawing.canvas.UnavailableNoteMarginMessage
-import com.quare.bibleplanner.android.notedrawing.canvas.isPen
 import com.quare.bibleplanner.core.books.util.toVerseNumbersLabel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.MarginNoteUiModel
@@ -61,7 +59,7 @@ internal fun NoteMarginCell(
         chapter = chapter,
         verseNumber = verseNumber,
     )
-    FillLastColumn(modifier = Modifier.testTag(getNoteMarginCellTag(verseNumber)).keepPenFromScrolling()) {
+    FillLastColumn(modifier = Modifier.testTag(getNoteMarginCellTag(verseNumber))) {
         // Why: a verse with no note yet is one empty canvas, which becomes the note's once it is saved.
         (0..notes.lastIndex.coerceAtLeast(0)).forEach { noteIndex ->
             key(noteIndex) {
@@ -155,7 +153,10 @@ private fun NoteMarginNoteBox(
                     } else {
                         Modifier.semantics { contentDescription = drawingDescription }
                     },
-                    state = state.getCanvas(slot),
+                    state = rememberMarginCanvas(
+                        state = state,
+                        slot = slot,
+                    ),
                     canvasGroup = state.canvasGroup,
                 )
             } else {
@@ -168,14 +169,18 @@ private fun NoteMarginNoteBox(
     }
 }
 
-// Why: a pen that slides over the typed text or the number is about to write, not to move the page.
-private fun Modifier.keepPenFromScrolling(): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) {
-            awaitPointerEvent()
-                .changes
-                .filter { change -> change.isPen() && change.pressed && change.positionChanged() }
-                .forEach(PointerInputChange::consume)
-        }
+@Composable
+private fun rememberMarginCanvas(
+    state: NoteMarginState,
+    slot: NoteMarginSlot,
+): NoteCanvasState {
+    val canvas = remember(state, slot) { state.getCanvas(slot) }
+    DisposableEffect(state, slot) {
+        state.canvasGroup.keepCanvas(
+            key = slot,
+            canvas = canvas,
+        )
+        onDispose { state.canvasGroup.releaseCanvas(slot) }
     }
+    return canvas
 }

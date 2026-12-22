@@ -116,6 +116,7 @@ class AndroidE2ePlatform(
     // The change reaches the app a moment later, and would recreate the next flow's activity halfway through it.
     @OptIn(ExperimentalTestApi::class)
     private fun ComposeUiTest.resetDensity() {
+        if (context.resources.configuration.densityDpi == DisplayMetrics.DENSITY_DEVICE_STABLE) return
         runShellCommand("wm density reset")
         waitUntil(timeoutMillis = ROTATION_TIMEOUT_MILLIS) {
             context.resources.configuration.densityDpi == DisplayMetrics.DENSITY_DEVICE_STABLE

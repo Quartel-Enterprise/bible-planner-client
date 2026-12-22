@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.quare.bibleplanner.android.designsystem.fold.LocalWindowFold
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.layout.LocalIsWideLayout
@@ -48,12 +49,15 @@ internal fun ReadContent(
     // Why: the phone layout in a window this wide is a pane, beside the study or in a half of a foldable.
     val isPane = windowWidth >= foldLayoutMinWidth
     val noteMargin = remember { NoteMarginState() }
-    BoxWithConstraints {
-        val noteMarginPage = rememberNoteMarginPage(
-            state = noteMargin,
-            readUiState = state,
-            readerWidth = maxWidth,
-        )
+    val selectedVerseKeys = remember(state.content, state.phraseSelection) { state.getSelectedVerseKeys() }
+    // Why: the selected verses' panel takes the margin's place, even in a window with room for both.
+    val isMarginAllowed = selectedVerseKeys.isEmpty() && !state.isChapterStudyBeside
+    KeepSelectedVerseInPlaceEffect(
+        listState = listState,
+        selectedVerseKeys = selectedVerseKeys,
+        isMarginShown = isMarginAllowed && LocalIsWideLayout.current,
+    )
+    val readerLayout: @Composable (noteMarginPage: NoteMarginPlacement?) -> Unit = { noteMarginPage ->
         if (tabletopFold != null) {
             ReadTabletopScreen(
                 state = state,
@@ -70,7 +74,7 @@ internal fun ReadContent(
                 listening = shownListening,
                 listState = listState,
                 verseTextPlacements = verseTextPlacements,
-                noteMargin = noteMargin,
+                noteMargin = noteMargin.takeIf { isMarginAllowed },
                 onEvent = onEvent,
                 onListeningEvent = onListeningEvent,
             )
@@ -88,5 +92,23 @@ internal fun ReadContent(
                 onListeningEvent = onListeningEvent,
             )
         }
+    }
+    if (LocalWindowFold.current?.isHalfOpened == true) {
+        BoxWithConstraints {
+            val noteMarginPage = rememberNoteMarginPage(
+                state = noteMargin,
+                readUiState = state,
+                readerWidth = maxWidth,
+            )
+            KeepSelectedVerseInPlaceEffect(
+                listState = listState,
+                selectedVerseKeys = selectedVerseKeys,
+                isMarginShown = noteMarginPage != null,
+            )
+            readerLayout(noteMarginPage)
+        }
+    } else {
+        // Why: only a hinge needs the reader's own width, and measuring it draws the screen a second time.
+        readerLayout(null)
     }
 }

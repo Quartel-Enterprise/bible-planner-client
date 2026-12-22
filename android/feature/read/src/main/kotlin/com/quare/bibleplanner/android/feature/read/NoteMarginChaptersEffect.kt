@@ -8,7 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
 import com.quare.bibleplanner.core.model.book.ChapterRef
-import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.verse.addnote.presentation.NoteMarginViewModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMarginUiAction
 import kotlinx.coroutines.delay
@@ -17,13 +17,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Duration.Companion.milliseconds
 
-private val echoMaxDelay = 500.milliseconds
+// Why: a pen that goes on moving is only reported now and then, so the wait is longer than the echo alone needs.
+private val echoMaxDelay = 750.milliseconds
 
 // Why: only while the margin shows, so a phone never reads the chapter's drawings.
 @Composable
 internal fun NoteMarginChaptersEffect(
     state: NoteMarginState,
-    chapters: List<ReadChapterUiModel>,
+    readUiState: ReadUiState,
 ) {
     LaunchedEffect(state) {
         snapshotFlow { state.canvasGroup.penUseCount }.collectLatest {
@@ -31,7 +32,7 @@ internal fun NoteMarginChaptersEffect(
             state.canvasGroup.forgetEchoes()
         }
     }
-    chapters.forEach { chapter ->
+    readUiState.loadedChapters.forEach { chapter ->
         key(chapter.chapter) {
             NoteMarginChapterEffect(
                 state = state,

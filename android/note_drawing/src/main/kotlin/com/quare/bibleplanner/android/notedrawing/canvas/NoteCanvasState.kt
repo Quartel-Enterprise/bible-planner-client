@@ -47,6 +47,10 @@ class NoteCanvasState internal constructor(
     val canRedo: Boolean
         get() = redoDrawings.isNotEmpty()
 
+    // Why: such a canvas holds nothing the view model couldn't give a new one.
+    internal val isDisposable: Boolean
+        get() = !canUndo && !canRedo && sentDrawings.isEmpty() && drawingBeforeErase == null
+
     fun selectTool(tool: NoteCanvasTool) {
         selectedTool = tool
     }
@@ -129,9 +133,9 @@ class NoteCanvasState internal constructor(
     }
 
     internal fun onDrawingReceived(receivedDrawing: NoteDrawing?) {
-        if (receivedDrawing === noteDrawing && sentDrawings.isEmpty()) return
+        if (receivedDrawing == noteDrawing && sentDrawings.isEmpty()) return
         // Why: the last match, since the view model's state only keeps the newest of the echoes it had no time to give.
-        val echoIndex = sentDrawings.indexOfLast { sentDrawing -> sentDrawing === receivedDrawing }
+        val echoIndex = sentDrawings.indexOfLast { sentDrawing -> sentDrawing == receivedDrawing }
         if (echoIndex >= 0) {
             repeat(echoIndex + 1) { sentDrawings.removeFirst() }
             return

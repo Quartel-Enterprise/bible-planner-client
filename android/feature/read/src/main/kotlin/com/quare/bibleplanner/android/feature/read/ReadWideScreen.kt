@@ -182,7 +182,7 @@ internal fun ReadColumnContent(
         val isHandleOverColumn = maxWidth < readingColumnMaxWidth + rulerColumnPadding * 2
         val columnHorizontalPadding = if (isRulerShown && isHandleOverColumn) rulerColumnPadding else columnPadding
         val marginPlacement = noteMargin
-            ?.takeIf { state.content is ReadContentUiState.Success && !state.hasSelection() }
+            ?.takeIf { state.content is ReadContentUiState.Success }
             ?.let { marginState ->
                 createSideNoteMargin(
                     state = marginState,
@@ -194,7 +194,7 @@ internal fun ReadColumnContent(
         marginPlacement?.let { placement ->
             NoteMarginChaptersEffect(
                 state = placement.state,
-                chapters = (state.content as? ReadContentUiState.Success)?.chapters.orEmpty(),
+                readUiState = state,
             )
         }
         when (val content = state.content) {
@@ -429,7 +429,3 @@ private fun ReadWideHeader(
         }
     }
 }
-
-// Why: the selected verses' panel takes the margin's place, even in a window with room for both.
-private fun ReadUiState.hasSelection(): Boolean = phraseSelection != null ||
-    (content as? ReadContentUiState.Success)?.chapters.orEmpty().any { chapter -> chapter.verses.any { it.isSelected } }

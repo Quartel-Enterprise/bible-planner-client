@@ -4,7 +4,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
-import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 
@@ -16,7 +15,7 @@ internal fun observeReadListBindings(
     verseTextPlacements: VerseTextPlacements,
     onEvent: (ReadUiEvent) -> Unit,
 ): ReadListBindings {
-    val chapters = (state.content as? ReadContentUiState.Success)?.chapters.orEmpty()
+    val chapters = state.loadedChapters
     val leadingItemCount = if (state.isLoadingPreviousChapter) CHAPTER_SKELETON_ITEM_COUNT else 0
     val verseFlash = rememberVerseFlash(
         focus = state.verseFocus,

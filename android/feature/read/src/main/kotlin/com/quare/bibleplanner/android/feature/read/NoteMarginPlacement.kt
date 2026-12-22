@@ -17,7 +17,7 @@ internal data class NoteMarginPlacement(
 internal fun Modifier.noteMarginTextPadding(placement: NoteMarginPlacement?): Modifier = if (placement == null) {
     this
 } else {
-    padding(
+    keepPenFromScrolling().padding(
         start = placement.textStart,
         end = placement.textEnd,
     )

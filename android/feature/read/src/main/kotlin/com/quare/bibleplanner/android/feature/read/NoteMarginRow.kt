@@ -27,10 +27,13 @@ internal fun NoteMarginRow(
     content: @Composable () -> Unit,
 ) {
     Layout(
-        modifier = modifier,
+        modifier = if (placement == null) modifier else modifier.keepPenFromScrolling(),
         contents = listOf(content, { if (placement != null) margin(placement.state) }),
     ) { (textMeasurables, marginMeasurables), constraints ->
-        if (placement == null) {
+        // Why: as a pane beside closes, the list is measured once more at its old width, which the new placement exceeds.
+        val hasRoom = placement != null &&
+            constraints.maxWidth > placement.textStart.roundToPx() + placement.textEnd.roundToPx()
+        if (placement == null || !hasRoom) {
             val placeable = textMeasurables.single().measure(
                 constraints.copy(
                     minWidth = 0,
@@ -48,10 +51,7 @@ internal fun NoteMarginRow(
             }
         }
         val width = constraints.maxWidth
-        // Why: as a pane beside closes, the list is measured once more at its old width, which the new placement exceeds.
-        val textWidth = (width - placement.textStart.roundToPx() - placement.textEnd.roundToPx())
-            .takeIf { it > 0 }
-            ?: width
+        val textWidth = width - placement.textStart.roundToPx() - placement.textEnd.roundToPx()
         val textPlaceable = textMeasurables.single().measure(Constraints.fixedWidth(textWidth))
         val marginTop = textPlaceable[verseTopLine].takeUnless { it == AlignmentLine.Unspecified } ?: 0
         val marginWidth = placement.marginWidth.roundToPx()

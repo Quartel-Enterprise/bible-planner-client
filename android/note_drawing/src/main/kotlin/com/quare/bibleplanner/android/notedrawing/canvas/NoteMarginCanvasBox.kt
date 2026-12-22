@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 
 private const val STROKE_BOTTOM_MARGIN = 4.0
+private const val PEN_REPORT_INTERVAL_MILLIS = 250L
 private val nextLineHeight = 24.dp
 private val emptyCanvasHeight = 32.dp
 
@@ -46,11 +47,20 @@ fun NoteMarginCanvasBox(
     }
 }
 
-// Why: a pen held over the margin counts too, so the bar is there before the first stroke.
+/*
+ * Why: a pen held over the margin counts too, so the bar is there before the first stroke. It moves a hundred times a
+ * second, and each report starts the bar's wait again, so only some of the moves are told.
+ */
 private fun Modifier.reportPenUse(canvasGroup: NoteCanvasGroupState<*>): Modifier = pointerInput(canvasGroup) {
     awaitPointerEventScope {
+        var lastReportMillis: Long? = null
         while (true) {
-            if (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.isPen() }) canvasGroup.reportPenUse()
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.isPen() } ?: continue
+            val isDue = lastReportMillis?.let { change.uptimeMillis - it >= PEN_REPORT_INTERVAL_MILLIS } ?: true
+            if (isDue || change.pressed != change.previousPressed) {
+                lastReportMillis = change.uptimeMillis
+                canvasGroup.reportPenUse()
+            }
         }
     }
 }
