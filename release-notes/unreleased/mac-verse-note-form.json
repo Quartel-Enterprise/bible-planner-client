@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "The Note window now shows the verse and a full-width space to write, instead of a small box with cut-off text.",
+        "pt": "A janela Anotação agora mostra o versículo e um espaço largo para escrever, em vez de uma caixa pequena com o texto cortado.",
+        "es": "La ventana Nota ahora muestra el versículo y un espacio amplio para escribir, en lugar de un cuadro pequeño con el texto cortado."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Choosing a custom period in Annotations and deleting your account now open windows that show everything they hold.",
+        "pt": "Escolher um período personalizado em Marcações e excluir a conta agora abrem janelas que mostram todo o conteúdo.",
+        "es": "Elegir un período personalizado en Anotaciones y eliminar tu cuenta ahora abren ventanas que muestran todo su contenido."
+      }
+    }
+  ]
+}

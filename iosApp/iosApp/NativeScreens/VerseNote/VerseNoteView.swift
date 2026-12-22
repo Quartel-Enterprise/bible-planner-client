@@ -76,8 +76,11 @@ struct VerseNoteView: View {
                     TextField(
                         strings.text("placeholder"),
                         text: Binding(get: { model.text }, set: model.edit),
+                        prompt: Text(strings.text("placeholder")),
                         axis: .vertical
                     )
+                    // A Mac form draws the title as a label beside the field.
+                    .labelsHidden()
                     .lineLimit(6...)
                     .frame(minHeight: editorMinHeight, alignment: .top)
                     .focused($isEditorFocused)
@@ -88,7 +91,10 @@ struct VerseNoteView: View {
                             model.send(VerseNoteUiEventOnDeleteClick.shared)
                         } label: {
                             Label(strings.text("delete"), systemImage: "trash")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
+                        .choiceRowButtonStyle()
                     }
                 }
             }

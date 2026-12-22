@@ -539,8 +539,11 @@ name:
   tint. It sends the events the narrow layout's picker and menus send, and the list keeps a readable column of 680
   points beside it.
 - Three things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
-  unless it takes `.formStyle(.grouped)`, which `SheetNavigation` gives every sheet's content, so a Mac sheet is the
-  grouped list iOS draws. A button that is a row of a list or a form would be a push button across the row, so a row
+  unless it takes `.formStyle(.grouped)`, which the Mac's `SheetHostingController.sheet` gives every sheet the root
+  presents and `SheetNavigation` its content, so a Mac sheet is the grouped list iOS draws. A SwiftUI `.sheet`
+  inherits neither the style nor a size from the page that shows it, so one without `SheetNavigation` sets the style
+  itself, and each sets its Mac `.frame` (`AnnotationsRangePicker`). A text field in a form draws its title as a label
+  beside it, so its placeholder goes in `prompt`, with `labelsHidden()`. A button that is a row of a list or a form would be a push button across the row, so a row
   takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus order, and the row's own
   style on iOS); `ProfileSection` gives it to every row of the profile's list. And AppKit draws the Sign in with
   Apple button at its own height whatever frame it gets, so on the Mac the Google button takes that height, measured from the button, and the

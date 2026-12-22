@@ -125,7 +125,9 @@ private struct DeleteAccountForm: View {
             }
             if let keyword = state.confirmationKeyword {
                 Section {
-                    TextField(keyword, text: $confirmationText)
+                    TextField(keyword, text: $confirmationText, prompt: Text(keyword))
+                        // A Mac form draws the title as a label beside the field.
+                        .labelsHidden()
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)
                         #endif
@@ -142,7 +144,9 @@ private struct DeleteAccountForm: View {
                 } label: {
                     Text(strings.text("delete_account_confirm"))
                         .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                 }
+                .choiceRowButtonStyle()
                 .disabled(!state.isConfirmEnabled)
             }
         }

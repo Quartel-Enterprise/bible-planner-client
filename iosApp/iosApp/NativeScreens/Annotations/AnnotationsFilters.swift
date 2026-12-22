@@ -329,7 +329,12 @@ struct AnnotationsRangePicker: View {
                 if end < newStart { end = newStart }
             }
         }
+        // The page's form style doesn't reach a sheet, which on the Mac also shrinks to what it holds.
+        .formStyle(.grouped)
         .environment(\.locale, strings.locale)
         .presentationDetents([.medium, .large])
+        #if os(macOS)
+        .frame(minWidth: 360, idealWidth: 400, minHeight: 200, idealHeight: 240)
+        #endif
     }
 }
