@@ -343,6 +343,14 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   what it draws, the chapter at the top (`place`) and whether the bars are away (`areBarsHidden`), and
   `ReaderScrollPosition` binds the position in a modifier of its own. Keep a value that changes with the scroll out of
   the body in the same way.
+- Selecting a phrase (`Read/ReadPhraseGestures.swift`, iOS): `VerseTextLayout` finds the character under a touch, and a
+  handle's place, in the `Text.Layout` SwiftUI made of the verse (`Text.LayoutKey`), so the words stay a plain `Text`
+  and there is no second text engine to keep in step with it. Each row leaves its layout and frame in
+  `VerseTextPlacements`, which only a touch reads. The gestures are three UIKit recognizers on the whole text
+  (`UIGestureRecognizerRepresentable`), since a drag leaves the verse it began on: a tap and a hold, which only begin on
+  a verse's words, and a handle's drag, which only receives a touch beside a handle and is the only one the scroll and
+  the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
+  VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish
@@ -572,8 +580,9 @@ with the SwiftUI screens, without Compose:
 
 - `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `AndroidRootNavDisplay` and the
   web's `NavigationPresenter`: it has `AppBackStack` follow the commands and tracks each destination through the same
-  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points,
-  which is also where a reader gets its study companion while [the study pane](navigation.md#the-study-pane) is open; a narrowed window or a closed pane drops it; wide and at least 480
+  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points;
+  a reader gets its study companion where the window has room for [the study pane](navigation.md#the-study-pane) and the
+  person keeps it open, and a narrowed window or a closed pane drops it; wide and at least 480
   points tall, a day is a dialog), and publishes a
   `NativeRootState` through `stateWatcher`. Each back stack entry is a `NativeRootEntry` that keeps its identity
   while its route stays, so Swift never sees a `NavKey`; `createScreen` builds its screen with the
@@ -583,7 +592,7 @@ with the SwiftUI screens, without Compose:
   listening player, which isn't a native sheet, hides the sheets below it) over
   pages pushed one over another; on wide windows the day counts as an overlay (a dialog), a page holds the reader with
   its study beside it while the study pane shows (`StudyPanelScene`), and the verse selection panel joins its reader's page, over
-  its bottom on narrow windows and in the study's place on wide ones (`VerseSelectionScene`).
+  its bottom on narrow windows and in the study pane's place, open or closed, on wide ones (`VerseSelectionScene`).
 - `NativeRootController` (`iosApp/NativeRoot`) shows the pages in a `UINavigationController` with its bar hidden,
   since every screen brings its own navigation bar in a `UINavigationController`, which neither a SwiftUI
   `NavigationStack` nor another navigation controller can push. A page (`NativeRootPageController`) lays out the
@@ -1123,10 +1132,11 @@ the sheets while a screen pushed over it covers it (`useIsTopScreen`). Each shee
 (`useOnce`), since a second would pop the entry below.
 
 The reader's verse actions are dialog routes too. The verse selection panel (`src/features/verse-selection`, over
-`VerseSelectionPresenter`) floats over the page's bottom without covering the reader, which keeps taking the clicks that
-grow the selection, as the other UIs' non-modal panel does: it sets `--bottom-overlay-height` while it shows
-(`useBottomOverlayHeightVariable`), which the reader pads its end with and the snackbar stands on, hides while a screen
-pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
+`VerseSelectionPresenter`) shows without covering the reader, which keeps taking the clicks that grow the selection, as
+the other UIs' non-modal panel does. From 80rem it stands beside the text and sets `--side-overlay-width`, which the
+reader gives up at its right; below that it is a card over the page's bottom, and a drawer there on a phone, and sets
+`--bottom-overlay-height`, which the reader pads its end with and the snackbar stands on (`useElementSizeVariable`, both).
+It hides while a screen pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
 clicking a verse leaves the focus on the verse. The forward history leaves it out, like the custom color removal
 (`BackStackController`): both act on state that leaves with them. Its presenter's `dispose()` clears the selection,
 so it is kept through StrictMode's remount (`usePresenter` with `isLasting`). A custom color applies on a click and asks for its
@@ -1252,6 +1262,15 @@ the same, and the ViewModel's action shares it (with its files where the browser
 downloads it under the ViewModel's file name. Notices (copied, image saved) go to the app's snackbar, drawn inside the
 open sheet. The photo background is left out: the shared photo reader reads no size on the web, and the share composer has no
 browser reader of its own yet, so the web never sends `OnPhotoBackgroundClick` or `OnPhotoPicked`.
+
+The reader selects a phrase through `usePhraseGestures`, which only reports where the pointer is in a verse's text (an
+offset of `versePointAt`) and leaves the words and the selection to `ReadViewModel`: a drag of the mouse, a double-click,
+a finger that holds a word, the round handles a touch screen shows, and Shift with the arrows on a focused verse (Alt
+moves the start). The browser's own selection would disagree with that one, so a press on a verse never starts it, and
+on a touch screen it is off in the verses. It still works from outside of the verses and from the keyboard, and it wins
+on a copy; without one, the keyboard's copy takes the phrase. The selection panel waits for the drag that opened it to
+end (`phraseDrag.ts`): beside the text on a desktop, where the reader gives it `--side-overlay-width`, it would move the
+words from under the pointer.
 
 ### SwiftUI sheets
 

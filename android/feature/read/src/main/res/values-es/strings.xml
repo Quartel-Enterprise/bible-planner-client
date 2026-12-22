@@ -40,6 +40,7 @@
     <string name="read_mark_as_read">Marcar como Leído</string>
     <string name="read_next_chapter">Siguiente</string>
     <string name="read_open_verse_note">Abrir nota</string>
+    <string name="read_open_handwritten_verse_note">Abrir nota escrita a mano</string>
     <string name="read_paused_progress">Pausado %1$s%%</string>
     <string name="read_previous_chapter">Anterior</string>
     <string name="read_reader_appearance">Apariencia de la lectura</string>
@@ -85,4 +86,8 @@
     <string name="day_reading_complete_banner_title_today">Lectura de hoy completada · %1$s</string>
     <string name="day_reading_complete_banner_title_other_day">Lectura del %1$s completada</string>
     <string name="day_reading_complete_banner_cta_subscribe">El estudio del día es Pro · suscribirse</string>
+    <string name="read_phrase_highlighted">Fragmento resaltado</string>
+    <string name="read_phrase_highlight_undo">Deshacer</string>
+    <string name="read_phrase_hint">Mantén pulsada una palabra para resaltar solo un fragmento.</string>
+    <string name="read_phrase_hint_dismiss">Entendido</string>
 </resources>

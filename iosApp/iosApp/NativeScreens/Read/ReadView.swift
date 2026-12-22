@@ -74,8 +74,12 @@ private struct ReadContent: View {
     @State private var noteMargin = ReadNoteMarginModel()
     @State private var noteMarginColumns: ReadNoteMarginColumns?
     #endif
+    /// Where the words on screen are, for the touches that select a phrase.
+    @State private var placements = VerseTextPlacements()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
     @State private var bottomOverlayHeight: CGFloat = 0
+    /// The height of the notices about phrases alone, zero with none.
+    @State private var phraseNoticesHeight: CGFloat = 0
 
     var body: some View {
         let style = ReadTextStyle(
@@ -105,6 +109,13 @@ private struct ReadContent: View {
                         strings: listeningStrings,
                         follow: $follow
                     )
+                    ReadPhraseNotices(
+                        highlightedStroke: state.phraseHighlightNotice?.strokeNumber,
+                        isHintShown: state.isPhraseHintShown,
+                        strings: strings,
+                        onEvent: model.send
+                    )
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { phraseNoticesHeight = $0 }
                     if let banner = model.dayCompletionBanner {
                         DayCompletionBannerView(model: banner, localization: strings.localization)
                             .id(ObjectIdentifier(banner))
@@ -268,8 +279,13 @@ private struct ReadContent: View {
                 }
                 .scrollTargetLayout()
                 .modifier(textColumn(horizontalPadding: horizontalPadding))
-                // The chapter's end scrolls clear of the ruler's floating bar.
-                .padding(.bottom, isPaneRulerShown ? 16 + ReadingRulerOverlay.barReserve + bottomOverlayHeight : 16)
+                // Outside the margins, which a handle at a line's end reaches into.
+                .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
+                // The chapter's end scrolls clear of the ruler's floating bar, and of the hint, which stays until closed.
+                .padding(
+                    .bottom,
+                    16 + (isPaneRulerShown ? ReadingRulerOverlay.barReserve + bottomOverlayHeight : phraseNoticesHeight)
+                )
             }
             .modifier(ReaderScrollPosition(scroll: scroll))
             #if os(macOS)
@@ -423,6 +439,8 @@ private struct ReadContent: View {
                 isNoteMarkShown: state.settings.isNoteIconEnabled,
                 isNoteInMargin: isNoteInMargin(chapter),
                 flashOpacity: flash.opacity(chapter: ReadChapterKey(chapter), verseNumber: verse.number),
+                phraseEdges: ReadPhraseEdges(state.phraseSelection, chapter: chapter, verseNumber: verse.number),
+                placements: placements,
                 strings: strings,
                 onHeadingHeightChange: headingHeightReporter(of: row.id)
             )
@@ -585,7 +603,23 @@ private struct ReadContent: View {
                 studyProgress
             }
             moreOptionsMenu
+            if state.isStudyPaneToggleShown {
+                studyPaneToggle
+            }
         }
+    }
+
+    /// Opens and closes the pane beside the text, in the tint while it is open.
+    private var studyPaneToggle: some View {
+        let isOpen = state.isChapterStudyBeside
+        return Button {
+            model.send(ReadUiEventOnStudyPaneToggleClick(isOpen: !isOpen))
+        } label: {
+            Label(strings.text("side_panel"), systemImage: "sidebar.trailing")
+                .foregroundStyle(isOpen ? Color.accentColor : Color.primary)
+        }
+        .help(strings.text("side_panel"))
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 
     private var versionButton: some View {
@@ -865,7 +899,8 @@ private struct ReaderSidePanelAvailability: View {
 
     private var hasVerseSelection: Bool {
         guard let success = model.state?.content as? ReadContentUiStateSuccess else { return false }
-        return success.chapters.contains { chapter in chapter.verses.contains(where: \.isSelected) }
+        return model.state?.phraseSelection != nil
+            || success.chapters.contains { chapter in chapter.verses.contains(where: \.isSelected) }
     }
 }
 

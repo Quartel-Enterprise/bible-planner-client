@@ -168,6 +168,7 @@ internal class RouteConversionsTest {
             ChapterStudyPaneKey,
             SheetPaneKey,
             LandscapeDialogPaneKey,
+            LandscapeSideCardPaneKey,
         )
 
         // When
@@ -178,6 +179,7 @@ internal class RouteConversionsTest {
             getChapterStudyPane(),
             getSheetPane(),
             getLandscapeDialogPane(),
+            getLandscapeSideCardPane(),
         )
 
         // Then

@@ -13,13 +13,14 @@ import com.quare.bibleplanner.di.initializeKoin
 import com.quare.bibleplanner.feature.applanguage.domain.usecase.SetAppLanguage
 import com.quare.bibleplanner.feature.bibleversion.domain.DownloadBibleUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
+import com.quare.bibleplanner.feature.read.domain.repository.PhraseHintRepository
 import kotlinx.coroutines.cancel
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatform
 
 // The whole app, as a user who has just installed it and opened it once: the books are seeded, the
-// language is English and the default Bible version is downloaded. Only the outside world is fake.
+// language is English, the default Bible version is downloaded and the hint on highlighting a phrase was seen. Only the outside world is fake.
 class E2eApp(
     private val e2ePlatform: E2ePlatform,
 ) {
@@ -73,6 +74,8 @@ class E2eApp(
         get<SetAppLanguage>()(Language.ENGLISH)
         get<SetSelectedVersion>()(FakeBibles.englishDefault.id)
         get<DownloadBibleUseCase>()(FakeBibles.englishDefault.id).getOrThrow()
+        // Lies over the bottom of the text, where it would take the taps of the flows on a verse.
+        get<PhraseHintRepository>().setAsSeen()
     }
 
     private companion object {

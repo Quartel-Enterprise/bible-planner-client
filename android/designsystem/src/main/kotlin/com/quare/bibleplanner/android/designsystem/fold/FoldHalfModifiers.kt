@@ -1,9 +1,14 @@
 package com.quare.bibleplanner.android.designsystem.fold
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -24,8 +29,7 @@ private val dialogHalfMargin = 24.dp
  */
 fun Modifier.foldHalfSheet(): Modifier = composed {
     val half = rememberWindowFoldHalf() ?: return@composed Modifier
-    val isKeyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    if (half.isLyingFlat && isKeyboardShown) {
+    if (half.isLyingFlat && isKeyboardShown()) {
         Modifier
     } else {
         Modifier.padding(
@@ -33,6 +37,15 @@ fun Modifier.foldHalfSheet(): Modifier = composed {
             top = half.topInset,
         )
     }
+}
+
+// Why: below the hinge no status bar is over the sheet, and its room would be a blank band above the handle.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun getFoldHalfSheetInsets(): WindowInsets {
+    val insets = BottomSheetDefaults.modalWindowInsets
+    val isBelowHinge = rememberWindowFoldHalf()?.isLyingFlat == true && !isKeyboardShown()
+    return if (isBelowHinge) insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) else insets
 }
 
 /*
@@ -45,8 +58,7 @@ fun Modifier.foldHalfSheet(): Modifier = composed {
 fun Modifier.foldHalfDialog(): Modifier = composed {
     val half = rememberWindowFoldHalf() ?: return@composed Modifier
     val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-    val isKeyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val offset = if (half.isLyingFlat && isKeyboardShown) IntOffset.Zero else half.centerOffset
+    val offset = if (half.isLyingFlat && isKeyboardShown()) IntOffset.Zero else half.centerOffset
     DisposableEffect(dialogWindow, offset) {
         dialogWindow?.let { window ->
             window.attributes = window.attributes.apply {
@@ -58,3 +70,6 @@ fun Modifier.foldHalfDialog(): Modifier = composed {
     }
     if (half.isLyingFlat) Modifier else Modifier.widthIn(max = half.width - dialogHalfMargin * 2)
 }
+
+@Composable
+private fun isKeyboardShown(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0

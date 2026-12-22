@@ -147,8 +147,12 @@ struct ReadListeningVerseRow: View {
     let isNoteMarkShown: Bool
     var isNoteInMargin = false
     let flashOpacity: Double
+    let phraseEdges: ReadPhraseEdges
+    let placements: VerseTextPlacements
     let strings: ReadText
     var onHeadingHeightChange: ((CGFloat) -> Void)?
+
+    @State private var placement = VerseTextPlacement()
 
     var body: some View {
         let mark = model.listeningMark(for: chapter)
@@ -161,6 +165,8 @@ struct ReadListeningVerseRow: View {
             flashOpacity: flashOpacity,
             isListening: isListening,
             spokenWord: isListening ? mark.span : nil,
+            phraseEdges: phraseEdges,
+            placement: placement,
             strings: strings,
             onTap: {
                 model.send(ReadUiEventOnVerseClick(chapter: chapter.chapter, verseNumber: verse.number))
@@ -170,6 +176,12 @@ struct ReadListeningVerseRow: View {
             },
             onHeadingHeightChange: onHeadingHeightChange
         )
+        .onAppear { placements.add(placement, chapter: chapter, verseNumber: verse.number) }
+        // The row stays as the reader changes version, and a touch must name the chapter of the version it shows.
+        .onChange(of: chapter.chapter.bibleVersionId) {
+            placements.add(placement, chapter: chapter, verseNumber: verse.number)
+        }
+        .onDisappear { placements.remove(placement, chapter: chapter, verseNumber: verse.number) }
     }
 }
 

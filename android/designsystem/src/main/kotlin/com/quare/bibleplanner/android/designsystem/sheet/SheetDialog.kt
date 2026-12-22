@@ -20,11 +20,13 @@ private val contentTopPadding = 24.dp
 internal fun SheetDialog(
     onDismissRequest: () -> Unit,
     maxWidth: Dp,
+    isTapOutsideIgnored: Boolean,
     content: @Composable () -> Unit,
 ) {
     BoundedDialog(
         onDismissRequest = onDismissRequest,
         maxWidth = maxWidth,
+        isTapOutsideIgnored = isTapOutsideIgnored,
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -34,7 +36,7 @@ internal fun SheetDialog(
         ) {
             Box(modifier = Modifier.padding(top = contentTopPadding)) {
                 // Why: only the sheet the scene marked is a dialog, never one opened from inside it.
-                CompositionLocalProvider(LocalIsSheetDialog provides false, content = content)
+                CompositionLocalProvider(LocalSheetForm provides SheetForm.BOTTOM_SHEET, content = content)
             }
         }
     }

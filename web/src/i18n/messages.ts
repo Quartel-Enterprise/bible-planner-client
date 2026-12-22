@@ -240,9 +240,14 @@ export interface ReadMessages {
   markAsUnreadHint: string
   highlighted: string
   openNote: string
+  openHandwrittenNote: string
   phraseHighlighted: string
   undoPhraseHighlight: string
+  /** The hint for a touch screen, and for a mouse. */
   phraseHint: string
+  phraseHintMouse: string
+  /** Read by screen readers alone, before the text. */
+  phraseKeyboardHelp: string
   dismissPhraseHint: string
   studyCardTitle: string
   studyCardSubtitle: string
@@ -539,6 +544,22 @@ export interface DeleteHighlightColorMessages {
   removed: string
 }
 
+/** What a note has written by hand, which a browser only shows: in the note editor, the reader's margin and a list. */
+export interface NoteDrawingMessages {
+  /** Names the drawing, and stands for it while there is none to show. */
+  handwritten: string
+  readOnlyHint: string
+  notDownloaded: string
+  unsupported: string
+  clear: string
+  clearTitle: string
+  clearBody: string
+  clearConfirm: string
+  cancel: string
+  margin: string
+  marginVerses: (verses: string) => string
+}
+
 /** The verse note editor, from the SwiftUI sheet's VerseNote.strings. */
 export interface VerseNoteMessages {
   title: string
@@ -547,10 +568,13 @@ export interface VerseNoteMessages {
   delete: string
   deleteTitle: (passage: string) => string
   deleteBody: string
+  deleteBodyWithHandwriting: string
   deleteConfirm: string
   cancel: string
   save: string
   placeholder: string
+  /** Over the text field of a note that also has something written by hand. */
+  text: string
 }
 
 /** The free notes limit warning, from the SwiftUI alert's Pro.strings. */
@@ -650,6 +674,7 @@ export interface Messages {
   verseSelection: VerseSelectionMessages
   deleteHighlightColor: DeleteHighlightColorMessages
   verseNote: VerseNoteMessages
+  noteDrawing: NoteDrawingMessages
   addNotesFreeWarning: AddNotesFreeWarningMessages
   bookDetails: BookDetailsMessages
   dayReadingComplete: DayReadingCompleteMessages
@@ -929,9 +954,13 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marks the chapter as unread',
       highlighted: 'Highlighted',
       openNote: 'Open note',
+      openHandwrittenNote: 'Open handwritten note',
       phraseHighlighted: 'Phrase highlighted',
       undoPhraseHighlight: 'Undo',
       phraseHint: 'Hold a word to highlight just a phrase.',
+      phraseHintMouse: 'Drag over the text to highlight just a phrase.',
+      phraseKeyboardHelp:
+        'To select just a phrase, focus a verse and press Shift with the right or left arrow. Add Alt to move where the phrase starts.',
       dismissPhraseHint: 'Got it',
       studyCardTitle: 'Study this chapter',
       studyCardSubtitle: 'Summary, context and reflections · AI',
@@ -1585,10 +1614,28 @@ export const messages: Record<Locale, Messages> = {
       delete: 'Delete note',
       deleteTitle: (passage) => `Delete the note on ${passage}?`,
       deleteBody: 'The text of this note will be deleted. The verses stay available in the reader.',
+      deleteBodyWithHandwriting:
+        'The text and the handwriting of this note will be deleted. The verses stay available in the reader.',
       deleteConfirm: 'Delete',
       cancel: 'Cancel',
       save: 'Save',
       placeholder: 'Write your reflection, prayer or observation about this passage…',
+      text: 'Text',
+    },
+    noteDrawing: {
+      handwritten: 'Handwritten',
+      readOnlyHint:
+        'Handwritten on another device. In this browser you can view and delete it; to write, use the keyboard.',
+      notDownloaded:
+        'Handwritten on another device, but not in this browser yet. It shows here once you are online and signed in to your account.',
+      unsupported: 'Handwritten in a newer version of Bible Planner. Reload the page to see it.',
+      clear: 'Clear handwriting',
+      clearTitle: 'Clear the handwriting?',
+      clearBody: 'The strokes in this note are erased. The typed text stays.',
+      clearConfirm: 'Clear',
+      cancel: 'Cancel',
+      margin: 'Margin · read-only',
+      marginVerses: (verses) => `v. ${verses}`,
     },
     addNotesFreeWarning: {
       title: 'Upgrade to Pro',
@@ -2513,9 +2560,13 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marca o capítulo como não lido',
       highlighted: 'Destacado',
       openNote: 'Abrir anotação',
+      openHandwrittenNote: 'Abrir anotação escrita à mão',
       phraseHighlighted: 'Trecho destacado',
       undoPhraseHighlight: 'Desfazer',
       phraseHint: 'Segure numa palavra para destacar só um trecho.',
+      phraseHintMouse: 'Arraste sobre o texto para destacar só um trecho.',
+      phraseKeyboardHelp:
+        'Para selecionar só um trecho, vá até um versículo e pressione Shift com a seta para a direita ou para a esquerda. Use também Alt para mudar o início do trecho.',
       dismissPhraseHint: 'Entendi',
       studyCardTitle: 'Estudar este capítulo',
       studyCardSubtitle: 'Resumo, contexto e reflexões · IA',
@@ -3182,10 +3233,28 @@ export const messages: Record<Locale, Messages> = {
       delete: 'Excluir anotação',
       deleteTitle: (passage) => `Excluir a anotação de ${passage}?`,
       deleteBody: 'O texto desta anotação será excluído. Os versículos continuam disponíveis na leitura.',
+      deleteBodyWithHandwriting:
+        'O texto e o que foi escrito à mão nesta anotação serão excluídos. Os versículos continuam disponíveis na leitura.',
       deleteConfirm: 'Excluir',
       cancel: 'Cancelar',
       save: 'Salvar',
       placeholder: 'Escreva sua reflexão, oração ou observação sobre este trecho…',
+      text: 'Texto',
+    },
+    noteDrawing: {
+      handwritten: 'Escrito à mão',
+      readOnlyHint:
+        'Escrito à mão em outro aparelho. Neste navegador dá para ver e apagar; para escrever, use o teclado.',
+      notDownloaded:
+        'Escrito à mão em outro aparelho, mas ainda não chegou a este navegador. Aparece aqui quando houver internet e a sua conta estiver conectada.',
+      unsupported: 'Escrito à mão em uma versão mais nova do Bible Planner. Recarregue a página para ver.',
+      clear: 'Limpar escrita',
+      clearTitle: 'Limpar o que foi escrito?',
+      clearBody: 'Os traços desta anotação são apagados. O texto digitado continua.',
+      clearConfirm: 'Limpar',
+      cancel: 'Cancelar',
+      margin: 'Margem · só leitura',
+      marginVerses: (verses) => `v. ${verses}`,
     },
     addNotesFreeWarning: {
       title: 'Atualizar para Pro',
@@ -4113,9 +4182,13 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marca el capítulo como no leído',
       highlighted: 'Resaltado',
       openNote: 'Abrir nota',
+      openHandwrittenNote: 'Abrir nota escrita a mano',
       phraseHighlighted: 'Fragmento resaltado',
       undoPhraseHighlight: 'Deshacer',
       phraseHint: 'Mantén pulsada una palabra para resaltar solo un fragmento.',
+      phraseHintMouse: 'Arrastra sobre el texto para resaltar solo un fragmento.',
+      phraseKeyboardHelp:
+        'Para seleccionar solo un fragmento, ve a un versículo y presiona Shift con la flecha derecha o izquierda. Agrega Alt para cambiar el inicio del fragmento.',
       dismissPhraseHint: 'Entendido',
       studyCardTitle: 'Estudiar este capítulo',
       studyCardSubtitle: 'Resumen, contexto y reflexiones · IA',
@@ -4784,10 +4857,28 @@ export const messages: Record<Locale, Messages> = {
       delete: 'Eliminar nota',
       deleteTitle: (passage) => `¿Eliminar la nota de ${passage}?`,
       deleteBody: 'El texto de esta nota se eliminará. Los versículos siguen disponibles en la lectura.',
+      deleteBodyWithHandwriting:
+        'El texto y lo escrito a mano en esta nota se eliminarán. Los versículos siguen disponibles en la lectura.',
       deleteConfirm: 'Eliminar',
       cancel: 'Cancelar',
       save: 'Guardar',
       placeholder: 'Escribe tu reflexión, oración u observación sobre este pasaje…',
+      text: 'Texto',
+    },
+    noteDrawing: {
+      handwritten: 'Escrito a mano',
+      readOnlyHint:
+        'Escrito a mano en otro dispositivo. En este navegador puedes verlo y borrarlo; para escribir, usa el teclado.',
+      notDownloaded:
+        'Escrito a mano en otro dispositivo, pero aún no llegó a este navegador. Aparecerá aquí cuando haya internet y tu cuenta esté conectada.',
+      unsupported: 'Escrito a mano en una versión más nueva de Bible Planner. Recarga la página para verlo.',
+      clear: 'Borrar lo escrito',
+      clearTitle: '¿Borrar lo que se escribió?',
+      clearBody: 'Los trazos de esta nota se borran. El texto escrito con el teclado se conserva.',
+      clearConfirm: 'Borrar',
+      cancel: 'Cancelar',
+      margin: 'Margen · solo lectura',
+      marginVerses: (verses) => `v. ${verses}`,
     },
     addNotesFreeWarning: {
       title: 'Actualizar a Pro',

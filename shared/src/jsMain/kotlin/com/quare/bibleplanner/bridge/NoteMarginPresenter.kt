@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawing
 import com.quare.bibleplanner.feature.verse.addnote.presentation.NoteMarginViewModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.MarginNoteUiModel
 import com.quare.bibleplanner.feature.verse.addnote.presentation.model.NoteMarginUiEvent
@@ -45,9 +46,12 @@ class NoteMarginPresenter(
         }
     }
 
+    // Why: any note's change sends them all again, and a drawing is long to map and to draw; by note id.
+    private var mappedDrawings: Map<String, Pair<NoteDrawing, JsNoteDrawing>> = emptyMap()
+
     fun observeNotes(onChange: (Array<JsMarginNote>) -> Unit): JsWatch {
         val watch = holder.viewModel.stateWatcher.observe { state ->
-            onChange(state.marginNotes.map(MarginNoteUiModel::toJs).toTypedArray())
+            onChange(toJsNotes(state.marginNotes))
         }
         return JsWatch(watch::cancel)
     }
@@ -58,5 +62,16 @@ class NoteMarginPresenter(
 
     fun dispose() {
         holder.clear()
+    }
+
+    private fun toJsNotes(notes: List<MarginNoteUiModel>): Array<JsMarginNote> {
+        mappedDrawings = notes
+            .mapNotNull { note ->
+                note.noteDrawing?.let { drawing ->
+                    val mapped = mappedDrawings[note.noteId]?.takeIf { (source, _) -> source == drawing }
+                    note.noteId to (mapped ?: (drawing to drawing.toJs()))
+                }
+            }.toMap()
+        return notes.map { note -> note.toJs(mappedDrawings[note.noteId]?.second) }.toTypedArray()
     }
 }

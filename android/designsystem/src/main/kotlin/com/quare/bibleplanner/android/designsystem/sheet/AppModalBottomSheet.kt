@@ -26,10 +26,13 @@ import com.quare.bibleplanner.android.designsystem.sheet.blockPointerInput
 import com.quare.bibleplanner.android.designsystem.sheet.rememberSheetCloseGuard
 
 private val horizontalPadding = 16.dp
+private val bottomPadding = 16.dp
 
 /*
  * Why: the content gets the close guard so an action that makes the ViewModel pop the sheet can go
- * through it too, and a second tap while the sheet leaves does not pop the screen below.
+ * through it too, and a second tap while the sheet leaves does not pop the screen below. A header action takes the place
+ * of the close button on a sheet, which still has its handle to be swiped away by. The footer stays in
+ * reach while the content scrolls, and the header with it: such content may take the drags that would scroll back to it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,7 +41,10 @@ fun AppModalBottomSheet(
     onDismiss: () -> Unit,
     subtitle: String? = null,
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
+    isTapOutsideIgnored: Boolean = false,
     snackbarHostState: SnackbarHostState? = null,
+    headerAction: (@Composable (sheetCloseGuard: SheetCloseGuard) -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.(sheetCloseGuard: SheetCloseGuard) -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
@@ -49,26 +55,50 @@ fun AppModalBottomSheet(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = onDismiss,
         sheetMaxWidth = sheetMaxWidth,
-    ) {
+        isTapOutsideIgnored = isTapOutsideIgnored,
+    ) { hasCloseButton ->
         // Why: the sheet is a window over the app, so a message shown while it is open needs a host inside it.
         Box {
-            Column(
-                modifier = Modifier
-                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(
-                        start = horizontalPadding,
-                        end = horizontalPadding,
-                        bottom = 16.dp,
-                    ),
-            ) {
+            val header: @Composable () -> Unit = {
                 SheetHeader(
                     title = title,
                     subtitle = subtitle,
-                    onClose = onClose,
+                    onClose = onClose.takeIf { hasCloseButton || headerAction == null },
+                    action = headerAction?.let { safeHeaderAction -> { safeHeaderAction(sheetCloseGuard) } },
                 )
-                content(sheetCloseGuard)
+            }
+            Column(modifier = Modifier.blockPointerInput(isBlocked = sheetCloseGuard.isClosing)) {
+                if (footer != null) {
+                    Box(modifier = Modifier.padding(horizontal = horizontalPadding)) { header() }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(
+                            weight = 1f,
+                            fill = false,
+                        ).fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            bottom = if (footer == null) bottomPadding else 0.dp,
+                        ),
+                ) {
+                    if (footer == null) header()
+                    content(sheetCloseGuard)
+                }
+                footer?.let { safeFooter ->
+                    Box(
+                        modifier = Modifier.padding(
+                            start = horizontalPadding,
+                            top = 12.dp,
+                            end = horizontalPadding,
+                            bottom = bottomPadding,
+                        ),
+                    ) {
+                        safeFooter()
+                    }
+                }
             }
             snackbarHostState?.let { safeSnackbarHostState ->
                 SnackbarHost(
@@ -84,7 +114,8 @@ fun AppModalBottomSheet(
 private fun SheetHeader(
     title: String,
     subtitle: String?,
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
+    action: (@Composable () -> Unit)?,
 ) {
     Row(
         modifier = Modifier
@@ -95,7 +126,10 @@ private fun SheetHeader(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 8.dp),
+                .padding(
+                    top = 8.dp,
+                    end = if (action == null) 0.dp else 12.dp,
+                ),
         ) {
             Text(
                 text = title,
@@ -111,6 +145,7 @@ private fun SheetHeader(
                 )
             }
         }
-        SheetCloseButton(onClick = onClose)
+        action?.invoke()
+        onClose?.let { safeOnClose -> SheetCloseButton(onClick = safeOnClose) }
     }
 }

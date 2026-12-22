@@ -298,45 +298,6 @@ describe('ReadContent', () => {
       ])
     })
 
-    it('leaves the selection alone on a click that ends selecting text', () => {
-      const { events } = renderContent(aState())
-      const verse = screen.getByText('The earth was without form.')
-      const range = document.createRange()
-      range.selectNodeContents(verse)
-      window.getSelection()?.addRange(range)
-
-      fireEvent.click(verse)
-
-      expect(events.handleVerseClick).not.toHaveBeenCalled()
-    })
-
-    it('takes back the first click of a double-click that selects a word', () => {
-      const { events } = renderContent(aState())
-      const verse = screen.getByText('The earth was without form.')
-
-      fireEvent.click(verse, { detail: 1 })
-      fireEvent.click(verse, { detail: 2 })
-      fireEvent.click(verse, { detail: 3 })
-
-      expect(events.handleVerseClick.mock.calls).toEqual([
-        ['GEN', 1, 2],
-        ['GEN', 1, 2],
-      ])
-    })
-
-    it('sends nothing on a double-click after a click that ended selecting text', () => {
-      const { events } = renderContent(aState())
-      const verse = screen.getByText('The earth was without form.')
-      const range = document.createRange()
-      range.selectNodeContents(verse)
-      window.getSelection()?.addRange(range)
-
-      fireEvent.click(verse, { detail: 1 })
-      fireEvent.click(verse, { detail: 2 })
-
-      expect(events.handleVerseClick).not.toHaveBeenCalled()
-    })
-
     it('opens a note from its icon, unless the settings hide the icons', () => {
       const chapter = aChapter({ verses: [aVerse({ number: 1 }), aVerse({ number: 2, hasNoteIcon: true })] })
       const { events, rerender } = renderContent(aState({ chapters: [chapter] }))
@@ -346,6 +307,18 @@ describe('ReadContent', () => {
 
       rerender(aState({ chapters: [chapter], settings: someSettings({ isNoteIconEnabled: false }) }))
       expect(screen.queryByRole('button', { name: 'Open note' })).toBeNull()
+    })
+
+    it('tells a handwritten note from a typed one', () => {
+      const verses = [
+        aVerse({ number: 1, hasNoteIcon: true }),
+        aVerse({ number: 2, hasNoteIcon: true, isNoteHandwritten: true }),
+      ]
+      const { events } = renderContent(aState({ chapters: [aChapter({ verses })] }))
+
+      expect(screen.getAllByRole('button', { name: 'Open note' })).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: 'Open handwritten note' }))
+      expect(events.handleNoteClick).toHaveBeenCalledWith('GEN', 1, 2)
     })
 
     it('says what the study costs on the card of the chapter the badge is for', () => {

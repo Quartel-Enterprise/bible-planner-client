@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="note_canvas_description">Writing area</string>
+    <string name="note_canvas_hint">Write with your finger or a stylus.</string>
+    <string name="note_canvas_pen">Pen</string>
+    <string name="note_canvas_marker">Marker</string>
+    <string name="note_canvas_eraser">Eraser</string>
+    <string name="note_canvas_undo">Undo</string>
+    <string name="note_canvas_redo">Redo</string>
+    <string name="note_canvas_clear">Clear</string>
+    <string name="note_canvas_not_downloaded">This handwriting is still on its way to this device. Connect to the internet to see it.</string>
+    <string name="note_canvas_unsupported">This handwriting was made in a newer version of the app. Update the app to see it.</string>
+    <string name="note_drawing_description">Handwritten note</string>
+</resources>

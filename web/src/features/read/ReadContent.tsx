@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Play, Sparkles } from 'lucide-react'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 
 import { FrameHeader } from '@/components/FrameHeader'
 import { LoadingState } from '@/components/LoadingState'
@@ -21,9 +21,14 @@ import { displayFont, loadReaderFont, readerUprightPhoneQuery, readerWideQuery }
 import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
 import { listeningVerseId, useListeningFollow, useListeningMarks } from './listeningMarks'
+import { PhraseHint } from './PhraseHint'
+import { useIsPhraseDragging } from './phraseDrag'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import { useBarsHiddenOnScroll } from './useBarsOnScroll'
+import { usePhraseGestures } from './usePhraseGestures'
+import type { ChapterMargin } from './NoteMargin'
+import { useMarginWidth } from './useMarginWidth'
 import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
 
 function ErrorContent({ state, bookNames, events }: { state: ReadState; bookNames: BookNames; events: ReadEvents }) {
@@ -329,6 +334,8 @@ interface Props {
   /** Listening, null until its presenter's first state; the reader draws without it meanwhile. */
   listening?: ReadListeningState | null
   listeningEvents?: ReadListeningEvents | null
+  /** Draws a chapter's notes beside its verses where there is room; without it they stay behind their marks. */
+  Margin?: ChapterMargin | null
 }
 
 /**
@@ -337,7 +344,7 @@ interface Props {
  * to the chapters around it. It only draws the state and sends events; ReadScreen connects it to the shared ViewModel,
  * which navigates.
  */
-export function ReadContent({ state, bookNames, events, listening = null, listeningEvents = null }: Props) {
+export function ReadContent({ state, bookNames, events, listening = null, listeningEvents = null, Margin = null }: Props) {
   const strings = useMessages()
   const isTopScreen = useIsTopScreen()
   const rootRef = useRef<HTMLElement>(null)
@@ -383,6 +390,16 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
     events.handleVerseFocusShown()
   })
 
+  // Why: a drag would have every word it crosses read out; the phrase is said once it ends.
+  const quote = useIsPhraseDragging() ? null : state.phraseSelection?.quote
+  usePhraseGestures(rootRef, chapters, state.phraseSelection, events, isTopScreen)
+  /*
+   * Why: the margin is the marks' note put beside the verse, so hiding the marks hides it too, and the ruler lights the
+   * text alone, its controls standing where the margin would be.
+   */
+  const noteMarginWidth = useMarginWidth(rootRef)
+  const hasMargin = noteMarginWidth > 0 && settings.isNoteIconEnabled && !settings.isRulerEnabled
+
   const player = listening?.player
   const follow = useListeningFollow(listeningVerseId(player, chapters), isTopScreen)
   const listeningMarks = useListeningMarks(player, chapters)
@@ -425,57 +442,68 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
        * Why: vertical reading keeps the text in place itself when a chapter is added above it. The end pads by the verse
        * selection panel's height while it floats over the page's bottom, so the last verses can scroll above it.
        */}
-      <main
-        ref={rootRef}
-        className={cn(
-          'mx-auto w-full max-w-[42.5rem] flex-1 px-5 pt-1 pb-[calc(2.5rem+var(--bottom-overlay-height,0px))] [overflow-anchor:none] md:pt-3',
-          // Why: the ruler's controls ride on the edges, which a phone's and a tablet's text reach; wider, there is room.
-          settings.isRulerEnabled && 'max-md:px-10 md:max-lg:px-12',
-        )}
-      >
-        <ReaderActions
-          state={state}
-          visibleChapter={visibleChapter}
-          events={events}
-          onListen={onListen}
-          isPhoneBar={false}
-          isAppearanceInMenu={false}
-          rowRef={actionsRowRef}
-        />
-        {state.content === 'success' ? (
-          <>
-            {/*
-             * Why: the status for the chapter before floats over the top padding of the first chapter's header, so it
-             * never pushes the text down; usePrependAnchor then keeps the text in place when that chapter arrives.
-             */}
-            <div ref={startRef} className="relative">
-              <EdgeLoading isLoading={state.isLoadingPreviousChapter} className="absolute inset-x-0 top-0 py-1" />
-            </div>
-            {chapters.map((chapter) => (
-              <ChapterSection
-                key={chapterKey(chapter)}
-                chapter={chapter}
-                settings={settings}
-                bookNames={bookNames}
-                flashingVerses={flashingVerses}
-                // Why: as its text, so the memoized chapters only draw again when what their badge says changes.
-                studyBadge={studyBadgeText(state.studyBadges, chapter, strings.study)}
-                listeningMark={listeningMarks.get(chapterKey(chapter)) ?? null}
-                events={events}
-              />
-            ))}
-            {!isVertical && <ChapterLinks state={state} bookNames={bookNames} events={events} />}
-            <EdgeLoading isLoading={state.isLoadingNextChapter} className="py-8" />
-            <div ref={endRef} aria-hidden />
-          </>
-        ) : state.content === 'loading' ? (
-          <ChapterSkeleton />
-        ) : (
-          <ErrorContent state={state} bookNames={bookNames} events={events} />
-        )}
-      </main>
+      {/* Why: beside the text on a desktop, the verse selection panel takes its width from the text's side. */}
+      <div className="flex flex-1 flex-col transition-[padding] duration-200 motion-reduce:transition-none xl:pr-(--side-overlay-width,0px)">
+        <main
+          ref={rootRef}
+          style={{ '--note-margin-width': `${String(noteMarginWidth)}px` } as CSSProperties}
+          className={cn(
+            'mx-auto w-full max-w-[42.5rem] flex-1 px-5 pt-1 pb-[calc(2.5rem+var(--bottom-overlay-height,0px))] [overflow-anchor:none] md:pt-3',
+            // Why: the ruler's controls ride on the edges, which a phone's and a tablet's text reach; wider, there is room.
+            settings.isRulerEnabled && 'max-md:px-10 md:max-lg:px-12',
+          )}
+        >
+          <ReaderActions
+            state={state}
+            visibleChapter={visibleChapter}
+            events={events}
+            onListen={onListen}
+            isPhoneBar={false}
+            isAppearanceInMenu={false}
+            rowRef={actionsRowRef}
+          />
+          {state.content === 'success' ? (
+            <>
+              {/*
+               * Why: the status for the chapter before floats over the top padding of the first chapter's header, so it
+               * never pushes the text down; usePrependAnchor then keeps the text in place when that chapter arrives.
+               */}
+              <div ref={startRef} className="relative">
+                <EdgeLoading isLoading={state.isLoadingPreviousChapter} className="absolute inset-x-0 top-0 py-1" />
+              </div>
+              <p className="sr-only">{strings.read.phraseKeyboardHelp}</p>
+              {/* Why: the panel opens away from the focus, so the phrase is said as the keyboard moves its ends, or a drag ends. */}
+              <p aria-live="polite" className="sr-only">
+                {quote != null && `${strings.verseSelection.phraseSelected}: ${quote}`}
+              </p>
+              {chapters.map((chapter) => (
+                <ChapterSection
+                  key={chapterKey(chapter)}
+                  chapter={chapter}
+                  settings={settings}
+                  bookNames={bookNames}
+                  flashingVerses={flashingVerses}
+                  // Why: as its text, so the memoized chapters only draw again when what their badge says changes.
+                  studyBadge={studyBadgeText(state.studyBadges, chapter, strings.study)}
+                  Margin={hasMargin ? Margin : null}
+                  listeningMark={listeningMarks.get(chapterKey(chapter)) ?? null}
+                  events={events}
+                />
+              ))}
+              {!isVertical && <ChapterLinks state={state} bookNames={bookNames} events={events} />}
+              <EdgeLoading isLoading={state.isLoadingNextChapter} className="py-8" />
+              <div ref={endRef} aria-hidden />
+            </>
+          ) : state.content === 'loading' ? (
+            <ChapterSkeleton />
+          ) : (
+            <ErrorContent state={state} bookNames={bookNames} events={events} />
+          )}
+        </main>
+      </div>
       {/* Why: an episode's root mini player floats over the reader, so the reader's bottom stands on it. */}
       <div ref={bottomRef} className="sticky bottom-(--mini-player-height,0px) z-10">
+        {state.isPhraseHintShown && <PhraseHint events={events} />}
         {listening && listeningEvents && (
           <ReadListeningStack
             listening={listening}

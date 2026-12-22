@@ -96,6 +96,11 @@ from the pressure.
 - Read every stroke through `NoteStroke.toSampledPoints()`: it returns `samples` as they are and follows the curve of a
   `spline`, with the same formula PencilKit uses.
 - A batch refuses a repeated position and time, a time that goes back, and a value present in only some of the inputs.
+- Force and angles are stored only for a stylus. A finger reports a pressure too, but the screen makes it up, and stored it
+  would come back as a pen pressed hard.
+- An empty canvas takes the size of the view, in dp, at its first stroke. Drawn on again in a taller view, the canvas keeps
+  its width and `canvas_height` grows to the height shown, so what is written below the old bottom stays on the canvas.
+- `:android:note_drawing` holds the converter, the canvas and the read-only preview.
 
 ## Keep the strokes nobody touched
 
@@ -112,3 +117,13 @@ PencilKit: the Mac only shows drawings, and a list row or a margin needs no canv
 
 React only shows drawings. `JsNoteDrawing` already brings each stroke as the points the line goes through and the width
 at each one.
+
+`NoteDrawingImage` (`web/src/features/note-drawing`) draws them as an SVG: ink with no color is `currentColor`, so it
+follows the theme; the marker goes under the pen, each of its strokes see-through as a whole; and a line is cut into
+another path where its width changes, since an SVG path has only one. The view keeps the canvas's width and leaves out
+the empty paper above and below what is written.
+
+The browser keeps drawings in memory and downloads one only while something shows it: the note editor
+(`VerseNotePresenter`), the reader's margin (`NoteMarginPresenter`, one per chapter) or a row of the annotations near
+the screen (`NoteDrawingPresenter`). The margin takes the place of the verses' note marks when 220 pixels are free beside
+the text (`useMarginWidth`), unless the marks are turned off or the reading ruler is on.

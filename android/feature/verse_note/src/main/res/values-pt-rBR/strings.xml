@@ -9,4 +9,13 @@
     <string name="verse_note_delete_cancel">Cancelar</string>
     <string name="verse_note_save">Salvar</string>
     <string name="verse_note_placeholder">Escreva sua reflexão, oração ou observação sobre este trecho…</string>
+    <string name="verse_note_mode_text">Texto</string>
+    <string name="verse_note_mode_handwriting">À mão</string>
+    <string name="verse_note_stylus_hint">Escreva com a caneta direto no campo: a letra vira texto digitado.</string>
+    <string name="verse_note_clear_title">Limpar o que foi escrito?</string>
+    <string name="verse_note_clear_body">Os traços desta anotação são apagados. O texto digitado continua.</string>
+    <string name="verse_note_clear_confirm">Limpar</string>
+    <string name="verse_note_clear_cancel">Cancelar</string>
+    <string name="verse_note_too_large">Este desenho é grande demais para salvar. Apague uma parte e tente de novo.</string>
+    <string name="verse_note_phrase_reference">%1$s · trecho</string>
 </resources>
