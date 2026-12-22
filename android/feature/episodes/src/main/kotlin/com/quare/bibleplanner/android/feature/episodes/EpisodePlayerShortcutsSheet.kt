@@ -222,9 +222,7 @@ private fun NewKeyBox(
                     onEvent(
                         when {
                             event.key == Key.Escape -> EpisodePlayerShortcutEditUiEvent.OnCancelClick
-
                             isConflict && event.key == Key.Enter -> EpisodePlayerShortcutEditUiEvent.OnReplaceClick
-
                             else -> EpisodePlayerShortcutEditUiEvent.OnNewKeyPress(nativeEvent.toShortcutKeyOrNull())
                         },
                     )
