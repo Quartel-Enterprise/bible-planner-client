@@ -97,14 +97,15 @@ struct ReadNoteMarginLayout {
     /// How far the notes reach past the chapter's last row.
     private(set) var overflow: CGFloat = 0
 
-    /// `fillsRows` stretches a verse's last note to the end of its row, so all of the margin can be written on.
+    /// `isWritable` leaves no part of the margin that can't be written on: a verse's last note goes on to the end of its
+    /// row, and the notes touch, since each already ends with room for its next line.
     init(
         rows: [ReadItemID],
         cells: [Int32: [ReadNoteMarginCell]],
         rowHeights: [ReadItemID: CGFloat],
         headingHeights: [ReadItemID: CGFloat],
         noteHeights: [ReadNoteMarginCellID: CGFloat],
-        fillsRows: Bool
+        isWritable: Bool
     ) {
         /// The cells that reach the row, by where each starts and ends from its top.
         var reaching: [(cell: ReadNoteMarginCell, top: CGFloat, bottom: CGFloat)] = []
@@ -121,8 +122,8 @@ struct ReadNoteMarginLayout {
                     }
                     // Not measured yet: it draws once in its own row, which measures it.
                     var bottom = top + (noteHeights[cell.id] ?? 0)
-                    freeFrom = bottom + Self.noteGap
-                    if fillsRows, cell == starting.last, let rowHeight = rowHeights[row] {
+                    freeFrom = bottom + (isWritable ? 0 : Self.noteGap)
+                    if isWritable, cell == starting.last, let rowHeight = rowHeights[row] {
                         bottom = max(bottom, rowHeight)
                     }
                     reaching.append((cell, top, bottom))

@@ -22,6 +22,10 @@ final class ReadNoteMarginModel {
     #if os(iOS)
     /// Where the rows on screen start, in the text's own points.
     private(set) var rowTops: [ReadItemID: CGFloat] = [:]
+    /// Where each row was last. One that comes back to the same place doesn't tell it again.
+    @ObservationIgnored private var lastRowTops: [ReadItemID: CGFloat] = [:]
+    /// How many views each row has on screen: as the text is built again, a new one can come before the old one goes.
+    @ObservationIgnored private var rowViews: [ReadItemID: Int] = [:]
     @ObservationIgnored private let writing = ReadNoteMarginWriting()
     #endif
 
@@ -127,7 +131,7 @@ final class ReadNoteMarginModel {
             rowHeights: rowHeights,
             headingHeights: headingHeights,
             noteHeights: noteHeights,
-            fillsRows: Self.isWritable
+            isWritable: Self.isWritable
         )
         var newSlices = slices.filter { $0.key.chapter != chapter }
         newSlices.merge(layout.slices) { _, new in new }
@@ -195,12 +199,21 @@ extension ReadNoteMarginModel {
     }
 
     func setRowTop(_ top: CGFloat, for row: ReadItemID) {
+        lastRowTops[row] = top
         guard rowTops[row] != top else { return }
         rowTops[row] = top
     }
 
-    func removeRowTop(of row: ReadItemID) {
-        rowTops[row] = nil
+    func rowDidAppear(_ row: ReadItemID) {
+        rowViews[row, default: 0] += 1
+        guard rowTops[row] == nil, let top = lastRowTops[row] else { return }
+        rowTops[row] = top
+    }
+
+    func rowDidDisappear(_ row: ReadItemID) {
+        let left = rowViews[row, default: 1] - 1
+        rowViews[row] = left > 0 ? left : nil
+        if left <= 0 { rowTops[row] = nil }
     }
 
     /// The canvas of a cell, made as it first shows.

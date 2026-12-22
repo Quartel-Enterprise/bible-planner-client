@@ -303,6 +303,7 @@ final class NoteCanvasUIView: PKCanvasView {
         addGestureRecognizer(OuterPanBlocker(isPencilOnly: isInMargin))
         if isInMargin {
             isScrollEnabled = false
+            showsVerticalScrollIndicator = false
             let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
             tap.allowedTouchTypes = [UITouch.TouchType.direct, .indirectPointer].map { NSNumber(value: $0.rawValue) }
             addGestureRecognizer(tap)

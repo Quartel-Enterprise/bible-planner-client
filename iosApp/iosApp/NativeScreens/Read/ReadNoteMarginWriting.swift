@@ -17,6 +17,8 @@ final class ReadNoteMarginWriting {
 
     /// Kept under the writing for its next line, which then goes to the same note rather than to the next verse's.
     private static let nextLineHeight: CGFloat = 44
+    /// Less under a typed note with no writing yet, so the note after it stays closer to its verse.
+    private static let firstLineHeight: CGFloat = 32
     /// A hand resting beside the Pencil is no tap on a note.
     private static let palmInterval: TimeInterval = 1
 
@@ -68,7 +70,8 @@ final class ReadNoteMarginWriting {
     ) -> [ReadNoteMarginCellID: CGFloat] {
         var heights: [ReadNoteMarginCellID: CGFloat] = [:]
         for cell in cells where cell.note?.isDrawingEditable == true {
-            heights[cell.id] = (surfaces[cell.id]?.inkHeight ?? 0) + Self.nextLineHeight
+            let inkHeight = surfaces[cell.id]?.inkHeight ?? 0
+            heights[cell.id] = inkHeight + (inkHeight > 0 ? Self.nextLineHeight : Self.firstLineHeight)
         }
         return heights
     }

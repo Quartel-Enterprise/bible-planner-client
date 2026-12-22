@@ -19,7 +19,8 @@ struct ReadNoteMarginRow: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { geometry in
                 geometry.frame(in: .named(ReadNoteMarginLayer.space)).minY
             } action: { margin.setRowTop($0, for: row) }
-            .onDisappear { margin.removeRowTop(of: row) }
+            .onAppear { margin.rowDidAppear(row) }
+            .onDisappear { margin.rowDidDisappear(row) }
             #endif
             .padding(.bottom, columns == nil ? 0 : overflow)
             .padding(.trailing, columns.map { $0.gap + $0.noteWidth } ?? 0)
