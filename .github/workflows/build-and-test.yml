@@ -140,8 +140,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/build_web_site.test.mjs
 
-      # The paths that start ios-app.yml and the steps its macos-app job skips on a pull request: a rule that is
-      # wrong there builds too little without failing anything (docs/ci.md, "What a change reaches").
+      # What ios-app.yml asks a Mac for on a pull request, and the steps its macos-app job skips: a rule that is wrong
+      # there builds too little without failing anything (docs/ci.md, "What a change reaches").
       - name: Test what the iOS app workflow takes a change to reach
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs

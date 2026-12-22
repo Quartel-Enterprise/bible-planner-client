@@ -12,7 +12,10 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-    paths:
+    # What the Apple apps are built from. The Android, JVM and web side of the modules starts a run too: on a pull
+    # request the `changes` job below asks for no Mac then, and GitHub doesn't say whether a filter here would see
+    # the path a file was moved from. See docs/ci.md, "What a change reaches".
+    paths: &apple-paths
       - '.github/workflows/ios-app.yml'
       - '.github/actions/gradle/**'
       - '.github/actions/select-xcode/**'
@@ -29,46 +32,10 @@ on:
       # Config.xcconfig includes it.
       - 'version.xcconfig'
       - '!**/*.md'
-      # The source sets no Apple target compiles: a change to the Android, JVM or web side of the
-      # modules alone asks for no macOS runner. macos-app's "Look at what the change reaches" leaves
-      # the same ones out.
-      - '!**/src/androidMain/**'
-      - '!**/src/androidHostTest/**'
-      - '!**/src/jvmMain/**'
-      - '!**/src/jvmTest/**'
-      - '!**/src/jsMain/**'
-      - '!**/src/jsTest/**'
-      - '!**/src/webMain/**'
   push:
     branches:
       - main
-    paths:
-      - '.github/workflows/ios-app.yml'
-      - '.github/actions/gradle/**'
-      - '.github/actions/select-xcode/**'
-      - 'scripts/ci/ios-app-*.sh'
-      - 'iosApp/**'
-      - 'shared/**'
-      - 'feature/**'
-      - 'core/**'
-      - 'build-logic/**'
-      - 'gradle/**'
-      - '**/*.gradle.kts'
-      - 'gradle.properties'
-      - 'gradlew'
-      # Config.xcconfig includes it.
-      - 'version.xcconfig'
-      - '!**/*.md'
-      # The source sets no Apple target compiles: a change to the Android, JVM or web side of the
-      # modules alone asks for no macOS runner. macos-app's "Look at what the change reaches" leaves
-      # the same ones out.
-      - '!**/src/androidMain/**'
-      - '!**/src/androidHostTest/**'
-      - '!**/src/jvmMain/**'
-      - '!**/src/jvmTest/**'
-      - '!**/src/jsMain/**'
-      - '!**/src/jsTest/**'
-      - '!**/src/webMain/**'
+    paths: *apple-paths
 
 permissions:
   contents: read
@@ -97,12 +64,37 @@ jobs:
       actions: read
       pull-requests: read
 
+  # On a pull request, reads what its change reaches from the paths it touches (see the script, and docs/ci.md, "What a
+  # change reaches"), on a Linux runner, which no pull request waits for. `apple` says whether the two jobs below have
+  # anything to build, and `kotlin` and `tests` whether two Gradle steps of macos-app do. An answer other than "false"
+  # runs the job or the step, so all of it runs when this job fails, and on main, where it is skipped: a run of main
+  # also stands for the pushes it replaced in the queue (see `concurrency` above), which its own diff wouldn't list.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apple: ${{ steps.reach.outputs.apple }}
+      kotlin: ${{ steps.reach.outputs.kotlin }}
+      tests: ${{ steps.reach.outputs.tests }}
+    steps:
+      # Two commits: GitHub's merge of the pull request with its base, and that base, its first parent, which the
+      # script compares it with.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Look at what the change reaches
+        id: reach
+        run: scripts/ci/ios-app-look-at-what-the-change-reaches.sh
+
   # A Debug build for the simulator: the Kotlin framework links without the link-time optimization
   # that makes the release link take up to 26 minutes, and nothing is signed, so no secret is
   # needed and pull requests from forks build too.
   xcode-build:
-    needs: review-gate
-    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
+    needs: [review-gate, changes]
+    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false' }}
     # The Xcode release.yml's ios-build ships with: App Store Connect takes only iOS 27 SDK builds from
     # April 2027, and macos-latest has Xcode 26. See docs/ci.md, "macOS runners".
     runs-on: xcode-27
@@ -224,28 +216,17 @@ jobs:
   # compiled for an Apple target. Then the app builds Debug and unsigned, for the same reasons as xcode-build. See
   # docs/ci.md, "iOS app build".
   macos-app:
-    needs: review-gate
-    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
+    needs: [review-gate, changes]
+    if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' && needs.changes.outputs.apple != 'false' }}
     # Kotlin 2.5's macOS platform libraries are built against the macOS 27 SDK, which macos-latest
     # (Xcode 26.x) lacks: the framework linked there misses newer AVFoundation symbols.
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      # Two commits: on a pull request, GitHub's merge of it with its base, and that base, its first parent, which
-      # "Look at what the change reaches" compares it with.
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 2
-
-      # Says which of the steps below the pull request's change can't reach (see the script, and docs/ci.md, "What a
-      # change reaches"). An answer other than "false" runs the step, so every step runs on main, where this one
-      # doesn't: that run also stands for the pushes it replaced in the queue (see `concurrency` above), which its own
-      # diff wouldn't list.
-      - name: Look at what the change reaches
-        id: changes
-        if: github.event_name == 'pull_request'
-        run: scripts/ci/ios-app-look-at-what-the-change-reaches.sh
+          fetch-depth: 1
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
@@ -284,14 +265,14 @@ jobs:
       # Not on a pull request that changes the Swift apps alone: every module is as its base compiled it, and the
       # Xcode build below still compiles the ones the framework links.
       - name: Compile every module for macOS
-        if: steps.changes.outputs.kotlin != 'false'
+        if: needs.changes.outputs.kotlin != 'false'
         run: ./gradlew compileKotlinMacosArm64
 
       # Why: the photo size reader is ImageIO code, and the Mac's billing sits on its StoreKit bridge: only Apple runs
       # them, so their tests run on this Mac. Not on a pull request that changes nothing under core/ and nothing of
       # the build: both modules sit under core/, with every module they depend on.
       - name: Run the Apple-only tests
-        if: steps.changes.outputs.tests != 'false'
+        if: needs.changes.outputs.tests != 'false'
         run: ./gradlew :core:image:macosArm64Test :core:provider:billing:macosArm64Test
 
       # As for iosApp above: the Mac's real file is gitignored, and with one in the folder the "Upload Crashlytics
