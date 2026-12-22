@@ -51,6 +51,7 @@ internal fun samplePassage(
         chapter = chapter,
         verseNumbers = verseNumbers,
         highlightColor = highlightColor,
+        highlightRanges = emptyList(),
         isSaved = isSaved,
         note = noteText?.let { text ->
             VerseNote(

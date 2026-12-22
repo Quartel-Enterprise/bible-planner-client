@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.Flow
 interface VerseHighlightDao {
     @Query(
         "SELECT * FROM verse_highlights WHERE bibleVersionId = :bibleVersionId AND bookId = :bookId " +
-            "AND chapterNumber = :chapterNumber AND color IS NOT NULL ORDER BY verseNumber",
+            "AND chapterNumber = :chapterNumber AND startOffset = ${VerseHighlightEntity.WHOLE_VERSE} " +
+            "AND color IS NOT NULL ORDER BY verseNumber",
     )
     fun getChapterHighlightsFlow(
         bibleVersionId: String,
@@ -21,12 +22,16 @@ interface VerseHighlightDao {
         chapterNumber: Int,
     ): Flow<List<VerseHighlightEntity>>
 
-    @Query("SELECT * FROM verse_highlights WHERE bibleVersionId = :bibleVersionId AND color IS NOT NULL")
+    @Query(
+        "SELECT * FROM verse_highlights WHERE bibleVersionId = :bibleVersionId " +
+            "AND startOffset = ${VerseHighlightEntity.WHOLE_VERSE} AND color IS NOT NULL",
+    )
     fun getVersionHighlightsFlow(bibleVersionId: String): Flow<List<VerseHighlightEntity>>
 
     @Query(
         "SELECT * FROM verse_highlights WHERE bibleVersionId = :bibleVersionId AND bookId = :bookId " +
-            "AND chapterNumber = :chapterNumber AND verseNumber IN (:verseNumbers)",
+            "AND chapterNumber = :chapterNumber AND verseNumber IN (:verseNumbers) " +
+            "AND startOffset = ${VerseHighlightEntity.WHOLE_VERSE}",
     )
     suspend fun getHighlights(
         bibleVersionId: String,
@@ -35,22 +40,26 @@ interface VerseHighlightDao {
         verseNumbers: List<Int>,
     ): List<VerseHighlightEntity>
 
-    @Query("SELECT * FROM verse_highlights WHERE color = :color")
+    @Query("SELECT * FROM verse_highlights WHERE startOffset = ${VerseHighlightEntity.WHOLE_VERSE} AND color = :color")
     suspend fun getHighlightsByColor(color: String): List<VerseHighlightEntity>
 
     @Upsert
     suspend fun upsertHighlights(highlights: List<VerseHighlightEntity>)
 
-    @Query("SELECT * FROM verse_highlights WHERE isPendingSync = 1")
+    @Query(
+        "SELECT * FROM verse_highlights WHERE startOffset = ${VerseHighlightEntity.WHOLE_VERSE} AND isPendingSync = 1",
+    )
     fun getPendingSyncHighlightsFlow(): Flow<List<VerseHighlightEntity>>
 
-    @Query("SELECT * FROM verse_highlights WHERE isPendingSync = 1")
+    @Query(
+        "SELECT * FROM verse_highlights WHERE startOffset = ${VerseHighlightEntity.WHOLE_VERSE} AND isPendingSync = 1",
+    )
     suspend fun getPendingSyncHighlights(): List<VerseHighlightEntity>
 
     @Query(
         "UPDATE verse_highlights SET isPendingSync = 0 WHERE bibleVersionId = :bibleVersionId " +
             "AND bookId = :bookId AND chapterNumber = :chapterNumber AND verseNumber = :verseNumber " +
-            "AND updatedAtEpochMillis = :syncedUpdatedAt",
+            "AND startOffset = ${VerseHighlightEntity.WHOLE_VERSE} AND updatedAtEpochMillis = :syncedUpdatedAt",
     )
     suspend fun markHighlightSynced(
         bibleVersionId: String,
@@ -84,7 +93,8 @@ interface VerseHighlightDao {
         "UPDATE verse_highlights SET color = :color, updatedAtEpochMillis = :remoteUpdatedAt " +
             "WHERE bibleVersionId = :bibleVersionId AND bookId = :bookId " +
             "AND chapterNumber = :chapterNumber AND verseNumber = :verseNumber " +
-            "AND isPendingSync = 0 AND updatedAtEpochMillis < :remoteUpdatedAt",
+            "AND startOffset = ${VerseHighlightEntity.WHOLE_VERSE} AND isPendingSync = 0 " +
+            "AND updatedAtEpochMillis < :remoteUpdatedAt",
     )
     suspend fun updateRemoteHighlight(
         bibleVersionId: String,
@@ -96,6 +106,6 @@ interface VerseHighlightDao {
     )
 
     // Why: logout wipe; deleting rows here must not schedule a push to the backend.
-    @Query("DELETE FROM verse_highlights")
+    @Query("DELETE FROM verse_highlights WHERE startOffset = ${VerseHighlightEntity.WHOLE_VERSE}")
     suspend fun deleteAllHighlights()
 }

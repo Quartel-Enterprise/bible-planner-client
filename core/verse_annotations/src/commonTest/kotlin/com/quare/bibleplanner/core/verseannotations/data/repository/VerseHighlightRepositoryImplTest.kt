@@ -381,7 +381,10 @@ internal class VerseHighlightRepositoryImplTest {
         bookId = testChapter.bookId.name,
         chapterNumber = chapterNumber,
         verseNumber = verseNumber,
+        startOffset = VerseHighlightEntity.WHOLE_VERSE,
+        endOffset = null,
         color = color,
+        quote = null,
         updatedAtEpochMillis = updatedAt,
         isPendingSync = isPendingSync,
     )

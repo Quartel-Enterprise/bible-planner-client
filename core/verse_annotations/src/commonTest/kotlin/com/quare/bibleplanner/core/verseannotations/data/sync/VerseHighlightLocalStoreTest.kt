@@ -239,7 +239,10 @@ internal class VerseHighlightLocalStoreTest {
         bookId = "GEN",
         chapterNumber = 1,
         verseNumber = verseNumber,
+        startOffset = VerseHighlightEntity.WHOLE_VERSE,
+        endOffset = null,
         color = color,
+        quote = null,
         updatedAtEpochMillis = updatedAt,
         isPendingSync = isPendingSync,
     )

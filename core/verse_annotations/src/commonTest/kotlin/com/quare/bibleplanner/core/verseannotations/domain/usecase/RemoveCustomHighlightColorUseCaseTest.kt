@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.RemoveCustomHighlightColorUseCase
 import com.quare.bibleplanner.core.verseannotations.fake.FakeHighlightPaletteRepository
+import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRangeRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -81,6 +82,7 @@ internal class RemoveCustomHighlightColorUseCaseTest {
         useCase = RemoveCustomHighlightColorUseCase(
             highlightPaletteRepository = paletteRepository,
             verseHighlightRepository = highlightRepository,
+            verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
         )
     }
 }

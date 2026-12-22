@@ -70,5 +70,16 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
 - Every remote write goes through `applyRemote`, which only overwrites rows that are strictly older **and** not
   pending, so a local change made offline is never lost to an older server value.
 
+Highlights are two parallel stores (`core/verse_annotations`), each with a table on the backend: `verse_highlights` (a
+whole verse) and `verse_highlight_ranges` (a phrase inside it). In Room both live in `verse_highlights`, where a
+`startOffset` of `WHOLE_VERSE` marks the first kind, because one more entity takes the generated `onValidateSchema` over
+the JVM's method size limit; each DAO reads and writes its own kind only. A range is keyed by its start offset, in UTF-16 code units of the verse text exactly
+as stored, so a range whose start moves is a new row plus a tombstone of the old one. `HighlightRangePainter` holds the
+rules (a new colour takes the part it covers, the same colour merges with a range it overlaps or touches) for both a
+write and a read: rows of two devices may overlap, and painting them from the oldest to the newest leaves the overlap to
+the newest. A range whose `quote` no longer matches the verse text is shown as a highlight of the whole verse
+(`VersePhraseHighlights.displacedHighlight`). Words are found by `WordBoundaries.kt` in `:core:utils`, which chapter
+listening shares.
+
 Scalar settings share one generic table (`SyncedPreferenceDao`): a new synced setting is just a new key, reusing the
 same pending flag and Last-Write-Wins mechanics, with no sync plumbing of its own.

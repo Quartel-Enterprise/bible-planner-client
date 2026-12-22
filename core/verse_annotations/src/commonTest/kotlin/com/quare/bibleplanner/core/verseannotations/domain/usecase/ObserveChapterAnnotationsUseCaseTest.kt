@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.VerseNote
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ObserveChapterAnnotationsUseCase
 import com.quare.bibleplanner.core.verseannotations.fake.FakeSavedVerseRepository
+import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRangeRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseNoteRepository
 import kotlinx.coroutines.flow.first
@@ -111,6 +112,7 @@ internal class ObserveChapterAnnotationsUseCaseTest {
             verseHighlightRepository = FakeVerseHighlightRepository(
                 initialColors = mapOf(verseRef(1) to yellow),
             ),
+            verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
             savedVerseRepository = FakeSavedVerseRepository(initialSavedRefs = setOf(verseRef(2))),
             verseNoteRepository = FakeVerseNoteRepository(
                 initialNotes = listOf(

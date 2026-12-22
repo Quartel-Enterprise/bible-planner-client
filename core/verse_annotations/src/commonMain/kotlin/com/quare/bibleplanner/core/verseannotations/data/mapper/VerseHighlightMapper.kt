@@ -24,7 +24,10 @@ internal class VerseHighlightMapper(
         bookId = dto.bookId,
         chapterNumber = dto.chapterNumber,
         verseNumber = dto.verseNumber,
+        startOffset = VerseHighlightEntity.WHOLE_VERSE,
+        endOffset = null,
         color = dto.color,
+        quote = null,
         updatedAtEpochMillis = syncTimestampMapper.toEpochMillis(dto.updatedAt),
         isPendingSync = false,
     )

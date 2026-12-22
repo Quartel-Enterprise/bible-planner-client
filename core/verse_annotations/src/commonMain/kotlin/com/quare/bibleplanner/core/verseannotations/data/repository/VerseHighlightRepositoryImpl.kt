@@ -81,7 +81,10 @@ internal class VerseHighlightRepositoryImpl(
                     bookId = ref.chapter.bookId.name,
                     chapterNumber = ref.chapter.chapterNumber,
                     verseNumber = ref.verseNumber,
+                    startOffset = VerseHighlightEntity.WHOLE_VERSE,
+                    endOffset = null,
                     color = color?.key,
+                    quote = null,
                     updatedAtEpochMillis = now,
                     isPendingSync = true,
                 )

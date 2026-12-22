@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.impl.ApplyHighlightColorUseCase
+import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRangeRepository
 import com.quare.bibleplanner.core.verseannotations.fake.FakeVerseHighlightRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -109,6 +110,9 @@ internal class ApplyHighlightColorUseCaseTest {
 
     private fun prepareScenario(initialColors: Map<VerseRef, HighlightColor> = emptyMap()) {
         repository = FakeVerseHighlightRepository(initialColors = initialColors)
-        useCase = ApplyHighlightColorUseCase(verseHighlightRepository = repository)
+        useCase = ApplyHighlightColorUseCase(
+            verseHighlightRepository = repository,
+            verseHighlightRangeRepository = FakeVerseHighlightRangeRepository(),
+        )
     }
 }

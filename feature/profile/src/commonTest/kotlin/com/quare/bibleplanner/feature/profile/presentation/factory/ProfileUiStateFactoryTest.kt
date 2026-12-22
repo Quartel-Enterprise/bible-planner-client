@@ -168,6 +168,7 @@ internal class ProfileUiStateFactoryTest {
             chapter = chapter,
             verseNumbers = listOf(16),
             highlightColor = HighlightColor.Preset(PresetHighlightColor.YELLOW),
+            highlightRanges = emptyList(),
             isSaved = true,
             note = null,
             updatedAtEpochMillis = 0L,

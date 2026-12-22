@@ -411,6 +411,7 @@ internal class ReadDataPresentationModelFactoryTest {
                 flowOf(
                     ChapterAnnotations(
                         highlightColorByVerse = emptyMap(),
+                        highlightRangesByVerse = emptyMap(),
                         savedVerseNumbers = setOf(1),
                         noteIdByVerse = emptyMap(),
                         noteVerseNumbersById = emptyMap(),

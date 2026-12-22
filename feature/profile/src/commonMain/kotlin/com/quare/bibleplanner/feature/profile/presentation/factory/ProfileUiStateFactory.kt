@@ -169,7 +169,7 @@ internal class ProfileUiStateFactory(
         passages: List<AnnotatedPassage>,
         versionCounts: List<VersionAnnotationCount>,
     ): AnnotationsSummaryModel = AnnotationsSummaryModel(
-        highlightCount = passages.count { it.highlightColor != null },
+        highlightCount = passages.count { it.highlightColor != null || it.highlightRanges.isNotEmpty() },
         savedCount = passages.count { it.isSaved },
         noteCount = passages.count { it.note != null },
         otherVersions = versionCounts

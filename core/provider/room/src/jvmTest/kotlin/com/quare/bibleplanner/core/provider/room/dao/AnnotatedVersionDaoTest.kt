@@ -129,7 +129,10 @@ internal class AnnotatedVersionDaoTest {
         bookId = BOOK_ID,
         chapterNumber = CHAPTER,
         verseNumber = verseNumber,
+        startOffset = VerseHighlightEntity.WHOLE_VERSE,
+        endOffset = null,
         color = color,
+        quote = null,
         updatedAtEpochMillis = UPDATED_AT,
         isPendingSync = false,
     )
