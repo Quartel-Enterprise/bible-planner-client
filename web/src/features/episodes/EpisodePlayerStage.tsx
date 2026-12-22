@@ -243,7 +243,8 @@ export function EpisodePlayerStage({
             if (event.detail > 1) {
               cancelPlayClick()
               // Why: a person's double click may be slower than the wait, whose click then already played or paused.
-              if (hasClickPlayed.current) events.handlePlayPauseClick()
+              // A second click on a control does its own thing, so the picture's play or pause stands.
+              if (hasClickPlayed.current && !isOnControl(event.target)) events.handlePlayPauseClick()
             }
             hasClickPlayed.current = false
             if (event.detail > 1 || isCovered || wasPanelOpen.current || isOnControl(event.target)) return

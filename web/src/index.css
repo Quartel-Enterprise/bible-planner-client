@@ -88,7 +88,8 @@
   --sidebar: #18181b;
 }
 
-:root[data-theme='dark'][data-contrast='medium'] {
+:root[data-theme='dark'][data-contrast='medium'],
+:root[data-contrast='medium']:not([data-theme='dark']) [data-theme='dark'] {
   --foreground: #ffffff;
   --card-foreground: #ffffff;
   --popover-foreground: #ffffff;
@@ -101,7 +102,8 @@
   --ring: #d5daff;
 }
 
-:root[data-theme='dark'][data-contrast='high'] {
+:root[data-theme='dark'][data-contrast='high'],
+:root[data-contrast='high']:not([data-theme='dark']) [data-theme='dark'] {
   --foreground: #ffffff;
   --card-foreground: #ffffff;
   --popover-foreground: #ffffff;
