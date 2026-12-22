@@ -20,4 +20,5 @@ On the web, a click on the "Mute" or "Unmute" button of the video's bar, or the 
 
 ## Notes
 
+- "Unmute" in the mini player is [episode_mini_player_control_clicked](episode_mini_player_control_clicked.md).
 - The choice is kept on the device. Dragging the volume to 0 sends [episode_player_volume_changed](episode_player_volume_changed.md) instead.

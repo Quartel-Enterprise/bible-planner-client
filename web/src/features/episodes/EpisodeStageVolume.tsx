@@ -7,7 +7,7 @@ import { useRangeCommit } from '@/lib/useRangeCommit'
 import { StageIconButton } from './EpisodeStageButtons'
 import {
   canSetVolume,
-  setEpisodeVolume,
+  saveEpisodeVolume,
   toggleEpisodeMute,
   useEpisodeVolume,
   volumeAt,
@@ -78,7 +78,7 @@ export function StageVolume({ events, className }: { events: EpisodePlayerEvents
           }}
           className="h-1 w-0 cursor-pointer accent-white opacity-0 transition-[width,opacity,margin] duration-200 group-focus-within/volume:mr-3 group-focus-within/volume:w-18 group-focus-within/volume:opacity-100 pointer-fine:group-hover/volume:mr-3 pointer-fine:group-hover/volume:w-18 pointer-fine:group-hover/volume:opacity-100"
           onChange={(event) => {
-            setEpisodeVolume(volumeAt(Number(event.target.value)))
+            saveEpisodeVolume(volumeAt(Number(event.target.value)))
           }}
         />
       )}

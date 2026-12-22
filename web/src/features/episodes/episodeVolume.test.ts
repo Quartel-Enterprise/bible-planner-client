@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { readStoredVolume, setEpisodeVolume, volumeAt, withMuteToggled } from './episodeVolume'
+import { readStoredVolume, saveEpisodeVolume, volumeAt, withMuteToggled } from './episodeVolume'
 
 const STORAGE_KEY = 'bible-planner-episode-volume'
 
@@ -14,7 +14,7 @@ describe('the episode volume', () => {
   })
 
   it('remembers what was set', () => {
-    setEpisodeVolume({ percent: 35, isMuted: true })
+    saveEpisodeVolume({ percent: 35, isMuted: true })
 
     expect(readStoredVolume()).toEqual({ percent: 35, isMuted: true })
   })
