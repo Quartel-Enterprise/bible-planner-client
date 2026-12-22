@@ -2,9 +2,11 @@ package com.quare.bibleplanner.feature.paywall.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
@@ -279,21 +281,38 @@ class PaywallViewModel internal constructor(
         }
     }
 
+    /*
+     * Why: the app draws the legal texts itself, over the paywall, and the web opens the site's pages. Not while a
+     * purchase or a restore runs in the app: its result replaces or closes the screen on top, which must be the paywall.
+     */
     private fun openLegalLink(link: PaywallLegalLink) {
+        if (platform != Platform.Web && billingJob?.isActive == true) return
         legalLinkJob = launchUnlessRepeated(legalLinkJob) {
             trackEvent(
                 name = AnalyticsEventNames.PAYWALL_LEGAL_LINK_CLICKED,
                 params = mapOf(AnalyticsParams.OPTION to link.name.lowercase()),
             )
-            uiAction.emit(
-                PaywallUiAction.OpenLink(
-                    when (link) {
-                        PaywallLegalLink.TERMS_OF_SERVICE -> LegalUrl.TERMS_OF_SERVICE
-                        PaywallLegalLink.PRIVACY_POLICY -> LegalUrl.PRIVACY_POLICY
-                    },
-                ),
-            )
+            if (platform == Platform.Web) {
+                uiAction.emit(PaywallUiAction.OpenLink(link.toUrl()))
+            } else {
+                navigator.navigate(
+                    LegalDocumentNavRoute(
+                        page = link.toPage(),
+                        anchor = null,
+                    ),
+                )
+            }
         }
+    }
+
+    private fun PaywallLegalLink.toUrl(): String = when (this) {
+        PaywallLegalLink.TERMS_OF_SERVICE -> LegalUrl.TERMS_OF_SERVICE
+        PaywallLegalLink.PRIVACY_POLICY -> LegalUrl.PRIVACY_POLICY
+    }
+
+    private fun PaywallLegalLink.toPage(): LegalPage = when (this) {
+        PaywallLegalLink.TERMS_OF_SERVICE -> LegalPage.TERMS_OF_SERVICE
+        PaywallLegalLink.PRIVACY_POLICY -> LegalPage.PRIVACY_POLICY
     }
 
     // Why: a second tap while the first one is still opening its page would open it twice.

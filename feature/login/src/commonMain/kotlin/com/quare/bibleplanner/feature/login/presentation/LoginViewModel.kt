@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.login.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.legal.LegalPage
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.presentation.observe
@@ -113,6 +115,8 @@ class LoginViewModel internal constructor(
 
             LoginUiEvent.NotNowClick -> navigateBack()
 
+            is LoginUiEvent.LegalLinkClick -> openLegalDocument(uiEvent.page)
+
             LoginUiEvent.AddGoogleAccountConfirmClick -> {
                 addGoogleAccountLauncher()
                 state.update { it.copy(showGoogleSignInUnavailableDialog = false) }
@@ -121,6 +125,24 @@ class LoginViewModel internal constructor(
             LoginUiEvent.DismissAddGoogleAccountDialog ->
                 state.update { it.copy(showGoogleSignInUnavailableDialog = false) }
         }
+    }
+
+    /*
+     * Why: not while a sign-in runs: the text would cover the sheet, whose own composition holds the native sign-in,
+     * and a sign-in that ended meanwhile would close the text instead of the sheet.
+     */
+    private fun openLegalDocument(page: LegalPage) {
+        if (state.value.loadingProvider != null) return
+        trackEvent(
+            name = AnalyticsEventNames.LOGIN_LEGAL_LINK_CLICKED,
+            params = mapOf(AnalyticsParams.PAGE to page.slug),
+        )
+        navigator.navigate(
+            LegalDocumentNavRoute(
+                page = page,
+                anchor = null,
+            ),
+        )
     }
 
     private fun trackAuthResult(uiEvent: LoginUiEvent.SocialAuthResult) {

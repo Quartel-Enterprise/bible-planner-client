@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.login.presentation
 
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.legal.LegalPage
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.platform.Platform
@@ -467,6 +469,97 @@ internal class LoginViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN a logged out user WHEN tapping the privacy policy THEN opens it over the login and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(LoginUiEvent.LegalLinkClick(LegalPage.PRIVACY_POLICY))
+
+            // Then
+            assertEquals(listOf(openLegal(LegalPage.PRIVACY_POLICY)), commands)
+            assertEquals(
+                LEGAL_LINK_EVENT to mapOf<String, Any>("page" to "privacy"),
+                trackedEvents.single(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a logged out user WHEN tapping the terms of service THEN opens them over the login and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(LoginUiEvent.LegalLinkClick(LegalPage.TERMS_OF_SERVICE))
+
+            // Then
+            assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
+            assertEquals(
+                LEGAL_LINK_EVENT to mapOf<String, Any>("page" to "terms"),
+                trackedEvents.single(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a sign in running WHEN tapping a legal link THEN opens and tracks nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+        // When
+        viewModel.onEvent(LoginUiEvent.LegalLinkClick(LegalPage.PRIVACY_POLICY))
+
+        // Then
+        assertTrue(commands.isEmpty())
+        assertTrue(trackedEvents.none { it.first == LEGAL_LINK_EVENT })
+    }
+
+    @Test
+    fun `GIVEN a sign in that failed WHEN tapping a legal link THEN opens it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        finishSignIn(SocialSignInResult.NetworkError)
+
+        // When
+        viewModel.onEvent(LoginUiEvent.LegalLinkClick(LegalPage.TERMS_OF_SERVICE))
+
+        // Then
+        assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
+    }
+
+    @Test
+    fun `GIVEN a sign in the user cancelled WHEN tapping a legal link THEN opens it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        finishSignIn(SocialSignInResult.ClosedByUser)
+
+        // When
+        viewModel.onEvent(LoginUiEvent.LegalLinkClick(LegalPage.TERMS_OF_SERVICE))
+
+        // Then
+        assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
+    }
+
+    private fun openLegal(page: LegalPage): NavigationCommand = NavigationCommand.Navigate(
+        LegalDocumentNavRoute(
+            page = page,
+            anchor = null,
+        ),
+    )
+
+    private fun finishSignIn(result: SocialSignInResult) {
+        viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+        viewModel.onEvent(
+            LoginUiEvent.SocialAuthResult(
+                provider = LoginProvider.GOOGLE,
+                result = result,
+            ),
+        )
+    }
+
     private fun showGoogleSignInUnavailableDialog() {
         viewModel.onEvent(
             LoginUiEvent.SocialAuthResult(
@@ -506,6 +599,10 @@ internal class LoginViewModelTest {
         actions = mutableListOf<LoginUiAction>().also { collected ->
             backgroundScope.launch { viewModel.uiAction.collect { collected += it } }
         }
+    }
+
+    private companion object {
+        const val LEGAL_LINK_EVENT = "login_legal_link_clicked"
     }
 }
 

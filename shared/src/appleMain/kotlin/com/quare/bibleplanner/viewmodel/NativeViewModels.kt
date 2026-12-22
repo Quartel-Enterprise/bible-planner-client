@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -60,6 +61,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodePla
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodeSeriesViewModel
 import com.quare.bibleplanner.feature.episodes.presentation.viewmodel.EpisodesViewModel
 import com.quare.bibleplanner.feature.inappupdate.presentation.InAppUpdateViewModel
+import com.quare.bibleplanner.feature.legal.presentation.viewmodel.LegalDocumentViewModel
 import com.quare.bibleplanner.feature.login.presentation.LoginViewModel
 import com.quare.bibleplanner.feature.loginsyncnudge.presentation.viewmodel.LoginSyncNudgeViewModel
 import com.quare.bibleplanner.feature.loginwarning.presentation.viewmodel.LoginWarningViewModel
@@ -329,6 +331,12 @@ object NativeViewModels {
     fun createReleaseNotes(): ViewModelHolder<ReleaseNotesViewModel> = ViewModelHolder(ReleaseNotesViewModel::class) {
         KoinPlatform.getKoin().get()
     }
+
+    @Throws(Exception::class)
+    fun createLegalDocument(route: LegalDocumentNavRoute): ViewModelHolder<LegalDocumentViewModel> =
+        ViewModelHolder(LegalDocumentViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
 
     @Throws(Exception::class)
     fun createLogin(): ViewModelHolder<LoginViewModel> = ViewModelHolder(LoginViewModel::class) {

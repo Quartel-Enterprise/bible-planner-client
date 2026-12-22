@@ -43,6 +43,12 @@ final class LoginScreenModel {
         send(event)
     }
 
+    /// The text opens over the sheet, which steps aside and comes back as it was.
+    func openLegalDocument(_ page: LegalPage) {
+        guard !isClosing else { return }
+        send(LoginUiEventLegalLinkClick(page: page))
+    }
+
     func send(_ event: LoginUiEvent) {
         connection.viewModel?.onEvent(event: event)
     }

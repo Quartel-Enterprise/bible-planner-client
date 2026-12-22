@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.ShowUpdatePrompt
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
@@ -20,6 +21,7 @@ import com.quare.bibleplanner.core.model.route.DonationNavRoute
 import com.quare.bibleplanner.core.model.route.EditPlanStartDateNavRoute
 import com.quare.bibleplanner.core.model.route.EditProfileNavRoute
 import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
@@ -116,9 +118,17 @@ class ProfileViewModel internal constructor(
 
                     ProfileOptionItemType.STUDY_SUGGESTION -> goToRoute(StudySuggestionNavRoute)
 
-                    ProfileOptionItemType.PRIVACY_POLICY -> openLink(event.type, LegalUrl.PRIVACY_POLICY)
+                    ProfileOptionItemType.PRIVACY_POLICY -> openLegalPage(
+                        type = event.type,
+                        page = LegalPage.PRIVACY_POLICY,
+                        url = LegalUrl.PRIVACY_POLICY,
+                    )
 
-                    ProfileOptionItemType.TERMS -> openLink(event.type, LegalUrl.TERMS_OF_SERVICE)
+                    ProfileOptionItemType.TERMS -> openLegalPage(
+                        type = event.type,
+                        page = LegalPage.TERMS_OF_SERVICE,
+                        url = LegalUrl.TERMS_OF_SERVICE,
+                    )
 
                     ProfileOptionItemType.PRIVACY_OPTIONS -> privacyOptionsClick()
 
@@ -268,6 +278,27 @@ class ProfileViewModel internal constructor(
 
     private fun goToRoute(route: NavKey) {
         navigator.navigate(route)
+    }
+
+    // Why: the app draws the legal texts itself; the web opens the site's pages in another tab.
+    private fun openLegalPage(
+        type: ProfileOptionItemType,
+        page: LegalPage,
+        url: String,
+    ) {
+        if (platform == Platform.Web) {
+            openLink(
+                type = type,
+                url = url,
+            )
+        } else {
+            goToRoute(
+                LegalDocumentNavRoute(
+                    page = page,
+                    anchor = null,
+                ),
+            )
+        }
     }
 
     /*
