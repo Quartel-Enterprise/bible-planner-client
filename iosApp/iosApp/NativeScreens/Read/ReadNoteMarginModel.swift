@@ -38,6 +38,7 @@ final class ReadNoteMarginModel {
     @ObservationIgnored private let writing = ReadNoteMarginWriting()
     /// Goes up as each stroke starts.
     private(set) var strokeCount = 0
+    @ObservationIgnored var onWritingChange: (_ isWriting: Bool) -> Void = { _ in }
     #endif
 
     /// Follows the notes of `chapters`, whose text is `rows`, and lets go of those of any other.
@@ -349,6 +350,8 @@ extension ReadNoteMarginModel {
 
     /// Puts the tools away, as the person goes back to reading.
     func endWriting() {
+        // A stroke whose canvas went away mid-way may never tell its end.
+        onWritingChange(false)
         writing.putToolsAway()
     }
 
@@ -356,8 +359,9 @@ extension ReadNoteMarginModel {
         switch change {
         case .room:
             layOut(chapter)
-        case .stroke:
-            strokeCount += 1
+        case let .stroke(isWriting):
+            if isWriting { strokeCount += 1 }
+            onWritingChange(isWriting)
         case let .drawing(noteId, verseNumber, drawing):
             margins[chapter]?.connection.viewModel?.onEvent(
                 event: NoteMarginUiEventOnDrawingChange(noteId: noteId, verseNumber: verseNumber, noteDrawing: drawing)

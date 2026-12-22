@@ -11,8 +11,8 @@ final class ReadNoteMarginWriting {
     enum Change {
         /// The writing takes another height.
         case room
-        /// A stroke starts.
-        case stroke
+        /// A stroke starts or ends.
+        case stroke(isWriting: Bool)
         case drawing(noteId: String?, verseNumber: Int32, drawing: NoteDrawing)
         case tap(noteId: String)
     }
@@ -111,7 +111,7 @@ final class ReadNoteMarginWriting {
         canvas.onWritingChange = { [weak self] isWriting in
             self?.isWriting = isWriting
             self?.lastWrittenAt = .now
-            if isWriting { onChange(.stroke) }
+            onChange(.stroke(isWriting: isWriting))
         }
         canvas.canvas.onTap = { [weak self] in
             guard let self, !isWriting, lastWrittenAt.distance(to: .now) > Self.palmInterval else { return }

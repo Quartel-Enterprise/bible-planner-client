@@ -327,7 +327,12 @@ private struct ReadContent: View {
             }
             #endif
             .onChange(of: noteMarginRequest(chapters)) { _, _ in showNoteMargin(chapters) }
-            .onAppear { showNoteMargin(chapters) }
+            .onAppear {
+                #if os(iOS)
+                noteMargin.onWritingChange = placements.pencilStroke.noteWritingDidChange
+                #endif
+                showNoteMargin(chapters)
+            }
             .onDisappear { noteMargin.hide() }
             .onScrollGeometryChange(for: ReaderBarsOnScroll.Metrics.self) { geometry in
                 ReaderBarsOnScroll.Metrics(
