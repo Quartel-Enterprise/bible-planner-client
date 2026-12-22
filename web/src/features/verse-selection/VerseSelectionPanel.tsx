@@ -14,8 +14,9 @@ import { VerseSelectionContent } from './VerseSelectionContent'
  * Why: the verse selection panel over the shared VerseSelectionViewModel, through its presenter, a dialog route over the
  * reader that keeps the reader in place. Its presenter's dispose() clears the selection, so it lasts through
  * StrictMode's remount. The panel hides while a screen pushed over the reader (sharing, the paywall) covers it, keeping
- * its ViewModel, and until the drag that opened a phrase ends. Copy starts the clipboard write in its click, which Safari requires, and finishes it with the text the
- * ViewModel sends; the panel says the verses were copied once the browser's copy succeeds.
+ * its ViewModel, and until the drag that opened a phrase ends. Copy starts the clipboard write in its click, which
+ * Safari requires, and finishes it with the text the ViewModel sends; the panel says the verses were copied once the
+ * browser's copy succeeds.
  */
 export function VerseSelectionPanel() {
   const strings = useMessages().verseSelection

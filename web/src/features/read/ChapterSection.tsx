@@ -261,6 +261,10 @@ export const ChapterSection = memo(function ChapterSection({
     fontSize: `${String(settings.fontSize)}px`,
     lineHeight: readerLineHeight,
   }
+  // Why: the phrase's first and last verses get its handles, even past a verse in between that it takes nothing of.
+  const phraseIndexes = chapter.verses.flatMap((verse, index) => (verse.selectedPhrase != null ? [index] : []))
+  const phraseStartIndex = phraseIndexes.at(0)
+  const phraseEndIndex = phraseIndexes.at(-1)
   return (
     <section data-chapter-key={chapterKey(chapter)} aria-label={chapterTitle(chapter, bookNames, strings)}>
       <ChapterHeader
@@ -279,8 +283,8 @@ export const ChapterSection = memo(function ChapterSection({
             isFlashing={flashingVerses.has(verseElementId(chapter, verse.number))}
             // Why: only the verse being read gets the mark, so a new word draws that verse alone again.
             listening={listeningMark?.verseNumber === verse.number ? listeningMark : null}
-            hasPhraseStart={verse.selectedPhrase != null && !chapter.verses[index - 1]?.selectedPhrase}
-            hasPhraseEnd={verse.selectedPhrase != null && !chapter.verses[index + 1]?.selectedPhrase}
+            hasPhraseStart={index === phraseStartIndex}
+            hasPhraseEnd={index === phraseEndIndex}
             events={events}
           />
         ))}

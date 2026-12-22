@@ -33,12 +33,12 @@ function caretAt(x: number, y: number): Caret | null {
 }
 
 function offsetInText(text: Element, caret: Caret): number {
-  if (!text.contains(caret.node)) {
-    const isAfter = (text.compareDocumentPosition(caret.node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-    return isAfter ? text.textContent.length : 0
-  }
   const before = document.createRange()
   before.selectNodeContents(text)
+  // Why: a caret outside of the text is at its nearest end, also one in an element that holds it (the verse's line,
+  // after the note icon), which the order of the nodes alone would put before it.
+  const side = before.comparePoint(caret.node, caret.offset)
+  if (side !== 0) return side > 0 ? text.textContent.length : 0
   before.setEnd(caret.node, caret.offset)
   return before.toString().length
 }

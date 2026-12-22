@@ -18,7 +18,8 @@ class JsVerseNoteRoute internal constructor(
 /*
  * Why: TypeScript can't use the BookId or a Kotlin List, so the editor crosses as plain values. bookId is the BookId
  * name and verseNumbers the verses as the other UIs write them ("1-3, 5"); quote is the passage's text, empty until it
- * loads, and isPhraseQuote whether that is a phrase of the verses alone; text is the note, empty until a stored one loads, then what the user typed.
+ * loads, and isPhraseQuote whether that is a phrase of the verses alone; text is the note, empty until a stored one
+ * loads, then what the user typed.
  */
 class JsVerseNoteState internal constructor(
     val bookId: String,

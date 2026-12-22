@@ -8,6 +8,7 @@ import { ReadContent } from './ReadContent'
 import { revealSelectedPhrase } from './revealPhrase'
 import { aChapter, aState, aVerse, bookNames, fakeEvents } from './testData'
 import type { ReadState } from './model'
+import { versePointAt } from './versePosition'
 
 // "In the beginning God created the heavens and the earth." over "The earth was without form."
 function renderReader(state: ReadState = aState()) {
@@ -89,6 +90,34 @@ describe('selecting a phrase', () => {
 
     expect(events.handlePhraseDrag).not.toHaveBeenCalled()
     expect(events.handleVerseTextClick).toHaveBeenCalledExactlyOnceWith('GEN', 1, 1, 10)
+  })
+
+  it('takes a press that left the text and came back to its letter as a click on the word', () => {
+    const { events, words } = renderReader()
+
+    pointer('pointerDown', words(1), 8, 1)
+    pointer('pointerMove', window, 8, -5)
+    pointer('pointerMove', window, 8, 1)
+    pointer('pointerUp', window, 8, 1)
+    fireEvent.click(words(1), { detail: 1, clientX: 8, clientY: 1 })
+
+    expect(events.handlePhraseDrag).not.toHaveBeenCalled()
+    expect(events.handleVerseTextClick).toHaveBeenCalledExactlyOnceWith('GEN', 1, 1, 8)
+  })
+
+  it('reads a caret after the words, in the line that holds them, as the end of the text', () => {
+    renderReader()
+    const line = document.querySelector('[data-verse-line]')
+    if (!line) throw new Error('No verse line')
+    Object.assign(document, {
+      caretRangeFromPoint: () => {
+        const range = document.createRange()
+        range.setStart(line, line.childNodes.length)
+        return range
+      },
+    })
+
+    expect(versePointAt(900, 1)?.offset).toBe('In the beginning God created the heavens and the earth.'.length)
   })
 
   it('leaves the drag where it was while the pointer is off the text or in another chapter', () => {

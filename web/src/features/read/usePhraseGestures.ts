@@ -115,8 +115,10 @@ export function usePhraseGestures(
       if (!press) return
       window.clearTimeout(holdTimer)
       press.target?.removeEventListener('touchmove', stopScroll)
-      // Why: nor is a tap on a handle a click on the word it covers.
-      if (press.isHeld || press.isDragging || press.handle) isClickSpent = true
+      // Why: nor is a tap on a handle a click on the word it covers. A drag that never left the letter it began at
+      // reported nothing, so its click is still the click on that word.
+      const hasDragged = press.isDragging && press.lastEnd !== press.start
+      if (press.isHeld || hasDragged || press.handle) isClickSpent = true
       press = null
       setPhraseDragging(false)
     }

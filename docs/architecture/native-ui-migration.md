@@ -1090,8 +1090,7 @@ The reader's verse actions are dialog routes too. The verse selection panel (`sr
 the other UIs' non-modal panel does. From 80rem it stands beside the text and sets `--side-overlay-width`, which the
 reader gives up at its right; below that it is a card over the page's bottom, and a drawer there on a phone, and sets
 `--bottom-overlay-height`, which the reader pads its end with and the snackbar stands on (`useElementSizeVariable`, both).
-It hides while a screen
-pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
+It hides while a screen pushed over the reader covers it, and closes from its button or Escape, which it listens for on the whole page since
 clicking a verse leaves the focus on the verse. The forward history leaves it out, like the custom color removal
 (`BackStackController`): both act on state that leaves with them. Its presenter's `dispose()` clears the selection,
 so it is kept through StrictMode's remount (`usePresenter` with `isLasting`). A custom color applies on a click and asks for its
