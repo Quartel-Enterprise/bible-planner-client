@@ -161,7 +161,8 @@ extension NoteCanvasModel: PKToolPickerObserver {
 }
 
 /// The system's tool picker with only what the shared format stores: a pen in the theme's ink, a marker in a highlight
-/// color, and an eraser that takes whole strokes, since a stroke cut in two has no field for its mask.
+/// color, and an eraser that starts by taking whole strokes. Its own menu may offer one that takes only what it
+/// touches, which `NoteStrokeConverter` stores as the pieces left.
 private enum NoteToolPicker {
     /// The widths Android's canvas draws with.
     static let penWidth: CGFloat = 2.5

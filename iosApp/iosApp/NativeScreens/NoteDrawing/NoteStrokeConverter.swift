@@ -16,6 +16,8 @@ enum NoteStrokeConverter {
     private static let themeInk = PlatformColor.black
     private static let themeMarkerOpacity: CGFloat = 0.3
     private static let averageForce = 1.0
+    /// Between the points of a piece of a cut stroke, in canvas units: close enough that the line stays smooth.
+    private static let pieceStep: CGFloat = 2
     private static let uprightAltitude = Double.pi / 2
 
     static func ink(tool: NoteStrokeTool, color: (any HighlightColor)?) -> PKInk {
@@ -48,15 +50,43 @@ enum NoteStrokeConverter {
         )
     }
 
+    /// What is left of a stroke: the whole of it, or the pieces between the cuts of an eraser that takes only what it
+    /// touches, since the shared format has no field for a cut.
+    static func noteStrokes(from stroke: PKStroke, lineWidth: Double) -> [NoteStroke] {
+        guard stroke.mask != nil else {
+            return [
+                noteStroke(
+                    from: stroke,
+                    points: Array(stroke.path),
+                    curveKind: .splineControlPoints,
+                    lineWidth: lineWidth
+                ),
+            ]
+        }
+        return stroke.maskedPathRanges.map { range in
+            noteStroke(
+                from: stroke,
+                points: Array(stroke.path.interpolatedPoints(in: range, by: .distance(pieceStep))),
+                curveKind: .samples,
+                lineWidth: lineWidth
+            )
+        }.filter { !$0.strokePoints.isEmpty }
+    }
+
     /// The color comes from the tool, not from the ink: PencilKit gives back a color it has already resolved.
-    static func noteStroke(from stroke: PKStroke, lineWidth: Double) -> NoteStroke {
+    private static func noteStroke(
+        from stroke: PKStroke,
+        points: [PKStrokePoint],
+        curveKind: NoteStrokeCurveKind,
+        lineWidth: Double
+    ) -> NoteStroke {
         let isMarker = stroke.ink.inkType == .marker
         return NoteStroke(
             strokeTool: isMarker ? .marker : .pen,
             inkColor: isMarker ? markerColor : nil,
             lineWidth: lineWidth,
-            curveKind: .splineControlPoints,
-            strokePoints: stroke.path.map { point in
+            curveKind: curveKind,
+            strokePoints: points.map { point in
                 let location = point.location.applying(stroke.transform)
                 return NoteStrokePoint(
                     positionX: location.x,
@@ -81,14 +111,17 @@ struct NoteStrokeLedger {
     struct Key: Hashable {
         let seed: UInt32
         let creationDate: Date
+        /// The parts an eraser left, nil for a whole stroke: a cut stroke is no longer the one it came from.
+        let remainingRanges: [ClosedRange<CGFloat>]?
 
         init(_ stroke: PKStroke) {
             seed = stroke.randomSeed
             creationDate = stroke.path.creationDate
+            remainingRanges = stroke.mask == nil ? nil : stroke.maskedPathRanges
         }
     }
 
-    private var noteStrokes: [Key: NoteStroke] = [:]
+    private var noteStrokes: [Key: [NoteStroke]] = [:]
     private var nextSeed: UInt32 = 0
 
     /// The shared strokes as PencilKit's, remembered.
@@ -100,17 +133,17 @@ struct NoteStrokeLedger {
                 seed: nextSeed,
                 creationDate: Date(timeIntervalSinceReferenceDate: TimeInterval(nextSeed))
             )
-            noteStrokes[Key(pencilStroke)] = stroke
+            noteStrokes[Key(pencilStroke)] = [stroke]
             return pencilStroke
         })
     }
 
     /// The canvas' strokes as the shared ones. `lineWidth` is the width of the tool in hand, which drew the new ones.
     mutating func noteStrokes(from drawing: PKDrawing, lineWidth: Double) -> [NoteStroke] {
-        drawing.strokes.map { stroke in
+        drawing.strokes.flatMap { stroke in
             let key = Key(stroke)
             if let known = noteStrokes[key] { return known }
-            let converted = NoteStrokeConverter.noteStroke(from: stroke, lineWidth: lineWidth)
+            let converted = NoteStrokeConverter.noteStrokes(from: stroke, lineWidth: lineWidth)
             noteStrokes[key] = converted
             return converted
         }

@@ -4,7 +4,7 @@
 "edit_title" = "Edit note";
 "delete" = "Delete note";
 "delete_title" = "Delete the note on %1$@?";
-"delete_body" = "The text of this note will be deleted. The verses stay available in the reader.";
+"delete_body" = "This note will be deleted, with everything written in it. The verses stay available in the reader.";
 "delete_confirm" = "Delete";
 "delete_cancel" = "Cancel";
 "save" = "Save";

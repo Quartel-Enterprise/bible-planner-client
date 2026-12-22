@@ -4,7 +4,7 @@
 "edit_title" = "Editar anotação";
 "delete" = "Excluir anotação";
 "delete_title" = "Excluir a anotação de %1$@?";
-"delete_body" = "O texto desta anotação será excluído. Os versículos continuam disponíveis na leitura.";
+"delete_body" = "Esta anotação será excluída, com tudo o que foi escrito nela. Os versículos continuam disponíveis na leitura.";
 "delete_confirm" = "Excluir";
 "delete_cancel" = "Cancelar";
 "save" = "Salvar";

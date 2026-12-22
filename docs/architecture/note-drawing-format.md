@@ -70,8 +70,8 @@ and comes back unchanged.
 | `tipWidth`, `tipHeight` | `size` |
 | `tipOpacity`, `touchForce`, `penAzimuth`, `penAltitude` | `opacity`, `force`, `azimuth`, `altitude` |
 
-- Use the vector eraser (`PKEraserTool(.vector)`). The bitmap one leaves strokes with a `mask`, which the format has no
-  field for; a masked stroke would have to be split by its `maskedPathRanges`.
+- The vector eraser (`PKEraserTool(.vector)`) takes whole strokes. The bitmap one leaves strokes with a `mask`, which the
+  format has no field for: such a stroke is stored as one `samples` stroke for each of its `maskedPathRanges`.
 - PencilKit rounds what it keeps, and hands a stroke back after an edit, an undo or a redo with the `randomSeed` and
   `path.creationDate` it was given. That pair finds the `NoteStroke` it came from (`NoteStrokeLedger`).
 - The canvas zooms to `canvas_width` instead of scaling the strokes, so they stay in the note's own units.
