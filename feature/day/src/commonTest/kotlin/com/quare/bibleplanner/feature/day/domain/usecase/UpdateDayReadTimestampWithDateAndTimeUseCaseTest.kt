@@ -1,19 +1,21 @@
 package com.quare.bibleplanner.feature.day.domain.usecase
 
 import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
-import com.quare.bibleplanner.core.date.systemTimeZone
+import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.minutes
 
 internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
+    private val newYork = TimeZoneContext.System.get("America/New_York")
     private lateinit var useCase: UpdateDayReadTimestampWithDateAndTimeUseCase
     private lateinit var dayRepository: FakeDayRepository
 
@@ -24,7 +26,7 @@ internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
             daysWithNotesCount = 0,
         )
         useCase = UpdateDayReadTimestampWithDateAndTimeUseCase(
-            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase(),
+            getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { newYork },
             updateDayReadTimestamp = UpdateDayReadTimestampUseCase(dayRepository),
         )
     }
@@ -37,8 +39,13 @@ internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
             month = 3,
             day = 14,
         )
-        val expectedTimestamp = date.atStartOfDayIn(systemTimeZone).toEpochMilliseconds() +
-            (9 * 60 + 30).minutes.inWholeMilliseconds
+        val expectedTimestamp = LocalDateTime(
+            date = date,
+            time = LocalTime(
+                hour = 9,
+                minute = 30,
+            ),
+        ).toTimestampIn(newYork)
 
         // When
         useCase(
@@ -46,7 +53,10 @@ internal class UpdateDayReadTimestampWithDateAndTimeUseCaseTest {
             dayNumber = 2,
             readingPlanType = ReadingPlanType.CHRONOLOGICAL,
             selectedLocalDate = date,
-            eventDuration = (9 * 60 + 30).minutes,
+            timeOfDay = LocalTime(
+                hour = 9,
+                minute = 30,
+            ),
         )
 
         // Then

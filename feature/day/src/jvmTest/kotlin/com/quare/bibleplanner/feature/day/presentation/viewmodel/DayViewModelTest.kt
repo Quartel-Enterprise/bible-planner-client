@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetBooksFlowUseCase
 import com.quare.bibleplanner.core.date.ConvertTimestampToDatePickerInitialDateUseCase
 import com.quare.bibleplanner.core.date.ConvertUtcDateToLocalDateUseCase
 import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
-import com.quare.bibleplanner.core.date.systemTimeZone
+import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.daystudy.testing.FakeDayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -80,7 +80,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.AfterTest
@@ -91,12 +94,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DayViewModelTest {
+    private val newYork = TimeZoneContext.System.get("America/New_York")
     private val testDispatcher = StandardTestDispatcher()
     private val notesDebounce = 2.seconds
     private val blockedNotesCleanupDelay = 500.milliseconds
@@ -421,12 +424,17 @@ internal class DayViewModelTest {
             runCurrent()
 
             // Then
-            val expectedTimestamp = LocalDate(
-                year = 2026,
-                month = 2,
-                day = 3,
-            ).atStartOfDayIn(systemTimeZone)
-                .toEpochMilliseconds() + (14 * 60 + 30).minutes.inWholeMilliseconds
+            val expectedTimestamp = LocalDateTime(
+                date = LocalDate(
+                    year = 2026,
+                    month = 2,
+                    day = 3,
+                ),
+                time = LocalTime(
+                    hour = 14,
+                    minute = 30,
+                ),
+            ).toTimestampIn(newYork)
             assertEquals(
                 ReadStatusUpdate(
                     weekNumber = 1,
@@ -468,6 +476,36 @@ internal class DayViewModelTest {
 
         // Then
         assertTrue(dayRepository.readStatusUpdates.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a selected date WHEN confirming an hour no clock shows THEN saves nothing`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        awaitLoaded()
+        viewModel.onEvent(
+            DayUiEvent.OnDateSelected(
+                LocalDate(
+                    year = 2026,
+                    month = 2,
+                    day = 3,
+                ).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+        runCurrent()
+
+        // When
+        viewModel.onEvent(
+            DayUiEvent.OnEditReadDate(
+                hour = 24,
+                minute = 0,
+            ),
+        )
+        runCurrent()
+
+        // Then
+        assertTrue(dayRepository.readStatusUpdates.isEmpty())
+        assertNull(trackedParams(AnalyticsEventNames.READ_DATE_EDITED))
     }
 
     @Test
@@ -1127,7 +1165,7 @@ internal class DayViewModelTest {
             ),
             convertUtcDateToLocalDate = ConvertUtcDateToLocalDateUseCase(),
             updateDayReadTimestampWithDateAndTime = UpdateDayReadTimestampWithDateAndTimeUseCase(
-                getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase(),
+                getFinalTimestampAfterEdition = GetFinalTimestampAfterEditionUseCase { newYork },
                 updateDayReadTimestamp = UpdateDayReadTimestampUseCase(dayRepository),
             ),
             updateDayNotes = updateDayNotes,

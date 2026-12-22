@@ -46,9 +46,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class DayViewModel internal constructor(
@@ -222,7 +222,7 @@ class DayViewModel internal constructor(
     private fun onEditReadDate(event: DayUiEvent.OnEditReadDate) {
         val currentState = uiState.value as? DayUiState.Loaded ?: return
         val selectedLocalDate = currentState.datePickerUiState.selectedLocalDate ?: return
-        val eventDuration = event.toDuration()
+        val timeOfDay = event.toTimeOfDayOrNull() ?: return
 
         updateDatePickerState {
             it.copy(
@@ -243,7 +243,7 @@ class DayViewModel internal constructor(
                 dayNumber = dayNumber,
                 readingPlanType = readingPlanType,
                 selectedLocalDate = selectedLocalDate,
-                eventDuration = eventDuration,
+                timeOfDay = timeOfDay,
             )
         }
     }
@@ -326,7 +326,15 @@ class DayViewModel internal constructor(
         }
     }
 
-    private fun DayUiEvent.OnEditReadDate.toDuration(): Duration = (hour * 60 + minute).minutes
+    // Why: LocalTime throws on an hour or a minute no clock shows, and nothing above this launch would catch it.
+    private fun DayUiEvent.OnEditReadDate.toTimeOfDayOrNull(): LocalTime? = if (hour in 0..23 && minute in 0..59) {
+        LocalTime(
+            hour = hour,
+            minute = minute,
+        )
+    } else {
+        null
+    }
 
     private fun onNotesChanged(event: DayUiEvent.OnNotesChanged) {
         updateLoadedState { loaded ->
