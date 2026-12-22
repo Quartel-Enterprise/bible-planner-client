@@ -156,6 +156,15 @@ internal class ReadSelectionReader(
         offset = texts[verseNumber - 1].indexOf(word) + if (word.length > 1) 1 else 0,
     )
 
+    // The first point outside the word: a press on the outer half of its last letter is told as this offset too.
+    fun positionAfter(
+        verseNumber: Int,
+        word: String,
+    ): VersePosition = VersePosition(
+        verseNumber = verseNumber,
+        offset = texts[verseNumber - 1].indexOf(word) + word.length,
+    )
+
     private fun createChapter(chapterNumber: Int): ReadChapterUiModel {
         val base = readChapter(
             chapterNumber = chapterNumber,

@@ -8,4 +8,5 @@ internal class ReadListBindings(
     val visibleChapter: ReadChapterUiModel?,
     val listeningFollow: ListeningFollow,
     val verseTextPlacements: VerseTextPlacements,
+    val stylusStroke: StylusStrokeState,
 )

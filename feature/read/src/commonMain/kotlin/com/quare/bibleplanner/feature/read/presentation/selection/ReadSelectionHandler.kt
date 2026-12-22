@@ -242,14 +242,15 @@ internal class ReadSelectionHandler(
         val end = current.getPhraseEnd()
         selectionUseCases.selectPhrase(
             when (event.handle) {
+                // Why: a selection keeps the word its start is on, so the start has to be the handle that stays.
                 PhraseHandle.START -> chapters.getPhrase(
                     chapter = current.chapter,
-                    start = if (event.position < end) {
+                    start = end,
+                    end = if (event.position < end) {
                         event.position
                     } else {
                         end.copy(offset = end.offset - 1)
                     },
-                    end = end,
                 )
 
                 PhraseHandle.END -> chapters.getPhrase(

@@ -55,9 +55,10 @@ internal fun Modifier.phraseHandleDrag(
              * number, whose own taps and holds go on until the finger moves.
              */
             if (grab.isOnDot) down.consume()
+            val slop = viewConfiguration.getDragSlop(down.type)
             var isMoving = false
             trackPointer(down) { change ->
-                isMoving = isMoving || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                isMoving = isMoving || (change.position - down.position).getDistance() > slop
                 if (isMoving) {
                     coordinates.value
                         .toRootOrNull(change.position)

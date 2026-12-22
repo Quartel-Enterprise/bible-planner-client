@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListTitle
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
+import com.quare.bibleplanner.core.verseannotations.domain.model.NoteDrawingContent
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationGroupUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsUiEvent
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.OtherVersionAnnotationsUiModel
@@ -23,6 +24,7 @@ private const val OTHER_VERSIONS_KEY = "other-versions"
 internal fun AnnotationsList(
     groups: List<AnnotationGroupUiModel>,
     otherVersions: List<OtherVersionAnnotationsUiModel>,
+    noteDrawings: Map<String, NoteDrawingContent>,
     openMenuItemKey: String?,
     isWide: Boolean,
     onEvent: (AnnotationsUiEvent) -> Unit,
@@ -69,6 +71,7 @@ internal fun AnnotationsList(
                 ) {
                     AnnotationItemRow(
                         item = item,
+                        drawingContent = item.passage.note?.let { note -> noteDrawings[note.id] },
                         isMenuOpen = item.key == openMenuItemKey,
                         isWide = isWide,
                         onEvent = onEvent,

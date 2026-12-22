@@ -23,6 +23,7 @@ private val sideMargin = 24.dp
 fun BoundedDialog(
     onDismissRequest: () -> Unit,
     maxWidth: Dp,
+    isTapOutsideIgnored: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Why: read outside the dialog, whose own window only wraps what it holds.
@@ -33,7 +34,10 @@ fun BoundedDialog(
     }
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            dismissOnClickOutside = !isTapOutsideIgnored,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         Box(
             modifier = Modifier

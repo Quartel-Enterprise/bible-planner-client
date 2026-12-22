@@ -213,6 +213,19 @@ sealed interface AnnotationsUiEvent : UiEvent {
         )
     }
 
+    // Why: a row coming into view as the list scrolls isn't something the person did.
+    data class OnNoteDrawingShown(
+        val noteId: String,
+    ) : AnnotationsUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    data class OnNoteDrawingHidden(
+        val noteId: String,
+    ) : AnnotationsUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     private companion object {
         const val SOURCE_ROW = "row"
         const val SOURCE_MENU = "menu"

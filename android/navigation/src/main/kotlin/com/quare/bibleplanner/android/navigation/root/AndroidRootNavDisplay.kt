@@ -68,6 +68,7 @@ import com.quare.bibleplanner.android.designsystem.readerpane.LocalStudyPaneSupp
 import com.quare.bibleplanner.android.designsystem.readerpane.ReaderSidePaneState
 import com.quare.bibleplanner.android.designsystem.transition.LocalSharedTransitionScope
 import com.quare.bibleplanner.android.navigation.MainListPaneKey
+import com.quare.bibleplanner.android.navigation.root.scene.SheetWindowShape
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelFoldSplit
 import com.quare.bibleplanner.android.navigation.root.scene.StudyPanelScene
 import com.quare.bibleplanner.android.navigation.root.strategy.ListDetailPanelSceneStrategy
@@ -196,7 +197,14 @@ fun AndroidRootNavDisplay(
         // Why: wide alone would make a dialog of the day on a phone on its side, which has no height for one.
         val fitsWideDialog = isWide && maxHeight >= dayDialogMinHeight
         // Why: read through a state, so a rotation changes an open sheet's form without replacing its scene.
-        val isLandscape by rememberUpdatedState(maxWidth > maxHeight)
+        val sheetWindowShape by rememberUpdatedState(
+            when {
+                maxWidth <= maxHeight -> SheetWindowShape.PORTRAIT
+                isTabletop -> SheetWindowShape.TABLETOP
+                maxHeight < dayDialogMinHeight -> SheetWindowShape.SHORT_LANDSCAPE
+                else -> SheetWindowShape.LANDSCAPE
+            },
+        )
         // Why: standing like a laptop, a book takes the whole window and splits it at the hinge instead.
         val isSidePanelEnabled = !isTabletop &&
             ((maxWidth >= bookPanelMinWidth && maxHeight >= bookPanelMinHeight) || bookFold?.isHalfOpened == true)
@@ -268,7 +276,7 @@ fun AndroidRootNavDisplay(
                                     paneGap = bookPaneGap,
                                 )
                             },
-                            SheetSceneStrategy(isLandscape = { isLandscape }),
+                            SheetSceneStrategy(windowShape = { sheetWindowShape }),
                             DialogSceneStrategy(),
                             remember(fitsWideDialog) { WideDialogSceneStrategy(isEnabled = fitsWideDialog) },
                             remember(isStudyPaneShown, studyPanelFoldSplit) {

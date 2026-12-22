@@ -102,11 +102,11 @@ ktlint = disabled
 # name, so each list stays in the source sets where the interop calls are. EditorConfig merges no property across
 # sections, and has no continuation lines.
 [{src/androidMain/**,**/src/androidMain/**,src/androidTest/**,**/src/androidTest/**}]
-ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication onProvideKeyboardShortcuts postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
+ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication obtain onProvideKeyboardShortcuts postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
 
 # Android modules and the agent CLI
 [{src/main/**,**/src/main/**}]
-ktlint_quare_named_arguments_ignored_callees = KeyboardShortcutInfo PrintStream RemoteAction compress createBitmap decodeByteArray drawBitmap fromParts getBroadcast getQuantityString registerReceiver set
+ktlint_quare_named_arguments_ignored_callees = KeyboardShortcutInfo PrintStream RemoteAction compress createBitmap decodeByteArray drawBitmap fromParts getBroadcast getHistoricalAxisValue getQuantityString registerReceiver set
 
 [{src/jvmMain/**,**/src/jvmMain/**,src/jvmTest/**,**/src/jvmTest/**,src/test/**,**/src/test/**}]
 ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream drawImage fillRect getSubimage write

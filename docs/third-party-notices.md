@@ -21,3 +21,8 @@ app's own Instagram accounts.
 The web's calendar with a pencil (`web/src/components/CalendarEditIcon.tsx`) is drawn in the style of
 [Lucide](https://github.com/lucide-icons/lucide)'s `calendar` and `file-pen` icons, with paths adapted
 from them (ISC license).
+
+Android draws handwritten notes with [androidx.ink](https://developer.android.com/jetpack/androidx/releases/ink)
+(Apache 2.0, with no `NOTICE` file in its artifacts). The pen, marker and eraser icons of its toolbar
+(`android/note_drawing/src/main/res/drawable`) are `ink_pen`, `ink_highlighter` and `ink_eraser` of
+[Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE` file).

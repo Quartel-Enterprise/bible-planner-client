@@ -40,6 +40,7 @@
     <string name="read_mark_as_read">Mark as Read</string>
     <string name="read_next_chapter">Next</string>
     <string name="read_open_verse_note">Open note</string>
+    <string name="read_open_handwritten_verse_note">Open handwritten note</string>
     <string name="read_paused_progress">Paused %1$s%%</string>
     <string name="read_previous_chapter">Previous</string>
     <string name="read_reader_appearance">Reading appearance</string>

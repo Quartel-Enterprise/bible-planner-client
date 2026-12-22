@@ -243,7 +243,11 @@ export interface ReadMessages {
   openHandwrittenNote: string
   phraseHighlighted: string
   undoPhraseHighlight: string
+  /** The hint for a touch screen, and for a mouse. */
   phraseHint: string
+  phraseHintMouse: string
+  /** Read by screen readers alone, before the text. */
+  phraseKeyboardHelp: string
   dismissPhraseHint: string
   studyCardTitle: string
   studyCardSubtitle: string
@@ -954,6 +958,9 @@ export const messages: Record<Locale, Messages> = {
       phraseHighlighted: 'Phrase highlighted',
       undoPhraseHighlight: 'Undo',
       phraseHint: 'Hold a word to highlight just a phrase.',
+      phraseHintMouse: 'Drag over the text to highlight just a phrase.',
+      phraseKeyboardHelp:
+        'To select just a phrase, focus a verse and press Shift with the right or left arrow. Add Alt to move where the phrase starts.',
       dismissPhraseHint: 'Got it',
       studyCardTitle: 'Study this chapter',
       studyCardSubtitle: 'Summary, context and reflections · AI',
@@ -2557,6 +2564,9 @@ export const messages: Record<Locale, Messages> = {
       phraseHighlighted: 'Trecho destacado',
       undoPhraseHighlight: 'Desfazer',
       phraseHint: 'Segure numa palavra para destacar só um trecho.',
+      phraseHintMouse: 'Arraste sobre o texto para destacar só um trecho.',
+      phraseKeyboardHelp:
+        'Para selecionar só um trecho, vá até um versículo e pressione Shift com a seta para a direita ou para a esquerda. Use também Alt para mudar o início do trecho.',
       dismissPhraseHint: 'Entendi',
       studyCardTitle: 'Estudar este capítulo',
       studyCardSubtitle: 'Resumo, contexto e reflexões · IA',
@@ -4176,6 +4186,9 @@ export const messages: Record<Locale, Messages> = {
       phraseHighlighted: 'Fragmento resaltado',
       undoPhraseHighlight: 'Deshacer',
       phraseHint: 'Mantén pulsada una palabra para resaltar solo un fragmento.',
+      phraseHintMouse: 'Arrastra sobre el texto para resaltar solo un fragmento.',
+      phraseKeyboardHelp:
+        'Para seleccionar solo un fragmento, ve a un versículo y presiona Shift con la flecha derecha o izquierda. Agrega Alt para cambiar el inicio del fragmento.',
       dismissPhraseHint: 'Entendido',
       studyCardTitle: 'Estudiar este capítulo',
       studyCardSubtitle: 'Resumen, contexto y reflexiones · IA',
