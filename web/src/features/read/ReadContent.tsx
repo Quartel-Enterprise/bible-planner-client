@@ -387,7 +387,7 @@ export function ReadContent({ state, bookNames, events, listening = null, listen
   })
 
   const quote = phraseQuote(chapters)
-  usePhraseGestures(rootRef, chapters, state.phraseSelection, events)
+  usePhraseGestures(rootRef, chapters, state.phraseSelection, events, isTopScreen)
 
   const player = listening?.player
   const follow = useListeningFollow(listeningVerseId(player, chapters), isTopScreen)

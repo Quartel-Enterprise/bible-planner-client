@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
 import { clamp } from '@/lib/clamp'
+import { isInDialog } from '@/lib/isInDialog'
 import { chapterKey } from './format'
 import { setPhraseDragging } from './phraseDrag'
 import { phraseKeyMove, phraseQuote } from './phraseKeys'
@@ -74,10 +75,12 @@ export function usePhraseGestures(
   chapters: readonly ReadChapter[],
   phraseSelection: ReadPhraseSelection | null | undefined,
   events: ReadEvents,
+  /** False while another screen covers the reader, which stays in the page below it. */
+  isTopScreen: boolean,
 ): void {
-  const current = useRef({ chapters, phraseSelection, events })
+  const current = useRef({ chapters, phraseSelection, events, isTopScreen })
   useEffect(() => {
-    current.current = { chapters, phraseSelection, events }
+    current.current = { chapters, phraseSelection, events, isTopScreen }
   })
   useEffect(() => {
     const text = textRef.current
@@ -94,6 +97,14 @@ export function usePhraseGestures(
       // Why: a drag beside the column goes on along its lines, all of which are as wide as the first.
       const column = text.querySelector(verseLineSelector)?.getBoundingClientRect()
       return versePointAt(column ? clamp(x, column.left + 1, column.right - 1) : x, y)
+    }
+
+    const capture = (pointerId: number) => {
+      try {
+        text.setPointerCapture(pointerId)
+      } catch {
+        // Why: it throws for a pointer that just left; the window hears the end of the press all the same.
+      }
     }
 
     const stopScroll = (event: Event) => {
@@ -134,6 +145,8 @@ export function usePhraseGestures(
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return
       endPress()
+      // Why: a Ctrl+click opens the menu on a Mac.
+      if (event.ctrlKey) return
       isClickSpent = false
       const handle = event.target.closest<HTMLElement>(phraseHandleSelector)
       if (!handle && (event.target.closest('button') || !event.target.closest(verseLineSelector))) return
@@ -167,7 +180,7 @@ export function usePhraseGestures(
         pressed.isHeld = true
         setPhraseDragging(true)
         // Why: the pointer goes on being heard here after the word under it is drawn again.
-        text.setPointerCapture(pressed.pointerId)
+        capture(pressed.pointerId)
         current.current.events.handleVerseTextHold(start.bookId, start.chapterNumber, start.verseNumber, start.offset)
       }, holdMillis)
     }
@@ -191,7 +204,7 @@ export function usePhraseGestures(
           return
         }
         press.isDragging = true
-        if (press.handle) text.setPointerCapture(press.pointerId)
+        if (press.handle) capture(press.pointerId)
         setPhraseDragging(true)
       }
       report(press)
@@ -256,20 +269,22 @@ export function usePhraseGestures(
       else sender.handlePhraseHandleMove(bookId, chapterNumber, move.isStart, verseNumber, offset)
     }
 
-    const quoteToCopy = (): string | null => {
+    const quoteToCopy = (target: EventTarget | null): string | null => {
+      // Why: a copy asked from another screen or a dialog over the reader is about what is there.
+      if (!current.current.isTopScreen || isInDialog(target)) return null
       const selection = window.getSelection()
       if (isEditing() || (selection && !selection.isCollapsed)) return null
       return phraseQuote(current.current.chapters)
     }
     const onCopy = (event: ClipboardEvent) => {
-      const quote = quoteToCopy()
+      const quote = quoteToCopy(event.target)
       if (quote === null || event.defaultPrevented) return
       event.clipboardData?.setData('text/plain', quote)
       event.preventDefault()
     }
     // Why: Safari sends no copy with nothing selected by the browser unless this says there is something to copy.
     const onBeforeCopy = (event: Event) => {
-      if (quoteToCopy() !== null) event.preventDefault()
+      if (quoteToCopy(event.target) !== null) event.preventDefault()
     }
 
     text.addEventListener('pointerdown', onPointerDown)
@@ -282,6 +297,7 @@ export function usePhraseGestures(
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerEnd)
     window.addEventListener('pointercancel', onPointerEnd)
+    window.addEventListener('blur', endPress)
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('click', onAnyClick, { capture: true })
     window.addEventListener('dblclick', onDoubleClick)
@@ -298,6 +314,7 @@ export function usePhraseGestures(
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerEnd)
       window.removeEventListener('pointercancel', onPointerEnd)
+      window.removeEventListener('blur', endPress)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('click', onAnyClick, { capture: true })
       window.removeEventListener('dblclick', onDoubleClick)

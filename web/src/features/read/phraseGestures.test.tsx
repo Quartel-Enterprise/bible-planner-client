@@ -1,6 +1,7 @@
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { layOutVerses } from './fakeTextLayout'
 import { setPhraseDragging, useShownAfterPhraseDrag } from './phraseDrag'
 import { ReadContent } from './ReadContent'
@@ -254,6 +255,25 @@ describe('selecting a phrase', () => {
       renderReader(aPhraseState(3, 16))
 
       expect(copy()).toEqual({ isLeftToBrowser: false, text: 'the beginning' })
+    })
+
+    it('leaves the copy to a dialog over the reader, and to a screen that covers it', () => {
+      const state = aPhraseState(3, 16)
+      const { unmount } = renderReader(state)
+      const dialog = document.createElement('div')
+      dialog.setAttribute('role', 'dialog')
+      document.body.append(dialog)
+      expect(copy().isLeftToBrowser).toBe(true)
+      dialog.remove()
+      expect(copy().isLeftToBrowser).toBe(false)
+      unmount()
+
+      render(
+        <ScreenVisibilityContext value={false}>
+          <ReadContent state={state} bookNames={bookNames} events={fakeEvents()} />
+        </ScreenVisibilityContext>,
+      )
+      expect(copy().isLeftToBrowser).toBe(true)
     })
 
     it('leaves the copy to the browser with no phrase, or with a selection of its own', () => {

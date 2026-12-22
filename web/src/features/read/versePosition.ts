@@ -19,7 +19,7 @@ interface Caret {
 
 /** The page as an older browser has it, with one of the two. */
 interface CaretSource {
-  readonly caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+  readonly caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node | null; offset: number } | null
   readonly caretRangeFromPoint?: (x: number, y: number) => Range | null
 }
 
@@ -27,7 +27,7 @@ interface CaretSource {
 function caretAt(x: number, y: number): Caret | null {
   const page = document as CaretSource
   const position = page.caretPositionFromPoint?.(x, y)
-  if (position) return { node: position.offsetNode, offset: position.offset }
+  if (position?.offsetNode) return { node: position.offsetNode, offset: position.offset }
   const range = page.caretRangeFromPoint?.(x, y)
   return range ? { node: range.startContainer, offset: range.startOffset } : null
 }
