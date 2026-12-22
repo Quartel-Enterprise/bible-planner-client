@@ -83,7 +83,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the device's time zone WHEN editing to a time THEN lands on that local time`() {
+    fun `GIVEN the time zone of the device WHEN editing to a time THEN lands on that local time`() {
         // Given
         prepareScenario(timeZoneProvider = SystemTimeZoneProvider())
         val ordinaryDay = LocalDate.parse("2024-03-15")
@@ -102,7 +102,7 @@ internal class GetFinalTimestampAfterEditionUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the device's time zone WHEN editing only the date THEN lands on the start of that day`() {
+    fun `GIVEN the time zone of the device WHEN editing only the date THEN lands on the start of that day`() {
         // Given
         prepareScenario(timeZoneProvider = SystemTimeZoneProvider())
         val ordinaryDay = LocalDate.parse("2024-03-15")
