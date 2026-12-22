@@ -46,24 +46,18 @@ private val namedKeyCodes = mapOf(
     "home" to KeyEvent.KEYCODE_MOVE_HOME,
     "end" to KeyEvent.KEYCODE_MOVE_END,
 )
-private val systemShortcuts = setOf(
-    EpisodePlayerShortcut.MUTE,
-    EpisodePlayerShortcut.VOLUME_UP,
-    EpisodePlayerShortcut.VOLUME_DOWN,
-)
 
 internal val LocalStageKeySkip = compositionLocalOf<StageKeySkip?> { null }
 
-// Why: the volume and mute belong to the device, theater mode needs two columns, and full screen a video.
+// Why: theater mode needs two columns, and full screen a video.
 internal fun EpisodePlayerUiState.Loaded.getSupportedShortcuts(
     hasTheaterMode: Boolean,
     hasFullScreen: Boolean,
 ): List<EpisodePlayerShortcutUiModel> = shortcuts.filter { model ->
     when (model.shortcut) {
-        in systemShortcuts -> false
         EpisodePlayerShortcut.THEATER_MODE -> hasTheaterMode
         EpisodePlayerShortcut.FULL_SCREEN -> hasFullScreen
-        else -> model.keys.isNotEmpty()
+        else -> true
     }
 }
 
@@ -130,7 +124,7 @@ private fun Modifier.onEscapeKey(onEscape: (() -> Unit)?): Modifier = onKeyEvent
  * its place, so "?" and "<" work on any keyboard. Null for one that is never the player's: a command of the system
  * (Ctrl, Alt, Meta), an accent that waits for its letter, or a key like Tab.
  */
-private fun KeyEvent.toShortcutKeyOrNull(): String? {
+internal fun KeyEvent.toShortcutKeyOrNull(): String? {
     if (isCtrlPressed || isMetaPressed) return null
     val prefix = if (isShiftPressed) SHIFT_KEY_PREFIX else ""
     val namedKey = namedKeyCodes.entries.firstOrNull { (_, code) -> code == keyCode }?.key

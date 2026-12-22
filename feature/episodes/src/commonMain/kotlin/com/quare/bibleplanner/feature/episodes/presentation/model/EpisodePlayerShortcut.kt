@@ -124,6 +124,13 @@ enum class EpisodePlayerShortcut(
     val key: String
         get() = name.lowercase()
 
+    /*
+     * Why: the person can give another key to any shortcut but the ten digits, one line of the list for all of them, the
+     * arrows that also scroll the page, and the key that opens the list, so there is always a way back to it.
+     */
+    val isEditable: Boolean
+        get() = this != SEEK_TO_PERCENT && this != VOLUME_UP && this != VOLUME_DOWN && this != SHORTCUTS_LIST
+
     // Why: how far the key skips, back when negative, which the stage shows too; null for a key that doesn't skip.
     val skippedSeconds: Int?
         get() = when (this) {

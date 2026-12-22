@@ -12,6 +12,7 @@ internal class FakeSettingsRepository(
     val settings = MutableStateFlow(initial)
     val isEpisodeAutoPlayEnabled = MutableStateFlow(true)
     val isEpisodeTheaterModeEnabled = MutableStateFlow(false)
+    val episodeShortcutKeys = MutableStateFlow(emptyMap<String, List<String>>())
 
     override fun observe(): Flow<ChapterListeningSettingsModel> = settings
 
@@ -37,5 +38,11 @@ internal class FakeSettingsRepository(
 
     override suspend fun setEpisodeTheaterModeEnabled(isEnabled: Boolean) {
         isEpisodeTheaterModeEnabled.value = isEnabled
+    }
+
+    override fun observeEpisodeShortcutKeys(): Flow<Map<String, List<String>>> = episodeShortcutKeys
+
+    override suspend fun setEpisodeShortcutKeys(keys: Map<String, List<String>>) {
+        episodeShortcutKeys.value = keys
     }
 }

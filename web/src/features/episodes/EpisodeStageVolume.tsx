@@ -29,7 +29,7 @@ export function MuteButton({ events, className }: { events: EpisodePlayerEvents;
   return (
     <StageIconButton
       label={volume.isMuted ? strings.unmute : strings.mute}
-      shortcut="M"
+      shortcut="mute"
       className={className}
       onClick={() => {
         toggleEpisodeMute(events)

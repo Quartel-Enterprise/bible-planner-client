@@ -65,4 +65,5 @@ internal fun loadedPlayerState(): EpisodePlayerUiState.Loaded = EpisodePlayerUiS
     shareLinkAtPosition = null,
     pendingCelebrationEpisodeCount = null,
     shortcuts = emptyList(),
+    shortcutEdit = null,
 )

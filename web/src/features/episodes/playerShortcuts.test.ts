@@ -78,10 +78,12 @@ describe('supportedShortcuts', () => {
     expect(names).toHaveLength(aPlayer().shortcuts.length - 4)
   })
 
-  it('leaves out a shortcut with no key', () => {
-    const shortcuts = [{ shortcut: 'mute', group: 'picture_and_sound', keys: [] }]
+  it('keeps a shortcut whose key another one took, so the list can give it a new one', () => {
+    const shortcuts = [
+      { shortcut: 'mute', group: 'picture_and_sound', keys: [], isEditable: true, emptySlotCount: 1 },
+    ]
 
-    expect(supportedShortcuts(shortcuts, { hasFullScreen: true, hasTheater: true, hasVolume: true })).toEqual([])
+    expect(supportedShortcuts(shortcuts, { hasFullScreen: true, hasTheater: true, hasVolume: true })).toEqual(shortcuts)
   })
 })
 

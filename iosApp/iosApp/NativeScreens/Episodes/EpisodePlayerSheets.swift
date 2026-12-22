@@ -13,6 +13,8 @@ struct EpisodePlayerSettingsSheet: View {
     let strings: EpisodePlayerText
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
+    @State private var hasKeyboard = false
+
     var body: some View {
         SheetNavigation(
             title: title,
@@ -24,7 +26,15 @@ struct EpisodePlayerSettingsSheet: View {
             }
         }
         .environment(\.locale, strings.locale)
-        .onEscapeKey { onEvent(EpisodePlayerUiEventOnSheetDismiss.shared) }
+        .onEscapeKey {
+            // A key being changed is left as it was first, and then the sheet closes.
+            if state.shortcutEdit == nil {
+                onEvent(EpisodePlayerUiEventOnSheetDismiss.shared)
+            } else {
+                onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared)
+            }
+        }
+        .modifier(HardwareKeyboardReader(isConnected: $hasKeyboard))
         .presentationDetents([.medium, .large])
         #if os(macOS)
         .frame(minWidth: 360, idealWidth: 400, minHeight: 300, idealHeight: sheet == .shortcuts ? 560 : 360)
@@ -76,7 +86,13 @@ struct EpisodePlayerSettingsSheet: View {
                 }
             }
         case .shortcuts:
-            EpisodePlayerShortcutsList(shortcuts: shortcuts, strings: strings)
+            EpisodePlayerShortcutsList(
+                shortcuts: shortcuts,
+                edit: state.shortcutEdit,
+                isAnyChanged: state.isAnyShortcutChanged,
+                strings: strings,
+                onEvent: onEvent
+            )
         }
     }
 
@@ -100,6 +116,8 @@ struct EpisodePlayerSettingsSheet: View {
             toggleRow("audio_only", systemImage: "headphones", isOn: state.isAudioOnly) { isEnabled in
                 onEvent(EpisodePlayerUiEventOnAudioOnlyToggle(isEnabled: isEnabled))
             }
+            // The keys are changed by pressing them, so without a keyboard there is nothing to do there.
+            if hasKeyboard { valueRow("shortcuts", systemImage: "keyboard", value: "", sheet: .shortcuts) }
         }
     }
 

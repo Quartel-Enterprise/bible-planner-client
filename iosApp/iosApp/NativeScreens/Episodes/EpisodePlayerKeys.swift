@@ -74,6 +74,8 @@ struct EpisodePlayerKey: Hashable {
         case "space": (cap, spoken) = (strings.text("key_space"), strings.text("key_space"))
         case "left": (cap, spoken) = ("←", strings.text("key_left"))
         case "right": (cap, spoken) = ("→", strings.text("key_right"))
+        case "up": (cap, spoken) = ("↑", strings.text("key_up"))
+        case "down": (cap, spoken) = ("↓", strings.text("key_down"))
         case "home": (cap, spoken) = ("Home", "Home")
         case "end": (cap, spoken) = ("End", "End")
         default: (cap, spoken) = (base.uppercased(), base.uppercased())
@@ -83,32 +85,35 @@ struct EpisodePlayerKey: Hashable {
 }
 
 extension EpisodePlayerUiStateLoaded {
-    /// The shortcuts that work here: the volume belongs to the device, theater mode to a page with two columns, and
-    /// full screen to an episode with a video.
+    /// The shortcuts that work here: theater mode belongs to a page with two columns, and full screen to an episode with
+    /// a video.
     func supportedShortcuts(hasTheaterMode: Bool, hasFullScreen: Bool) -> [EpisodePlayerShortcutUiModel] {
         shortcuts.filter { item in
             switch item.shortcut {
-            case .mute, .volumeUp, .volumeDown: false
             case .theaterMode: hasTheaterMode
             case .fullScreen: hasFullScreen
-            default: !item.keys.isEmpty
+            default: true
             }
         }
     }
 }
 
-/// The player on screen, for the app's menu: which shortcuts it can do now, and what does them. Empty while no player is
+/// The player on screen, for the app's menu: which shortcuts it can do now, with their keys, and what does them. Empty while no player is
 /// on top, or one of its sheets is open, which greys the menu out.
 @Observable
 final class EpisodePlayerCommandTarget {
     static let shared = EpisodePlayerCommandTarget()
 
-    private(set) var shortcuts: Set<EpisodePlayerShortcut> = []
+    private(set) var shortcuts: [EpisodePlayerShortcutUiModel] = []
     @ObservationIgnored private var onPress: ((EpisodePlayerShortcut, Bool) -> Void)?
     /// The player the target belongs to, so one that leaves late doesn't take it from the next.
     @ObservationIgnored private var owner: UUID?
 
-    func set(owner: UUID, shortcuts: Set<EpisodePlayerShortcut>, onPress: @escaping (EpisodePlayerShortcut, Bool) -> Void) {
+    func set(
+        owner: UUID,
+        shortcuts: [EpisodePlayerShortcutUiModel],
+        onPress: @escaping (EpisodePlayerShortcut, Bool) -> Void
+    ) {
         guard !shortcuts.isEmpty else {
             clear(owner: owner)
             return
@@ -169,14 +174,13 @@ private struct EpisodePlayerCommandButton: View {
     }
 
     var body: some View {
-        let isEnabled = target.shortcuts.contains(shortcut)
-        let key = shortcut.defaultKeys.first.map { EpisodePlayerKey(name: $0) }
+        let item = target.shortcuts.first { $0.shortcut == shortcut }
         Button(strings.shortcut(shortcut)) { target.press(shortcut) }
             // Only while the player can use it: a disabled item keeps its key from the rest of the app all the same, and
             // the arrows would stop moving the cursor in every text field.
-            .keyboardShortcut(isEnabled ? key?.keyboardShortcut : nil)
+            .keyboardShortcut(item?.keys.first.flatMap { EpisodePlayerKey(name: $0).keyboardShortcut })
             .buttonRepeatBehavior(shortcut.isRepeatable ? .enabled : .disabled)
-            .disabled(!isEnabled)
+            .disabled(item == nil)
     }
 }
 
@@ -254,8 +258,8 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             // menu's items, which show the same keys, don't act on them again.
             .background(WindowKeyMonitor(includesControls: true, onKey: handleWindowKey))
             #endif
-            .onChange(of: shortcuts.map(\.shortcut), initial: true) { _, supported in
-                EpisodePlayerCommandTarget.shared.set(owner: owner, shortcuts: Set(supported)) { [latest] shortcut, isRepeat in
+            .onChange(of: shortcuts, initial: true) { _, supported in
+                EpisodePlayerCommandTarget.shared.set(owner: owner, shortcuts: supported) { [latest] shortcut, isRepeat in
                     latest.onPress?(shortcut, isRepeat)
                 }
             }
@@ -364,55 +368,4 @@ struct EpisodeKeySkip: Equatable {
 
 extension EnvironmentValues {
     @Entry var episodeKeySkip: EpisodeKeySkip?
-}
-
-/// The list of the player's keys, grouped as the shared shortcuts are.
-struct EpisodePlayerShortcutsList: View {
-    private static let digitsCap = "0–9"
-
-    let shortcuts: [EpisodePlayerShortcutUiModel]
-    let strings: EpisodePlayerText
-
-    var body: some View {
-        section("shortcuts_playback", group: .playback)
-        section("shortcuts_picture", group: .pictureAndSound)
-    }
-
-    private func section(_ titleKey: String, group: EpisodePlayerShortcutGroup) -> some View {
-        Section(strings.text(titleKey)) {
-            ForEach(shortcuts.filter { $0.shortcut.group == group }, id: \.shortcut.name) { item in
-                LabeledContent(strings.shortcut(item.shortcut)) {
-                    HStack(spacing: 6) {
-                        ForEach(Array(caps(of: item).enumerated()), id: \.offset) { index, caps in
-                            if index > 0 { Text(strings.text("key_or")) }
-                            HStack(spacing: 4) {
-                                ForEach(caps.texts, id: \.self) { text in KeyCap(text: text) }
-                            }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(caps.spoken)
-                        }
-                    }
-                    .font(.footnote)
-                }
-            }
-        }
-    }
-
-    private func caps(of item: EpisodePlayerShortcutUiModel) -> [(texts: [String], spoken: String)] {
-        if item.shortcut == .seekToPercent { return [([Self.digitsCap], strings.text("key_digits"))] }
-        return item.keys.map { EpisodePlayerKey(name: $0).caps(strings: strings) }
-    }
-}
-
-private struct KeyCap: View {
-    let text: String
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 7)
-            .frame(minWidth: 26, minHeight: 24)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-    }
 }

@@ -1,0 +1,258 @@
+import GameController
+import Shared
+import SwiftUI
+
+/// The list of the player's keys, grouped as the shared shortcuts are. A key that can change is a button: the next key
+/// pressed takes its place, unless the player can't use it or another shortcut has it, which the row then says.
+struct EpisodePlayerShortcutsList: View {
+    let shortcuts: [EpisodePlayerShortcutUiModel]
+    let edit: EpisodePlayerShortcutEditUiModel?
+    let isAnyChanged: Bool
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    var body: some View {
+        Section {
+            rows(of: .playback)
+        } header: {
+            Text(strings.text("shortcuts_playback"))
+        } footer: {
+            Text(strings.text("shortcuts_hint"))
+        }
+        Section(strings.text("shortcuts_picture")) {
+            rows(of: .pictureAndSound)
+        }
+        Section {
+            Button(strings.text("shortcuts_restore")) {
+                onEvent(EpisodePlayerShortcutEditUiEventOnRestoreDefaultsClick.shared)
+            }
+            .disabled(!isAnyChanged)
+        }
+    }
+
+    private func rows(of group: EpisodePlayerShortcutGroup) -> some View {
+        ForEach(shortcuts.filter { $0.shortcut.group == group }, id: \.shortcut.name) { item in
+            EpisodePlayerShortcutRow(
+                item: item,
+                edit: edit?.shortcut == item.shortcut ? edit : nil,
+                strings: strings,
+                onEvent: onEvent
+            )
+        }
+    }
+}
+
+private struct EpisodePlayerShortcutRow: View {
+    private static let digitsCap = "0–9"
+
+    let item: EpisodePlayerShortcutUiModel
+    let edit: EpisodePlayerShortcutEditUiModel?
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    /// The keys, and nil for each one another shortcut took.
+    private var slots: [String?] {
+        item.keys + Array(repeating: nil, count: Int(item.emptySlotCount))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LabeledContent(strings.shortcut(item.shortcut)) {
+                HStack(spacing: 6) {
+                    if item.shortcut == .seekToPercent {
+                        KeyCaps(texts: [Self.digitsCap])
+                            .accessibilityLabel(strings.text("key_digits"))
+                    } else {
+                        ForEach(Array(slots.enumerated()), id: \.offset) { index, key in
+                            if index > 0 { Text(strings.text("key_or")) }
+                            slot(key, isEdited: edit != nil && index == slots.firstIndex(of: edit?.key))
+                        }
+                    }
+                }
+                .font(.footnote)
+            }
+            if let edit { EpisodePlayerShortcutEditMessage(edit: edit, strings: strings, onEvent: onEvent) }
+        }
+    }
+
+    @ViewBuilder
+    private func slot(_ key: String?, isEdited: Bool) -> some View {
+        if isEdited {
+            EpisodePlayerNewKey(isConflict: edit?.refusal is EpisodePlayerShortcutRefusalConflict, strings: strings, onEvent: onEvent)
+        } else if item.shortcut.isEditable {
+            Button {
+                onEvent(EpisodePlayerShortcutEditUiEventOnKeyClick(shortcut: item.shortcut, key: key))
+            } label: {
+                keyLabel(key)
+                    .contentShape(Rectangle())
+            }
+            // Borderless, or a tap on the row would press every key in it.
+            .buttonStyle(.borderless)
+            .help(strings.text("shortcut_change_key"))
+            .accessibilityLabel("\(strings.shortcut(item.shortcut)): \(spokenKey(key))")
+            .accessibilityHint(strings.text("shortcut_change_key"))
+        } else {
+            keyLabel(key)
+                .accessibilityLabel(spokenKey(key))
+        }
+    }
+
+    @ViewBuilder
+    private func keyLabel(_ key: String?) -> some View {
+        if let key {
+            KeyCaps(texts: EpisodePlayerKey(name: key).caps(strings: strings).texts)
+        } else {
+            Text(strings.text("shortcut_no_key"))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func spokenKey(_ key: String?) -> String {
+        key.map { EpisodePlayerKey(name: $0).caps(strings: strings).spoken } ?? strings.text("shortcut_no_key")
+    }
+}
+
+/// Where the new key is waited for. It reads the key before the list does, so the arrows don't scroll it. Return answers
+/// "Replace" to a conflict, and Escape leaves the key as it was.
+private struct EpisodePlayerNewKey: View {
+    let isConflict: Bool
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Text(strings.text("shortcut_press_key"))
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 8)
+            .frame(minHeight: 24)
+            .overlay {
+                RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.accentColor)
+            }
+            #if os(macOS)
+            .background(WindowKeyMonitor(includesControls: true, onKey: handle))
+            #else
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isFocused)
+            .onAppear { isFocused = true }
+            .onKeyPress(phases: .down) { press in
+                if press.key == .return, isConflict {
+                    onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
+                    return .handled
+                }
+                send(EpisodePlayerKey(key: press.key, characters: press.characters, modifiers: press.modifiers))
+                return press.modifiers.contains(.command) ? .ignored : .handled
+            }
+            #endif
+    }
+
+    private func send(_ key: EpisodePlayerKey?) {
+        onEvent(EpisodePlayerShortcutEditUiEventOnNewKeyPress(key: key?.name))
+    }
+
+    #if os(macOS)
+    private static let escapeKeyCode: UInt16 = 53
+    private static let returnKeyCode: UInt16 = 36
+
+    private func handle(_ event: NSEvent) -> Bool {
+        guard !event.isARepeat else { return true }
+        switch event.keyCode {
+        case Self.escapeKeyCode:
+            onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared)
+        case Self.returnKeyCode where isConflict:
+            onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
+        default:
+            send(EpisodePlayerKey(event: event))
+            // The app's own commands, such as quitting, still work.
+            return !event.modifierFlags.contains(.command)
+        }
+        return true
+    }
+    #endif
+}
+
+/// Why the last key wasn't taken, and the way out of the change without a key.
+private struct EpisodePlayerShortcutEditMessage: View {
+    let edit: EpisodePlayerShortcutEditUiModel
+    let strings: EpisodePlayerText
+    let onEvent: (any EpisodePlayerUiEvent) -> Void
+
+    private var message: String? {
+        switch edit.refusal {
+        case is EpisodePlayerShortcutRefusalUnsupported:
+            strings.text("shortcut_unsupported")
+        case let reserved as EpisodePlayerShortcutRefusalReserved:
+            strings.format("shortcut_reserved", spoken(reserved.key))
+        case let conflict as EpisodePlayerShortcutRefusalConflict:
+            strings.format("shortcut_conflict", spoken(conflict.key), strings.shortcut(conflict.shortcut))
+        default:
+            nil
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let message {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 20) {
+                Spacer()
+                Button(strings.text("cancel")) { onEvent(EpisodePlayerShortcutEditUiEventOnCancelClick.shared) }
+                if edit.refusal is EpisodePlayerShortcutRefusalConflict {
+                    Button(strings.text("shortcut_replace")) {
+                        onEvent(EpisodePlayerShortcutEditUiEventOnReplaceClick.shared)
+                    }
+                }
+            }
+            .buttonStyle(.borderless)
+            .font(.subheadline)
+        }
+        .onChange(of: message, initial: true) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+    }
+
+    private func spoken(_ key: String) -> String {
+        EpisodePlayerKey(name: key).caps(strings: strings).spoken
+    }
+}
+
+private struct KeyCaps: View {
+    let texts: [String]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(texts, id: \.self) { text in
+                Text(verbatim: text)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .frame(minWidth: 26, minHeight: 24)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+    }
+}
+
+/// Whether the device has a keyboard to press keys on: always on a Mac, and on an iPad or iPhone while one is connected.
+struct HardwareKeyboardReader: ViewModifier {
+    @Binding var isConnected: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.onAppear { isConnected = true }
+        #else
+        content
+            .onAppear { isConnected = GCKeyboard.coalesced != nil }
+            .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in isConnected = true }
+            .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in
+                isConnected = GCKeyboard.coalesced != nil
+            }
+        #endif
+    }
+}

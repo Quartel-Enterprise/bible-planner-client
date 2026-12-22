@@ -101,6 +101,17 @@
 "key_left" = "Left arrow";
 "key_right" = "Right arrow";
 "key_digits" = "0 to 9";
+"key_up" = "Up arrow";
+"key_down" = "Down arrow";
+"shortcuts_hint" = "Choose a key to change it.";
+"shortcut_press_key" = "Press a key";
+"shortcut_no_key" = "No key";
+"shortcut_change_key" = "Change key";
+"shortcut_unsupported" = "Use a single key, alone or with Shift.";
+"shortcut_reserved" = "The %1$@ key can’t be used for another action.";
+"shortcut_conflict" = "%1$@ is already used by “%2$@”.";
+"shortcut_replace" = "Replace";
+"shortcuts_restore" = "Restore default keys";
 "shortcut_play_pause" = "Play or pause";
 "shortcut_skip_backward_short" = "Go back 5 seconds";
 "shortcut_skip_forward_short" = "Go forward 5 seconds";

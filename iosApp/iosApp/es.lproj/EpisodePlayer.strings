@@ -101,6 +101,17 @@
 "key_left" = "Flecha izquierda";
 "key_right" = "Flecha derecha";
 "key_digits" = "0 a 9";
+"key_up" = "Flecha arriba";
+"key_down" = "Flecha abajo";
+"shortcuts_hint" = "Elige una tecla para cambiarla.";
+"shortcut_press_key" = "Presiona una tecla";
+"shortcut_no_key" = "Sin tecla";
+"shortcut_change_key" = "Cambiar tecla";
+"shortcut_unsupported" = "Usa una sola tecla, sola o con Shift.";
+"shortcut_reserved" = "La tecla %1$@ no se puede usar para otra acción.";
+"shortcut_conflict" = "La tecla %1$@ ya se usa en “%2$@”.";
+"shortcut_replace" = "Reemplazar";
+"shortcuts_restore" = "Restaurar teclas predeterminadas";
 "shortcut_play_pause" = "Reproducir o pausar";
 "shortcut_skip_backward_short" = "Retroceder 5 segundos";
 "shortcut_skip_forward_short" = "Avanzar 5 segundos";

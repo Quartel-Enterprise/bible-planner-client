@@ -86,5 +86,10 @@ sealed interface EpisodePlayerUiState {
         val pendingCelebrationEpisodeCount: Int?,
         // Why: every shortcut with its keys; each platform offers and lists the ones it can do in the layout on screen.
         val shortcuts: List<EpisodePlayerShortcutUiModel>,
-    ) : EpisodePlayerUiState
+        // Why: the key being changed in the shortcuts' list, null while none is.
+        val shortcutEdit: EpisodePlayerShortcutEditUiModel?,
+    ) : EpisodePlayerUiState {
+        val isAnyShortcutChanged: Boolean
+            get() = shortcuts.any(EpisodePlayerShortcutUiModel::isChanged)
+    }
 }

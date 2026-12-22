@@ -23,6 +23,7 @@ import { minimizeIntoMiniPlayer } from './miniVideo'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerState, EpisodePlayerStopped } from './model'
 import { isSheetKey, PHONE_LANDSCAPE_QUERY, PHONE_WIDTH_QUERY } from './playerFormat'
 import { supportedShortcuts } from './playerShortcuts'
+import { PlayerShortcutsContext } from './playerShortcutsContext'
 import type { FullScreen, StageActions } from './stageActions'
 import { useEscapeForPanel } from './useEscapeForPanel'
 import { usePlayerShortcuts } from './usePlayerShortcuts'
@@ -266,15 +267,17 @@ export function EpisodePlayerContent({ state, events }: Props) {
         {/* Why: the loaded page's heading is the episode's title under the stage; before it loads, the page keeps one. */}
         {!player && title !== '' && <h1 className="sr-only">{title}</h1>}
         {player ? (
-          <LoadedPlayer
-            player={player}
-            events={events}
-            actions={actions}
-            isWide={isWide}
-            isPhone={isPhoneWidth}
-            isTouch={isTouch}
-            fullScreenRef={fullScreenRef}
-          />
+          <PlayerShortcutsContext value={shortcuts}>
+            <LoadedPlayer
+              player={player}
+              events={events}
+              actions={actions}
+              isWide={isWide}
+              isPhone={isPhoneWidth}
+              isTouch={isTouch}
+              fullScreenRef={fullScreenRef}
+            />
+          </PlayerShortcutsContext>
         ) : state?.status === 'stopped' && state.stopped ? (
           <StoppedPlayer stopped={state.stopped} events={events} />
         ) : (
@@ -287,10 +290,10 @@ export function EpisodePlayerContent({ state, events }: Props) {
       {player && openSheet === 'shortcuts' && (
         <EpisodeShortcutsDialog
           shortcuts={shortcuts}
+          edit={player.shortcutEdit ?? null}
+          isAnyChanged={player.isAnyShortcutChanged}
           isFullScreen={fullScreen.isFullScreen}
-          onDismiss={() => {
-            events.handleSheetDismiss()
-          }}
+          events={events}
         />
       )}
       {/* Why: the next episode's countdown waits until the person closes the celebration. */}

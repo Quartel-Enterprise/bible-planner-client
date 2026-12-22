@@ -377,6 +377,7 @@ internal class EpisodePlayerUiStateMapperTest {
                         keys = shortcut.defaultKeys,
                     )
                 },
+                shortcutEdit = null,
             ),
             state,
         )
@@ -1782,6 +1783,13 @@ private fun local(
     countdownSeconds = countdownSeconds,
     hasCheckedPlayback = hasCheckedPlayback,
     celebratedHereEpisodeCount = null,
+    shortcuts = EpisodePlayerShortcut.entries.map { shortcut ->
+        EpisodePlayerShortcutUiModel(
+            shortcut = shortcut,
+            keys = shortcut.defaultKeys,
+        )
+    },
+    shortcutEdit = null,
 )
 
 private fun input(

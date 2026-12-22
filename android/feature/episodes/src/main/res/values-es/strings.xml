@@ -169,4 +169,15 @@
     <string name="episode_player_key_left">Flecha izquierda</string>
     <string name="episode_player_key_right">Flecha derecha</string>
     <string name="episode_player_key_digits">0 a 9</string>
+    <string name="episode_player_key_up">Flecha arriba</string>
+    <string name="episode_player_key_down">Flecha abajo</string>
+    <string name="episode_player_shortcuts_hint">Elige una tecla para cambiarla.</string>
+    <string name="episode_player_shortcut_press_key">Presiona una tecla</string>
+    <string name="episode_player_shortcut_no_key">Sin tecla</string>
+    <string name="episode_player_shortcut_change_key">Cambiar tecla</string>
+    <string name="episode_player_shortcut_unsupported">Usa una sola tecla, sola o con Shift.</string>
+    <string name="episode_player_shortcut_reserved">La tecla %1$s no se puede usar para otra acción.</string>
+    <string name="episode_player_shortcut_conflict">La tecla %1$s ya se usa en “%2$s”.</string>
+    <string name="episode_player_shortcut_replace">Reemplazar</string>
+    <string name="episode_player_shortcuts_restore">Restaurar teclas predeterminadas</string>
 </resources>

@@ -56,6 +56,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerReferenceOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSavedSettings
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerSeriesActions
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerShortcutEditor
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerShortcutKeysResolver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
@@ -240,6 +242,7 @@ internal class EpisodePlayerViewModelTest {
     private lateinit var downloadEvents: MutableSharedFlow<EpisodeDownloadEventModel>
     private lateinit var isAutoPlaySaved: MutableStateFlow<Boolean>
     private lateinit var isTheaterModeSaved: MutableStateFlow<Boolean>
+    private lateinit var savedShortcutKeys: MutableStateFlow<Map<String, List<String>>>
     private lateinit var actions: MutableList<EpisodePlayerUiAction>
     private lateinit var authenticatedUserId: MutableStateFlow<String?>
     private val keptVotes = mutableListOf<EpisodeVoteModel?>()
@@ -4120,6 +4123,7 @@ internal class EpisodePlayerViewModelTest {
         downloadEvents = MutableSharedFlow()
         isAutoPlaySaved = MutableStateFlow(isAutoPlayEnabled)
         isTheaterModeSaved = MutableStateFlow(isTheaterModeEnabled)
+        savedShortcutKeys = MutableStateFlow(emptyMap())
         actions = mutableListOf()
         startedDownloads = mutableListOf()
         cancelledDownloads = mutableListOf()
@@ -4228,6 +4232,12 @@ internal class EpisodePlayerViewModelTest {
                     },
                     observeEpisodeTheaterModeEnabled = { isTheaterModeSaved },
                     setEpisodeTheaterModeEnabled = { isEnabled -> isTheaterModeSaved.value = isEnabled },
+                    shortcutEditor = EpisodePlayerShortcutEditor(
+                        observeEpisodeShortcutKeys = { savedShortcutKeys },
+                        setEpisodeShortcutKeys = { keys -> savedShortcutKeys.value = keys },
+                        keysResolver = EpisodePlayerShortcutKeysResolver(hasOwnVolume = true),
+                        trackEvent = trackEvent,
+                    ),
                 ),
                 voteActions = EpisodePlayerVoteActions(
                     observeEpisodeVote = { bookId, episode ->

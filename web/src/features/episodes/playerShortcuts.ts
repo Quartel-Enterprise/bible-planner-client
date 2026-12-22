@@ -67,7 +67,7 @@ export function supportedShortcuts(
   if (!hasFullScreen) unsupported.add('full_screen')
   if (!hasTheater) unsupported.add('theater_mode')
   if (!hasVolume) unsupported.add('volume_up').add('volume_down')
-  return shortcuts.filter(({ shortcut, keys }) => keys.length > 0 && !unsupported.has(shortcut as EpisodePlayerShortcutKey))
+  return shortcuts.filter(({ shortcut }) => !unsupported.has(shortcut as EpisodePlayerShortcutKey))
 }
 
 /** A key as the list draws it: text on each cap, and what a screen reader says when that is a sign. */
@@ -104,7 +104,13 @@ export function keyCaps(key: string, strings: EpisodePlayerMessages): KeyCaps {
   return { caps: ['Shift', cap], spoken: spoken === null ? null : `Shift + ${spoken}` }
 }
 
-/** The caps of a shortcut; the ten digits are one, "0–9". */
+/** A key in a sentence or read out: "Shift + F", "Left arrow". */
+export function keyText(key: string, strings: EpisodePlayerMessages): string {
+  const { caps, spoken } = keyCaps(key, strings)
+  return spoken ?? caps.join(' + ')
+}
+
+/** The caps of a shortcut that can't change; the ten digits are one, "0–9". */
 export function shortcutCaps({ shortcut, keys }: EpisodePlayerShortcut, strings: EpisodePlayerMessages): readonly KeyCaps[] {
   if (shortcut === 'seek_to_percent') return [{ caps: [DIGITS_KEY_TEXT], spoken: strings.keyNames.digits }]
   return keys.map((key) => keyCaps(key, strings))

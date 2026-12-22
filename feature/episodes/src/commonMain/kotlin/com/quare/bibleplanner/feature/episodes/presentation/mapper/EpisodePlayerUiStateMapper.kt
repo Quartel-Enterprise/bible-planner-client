@@ -27,8 +27,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.loadedSeries
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeNextUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerLocalStateModel
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
-import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
@@ -51,14 +49,6 @@ internal class EpisodePlayerUiStateMapper(
     private val shareLinkBuilder: EpisodeShareLinkBuilder,
 ) {
     private val sleepTimerOptions: List<ListeningSleepTimerOption> = ListeningSleepTimerOption.entries
-
-    // Why: one list for every state, so a tick of the position doesn't look like a change of the keys.
-    private val shortcuts: List<EpisodePlayerShortcutUiModel> = EpisodePlayerShortcut.entries.map { shortcut ->
-        EpisodePlayerShortcutUiModel(
-            shortcut = shortcut,
-            keys = shortcut.defaultKeys,
-        )
-    }
 
     // Why: the transcript only changes with the timeline, while the state is rebuilt several times a second.
     private var transcriptCache: Pair<EpisodeTimelineModel, List<EpisodeTranscriptLineUiModel>>? = null
@@ -178,7 +168,8 @@ internal class EpisodePlayerUiStateMapper(
                     )
                 },
             pendingCelebrationEpisodeCount = pendingCelebrationEpisodeCount,
-            shortcuts = shortcuts,
+            shortcuts = local.shortcuts,
+            shortcutEdit = local.shortcutEdit,
         )
     }
 
