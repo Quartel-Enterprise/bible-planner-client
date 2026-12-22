@@ -572,8 +572,9 @@ with the SwiftUI screens, without Compose:
 
 - `NativeRootNavigation` (`:shared` `appleMain`, `nativeui.root`) is the iOS analogue of `AndroidRootNavDisplay` and the
   web's `NavigationPresenter`: it has `AppBackStack` follow the commands and tracks each destination through the same
-  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points,
-  which is also where a reader gets its study companion while [the study pane](navigation.md#the-study-pane) is open; a narrowed window or a closed pane drops it; wide and at least 480
+  `hostBackStack` (`:shared` `commonMain`) as the web, tracks each tab switch (not on the back stack), takes the root's size (`onLayoutChange`: wide from wider than 700 points;
+  a reader gets its study companion where the window has room for [the study pane](navigation.md#the-study-pane) and the
+  person keeps it open, and a narrowed window or a closed pane drops it; wide and at least 480
   points tall, a day is a dialog), and publishes a
   `NativeRootState` through `stateWatcher`. Each back stack entry is a `NativeRootEntry` that keeps its identity
   while its route stays, so Swift never sees a `NavKey`; `createScreen` builds its screen with the
@@ -583,7 +584,7 @@ with the SwiftUI screens, without Compose:
   listening player, which isn't a native sheet, hides the sheets below it) over
   pages pushed one over another; on wide windows the day counts as an overlay (a dialog), a page holds the reader with
   its study beside it while the study pane shows (`StudyPanelScene`), and the verse selection panel joins its reader's page, over
-  its bottom on narrow windows and in the study's place on wide ones (`VerseSelectionScene`).
+  its bottom on narrow windows and in the study pane's place, open or closed, on wide ones (`VerseSelectionScene`).
 - `NativeRootController` (`iosApp/NativeRoot`) shows the pages in a `UINavigationController` with its bar hidden,
   since every screen brings its own navigation bar in a `UINavigationController`, which neither a SwiftUI
   `NavigationStack` nor another navigation controller can push. A page (`NativeRootPageController`) lays out the
