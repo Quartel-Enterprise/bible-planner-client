@@ -331,5 +331,6 @@ struct AnnotationsRangePicker: View {
         }
         .environment(\.locale, strings.locale)
         .presentationDetents([.medium, .large])
+        .macSheet(minHeight: 200, idealHeight: 240)
     }
 }
