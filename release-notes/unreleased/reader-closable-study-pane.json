@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On tablets and unfolded phones, a button in the reader opens and closes the side panel with the chapter study, so you can read with only the text on screen.",
+        "pt": "Em tablets e celulares dobráveis abertos, um botão no leitor abre e fecha o painel lateral com o estudo do capítulo, para você ler só com o texto na tela.",
+        "es": "En tablets y teléfonos plegables abiertos, un botón en el lector abre y cierra el panel lateral con el estudio del capítulo, para que leas solo con el texto en pantalla."
+      }
+    }
+  ]
+}

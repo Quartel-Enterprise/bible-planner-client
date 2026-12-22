@@ -27,10 +27,12 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListe
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeAutoPlayEnabled
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeShortcutKeys
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeTheaterModeEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeAutoPlayEnabled
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeShortcutKeys
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeTheaterModeEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.AreEpisodesAvailableUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapterListeningAccessUseCase
@@ -38,10 +40,12 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListe
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeAutoPlayEnabledUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeShortcutKeysUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeTheaterModeEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveIsChapterListeningEnabledUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.RecordChapterListeningUnlockUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeAutoPlayEnabledUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeShortcutKeysUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.SetEpisodeTheaterModeEnabledUseCase
 import com.quare.bibleplanner.core.utils.ioDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -86,8 +90,10 @@ val chapterListeningModule = module {
     factoryOf(::ObserveIsChapterListeningEnabledUseCase).bind<ObserveIsChapterListeningEnabled>()
     factoryOf(::AreEpisodesAvailableUseCase).bind<AreEpisodesAvailable>()
     factoryOf(::ObserveEpisodeAutoPlayEnabledUseCase).bind<ObserveEpisodeAutoPlayEnabled>()
+    factoryOf(::ObserveEpisodeShortcutKeysUseCase).bind<ObserveEpisodeShortcutKeys>()
     factoryOf(::ObserveEpisodeTheaterModeEnabledUseCase).bind<ObserveEpisodeTheaterModeEnabled>()
     factoryOf(::SetEpisodeAutoPlayEnabledUseCase).bind<SetEpisodeAutoPlayEnabled>()
+    factoryOf(::SetEpisodeShortcutKeysUseCase).bind<SetEpisodeShortcutKeys>()
     factoryOf(::SetEpisodeTheaterModeEnabledUseCase).bind<SetEpisodeTheaterModeEnabled>()
     factoryOf(::GetTodayListeningDayUseCase).bind<GetTodayListeningDay>()
     factoryOf(::GetListeningChapterTitleUseCase).bind<GetListeningChapterTitle>()

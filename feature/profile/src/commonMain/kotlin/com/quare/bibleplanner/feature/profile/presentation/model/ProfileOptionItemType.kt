@@ -19,4 +19,5 @@ enum class ProfileOptionItemType {
     RATE_APP,
     CHECK_FOR_UPDATE,
     ANNOTATIONS,
+    GET_MOBILE_APP,
 }

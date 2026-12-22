@@ -10,12 +10,12 @@ import {
   saveEpisodeVolume,
   toggleEpisodeMute,
   useEpisodeVolume,
+  VOLUME_STEP,
   volumeAt,
   type EpisodeVolume,
 } from './episodeVolume'
 import type { EpisodePlayerEvents } from './model'
 
-const VOLUME_STEP = 5
 const LOUD_PERCENT = 50
 
 function VolumeIcon({ percent, isMuted }: EpisodeVolume) {
@@ -29,7 +29,7 @@ export function MuteButton({ events, className }: { events: EpisodePlayerEvents;
   return (
     <StageIconButton
       label={volume.isMuted ? strings.unmute : strings.mute}
-      shortcut="M"
+      shortcut="mute"
       className={className}
       onClick={() => {
         toggleEpisodeMute(events)

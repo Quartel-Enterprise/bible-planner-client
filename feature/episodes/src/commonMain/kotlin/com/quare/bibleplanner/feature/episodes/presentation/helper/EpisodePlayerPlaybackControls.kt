@@ -8,17 +8,22 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePictureInPictureControl
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerControl
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerPlaybackUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
+import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
+import kotlin.time.Duration.Companion.seconds
 
 /*
- * Why: the watch page's play/pause and the system Picture-in-Picture window's buttons drive the same player and are
- * tracked by the state they act on, so they live together, apart from the page's ViewModel. session is the episode
+ * Why: the watch page's transport and keys, and the system Picture-in-Picture window's buttons drive the same
+ * player and are tracked by the state they act on, so they live together, apart from the page's ViewModel. session is the episode
  * on screen's, null while another one plays.
  */
 internal class EpisodePlayerPlaybackControls(
     private val playbackController: EpisodePlaybackController,
     private val trackEvent: TrackEvent,
 ) {
+    private val shortcutActions = EpisodePlayerShortcutActions(trackEvent)
+
     fun onPlayPauseClick(session: EpisodePlaybackSessionModel?) {
         session ?: return
         trackEvent(
@@ -28,16 +33,40 @@ internal class EpisodePlayerPlaybackControls(
         playbackController.togglePlayPause()
     }
 
-    // Why: play/pause and the window's events in one call, which keeps the page's ViewModel within its size.
+    // Why: the transport, the keys and the window's events in one call, which keeps the page's ViewModel within its size.
     fun onEvent(
-        event: EpisodePlayerUiEvent,
+        event: EpisodePlayerPlaybackUiEvent,
         session: EpisodePlaybackSessionModel?,
         bookId: BookId,
         episodeNumber: Int,
-        playNext: () -> Unit,
+        state: EpisodePlayerUiState,
+        send: (EpisodePlayerUiEvent) -> Unit,
     ) {
         when (event) {
             EpisodePlayerUiEvent.OnPlayPauseClick -> onPlayPauseClick(session)
+
+            EpisodePlayerUiEvent.OnSkipForwardClick -> playbackController.skipForward()
+
+            EpisodePlayerUiEvent.OnSkipBackwardClick -> playbackController.skipBackward()
+
+            is EpisodePlayerUiEvent.OnSkipBy -> playbackController.seekTo(
+                playbackController.currentPosition + event.seconds.seconds,
+            )
+
+            is EpisodePlayerUiEvent.OnSeek -> playbackController.seekTo(event.positionSeconds.seconds)
+
+            is EpisodePlayerUiEvent.OnShortcutPress -> shortcutActions.onShortcutPress(
+                shortcut = event.shortcut,
+                isRepeat = event.isRepeat,
+                state = state,
+                send = send,
+            )
+
+            is EpisodePlayerUiEvent.OnShortcutPercentPress -> shortcutActions.onPercentPress(
+                percent = event.percent,
+                state = state,
+                send = send,
+            )
 
             is EpisodePlayerUiEvent.OnPictureInPictureChange -> onPictureInPictureChange(
                 isActive = event.isActive,
@@ -50,10 +79,8 @@ internal class EpisodePlayerPlaybackControls(
             is EpisodePlayerUiEvent.OnPictureInPictureControlClick -> onPictureInPictureControlClick(
                 control = event.control,
                 session = session,
-                playNext = playNext,
+                playNext = { send(EpisodePlayerUiEvent.OnNextEpisodeClick) },
             )
-
-            else -> Unit
         }
     }
 

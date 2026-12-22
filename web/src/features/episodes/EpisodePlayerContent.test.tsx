@@ -497,27 +497,29 @@ describe('EpisodePlayerContent', () => {
     expect(events.handleSheetDismiss).toHaveBeenCalled()
   })
 
-  it('plays or pauses with Space and skips 10 seconds with the arrows', () => {
+  it('plays or pauses with Space and skips 5 seconds with the arrows', () => {
     const events = renderLoaded()
 
     fireEvent.keyDown(document.body, { key: ' ' })
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
 
-    expect(events.handlePlayPauseClick).toHaveBeenCalledOnce()
-    expect(events.handleSkipBackwardClick).toHaveBeenCalledOnce()
-    expect(events.handleSkipForwardClick).toHaveBeenCalledOnce()
+    expect(events.handleShortcutPress.mock.calls).toEqual([
+      ['play_pause', false],
+      ['skip_backward_short', false],
+      ['skip_forward_short', false],
+    ])
   })
 
   it('leaves the keys to the slider, and to an open sheet', () => {
     const { events, view } = renderPlayer(aPlayerState())
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), { key: 'ArrowRight' })
-    expect(events.handleSkipForwardClick).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
 
     view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'speed' }))} events={events} />)
     fireEvent.keyDown(document.body, { key: ' ' })
 
-    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
   })
 
   it('scrolls the transcript to the line before the spoken one, by its offset within the list', () => {
@@ -541,8 +543,7 @@ describe('EpisodePlayerContent', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
 
-    expect(events.handleSkipBackwardClick).not.toHaveBeenCalled()
-    expect(events.handleSkipForwardClick).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
   })
 
   it('leaves the keys to a dialog route open over the player', () => {
@@ -554,7 +555,7 @@ describe('EpisodePlayerContent', () => {
     fireEvent.keyDown(document.body, { key: ' ' })
     dialog.remove()
 
-    expect(events.handlePlayPauseClick).not.toHaveBeenCalled()
+    expect(events.handleShortcutPress).not.toHaveBeenCalled()
   })
 
   it('leaves the full screen before a reference opens the reader, or the next episode its paywall', () => {

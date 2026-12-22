@@ -18,6 +18,7 @@ The user taps Note (or View note, when the selection touches a note) in the sele
 |---|---|---|---|
 | `is_existing` | string | `"false"` | Whether the selection touched a note, which then opens over that note's own verses |
 | `verse_count` | integer | 3 | How many verses the opened note covers: the note's verses when it exists, the selection otherwise |
+| `is_phrase` | string | `"false"` | Whether a phrase was selected rather than whole verses |
 
 ## Notes
 

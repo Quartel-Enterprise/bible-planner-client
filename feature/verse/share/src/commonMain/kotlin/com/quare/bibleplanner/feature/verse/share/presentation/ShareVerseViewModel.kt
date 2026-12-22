@@ -51,6 +51,7 @@ class ShareVerseViewModel internal constructor(
     private val bookId = BookId.valueOf(route.bookId)
     private val chapterNumber = route.chapterNumber
     private val verseNumbers = route.verseNumbers
+    private val phraseQuote = route.phraseQuote
 
     private var shareContent: VersesShareContentModel? = null
     private val isProUserFlow = observeIsProUser()
@@ -151,7 +152,7 @@ class ShareVerseViewModel internal constructor(
                 bookId = bookId,
                 chapterNumber = chapterNumber,
                 verseNumbers = verseNumbers,
-            ) ?: return@launch
+            )?.withPhrase(phraseQuote) ?: return@launch
             shareContent = content
             uiState.update {
                 it.copy(
@@ -192,6 +193,7 @@ class ShareVerseViewModel internal constructor(
                 bookId = bookId.name,
                 chapterNumber = chapterNumber,
                 verseNumbers = verseNumbers,
+                phraseQuote = phraseQuote,
             ),
         )
     }

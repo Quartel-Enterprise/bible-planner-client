@@ -324,7 +324,7 @@ export interface EpisodeNext {
 
 /**
  * The loaded player. status is "loading", "playing", "paused", "ended" or "failed", failure the reason of a failure in
- * lower case ("no_connection"), openSheet "settings", "audio_language", "speed" or "sleep_timer",
+ * lower case ("no_connection"), openSheet "settings", "audio_language", "speed", "sleep_timer" or "shortcuts",
  * language and languages locale tags, and the times are seconds.
  */
 export interface EpisodePlayer {
@@ -392,6 +392,39 @@ export interface EpisodePlayer {
   readonly shareLinkAtPosition: string | null | undefined
   /** The episode count to celebrate once this episode completed the series, until the person closes it. */
   readonly pendingCelebrationEpisodeCount: number | null | undefined
+  /** Every shortcut of the player with its keys; the page picks the ones its layout can do. The same array on each tick. */
+  readonly shortcuts: readonly EpisodePlayerShortcut[]
+  /** The key being changed in the shortcuts' list; null while none is. */
+  readonly shortcutEdit: EpisodePlayerShortcutEdit | null | undefined
+  /** Whether any shortcut has other keys than its default ones. */
+  readonly isAnyShortcutChanged: boolean
+}
+
+/**
+ * A shortcut: shortcut is an EpisodePlayerShortcutKey, group "playback" or "picture_and_sound", and keys are named by the
+ * character they type ("k", "shift+n", "?") or, for one that types nothing, by its name ("space", "left").
+ * skippedSeconds is how far the key skips, back when negative, or null for a key that doesn't. isEditable is whether the
+ * person can change its keys, and emptySlotCount how many of them another shortcut took.
+ */
+export interface EpisodePlayerShortcut {
+  readonly shortcut: string
+  readonly group: string
+  readonly keys: readonly string[]
+  readonly skippedSeconds?: number | null
+  readonly isEditable: boolean
+  readonly emptySlotCount: number
+}
+
+/**
+ * The key being changed, null for an empty slot of the shortcut. refusal is why the last key pressed wasn't taken:
+ * "unsupported", "reserved" or "conflict", the last two with that key and the last with the shortcut that has it.
+ */
+export interface EpisodePlayerShortcutEdit {
+  readonly shortcut: string
+  readonly key: string | null | undefined
+  readonly refusal: string | null | undefined
+  readonly refusedKey: string | null | undefined
+  readonly conflictingShortcut: string | null | undefined
 }
 
 /** The episode no longer plays; title is null until its series loads. */
@@ -411,8 +444,8 @@ export interface EpisodePlayerState {
 /** Where a speed change came from, as EpisodeSpeedChangeSource's keys. */
 export type EpisodeSpeedChangeSource = 'preset' | 'step' | 'slider'
 
-/** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings and the choices it opens. */
-export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 'sleep_timer'
+/** The player's sheets, as EpisodePlayerSheet's keys: the gear's settings, the choices it opens, and the list of keys. */
+export type EpisodePlayerSheetKey = 'settings' | 'audio_language' | 'speed' | 'sleep_timer' | 'shortcuts'
 
 /** How a link left the page and where from, as EpisodeLinkShareMethod's and EpisodeLinkShareSource's values. */
 export type EpisodeLinkShareMethod = 'share_sheet' | 'copy'
@@ -427,6 +460,18 @@ export interface EpisodePlayerEvents {
   handleSkipForwardClick(): void
   handleSkipBackwardClick(): void
   handleSeek(positionSeconds: number): void
+  /** A key: the page does the full screen, the mini player and the volume itself, and the shared player all the rest. */
+  handleShortcutPress(shortcut: string, isRepeat: boolean): void
+  /** A digit's key: percent from 0 to 90. */
+  handleShortcutPercentPress(percent: number): void
+  /** A key of the shortcuts' list to change; null for an empty slot. */
+  handleShortcutKeyClick(shortcut: string, key: string | null): void
+  /** The key pressed for the one being changed; null for one the player can't use. */
+  handleShortcutNewKeyPress(key: string | null): void
+  /** Takes the key from the shortcut it conflicts with. */
+  handleShortcutReplaceClick(): void
+  handleShortcutEditCancelClick(): void
+  handleShortcutsRestoreClick(): void
   handleTranscriptLineClick(lineNumber: number): void
   /** A part of "In this episode": it plays from the start of its line. */
   handleTimelinePartClick(lineNumber: number): void

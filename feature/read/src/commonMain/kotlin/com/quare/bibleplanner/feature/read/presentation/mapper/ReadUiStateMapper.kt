@@ -2,17 +2,24 @@ package com.quare.bibleplanner.feature.read.presentation.mapper
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
 import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
+import com.quare.bibleplanner.feature.read.presentation.model.PhrasePromptsUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadDataUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
+import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
+import com.quare.bibleplanner.feature.read.presentation.selection.getPhraseEnd
+import com.quare.bibleplanner.feature.read.presentation.selection.getPhraseStart
 import software.quare.loadable.Loadable
 
 internal class ReadUiStateMapper {
@@ -33,8 +40,23 @@ internal class ReadUiStateMapper {
         verseFocus = null,
         isOpeningChapterStudy = false,
         isChapterStudyBeside = false,
+        isStudyPaneToggleShown = false,
         chapterStudyBadge = null,
         chapterStudyBadges = emptyList(),
+        phraseSelection = selection?.takeIf { it.isPhrase && data.content.isShowing(it.chapter) }?.toPhraseSelection(),
+        phraseHighlightNotice = null,
+        isPhraseHintShown = false,
+    )
+
+    // Why: the hint waits for the text it is about, and for the banner of the day's reading, which takes its place.
+    fun mapPhrasePrompts(
+        state: ReadUiState,
+        prompts: PhrasePromptsUiModel,
+    ): ReadUiState = state.copy(
+        phraseHighlightNotice = prompts.highlightNotice,
+        isPhraseHintShown = prompts.isHintShowable &&
+            state.dayCompletionBanner == null &&
+            state.content is ReadContentUiState.Success,
     )
 
     fun dropReconciledOverrides(
@@ -77,8 +99,21 @@ internal class ReadUiStateMapper {
         verseFocus = null,
         isOpeningChapterStudy = false,
         isChapterStudyBeside = false,
+        isStudyPaneToggleShown = false,
         chapterStudyBadge = null,
         chapterStudyBadges = emptyList(),
+        phraseSelection = null,
+        phraseHighlightNotice = null,
+        isPhraseHintShown = false,
+    )
+
+    private fun ReadContentUiState.isShowing(chapter: ChapterRef): Boolean =
+        this is ReadContentUiState.Success && chapters.any { shown -> shown.chapter == chapter }
+
+    private fun VerseSelection.toPhraseSelection(): PhraseSelectionUiModel = PhraseSelectionUiModel(
+        chapter = chapter,
+        start = getPhraseStart(),
+        end = getPhraseEnd(),
     )
 
     private fun ReadHeaderUiModel.withReadOverride(overrides: Map<ChapterLocationModel, Boolean>): ReadHeaderUiModel {
@@ -123,14 +158,27 @@ internal class ReadUiStateMapper {
         }
 
     private fun ReadChapterUiModel.withSelection(selection: VerseSelection?): ReadChapterUiModel {
-        val selectedVerseNumbers = selection
-            ?.takeIf { it.chapter == chapter }
+        val ownSelection = selection?.takeIf { it.chapter == chapter }
+        val selectedVerseNumbers = ownSelection
+            ?.takeUnless(VerseSelection::isPhrase)
             ?.verseNumbers
             .orEmpty()
+        val phraseByVerse = ownSelection
+            ?.phrase
+            .orEmpty()
+            .associateBy { fragment -> fragment.ref.verseNumber }
         return copy(
             verses = verses.map { verse ->
-                verse.copy(isSelected = verse.number in selectedVerseNumbers)
+                verse.copy(
+                    isSelected = verse.number in selectedVerseNumbers,
+                    selectedPhrase = phraseByVerse[verse.number]?.toSpan(),
+                )
             },
         )
     }
+
+    private fun PhraseFragment.toSpan(): VersePhraseSpanUiModel = VersePhraseSpanUiModel(
+        start = startOffset,
+        endExclusive = endOffset,
+    )
 }

@@ -12,13 +12,14 @@ A free user asks to write a new note on a passage that has none while already at
 
 - `feature/verse/selection_menu/.../presentation/VerseSelectionViewModel.kt` — `VerseSelectionUiEvent.OnNoteClick` (blocked path)
 - `feature/verse/annotations/.../presentation/viewmodel/AnnotationsViewModel.kt` — `AnnotationsUiEvent.OnNoteClick` (blocked path, fired alongside the automatic [annotation_note_opened](annotation_note_opened.md))
+- `feature/verse/add_note/.../presentation/NoteMarginViewModel.kt` — `NoteMarginUiEvent.OnDrawingChange` (blocked path)
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `max_free_notes` | int | `3` | Free-tier verse notes limit in effect (`max_free_verse_notes` in Remote Config) |
-| `source` | string | `selection_menu` | Where the note was requested: `selection_menu` (verse selection panel) or `annotations` (Annotations screen) |
+| `source` | string | `selection_menu` | Where the note was requested: `selection_menu` (verse selection panel), `annotations` (Annotations screen) or `reader_margin` (the first strokes beside a verse) |
 
 ## Notes
 

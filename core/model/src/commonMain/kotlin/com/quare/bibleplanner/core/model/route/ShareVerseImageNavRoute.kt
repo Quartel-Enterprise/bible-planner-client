@@ -7,4 +7,6 @@ data class ShareVerseImageNavRoute(
     val bookId: String,
     val chapterNumber: Int,
     val verseNumbers: List<Int>,
+    // Why: the selected phrase, in place of the whole text of its verses; null for whole verses.
+    val phraseQuote: String?,
 ) : NavRoute

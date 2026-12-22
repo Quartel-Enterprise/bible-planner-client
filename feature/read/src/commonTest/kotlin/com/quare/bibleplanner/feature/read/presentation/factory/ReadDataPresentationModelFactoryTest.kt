@@ -108,6 +108,8 @@ internal class ReadDataPresentationModelFactoryTest {
                         highlightColor = null,
                         isSaved = true,
                         noteMark = null,
+                        highlightRanges = emptyList(),
+                        selectedPhrase = null,
                     ),
                     VerseUiModel(
                         number = 2,
@@ -117,6 +119,8 @@ internal class ReadDataPresentationModelFactoryTest {
                         highlightColor = null,
                         isSaved = false,
                         noteMark = null,
+                        highlightRanges = emptyList(),
+                        selectedPhrase = null,
                     ),
                 ),
                 actual = chapter.verses,
@@ -415,6 +419,7 @@ internal class ReadDataPresentationModelFactoryTest {
                         savedVerseNumbers = setOf(1),
                         noteIdByVerse = emptyMap(),
                         noteVerseNumbersById = emptyMap(),
+                        handwrittenNoteIds = emptySet(),
                     ),
                 )
             },

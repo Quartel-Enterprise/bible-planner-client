@@ -45,3 +45,7 @@
 "annotations" = "Annotations";
 "vertical_reading" = "Vertical Reading";
 "manage_bible_versions_with_abbreviation" = "Manage Bible Versions (%@)";
+"phrase_highlighted" = "Phrase highlighted";
+"phrase_highlight_undo" = "Undo";
+"phrase_hint" = "Hold a word to highlight just a phrase.";
+"phrase_hint_dismiss" = "Got it";

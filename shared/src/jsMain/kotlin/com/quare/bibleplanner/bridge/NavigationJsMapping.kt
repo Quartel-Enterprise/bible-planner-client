@@ -34,6 +34,7 @@ import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
@@ -96,6 +97,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
         is DeleteVersionNavRoute -> "delete_version"
         DonationNavRoute -> "donation"
         PixQrNavRoute -> "pix_qr"
+        MobileAppNavRoute -> "mobile_app"
         is ChapterStudyNavRoute -> "chapter_study"
         is DayStudyNavRoute -> "day_study"
         is ChatNavRoute -> "chat"
@@ -150,4 +152,5 @@ private fun ShareVerseImageNavRoute.toShareVerseRoute(): ShareVerseNavRoute = Sh
     bookId = bookId,
     chapterNumber = chapterNumber,
     verseNumbers = verseNumbers,
+    phraseQuote = phraseQuote,
 )

@@ -88,6 +88,7 @@ fun main(arguments: Array<String>) {
         navigator = koin.get(),
         snackbarController = koin.get(),
         trackDestination = koin.get(),
+        observeStudyPaneOpen = koin.get(),
         log = log,
         encoder = encoder,
         timeSource = TimeSource.Monotonic,

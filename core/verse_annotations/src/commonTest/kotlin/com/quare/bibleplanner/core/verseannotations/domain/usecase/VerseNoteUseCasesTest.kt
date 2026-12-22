@@ -22,6 +22,7 @@ internal class VerseNoteUseCasesTest {
         ),
         verseNumbers = listOf(1),
         text = "In the beginning",
+        drawingUpdatedAtEpochMillis = null,
         createdAtEpochMillis = 1L,
         updatedAtEpochMillis = 1L,
     )

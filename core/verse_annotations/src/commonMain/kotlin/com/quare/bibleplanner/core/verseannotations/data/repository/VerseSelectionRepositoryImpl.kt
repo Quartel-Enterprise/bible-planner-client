@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.verseannotations.data.repository
 
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseSelectionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,10 +17,10 @@ internal class VerseSelectionRepositoryImpl : VerseSelectionRepository {
         verseNumber: Int,
     ): VerseSelection? {
         selection.update { current ->
+            // Why: a verse picked while a phrase is open starts a selection of whole verses with that verse alone.
             val previousNumbers = current
+                ?.takeIf { it.chapter == chapter && !it.isPhrase }
                 ?.verseNumbers
-                .orEmpty()
-                .takeIf { current?.chapter == chapter }
                 .orEmpty()
             val verseNumbers = if (verseNumber in previousNumbers) {
                 previousNumbers - verseNumber
@@ -32,10 +33,25 @@ internal class VerseSelectionRepositoryImpl : VerseSelectionRepository {
                 VerseSelection(
                     chapter = chapter,
                     verseNumbers = verseNumbers,
+                    phrase = emptyList(),
                 )
             }
         }
         return selection.value
+    }
+
+    override fun selectPhrase(phrase: List<PhraseFragment>) {
+        selection.update {
+            VerseSelection(
+                chapter = phrase.first().ref.chapter,
+                verseNumbers = phrase.map { fragment -> fragment.ref.verseNumber },
+                phrase = phrase,
+            )
+        }
+    }
+
+    override fun selectWholeVerses() {
+        selection.update { current -> current?.copy(phrase = emptyList()) }
     }
 
     override fun clear() {

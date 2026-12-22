@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.inappupdate.di.inAppUpdateModule
 import com.quare.bibleplanner.core.installattribution.di.installAttributionModule
 import com.quare.bibleplanner.core.legal.di.legalModule
 import com.quare.bibleplanner.core.loginnudge.di.loginNudgeModule
+import com.quare.bibleplanner.core.mobileapp.di.mobileAppModule
 import com.quare.bibleplanner.core.network.data.di.networkModule
 import com.quare.bibleplanner.core.plan.di.planModule
 import com.quare.bibleplanner.core.preferences.materialyou.di.materialYouModule
@@ -68,6 +69,7 @@ import com.quare.bibleplanner.feature.loginwarning.di.loginWarningModule
 import com.quare.bibleplanner.feature.logout.di.logoutModule
 import com.quare.bibleplanner.feature.main.di.mainModule
 import com.quare.bibleplanner.feature.materialyou.di.featureMaterialYouModule
+import com.quare.bibleplanner.feature.mobileapp.di.featureMobileAppModule
 import com.quare.bibleplanner.feature.notificationpermission.di.notificationPermissionModule
 import com.quare.bibleplanner.feature.paywall.di.paywallModule
 import com.quare.bibleplanner.feature.paywallteaser.di.paywallTeaserModule
@@ -154,6 +156,8 @@ object CommonKoinUtils {
         donationModule,
         networkModule,
         pixQrModule,
+        mobileAppModule,
+        featureMobileAppModule,
         bookDetailsModule,
         featureEpisodesModule,
         loginModule,

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.verseannotations.domain.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class HighlightColorTest {
     @Test
@@ -144,5 +145,40 @@ internal class HighlightColorTest {
 
         // Then
         assertNull(color)
+    }
+
+    @Test
+    fun `GIVEN a color of each preset WHEN keeping the ones that require Pro THEN only pink orange and purple stay`() {
+        // Given
+        val colors = PresetHighlightColor.entries.map(HighlightColor::Preset)
+
+        // When
+        val proColors = colors.filter(HighlightColor::requiresPro)
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                HighlightColor.Preset(PresetHighlightColor.PINK),
+                HighlightColor.Preset(PresetHighlightColor.ORANGE),
+                HighlightColor.Preset(PresetHighlightColor.PURPLE),
+            ),
+            actual = proColors,
+        )
+    }
+
+    @Test
+    fun `GIVEN a custom color WHEN asking whether it requires Pro THEN it does`() {
+        // Given
+        val color = HighlightColor.Custom(
+            hue = 120,
+            saturation = HighlightColor.Custom.DEFAULT_SATURATION,
+            lightness = 45,
+        )
+
+        // When
+        val requiresPro = color.requiresPro
+
+        // Then
+        assertTrue(requiresPro)
     }
 }

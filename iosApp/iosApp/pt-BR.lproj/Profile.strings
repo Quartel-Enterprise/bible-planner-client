@@ -20,6 +20,8 @@
 "check_for_updates_subtitle" = "Versão %@";
 "release_notes_option" = "Notas de Atualização";
 "release_notes_subtitle" = "Veja o que mudou";
+"get_mobile_app_option" = "Baixar o app no celular";
+"get_mobile_app_subtitle" = "iPhone";
 "social_section" = "Social";
 "instagram" = "Instagram";
 "account_data_section" = "Conta e dados";

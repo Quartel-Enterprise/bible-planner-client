@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
@@ -47,6 +48,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
@@ -59,17 +61,22 @@ import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.fake.FakeObserveReadData
+import com.quare.bibleplanner.feature.read.fake.FakePhraseHighlights
+import com.quare.bibleplanner.feature.read.fake.FakePhraseHintRepository
 import com.quare.bibleplanner.feature.read.fake.FakeVerseSelectionStore
 import com.quare.bibleplanner.feature.read.fake.RecordingBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.read.fake.ThrowingBibleVersionDownloaderFacade
+import com.quare.bibleplanner.feature.read.fixture.readSelectionUseCases
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadDataUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
@@ -77,6 +84,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyBadgeLoader
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyOpener
@@ -91,6 +99,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -102,8 +111,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 internal class ReadViewModelTest {
     private val chapterStudyCoordinator = FakeChapterStudyGenerationCoordinator()
@@ -111,6 +122,7 @@ internal class ReadViewModelTest {
     private var isRewardedUnlockOffered = false
     private var chapterStudyQuota: ChapterStudyQuotaModel? = null
     private val chapterStudyBadges = MutableStateFlow<Map<ChapterStudyTargetModel, ChapterStudyBadgeModel>>(emptyMap())
+    private val isStudyPaneOpen = MutableStateFlow(true)
     private val dayReadingCompleteCommand: NavigationCommand = NavigationCommand.Navigate(
         DayReadingCompleteNavRoute(
             dayNumber = 2,
@@ -129,6 +141,14 @@ internal class ReadViewModelTest {
         bibleVersionId = "ACF",
         bookId = BookId.GEN,
         chapterNumber = 3,
+    )
+
+    private val wordHold = ReadPhraseUiEvent.OnVerseTextHold(
+        chapter = testChapter,
+        position = VersePosition(
+            verseNumber = 2,
+            offset = 1,
+        ),
     )
 
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -354,6 +374,7 @@ internal class ReadViewModelTest {
                         noteId = "note-1",
                         noteVerseNumbers = listOf(2, 3, 5),
                         position = VerseNoteMarkPosition.MIDDLE,
+                        isHandwritten = false,
                     ),
                 ),
             )
@@ -369,6 +390,7 @@ internal class ReadViewModelTest {
                             chapterNumber = testChapter.chapterNumber,
                             verseNumbers = listOf(2, 3, 5),
                             noteId = "note-1",
+                            phraseQuote = null,
                         ),
                     ),
                 ),
@@ -1173,7 +1195,7 @@ internal class ReadViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario()
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = true))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.TOGGLEABLE))
 
             // When
             viewModel.onEvent(
@@ -1210,7 +1232,7 @@ internal class ReadViewModelTest {
     fun `GIVEN a narrow window WHEN a chapter comes into view THEN opens no study`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
-        viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+        viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
 
         // When
         viewModel.onEvent(
@@ -1231,7 +1253,7 @@ internal class ReadViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario()
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
 
             // When
             viewModel.onEvent(
@@ -1270,7 +1292,7 @@ internal class ReadViewModelTest {
             )
             chapterStudyBadges.value = mapOf(target to ChapterStudyBadgeModel.Free(remaining = 2))
             prepareScenario()
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
 
             // When
             viewModel.onEvent(
@@ -1304,7 +1326,7 @@ internal class ReadViewModelTest {
             )
             chapterStudyBadges.value = mapOf(target to ChapterStudyBadgeModel.Pro)
             prepareScenario(prefetchChapterStudyStatus = { awaitCancellation() })
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
 
             // When
             viewModel.onEvent(
@@ -1338,7 +1360,7 @@ internal class ReadViewModelTest {
             )
             chapterStudyBadges.value = mapOf(target to ChapterStudyBadgeModel.Free(remaining = 2))
             prepareScenario()
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
             viewModel.onEvent(
                 ReadUiEvent.OnVisibleChapterChanged(
                     bookId = BookId.EXO,
@@ -1348,7 +1370,7 @@ internal class ReadViewModelTest {
             runCurrent()
 
             // When
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = true))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.TOGGLEABLE))
             runCurrent()
 
             // Then
@@ -1365,7 +1387,7 @@ internal class ReadViewModelTest {
             )
             chapterStudyBadges.value = mapOf(target to ChapterStudyBadgeModel.Free(remaining = 2))
             prepareScenario()
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
             viewModel.onEvent(
                 ReadUiEvent.OnVisibleChapterChanged(
                     bookId = BookId.EXO,
@@ -1401,7 +1423,7 @@ internal class ReadViewModelTest {
                     }
                 },
             )
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
             viewModel.onEvent(
                 ReadUiEvent.OnVisibleChapterChanged(
                     bookId = BookId.EXO,
@@ -1435,7 +1457,7 @@ internal class ReadViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario()
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = true))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.TOGGLEABLE))
 
             // When
             viewModel.onEvent(
@@ -1448,6 +1470,471 @@ internal class ReadViewModelTest {
 
             // Then
             assertTrue(prefetchedChapterStudyTargets.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a window not reported yet WHEN a chapter shows THEN shows neither its study beside nor the button`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            showGenesisChapter(3)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the pane kept open WHEN the window can toggle it THEN shows the study beside and its button`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // Then
+            assertTrue(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+        }
+
+    @Test
+    fun `GIVEN the pane kept closed WHEN the window can toggle it THEN shows only its button`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // Then
+            assertTrue(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+        }
+
+    @Test
+    fun `GIVEN the pane kept open WHEN the window can not hold it THEN shows neither the study nor its button`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.UNAVAILABLE)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+        }
+
+    @Test
+    fun `GIVEN the pane kept closed WHEN the window always shows it THEN shows the study beside without a button`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.ALWAYS_SHOWN)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+        }
+
+    @Test
+    fun `GIVEN a window that always shows the pane WHEN a chapter comes into view THEN asks for its study`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.ALWAYS_SHOWN)
+
+            // When
+            showGenesisChapter(3)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+            assertTrue(prefetchedChapterStudyTargets.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an open pane WHEN tapping its button THEN keeps it closed and tracks the choice`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // When
+            clickStudyPaneToggle(isOpen = false)
+
+            // Then
+            assertFalse(isStudyPaneOpen.value)
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+            assertTrue(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertEquals(
+                expected = listOf<Pair<String, Map<String, Any>>>(
+                    "reader_study_pane_toggled" to mapOf("is_open" to false),
+                ),
+                actual = trackedEventParams.filter { (name, _) -> name == "reader_study_pane_toggled" },
+            )
+        }
+
+    @Test
+    fun `GIVEN a closed pane WHEN tapping its button THEN keeps it open and tracks the choice`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // When
+            clickStudyPaneToggle(isOpen = true)
+
+            // Then
+            assertTrue(isStudyPaneOpen.value)
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+            assertTrue(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertEquals(
+                expected = listOf<Pair<String, Map<String, Any>>>(
+                    "reader_study_pane_toggled" to mapOf("is_open" to true),
+                ),
+                actual = trackedEventParams.filter { (name, _) -> name == "reader_study_pane_toggled" },
+            )
+        }
+
+    @Test
+    fun `GIVEN a tap that already opened the pane WHEN the same tap repeats THEN keeps it open`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            clickStudyPaneToggle(isOpen = true)
+
+            // When
+            clickStudyPaneToggle(isOpen = true)
+
+            // Then
+            assertTrue(isStudyPaneOpen.value)
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+        }
+
+    @Test
+    fun `GIVEN an open pane WHEN another window closes it THEN stops showing the study beside`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // When
+            isStudyPaneOpen.value = false
+            runCurrent()
+
+            // Then
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+            assertTrue(viewModel.uiState.value.isStudyPaneToggleShown)
+        }
+
+    @Test
+    fun `GIVEN a closed pane WHEN another window opens it THEN shows the study of the chapter beside`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+
+            // When
+            isStudyPaneOpen.value = true
+            runCurrent()
+
+            // Then
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a closed pane on a wide window WHEN chapters come into view THEN only prefetches their study status`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // When
+            showGenesisChapter(3)
+            showGenesisChapter(4)
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertEquals(
+                expected = listOf(
+                    genesisTarget(3),
+                    genesisTarget(4),
+                ),
+                actual = prefetchedChapterStudyTargets,
+            )
+        }
+
+    @Test
+    fun `GIVEN a closed pane on a wide window WHEN a chapter comes into view THEN shows the badge of its study`() =
+        runTest(testDispatcher) {
+            // Given
+            chapterStudyBadges.value = mapOf(genesisTarget(3) to ChapterStudyBadgeModel.Free(remaining = 2))
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // When
+            showGenesisChapter(3)
+
+            // Then
+            assertEquals(
+                expected = genesisBadge(
+                    chapterNumber = 3,
+                    badge = ChapterStudyBadgeModel.Free(remaining = 2),
+                ),
+                actual = viewModel.uiState.value.chapterStudyBadge,
+            )
+        }
+
+    @Test
+    fun `GIVEN an open pane over a chapter WHEN closing it THEN prefetches the study status without opening a study`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+
+            // When
+            clickStudyPaneToggle(isOpen = false)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+            assertEquals(
+                expected = listOf(genesisTarget(3)),
+                actual = prefetchedChapterStudyTargets,
+            )
+        }
+
+    @Test
+    fun `GIVEN chapters read with the pane closed WHEN opening it THEN asks once for the study of the one on screen`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+            showGenesisChapter(4)
+
+            // When
+            clickStudyPaneToggle(isOpen = true)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(4),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a pane closed over a chapter WHEN opening it again THEN asks for the same study again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+            clickStudyPaneToggle(isOpen = false)
+
+            // When
+            clickStudyPaneToggle(isOpen = true)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a pane opened by its button WHEN moving to another chapter THEN asks for the study of that chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+            clickStudyPaneToggle(isOpen = true)
+
+            // When
+            showGenesisChapter(4)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                    genesisCompanionCommand(4),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN an open pane over a chapter WHEN the same chapter is reported again THEN asks for nothing else`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+
+            // When
+            showGenesisChapter(3)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN an open pane WHEN the window stops supporting it THEN hides it and remembers it as open`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.UNAVAILABLE)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+            assertFalse(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertTrue(isStudyPaneOpen.value)
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN an open pane hidden by a rotation WHEN the window supports it again THEN brings the study back`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+            changeStudyPaneSupport(StudyPaneSupport.UNAVAILABLE)
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // Then
+            assertTrue(viewModel.uiState.value.isChapterStudyBeside)
+            assertTrue(viewModel.uiState.value.isStudyPaneToggleShown)
+            assertEquals(
+                expected = listOf(
+                    genesisCompanionCommand(3),
+                    genesisCompanionCommand(3),
+                ),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a closed pane WHEN the window stops and starts supporting it THEN stays closed`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+
+            // When
+            changeStudyPaneSupport(StudyPaneSupport.UNAVAILABLE)
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+
+            // Then
+            assertFalse(viewModel.uiState.value.isChapterStudyBeside)
+            assertFalse(isStudyPaneOpen.value)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a reader under another page WHEN the pane opens THEN asks for no study until it is back`() =
+        runTest(testDispatcher) {
+            // Given
+            isStudyPaneOpen.value = false
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+            changeReaderShown(isShown = false)
+
+            // When
+            isStudyPaneOpen.value = true
+            runCurrent()
+            val commandsWhileCovered = commands.toList()
+            changeReaderShown(isShown = true)
+
+            // Then
+            assertTrue(commandsWhileCovered.isEmpty())
+            assertEquals(
+                expected = listOf(genesisCompanionCommand(3)),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a scrolled reader with its study beside WHEN it is back from another page THEN asks for its chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            changeStudyPaneSupport(StudyPaneSupport.TOGGLEABLE)
+            showGenesisChapter(3)
+            showGenesisChapter(5)
+            changeReaderShown(isShown = false)
+
+            // When
+            changeReaderShown(isShown = true)
+
+            // Then
+            assertEquals(
+                expected = genesisCompanionCommand(5),
+                actual = commands.last(),
+            )
+            assertEquals(
+                expected = 3,
+                actual = commands.size,
+            )
         }
 
     @Test
@@ -1844,7 +2331,7 @@ internal class ReadViewModelTest {
             runCurrent()
 
             // When
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = true))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.TOGGLEABLE))
             runCurrent()
 
             // Then
@@ -1869,11 +2356,11 @@ internal class ReadViewModelTest {
             )
             showGenesisChapter(3)
             viewModel.onEvent(ReadUiEvent.OnReachedEnd)
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = true))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.TOGGLEABLE))
             runCurrent()
 
             // When
-            viewModel.onEvent(ReadUiEvent.OnWidthClassChanged(isWide = false))
+            viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(StudyPaneSupport.UNAVAILABLE))
             runCurrent()
 
             // Then
@@ -1952,6 +2439,29 @@ internal class ReadViewModelTest {
                 actual = prefetchedChapterStudyTargets,
             )
         }
+
+    private fun TestScope.changeReaderShown(isShown: Boolean) {
+        viewModel.onEvent(ReadUiEvent.OnShownChange(isShown))
+        runCurrent()
+    }
+
+    private fun TestScope.changeStudyPaneSupport(support: StudyPaneSupport) {
+        viewModel.onEvent(ReadUiEvent.OnStudyPaneSupportChanged(support))
+        runCurrent()
+    }
+
+    private fun TestScope.clickStudyPaneToggle(isOpen: Boolean) {
+        viewModel.onEvent(ReadUiEvent.OnStudyPaneToggleClick(isOpen))
+        runCurrent()
+    }
+
+    private fun genesisCompanionCommand(chapterNumber: Int): NavigationCommand = NavigationCommand.Navigate(
+        ChapterStudyNavRoute(
+            bookId = "GEN",
+            chapterNumber = chapterNumber,
+            isCompanion = true,
+        ),
+    )
 
     private fun TestScope.showGenesisChapter(chapterNumber: Int) {
         viewModel.onEvent(
@@ -2264,6 +2774,94 @@ internal class ReadViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN an open chapter WHEN holding a word THEN selects it and opens the panel`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(wordHold)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = PhraseSelectionUiModel(
+                chapter = testChapter,
+                start = VersePosition(
+                    verseNumber = 2,
+                    offset = 0,
+                ),
+                end = VersePosition(
+                    verseNumber = 2,
+                    offset = 5,
+                ),
+            ),
+            actual = viewModel.uiState.value.phraseSelection,
+        )
+        assertTrue(selectedVerseNumbers().isEmpty())
+        assertEquals(
+            expected = listOf<NavigationCommand>(NavigationCommand.Navigate(VerseSelectionNavRoute)),
+            actual = commands,
+        )
+    }
+
+    @Test
+    fun `GIVEN a pending phrase hint WHEN holding a word THEN the hint leaves for good`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isPhraseHintPending = true)
+        val isShownBefore = viewModel.uiState.value.isPhraseHintShown
+
+        // When
+        viewModel.onEvent(wordHold)
+        selectionStore.clear()
+        runCurrent()
+
+        // Then
+        assertTrue(isShownBefore)
+        assertFalse(viewModel.uiState.value.isPhraseHintShown)
+    }
+
+    @Test
+    fun `GIVEN a pending phrase hint WHEN the chapter is still loading THEN does not show it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                content = ReadContentUiState.Loading,
+                isPhraseHintPending = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertFalse(viewModel.uiState.value.isPhraseHintShown)
+        }
+
+    @Test
+    fun `GIVEN an open chapter WHEN stroking with the stylus THEN shows a notice for a while and no panel`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(
+                ReadPhraseUiEvent.OnStylusStroke(
+                    chapter = testChapter,
+                    start = wordHold.position,
+                    end = wordHold.position.copy(offset = 4),
+                ),
+            )
+            runCurrent()
+            val noticeAfterStroke = viewModel.uiState.value.phraseHighlightNotice
+            advanceTimeBy(7.seconds)
+
+            // Then
+            assertNotNull(noticeAfterStroke)
+            assertNull(viewModel.uiState.value.phraseHighlightNotice)
+            assertNull(selectionStore.selection.value)
+            assertTrue(commands.isEmpty())
+        }
+
     private fun TestScope.prepareScenario(
         toggleWholeChapterReadStatus: ToggleWholeChapterReadStatus = ToggleWholeChapterReadStatus {
             _,
@@ -2293,6 +2891,7 @@ internal class ReadViewModelTest {
         getSelectedVersionIdFlow: GetSelectedVersionIdFlow = GetSelectedVersionIdFlow { error("unused") },
         getChapterStudyAccess: GetChapterStudyAccess = GetChapterStudyAccess { error("unused") },
         prefetchChapterStudyStatus: PrefetchChapterStudyStatus = PrefetchChapterStudyStatus { },
+        isPhraseHintPending: Boolean = false,
     ) {
         pendingVerseFocusStore = PendingVerseFocusStore()
         chapterStudyAccessTargets = mutableListOf()
@@ -2317,6 +2916,8 @@ internal class ReadViewModelTest {
                     highlightColor = null,
                     isSaved = false,
                     noteMark = null,
+                    highlightRanges = emptyList(),
+                    selectedPhrase = null,
                 )
             },
         )
@@ -2359,6 +2960,8 @@ internal class ReadViewModelTest {
             chapterStudyGenerationCoordinator = chapterStudyCoordinator,
             prepareRewardedUnlockOffer = { isRewardedUnlockOffered },
             studyUnlockResultStore = studyUnlockResultStore,
+            observeStudyPaneOpen = { isStudyPaneOpen },
+            setStudyPaneOpen = { isOpen -> isStudyPaneOpen.value = isOpen },
         )
         val trackEvent = TrackEvent { name, params ->
             trackedEvents += name
@@ -2420,14 +3023,15 @@ internal class ReadViewModelTest {
                             setReaderVerticalReading = { isEnabled -> verticalReadingWrites += isEnabled },
                             trackEvent = trackEvent,
                         ),
-                        observeVerseSelection = { selectionStore.selection },
-                        toggleVerseSelection = { chapter, verseNumber ->
-                            selectionStore.toggle(
-                                chapter = chapter,
-                                verseNumber = verseNumber,
-                            )
-                        },
-                        clearVerseSelection = { selectionStore.clear() },
+                        selectionHandlerFactory = ReadSelectionHandlerFactory(
+                            selectionUseCases = readSelectionUseCases(
+                                selectionStore = selectionStore,
+                                phraseHighlights = FakePhraseHighlights(),
+                            ),
+                            phraseHintRepository = FakePhraseHintRepository(isPhraseHintPending),
+                            navigator = navigator,
+                            trackEvent = trackEvent,
+                        ),
                         navigator = navigator,
                         trackEvent = trackEvent,
                         platform = Platform.Android,

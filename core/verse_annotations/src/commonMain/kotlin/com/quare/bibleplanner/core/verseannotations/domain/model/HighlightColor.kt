@@ -12,11 +12,13 @@ private const val SATURATION_CODE_BASE = 10
  */
 sealed interface HighlightColor {
     val key: String
+    val requiresPro: Boolean
 
     data class Preset(
         val preset: PresetHighlightColor,
     ) : HighlightColor {
         override val key: String = preset.key
+        override val requiresPro: Boolean = preset.requiresPro
     }
 
     data class Custom(
@@ -38,6 +40,7 @@ sealed interface HighlightColor {
                 ZERO.toString().repeat(code % SATURATION_CODE_BASE) + lightness,
             ).joinToString(KEY_SEPARATOR)
         }
+        override val requiresPro: Boolean = true
 
         // Why: the lightness range keeps verse text legible over the colour; saturation doesn't affect it.
         companion object {

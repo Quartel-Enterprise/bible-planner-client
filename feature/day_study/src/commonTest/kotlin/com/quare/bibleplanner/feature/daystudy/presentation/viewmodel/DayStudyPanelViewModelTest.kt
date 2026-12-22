@@ -6,6 +6,8 @@ import com.quare.bibleplanner.feature.daystudy.domain.usecase.ObserveDayStudyPan
 import com.quare.bibleplanner.feature.daystudy.domain.usecase.SetDayStudyPanelReadingFractionUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -14,10 +16,12 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DayStudyPanelViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val isStudyPaneOpen = MutableSharedFlow<Boolean>(replay = 1)
     private lateinit var viewModel: DayStudyPanelViewModel
     private lateinit var repository: FakeDayStudyPanelRatioRepository
 
@@ -32,15 +36,15 @@ internal class DayStudyPanelViewModelTest {
     }
 
     @Test
-    fun `GIVEN no stored fraction WHEN observing THEN exposes the default split`() = runTest(testDispatcher) {
+    fun `GIVEN no stored fraction WHEN observing THEN exposes no saved share`() = runTest(testDispatcher) {
         // Given
         prepareScenario(storedFraction = null)
 
         // When
-        val fraction = viewModel.readingFraction.value
+        val fraction = viewModel.savedReadingFraction.value
 
         // Then
-        assertEquals(DayStudyPanelRatio.DEFAULT, fraction)
+        assertNull(fraction)
     }
 
     @Test
@@ -49,7 +53,7 @@ internal class DayStudyPanelViewModelTest {
         prepareScenario(storedFraction = 0.5f)
 
         // When
-        val fraction = viewModel.readingFraction.value
+        val fraction = viewModel.savedReadingFraction.value
 
         // Then
         assertEquals(0.5f, fraction)
@@ -66,14 +70,68 @@ internal class DayStudyPanelViewModelTest {
 
             // Then
             assertEquals(DayStudyPanelRatio.MAX, repository.lastSetFraction)
-            assertEquals(DayStudyPanelRatio.MAX, viewModel.readingFraction.value)
+            assertEquals(DayStudyPanelRatio.MAX, viewModel.savedReadingFraction.value)
         }
+
+    @Test
+    fun `GIVEN the remembered choice not read yet WHEN observing the pane THEN it is unknown`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(storedFraction = null)
+
+            // When
+            val isOpen = viewModel.isStudyPaneOpen.value
+
+            // Then
+            assertNull(isOpen)
+        }
+
+    @Test
+    fun `GIVEN a pane remembered as open WHEN observing the pane THEN it is open`() = runTest(testDispatcher) {
+        // Given
+        isStudyPaneOpen.emit(true)
+        prepareScenario(storedFraction = null)
+
+        // When
+        val isOpen = viewModel.isStudyPaneOpen.value
+
+        // Then
+        assertEquals(true, isOpen)
+    }
+
+    @Test
+    fun `GIVEN a pane remembered as closed WHEN observing the pane THEN it is closed`() = runTest(testDispatcher) {
+        // Given
+        isStudyPaneOpen.emit(false)
+        prepareScenario(storedFraction = null)
+
+        // When
+        val isOpen = viewModel.isStudyPaneOpen.value
+
+        // Then
+        assertEquals(false, isOpen)
+    }
+
+    @Test
+    fun `GIVEN an unread choice WHEN it is read and then changes THEN the pane follows it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(storedFraction = null)
+        val states = mutableListOf<Boolean?>()
+        backgroundScope.launch { viewModel.isStudyPaneOpen.collect { state -> states += state } }
+
+        // When
+        listOf(true, false, true).forEach { isOpen -> isStudyPaneOpen.emit(isOpen) }
+
+        // Then
+        assertEquals(listOf(null, true, false, true), states)
+    }
 
     private fun prepareScenario(storedFraction: Float?) {
         repository = FakeDayStudyPanelRatioRepository(storedFraction)
         viewModel = DayStudyPanelViewModel(
             setReadingFraction = SetDayStudyPanelReadingFractionUseCase(repository),
             observeReadingFraction = ObserveDayStudyPanelReadingFractionUseCase(repository),
+            observeStudyPaneOpen = { isStudyPaneOpen },
         )
     }
 }

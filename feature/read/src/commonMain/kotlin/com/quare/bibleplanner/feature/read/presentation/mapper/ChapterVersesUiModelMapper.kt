@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.read.presentation.mapper
 
 import com.quare.bibleplanner.core.provider.room.relation.VerseWithTexts
 import com.quare.bibleplanner.core.verseannotations.domain.model.ChapterAnnotations
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
+import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
@@ -26,17 +28,26 @@ internal class ChapterVersesUiModelMapper {
                     text = verseText.text,
                     isSelected = false,
                     highlightColor = annotations.highlightColorByVerse[number],
+                    highlightRanges = annotations.highlightRangesByVerse[number].orEmpty().map(::toHighlightRange),
+                    selectedPhrase = null,
                     isSaved = number in annotations.savedVerseNumbers,
                     noteMark = annotations.noteIdByVerse[number]?.let { noteId ->
                         toNoteMark(
                             noteId = noteId,
                             verseNumber = number,
                             noteVerseNumbers = annotations.noteVerseNumbersById.getValue(noteId),
+                            isHandwritten = noteId in annotations.handwrittenNoteIds,
                         )
                     },
                 )
             }
     }
+
+    private fun toHighlightRange(range: VerseHighlightRange): VerseHighlightRangeUiModel = VerseHighlightRangeUiModel(
+        start = range.startOffset,
+        endExclusive = range.endOffset,
+        color = range.color,
+    )
 
     /*
      * Why: a note can span verses that are not adjacent (1-3, 5), so the position follows the note's
@@ -46,6 +57,7 @@ internal class ChapterVersesUiModelMapper {
         noteId: String,
         verseNumber: Int,
         noteVerseNumbers: List<Int>,
+        isHandwritten: Boolean,
     ): VerseNoteMarkUiModel = VerseNoteMarkUiModel(
         noteId = noteId,
         noteVerseNumbers = noteVerseNumbers,
@@ -55,5 +67,6 @@ internal class ChapterVersesUiModelMapper {
             verseNumber == noteVerseNumbers.last() -> VerseNoteMarkPosition.LAST
             else -> VerseNoteMarkPosition.MIDDLE
         },
+        isHandwritten = isHandwritten,
     )
 }

@@ -9,6 +9,7 @@ export function useSheetTitle(sheet: EpisodePlayerSheetKey): string {
     audio_language: strings.audioLanguage,
     speed: strings.speed,
     sleep_timer: strings.sleepTimer,
+    shortcuts: strings.shortcuts,
   }
   return titles[sheet]
 }

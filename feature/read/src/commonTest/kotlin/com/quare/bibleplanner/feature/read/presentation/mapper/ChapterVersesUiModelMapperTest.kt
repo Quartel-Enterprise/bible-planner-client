@@ -1,9 +1,16 @@
 package com.quare.bibleplanner.feature.read.presentation.mapper
 
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseWithTexts
 import com.quare.bibleplanner.core.verseannotations.domain.model.ChapterAnnotations
+import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.PresetHighlightColor
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
+import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import kotlin.test.Test
@@ -17,6 +24,7 @@ internal class ChapterVersesUiModelMapperTest {
         savedVerseNumbers = emptySet(),
         noteIdByVerse = emptyMap(),
         noteVerseNumbersById = emptyMap(),
+        handwrittenNoteIds = emptySet(),
     )
     private lateinit var mapper: ChapterVersesUiModelMapper
 
@@ -119,6 +127,7 @@ internal class ChapterVersesUiModelMapperTest {
             savedVerseNumbers = setOf(2),
             noteIdByVerse = mapOf(2 to "note-id"),
             noteVerseNumbersById = mapOf("note-id" to listOf(2)),
+            handwrittenNoteIds = emptySet(),
         )
 
         // When
@@ -137,6 +146,7 @@ internal class ChapterVersesUiModelMapperTest {
                     noteId = "note-id",
                     noteVerseNumbers = listOf(2),
                     position = VerseNoteMarkPosition.SINGLE,
+                    isHandwritten = false,
                 ),
             ),
             actual = result.map { it.noteMark },
@@ -161,6 +171,7 @@ internal class ChapterVersesUiModelMapperTest {
                 6 to "long-note",
             ),
             noteVerseNumbersById = mapOf("long-note" to listOf(2, 3, 4, 6)),
+            handwrittenNoteIds = emptySet(),
         )
 
         // When
@@ -222,10 +233,125 @@ internal class ChapterVersesUiModelMapperTest {
                 noteId = "long-note",
                 noteVerseNumbers = listOf(1, 2),
                 position = VerseNoteMarkPosition.LAST,
+                isHandwritten = false,
             ),
             actual = result[1].noteMark,
         )
     }
+
+    @Test
+    fun `GIVEN a note written by hand WHEN mapping THEN marks only its verses as handwritten`() {
+        // Given
+        prepareScenario()
+        val verses = (1..3).map { number ->
+            verse(
+                number = number,
+                versions = listOf(ESV),
+            )
+        }
+        val annotations = noAnnotations.copy(
+            noteIdByVerse = mapOf(
+                1 to "drawn-note",
+                2 to "drawn-note",
+                3 to "typed-note",
+            ),
+            noteVerseNumbersById = mapOf(
+                "drawn-note" to listOf(1, 2),
+                "typed-note" to listOf(3),
+            ),
+            handwrittenNoteIds = setOf("drawn-note"),
+        )
+
+        // When
+        val result = mapper.map(
+            versesWithTexts = verses,
+            versionId = ESV,
+            annotations = annotations,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(true, true, false),
+            actual = result.map { it.noteMark?.isHandwritten },
+        )
+    }
+
+    @Test
+    fun `GIVEN highlighted phrases in a verse WHEN mapping THEN gives that verse its ranges in order`() {
+        // Given
+        prepareScenario()
+        val green = HighlightColor.Preset(PresetHighlightColor.GREEN)
+        val yellow = HighlightColor.Preset(PresetHighlightColor.YELLOW)
+        val verses = (1..2).map { number ->
+            verse(
+                number = number,
+                versions = listOf(ESV),
+            )
+        }
+        val annotations = noAnnotations.copy(
+            highlightRangesByVerse = mapOf(
+                2 to listOf(
+                    highlightRange(
+                        startOffset = 0,
+                        endOffset = 3,
+                        color = green,
+                    ),
+                    highlightRange(
+                        startOffset = 4,
+                        endOffset = 5,
+                        color = yellow,
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val result = mapper.map(
+            versesWithTexts = verses,
+            versionId = ESV,
+            annotations = annotations,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                emptyList(),
+                listOf(
+                    VerseHighlightRangeUiModel(
+                        start = 0,
+                        endExclusive = 3,
+                        color = green,
+                    ),
+                    VerseHighlightRangeUiModel(
+                        start = 4,
+                        endExclusive = 5,
+                        color = yellow,
+                    ),
+                ),
+            ),
+            actual = result.map { it.highlightRanges },
+        )
+    }
+
+    private fun highlightRange(
+        startOffset: Int,
+        endOffset: Int,
+        color: HighlightColor,
+    ): VerseHighlightRange = VerseHighlightRange(
+        ref = VerseRef(
+            chapter = ChapterRef(
+                bibleVersionId = ESV,
+                bookId = BookId.GEN,
+                chapterNumber = 1,
+            ),
+            verseNumber = 2,
+        ),
+        startOffset = startOffset,
+        endOffset = endOffset,
+        color = color,
+        quote = "ESV 2".substring(startOffset, endOffset),
+        updatedAtEpochMillis = 0,
+    )
 
     private fun verse(
         number: Int,

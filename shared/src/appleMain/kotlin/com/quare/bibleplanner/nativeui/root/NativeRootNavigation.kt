@@ -3,6 +3,7 @@ package com.quare.bibleplanner.nativeui.root
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.navigation.toRootLayout
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
@@ -18,6 +19,9 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
 
 /*
@@ -44,12 +48,14 @@ class NativeRootNavigation(
             fitsWideDialog = false,
         ),
     )
+    private val isStudyPaneShown = MutableStateFlow(false)
     private var entries: List<NativeRootEntry> = emptyList()
 
     val stateWatcher: FlowWatcher<NativeRootState> = FlowWatcher(
         flow = combine(
             flow = backStack.entries,
             flow2 = size,
+            flow3 = isStudyPaneShown,
             transform = ::toState,
         ),
         scope = scope,
@@ -57,13 +63,15 @@ class NativeRootNavigation(
 
     // Why: the share of the width the reader keeps beside its study, which the user drags and the app keeps.
     val readingFractionWatcher: FlowWatcher<Float> = FlowWatcher(
-        flow = panelHolder.viewModel.readingFraction,
+        flow = panelHolder.viewModel.savedReadingFraction.map { savedFraction ->
+            savedFraction ?: DayStudyPanelRatio.DEFAULT
+        },
         scope = scope,
     )
 
     val minReadingFraction: Float = DayStudyPanelRatio.MIN
 
-    val maxReadingFraction: Float = DayStudyPanelRatio.MAX
+    val maxReadingFraction: Float = MAX_READING_FRACTION
 
     init {
         scope.hostBackStack(
@@ -73,8 +81,8 @@ class NativeRootNavigation(
             // Why: as AndroidRootNavDisplay does on each new top, so a reader opened wide gets its study.
             onNewTop = {
                 backStack.updateLayout(
-                    isWide = size.value.isWide,
-                    isCollapsingCompanion = false,
+                    isStudyPaneShown = isStudyPaneShown.value,
+                    isClosingStudyPane = false,
                 )
             },
         )
@@ -82,27 +90,49 @@ class NativeRootNavigation(
             shouldShowBibleUpdatePrompt = koin.get<ShouldShowBibleUpdatePromptUseCase>(),
             navigator = navigator,
         )
+        scope.launch {
+            panelHolder.viewModel.isStudyPaneOpen
+                .filterNotNull()
+                .collect { isOpen ->
+                    updateStudyPane(
+                        isWide = size.value.isWide,
+                        isPaneOpen = isOpen,
+                    )
+                }
+        }
     }
 
     /*
-     * Why: the width rule is AndroidRootNavDisplay's (wider than 700 points); a narrowed window drops the companion
-     * study. A window that is wide and tall enough also draws the day as a dialog.
+     * Why: wide is wider than 700 points, which is also where the study may sit beside the reader while its pane is
+     * open; a window too narrow for the pane drops the study in it. A window that is wide and tall enough also draws
+     * the day as a dialog.
      */
     fun onLayoutChange(
         isWide: Boolean,
         fitsWideDialog: Boolean,
     ) {
-        val wasWide = size.value.isWide
-        if (isWide != wasWide) {
-            backStack.updateLayout(
-                isWide = isWide,
-                isCollapsingCompanion = wasWide && backStack.hasStudyCompanionOnTop,
-            )
-        }
+        updateStudyPane(
+            isWide = isWide,
+            isPaneOpen = panelHolder.viewModel.isStudyPaneOpen.value == true,
+        )
         size.value = NativeRootSize(
             isWide = isWide,
             fitsWideDialog = fitsWideDialog,
         )
+    }
+
+    private fun updateStudyPane(
+        isWide: Boolean,
+        isPaneOpen: Boolean,
+    ) {
+        val support = if (isWide) StudyPaneSupport.TOGGLEABLE else StudyPaneSupport.UNAVAILABLE
+        val isShown = support.isPaneShown(isPaneOpen)
+        if (isShown == isStudyPaneShown.value) return
+        backStack.updateLayout(
+            isStudyPaneShown = isShown,
+            isClosingStudyPane = !isShown,
+        )
+        isStudyPaneShown.value = isShown
     }
 
     // Why: the back swipe moves the stack directly, as NavDisplay's onBack does; the study beside a reader leaves with it.
@@ -127,10 +157,11 @@ class NativeRootNavigation(
     private fun toState(
         routes: List<NavKey>,
         size: NativeRootSize,
+        isStudyPaneShown: Boolean,
     ): NativeRootState {
         entries = routes.toEntries(entries)
         val layout = entries.toRootLayout(
-            isWide = size.isWide,
+            isStudyPaneShown = isStudyPaneShown,
             routeOf = NativeRootEntry::route,
             isOverlay = { route ->
                 screens.isOverlay(
@@ -145,6 +176,7 @@ class NativeRootNavigation(
             pages = layout.pages,
             overlays = layout.overlays,
             isWide = size.isWide,
+            isStudyPaneShown = isStudyPaneShown,
         )
     }
 
@@ -163,5 +195,10 @@ class NativeRootNavigation(
                 )
             }
         }
+    }
+
+    private companion object {
+        // Why: the divider's limit on Apple's windows, narrower than the shared one until they place the pane by width.
+        const val MAX_READING_FRACTION = 0.6f
     }
 }

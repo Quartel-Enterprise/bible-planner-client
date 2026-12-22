@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.quare.bibleplanner.AppViewModel
@@ -50,7 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal class AndroidAppRoot(
     private val nativeEntries: RequiredNativeEntryProvider,
 ) : NativeAppRoot {
-    private val readingFractionRange = DayStudyPanelRatio.MIN..DayStudyPanelRatio.MAX
+    private val defaultPaneWidth = 400.dp
 
     @Composable
     override fun Content(
@@ -97,12 +98,20 @@ internal class AndroidAppRoot(
     @Composable
     private fun RootNavDisplay() {
         val dayStudyPanelViewModel = koinViewModel<DayStudyPanelViewModel>()
-        val readingFraction by dayStudyPanelViewModel.readingFraction.collectAsState()
+        val savedReadingFraction by dayStudyPanelViewModel.savedReadingFraction.collectAsState()
+        val isStudyPaneOpen by dayStudyPanelViewModel.isStudyPaneOpen.collectAsState()
         val isInPictureInPicture = rememberIsInPictureInPicture()
         AndroidRootNavDisplay(
             entryFor = nativeEntries::entryFor,
-            readingFraction = readingFraction,
-            readingFractionRange = readingFractionRange,
+            isStudyPaneOpen = isStudyPaneOpen,
+            getReadingFraction = { windowWidth ->
+                DayStudyPanelRatio.getReadingFraction(
+                    savedFraction = savedReadingFraction,
+                    windowWidth = windowWidth,
+                    defaultPaneWidth = defaultPaneWidth.value,
+                )
+            },
+            getReadingFractionRange = DayStudyPanelRatio::getRange,
             onReadingFractionCommit = dayStudyPanelViewModel::onReadingFractionChanged,
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             // Why: hidden rather than removed in the Picture-in-Picture window, so they keep their state for after it.

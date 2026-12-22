@@ -6,6 +6,30 @@ export type Locale = (typeof locales)[number]
 /** A string that changes with a count, like Android's plurals: one and other are all three languages need. */
 export type Plural = (count: number) => string
 
+/** What the episode player's keys do, by the shared EpisodePlayerShortcut's key. */
+export type EpisodePlayerShortcutKey =
+  | 'play_pause'
+  | 'skip_backward_short'
+  | 'skip_forward_short'
+  | 'skip_backward'
+  | 'skip_forward'
+  | 'seek_to_start'
+  | 'seek_to_end'
+  | 'seek_to_percent'
+  | 'slower'
+  | 'faster'
+  | 'previous_episode'
+  | 'next_episode'
+  | 'full_screen'
+  | 'theater_mode'
+  | 'minimize'
+  | 'subtitles'
+  | 'transcript'
+  | 'mute'
+  | 'volume_up'
+  | 'volume_down'
+  | 'shortcuts_list'
+
 /** The reading plan's motivation messages, by the key ReadingPlanPresenter gives (without the book milestones). */
 export type MotivationKey =
   | 'overall_zero'
@@ -216,6 +240,10 @@ export interface ReadMessages {
   markAsUnreadHint: string
   highlighted: string
   openNote: string
+  phraseHighlighted: string
+  undoPhraseHighlight: string
+  phraseHint: string
+  dismissPhraseHint: string
   studyCardTitle: string
   studyCardSubtitle: string
   studyCardSubtitleWithChapter: (chapter: string) => string
@@ -336,6 +364,9 @@ export interface ProfileMessages {
   checkForUpdatesChecking: string
   releaseNotesOption: string
   releaseNotesSubtitle: string
+  /** The web's and the Mac's: the row that opens the dialog to get the phone app. */
+  getMobileAppOption: string
+  getMobileAppSubtitle: string
   socialSection: string
   instagram: string
   accountDataSection: string
@@ -470,6 +501,8 @@ export interface AnnotationsMessages {
 export interface VerseSelectionMessages {
   reference: (book: string, chapter: number, verses: string) => string
   close: string
+  phraseSelected: string
+  wholeVerse: string
   palette: string
   saveVerses: string
   savedVerses: string
@@ -510,6 +543,7 @@ export interface DeleteHighlightColorMessages {
 export interface VerseNoteMessages {
   title: string
   editTitle: string
+  phraseReference: (passage: string) => string
   delete: string
   deleteTitle: (passage: string) => string
   deleteBody: string
@@ -622,6 +656,7 @@ export interface Messages {
   pendingBibleUpdates: PendingBibleUpdatesMessages
   deleteVersion: DeleteVersionMessages
   donation: DonationMessages
+  mobileApp: MobileAppMessages
   study: StudyMessages
   chat: ChatMessages
   login: LoginMessages
@@ -894,6 +929,10 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marks the chapter as unread',
       highlighted: 'Highlighted',
       openNote: 'Open note',
+      phraseHighlighted: 'Phrase highlighted',
+      undoPhraseHighlight: 'Undo',
+      phraseHint: 'Hold a word to highlight just a phrase.',
+      dismissPhraseHint: 'Got it',
       studyCardTitle: 'Study this chapter',
       studyCardSubtitle: 'Summary, context and reflections · AI',
       studyCardSubtitleWithChapter: (chapter) => `${chapter} · Summary, context and reflections · AI`,
@@ -1006,6 +1045,8 @@ export const messages: Record<Locale, Messages> = {
       checkForUpdatesChecking: 'Checking…',
       releaseNotesOption: 'Release Notes',
       releaseNotesSubtitle: 'See what changed',
+      getMobileAppOption: 'Get the phone app',
+      getMobileAppSubtitle: 'Android and iPhone',
       socialSection: 'Social',
       instagram: 'Instagram',
       accountDataSection: 'Account and data',
@@ -1502,6 +1543,8 @@ export const messages: Record<Locale, Messages> = {
     verseSelection: {
       reference: (book, chapter, verses) => `${book} ${String(chapter)}:${verses}`,
       close: 'Close',
+      phraseSelected: 'Phrase selected',
+      wholeVerse: 'Whole verse',
       palette: 'Highlight color',
       saveVerses: 'Save',
       savedVerses: 'Saved',
@@ -1538,6 +1581,7 @@ export const messages: Record<Locale, Messages> = {
     verseNote: {
       title: 'Note',
       editTitle: 'Edit note',
+      phraseReference: (passage) => `${passage} · phrase`,
       delete: 'Delete note',
       deleteTitle: (passage) => `Delete the note on ${passage}?`,
       deleteBody: 'The text of this note will be deleted. The verses stay available in the reader.',
@@ -1729,6 +1773,55 @@ export const messages: Record<Locale, Messages> = {
       closeTranscript: 'Close transcript',
       parts: 'In this episode',
       partCurrent: 'Playing now',
+      shortcuts: 'Keyboard shortcuts',
+      shortcutsHint: 'Choose a key to change it.',
+      shortcutEdit: {
+        change: (shortcut, key) => `Change ${shortcut}: ${key}`,
+        pressKey: 'Press a key',
+        noKey: 'No key',
+        unsupported: 'Use a single key, alone or with Shift.',
+        reserved: (key) => `The ${key} key can’t be used for another action.`,
+        conflict: (key, shortcut) => `${key} is already used by “${shortcut}”.`,
+        replace: 'Replace',
+        restore: 'Restore default keys',
+      },
+      shortcutsVolumeNote: '↑ and ↓ change the volume after a click on the video. Anywhere else they scroll the page.',
+      shortcutGroups: {
+        playback: 'Playback',
+        picture_and_sound: 'Picture and sound',
+      },
+      shortcutNames: {
+        play_pause: 'Play or pause',
+        skip_backward_short: 'Go back 5 seconds',
+        skip_forward_short: 'Go forward 5 seconds',
+        skip_backward: 'Go back 10 seconds',
+        skip_forward: 'Go forward 10 seconds',
+        seek_to_start: 'Go to the start',
+        seek_to_end: 'Go to the end',
+        seek_to_percent: 'Go to a point in the episode (0–90%)',
+        slower: 'Slower',
+        faster: 'Faster',
+        previous_episode: 'Previous episode',
+        next_episode: 'Next episode',
+        full_screen: 'Full screen',
+        theater_mode: 'Theater mode',
+        minimize: 'Minimize player',
+        subtitles: 'Subtitles',
+        transcript: 'Transcript',
+        mute: 'Mute',
+        volume_up: 'Volume up',
+        volume_down: 'Volume down',
+        shortcuts_list: 'Keyboard shortcuts',
+      },
+      keyOr: 'or',
+      keyNames: {
+        space: 'Space',
+        left: 'Left arrow',
+        right: 'Right arrow',
+        up: 'Up arrow',
+        down: 'Down arrow',
+        digits: '0 to 9',
+      },
       controlsShortcuts: 'Player',
       episodeActions: 'Episode',
       linkActions: 'Link',
@@ -1848,6 +1941,17 @@ export const messages: Record<Locale, Messages> = {
       message: 'Are you sure you want to delete this downloaded version?',
       confirm: 'Delete',
       cancel: 'Cancel',
+    },
+    mobileApp: {
+      calloutTitle: 'Take it on your phone',
+      calloutSubtitle: 'Android and iPhone',
+      calloutDismiss: 'Dismiss',
+      title: 'Get the app on your phone',
+      description: 'Your plan, notes and highlights go with you when you sign in.',
+      qrDescription: 'QR code to download Bible Planner',
+      qrInstruction: "Point your phone's camera at the code to open its store.",
+      appStore: 'App Store',
+      playStore: 'Google Play',
     },
     donation: {
       title: 'Support this project',
@@ -2409,6 +2513,10 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marca o capítulo como não lido',
       highlighted: 'Destacado',
       openNote: 'Abrir anotação',
+      phraseHighlighted: 'Trecho destacado',
+      undoPhraseHighlight: 'Desfazer',
+      phraseHint: 'Segure numa palavra para destacar só um trecho.',
+      dismissPhraseHint: 'Entendi',
       studyCardTitle: 'Estudar este capítulo',
       studyCardSubtitle: 'Resumo, contexto e reflexões · IA',
       studyCardSubtitleWithChapter: (chapter) => `${chapter} · Resumo, contexto e reflexões · IA`,
@@ -2521,6 +2629,8 @@ export const messages: Record<Locale, Messages> = {
       checkForUpdatesChecking: 'Buscando…',
       releaseNotesOption: 'Notas de Atualização',
       releaseNotesSubtitle: 'Veja o que mudou',
+      getMobileAppOption: 'Baixar o app no celular',
+      getMobileAppSubtitle: 'Android e iPhone',
       socialSection: 'Social',
       instagram: 'Instagram',
       accountDataSection: 'Conta e dados',
@@ -3024,6 +3134,8 @@ export const messages: Record<Locale, Messages> = {
     verseSelection: {
       reference: (book, chapter, verses) => `${book} ${String(chapter)}:${verses}`,
       close: 'Fechar',
+      phraseSelected: 'Trecho selecionado',
+      wholeVerse: 'Versículo inteiro',
       palette: 'Cor do destaque',
       saveVerses: 'Salvar',
       savedVerses: 'Salvo',
@@ -3066,6 +3178,7 @@ export const messages: Record<Locale, Messages> = {
     verseNote: {
       title: 'Anotação',
       editTitle: 'Editar anotação',
+      phraseReference: (passage) => `${passage} · trecho`,
       delete: 'Excluir anotação',
       deleteTitle: (passage) => `Excluir a anotação de ${passage}?`,
       deleteBody: 'O texto desta anotação será excluído. Os versículos continuam disponíveis na leitura.',
@@ -3258,6 +3371,55 @@ export const messages: Record<Locale, Messages> = {
       closeTranscript: 'Fechar transcrição',
       parts: 'Neste episódio',
       partCurrent: 'Tocando agora',
+      shortcuts: 'Atalhos de teclado',
+      shortcutsHint: 'Escolha uma tecla para trocá-la.',
+      shortcutEdit: {
+        change: (shortcut, key) => `Trocar ${shortcut}: ${key}`,
+        pressKey: 'Aperte uma tecla',
+        noKey: 'Sem tecla',
+        unsupported: 'Use uma tecla só, sozinha ou com Shift.',
+        reserved: (key) => `A tecla ${key} não pode ser usada em outra ação.`,
+        conflict: (key, shortcut) => `A tecla ${key} já é usada em “${shortcut}”.`,
+        replace: 'Substituir',
+        restore: 'Restaurar teclas padrão',
+      },
+      shortcutsVolumeNote: '↑ e ↓ mudam o volume depois de um clique no vídeo. Fora dele, rolam a página.',
+      shortcutGroups: {
+        playback: 'Reprodução',
+        picture_and_sound: 'Imagem e som',
+      },
+      shortcutNames: {
+        play_pause: 'Reproduzir ou pausar',
+        skip_backward_short: 'Voltar 5 segundos',
+        skip_forward_short: 'Avançar 5 segundos',
+        skip_backward: 'Voltar 10 segundos',
+        skip_forward: 'Avançar 10 segundos',
+        seek_to_start: 'Ir para o início',
+        seek_to_end: 'Ir para o fim',
+        seek_to_percent: 'Ir para um ponto do episódio (0–90%)',
+        slower: 'Mais devagar',
+        faster: 'Mais rápido',
+        previous_episode: 'Episódio anterior',
+        next_episode: 'Próximo episódio',
+        full_screen: 'Tela cheia',
+        theater_mode: 'Modo teatro',
+        minimize: 'Minimizar player',
+        subtitles: 'Legendas',
+        transcript: 'Transcrição',
+        mute: 'Silenciar',
+        volume_up: 'Aumentar o volume',
+        volume_down: 'Diminuir o volume',
+        shortcuts_list: 'Atalhos de teclado',
+      },
+      keyOr: 'ou',
+      keyNames: {
+        space: 'Espaço',
+        left: 'Seta para a esquerda',
+        right: 'Seta para a direita',
+        up: 'Seta para cima',
+        down: 'Seta para baixo',
+        digits: '0 a 9',
+      },
       controlsShortcuts: 'Player',
       episodeActions: 'Episódio',
       linkActions: 'Link',
@@ -3376,6 +3538,17 @@ export const messages: Record<Locale, Messages> = {
       message: 'Tem certeza de que deseja excluir esta versão baixada?',
       confirm: 'Excluir',
       cancel: 'Cancelar',
+    },
+    mobileApp: {
+      calloutTitle: 'Leve no celular',
+      calloutSubtitle: 'Android e iPhone',
+      calloutDismiss: 'Dispensar',
+      title: 'Baixe o app no celular',
+      description: 'Seu plano, suas anotações e seus destaques acompanham você quando você entra na sua conta.',
+      qrDescription: 'QR Code para baixar o Planner Bíblico',
+      qrInstruction: 'Aponte a câmera do celular para o código e abra a loja.',
+      appStore: 'App Store',
+      playStore: 'Google Play',
     },
     donation: {
       title: 'Apoie este projeto',
@@ -3940,6 +4113,10 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marca el capítulo como no leído',
       highlighted: 'Resaltado',
       openNote: 'Abrir nota',
+      phraseHighlighted: 'Fragmento resaltado',
+      undoPhraseHighlight: 'Deshacer',
+      phraseHint: 'Mantén pulsada una palabra para resaltar solo un fragmento.',
+      dismissPhraseHint: 'Entendido',
       studyCardTitle: 'Estudiar este capítulo',
       studyCardSubtitle: 'Resumen, contexto y reflexiones · IA',
       studyCardSubtitleWithChapter: (chapter) => `${chapter} · Resumen, contexto y reflexiones · IA`,
@@ -4052,6 +4229,8 @@ export const messages: Record<Locale, Messages> = {
       checkForUpdatesChecking: 'Buscando…',
       releaseNotesOption: 'Notas de la Versión',
       releaseNotesSubtitle: 'Mira qué cambió',
+      getMobileAppOption: 'Descargar la app en el teléfono',
+      getMobileAppSubtitle: 'Android y iPhone',
       socialSection: 'Social',
       instagram: 'Instagram',
       accountDataSection: 'Cuenta y datos',
@@ -4557,6 +4736,8 @@ export const messages: Record<Locale, Messages> = {
     verseSelection: {
       reference: (book, chapter, verses) => `${book} ${String(chapter)}:${verses}`,
       close: 'Cerrar',
+      phraseSelected: 'Fragmento seleccionado',
+      wholeVerse: 'Versículo completo',
       palette: 'Color del destacado',
       saveVerses: 'Guardar',
       savedVerses: 'Guardado',
@@ -4599,6 +4780,7 @@ export const messages: Record<Locale, Messages> = {
     verseNote: {
       title: 'Nota',
       editTitle: 'Editar nota',
+      phraseReference: (passage) => `${passage} · fragmento`,
       delete: 'Eliminar nota',
       deleteTitle: (passage) => `¿Eliminar la nota de ${passage}?`,
       deleteBody: 'El texto de esta nota se eliminará. Los versículos siguen disponibles en la lectura.',
@@ -4791,6 +4973,55 @@ export const messages: Record<Locale, Messages> = {
       closeTranscript: 'Cerrar transcripción',
       parts: 'En este episodio',
       partCurrent: 'Reproduciendo ahora',
+      shortcuts: 'Atajos de teclado',
+      shortcutsHint: 'Elige una tecla para cambiarla.',
+      shortcutEdit: {
+        change: (shortcut, key) => `Cambiar ${shortcut}: ${key}`,
+        pressKey: 'Presiona una tecla',
+        noKey: 'Sin tecla',
+        unsupported: 'Usa una sola tecla, sola o con Shift.',
+        reserved: (key) => `La tecla ${key} no se puede usar para otra acción.`,
+        conflict: (key, shortcut) => `La tecla ${key} ya se usa en “${shortcut}”.`,
+        replace: 'Reemplazar',
+        restore: 'Restaurar teclas predeterminadas',
+      },
+      shortcutsVolumeNote: '↑ y ↓ cambian el volumen después de un clic en el video. Fuera de él, desplazan la página.',
+      shortcutGroups: {
+        playback: 'Reproducción',
+        picture_and_sound: 'Imagen y sonido',
+      },
+      shortcutNames: {
+        play_pause: 'Reproducir o pausar',
+        skip_backward_short: 'Retroceder 5 segundos',
+        skip_forward_short: 'Avanzar 5 segundos',
+        skip_backward: 'Retroceder 10 segundos',
+        skip_forward: 'Avanzar 10 segundos',
+        seek_to_start: 'Ir al inicio',
+        seek_to_end: 'Ir al final',
+        seek_to_percent: 'Ir a un punto del episodio (0–90%)',
+        slower: 'Más lento',
+        faster: 'Más rápido',
+        previous_episode: 'Episodio anterior',
+        next_episode: 'Episodio siguiente',
+        full_screen: 'Pantalla completa',
+        theater_mode: 'Modo cine',
+        minimize: 'Minimizar reproductor',
+        subtitles: 'Subtítulos',
+        transcript: 'Transcripción',
+        mute: 'Silenciar',
+        volume_up: 'Subir el volumen',
+        volume_down: 'Bajar el volumen',
+        shortcuts_list: 'Atajos de teclado',
+      },
+      keyOr: 'o',
+      keyNames: {
+        space: 'Espacio',
+        left: 'Flecha izquierda',
+        right: 'Flecha derecha',
+        up: 'Flecha arriba',
+        down: 'Flecha abajo',
+        digits: '0 a 9',
+      },
       controlsShortcuts: 'Reproductor',
       episodeActions: 'Episodio',
       linkActions: 'Enlace',
@@ -4909,6 +5140,17 @@ export const messages: Record<Locale, Messages> = {
       message: '¿Estás seguro de que deseas eliminar esta versión descargada?',
       confirm: 'Eliminar',
       cancel: 'Cancelar',
+    },
+    mobileApp: {
+      calloutTitle: 'Llévalo en tu teléfono',
+      calloutSubtitle: 'Android y iPhone',
+      calloutDismiss: 'Descartar',
+      title: 'Descarga la app en tu teléfono',
+      description: 'Tu plan, tus notas y tus resaltados te acompañan al iniciar sesión.',
+      qrDescription: 'Código QR para descargar Planner Bíblico',
+      qrInstruction: 'Apunta la cámara de tu teléfono al código para abrir la tienda.',
+      appStore: 'App Store',
+      playStore: 'Google Play',
     },
     donation: {
       title: 'Apoya este proyecto',
@@ -5561,6 +5803,30 @@ export interface EpisodePlayerMessages {
   parts: string
   /** Read out on the part playing. */
   partCurrent: string
+  /** The list of the player's keys and the menu's item that opens it. */
+  shortcuts: string
+  /** Under the list's title: its keys are buttons. */
+  shortcutsHint: string
+  /** Changing a key of the list: its button's name, what it says while it waits, and why a key wasn't taken. */
+  shortcutEdit: {
+    change: (shortcut: string, key: string) => string
+    pressKey: string
+    /** In the place of a key another shortcut took. */
+    noKey: string
+    unsupported: string
+    reserved: (key: string) => string
+    conflict: (key: string, shortcut: string) => string
+    replace: string
+    restore: string
+  }
+  /** Under the list, where the keys of the volume need the video focused. */
+  shortcutsVolumeNote: string
+  shortcutGroups: Record<'playback' | 'picture_and_sound', string>
+  shortcutNames: Record<EpisodePlayerShortcutKey, string>
+  /** Between two keys that do the same: "Space or K". */
+  keyOr: string
+  /** What Space's cap says, and what a screen reader says for the arrows and for "0–9". */
+  keyNames: Record<'space' | 'left' | 'right' | 'up' | 'down' | 'digits', string>
   /** The stage's right-click menu's groups. */
   controlsShortcuts: string
   episodeActions: string
@@ -5645,6 +5911,20 @@ export interface DonationMessages {
   pixQrDescription: string
   pixQrInstruction: string
   share: string
+}
+
+/** The callout in the sidebar and the dialog it opens, which invite a computer's user to get the phone app. */
+export interface MobileAppMessages {
+  calloutTitle: string
+  calloutSubtitle: string
+  calloutDismiss: string
+  title: string
+  description: string
+  /** The accessible name of the QR code's image. */
+  qrDescription: string
+  qrInstruction: string
+  appStore: string
+  playStore: string
 }
 
 /** The hero subtitles of one study screen, by the subtitle key the presenters give (the locked one is shared). */

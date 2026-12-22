@@ -646,6 +646,7 @@ internal class AnnotationsViewModelTest {
                         chapterNumber = 3,
                         verseNumbers = listOf(15),
                         noteId = notedPassage.note?.id,
+                        phraseQuote = null,
                     ),
                     VerseNoteNavRoute(
                         bibleVersionId = "arc",
@@ -653,11 +654,13 @@ internal class AnnotationsViewModelTest {
                         chapterNumber = 3,
                         verseNumbers = listOf(16, 17),
                         noteId = null,
+                        phraseQuote = null,
                     ),
                     ShareVerseNavRoute(
                         bookId = "JHN",
                         chapterNumber = 3,
                         verseNumbers = listOf(16, 17),
+                        phraseQuote = null,
                     ),
                     ReadNavRoute(
                         bookId = "GEN",
@@ -726,6 +729,7 @@ internal class AnnotationsViewModelTest {
                 chapterNumber = 3,
                 verseNumbers = listOf(16, 17),
                 noteId = null,
+                phraseQuote = null,
             ),
         )
         assertEquals(
@@ -783,6 +787,7 @@ internal class AnnotationsViewModelTest {
                             chapterNumber = 3,
                             verseNumbers = listOf(15),
                             noteId = notedPassage.note?.id,
+                            phraseQuote = null,
                         ),
                     ),
                 ),

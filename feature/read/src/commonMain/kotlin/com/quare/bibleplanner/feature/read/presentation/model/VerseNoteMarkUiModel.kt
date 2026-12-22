@@ -4,4 +4,5 @@ data class VerseNoteMarkUiModel(
     val noteId: String,
     val noteVerseNumbers: List<Int>,
     val position: VerseNoteMarkPosition,
+    val isHandwritten: Boolean,
 )

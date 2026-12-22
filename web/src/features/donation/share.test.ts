@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { canShare, pngDataUrl, shareQrCode } from './share'
+import { canShare, shareQrCode } from './share'
 
 const image = new Uint8Array([137, 80, 78, 71])
 
@@ -16,12 +16,6 @@ function stubShare(share: (data: ShareData) => Promise<void>, canShareFiles?: bo
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
-
-describe('pngDataUrl', () => {
-  it('encodes the image as a PNG data URL', () => {
-    expect(pngDataUrl(image)).toBe('data:image/png;base64,iVBORw==')
-  })
 })
 
 describe('canShare', () => {
