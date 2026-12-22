@@ -213,8 +213,10 @@ final class NativeRootController: PlatformViewController {
         // tabs' sidebar beside the pages.
         var width = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
         #if os(macOS)
+        // Only the outermost of nested layouts ends it.
+        let wasLayingOut = isLayingOut
         isLayingOut = true
-        defer { isLayingOut = false }
+        defer { isLayingOut = wasLayingOut }
         width -= pagesSidebarInset
         layoutPages()
         #endif
@@ -388,6 +390,7 @@ final class NativeRootController: PlatformViewController {
 
     private func renderPages(_ state: NativeRootState) {
         var newPages: [NativeRootPageController] = []
+        let previousPages = drawnPages
         #if os(macOS)
         var newPanePage: NativeRootPageController?
         #endif
@@ -418,12 +421,12 @@ final class NativeRootController: PlatformViewController {
             let trailingPane = main.entry.isMain ? profilePane : nil
             #endif
             // Found by its entry, not its index, so a page keeps its controller when a page below it leaves.
-            let pageController = drawnPages.first { $0.main === main } ?? makePage(main: main)
+            let pageController = previousPages.first { $0.main === main } ?? makePage(main: main)
             pageController.update(
                 detail: page.detail.flatMap { records[ObjectIdentifier($0)] },
                 panel: page.panel.flatMap { records[ObjectIdentifier($0)] },
                 trailingPane: trailingPane?.record,
-                trailingPaneWidth: trailingPane?.width ?? 0,
+                trailingPaneWidth: trailingPane?.width ?? (main.entry.isMain ? bookBeside?.width : nil) ?? 0,
                 isWide: state.isWide,
                 readingFraction: readingFraction,
                 fractionRange: CGFloat(navigation.minReadingFraction)...CGFloat(navigation.maxReadingFraction)
@@ -443,13 +446,19 @@ final class NativeRootController: PlatformViewController {
         #endif
     }
 
+    /// How wide a book, a series or a profile screen beside its list is in the window as it is now, or nil where it
+    /// doesn't fit.
+    private var sidePaneWidth: CGFloat? {
+        ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth)
+    }
+
     /// The book opened from the Books list, or the series opened from the Episodes list, when the window is wide
     /// enough to show it beside the list: the route right above the main one. Only those two lists open it there,
     /// and a tab switch pops it; the tab on screen is not asked, or the item would slide over the next tab as a page
     /// for the moment its pop takes to arrive. The shared back stack keeps it as any other page, as the Android and
     /// web hosts do; only where it is drawn changes.
     private func itemBesideList(in state: NativeRootState) -> (record: RootEntryRecord, width: CGFloat)? {
-        guard let width = ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth),
+        guard let width = sidePaneWidth,
               state.pages.count >= 2, state.pages[0].main.isMain
         else { return nil }
         let page = state.pages[1]
@@ -478,7 +487,7 @@ final class NativeRootController: PlatformViewController {
     /// can't join a page while it slides away; one beside the profile becomes a sheet when the window narrows.
     private func screenBesideProfile(in state: NativeRootState) -> (record: RootEntryRecord, width: CGFloat)? {
         guard state.pages.count == 1, state.pages[0].main.isMain,
-              let width = ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth)
+              let width = sidePaneWidth
         else { return nil }
         let shown = state.overlays.filter { $0.isShown }
         // The first one shown: an alert or a sheet it opens later is presented over the window, as over any screen.
@@ -547,8 +556,9 @@ final class NativeRootController: PlatformViewController {
         let previousPages = drawnPages
         pages = newPages
         panePage = newPanePage
+        let keptPages = drawnPages
         let top = newPages.last
-        let leavingPages = previousPages.filter { page in !drawnPages.contains { $0 === page } }
+        let leavingPages = previousPages.filter { page in !keptPages.contains { $0 === page } }
         leavingPages.forEach { $0.setCovered(true, isHidden: true) }
         let isMainCovered = top?.main.entry.isMain != true
         if let tabsModel, tabsModel.isCovered != isMainCovered {
@@ -563,7 +573,7 @@ final class NativeRootController: PlatformViewController {
         if let top {
             if top.parent !== self {
                 // Under the book beside the list when the tabs show for the first time after it.
-                let panePageView = newPanePage?.parent === self ? newPanePage?.view : nil
+                let panePageView = top.main.entry.isMain && newPanePage?.parent === self ? newPanePage?.view : nil
                 embed(top, in: pagesView, below: panePageView)
             }
             top.setCovered(false, isHidden: false)
@@ -586,7 +596,8 @@ final class NativeRootController: PlatformViewController {
         pendingPageRemovals += 1
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            for page in leavingPages where page.parent === self && !self.drawnPages.contains(where: { $0 === page }) {
+            let keptPages = self.drawnPages
+            for page in leavingPages where page.parent === self && !keptPages.contains(where: { $0 === page }) {
                 self.unembed(page)
             }
             self.pendingPageRemovals -= 1
@@ -600,13 +611,15 @@ final class NativeRootController: PlatformViewController {
         let bounds = pagesView.bounds
         let inset = pagesSidebarInset
         // Of the window as it is now: the render that adds or ends the pane comes after this layout.
-        let paneWidth = ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth)
+        let paneWidth = sidePaneWidth
         for page in drawnPages {
             guard !page.main.entry.isMain else {
                 page.view.frame = bounds
                 if panePage != nil {
                     page.setTrailingPaneWidth(paneWidth ?? 0)
                 } else if profilePane != nil {
+                    // Why: the profile screen sits in the tabs' page and can't fill the window as the book's page does,
+                    // so it keeps half of it until the next render presents it as a sheet, not a pane without room.
                     page.setTrailingPaneWidth(paneWidth ?? (bounds.width / 2).rounded())
                 }
                 continue
