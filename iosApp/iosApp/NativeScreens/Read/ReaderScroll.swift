@@ -63,6 +63,8 @@ struct ReaderScrollPosition: ViewModifier {
         // Why: the read that makes a position set by the reader (a verse to focus) redraw this modifier, whether or not
         // `scrollPosition` reads the binding itself.
         let _ = scroll.topItem
-        content.scrollPosition(id: $scroll.topItem, anchor: .top)
+        // By its leading edge, which every row has where the reader's is. By the middle, a reader that hasn't been
+        // scrolled yet drew the text to one side once an iPad turned and the margin came up beside it.
+        content.scrollPosition(id: $scroll.topItem, anchor: .topLeading)
     }
 }

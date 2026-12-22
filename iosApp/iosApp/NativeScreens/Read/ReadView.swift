@@ -288,22 +288,25 @@ private struct ReadContent: View {
                     ForEach(rows) { row in
                         rowView(row, chapters: chapters, style: style)
                             .modifier(noteMarginRow(row))
+                            // On each row and not on the list, whose rows have to be as wide as the reader for
+                            // `ReaderScrollPosition` to keep them in place as the window changes.
+                            .modifier(textColumn(horizontalPadding: horizontalPadding))
                     }
                 }
                 .scrollTargetLayout()
                 #if os(iOS)
                 .coordinateSpace(.named(ReadNoteMarginLayer.space))
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .topLeading) {
                     if let columns = shownNoteMarginColumns {
                         ReadNoteMarginLayer(
                             margin: noteMargin,
                             columns: columns,
                             strings: VerseNoteText(localization: strings.localization)
                         )
+                        .padding(.leading, columns.leading + columns.textWidth + columns.gap)
                     }
                 }
                 #endif
-                .modifier(textColumn(horizontalPadding: horizontalPadding))
                 // Outside the margins, which a handle at a line's end reaches into.
                 .readPhraseGestures(placements: placements, selection: state.phraseSelection, onEvent: model.send)
                 // The chapter's end scrolls clear of the ruler's floating bar, and of the hint, which stays until closed.
