@@ -20,6 +20,7 @@
 "clear_drawing_confirm" = "Limpar";
 "text_label" = "Texto";
 "margin_title" = "Margem · só leitura";
+"margin_title_writable" = "Margem";
 "margin_verses" = "v. %@";
 "mode_label" = "Como escrever a anotação";
 "mode_handwriting" = "À mão";

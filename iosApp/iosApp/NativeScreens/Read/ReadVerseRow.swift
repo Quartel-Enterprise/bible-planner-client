@@ -12,7 +12,7 @@ struct ReadVerseRow: View {
     let verse: VerseUiModel
     let style: ReadTextStyle
     let isNoteMarkShown: Bool
-    /// The Mac's margin shows the notes themselves: the mark leaves its room empty, so no line of the text moves.
+    /// The margin shows the notes themselves: the mark leaves its room empty, so no line of the text moves.
     var isNoteInMargin = false
     let flashOpacity: Double
     let isListening: Bool

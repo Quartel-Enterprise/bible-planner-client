@@ -1,0 +1,166 @@
+#if os(iOS)
+import PencilKit
+import Shared
+import SwiftUI
+
+/// The canvases of the reader's margin, one for each verse on screen and each note there, and their one tool picker.
+///
+/// A verse with no note has an empty canvas. Its first stroke starts a note, which the shared ViewModel then lists:
+/// that note keeps the verse's canvas, so nothing moves under the Pencil.
+final class ReadNoteMarginWriting {
+    enum Change {
+        /// The writing takes another height.
+        case room
+        case drawing(noteId: String?, verseNumber: Int32, drawing: NoteDrawing)
+        case tap(noteId: String)
+    }
+
+    /// Kept under the writing for its next line, which then goes to the same note rather than to the next verse's.
+    private static let nextLineHeight: CGFloat = 44
+    /// A hand resting beside the Pencil is no tap on a note.
+    private static let palmInterval: TimeInterval = 1
+
+    private let picker = NoteToolPicker.make()
+    private var surfaces: [ReadNoteMarginCellID: Surface] = [:]
+    /// The notes started in the margin, by their ids.
+    private var startedNotes: [String: ReadNoteMarginCellID] = [:]
+    private var isWriting = false
+    private var lastWrittenAt = Date.distantPast
+
+    private final class Surface {
+        let canvas: NoteCanvasModel
+        let chapter: ReadChapterKey
+        var inkHeight: CGFloat = 0
+
+        init(canvas: NoteCanvasModel, chapter: ReadChapterKey) {
+            self.canvas = canvas
+            self.chapter = chapter
+        }
+    }
+
+    /// The chapter's notes and the room beside its other verses, by verse, once the canvases show what the notes hold.
+    func cells(
+        of notes: [MarginNoteUiModel],
+        beside rows: [ReadItemID],
+        in chapter: ReadChapterKey
+    ) -> [Int32: [ReadNoteMarginCell]] {
+        matchStartedNotes(notes, in: chapter)
+        let noteCells = notes.map { note in
+            ReadNoteMarginCell(id: id(of: note), verseNumber: note.firstVerseNumber, note: note)
+        }
+        var cells = Dictionary(grouping: noteCells, by: \.verseNumber)
+        for case let .verse(_, number) in rows where cells[number] == nil {
+            cells[number] = [ReadNoteMarginCell(id: .verse(.verse(chapter, number)), verseNumber: number, note: nil)]
+        }
+        let drawings = Dictionary(
+            noteCells.map { ($0.id, $0.note?.noteDrawing) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for (id, surface) in surfaces where surface.chapter == chapter {
+            surface.canvas.receiveWhileWriting(drawings[id] ?? nil)
+        }
+        return cells
+    }
+
+    /// How much each note's writing takes, with the room for its next line.
+    func roomHeights(
+        for cells: some Sequence<ReadNoteMarginCell>
+    ) -> [ReadNoteMarginCellID: CGFloat] {
+        var heights: [ReadNoteMarginCellID: CGFloat] = [:]
+        for cell in cells where cell.note?.isDrawingEditable == true {
+            heights[cell.id] = (surfaces[cell.id]?.inkHeight ?? 0) + Self.nextLineHeight
+        }
+        return heights
+    }
+
+    func canvas(
+        for cell: ReadNoteMarginCell,
+        in chapter: ReadChapterKey,
+        onChange: @escaping (Change) -> Void
+    ) -> NoteCanvasModel {
+        if let surface = surfaces[cell.id] { return surface.canvas }
+        let canvas = NoteCanvasModel(marginPicker: picker)
+        let surface = Surface(canvas: canvas, chapter: chapter)
+        surfaces[cell.id] = surface
+        canvas.onDrawingChange = { [weak self] drawing in
+            let noteId = self?.noteId(of: cell.id)
+            onChange(.drawing(noteId: noteId, verseNumber: cell.verseNumber, drawing: drawing))
+        }
+        canvas.onWritingChange = { [weak self] isWriting in
+            self?.isWriting = isWriting
+            self?.lastWrittenAt = .now
+        }
+        canvas.canvas.onTap = { [weak self] in
+            guard let self, !isWriting, lastWrittenAt.distance(to: .now) > Self.palmInterval else { return }
+            putToolsAway()
+            if let noteId = noteId(of: cell.id) { onChange(.tap(noteId: noteId)) }
+        }
+        canvas.canvas.onInkHeightChange = { [weak surface] height in
+            guard let surface, surface.inkHeight != height else { return }
+            surface.inkHeight = height
+            // Told while the canvas lays itself out, when SwiftUI's state can't change.
+            DispatchQueue.main.async { onChange(.room) }
+        }
+        canvas.receive(cell.note?.noteDrawing)
+        return canvas
+    }
+
+    /// A canvas is heavy to keep for each verse gone by, and one with nothing on it or to undo loses nothing.
+    func releaseIfUnused(_ id: ReadNoteMarginCellID) {
+        guard let canvas = surfaces[id]?.canvas, canvas.isEmpty, !canvas.canUndo, !canvas.canRedo else { return }
+        remove(id)
+    }
+
+    func forget(_ chapter: ReadChapterKey) {
+        for (id, surface) in surfaces where surface.chapter == chapter {
+            remove(id)
+        }
+        startedNotes = startedNotes.filter { $0.value.verseRow?.chapter != chapter }
+    }
+
+    func discardStrokes(beside row: ReadItemID) {
+        surfaces[.verse(row)]?.canvas.discardStrokes()
+        putToolsAway()
+    }
+
+    func putToolsAway() {
+        for surface in surfaces.values where surface.canvas.canvas.isFirstResponder {
+            surface.canvas.canvas.resignFirstResponder()
+        }
+    }
+
+    private func remove(_ id: ReadNoteMarginCellID) {
+        surfaces.removeValue(forKey: id)?.canvas.leavePicker()
+    }
+
+    /// A note nobody knew, of a verse whose canvas has strokes in no note yet, is the one those strokes started.
+    private func matchStartedNotes(_ notes: [MarginNoteUiModel], in chapter: ReadChapterKey) {
+        let noteIds = Set(notes.map(\.noteId))
+        startedNotes = startedNotes.filter { $0.value.verseRow?.chapter != chapter || noteIds.contains($0.key) }
+        for note in notes where startedNotes[note.noteId] == nil && note.verseNumbers.count == 1 {
+            let id = ReadNoteMarginCellID.verse(.verse(chapter, note.firstVerseNumber))
+            guard let canvas = surfaces[id]?.canvas, !canvas.isEmpty, !startedNotes.values.contains(id) else {
+                continue
+            }
+            startedNotes[note.noteId] = id
+        }
+    }
+
+    private func id(of note: MarginNoteUiModel) -> ReadNoteMarginCellID {
+        startedNotes[note.noteId] ?? .note(note.noteId)
+    }
+
+    private func noteId(of id: ReadNoteMarginCellID) -> String? {
+        switch id {
+        case let .note(noteId): noteId
+        case .verse: startedNotes.first { $0.value == id }?.key
+        }
+    }
+}
+
+private extension ReadNoteMarginCellID {
+    var verseRow: ReadItemID? {
+        if case let .verse(row) = self { row } else { nil }
+    }
+}
+#endif

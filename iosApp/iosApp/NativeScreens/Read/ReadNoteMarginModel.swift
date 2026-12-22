@@ -1,9 +1,9 @@
-#if os(macOS)
 import Observation
 import Shared
 import SwiftUI
 
-/// The margin's notes, one shared ViewModel for each loaded chapter, and where each goes beside the text.
+/// The margin's notes, one shared ViewModel for each loaded chapter, and where each goes beside the text. On a Mac they
+/// are only read; elsewhere every verse has a place to write in (`ReadNoteMarginWriting`).
 @Observable
 final class ReadNoteMarginModel {
     private(set) var slices: [ReadItemID: [ReadNoteMarginSlice]] = [:]
@@ -17,7 +17,13 @@ final class ReadNoteMarginModel {
     // Kept while the margin is hidden: a row tells its height only as it changes.
     @ObservationIgnored private var rowHeights: [ReadItemID: CGFloat] = [:]
     @ObservationIgnored private var headingHeights: [ReadItemID: CGFloat] = [:]
-    @ObservationIgnored private var noteHeights: [String: CGFloat] = [:]
+    /// Of all of a note on a Mac; elsewhere of what stands over its writing.
+    @ObservationIgnored private var noteHeights: [ReadNoteMarginCellID: CGFloat] = [:]
+    #if os(iOS)
+    /// Where the rows on screen start, in the text's own points.
+    private(set) var rowTops: [ReadItemID: CGFloat] = [:]
+    @ObservationIgnored private let writing = ReadNoteMarginWriting()
+    #endif
 
     /// Follows the notes of `chapters`, whose text is `rows`, and lets go of those of any other.
     func show(_ chapters: [ReadChapterUiModel], rows: [ReadRow]) {
@@ -26,6 +32,9 @@ final class ReadNoteMarginModel {
         for (key, margin) in margins where refs[key] == nil {
             margin.connection.clear()
             margins[key] = nil
+            #if os(iOS)
+            writing.forget(key)
+            #endif
             layOut(key)
         }
         for (key, chapter) in refs {
@@ -54,8 +63,8 @@ final class ReadNoteMarginModel {
         set(height, in: \.headingHeights, for: row, chapter: row.chapter)
     }
 
-    func setNoteHeight(_ height: CGFloat, for note: MarginNoteUiModel, in chapter: ReadChapterKey) {
-        set(height, in: \.noteHeights, for: note.noteId, chapter: chapter)
+    func setNoteHeight(_ height: CGFloat, for cell: ReadNoteMarginCell, in chapter: ReadChapterKey) {
+        set(height, in: \.noteHeights, for: cell.id, chapter: chapter)
     }
 
     private func set<Key>(
@@ -76,6 +85,9 @@ final class ReadNoteMarginModel {
     private func follow(_ chapter: ChapterRef, as key: ReadChapterKey) {
         let previous = margins[key]
         previous?.connection.clear()
+        #if os(iOS)
+        writing.forget(key)
+        #endif
         let connection = ViewModelConnection { try NativeViewModels.shared.createNoteMargin(chapter: chapter) }
         margins[key] = ChapterMargin(chapter: chapter, connection: connection, notes: previous?.notes ?? [])
         connection.watch { viewModel in
@@ -86,18 +98,43 @@ final class ReadNoteMarginModel {
                 },
             ]
         }
+        #if os(iOS)
+        connection.watch { viewModel in
+            [
+                viewModel.actionWatcher.observe { [weak self] action in
+                    guard let discard = action as? NoteMarginUiActionDiscardStrokes else { return }
+                    self?.writing.discardStrokes(beside: .verse(key, discard.verseNumber))
+                    self?.layOut(key)
+                },
+            ]
+        }
+        #endif
     }
 
     /// Writes only what changed, since every row on screen reads this.
     private func layOut(_ chapter: ReadChapterKey) {
         let notes = margins[chapter]?.notes ?? []
-        let chapterRows = rows[chapter] ?? []
+        #if os(macOS)
+        let cells = Dictionary(
+            grouping: notes.map { note in
+                ReadNoteMarginCell(id: .note(note.noteId), verseNumber: note.firstVerseNumber, note: note)
+            },
+            by: \.verseNumber
+        )
+        let noteHeights = noteHeights
+        #else
+        let cells = margins[chapter] == nil
+            ? [:]
+            : writing.cells(of: notes, beside: rows[chapter] ?? [], in: chapter)
+        let noteHeights = noteHeights.merging(writing.roomHeights(for: cells.values.joined())) { $0 + $1 }
+        #endif
         let layout = ReadNoteMarginLayout(
-            rows: notes.isEmpty ? [] : chapterRows,
-            notes: notes,
+            rows: cells.isEmpty ? [] : rows[chapter] ?? [],
+            cells: cells,
             rowHeights: rowHeights,
             headingHeights: headingHeights,
-            noteHeights: noteHeights
+            noteHeights: noteHeights,
+            fillsRows: Self.isWritable
         )
         var newSlices = slices.filter { $0.key.chapter != chapter }
         newSlices.merge(layout.slices) { _, new in new }
@@ -116,10 +153,100 @@ final class ReadNoteMarginModel {
         }
     }
 
+    private static var isWritable: Bool {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
+    }
+
     private struct ChapterMargin {
         let chapter: ChapterRef
         let connection: ViewModelConnection<NoteMarginViewModel>
         var notes: [MarginNoteUiModel]
+    }
+}
+
+#if os(iOS)
+/// The rows on screen, and the canvases beside them.
+extension ReadNoteMarginModel {
+    /// A cell in the text's own points.
+    struct Place: Identifiable {
+        let cell: ReadNoteMarginCell
+        let chapter: ReadChapterKey
+        let top: CGFloat
+        let height: CGFloat
+
+        var id: ReadNoteMarginCellID {
+            cell.id
+        }
+    }
+
+    /// The cells beside the rows on screen. One that starts above them is found from the part of it that is beside
+    /// one, so it stays for as long as any of it can show.
+    var places: [Place] {
+        var places: [ReadNoteMarginCellID: Place] = [:]
+        for (row, rowTop) in rowTops.sorted(by: { $0.value < $1.value }) {
+            guard let chapter = row.chapter else { continue }
+            for slice in slices[row] ?? [] where places[slice.id] == nil {
+                places[slice.id] = Place(
+                    cell: slice.cell,
+                    chapter: chapter,
+                    top: rowTop + slice.offset,
+                    height: slice.height
+                )
+            }
+        }
+        return places.values.sorted { $0.top < $1.top }
+    }
+
+    func setRowTop(_ top: CGFloat, for row: ReadItemID) {
+        guard rowTops[row] != top else { return }
+        rowTops[row] = top
+    }
+
+    func removeRowTop(of row: ReadItemID) {
+        rowTops[row] = nil
+    }
+
+    /// The canvas of a cell, made as it first shows.
+    func canvas(for place: Place) -> NoteCanvasModel {
+        writing.canvas(for: place.cell, in: place.chapter) { [weak self] change in
+            self?.handle(change, in: place.chapter)
+        }
+    }
+
+    /// Lets go of the canvas of a cell that left the screen, unless there is something on it.
+    func leaveCanvas(of place: Place) {
+        writing.releaseIfUnused(place.id)
+    }
+
+    /// Puts the tools away, as the person goes back to reading.
+    func endWriting() {
+        writing.putToolsAway()
+    }
+
+    private func handle(_ change: ReadNoteMarginWriting.Change, in chapter: ReadChapterKey) {
+        switch change {
+        case .room:
+            layOut(chapter)
+        case let .drawing(noteId, verseNumber, drawing):
+            margins[chapter]?.connection.viewModel?.onEvent(
+                event: NoteMarginUiEventOnDrawingChange(noteId: noteId, verseNumber: verseNumber, noteDrawing: drawing)
+            )
+        case let .tap(noteId):
+            guard let note = margins[chapter]?.notes.first(where: { $0.noteId == noteId }) else { return }
+            open(note, in: chapter)
+        }
+    }
+}
+#endif
+
+extension MarginNoteUiModel {
+    /// The verse a note stands beside.
+    var firstVerseNumber: Int32 {
+        verseNumbers.map(\.int32Value).min() ?? 0
     }
 }
 
@@ -133,4 +260,3 @@ extension ReadItemID {
         }
     }
 }
-#endif

@@ -17,6 +17,7 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = false,
+            hasMarginPage = false,
         )
 
         // Then
@@ -34,6 +35,7 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = false,
+            hasMarginPage = false,
         )
 
         // Then
@@ -51,6 +53,7 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = false,
+            hasMarginPage = false,
         )
 
         // Then
@@ -68,6 +71,7 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = false,
+            hasMarginPage = false,
         )
 
         // Then
@@ -85,6 +89,7 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = false,
+            hasMarginPage = false,
         )
 
         // Then
@@ -102,6 +107,7 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = true,
+            hasMarginPage = false,
         )
 
         // Then
@@ -119,10 +125,29 @@ internal class StudyPaneSupportTest {
             width = width,
             height = height,
             isSplitByVerticalHinge = true,
+            hasMarginPage = false,
         )
 
         // Then
         assertEquals(StudyPaneSupport.ALWAYS_SHOWN, support)
+    }
+
+    @Test
+    fun `GIVEN a foldable opened like a book with a margin page WHEN getting its support THEN the pane can close`() {
+        // Given
+        val width = 600f
+        val height = 400f
+
+        // When
+        val support = StudyPaneSupport.getForWindow(
+            width = width,
+            height = height,
+            isSplitByVerticalHinge = true,
+            hasMarginPage = true,
+        )
+
+        // Then
+        assertEquals(StudyPaneSupport.TOGGLEABLE, support)
     }
 
     @Test

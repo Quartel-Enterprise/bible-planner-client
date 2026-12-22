@@ -181,6 +181,7 @@ fun AndroidRootNavDisplay(
                 width = maxWidth.value,
                 height = maxHeight.value,
                 isSplitByVerticalHinge = isBookHalfOpened,
+                hasMarginPage = false,
             )
         }
         val isStudyPaneShown = studyPaneSupport.isPaneShown(isPaneOpen)

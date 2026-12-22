@@ -116,6 +116,7 @@ class NativeRootNavigation(
             width = width,
             height = height,
             isSplitByVerticalHinge = isSplitByVerticalHinge,
+            hasMarginPage = true,
         )
         updateLayout(
             NativeRootSize(
