@@ -25,6 +25,7 @@
 "warning_message_chapter_listening" = "Log in to listen to the chapters narrated with natural voices.";
 "warning_message_episodes" = "Log in and subscribe to Pro to listen to every episode.";
 "warning_message_study_suggestion" = "Log in first to keep your study suggestion setting synced across all your devices.";
+"close" = "Close";
 "log_in" = "Log in";
 "sync_nudge_title" = "Save your progress";
 "sync_nudge_message" = "You're not signed in, so this change is only saved on this device. Log in to back it up and keep it synced across your devices.";

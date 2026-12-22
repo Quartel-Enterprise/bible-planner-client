@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 
 /// A height a sheet rests at, named like UIKit's detents so the shared screens pick the same ones on both platforms.
-/// A Mac sheet doesn't resize by dragging, so it opens at the tallest one it's given.
+/// A Mac sheet has no heights to drag between, so it opens at the tallest one it's given.
 struct SheetDetent {
     let height: CGFloat
 
@@ -20,6 +20,8 @@ struct SheetDetent {
 enum NativePresentationStyle {
     /// A sheet of the window, as tall as the tallest of these.
     case sheet(detents: [SheetDetent])
+    /// A sheet of the window as large as its content, for a screen that neither scrolls nor has a toolbar.
+    case fittedSheet
     /// A clear layer over the window's content, for an alert or a progress card over the screens below.
     case dialog
 
@@ -40,6 +42,8 @@ enum NativePresentationStyle {
 @Observable
 final class NativePresentation {
     fileprivate(set) var isOnScreen = false
+    /// Closes the screen as Escape does, for its own close button.
+    @ObservationIgnored fileprivate(set) var userDismiss: () -> Void = {}
 }
 
 /// Presents a SwiftUI screen as a sheet of the window, or a dialog layer over it, for a route the shared UI draws as a
@@ -73,6 +77,8 @@ final class NativeSheetPresenter: NSObject {
                     rootView: content,
                     height: detents.map(\.height).max() ?? SheetDetent.large().height
                 )
+            case .fittedSheet:
+                return SheetHostingController.fitted(rootView: content)
             case .dialog:
                 let controller = SheetHostingController(rootView: content)
                 controller.sizingOptions = []
@@ -86,6 +92,7 @@ final class NativeSheetPresenter: NSObject {
         self.canUserDismiss = canUserDismiss
         self.onUserDismiss = onUserDismiss
         super.init()
+        presentation.userDismiss = { [weak self] in self?.userDidDismiss() }
         takeCancel(of: controller)
     }
 
@@ -168,7 +175,7 @@ final class NativeSheetPresenter: NSObject {
         // From the topmost screen presented, so a sheet stacks on the sheet or dialog it opens from.
         let presenter = Self.topmostPresenter(from: host)
         switch style {
-        case .sheet:
+        case .sheet, .fittedSheet:
             presenter.presentAsSheet(viewController)
         case .dialog:
             presenter.present(viewController, animator: OverlayPresentationAnimator())
@@ -217,6 +224,17 @@ final class SheetHostingController: NSHostingController<AnyView> {
         controller.preferredContentSize = CGSize(width: sheetWidth, height: height)
         // The window draws the screen's Done and Cancel buttons from its toolbar items.
         controller.sceneBridgingOptions = [.toolbars]
+        return controller
+    }
+
+    /// A sheet of the window as large as its content, which neither scrolls nor has a toolbar.
+    static func fitted(rootView: AnyView) -> SheetHostingController {
+        let controller = SheetHostingController(rootView: rootView)
+        // Without one the sheet's window reads "Untitled".
+        controller.title = ""
+        // Follows the content, so the sheet grows when an error shows up in it. AppKit makes the sheet's window
+        // resizable: the bounds hold it at the content's size, since the content doesn't scroll.
+        controller.sizingOptions = [.minSize, .maxSize, .preferredContentSize]
         return controller
     }
 

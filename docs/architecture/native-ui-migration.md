@@ -233,7 +233,7 @@ dismiss event as Escape, the system back and a swipe down:
 | --- | --- |
 | Web | An X at the top right: `SheetDialog` draws it, and `DialogCloseButton` is the one for other dialogs |
 | iOS, iPadOS | The system close button (`xmark`) at the leading edge of the sheet's toolbar, where the Human Interface Guidelines put it (`SheetCloseButton`, or `SheetNavigation`) |
-| macOS | An X at the top right of the sheet's toolbar, and of the pane beside the Profile (`SheetCloseButton`) |
+| macOS | An X at the top right of the sheet's toolbar, of the pane beside the Profile, and of the content of a `.fittedSheet`, which has no toolbar (`SheetCloseButton`) |
 | Android | An X at the top right of a bottom sheet (`AppModalBottomSheet`, `SheetCloseButton`). A basic dialog keeps its text button, as Material 3 asks |
 
 Alerts, confirmations and anything that asks for a choice (Cancel and Save, "Not now" beside an upgrade) keep their
@@ -1302,8 +1302,10 @@ only while that route is on top).
 A sheet picks its height with a `NativePresentationStyle`. `.fullHeightSheet` opens over the whole screen, for content
 half of it would cut or that grows (the theme, the app language, the study suggestion, the account and subscription
 details, the donation and its PIX QR code, and any form with a field to type in). `.resizableSheet`, the default, rests
-at half the screen and goes up when dragged, for a title, a few lines and buttons that fit there (login, the paywall
-teaser, Pro unlocked, the update prompt); edit profile and the photo sheet only take half. Below its full height the
+at half the screen and goes up when dragged, for a title, a few lines and buttons that fit there (the paywall
+teaser, Pro unlocked, the update prompt); edit profile and the photo sheet only take half. `.fittedSheet` is the
+resizable sheet on iOS and, on the Mac, a sheet as large as its content, which follows it as it grows, for a screen
+that neither scrolls nor has a toolbar there (login, which draws its own X at its top right). Below its full height the
 system draws a sheet as glass, which left dark mode's text and the blue rows over the blurred screen below, so
 `NativeSheetPresenter` gives every sheet an opaque background. On the Mac both heights are the same sheet. Contact
 support is no sheet: it is a page on an iPhone and a dialog on wide windows, as the Bible versions are (see
