@@ -265,6 +265,7 @@ internal class VerseNoteLocalStoreTest {
         chapterNumber = 8,
         verseNumbers = verseNumbers,
         text = "More than conquerors",
+        drawingUpdatedAt = null,
         isDeleted = false,
         updatedAt = REMOTE_UPDATED_AT,
     )
@@ -290,6 +291,7 @@ internal class VerseNoteLocalStoreTest {
         bookId = "ROM",
         chapterNumber = 8,
         text = "More than conquerors",
+        drawingUpdatedAtEpochMillis = null,
         isDeleted = false,
         createdAtEpochMillis = createdAt,
         updatedAtEpochMillis = updatedAt,

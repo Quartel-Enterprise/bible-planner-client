@@ -10,4 +10,5 @@ data class ChapterAnnotations(
     val savedVerseNumbers: Set<Int>,
     val noteIdByVerse: Map<Int, String>,
     val noteVerseNumbersById: Map<String, List<Int>>,
+    val handwrittenNoteIds: Set<String>,
 )

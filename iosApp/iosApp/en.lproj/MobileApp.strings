@@ -1,0 +1,8 @@
+/* Strings of the sheet to get the phone app (MobileAppView), which the Mac's sidebar callout and Profile tab open. */
+
+"title" = "Get the app on your phone";
+"description" = "Your plan, notes and highlights go with you when you sign in.";
+"qr_description" = "QR code to download Bible Planner";
+"qr_instruction" = "Point your phone’s camera at the code to open its store.";
+"app_store" = "App Store";
+"close" = "Close";

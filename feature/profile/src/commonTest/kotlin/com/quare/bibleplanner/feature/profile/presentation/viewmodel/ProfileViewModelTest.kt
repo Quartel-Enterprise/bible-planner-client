@@ -29,6 +29,7 @@ import com.quare.bibleplanner.core.model.route.ExpandedPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
+import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
@@ -120,6 +121,7 @@ internal class ProfileViewModelTest {
             ProfileOptionItemType.BIBLE_VERSION to BibleVersionSelectorRoute,
             ProfileOptionItemType.CONTACT_SUPPORT to ContactSupportNavRoute,
             ProfileOptionItemType.ANNOTATIONS to AnnotationsNavRoute,
+            ProfileOptionItemType.GET_MOBILE_APP to MobileAppNavRoute,
         )
 
         // When

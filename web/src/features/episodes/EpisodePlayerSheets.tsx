@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Gauge,
   Globe,
+  Keyboard,
   MoonStar,
   UserRound,
   type LucideIcon,
@@ -144,6 +145,18 @@ function SettingsContent({ player, events, isInStage }: SettingsProps) {
           events.handleAudioOnlyToggle(checked)
         }}
       />
+      {/* Why: the drawer is the phone layout's, where there is seldom a keyboard to press the keys on. */}
+      {isInStage && (
+        <ChoiceRow
+          className={STAGE_ROW}
+          icon={Keyboard}
+          title={strings.shortcuts}
+          value=""
+          onClick={() => {
+            events.handleSheetOpen('shortcuts')
+          }}
+        />
+      )}
     </div>
   )
 }
