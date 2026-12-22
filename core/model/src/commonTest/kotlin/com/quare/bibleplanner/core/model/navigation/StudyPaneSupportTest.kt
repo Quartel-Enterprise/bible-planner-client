@@ -172,4 +172,164 @@ internal class StudyPaneSupportTest {
         // Then
         assertTrue(isPaneShown)
     }
+
+    @Test
+    fun `GIVEN a wide window with a toggleable pane WHEN selecting verses THEN their panel is beside`() {
+        // Given
+        val support = StudyPaneSupport.TOGGLEABLE
+        val height = 800f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertTrue(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a wide foldable split by its hinge WHEN selecting verses THEN their panel is beside`() {
+        // Given
+        val support = StudyPaneSupport.ALWAYS_SHOWN
+        val height = 800f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertTrue(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a short wide foldable split by its hinge WHEN selecting verses THEN their panel is beside`() {
+        // Given
+        val support = StudyPaneSupport.ALWAYS_SHOWN
+        val height = 400f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertTrue(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a foldable split by its hinge that is not wide WHEN selecting verses THEN their panel is not beside`() {
+        // Given
+        val support = StudyPaneSupport.ALWAYS_SHOWN
+        val height = 800f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = false,
+            height = height,
+        )
+
+        // Then
+        assertFalse(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a tall wide window without room for a pane WHEN selecting verses THEN their panel is not beside`() {
+        // Given
+        val support = StudyPaneSupport.UNAVAILABLE
+        val height = 1280f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertFalse(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a phone on its side WHEN selecting verses THEN their panel is beside`() {
+        // Given
+        val support = StudyPaneSupport.UNAVAILABLE
+        val height = 412f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertTrue(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a wide window just under the short limit WHEN selecting verses THEN their panel is beside`() {
+        // Given
+        val support = StudyPaneSupport.UNAVAILABLE
+        val height = 479.5f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertTrue(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a wide window of exactly the short limit WHEN selecting verses THEN their panel is not beside`() {
+        // Given
+        val support = StudyPaneSupport.UNAVAILABLE
+        val height = 480f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = true,
+            height = height,
+        )
+
+        // Then
+        assertFalse(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a phone held upright WHEN selecting verses THEN their panel is not beside`() {
+        // Given
+        val support = StudyPaneSupport.UNAVAILABLE
+        val height = 915f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = false,
+            height = height,
+        )
+
+        // Then
+        assertFalse(isSelectionBeside)
+    }
+
+    @Test
+    fun `GIVEN a short window that is not wide WHEN selecting verses THEN their panel is not beside`() {
+        // Given
+        val support = StudyPaneSupport.UNAVAILABLE
+        val height = 412f
+
+        // When
+        val isSelectionBeside = support.isSelectionBeside(
+            isWide = false,
+            height = height,
+        )
+
+        // Then
+        assertFalse(isSelectionBeside)
+    }
 }
