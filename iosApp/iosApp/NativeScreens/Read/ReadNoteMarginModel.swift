@@ -13,7 +13,7 @@ struct ReadNoteMarginRoom: Equatable {
     let isTurnedOff: Bool
     let hasPlace: Bool
     let isSelecting: Bool
-    let readerWidth: CGFloat
+    let windowWidth: CGFloat
 }
 
 /// The margin's notes, one shared ViewModel for each loaded chapter, and where each goes beside the text. On a Mac they
@@ -83,12 +83,11 @@ final class ReadNoteMarginModel {
     }
 
     /// The selection panel takes the margin's place only for a moment: without the room under the chapter before it, the
-    /// verse just tapped would jump up. The selection ends before its panel leaves, so the room stays until the reader
-    /// gets another width with no place for the margin, as when it is rotated.
+    /// verse just tapped would jump up. The selection ends before its panel leaves, so what ends the room is not that but
+    /// another width of the window, as when it is rotated.
     func updateRoom(from old: ReadNoteMarginRoom, to new: ReadNoteMarginRoom) {
-        let isPanelOpening = old.hasPlace && new.isSelecting
-        let staysHidden = !new.hasPlace && !isPanelOpening && new.readerWidth != old.readerWidth
-        let keepsRoom = !new.isTurnedOff && !staysHidden && (new.hasPlace || self.keepsRoom)
+        let isStillHiddenByPanel = old.hasPlace ? new.isSelecting : new.windowWidth == old.windowWidth
+        let keepsRoom = !new.isTurnedOff && (new.hasPlace || self.keepsRoom && isStillHiddenByPanel)
         if self.keepsRoom != keepsRoom { self.keepsRoom = keepsRoom }
     }
 

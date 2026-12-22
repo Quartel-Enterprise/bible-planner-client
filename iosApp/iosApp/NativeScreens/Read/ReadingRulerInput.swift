@@ -54,10 +54,16 @@ struct ReadingRulerKeys: View {
 }
 
 #if os(iOS)
+private typealias WindowSizeRepresentable = UIViewRepresentable
+#else
+private typealias WindowSizeRepresentable = NSViewRepresentable
+#endif
+
 /// Reports the size of the window the reader is drawn in, as it lays out: a rotation and a fold both change it.
-private struct WindowSizeReader: UIViewRepresentable {
+struct WindowSizeReader: WindowSizeRepresentable {
     let onChange: (CGSize) -> Void
 
+    #if os(iOS)
     func makeUIView(context: Context) -> ReaderView {
         ReaderView(onChange: onChange)
     }
@@ -65,15 +71,26 @@ private struct WindowSizeReader: UIViewRepresentable {
     func updateUIView(_ view: ReaderView, context: Context) {
         view.onChange = onChange
     }
+    #else
+    func makeNSView(context: Context) -> ReaderView {
+        ReaderView(onChange: onChange)
+    }
 
-    final class ReaderView: UIView {
+    func updateNSView(_ view: ReaderView, context: Context) {
+        view.onChange = onChange
+    }
+    #endif
+
+    final class ReaderView: PlatformView {
         var onChange: (CGSize) -> Void
         private var reportedSize: CGSize?
 
         init(onChange: @escaping (CGSize) -> Void) {
             self.onChange = onChange
             super.init(frame: .zero)
+            #if os(iOS)
             isUserInteractionEnabled = false
+            #endif
         }
 
         @available(*, unavailable)
@@ -81,18 +98,30 @@ private struct WindowSizeReader: UIViewRepresentable {
             fatalError("init(coder:) is not supported")
         }
 
+        #if os(iOS)
         override func layoutSubviews() {
             super.layoutSubviews()
-            report()
+            report(window?.bounds.size)
         }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            report()
+            report(window?.bounds.size)
+        }
+        #else
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            report(window?.frame.size)
         }
 
-        private func report() {
-            guard let size = window?.bounds.size, size != reportedSize else { return }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            report(window?.frame.size)
+        }
+        #endif
+
+        private func report(_ size: CGSize?) {
+            guard let size, size != reportedSize else { return }
             reportedSize = size
             let onChange = onChange
             // Why: reported after the layout pass, since changing SwiftUI state during it is not allowed.
@@ -100,7 +129,6 @@ private struct WindowSizeReader: UIViewRepresentable {
         }
     }
 }
-#endif
 
 /// The fold of an iPhone Duo, as far as the reading ruler needs it: whether the window has one across it and whether
 /// the device stands half open.

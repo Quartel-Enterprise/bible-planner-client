@@ -75,8 +75,9 @@ private struct ReadContent: View {
     #if os(iOS)
     /// Where the fold of an open iPhone Duo crosses the reader, which it does only with the study pane closed.
     @State private var verticalFold: CGRect?
-    #endif
     @State private var readerWidth: CGFloat = 0
+    #endif
+    @State private var windowWidth: CGFloat = 0
     /// Where the words on screen are, for the touches that select a phrase.
     @State private var placements = VerseTextPlacements()
     /// The height of what floats at the bottom of the text (the listening overlay, the day's banner), zero with none.
@@ -91,8 +92,9 @@ private struct ReadContent: View {
             faces: faces
         )
         text(style: style)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
+            .background { WindowSizeReader { windowWidth = $0.width } }
             #if os(iOS)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
             .background { ReadFoldReader(fold: $verticalFold) }
             #endif
             // Laid out wide only the text dims: under the listening overlay and inside the safe area, so the
@@ -456,7 +458,7 @@ private struct ReadContent: View {
             isTurnedOff: isNoteMarginTurnedOff,
             hasPlace: hasPlace,
             isSelecting: !hasPlace && noteMargin.keepsRoom && isSelecting,
-            readerWidth: readerWidth
+            windowWidth: windowWidth
         )
     }
 
