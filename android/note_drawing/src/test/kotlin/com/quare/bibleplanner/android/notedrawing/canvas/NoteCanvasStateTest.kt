@@ -173,8 +173,8 @@ internal class NoteCanvasStateTest {
     }
 
     private fun NoteCanvasState.draw(noteStroke: NoteStroke) {
-        addStrokes(
-            noteStrokes = listOf(noteStroke),
+        addStroke(
+            noteStroke = noteStroke,
             canvasWidth = VIEW_WIDTH,
             canvasHeight = VIEW_HEIGHT,
         )

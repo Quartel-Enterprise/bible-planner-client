@@ -20,6 +20,7 @@ internal fun NoteStrokesSurface(
     pixelsPerUnit: Float,
     modifier: Modifier = Modifier,
     origin: Offset = Offset.Zero,
+    wetStroke: WetStroke? = null,
 ) {
     val renderer = remember { CanvasStrokeRenderer.create() }
     val strokeToView = remember(pixelsPerUnit, origin) {
@@ -39,6 +40,15 @@ internal fun NoteStrokesSurface(
                             strokeToScreenTransform = strokeToView,
                         )
                     }
+                }
+            }
+            wetStroke?.let { safeWetStroke ->
+                canvas.nativeCanvas.withMatrix(strokeToView) {
+                    safeWetStroke.draw(
+                        canvas = this,
+                        renderer = renderer,
+                        strokeToView = strokeToView,
+                    )
                 }
             }
         }

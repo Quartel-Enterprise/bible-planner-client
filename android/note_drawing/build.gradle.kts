@@ -8,7 +8,6 @@ dependencies {
     implementation(projects.android.designsystem)
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.ink.authoring.compose)
     implementation(libs.androidx.ink.brush)
     implementation(libs.androidx.ink.brush.compose)
     implementation(libs.androidx.ink.geometry)

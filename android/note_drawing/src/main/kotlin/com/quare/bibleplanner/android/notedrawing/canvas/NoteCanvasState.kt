@@ -60,8 +60,8 @@ class NoteCanvasState internal constructor(
     }
 
     // Why: the canvas may have grown past the size it was drawn on, never its unit, which is what its width stands for.
-    internal fun addStrokes(
-        noteStrokes: List<NoteStroke>,
+    internal fun addStroke(
+        noteStroke: NoteStroke,
         canvasWidth: Double,
         canvasHeight: Double,
     ) {
@@ -71,7 +71,7 @@ class NoteCanvasState internal constructor(
             newDrawing = NoteDrawing(
                 canvasWidth = previousDrawing?.canvasWidth ?: canvasWidth,
                 canvasHeight = maxOf(previousDrawing?.canvasHeight ?: 0.0, canvasHeight),
-                strokes = previousDrawing?.strokes.orEmpty() + noteStrokes,
+                strokes = previousDrawing?.strokes.orEmpty() + noteStroke,
             ),
         )
     }

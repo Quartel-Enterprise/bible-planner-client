@@ -1,9 +1,7 @@
 package com.quare.bibleplanner.android.notedrawing.canvas
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,7 +16,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -27,8 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.ink.authoring.compose.InProgressStrokes
-import androidx.ink.brush.Brush
 import androidx.ink.strokes.Stroke
 import com.quare.bibleplanner.android.notedrawing.R
 import com.quare.bibleplanner.android.notedrawing.mapper.createInkBrush
@@ -124,72 +119,39 @@ private fun NoteCanvasSurface(
             NoteCanvasTool.ERASER -> null
         },
     )
-    Box(
-        modifier = modifier.eraserInput(
-            state = state,
-            inkStrokes = inkStrokes,
-            pixelsPerUnit = pixelsPerUnit,
-            isErasing = { change -> state.selectedTool == NoteCanvasTool.ERASER || change.isEraserEnd() },
-        ),
-    ) {
-        NoteStrokesSurface(
-            modifier = Modifier.fillMaxSize(),
-            noteStrokes = state.noteDrawing?.strokes.orEmpty(),
-            inkStrokes = inkStrokes,
-            pixelsPerUnit = pixelsPerUnit,
+    val onStrokeFinish by rememberUpdatedState { inkStroke: Stroke ->
+        val isMarker = inkStroke.brush.family == markerBrush.family
+        val noteStroke = inkStroke.toNoteStroke(
+            strokeTool = if (isMarker) NoteStrokeTool.MARKER else NoteStrokeTool.PEN,
+            inkColor = markerColor.takeIf { isMarker },
         )
-        StrokeAuthoringOverlay(
-            defaultBrush = penBrush,
-            nextBrush = { selectedBrush },
-            pixelsPerUnit = pixelsPerUnit,
-            onStrokesFinished = { finishedStrokes ->
-                val noteStrokes = finishedStrokes.map { inkStroke ->
-                    val isMarker = inkStroke.brush.family == markerBrush.family
-                    val noteStroke = inkStroke.toNoteStroke(
-                        strokeTool = if (isMarker) NoteStrokeTool.MARKER else NoteStrokeTool.PEN,
-                        inkColor = markerColor.takeIf { isMarker },
-                    )
-                    inkStrokes.put(
-                        noteStroke = noteStroke,
-                        inkStroke = inkStroke,
-                    )
-                    noteStroke
-                }
-                state.addStrokes(
-                    noteStrokes = noteStrokes,
-                    canvasWidth = canvasWidth,
-                    canvasHeight = canvasHeight,
-                )
-            },
+        inkStrokes.put(
+            noteStroke = noteStroke,
+            inkStroke = inkStroke,
+        )
+        state.addStroke(
+            noteStroke = noteStroke,
+            canvasWidth = canvasWidth,
+            canvasHeight = canvasHeight,
         )
     }
-}
-
-/*
- * Why: the ink listens to pointers under the matrix it is given, so a new one on every recomposition would cancel the
- * stroke being drawn; it changes only with the scale.
- */
-@Composable
-private fun StrokeAuthoringOverlay(
-    defaultBrush: Brush,
-    nextBrush: () -> Brush?,
-    pixelsPerUnit: Float,
-    onStrokesFinished: (List<Stroke>) -> Unit,
-) {
-    val pointerToCanvas = remember(pixelsPerUnit) {
-        Matrix().apply {
-            scale(
-                x = 1 / pixelsPerUnit,
-                y = 1 / pixelsPerUnit,
-            )
-        }
-    }
-    val currentNextBrush by rememberUpdatedState(nextBrush)
-    val stableNextBrush = remember { { currentNextBrush() } }
-    InProgressStrokes(
-        defaultBrush = defaultBrush,
-        nextBrush = stableNextBrush,
-        pointerEventToWorldTransform = pointerToCanvas,
-        onStrokesFinished = onStrokesFinished,
+    val wetStroke = remember { WetStroke() }
+    NoteStrokesSurface(
+        modifier = modifier
+            .eraserInput(
+                state = state,
+                inkStrokes = inkStrokes,
+                pixelsPerUnit = pixelsPerUnit,
+                isErasing = { change -> state.selectedTool == NoteCanvasTool.ERASER || change.isEraserEnd() },
+            ).drawingInput(
+                wetStroke = wetStroke,
+                pixelsPerUnit = pixelsPerUnit,
+                nextBrush = { selectedBrush },
+                onStrokeFinish = { inkStroke -> onStrokeFinish(inkStroke) },
+            ),
+        noteStrokes = state.noteDrawing?.strokes.orEmpty(),
+        inkStrokes = inkStrokes,
+        pixelsPerUnit = pixelsPerUnit,
+        wetStroke = wetStroke,
     )
 }
