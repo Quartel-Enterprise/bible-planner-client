@@ -67,7 +67,7 @@ export interface ReadStudyBadge {
 }
 
 // Why: the keys of the shared ReaderMoreOption the web's menu offers, typed so a misspelled one doesn't compile.
-export type ReaderMoreOptionKey = 'annotations' | 'bible_versions' | 'vertical_reading' | 'reading_ruler'
+export type ReaderMoreOptionKey = 'appearance' | 'annotations' | 'bible_versions' | 'vertical_reading' | 'reading_ruler'
 
 export interface ReadState {
   /** The route's chapter, which the bottom bar acts on. */

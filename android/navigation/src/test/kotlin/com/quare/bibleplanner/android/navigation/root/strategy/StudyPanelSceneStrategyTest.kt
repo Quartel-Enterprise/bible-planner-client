@@ -155,23 +155,6 @@ internal class StudyPanelSceneStrategyTest {
     }
 
     @Test
-    fun `GIVEN a resized window WHEN calculating with other limits THEN builds a different scene`() {
-        // Given
-        prepareScenario(isStudyPaneShown = true)
-        val beforeResize = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
-        prepareScenario(
-            isStudyPaneShown = true,
-            readingFractionRange = 0.3f..0.6f,
-        )
-
-        // When
-        val afterResize = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
-
-        // Then
-        assertNotEquals(beforeResize, afterResize)
-    }
-
-    @Test
     fun `GIVEN different previous entries WHEN calculating THEN builds a different scene`() {
         // Given
         prepareScenario(isStudyPaneShown = true)
@@ -200,12 +183,11 @@ internal class StudyPanelSceneStrategyTest {
     private fun prepareScenario(
         isStudyPaneShown: Boolean,
         readingFraction: Float = 0.5f,
-        readingFractionRange: ClosedFloatingPointRange<Float> = 0f..1f,
     ) {
         strategy = StudyPanelSceneStrategy(
             isStudyPaneShown = isStudyPaneShown,
-            readingFraction = readingFraction,
-            readingFractionRange = readingFractionRange,
+            getReadingFraction = { readingFraction },
+            getReadingFractionRange = { 0f..1f },
             foldSplit = null,
             onReadingFractionCommit = {},
         )

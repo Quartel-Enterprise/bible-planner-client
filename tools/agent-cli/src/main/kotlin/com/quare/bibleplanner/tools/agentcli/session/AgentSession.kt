@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -52,6 +53,7 @@ class AgentSession(
     private val entries = LinkedHashMap<NavKey, HeadlessEntry>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val studyPaneSupport = if (isWide) StudyPaneSupport.TOGGLEABLE else StudyPaneSupport.UNAVAILABLE
+    private val shownReports = mutableMapOf<NavKey, Boolean>()
     private var isStudyPaneShown = false
     private var shownRoute: NavKey? = null
     lateinit var appEntry: HeadlessEntry
@@ -66,12 +68,16 @@ class AgentSession(
     // Why: while its pane is open the study companion shares the screen with the day or chapter under it.
     val visibleViewModels: List<HeadlessViewModel>
         get() {
-            val isStudyBeside = isStudyPaneShown && appBackStack.hasStudyCompanionOnTop
-            val shown = if (isStudyBeside) stack.takeLast(2) else stack.takeLast(1)
-            return shown.flatMap { route -> entries.getValue(route).viewModels }
+            return visibleRoutes.flatMap { route -> entries.getValue(route).viewModels }
         }
 
-    fun start(initialRoute: NavKey) {
+    private val visibleRoutes: List<NavKey>
+        get() {
+            val isStudyBeside = isStudyPaneShown && appBackStack.hasStudyCompanionOnTop
+            return if (isStudyBeside) stack.takeLast(2) else stack.takeLast(1)
+        }
+
+    suspend fun start(initialRoute: NavKey) {
         appEntry = entryFactory.create(
             route = null,
             parameter = null,
@@ -81,6 +87,8 @@ class AgentSession(
             .map(HeadlessViewModel::viewModel)
             .filterIsInstance<AppViewModel>()
             .forEach(AppViewModel::onAppForegrounded)
+        // Why: read before the first screen, or a first command would run as if a pane kept open were closed.
+        isStudyPaneShown = studyPaneSupport.isPaneShown(isPaneOpen = observeStudyPaneOpen().first())
         updateStack { appBackStack.restore(listOf(initialRoute)) }
         scope.launch { observeStudyPaneOpen().collect(::updateStudyPane) }
         scope.launch {
@@ -190,11 +198,26 @@ class AgentSession(
         val backStack = stack
         entries.keys
             .filter { route -> route !in backStack }
-            .forEach { route -> entries.remove(route)?.close() }
+            .forEach { route ->
+                entries.remove(route)?.close()
+                shownReports.remove(route)
+            }
+        reportShownScreens()
         val top = backStack.lastOrNull()
         if (top != null && top != shownRoute) {
             shownRoute = top
             trackDestination(top)
+        }
+    }
+
+    // Why: screens tell their ViewModels when another page covers them, from the composition, which doesn't exist here.
+    private fun reportShownScreens() {
+        val shown = visibleRoutes
+        entries.toMap().forEach { (route, entry) ->
+            val isShown = route in shown
+            if (shownReports.put(route, isShown) != isShown) {
+                entry.viewModels.forEach { viewModel -> viewModel.reportShown(isShown) }
+            }
         }
     }
 

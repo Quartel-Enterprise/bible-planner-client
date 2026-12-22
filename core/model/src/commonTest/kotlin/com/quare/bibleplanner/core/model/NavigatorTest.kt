@@ -88,6 +88,18 @@ internal class NavigatorTest {
     }
 
     @Test
+    fun `GIVEN a collector WHEN closing a route THEN emits a close command for that route`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        navigator.close(ThemeNavRoute)
+
+        // Then
+        assertEquals(listOf<NavigationCommand>(NavigationCommand.Close(ThemeNavRoute)), commands)
+    }
+
+    @Test
     fun `GIVEN a collector WHEN sending commands in a row THEN delivers every one of them in order`() = runTest {
         // Given
         prepareScenario()

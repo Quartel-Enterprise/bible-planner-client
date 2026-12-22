@@ -18,6 +18,8 @@ import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodePlayerNavRoute
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
+import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -33,6 +35,7 @@ import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionD
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.io.files.Path
 import org.koin.dsl.module
@@ -52,6 +55,7 @@ internal class CommonKoinGraphTest {
         Functions.Config::class,
         Duration::class,
         HttpClientEngine::class,
+        CoroutineDispatcher::class,
         CoroutineScope::class,
         Path::class,
     )
@@ -70,6 +74,8 @@ internal class CommonKoinGraphTest {
         EpisodePlayerNavRoute::class,
         EpisodeSeriesNavRoute::class,
         InAppUpdateNavRoute::class,
+        LegalDocumentNavRoute::class,
+        LoginNavRoute::class,
         LoginWarningNavRoute::class,
         PlanDayLocationModel::class,
         PaywallNavRoute::class,

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.model.route
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import com.quare.bibleplanner.core.model.legal.LegalPage
 import kotlinx.serialization.PolymorphicSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -128,6 +129,10 @@ internal class NavigationSavedStateConfigurationTest {
             currentName = "Pixel",
         ),
         ReleaseNotesNavRoute,
+        LegalDocumentNavRoute(
+            page = LegalPage.PRIVACY_POLICY,
+            anchor = "security",
+        ),
         StudySuggestionNavRoute,
         SubscriptionDetailsNavRoute,
         ThemeNavRoute,

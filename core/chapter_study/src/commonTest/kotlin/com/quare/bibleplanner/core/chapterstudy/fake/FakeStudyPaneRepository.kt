@@ -9,9 +9,12 @@ internal class FakeStudyPaneRepository(
 ) : StudyPaneRepository {
     val isOpen = MutableStateFlow(initialIsOpen)
 
+    var writeError: Throwable? = null
+
     override fun observeIsOpen(): Flow<Boolean> = isOpen
 
     override suspend fun setOpen(isOpen: Boolean) {
+        writeError?.let { throw it }
         this.isOpen.value = isOpen
     }
 }

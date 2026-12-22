@@ -84,6 +84,8 @@ from the root. Inject `Navigator` (`core/model`) into the ViewModel and call it:
   away, or a dialog that can report its close twice), so a pop already queued before it never takes a
   second entry. A dialog's ViewModel closes with it; it keeps a flag of its own only to track the close
   once or to keep exclusive exits apart (a cancel while a save is in flight)
+- `close(route)` — take `route` out of the stack wherever it sits, keeping what is shown over it (the paywall,
+  once the user is Pro, with the terms opened from it still on screen)
 - `navigateReplacingTop(route: NavKey)` — pop the current screen and push a route (the old
   `popUpTo(current) { inclusive = true }` pattern). What belongs to the screen leaves with it: the
   verse selection panel open over it and, on wide layouts, the study beside it

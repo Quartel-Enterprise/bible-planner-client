@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["web"],
+      "text": {
+        "en": "On a computer, in browsers such as Chrome, an episode can keep playing in a small window when you switch to another tab.",
+        "pt": "No computador, em navegadores como o Chrome, um episódio pode continuar em uma janelinha quando você muda de aba.",
+        "es": "En la computadora, en navegadores como Chrome, un episodio puede seguir en una ventana pequeña cuando cambias de pestaña."
+      }
+    }
+  ]
+}

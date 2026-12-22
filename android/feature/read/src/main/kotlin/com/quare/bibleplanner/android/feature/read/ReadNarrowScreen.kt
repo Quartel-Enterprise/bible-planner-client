@@ -60,6 +60,7 @@ internal fun ReadNarrowScreen(
     listening: ReadListeningUiState,
     listState: LazyListState,
     isPane: Boolean,
+    isAppearanceInMenu: Boolean,
     onEvent: (ReadUiEvent) -> Unit,
     onListeningEvent: (ReadListeningUiEvent) -> Unit,
 ) {
@@ -144,6 +145,7 @@ internal fun ReadNarrowScreen(
                     isOpeningChapterStudy = state.isOpeningChapterStudy,
                     isChapterStudyBeside = state.isChapterStudyBeside,
                     isStudyPaneToggleShown = state.isStudyPaneToggleShown,
+                    isAppearanceInMenu = isAppearanceInMenu,
                     settings = state.settings,
                     topAppBarScrollBehavior = topBarScrollBehavior,
                     onEvent = onEvent,

@@ -66,6 +66,11 @@ class AppBackStack(
                 is NavigationCommand.NavigateBackFrom -> if (backStack.lastOrNull() == command.route) {
                     controller.navigateBack(isStudyPaneShown)
                 }
+
+                is NavigationCommand.Close -> controller.close(
+                    route = command.route,
+                    isStudyPaneShown = isStudyPaneShown,
+                )
             }
         }
     }

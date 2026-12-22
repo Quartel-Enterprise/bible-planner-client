@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.feature.login.presentation.LoginViewModel
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
+import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 
 /*
@@ -28,9 +29,13 @@ class JsLoginState internal constructor(
  * is saved for the page that comes back (SignInReturnStack). The legal links come from LegalUrl, so TypeScript never
  * copies them.
  */
-class LoginPresenter {
+class LoginPresenter(
+    route: JsLoginRoute,
+) {
     private val koin = KoinPlatform.getKoin()
-    private val holder = ViewModelHolder(LoginViewModel::class) { koin.get() }
+    private val holder = ViewModelHolder(LoginViewModel::class) {
+        koin.get { parametersOf(route.route) }
+    }
     private val backStack = koin.get<AppBackStack>()
 
     val termsOfServiceUrl: String = LegalUrl.TERMS_OF_SERVICE

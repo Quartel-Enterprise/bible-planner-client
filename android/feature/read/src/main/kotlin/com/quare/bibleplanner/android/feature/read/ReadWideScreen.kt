@@ -344,6 +344,7 @@ private fun ReadWideHeader(
             ReaderAppearanceButton(onClick = { onEvent(ReadUiEvent.OnAppearanceClick) })
             ReadMoreOptionsButton(
                 settings = settings,
+                isAppearanceInMenu = false,
                 onEvent = onEvent,
             )
             if (isStudyPaneToggleShown) {

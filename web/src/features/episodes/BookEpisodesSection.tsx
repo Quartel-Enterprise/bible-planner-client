@@ -3,7 +3,7 @@ import { BookEpisodesSectionPresenter, type JsBookDetailsRoute, type JsBookEpiso
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useMessages } from '@/i18n/I18nProvider'
-import { BookEpisodesCard } from './BookEpisodesCard'
+import { BookEpisodesCard, BookEpisodesCardSkeleton } from './BookEpisodesCard'
 
 /** The series card of a book's page over the shared BookEpisodesSectionViewModel, through its presenter. */
 export function BookEpisodesSection({ route }: { route: JsBookDetailsRoute }) {
@@ -20,6 +20,6 @@ export function BookEpisodesSection({ route }: { route: JsBookDetailsRoute }) {
       showMessage(strings.playbackFailed)
     },
   )
-  if (!presenter) return null
+  if (!presenter) return <BookEpisodesCardSkeleton />
   return <BookEpisodesCard state={state} events={presenter} />
 }

@@ -17,8 +17,8 @@ import com.quare.bibleplanner.core.model.route.ReaderPaneKey
  */
 internal class StudyPanelSceneStrategy(
     private val isStudyPaneShown: Boolean,
-    private val readingFraction: Float,
-    private val readingFractionRange: ClosedFloatingPointRange<Float>,
+    private val getReadingFraction: (windowWidth: Float) -> Float,
+    private val getReadingFractionRange: (windowWidth: Float) -> ClosedFloatingPointRange<Float>,
     private val foldSplit: StudyPanelFoldSplit?,
     private val onReadingFractionCommit: (Float) -> Unit,
 ) : SceneStrategy<NavKey> {
@@ -32,8 +32,8 @@ internal class StudyPanelSceneStrategy(
             mainEntry = mainEntry,
             detailEntry = detailEntry,
             previousEntries = entries.dropLast(2),
-            initialReadingFraction = readingFraction,
-            readingFractionRange = readingFractionRange,
+            getReadingFraction = getReadingFraction,
+            getReadingFractionRange = getReadingFractionRange,
             foldSplit = foldSplit,
             onReadingFractionCommit = onReadingFractionCommit,
         )

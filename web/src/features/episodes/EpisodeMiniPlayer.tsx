@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play, RotateCcw, RotateCw, VolumeX, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, VolumeX, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
-import type { EpisodeMiniPlayerMessages } from '@/i18n/messages'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { PlaybackActionIcon } from './EpisodeStageButtons'
 import { SceneImage } from './EpisodeStagePicture'
 import { getEpisodeVolume, saveEpisodeVolume, useEpisodeVolume, withMuteToggled } from './episodeVolume'
 import { dockedRectsIn, MINI_VIDEO_GAP, miniVideoArea, miniVideoRectIn, rememberMiniVideoCorner } from './miniVideo'
@@ -14,7 +14,7 @@ import type {
   EpisodeMiniPlayerEventKey,
   EpisodeMiniPlayerPlacement,
 } from './model'
-import { sceneKey } from './playerFormat'
+import { playbackActionLabel, sceneKey } from './playerFormat'
 import { useMiniVideoDrag, type MiniVideoOffset } from './useMiniVideoDrag'
 
 interface Props {
@@ -22,32 +22,6 @@ interface Props {
   placement: EpisodeMiniPlayerPlacement
   onEvent: (key: EpisodeMiniPlayerEventKey) => void
   onDragEnd: (drag: EpisodeMiniPlayerDrag) => void
-}
-
-function PlayIcon({ status }: { status: string }) {
-  switch (status) {
-    case 'playing':
-      return <Pause aria-hidden className="fill-current" />
-    case 'failed':
-      return <RotateCw aria-hidden />
-    case 'ended':
-      return <RotateCcw aria-hidden />
-    default:
-      return <Play aria-hidden className="fill-current" />
-  }
-}
-
-function playLabelOf(status: string, strings: EpisodeMiniPlayerMessages): string {
-  switch (status) {
-    case 'playing':
-      return strings.pause
-    case 'failed':
-      return strings.retry
-    case 'ended':
-      return strings.listenAgain
-    default:
-      return strings.play
-  }
 }
 
 const controlClass =
@@ -216,11 +190,11 @@ export function EpisodeMiniPlayer({ player, placement, onEvent, onDragEnd }: Pro
             ) : (
               <button
                 type="button"
-                aria-label={playLabelOf(player.status, strings)}
+                aria-label={playbackActionLabel(player.status, strings)}
                 className={controlClass}
                 onClick={send('play_pause')}
               >
-                <PlayIcon status={player.status} />
+                <PlaybackActionIcon status={player.status} />
               </button>
             )}
             <div className="flex">

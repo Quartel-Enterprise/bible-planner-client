@@ -57,6 +57,8 @@ internal fun ReadStoreScreenshotContent(
                             listening = listening,
                             listState = listState,
                             isPane = false,
+                            // Why: only the phone gets this layout, and its shots are upright.
+                            isAppearanceInMenu = true,
                             onEvent = {},
                             onListeningEvent = {},
                         )
