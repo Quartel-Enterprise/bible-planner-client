@@ -58,13 +58,16 @@ export function setEpisodeVolume(volume: EpisodeVolume) {
   for (const listener of listeners) listener()
 }
 
+/** Calls `onChange` on each change of the volume, until the returned function is called. */
+export function subscribeEpisodeVolume(onChange: () => void): () => void {
+  listeners.add(onChange)
+  return () => {
+    listeners.delete(onChange)
+  }
+}
+
 export function useEpisodeVolume(): EpisodeVolume {
-  return useSyncExternalStore((onChange) => {
-    listeners.add(onChange)
-    return () => {
-      listeners.delete(onChange)
-    }
-  }, getEpisodeVolume)
+  return useSyncExternalStore(subscribeEpisodeVolume, getEpisodeVolume)
 }
 
 /** Whether the browser lets a page set its volume: Safari on the iPhone and iPad leaves it to the device's buttons. */

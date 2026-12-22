@@ -8,7 +8,7 @@ import { useEffect, type ReactNode } from 'react'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { EpisodeMiniPlayer } from './EpisodeMiniPlayer'
-import { useEpisodeVolume } from './episodeVolume'
+import { getEpisodeVolume, subscribeEpisodeVolume } from './episodeVolume'
 import type { EpisodeMiniPlayerCorner, EpisodeMiniPlayerDrag, EpisodeMiniPlayerEventKey } from './model'
 
 /*
@@ -25,11 +25,19 @@ export function useRootEpisodeMiniPlayer(): ReactNode {
   const placement = useWatch(presenter, (p, onChange: (placement: JsEpisodeMiniPlayerPlacement) => void) =>
     p.observePlacement(onChange),
   )
-  // Why: here, over every screen, so an episode keeps its volume in the mini player and after a reload.
-  const { percent, isMuted } = useEpisodeVolume()
+  /*
+   * Why: here, over every screen, so an episode keeps its volume in the mini player and after a reload. It listens to
+   * the volume rather than reading it, so a slider's drag doesn't redraw the slot on each step.
+   */
   useEffect(() => {
-    if (presenter) setEpisodeVolume(percent / 100, isMuted)
-  }, [presenter, percent, isMuted])
+    if (!presenter) return
+    const apply = () => {
+      const { percent, isMuted } = getEpisodeVolume()
+      setEpisodeVolume(percent / 100, isMuted)
+    }
+    apply()
+    return subscribeEpisodeVolume(apply)
+  }, [presenter])
   if (!presenter || !player) return null
   return (
     <EpisodeMiniPlayer

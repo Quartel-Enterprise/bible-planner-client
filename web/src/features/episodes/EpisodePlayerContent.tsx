@@ -150,6 +150,7 @@ function LoadedPlayer({
   events,
   actions,
   isWide,
+  isPhone,
   isTouch,
   fullScreenRef,
 }: {
@@ -157,11 +158,12 @@ function LoadedPlayer({
   events: EpisodePlayerEvents
   actions: StageActions
   isWide: boolean
+  /** Below the tablet's width, upright: the stage runs edge to edge. */
+  isPhone: boolean
   isTouch: boolean
   fullScreenRef: RefObject<HTMLDivElement | null>
 }) {
   const isTheater = actions.theater?.isOn === true
-  const isPhone = useMediaQuery(PHONE_WIDTH_QUERY)
   const stage = (
     <EpisodePlayerStage
       player={player}
@@ -355,6 +357,7 @@ export function EpisodePlayerContent({ state, events }: Props) {
             events={events}
             actions={actions}
             isWide={isWide}
+            isPhone={isPhoneWidth}
             isTouch={isTouch}
             fullScreenRef={fullScreenRef}
           />
