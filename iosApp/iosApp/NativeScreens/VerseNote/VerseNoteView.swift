@@ -67,6 +67,7 @@ struct VerseNoteView: View {
 
     var body: some View {
         let strings = VerseNoteText(localization: localization)
+        let placeholder = strings.text("placeholder")
         NavigationStack {
             Form {
                 if let state = model.state {
@@ -74,9 +75,9 @@ struct VerseNoteView: View {
                 }
                 Section {
                     TextField(
-                        strings.text("placeholder"),
+                        placeholder,
                         text: Binding(get: { model.text }, set: model.edit),
-                        prompt: Text(strings.text("placeholder")),
+                        prompt: Text(placeholder),
                         axis: .vertical
                     )
                     // A Mac form draws the title as a label beside the field.
