@@ -352,10 +352,10 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   the swipe back wait for. They send the offset under the finger as it is; the shared `ReadViewModel` picks the words.
   VoiceOver reads a verse as one element whose action selects it whole; it can't pick a phrase.
   The Mac takes a click and a drag of the mouse, both SwiftUI gestures, since its scroll takes neither, and draws no
-  handles: a click moves the phrase's edge. The panel opens at the drag's first word, so the root waits for the drag to
-  end before it shows one (`PhraseMouseDrag`): beside the text it would lay the words out again under the pointer.
-  Command-C is the panel's copy button, read from the window's keys (`KeyMonitor`) so that a text with the focus keeps
-  its own copy.
+  handles: a click before the phrase moves its start, any other sets its end. The panel opens at the drag's first
+  word, so the root waits for the drag to end before it shows one (`PhraseMouseDrag`): beside the text it would lay
+  the words out again under the pointer. Command-C is the panel's copy button, read from the window's keys
+  (`KeyMonitor`) so that a text with the focus keeps its own copy.
 - Listening is drawn in SwiftUI too. The reader watches its own `ReadListeningViewModel` beside `ReadViewModel`
   (`stateWatcher`, and `actionWatcher` for the sleep timer's notice), so the same remote config gate
   (`ReadListeningUiState.isAvailable`) shows the listen buttons, the mini player, the word being read and the finish

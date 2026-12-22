@@ -277,7 +277,7 @@ private struct PhraseMouseGestures: ViewModifier {
     private var click: some Gesture {
         SpatialTapGesture(coordinateSpace: VerseTextPlacements.space).onEnded { value in
             guard let words = placements.words(at: value.location) else { return }
-            endTextSelection()
+            NSApp.endTextSelection()
             onEvent(ReadPhraseUiEventOnVerseTextClick(chapter: words.chapter, position: words.position))
         }
     }
@@ -290,7 +290,7 @@ private struct PhraseMouseGestures: ViewModifier {
                     origin.words = placements.words(at: value.startLocation)
                     origin.isSet = true
                     if origin.words != nil {
-                        endTextSelection()
+                        NSApp.endTextSelection()
                     }
                 }
                 guard let start = origin.words,
@@ -299,12 +299,6 @@ private struct PhraseMouseGestures: ViewModifier {
                 PhraseMouseDrag.shared.isActive = true
                 onEvent(ReadPhraseUiEventOnPhraseDrag(chapter: start.chapter, start: start.position, end: end))
             }
-    }
-
-    /// A heading's words the mouse selected before, which would otherwise stay marked and take Command-C.
-    private func endTextSelection() {
-        guard let window = NSApp.currentEvent?.window, window.firstResponder?.copiesText == true else { return }
-        window.makeFirstResponder(nil)
     }
 
     private func end() {

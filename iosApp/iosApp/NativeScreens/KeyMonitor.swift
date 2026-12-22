@@ -81,4 +81,13 @@ extension NSResponder {
         responds(to: #selector(NSText.copy(_:)))
     }
 }
+
+extension NSApplication {
+    /// Ends the text selection of the window being clicked, such as a heading's, which would otherwise stay marked and
+    /// take Command-C.
+    func endTextSelection() {
+        guard let window = currentEvent?.window, window.firstResponder?.copiesText == true else { return }
+        window.makeFirstResponder(nil)
+    }
+}
 #endif

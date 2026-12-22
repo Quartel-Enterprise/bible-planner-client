@@ -75,12 +75,19 @@ struct ReadVerseRow: View {
             .background {
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture(perform: onTap)
+                    .onTapGesture(perform: selectWholeVerse)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, onTap)
             .selectedWithKeys(onSelect: onTap)
+    }
+
+    private func selectWholeVerse() {
+        #if os(macOS)
+        NSApp.endTextSelection()
+        #endif
+        onTap()
     }
 
     private var accessibilityValue: String {
