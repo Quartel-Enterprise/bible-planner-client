@@ -12,7 +12,7 @@ final class VerseNoteScreenModel {
     @ObservationIgnored private let connection: ViewModelConnection<VerseNoteViewModel>
     @ObservationIgnored private var isTextEdited = false
     #if os(iOS)
-    /// The writing surface, made once the note has or gets handwriting; it keeps its undo while the text shows.
+    /// The writing surface, made the first time the handwriting page shows; it keeps its undo while the text shows.
     @ObservationIgnored private(set) lazy var canvas = makeCanvas()
     @ObservationIgnored private var hasCanvas = false
     #endif
