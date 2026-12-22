@@ -52,7 +52,7 @@ struct ReadNoteMarginRow: ViewModifier {
                             }
                             .offset(y: slice.offset)
                             // One note for VoiceOver, whatever the rows it runs beside.
-                            .accessibilityHidden(slice.offset < 0)
+                            .accessibilityHidden(!slice.isStart)
                         }
                     }
                 }
@@ -97,7 +97,10 @@ private struct ReadMarginNote: View {
                         .lineLimit(Self.textLineLimit)
                 }
                 NoteDrawingPreview(drawing: note.noteDrawing, status: note.drawingStatus)
+                    // At its own height first, so that a tall drawing is cut rather than made smaller.
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxHeight: Self.maxDrawingHeight, alignment: .topLeading)
+                    .clipped()
             }
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)

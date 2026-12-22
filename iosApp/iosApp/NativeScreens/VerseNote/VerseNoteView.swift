@@ -134,8 +134,10 @@ struct VerseNoteView: View {
         }
         #if os(macOS)
         .onAppear { isEditorFocused = true }
-        // The drawing arrives with the note, and the form rebuilds the field under its header, which drops the focus.
-        .onChange(of: isDrawingShown) { isEditorFocused = true }
+        // A note with a drawing opens at the drawing: the focus would scroll a tall one away to reach the text.
+        .onChange(of: isDrawingShown) { _, isShown in
+            if isShown { isEditorFocused = false }
+        }
         #endif
         .environment(\.locale, localization.locale)
         .task {
