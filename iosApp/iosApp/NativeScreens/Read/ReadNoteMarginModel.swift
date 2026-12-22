@@ -23,13 +23,13 @@ final class ReadNoteMarginModel {
     func show(_ chapters: [ReadChapterUiModel], rows: [ReadRow]) {
         self.rows = Dictionary(grouping: rows.map(\.id).filter { $0.chapter != nil }) { $0.chapter! }
         let refs = Dictionary(chapters.map { (ReadChapterKey($0), $0.chapter) }, uniquingKeysWith: { first, _ in first })
-        for (key, margin) in margins where refs[key] == nil {
+        for (key, margin) in margins where refs[key].map({ !$0.isEqual(margin.chapter) }) ?? true {
             margin.connection.clear()
             margins[key] = nil
             layOut(key)
         }
         for (key, chapter) in refs {
-            if margins[key].map({ !chapter.isEqual($0.chapter) }) ?? true {
+            if margins[key] == nil {
                 follow(chapter, as: key)
             }
             layOut(key)
@@ -71,13 +71,9 @@ final class ReadNoteMarginModel {
         }
     }
 
-    /// In place of the same chapter in another Bible version, whose notes stay until this one's arrive: without them the
-    /// text would move to the middle and back.
     private func follow(_ chapter: ChapterRef, as key: ReadChapterKey) {
-        let previous = margins[key]
-        previous?.connection.clear()
         let connection = ViewModelConnection { try NativeViewModels.shared.createNoteMargin(chapter: chapter) }
-        margins[key] = ChapterMargin(chapter: chapter, connection: connection, notes: previous?.notes ?? [])
+        margins[key] = ChapterMargin(chapter: chapter, connection: connection)
         connection.watch { viewModel in
             [
                 viewModel.stateWatcher.observe { [weak self] state in
@@ -119,7 +115,7 @@ final class ReadNoteMarginModel {
     private struct ChapterMargin {
         let chapter: ChapterRef
         let connection: ViewModelConnection<NoteMarginViewModel>
-        var notes: [MarginNoteUiModel]
+        var notes: [MarginNoteUiModel] = []
     }
 }
 
