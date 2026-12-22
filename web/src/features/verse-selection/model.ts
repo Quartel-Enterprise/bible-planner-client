@@ -51,11 +51,15 @@ export interface VerseSelectionState {
   /** null while the picker is closed. */
   readonly customColorPicker: CustomColorPickerState | null | undefined
   readonly isProUser: boolean
+  /** The selected phrase's text, null while whole verses are selected. */
+  readonly phraseQuote: string | null | undefined
 }
 
 /** The events the panel sends: VerseSelectionPresenter's handle methods, or a test's fake. */
 export interface VerseSelectionEvents {
   handleClose(): void
+  /** Goes from the selected phrase to the whole verses it is in. */
+  handleWholeVersesClick(): void
   handleColorClick(colorKey: string): void
   handleLockedColorClick(): void
   handleCustomColorRemoveClick(colorKey: string): void

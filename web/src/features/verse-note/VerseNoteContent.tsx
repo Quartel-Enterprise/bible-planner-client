@@ -39,6 +39,7 @@ export function VerseNoteContent({
     events.handleTextChange(next)
   })
   const reference = `${bookName(state.bookId, bookNames)} ${String(state.chapterNumber)}:${state.verseNumbers}`
+  const quoted = state.isPhraseQuote ? strings.phraseReference(reference) : reference
   const hasHandwriting = state.drawingStatus !== 'none'
   const dismiss = () => {
     answer(() => {
@@ -55,7 +56,7 @@ export function VerseNoteContent({
       <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{state.isExisting ? strings.editTitle : strings.title}</DialogTitle>
-          <DialogDescription className="font-medium text-foreground">{reference}</DialogDescription>
+          <DialogDescription className="font-medium text-foreground">{quoted}</DialogDescription>
         </DialogHeader>
         {state.quote !== '' && (
           <blockquote className="line-clamp-3 border-l-2 pl-3 font-serif text-sm text-muted-foreground italic">

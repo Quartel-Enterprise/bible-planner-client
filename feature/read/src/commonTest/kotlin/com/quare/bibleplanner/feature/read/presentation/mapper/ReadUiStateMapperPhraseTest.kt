@@ -70,7 +70,7 @@ internal class ReadUiStateMapperPhraseTest {
     }
 
     @Test
-    fun `GIVEN a phrase over two verses WHEN mapping THEN gives where its two handles go`() {
+    fun `GIVEN a phrase over two verses WHEN mapping THEN gives where its two handles go and its words`() {
         // Given
         val selection = phraseSelection(secondChapter.chapter)
 
@@ -89,6 +89,7 @@ internal class ReadUiStateMapperPhraseTest {
                     verseNumber = 3,
                     offset = 5,
                 ),
+                quote = "2 Verse",
             ),
             actual = state.phraseSelection,
         )
