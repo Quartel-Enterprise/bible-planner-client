@@ -232,13 +232,16 @@ or less work per push:
   public repository. It needs what a public repository asks of one: an approval before any outside
   contributor's workflow runs, a macOS user of its own, so that a job never touches a developer's
   Gradle home, and a Linux job that picks the hosted label while the Mac is off.
-- **No Gradle on a push that changes none of its inputs.** By the head commits' trees (`core/`,
-  `feature/`, `shared/`, `build-logic/`, `gradle/` and the root's Gradle files), 27% of the pull
-  requests' `ios-app` runs of 2026-12-08 to 2026-12-22 built Kotlin that an earlier push of the same
-  pull request, or a commit of `main`, had already built. Each compiled again what `main`'s cache
-  lacked and linked the framework again, which no cache keeps: the minutes those jobs took beyond
-  five each, about what the Swift build needs, were 14% of the fortnight's. Nothing reuses a linked
-  framework yet.
+- **No Gradle on a push that changes none of its inputs**, which is worth less than the pushes
+  suggest. Every job links the `Shared` framework again, which no cache keeps, even on a push that
+  changes Swift alone. By the head commits' trees (`core/`, `feature/`, `shared/`, `build-logic/`,
+  `gradle/` and the root's Gradle files), 27% of the pull requests' `ios-app` runs of 2026-12-08 to
+  2026-12-22 had the inputs of an earlier push of the same pull request or of a commit of `main`.
+  But 55% of the fortnight's runs never got a macOS runner, and 37% finished a build, so few left a
+  framework behind. Of the 376 macOS jobs that ran, 38 (10%) started after a job of the same kind had
+  finished with the same inputs, and the minutes they took beyond five each, about what the Swift
+  build needs, were 4% of the fortnight's, before what packing and storing a framework would cost.
+  Nothing reuses a linked framework.
 - **A plan or a runner that is paid for.** Enterprise raises the limit to fifty and is priced per
   member; larger runners are billed per minute on a public repository too.
 
