@@ -7,7 +7,8 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
-actual fun createDataStore(): DataStore<Preferences> = createCommonDataStore(
+actual fun createDataStore(name: String): DataStore<Preferences> = createCommonDataStore(
+    name = name,
     producePath = { dataStoreFileName ->
         getDocumentDirectory() + "/$dataStoreFileName"
     },

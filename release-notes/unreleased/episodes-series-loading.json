@@ -1,0 +1,37 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "A book's page now shows its series of episodes right away, and the chapters no longer jump down when it loads.",
+        "pt": "A página de um livro agora mostra a série de episódios na hora, e os capítulos não pulam mais para baixo quando ela carrega.",
+        "es": "La página de un libro ahora muestra su serie de episodios al instante, y los capítulos ya no saltan hacia abajo cuando se carga."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Fixed the missing play icon on the button that continues a series of episodes.",
+        "pt": "Corrigimos o ícone de reproduzir que não aparecia no botão de continuar uma série de episódios.",
+        "es": "Corregimos el ícono de reproducir que no aparecía en el botón para continuar una serie de episodios."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "Fixed a problem that could make the browser forget all your settings once you had many of them.",
+        "pt": "Corrigimos um problema que podia fazer o navegador esquecer todas as suas configurações quando havia muitas delas.",
+        "es": "Corregimos un problema que podía hacer que el navegador olvidara todas tus configuraciones cuando había muchas."
+      }
+    }
+  ]
+}

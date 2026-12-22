@@ -32,8 +32,9 @@ final class BookEpisodesSectionModel {
     }
 }
 
-/// The book's series of episodes, between its synopsis and its chapters: nothing while it is hidden, a placeholder
-/// while it loads, a note while it isn't published, and once loaded its progress and the button that continues it.
+/// The book's series of episodes, between its synopsis and its chapters: nothing while it is hidden, a skeleton of the
+/// card from the first frame while it loads, a note while it isn't published, and once loaded its progress and the
+/// button that continues it.
 struct BookEpisodesSection: View {
     let model: BookEpisodesSectionModel
     let localization: NativeLocalization
@@ -49,13 +50,13 @@ struct BookEpisodesSection: View {
             Section {
                 BookEpisodesComingSoonCard(strings: strings)
             }
-        case is BookEpisodesSectionUiStateLoading:
-            Section {
-                SkeletonBlock(height: 72)
-                    .accessibilityLabel(strings.text("loading"))
-            }
-        default:
+        case is BookEpisodesSectionUiStateHidden:
             EmptyView()
+        default:
+            // The shared state too, before its first value: the chapters below never move once the card comes.
+            Section {
+                BookEpisodesCardSkeleton(strings: strings)
+            }
         }
     }
 }
@@ -72,6 +73,29 @@ private struct BookEpisodesComingSoonCard: View {
             tileWidth: tileWidth
         )
         .padding(.vertical, 4)
+    }
+}
+
+/// The card itself with nothing to read yet, so it takes the very height the loaded one will at any text size.
+private struct BookEpisodesCardSkeleton: View {
+    let strings: EpisodesText
+
+    private static let placeholder = BookEpisodesSectionUiStateLoaded(
+        coverUrl: nil,
+        episodeCount: 10,
+        listenedCount: 0,
+        percent: 0,
+        isCompleted: false,
+        continueAction: SeriesContinueUiModel(episodeNumber: 1, kind: .start)
+    )
+
+    var body: some View {
+        BookEpisodesCard(state: Self.placeholder, strings: strings, onEvent: { _ in })
+            .redacted(reason: .placeholder)
+            .skeletonPulse()
+            .disabled(true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(strings.text("loading"))
     }
 }
 
@@ -111,6 +135,7 @@ private struct BookEpisodesCard: View {
                         strings.continueLabel(kind: continueAction.kind, episodeNumber: continueAction.episodeNumber),
                         systemImage: "play.fill"
                     )
+                    .labelStyle(.rowButton)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

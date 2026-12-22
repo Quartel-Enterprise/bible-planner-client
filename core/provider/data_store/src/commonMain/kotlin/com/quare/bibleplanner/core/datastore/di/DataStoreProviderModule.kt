@@ -1,7 +1,12 @@
 package com.quare.bibleplanner.core.datastore.di
 
+import com.quare.bibleplanner.core.datastore.DataStoreFactory
 import com.quare.bibleplanner.core.datastore.createDataStore
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-val dataStoreProviderModule = module { singleOf(::createDataStore) }
+private const val PREFERENCES_NAME = "prefs"
+
+val dataStoreProviderModule = module {
+    single<DataStoreFactory> { DataStoreFactory(::createDataStore) }
+    single { get<DataStoreFactory>().create(PREFERENCES_NAME) }
+}

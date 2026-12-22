@@ -38,6 +38,13 @@ Compose's `getString(resource, args)` did. The `strings.xml` files under `bundle
 
 Expose `Flow<T>` from `dataStore.data.map { preferences -> ... }`. See `ReadingPlanRepositoryImpl` for reference.
 
+The preferences share one file (`createDataStore("prefs")`), rewritten whole on every change. A large value the app can
+fetch again, such as the catalog of episodes (`EpisodeCatalogStore`), takes a DataStore of its own under a Koin
+qualifier, made by the injected `DataStoreFactory`, which the end-to-end tests and the store captures replace.
+
+On the web a DataStore is a `localStorage` entry, written by `LocalStorage` (`core/provider/data_store`, `webMain`) and
+not by DataStore's own `WebLocalStorage`, whose base64 comes out empty for 4 KB or more with okio 3.18.
+
 ### Firebase Remote Config
 
 Feature flags are read through `core/remote_config`: use cases depend on `RemoteConfigService` (Flow-based), which sits on a per-platform `RemoteConfigDataSource`. Android, iOS and the Mac app use the Firebase SDK (the Mac app shares the iOS app's Swift `IosRemoteConfigService`, and falls back to the proxy below when its build has no `GoogleService-Info.plist`). The web, the JVM (tests and tools) and a Mac build without a plist have no Firebase SDK, and Remote Config has no public client REST API, so `DesktopRemoteConfigService` (`nonMobileMain`) fetches the same template from the `get-remote-config` Supabase edge function (in the `bible-planner-api` repo), which reads it server-side with the service account. The Firebase Console stays the single source of truth for every platform.

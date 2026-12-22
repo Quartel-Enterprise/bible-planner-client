@@ -223,6 +223,7 @@ private struct EpisodeSeriesHeader: View {
                         strings.continueLabel(kind: continueAction.kind, episodeNumber: continueAction.episodeNumber),
                         systemImage: "play.fill"
                     )
+                    .labelStyle(.rowButton)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)

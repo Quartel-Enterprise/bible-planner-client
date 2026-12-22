@@ -34,7 +34,7 @@ internal class CreateDataStoreTest {
     @Test
     fun `GIVEN a directory WHEN creating the common data store THEN persists the preferences file in it`() = runTest {
         // Given
-        val dataStore = createCommonDataStore { fileName -> File(sandbox, fileName).absolutePath }
+        val dataStore = createCommonDataStore(DATA_STORE_NAME) { fileName -> File(sandbox, fileName).absolutePath }
 
         // When
         dataStore.write(
@@ -51,7 +51,8 @@ internal class CreateDataStoreTest {
     fun `GIVEN legacy preferences in the working directory WHEN creating the data store THEN moves them`() = runTest {
         // Given
         val workingDirectory = File(sandbox, "working").apply { mkdirs() }
-        val legacyStore = createCommonDataStore { fileName -> File(workingDirectory, fileName).absolutePath }
+        val legacyStore =
+            createCommonDataStore(DATA_STORE_NAME) { fileName -> File(workingDirectory, fileName).absolutePath }
         legacyStore.write(
             key = themeKey,
             value = "light",
@@ -60,7 +61,7 @@ internal class CreateDataStoreTest {
         System.setProperty(USER_DIR, workingDirectory.absolutePath)
 
         // When
-        val dataStore = createDataStore()
+        val dataStore = createDataStore(DATA_STORE_NAME)
 
         // Then
         assertEquals("light", dataStore.read(themeKey))
@@ -70,6 +71,7 @@ internal class CreateDataStoreTest {
     private companion object {
         const val USER_HOME = "user.home"
         const val USER_DIR = "user.dir"
+        const val DATA_STORE_NAME = "prefs"
         const val DATA_STORE_FILE_NAME = "prefs.preferences_pb"
     }
 }

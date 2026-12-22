@@ -15,7 +15,6 @@ function renderCard(state: BookEpisodesSectionState | null) {
 describe('BookEpisodesCard', () => {
   it('draws nothing while the book has no series to show', () => {
     expect(renderCard(aSectionState({ status: 'hidden', continueAction: null })).container.innerHTML).toBe('')
-    expect(renderCard(null).container.innerHTML).toBe('')
   })
 
   it('says the series is coming soon, with nothing to open', () => {
@@ -25,8 +24,11 @@ describe('BookEpisodesCard', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('stands in for the card while the series loads', () => {
-    const { container } = renderCard(aSectionState({ status: 'loading', continueAction: null }))
+  it.each([
+    ['before the presenter says anything', null],
+    ['while the series loads', aSectionState({ status: 'loading', continueAction: null })],
+  ])('stands in for the card %s', (_, state) => {
+    const { container } = renderCard(state)
 
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
     expect(screen.queryByRole('button')).toBeNull()

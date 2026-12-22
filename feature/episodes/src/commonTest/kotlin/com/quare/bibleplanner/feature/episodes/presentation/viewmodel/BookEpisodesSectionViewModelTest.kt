@@ -35,22 +35,31 @@ import com.quare.bibleplanner.feature.episodes.session
 import com.quare.bibleplanner.feature.episodes.thumbnailUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class BookEpisodesSectionViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
+    private val proWait = 3.seconds
     private val genesis = seriesProgress(
         bookId = BookId.GEN,
         episodes = listOf(episode(0), episode(1), episode(2), episode(3)),
@@ -100,6 +109,176 @@ internal class BookEpisodesSectionViewModelTest {
             // Then
             assertEquals(BookEpisodesSectionUiState.Hidden, state)
             assertTrue(observedBookIds.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN nothing known of the series yet WHEN opening the book THEN shows Loading from the first state`() =
+        viewModelStore.runTest {
+            // Given
+            val seriesFlow = MutableSharedFlow<BookSeriesModel>()
+            prepareScenario(seriesFlow = seriesFlow)
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertEquals(BookEpisodesSectionUiState.Loading, state)
+        }
+
+    @Test
+    fun `GIVEN the store never saying who is Pro WHEN the series loads THEN shows it without waiting`() =
+        viewModelStore.runTest {
+            // Given
+            val isProFlow = MutableSharedFlow<Boolean>()
+            prepareScenario(
+                series = loadedGenesis,
+                isProFlow = isProFlow,
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertIs<BookEpisodesSectionUiState.Loaded>(state)
+        }
+
+    @Test
+    fun `GIVEN the store never saying who is Pro WHEN clicking continue THEN opens the paywall as for a free user`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = loadedGenesis,
+                isProFlow = MutableSharedFlow(),
+            )
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+            advanceTimeBy(1.minutes)
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the store slow to answer WHEN tapping continue twice THEN plays the episode once`() =
+        viewModelStore.runTest {
+            // Given
+            val isProFlow = MutableSharedFlow<Boolean>()
+            prepareScenario(isProFlow = isProFlow)
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+            isProFlow.emit(true)
+            runCurrent()
+
+            // Then
+            assertEquals(1, controller.startedRequests.size)
+        }
+
+    @Test
+    fun `GIVEN the store slow to answer WHEN it says Pro within the wait THEN plays the episode`() =
+        viewModelStore.runTest {
+            // Given
+            val isProFlow = MutableSharedFlow<Boolean>()
+            prepareScenario(isProFlow = isProFlow)
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+            advanceTimeBy(proWait - 1.milliseconds)
+
+            // When
+            isProFlow.emit(true)
+            runCurrent()
+
+            // Then
+            assertEquals(1, controller.startedRequests.single().episode)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the store slow to answer WHEN the wait ends THEN opens the paywall and a late Pro plays nothing`() =
+        viewModelStore.runTest {
+            // Given
+            val isProFlow = MutableSharedFlow<Boolean>()
+            prepareScenario(isProFlow = isProFlow)
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+            // When
+            advanceTimeBy(proWait + 1.milliseconds)
+            isProFlow.emit(true)
+            runCurrent()
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(
+                listOf<NavigationCommand>(NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN the store never saying who is Pro WHEN continuing the free introduction THEN plays it at once`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = illustratedGenesis,
+                isProFlow = MutableSharedFlow(),
+            )
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+            runCurrent()
+
+            // Then
+            assertEquals(0, controller.startedRequests.single().episode)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a free user with the book open WHEN continuing after buying Pro THEN plays the episode`() =
+        viewModelStore.runTest {
+            // Given
+            val isProFlow = MutableStateFlow(false)
+            prepareScenario(isProFlow = isProFlow)
+            isProFlow.value = true
+
+            // When
+            viewModel.onEvent(BookEpisodesSectionUiEvent.OnContinueClick)
+
+            // Then
+            assertEquals(1, controller.startedRequests.single().episode)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN nothing known of the series yet WHEN the load fails THEN hides the section`() = viewModelStore.runTest {
+        // Given
+        val seriesFlow = MutableSharedFlow<BookSeriesModel>()
+        prepareScenario(seriesFlow = seriesFlow)
+
+        // When
+        seriesFlow.emit(BookSeriesModel.Failed(EpisodeFailureModel.NO_CONNECTION))
+        runCurrent()
+
+        // Then
+        assertEquals(BookEpisodesSectionUiState.Hidden, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a saved coming soon on show WHEN the published series comes THEN shows the series`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.NotPublished)
+
+            // When
+            bookSeries.value = loadedGenesis
+
+            // Then
+            val state = assertIs<BookEpisodesSectionUiState.Loaded>(viewModel.uiState.value)
+            assertEquals(4, state.episodeCount)
         }
 
     @Test
@@ -446,6 +625,8 @@ internal class BookEpisodesSectionViewModelTest {
         series: BookSeriesModel = loadedGenesis,
         isPro: Boolean = false,
         language: Language = Language.ENGLISH,
+        seriesFlow: Flow<BookSeriesModel>? = null,
+        isProFlow: Flow<Boolean> = MutableStateFlow(isPro),
     ) {
         bookSeries = MutableStateFlow(series)
         appLanguage = MutableStateFlow(language)
@@ -486,15 +667,15 @@ internal class BookEpisodesSectionViewModelTest {
                 languagePicker = languagePicker,
                 trackEvent = trackEvent,
                 areEpisodesAvailable = { isAvailable },
-                observeBookSeries = { bookId ->
+                observeSavedFirstBookSeries = { bookId ->
                     observedBookIds += bookId
-                    bookSeries
+                    seriesFlow ?: bookSeries
                 },
                 localeObserver = EpisodeLocaleObserver(
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
-                observeIsProUser = { MutableStateFlow(isPro) },
+                observeIsProUser = { isProFlow },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

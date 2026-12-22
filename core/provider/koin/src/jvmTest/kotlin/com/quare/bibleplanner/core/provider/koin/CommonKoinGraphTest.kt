@@ -33,6 +33,7 @@ import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionD
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.io.files.Path
 import org.koin.dsl.module
@@ -52,6 +53,7 @@ internal class CommonKoinGraphTest {
         Functions.Config::class,
         Duration::class,
         HttpClientEngine::class,
+        CoroutineDispatcher::class,
         CoroutineScope::class,
         Path::class,
     )

@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.episodes.di
 
 import com.quare.bibleplanner.core.clear.domain.ClearEpisodeDownloadsLocalData
+import com.quare.bibleplanner.core.datastore.DataStoreFactory
+import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeCatalogStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeFilesDownloader
@@ -89,6 +91,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal const val EPISODE_DOWNLOADS_DIRECTORY = "episodes"
+private const val EPISODE_CATALOG_DATA_STORE = "episode_catalog"
 
 val episodesModule = module {
     includes(platformEpisodesModule)
@@ -118,12 +121,22 @@ val episodesModule = module {
     // Why: one copy of each published plan for the session, which playing and downloading share.
     singleOf(::EpisodeSeriesFetcher)
     singleOf(::EpisodeMediaOrigin)
+    single(named(EPISODE_CATALOG_DATA_STORE)) { get<DataStoreFactory>().create(EPISODE_CATALOG_DATA_STORE) }
+    factory {
+        EpisodeCatalogStore(
+            dataStore = get(named(EPISODE_CATALOG_DATA_STORE)),
+            json = get(named(EPISODES_JSON)),
+            mediaOrigin = get(),
+            dispatcher = ioDispatcher,
+        )
+    }
     single<EpisodesRepository> {
         EpisodesRepositoryImpl(
             remoteDataSource = get(),
             seriesFetcher = get(),
             accessRequester = get(),
             offlineSource = get(),
+            catalogStore = get(),
             currentTimestampProvider = get(),
             getAuthenticatedUserId = get(),
             observeIsProUser = get(),

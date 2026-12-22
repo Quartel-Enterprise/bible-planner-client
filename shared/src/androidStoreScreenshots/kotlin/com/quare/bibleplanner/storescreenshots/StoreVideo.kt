@@ -1,12 +1,11 @@
 package com.quare.bibleplanner.storescreenshots
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.datastore.DataStoreFactory
 import com.quare.bibleplanner.core.datastore.createCommonDataStore
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.MainTabRequests
@@ -87,8 +86,10 @@ object StoreVideo {
                             name = context.getDatabasePath(DATABASE).absolutePath,
                         ).setDriver(AndroidSQLiteDriver())
                 }
-                single<DataStore<Preferences>> {
-                    createCommonDataStore { fileName -> File(data, fileName).absolutePath }
+                single<DataStoreFactory> {
+                    DataStoreFactory { name ->
+                        createCommonDataStore(name) { fileName -> File(data, fileName).absolutePath }
+                    }
                 }
             },
         )
