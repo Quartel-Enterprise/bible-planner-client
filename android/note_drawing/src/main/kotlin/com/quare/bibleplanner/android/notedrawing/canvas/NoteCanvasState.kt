@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.notedrawing.canvas
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -22,7 +23,12 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.NoteStroke
 @Stable
 class NoteCanvasState internal constructor(
     private val currentOnDrawingChange: State<(NoteDrawing) -> Unit>,
+    // Why: a margin takes the drawing away by itself (the note deleted, the free limit), and an undo must not bring it back.
+    private val isClearUndoable: Boolean,
+    private val onUndoStepAdd: () -> Unit,
     initialDrawing: NoteDrawing?,
+    // Why: every cell of a margin writes with the one tool of the margin's bar.
+    selectedToolState: MutableState<NoteCanvasTool>,
 ) {
     private val undoDrawings = mutableStateListOf<NoteDrawing?>()
     private val redoDrawings = mutableStateListOf<NoteDrawing?>()
@@ -32,7 +38,7 @@ class NoteCanvasState internal constructor(
     var noteDrawing: NoteDrawing? by mutableStateOf(initialDrawing)
         private set
 
-    var selectedTool: NoteCanvasTool by mutableStateOf(NoteCanvasTool.PEN)
+    var selectedTool: NoteCanvasTool by selectedToolState
         private set
 
     val canUndo: Boolean
@@ -40,6 +46,10 @@ class NoteCanvasState internal constructor(
 
     val canRedo: Boolean
         get() = redoDrawings.isNotEmpty()
+
+    // Why: such a canvas holds nothing the view model couldn't give a new one.
+    internal val isDisposable: Boolean
+        get() = !canUndo && !canRedo && sentDrawings.isEmpty() && drawingBeforeErase == null
 
     fun selectTool(tool: NoteCanvasTool) {
         selectedTool = tool
@@ -62,6 +72,18 @@ class NoteCanvasState internal constructor(
     // Why: the clear comes back as a null, just like the echo of an undo to the empty canvas, and must not pass for one.
     fun prepareForClear() {
         sentDrawings.clear()
+    }
+
+    internal fun forgetEchoes() {
+        sentDrawings.clear()
+    }
+
+    internal fun discard() {
+        sentDrawings.clear()
+        undoDrawings.clear()
+        redoDrawings.clear()
+        drawingBeforeErase = null
+        noteDrawing = null
     }
 
     // Why: the canvas may have grown past the size it was drawn on, never its unit, which is what its width stands for.
@@ -111,9 +133,9 @@ class NoteCanvasState internal constructor(
     }
 
     internal fun onDrawingReceived(receivedDrawing: NoteDrawing?) {
-        if (receivedDrawing === noteDrawing && sentDrawings.isEmpty()) return
+        if (receivedDrawing == noteDrawing && sentDrawings.isEmpty()) return
         // Why: the last match, since the view model's state only keeps the newest of the echoes it had no time to give.
-        val echoIndex = sentDrawings.indexOfLast { sentDrawing -> sentDrawing === receivedDrawing }
+        val echoIndex = sentDrawings.indexOfLast { sentDrawing -> sentDrawing == receivedDrawing }
         if (echoIndex >= 0) {
             repeat(echoIndex + 1) { sentDrawings.removeFirst() }
             return
@@ -123,7 +145,7 @@ class NoteCanvasState internal constructor(
         drawingBeforeErase = drawingBeforeErase?.let { receivedDrawing }
         if (receivedDrawing == null) {
             // Why: the clear asks first, but what it took can still be undone while the editor is open.
-            noteDrawing?.let(::addUndoStep)
+            if (isClearUndoable) noteDrawing?.let(::addUndoStep) else undoDrawings.clear()
         } else {
             undoDrawings.clear()
         }
@@ -148,6 +170,7 @@ class NoteCanvasState internal constructor(
         newDrawing: NoteDrawing,
     ) {
         addUndoStep(previousDrawing)
+        onUndoStepAdd()
         redoDrawings.clear()
         noteDrawing = newDrawing.takeUnless { it.strokes.isEmpty() }
         send(newDrawing)
@@ -179,6 +202,9 @@ fun rememberNoteCanvasState(
         NoteCanvasState(
             initialDrawing = noteDrawing,
             currentOnDrawingChange = currentOnDrawingChange,
+            selectedToolState = mutableStateOf(NoteCanvasTool.PEN),
+            isClearUndoable = true,
+            onUndoStepAdd = {},
         )
     }
     LaunchedEffect(state, noteDrawing) {

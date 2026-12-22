@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.notedrawing.canvas
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,19 +39,37 @@ fun UnavailableNoteCanvasMessage(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val messageRes = when (drawingStatus) {
-            NoteDrawingStatus.NOT_DOWNLOADED -> R.string.note_canvas_not_downloaded
-            NoteDrawingStatus.UNSUPPORTED -> R.string.note_canvas_unsupported
-            NoteDrawingStatus.NONE, NoteDrawingStatus.READY -> null
-        }
-        messageRes?.let { safeMessageRes ->
+        drawingStatus.toUnavailableMessageRes()?.let { messageRes ->
             Text(
                 modifier = Modifier.padding(24.dp),
-                text = stringResource(safeMessageRes),
+                text = stringResource(messageRes),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
     }
+}
+
+// Why: a margin's cell is as low as its verse, with no room for the canvas's own card.
+@Composable
+fun UnavailableNoteMarginMessage(
+    drawingStatus: NoteDrawingStatus,
+    modifier: Modifier = Modifier,
+) {
+    drawingStatus.toUnavailableMessageRes()?.let { messageRes ->
+        Text(
+            modifier = modifier,
+            text = stringResource(messageRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@StringRes
+private fun NoteDrawingStatus.toUnavailableMessageRes(): Int? = when (this) {
+    NoteDrawingStatus.NOT_DOWNLOADED -> R.string.note_canvas_not_downloaded
+    NoteDrawingStatus.UNSUPPORTED -> R.string.note_canvas_unsupported
+    NoteDrawingStatus.NONE, NoteDrawingStatus.READY -> null
 }

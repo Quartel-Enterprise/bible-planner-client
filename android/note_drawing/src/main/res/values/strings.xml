@@ -10,5 +10,6 @@
     <string name="note_canvas_clear">Clear</string>
     <string name="note_canvas_not_downloaded">This handwriting is still on its way to this device. Connect to the internet to see it.</string>
     <string name="note_canvas_unsupported">This handwriting was made in a newer version of the app. Update the app to see it.</string>
+    <string name="note_canvas_too_large">This drawing is too big to save. Erase part of it and try again.</string>
     <string name="note_drawing_description">Handwritten note</string>
 </resources>

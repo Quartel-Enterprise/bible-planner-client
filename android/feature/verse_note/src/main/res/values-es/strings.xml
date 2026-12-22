@@ -16,6 +16,5 @@
     <string name="verse_note_clear_body">Se borran los trazos de esta nota. El texto escrito con el teclado se queda.</string>
     <string name="verse_note_clear_confirm">Borrar</string>
     <string name="verse_note_clear_cancel">Cancelar</string>
-    <string name="verse_note_too_large">Este dibujo es demasiado grande para guardarlo. Borra una parte e inténtalo de nuevo.</string>
     <string name="verse_note_phrase_reference">%1$s · fragmento</string>
 </resources>

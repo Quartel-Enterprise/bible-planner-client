@@ -8,6 +8,15 @@
         "pt": "Agora dá para escrever à mão nas anotações dos versículos: escolha “À mão” e use o dedo ou a caneta, com caneta, marca-texto e borracha.",
         "es": "Ahora puedes escribir a mano en las notas de los versículos: elige “A mano” y usa el dedo o el lápiz, con bolígrafo, marcador y borrador."
       }
+    },
+    {
+      "kind": "new",
+      "platforms": ["android"],
+      "text": {
+        "en": "On tablets and foldables, write with a stylus right beside each verse: with the side panel closed, the space next to the text becomes a margin for your notes.",
+        "pt": "Em tablets e dobráveis, escreva com a caneta ao lado de cada versículo: com o painel lateral fechado, o espaço ao lado do texto vira uma margem para suas anotações.",
+        "es": "En tablets y plegables, escribe con el lápiz junto a cada versículo: con el panel lateral cerrado, el espacio al lado del texto se convierte en un margen para tus notas."
+      }
     }
   ]
 }

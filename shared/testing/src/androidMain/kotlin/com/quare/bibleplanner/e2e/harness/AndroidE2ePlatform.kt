@@ -5,6 +5,8 @@ import android.app.UiAutomation
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.util.DisplayMetrics
 import android.view.Display
 import android.view.Surface
 import androidx.compose.ui.test.ComposeUiTest
@@ -69,10 +71,14 @@ class AndroidE2ePlatform(
         appPreferences.edit(commit = true) { putString(APP_LANGUAGE_KEY, ENGLISH_LANGUAGE_TAG) }
         allowNotifications()
         turnTheDevice(window)
+        // Here too, since a tablet's flow that failed to launch leaves its density behind.
+        resetDensity()
+        if (window == E2eWindow.TABLET) widenTheDevice()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         return AutoCloseable {
             scenario.close()
             uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+            if (window == E2eWindow.TABLET) resetDensity()
             appPreferences.edit(commit = true) { clear() }
         }
     }
@@ -95,8 +101,36 @@ class AndroidE2ePlatform(
         }
     }
 
+    // The emulators are phones. Smaller density pixels make the same screen as wide as a tablet's to the app.
+    @OptIn(ExperimentalTestApi::class)
+    private fun ComposeUiTest.widenTheDevice() {
+        val metrics = context.resources.displayMetrics
+        val density =
+            maxOf(metrics.widthPixels, metrics.heightPixels) * DisplayMetrics.DENSITY_DEFAULT / TABLET_WIDTH_DP
+        runShellCommand("wm density $density")
+        waitUntil(timeoutMillis = ROTATION_TIMEOUT_MILLIS) {
+            context.resources.configuration.densityDpi == density
+        }
+    }
+
+    // The change reaches the app a moment later, and would recreate the next flow's activity halfway through it.
+    @OptIn(ExperimentalTestApi::class)
+    private fun ComposeUiTest.resetDensity() {
+        if (context.resources.configuration.densityDpi == DisplayMetrics.DENSITY_DEVICE_STABLE) return
+        runShellCommand("wm density reset")
+        waitUntil(timeoutMillis = ROTATION_TIMEOUT_MILLIS) {
+            context.resources.configuration.densityDpi == DisplayMetrics.DENSITY_DEVICE_STABLE
+        }
+    }
+
+    // The command is over once its output ends.
+    private fun runShellCommand(command: String) {
+        ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+    }
+
     private companion object {
         const val E2E_DIRECTORY_PREFIX = "e2e"
+        const val TABLET_WIDTH_DP = 1_280
         const val ROTATION_TIMEOUT_MILLIS = 10_000L
         const val APP_PREFERENCES = "app_prefs"
         const val APP_LANGUAGE_KEY = "app_language"
@@ -107,11 +141,11 @@ class AndroidE2ePlatform(
 private val E2eWindow.rotation: Int
     get() = when (this) {
         E2eWindow.PORTRAIT -> UiAutomation.ROTATION_FREEZE_0
-        E2eWindow.WIDE -> UiAutomation.ROTATION_FREEZE_90
+        E2eWindow.WIDE, E2eWindow.TABLET -> UiAutomation.ROTATION_FREEZE_90
     }
 
 private val E2eWindow.displayRotation: Int
     get() = when (this) {
         E2eWindow.PORTRAIT -> Surface.ROTATION_0
-        E2eWindow.WIDE -> Surface.ROTATION_90
+        E2eWindow.WIDE, E2eWindow.TABLET -> Surface.ROTATION_90
     }

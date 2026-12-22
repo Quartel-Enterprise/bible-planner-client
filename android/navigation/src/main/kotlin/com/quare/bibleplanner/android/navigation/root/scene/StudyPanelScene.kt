@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -152,12 +151,7 @@ private fun FoldSplitLayout(
         ) {
             mainEntry.Content()
         }
-        // Why: a foldable with one continuous screen has a hinge of no width, and the panes still need a line apart.
-        if (split.gap > 0.dp) {
-            Spacer(modifier = Modifier.width(split.gap))
-        } else {
-            VerticalDivider()
-        }
+        PaneGapSpacer(split)
         Box(
             modifier = Modifier
                 .weight(1f)

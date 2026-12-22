@@ -10,5 +10,6 @@
     <string name="note_canvas_clear">Borrar todo</string>
     <string name="note_canvas_not_downloaded">Lo escrito a mano aún no ha llegado a este dispositivo. Conéctate a internet para verlo.</string>
     <string name="note_canvas_unsupported">Esta escritura a mano se hizo en una versión más nueva de la app. Actualiza la app para verla.</string>
+    <string name="note_canvas_too_large">Este dibujo es demasiado grande para guardarlo. Borra una parte e inténtalo de nuevo.</string>
     <string name="note_drawing_description">Nota escrita a mano</string>
 </resources>

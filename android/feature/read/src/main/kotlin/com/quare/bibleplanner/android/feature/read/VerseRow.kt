@@ -65,6 +65,7 @@ internal fun VerseRow(
     onClick: () -> Unit,
     onNoteIconClick: (VerseNoteMarkUiModel) -> Unit,
     modifier: Modifier = Modifier,
+    isNoteMarkShown: Boolean = settings.isNoteIconEnabled,
     isDimmed: Boolean = false,
     isListening: Boolean = false,
     listeningHeadingWord: IntRange? = null,
@@ -109,7 +110,7 @@ internal fun VerseRow(
                 }
             },
     ) {
-        val noteMark = verse.noteMark?.takeIf { settings.isNoteIconEnabled }
+        val noteMark = verse.noteMark?.takeIf { isNoteMarkShown }
         val isNoteLinkedThroughHeading = noteMark?.position?.isLinkedAbove == true
         verse.heading?.let { heading ->
             /*
@@ -143,6 +144,7 @@ internal fun VerseRow(
         val rowCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
         Box(
             modifier = Modifier
+                .provideVerseTop()
                 .fillMaxWidth()
                 .onPlaced { rowCoordinates.value = it }
                 .clickable(
