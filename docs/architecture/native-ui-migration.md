@@ -547,16 +547,20 @@ name:
   and the books as lists of options with their counts, the selected one on a neutral fill with its title in the
   tint. It sends the events the narrow layout's picker and menus send, and the list keeps a readable column of 680
   points beside it.
-- Four things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
-  unless it takes `.formStyle(.grouped)`, which `SheetNavigation` gives every sheet's content, so a Mac sheet is the
-  grouped list iOS draws. A button that is a row of a list or a form would be a push button across the row, so a row
-  takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus order, and the row's own
-  style on iOS); `ProfileSection` gives it to every row of the profile's list. And AppKit draws the Sign in with
-  Apple button at its own height whatever frame it gets, so on the Mac the Google button takes that height, measured from the button, and the
-  Apple one is told to span the width (`sizeThatFits`). And a `List` removed while its view is in a live resize (an edge
-  or the sidebar's divider being dragged, a window zoom, the sidebar hiding) crashes AppKit, so a screen that swaps its
-  `List` by width reads that width with `readsWidth(atLeast:)` or `readsRegularWidth`, never `onGeometryChange`: on the
-  Mac they report the new width once the resize ends.
+- Five things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
+  unless it takes `.formStyle(.grouped)`, which the Mac's `SheetHostingController.sheet` gives every sheet the root
+  presents and `SheetNavigation` its content, so a Mac sheet is the grouped list iOS draws. A SwiftUI `.sheet` inherits
+  neither the style nor a size from the page that shows it, so one that holds a form or a list takes
+  `macSheet(idealHeight:)`, which gives it both. A text field in a form draws its title as a label beside it, so its
+  placeholder goes in `prompt`, with `labelsHidden()`. A button that is a row of a list or a form would be a push button
+  across the row, so a row takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus
+  order, and the row's own style on iOS); `ProfileSection` gives it to every row of the profile's list, and a row that
+  deletes takes `destructiveRowButtonStyle()`, red on the Mac too. And AppKit draws the Sign in with Apple button at its
+  own height whatever frame it gets, so on the Mac the Google button takes that height, measured from the button, and
+  the Apple one is told to span the width (`sizeThatFits`). And a `List` removed while its view is in a live resize (an
+  edge or the sidebar's divider being dragged, a window zoom, the sidebar hiding) crashes AppKit, so a screen that swaps
+  its `List` by width reads that width with `readsWidth(atLeast:)` or `readsRegularWidth`, never `onGeometryChange`: on
+  the Mac they report the new width once the resize ends.
 - Loading is a skeleton of the content's shape (`SkeletonBlock`), not a spinner in an empty screen. It pulses
   unless Reduce Motion is on, and the screen labels it once for VoiceOver. `.redacted(reason: .placeholder)` stays
   for a value that loads inside content already on screen, such as the study badge.
@@ -628,7 +632,9 @@ with the SwiftUI screens, without Compose:
   of a narrowed tab view (`NativeRootPageController`'s trailing pane; `ListSidePane.paneWidth` gives the list 380
   points on an iPad, half an open Duo, and 300 beside the Mac's sidebar). The narrowed list drops to one column by
   itself. The root finds the book by its screen, a `BesideListScreen`: beside the list it closes with an X, and on
-  the Mac it leaves the window's title and toolbar to the list (no scene bridging) and draws its own header. One
+  the Mac it leaves the window's title and toolbar to the list and draws its own header. There the book keeps a page of
+  its own (`NativeRootController.panePage`), laid over the room the main page leaves at its trailing side, so a window
+  that narrows or widens only changes that page's frame and bar and its view never leaves the window. One
   book at a time: the list pops the open book before it opens another (`ListSidePane.closeOpenItem`), and a tab
   switch or the Mac's Back command pops it too. A page pushed from the book (the reader) covers both.
 - The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` where `MainScreenViewModel`'s tab list holds
@@ -1394,6 +1400,9 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   screens are disposed after it. A study never feeds the toolbar (`makePageController(bridgesToWindow: false)`):
   beside the reader it shows no back button or title, and alone it draws them in its own header, so the
   window never shows two back buttons.
+- The Mac root never renders inside its own layout pass, where a change to the window's toolbar makes AppKit throw: a
+  layout that crosses a width class or the width of the pane beside a list schedules the render for the next turn
+  (`renderAfterLayout`), and until then `layoutPages` places the pages by the window's new size.
 
 The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see
 [CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of

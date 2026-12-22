@@ -23,9 +23,7 @@ struct EpisodePlayerSettingsSheet: View {
         }
         .environment(\.locale, strings.locale)
         .presentationDetents([.medium, .large])
-        #if os(macOS)
-        .frame(minWidth: 360, idealWidth: 400, minHeight: 300, idealHeight: 360)
-        #endif
+        .macSheet(idealHeight: 360)
     }
 
     private var title: String {

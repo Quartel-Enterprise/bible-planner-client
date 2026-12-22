@@ -44,6 +44,14 @@ final class NativeRootController: PlatformViewController {
     /// How many renders' leaving pages still wait for the next turn to leave the window, before their screens are
     /// disposed: a count, since a second render can retire another page before the first one's turn comes.
     private var pendingPageRemovals = 0
+    /// The page of the book beside the list. Its view stays in the window as the window narrows and the book becomes a
+    /// page of the stack, where only its frame and its bar change.
+    private var panePage: NativeRootPageController?
+    /// Set while the root lays out, where no render may run (`renderAfterLayout`).
+    private var isLayingOut = false
+    private var isRenderScheduled = false
+    /// The state that arrived while the root laid out, which the scheduled render draws.
+    private var stateAfterLayout: NativeRootState?
     #endif
     private var overlays: NativeRootOverlays?
     /// Drags the episode's video, or its docked tab, around the window.
@@ -278,6 +286,10 @@ final class NativeRootController: PlatformViewController {
         // tabs' sidebar beside the pages.
         var width = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
         #if os(macOS)
+        // Only the outermost of nested layouts ends it.
+        let wasLayingOut = isLayingOut
+        isLayingOut = true
+        defer { isLayingOut = wasLayingOut }
         width -= pagesSidebarInset
         layoutPages()
         #endif
@@ -302,14 +314,42 @@ final class NativeRootController: PlatformViewController {
         }
         // A window that crosses the width where a book shows beside the list, or resizes with one there, lays its
         // pages out again.
-        if let lastState,
-           itemBesideList(in: lastState)?.width != listPaneWidth ||
-           screenBesideProfile(in: lastState)?.width != profilePane?.width {
-            render(lastState)
+        if let lastState {
+            let bookWidth = itemBesideList(in: lastState)?.width
+            let profileWidth = screenBesideProfile(in: lastState)?.width
+            if bookWidth != listPaneWidth || profileWidth != profilePane?.width {
+                #if os(iOS)
+                render(lastState)
+                #else
+                if (bookWidth == nil) == (listPaneWidth == nil), (profileWidth == nil) == (profilePane == nil) {
+                    // Only wider or narrower, which `layoutPages` already drew.
+                    listPaneWidth = bookWidth
+                    if let profileWidth {
+                        profilePane?.width = profileWidth
+                    }
+                } else {
+                    renderAfterLayout()
+                }
+                #endif
+            }
         }
         // After the width class, so a rotation places the card for the new one at once.
         layoutOverlays()
     }
+
+    #if os(macOS)
+    /// Draws the last state again on the next turn. A render in a layout pass changes the window's toolbar there (a book
+    /// joining or leaving the list beside it), which AppKit answers with an exception.
+    private func renderAfterLayout() {
+        guard !isRenderScheduled else { return }
+        isRenderScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            isRenderScheduled = false
+            renderLastState()
+        }
+    }
+    #endif
 
     /// Ends the root: stops following the back stack and clears every screen and ViewModel it kept.
     func dispose() {
@@ -334,17 +374,37 @@ final class NativeRootController: PlatformViewController {
         ProfileSidePane.shared.openKind = nil
         navigation.dispose()
         session.clear()
+        #if os(macOS)
+        // A render still scheduled has nothing left to draw.
+        stateAfterLayout = nil
+        lastState = nil
+        #endif
     }
 
     // MARK: Rendering
 
     private func renderLastState() {
-        if let lastState {
-            render(lastState)
+        #if os(iOS)
+        let latest = lastState
+        #else
+        // The one that waits for the layout to end is newer, and a render drops it.
+        let latest = stateAfterLayout ?? lastState
+        #endif
+        if let latest {
+            render(latest)
         }
     }
 
     private func render(_ state: NativeRootState) {
+        #if os(macOS)
+        // The layout that reports a new width class gets its state back at once.
+        if isLayingOut {
+            stateAfterLayout = state
+            renderAfterLayout()
+            return
+        }
+        stateAfterLayout = nil
+        #endif
         lastState = state
         let entries = state.pages.flatMap { page in [page.main, page.detail, page.panel].compactMap { $0 } } +
             state.overlays.map { $0.entry }
@@ -404,8 +464,21 @@ final class NativeRootController: PlatformViewController {
         }
     }
 
+    /// Every page the root keeps: the stack's, and on the Mac the one of the book beside the list.
+    private var drawnPages: [NativeRootPageController] {
+        #if os(iOS)
+        pages
+        #else
+        pages + [panePage].compactMap { $0 }
+        #endif
+    }
+
     private func renderPages(_ state: NativeRootState) {
         var newPages: [NativeRootPageController] = []
+        let previousPages = drawnPages
+        #if os(macOS)
+        var newPanePage: NativeRootPageController?
+        #endif
         let bookBeside = itemBesideList(in: state)
         endsBookPane = listPaneWidth != nil && bookBeside == nil
         // Before the pages take their screens, so a book knows where it is drawn on its first frame.
@@ -420,23 +493,48 @@ final class NativeRootController: PlatformViewController {
                 main.isSheetPresented = false
                 dialog.dismissDialog()
             }
+            let isBesideList = bookBeside?.record === main
+            #if os(iOS)
             // The book beside the Books list is drawn on the main page, not as a page of its own.
-            if let bookBeside, bookBeside.record === main { continue }
-            // Found by its entry, not its index, so a page keeps its controller when a page below it leaves.
-            let pageController = pages.first { $0.main === main } ?? makePage(main: main)
+            if isBesideList { continue }
             let trailingPane = main.entry.isMain ? (bookBeside ?? profilePane) : nil
+            #else
+            /*
+             * Why: the book keeps a page of its own, drawn over the room the main page leaves it. Moving its view between
+             * two pages takes it out of the window and back, which crashes AppKit once it fed the toolbar (`PageCover`).
+             */
+            let trailingPane = main.entry.isMain ? profilePane : nil
+            #endif
+            // Found by its entry, not its index, so a page keeps its controller when a page below it leaves.
+            let pageController = previousPages.first { $0.main === main } ?? makePage(main: main)
             pageController.update(
                 detail: page.detail.flatMap { records[ObjectIdentifier($0)] },
                 panel: page.panel.flatMap { records[ObjectIdentifier($0)] },
                 trailingPane: trailingPane?.record,
-                trailingPaneWidth: trailingPane?.width ?? 0,
+                trailingPaneWidth: trailingPane?.width ?? (main.entry.isMain ? bookBeside?.width : nil) ?? 0,
                 isPanelBeside: state.isSelectionBeside,
                 savedReadingFraction: savedReadingFraction,
                 isSplitAtHinge: state.studyPaneSupport == .alwaysShown
             )
+            #if os(macOS)
+            if isBesideList {
+                newPanePage = pageController
+                continue
+            }
+            #endif
             newPages.append(pageController)
         }
+        #if os(iOS)
         show(newPages)
+        #else
+        show(newPages, panePage: newPanePage)
+        #endif
+    }
+
+    /// How wide a book, a series or a profile screen beside its list is in the window as it is now, or nil where it
+    /// doesn't fit.
+    private var sidePaneWidth: CGFloat? {
+        ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth)
     }
 
     /// The book opened from the Books list, or the series opened from the Episodes list, when the window is wide
@@ -445,7 +543,7 @@ final class NativeRootController: PlatformViewController {
     /// for the moment its pop takes to arrive. The shared back stack keeps it as any other page, as the Android and
     /// web hosts do; only where it is drawn changes.
     private func itemBesideList(in state: NativeRootState) -> (record: RootEntryRecord, width: CGFloat)? {
-        guard let width = ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth),
+        guard let width = sidePaneWidth,
               state.pages.count >= 2, state.pages[0].main.isMain
         else { return nil }
         let page = state.pages[1]
@@ -474,7 +572,7 @@ final class NativeRootController: PlatformViewController {
     /// can't join a page while it slides away; one beside the profile becomes a sheet when the window narrows.
     private func screenBesideProfile(in state: NativeRootState) -> (record: RootEntryRecord, width: CGFloat)? {
         guard state.pages.count == 1, state.pages[0].main.isMain,
-              let width = ListSidePane.paneWidth(windowSize: view.bounds.size, sidebarWidth: sidebarWidth)
+              let width = sidePaneWidth
         else { return nil }
         let shown = state.overlays.filter { $0.isShown }
         // The first one shown: an alert or a sheet it opens later is presented over the window, as over any screen.
@@ -537,14 +635,15 @@ final class NativeRootController: PlatformViewController {
     #else
     /// Only the page on top shows, beside the tabs' sidebar, which stays as on a Mac's split view, so only its screens
     /// hand their title and toolbar to the window. The pages under it stay in the window, covered (`PageCover`), and
-    /// only a page that left the stack leaves the window.
-    private func show(_ newPages: [NativeRootPageController]) {
-        let previousPages = pages
+    /// only a page that left the stack leaves the window. The book beside the list is on screen with the tabs, and
+    /// covered with them.
+    private func show(_ newPages: [NativeRootPageController], panePage newPanePage: NativeRootPageController?) {
+        let previousPages = drawnPages
         pages = newPages
+        panePage = newPanePage
+        let keptPages = drawnPages
         let top = newPages.last
-        let leavingPages = previousPages.filter { page in !newPages.contains { $0 === page } }
-        // Before the pages that stay, so a screen that moved from a leaving page to one that stays (a book joining
-        // the list beside it) ends up covered or not as the page it now sits in.
+        let leavingPages = previousPages.filter { page in !keptPages.contains { $0 === page } }
         leavingPages.forEach { $0.setCovered(true, isHidden: true) }
         let isMainCovered = top?.main.entry.isMain != true
         if let tabsModel, tabsModel.isCovered != isMainCovered {
@@ -554,11 +653,19 @@ final class NativeRootController: PlatformViewController {
             // The tabs keep their sidebar on screen; their content hides under the page (`isPageCovered`).
             page.setCovered(true, isHidden: !page.main.entry.isMain)
         }
+        // Before the page on top takes the bar, or leaves it to the list the book now sits beside.
+        newPanePage?.setCovered(isMainCovered, isHidden: isMainCovered, isBarSuppressed: true)
         if let top {
             if top.parent !== self {
-                embed(top, in: pagesView)
+                // Under the book beside the list when the tabs show for the first time after it.
+                let panePageView = top.main.entry.isMain && newPanePage?.parent === self ? newPanePage?.view : nil
+                embed(top, in: pagesView, below: panePageView)
             }
             top.setCovered(false, isHidden: false)
+        }
+        // Only once the tabs under it are in the window, so it lands over them.
+        if let newPanePage, newPanePage.parent !== self, !isMainCovered {
+            embed(newPanePage, in: pagesView)
         }
         layoutPages()
         /*
@@ -574,7 +681,8 @@ final class NativeRootController: PlatformViewController {
         pendingPageRemovals += 1
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            for page in leavingPages where page.parent === self && !self.pages.contains(where: { $0 === page }) {
+            let keptPages = self.drawnPages
+            for page in leavingPages where page.parent === self && !keptPages.contains(where: { $0 === page }) {
                 self.unembed(page)
             }
             self.pendingPageRemovals -= 1
@@ -582,13 +690,32 @@ final class NativeRootController: PlatformViewController {
         }
     }
 
-    /// The tabs fill the window; a page above them takes the room beside their sidebar, all of it once it's hidden.
+    /// The tabs fill the window; a page above them takes the room beside their sidebar, all of it once it's hidden. The
+    /// book beside the list takes the trailing side, over the room the tabs leave it.
     private func layoutPages() {
         let bounds = pagesView.bounds
         let inset = pagesSidebarInset
-        for page in pages {
+        // Of the window as it is now: the render that adds or ends the pane comes after this layout.
+        let paneWidth = sidePaneWidth
+        for page in drawnPages {
             guard !page.main.entry.isMain else {
                 page.view.frame = bounds
+                if panePage != nil {
+                    page.setTrailingPaneWidth(paneWidth ?? 0)
+                } else if profilePane != nil {
+                    // Why: the profile screen sits in the tabs' page and can't fill the window as the book's page does,
+                    // so it keeps half of it until the next render presents it as a sheet, not a pane without room.
+                    page.setTrailingPaneWidth(paneWidth ?? (bounds.width / 2).rounded())
+                }
+                continue
+            }
+            if page === panePage, let paneWidth {
+                page.view.frame = CGRect(
+                    x: view.isRightToLeft ? 0 : bounds.width - paneWidth,
+                    y: 0,
+                    width: paneWidth,
+                    height: bounds.height
+                )
                 continue
             }
             page.view.frame = CGRect(
@@ -896,6 +1023,9 @@ final class NativeRootController: PlatformViewController {
             let isTop = page === top
             page.setMiniPlayerInset(main: isTop && !isMainOnTop ? height : 0, trailing: isTop ? height : 0)
         }
+        #if os(macOS)
+        panePage?.setMiniPlayerInset(main: isMainOnTop ? height : 0, trailing: 0)
+        #endif
         let base = miniPlayerBase(isMainOnTop: isMainOnTop)
         // Sized even while hidden, so the card is measured at its width before it shows. At least a point until SwiftUI
         // reports its height, so the hosted view is laid out to measure.
@@ -1270,7 +1400,7 @@ final class NativeRootController: PlatformViewController {
             }
             return
         }
-        // The book beside the Books list is no page of its own, and still what Back closes.
+        // The page of the book beside the Books list is not in `pages`, and still what Back closes.
         if pages.count == 1, listPaneWidth != nil {
             ListSidePane.shared.closeOpenItem?()
             return
