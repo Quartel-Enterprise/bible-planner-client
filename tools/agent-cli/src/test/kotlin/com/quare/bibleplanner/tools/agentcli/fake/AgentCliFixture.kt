@@ -19,6 +19,8 @@ import com.quare.bibleplanner.tools.agentcli.session.EntryFactory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.testTimeSource
@@ -41,6 +43,7 @@ internal class AgentCliFixture(
 internal suspend fun TestScope.createAgentCliFixture(
     mainDispatcher: CoroutineDispatcher,
     isWide: Boolean,
+    isStudyPaneOpen: Flow<Boolean> = flowOf(false),
 ): AgentCliFixture {
     Dispatchers.setMain(mainDispatcher)
     val trackedRoutes = mutableListOf<NavKey>()
@@ -90,6 +93,7 @@ internal suspend fun TestScope.createAgentCliFixture(
         navigator = koin.get(),
         snackbarController = koin.get(),
         trackDestination = { route -> trackedRoutes += route },
+        observeStudyPaneOpen = { isStudyPaneOpen },
         log = log,
         encoder = encoder,
         timeSource = testTimeSource,

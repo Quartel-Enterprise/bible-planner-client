@@ -49,7 +49,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN a wide window with a chapter study over the reader WHEN calculating THEN shows them side by side`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
 
         // When
         val scene = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
@@ -64,7 +64,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN a narrow window with a chapter study over the reader WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = false)
+        prepareScenario(isStudyPaneShown = false)
 
         // When
         val scene = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
@@ -76,7 +76,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN a chapter study over a day WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
 
         // When
         val scene = calculate(listOf(homeEntry, entry(key = dayRoute), chapterStudyEntry))
@@ -88,7 +88,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN a narrow window WHEN calculating THEN leaves the entries to the next strategy`() {
         // Given
-        prepareScenario(isWide = false)
+        prepareScenario(isStudyPaneShown = false)
 
         // When
         val scene = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
@@ -100,7 +100,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN fewer than two entries WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
 
         // When
         val fromEmpty = calculate(emptyList())
@@ -114,7 +114,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN a top entry that is not the study pane WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
 
         // When
         val scene = calculate(listOf(readerEntry, entry(key = ThemeNavRoute)))
@@ -126,7 +126,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN a study pane over an entry that is not the reader WHEN calculating THEN has no panel`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
 
         // When
         val scene = calculate(listOf(homeEntry, chapterStudyEntry))
@@ -138,10 +138,10 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN the same entries WHEN calculating twice with other ratios THEN keeps the same scene`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
         val first = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
         prepareScenario(
-            isWide = true,
+            isStudyPaneShown = true,
             readingFraction = 0.7f,
         )
 
@@ -157,7 +157,7 @@ internal class StudyPanelSceneStrategyTest {
     @Test
     fun `GIVEN different previous entries WHEN calculating THEN builds a different scene`() {
         // Given
-        prepareScenario(isWide = true)
+        prepareScenario(isStudyPaneShown = true)
         val withHome = calculate(listOf(homeEntry, readerEntry, chapterStudyEntry))
 
         // When
@@ -181,13 +181,13 @@ internal class StudyPanelSceneStrategyTest {
     )
 
     private fun prepareScenario(
-        isWide: Boolean,
+        isStudyPaneShown: Boolean,
         readingFraction: Float = 0.5f,
     ) {
         strategy = StudyPanelSceneStrategy(
-            isWide = isWide,
-            readingFraction = readingFraction,
-            readingFractionRange = 0f..1f,
+            isStudyPaneShown = isStudyPaneShown,
+            getReadingFraction = { readingFraction },
+            getReadingFractionRange = { 0f..1f },
             foldSplit = null,
             onReadingFractionCommit = {},
         )

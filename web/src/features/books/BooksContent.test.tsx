@@ -462,6 +462,7 @@ describe('BooksContent', () => {
           observe() {
             this.onResize([{ contentRect: { width: 800 } }])
           }
+          unobserve() {}
           disconnect() {}
         },
       )

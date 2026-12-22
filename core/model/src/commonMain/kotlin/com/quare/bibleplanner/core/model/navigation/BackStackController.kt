@@ -34,10 +34,10 @@ class BackStackController(
 
     fun navigateReplacingTop(
         route: NavKey,
-        isWide: Boolean,
+        isStudyPaneShown: Boolean,
     ) {
         if (route != backStack.lastOrNull()) {
-            backStack.removeTopScreen(isWide)
+            backStack.removeTopScreen(isStudyPaneShown)
             backStack.add(route)
             forwardStack.clear()
         }
@@ -79,8 +79,10 @@ class BackStackController(
      * confirm, the verse selection panel's selection is cleared and the custom color removal's color is gone, so going
      * forward would reopen a finished job, an empty panel, or ask again to remove a color that no longer exists.
      */
-    fun navigateBack(isWide: Boolean) {
-        val removed = backStack.popBackEntries(isWide = isWide).filterNot { route -> route is OneShotRoute }
+    fun navigateBack(isStudyPaneShown: Boolean) {
+        val removed = backStack
+            .popBackEntries(isStudyPaneShown = isStudyPaneShown)
+            .filterNot { route -> route is OneShotRoute }
         if (removed.isNotEmpty()) {
             forwardStack.add(removed)
         }
@@ -88,10 +90,10 @@ class BackStackController(
 
     fun close(
         route: NavKey,
-        isWide: Boolean,
+        isStudyPaneShown: Boolean,
     ) {
         if (backStack.lastOrNull() == route) {
-            navigateBack(isWide)
+            navigateBack(isStudyPaneShown)
         } else if (backStack.remove(route)) {
             forwardStack.clear()
         }
@@ -103,20 +105,32 @@ class BackStackController(
 
     /*
      * Why: the study beside the reader follows the chapter on screen; anything else on top (e.g. verse
-     * selection) keeps its place and the study it covers is replaced on the next reader request.
+     * selection) keeps its place and the study it covers is replaced on the next reader request. A pane that comes back
+     * while a selection or a sheet is over the reader has no study under it yet, so it goes right above the reader and
+     * shows when they close.
      */
     private fun showChapterStudyCompanion(route: ChapterStudyNavRoute) {
-        when (backStack.lastOrNull()) {
+        when (val top = backStack.lastOrNull()) {
             route -> Unit
 
-            is ChapterStudyNavRoute -> if (backStack.hasStudyCompanionOnTop()) {
+            // Why: a reader back on screen asks again for its chapter, which must not replace a study opened by hand.
+            is ChapterStudyNavRoute -> if (backStack.hasStudyCompanionOnTop() && !top.isStudyOf(route)) {
                 backStack.removeLastOrNull()
                 backStack.add(route)
             }
 
-            is ReadNavRoute -> backStack.add(route)
-
-            else -> Unit
+            else -> {
+                val readerIndex = backStack.indexOfLast { entry -> entry is ReadNavRoute }
+                if (readerIndex >= 0 && backStack.getOrNull(readerIndex + 1) !is ChapterStudyNavRoute) {
+                    backStack.add(
+                        index = readerIndex + 1,
+                        element = route,
+                    )
+                }
+            }
         }
     }
+
+    private fun ChapterStudyNavRoute.isStudyOf(companion: ChapterStudyNavRoute): Boolean =
+        bookId == companion.bookId && chapterNumber == companion.chapterNumber
 }
