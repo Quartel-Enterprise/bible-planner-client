@@ -14,6 +14,7 @@ import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useBookNames } from '@/bridge/useBookNames'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
+import { LoadedNoteMargin } from './LoadedNoteMargin'
 import { ReadContent } from './ReadContent'
 
 /**
@@ -54,6 +55,7 @@ export function ReadScreen({ route }: { route: JsReadRoute }) {
       events={presenter}
       listening={listening}
       listeningEvents={listeningPresenter}
+      Margin={LoadedNoteMargin}
     />
   )
 }

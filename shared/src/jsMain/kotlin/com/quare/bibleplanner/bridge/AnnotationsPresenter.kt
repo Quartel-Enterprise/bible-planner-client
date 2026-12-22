@@ -99,7 +99,9 @@ class JsAnnotationGroup internal constructor(
 
 /*
  * Why: key tells passages apart and is what the screen sends an item's events by; bookId is the BookId name and
- * verseNumbers the verses as the other UIs write them ("16-17, 19"); note is the note's text, null without one.
+ * verseNumbers the verses as the other UIs write them ("16-17, 19"); note is the note's text, null without one
+ * and empty in one written only by hand; handwrittenNoteId is that note's id when it has something written by hand, which
+ * NoteDrawingPresenter draws.
  */
 class JsAnnotationItem internal constructor(
     val key: String,
@@ -111,6 +113,7 @@ class JsAnnotationItem internal constructor(
     val highlightColor: JsHighlightColor?,
     val isSaved: Boolean,
     val note: String?,
+    val handwrittenNoteId: String?,
 )
 
 class JsAnnotationsOtherVersion internal constructor(
