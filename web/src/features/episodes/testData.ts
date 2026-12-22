@@ -227,10 +227,10 @@ export function aNext(overrides: Partial<EpisodeNext> = {}): EpisodeNext {
 /** The shared EpisodePlayerShortcut's entries with their default keys. */
 const playerShortcuts: readonly EpisodePlayerShortcut[] = [
   { shortcut: 'play_pause', group: 'playback', keys: ['space', 'k'] },
-  { shortcut: 'skip_backward_short', group: 'playback', keys: ['left'] },
-  { shortcut: 'skip_forward_short', group: 'playback', keys: ['right'] },
-  { shortcut: 'skip_backward', group: 'playback', keys: ['j'] },
-  { shortcut: 'skip_forward', group: 'playback', keys: ['l'] },
+  { shortcut: 'skip_backward_short', group: 'playback', keys: ['left'], skippedSeconds: -5 },
+  { shortcut: 'skip_forward_short', group: 'playback', keys: ['right'], skippedSeconds: 5 },
+  { shortcut: 'skip_backward', group: 'playback', keys: ['j'], skippedSeconds: -10 },
+  { shortcut: 'skip_forward', group: 'playback', keys: ['l'], skippedSeconds: 10 },
   { shortcut: 'seek_to_start', group: 'playback', keys: ['home'] },
   { shortcut: 'seek_to_end', group: 'playback', keys: ['end'] },
   { shortcut: 'seek_to_percent', group: 'playback', keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] },

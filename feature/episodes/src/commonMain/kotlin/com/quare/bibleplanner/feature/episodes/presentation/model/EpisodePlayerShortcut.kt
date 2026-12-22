@@ -123,4 +123,19 @@ enum class EpisodePlayerShortcut(
 
     val key: String
         get() = name.lowercase()
+
+    // Why: how far the key skips, back when negative, which the stage shows too; null for a key that doesn't skip.
+    val skippedSeconds: Int?
+        get() = when (this) {
+            SKIP_BACKWARD_SHORT -> -SHORT_SKIP_SECONDS
+            SKIP_FORWARD_SHORT -> SHORT_SKIP_SECONDS
+            SKIP_BACKWARD -> -SKIP_SECONDS
+            SKIP_FORWARD -> SKIP_SECONDS
+            else -> null
+        }
+
+    private companion object {
+        const val SHORT_SKIP_SECONDS = 5
+        const val SKIP_SECONDS = 10
+    }
 }

@@ -9,15 +9,12 @@ import { canSkip } from './playerFormat'
 import { isKeyOwned, pressedKey } from './playerShortcuts'
 import type { StageActions } from './stageActions'
 
-/** The keys that move the episode, which wait for a position as the skip buttons do, and what they show on the stage. */
-const SKIPS: Partial<Record<EpisodePlayerShortcutKey, number>> = {
-  skip_backward_short: -5,
-  skip_forward_short: 5,
-  skip_backward: -10,
-  skip_forward: 10,
-}
+/** The keys that move the episode, which wait for a position as the skip buttons do. */
 const SEEKS: ReadonlySet<string> = new Set<EpisodePlayerShortcutKey>([
-  ...(Object.keys(SKIPS) as EpisodePlayerShortcutKey[]),
+  'skip_backward_short',
+  'skip_forward_short',
+  'skip_backward',
+  'skip_forward',
   'seek_to_start',
   'seek_to_end',
   'seek_to_percent',
@@ -26,10 +23,15 @@ const SEEKS: ReadonlySet<string> = new Set<EpisodePlayerShortcutKey>([
 /** The stage, which a click on the video focuses. */
 const STAGE = '[data-episode-stage]'
 
-function changeVolume(shortcut: string) {
+/** Whether the key changed the volume: past an end it stays, and a muted one keeps the volume M goes back to. */
+function changeVolume(shortcut: string): boolean {
   const { percent, isMuted } = getEpisodeVolume()
+  const heard = isMuted ? 0 : percent
   const step = shortcut === 'volume_up' ? VOLUME_STEP : -VOLUME_STEP
-  setEpisodeVolume(volumeAt(Math.min(Math.max((isMuted ? 0 : percent) + step, 0), 100)))
+  const changed = Math.min(Math.max(heard + step, 0), 100)
+  if (changed === heard) return false
+  setEpisodeVolume(volumeAt(changed))
+  return true
 }
 
 interface Shortcuts {
@@ -55,27 +57,28 @@ export function usePlayerShortcuts(current: Shortcuts) {
   useEffect(() => {
     if (!isActive) return
     let isVolumeChanged = false
+    let volumeKey: string | null = null
     const onKeyDown = (event: KeyboardEvent) => {
       const { player, shortcuts, events, actions } = currentRef.current
       if (player === null || event.defaultPrevented || isInDialog(event.target)) return
       const key = pressedKey(event)
       const target = event.target instanceof Element ? event.target : null
-      const shortcut = key === null ? undefined : shortcuts.find(({ keys }) => keys.includes(key))?.shortcut
-      if (key === null || shortcut === undefined || isKeyOwned(key, target)) return
+      const pressed = key === null ? undefined : shortcuts.find(({ keys }) => keys.includes(key))
+      if (key === null || pressed === undefined || isKeyOwned(key, target)) return
+      const { shortcut, skippedSeconds } = pressed
       if (SEEKS.has(shortcut) && !canSkip(player.status)) return
       const isVolume = shortcut === 'volume_up' || shortcut === 'volume_down'
       // Why: off the video, Up and Down scroll the page.
       if (isVolume && !actions.fullScreen.isFullScreen && target?.closest(STAGE) == null) return
       event.preventDefault()
-      const skipped = SKIPS[shortcut as EpisodePlayerShortcutKey]
-      if (skipped !== undefined) actions.skipFeedback.show(skipped)
+      if (skippedSeconds != null) actions.skipFeedback.show(skippedSeconds)
       if (shortcut === 'seek_to_percent') {
         if (!event.repeat) events.handleShortcutPercentPress(Number(key) * 10)
         return
       }
       if (isVolume) {
-        isVolumeChanged = true
-        changeVolume(shortcut)
+        volumeKey = event.key
+        if (changeVolume(shortcut)) isVolumeChanged = true
       }
       events.handleShortcutPress(shortcut, event.repeat)
       if (event.repeat) return
@@ -86,8 +89,8 @@ export function usePlayerShortcuts(current: Shortcuts) {
       if (shortcut === 'minimize') actions.onMinimize()
     }
     // Why: the volume counts once it is let go, as the slider's does.
-    const onKeyUp = () => {
-      if (!isVolumeChanged) return
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (!isVolumeChanged || event.key !== volumeKey) return
       isVolumeChanged = false
       currentRef.current.events.handleVolumeChange(getEpisodeVolume().percent)
     }

@@ -185,6 +185,7 @@ private fun EpisodePlayerShortcutUiModel.toJs(): JsEpisodePlayerShortcut = JsEpi
     shortcut = shortcut.key,
     group = shortcut.group.key,
     keys = keys.toTypedArray(),
+    skippedSeconds = shortcut.skippedSeconds,
 )
 
 private fun Duration.toSeconds(): Double = toDouble(DurationUnit.SECONDS)

@@ -1,3 +1,4 @@
+import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -77,6 +78,7 @@ export function EpisodeShortcutsDialog({
       >
         <DialogHeader className="pr-8 text-left">
           <DialogTitle>{strings.shortcuts}</DialogTitle>
+          <DialogCloseButton className="absolute top-3 right-3" onClick={onDismiss} />
         </DialogHeader>
         <div className="grid content-start gap-x-10 gap-y-5 overflow-y-auto sm:grid-cols-2">
           {groups.map(({ title, rows }) => (

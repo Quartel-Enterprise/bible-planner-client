@@ -53,4 +53,27 @@ internal class EpisodePlayerShortcutTest {
             repeatable,
         )
     }
+
+    @Test
+    fun `GIVEN every shortcut WHEN reading how far each skips THEN only the arrows and J and L do`() {
+        // Given
+        val shortcuts = EpisodePlayerShortcut.entries
+
+        // When
+        val skips = shortcuts
+            .mapNotNull { shortcut ->
+                shortcut.skippedSeconds?.let { seconds -> shortcut.defaultKeys.single() to seconds }
+            }.toMap()
+
+        // Then
+        assertEquals(
+            mapOf(
+                "left" to -5,
+                "right" to 5,
+                "j" to -10,
+                "l" to 10,
+            ),
+            skips,
+        )
+    }
 }

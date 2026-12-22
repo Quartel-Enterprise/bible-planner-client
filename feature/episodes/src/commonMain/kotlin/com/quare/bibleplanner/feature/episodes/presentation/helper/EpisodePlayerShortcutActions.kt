@@ -66,25 +66,16 @@ internal class EpisodePlayerShortcutActions(
     ): EpisodePlayerUiEvent? = when (this) {
         EpisodePlayerShortcut.PLAY_PAUSE -> state.toPlayEventOrNull()
 
-        EpisodePlayerShortcut.SKIP_BACKWARD_SHORT -> state.toSkipOrNull(
-            seconds = -SHORT_SKIP_SECONDS,
-            isRepeat = isRepeat,
-        )
-
-        EpisodePlayerShortcut.SKIP_FORWARD_SHORT -> state.toSkipOrNull(
-            seconds = SHORT_SKIP_SECONDS,
-            isRepeat = isRepeat,
-        )
-
-        EpisodePlayerShortcut.SKIP_BACKWARD -> state.toSkipOrNull(
-            seconds = -SKIP_SECONDS,
-            isRepeat = isRepeat,
-        )
-
-        EpisodePlayerShortcut.SKIP_FORWARD -> state.toSkipOrNull(
-            seconds = SKIP_SECONDS,
-            isRepeat = isRepeat,
-        )
+        EpisodePlayerShortcut.SKIP_BACKWARD_SHORT,
+        EpisodePlayerShortcut.SKIP_FORWARD_SHORT,
+        EpisodePlayerShortcut.SKIP_BACKWARD,
+        EpisodePlayerShortcut.SKIP_FORWARD,
+        -> skippedSeconds?.let { seconds ->
+            state.toSkipOrNull(
+                seconds = seconds,
+                isRepeat = isRepeat,
+            )
+        }
 
         EpisodePlayerShortcut.SEEK_TO_START -> state.toSeekOrNull(Duration.ZERO)
 
@@ -158,8 +149,6 @@ internal class EpisodePlayerShortcutActions(
     )
 
     private companion object {
-        const val SHORT_SKIP_SECONDS = 5
-        const val SKIP_SECONDS = 10
         const val PERCENT_TOTAL = 100.0
     }
 }

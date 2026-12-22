@@ -24,6 +24,7 @@ struct EpisodePlayerSettingsSheet: View {
             }
         }
         .environment(\.locale, strings.locale)
+        .onEscapeKey { onEvent(EpisodePlayerUiEventOnSheetDismiss.shared) }
         .presentationDetents([.medium, .large])
         #if os(macOS)
         .frame(minWidth: 360, idealWidth: 400, minHeight: 300, idealHeight: sheet == .shortcuts ? 560 : 360)

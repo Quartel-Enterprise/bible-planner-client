@@ -397,11 +397,13 @@ export interface EpisodePlayer {
 /**
  * A shortcut: shortcut is an EpisodePlayerShortcutKey, group "playback" or "picture_and_sound", and keys are named by the
  * character they type ("k", "shift+n", "?") or, for one that types nothing, by its name ("space", "left").
+ * skippedSeconds is how far the key skips, back when negative, or null for a key that doesn't.
  */
 export interface EpisodePlayerShortcut {
   readonly shortcut: string
   readonly group: string
   readonly keys: readonly string[]
+  readonly skippedSeconds?: number | null
 }
 
 /** The episode no longer plays; title is null until its series loads. */

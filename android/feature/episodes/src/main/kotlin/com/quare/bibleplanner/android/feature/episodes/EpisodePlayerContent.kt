@@ -28,8 +28,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerU
 import com.quare.bibleplanner.feature.episodes.presentation.model.canSkip
 
 private const val STAGE_MAX_HEIGHT_FRACTION = 0.6f
-private const val SHORT_SKIP_SECONDS = 5
-private const val SKIP_SECONDS = 10
 private val compactHeightMaxHeight = 480.dp
 private val mediumMinWidth = 600.dp
 private val expandedMinWidth = 840.dp
@@ -164,11 +162,18 @@ internal fun EpisodePlayerContent(
                 }
             }
         }
+        // Why: Escape does nothing by itself on Android, so it goes back here as the back gesture does in full screen.
+        val onEscape = when {
+            isFullScreen && isPanelOpen -> ({ isPanelOpen = false })
+            isFullScreen -> onFullScreenToggle
+            else -> null
+        }
         val hasTheKeys = loaded?.openSheet == null && loaded?.pendingCelebrationEpisodeCount == null
         EpisodePlayerKeysBox(
             shortcuts = if (hasTheKeys) shortcuts else emptyList(),
             onPress = onShortcutPress,
             onPercentPress = { percent -> onEvent(EpisodePlayerUiEvent.OnShortcutPercentPress(percent)) },
+            onEscape = onEscape,
         ) {
             CompositionLocalProvider(LocalStageKeySkip provides keySkip) {
                 when {
@@ -252,12 +257,3 @@ internal fun EpisodePlayerContent(
         }
     }
 }
-
-private val EpisodePlayerShortcut.skippedSeconds: Int?
-    get() = when (this) {
-        EpisodePlayerShortcut.SKIP_BACKWARD_SHORT -> -SHORT_SKIP_SECONDS
-        EpisodePlayerShortcut.SKIP_FORWARD_SHORT -> SHORT_SKIP_SECONDS
-        EpisodePlayerShortcut.SKIP_BACKWARD -> -SKIP_SECONDS
-        EpisodePlayerShortcut.SKIP_FORWARD -> SKIP_SECONDS
-        else -> null
-    }

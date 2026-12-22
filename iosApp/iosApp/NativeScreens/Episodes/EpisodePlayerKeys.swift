@@ -59,10 +59,11 @@ struct EpisodePlayerKey: Hashable {
         name.count == 1 ? Int(name) : nil
     }
 
-    /// How the menu bar and the Command key's overlay know the key.
+    /// How the menu bar and the Command key's overlay know the key: as it is, since the system would turn "?" into the
+    /// character in its place on another keyboard ("ç" on a Brazilian one).
     var keyboardShortcut: KeyboardShortcut? {
         guard let key = Self.namedKeys[base] ?? base.first.map({ KeyEquivalent($0) }) else { return nil }
-        return KeyboardShortcut(key, modifiers: isShifted ? .shift : [])
+        return KeyboardShortcut(key, modifiers: isShifted ? .shift : [], localization: .custom)
     }
 
     /// What each key cap of the list says, and what VoiceOver says for them.
@@ -126,8 +127,14 @@ final class EpisodePlayerCommandTarget {
 
     func press(_ shortcut: EpisodePlayerShortcut) {
         #if os(macOS)
-        let event = NSApplication.shared.currentEvent
-        let isRepeat = event?.type == .keyDown && event?.isARepeat == true
+        let event = NSApplication.shared.currentEvent.flatMap { $0.type == .keyDown ? $0 : nil }
+        // The menu takes a key before the focus does, so one a focused control uses itself goes on to the control.
+        if let event, EpisodePlayerKey(event: event)?.isUsedByControls == true,
+           let control = event.window?.firstResponder, control is NSControl || control is NSText {
+            control.keyDown(with: event)
+            return
+        }
+        let isRepeat = event?.isARepeat == true
         #else
         let isRepeat = false
         #endif
@@ -162,9 +169,14 @@ private struct EpisodePlayerCommandButton: View {
     }
 
     var body: some View {
+        let isEnabled = target.shortcuts.contains(shortcut)
+        let key = shortcut.defaultKeys.first.map { EpisodePlayerKey(name: $0) }
         Button(strings.shortcut(shortcut)) { target.press(shortcut) }
-            .keyboardShortcut(shortcut.defaultKeys.first.flatMap { EpisodePlayerKey(name: $0).keyboardShortcut })
-            .disabled(!target.shortcuts.contains(shortcut))
+            // Only while the player can use it: a disabled item keeps its key from the rest of the app all the same, and
+            // the arrows would stop moving the cursor in every text field.
+            .keyboardShortcut(isEnabled ? key?.keyboardShortcut : nil)
+            .buttonRepeatBehavior(shortcut.isRepeatable ? .enabled : .disabled)
+            .disabled(!isEnabled)
     }
 }
 
@@ -220,6 +232,17 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             .onChange(of: isEnabled, initial: true) { _, canFocus in
                 if canFocus { isFocused = true }
             }
+            #if os(iOS)
+            .onEscapeKey(isEnabled: isEnabled) { _ = onEscape() }
+            // The Mac reads the window's key events. Here a key needs the focus, so the page takes it back once nothing
+            // has it: a touch cleared it, or the button that had it left with the controls.
+            .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { _ in
+                takeFocusBack()
+            }
+            .onChange(of: isFocused) { _, hasFocus in
+                if !hasFocus { takeFocusBack() }
+            }
+            #endif
             .onKeyPress(phases: [.down, .repeat]) { press in
                 if press.key == .escape { return isEnabled && onEscape() ? .handled : .ignored }
                 guard let key = EpisodePlayerKey(key: press.key, characters: press.characters, modifiers: press.modifiers)
@@ -229,7 +252,7 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             #if os(macOS)
             // The window's key events come first, so the keys work after a click took the focus from the page, and the
             // menu's items, which show the same keys, don't act on them again.
-            .background(WindowKeyMonitor(onKey: handleWindowKey))
+            .background(WindowKeyMonitor(includesControls: true, onKey: handleWindowKey))
             #endif
             .onChange(of: shortcuts.map(\.shortcut), initial: true) { _, supported in
                 EpisodePlayerCommandTarget.shared.set(owner: owner, shortcuts: Set(supported)) { [latest] shortcut, isRepeat in
@@ -238,6 +261,15 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             }
             .onDisappear { EpisodePlayerCommandTarget.shared.clear(owner: owner) }
     }
+
+    #if os(iOS)
+    private func takeFocusBack() {
+        let isFocusElsewhere = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.focusSystem?.focusedItem }
+            .contains { _ in true }
+        if isEnabled, !isFocused, !isFocusElsewhere { isFocused = true }
+    }
+    #endif
 
     private func handle(_ key: EpisodePlayerKey, isRepeat: Bool) -> Bool {
         guard let shortcut = shortcuts.first(where: { $0.keys.contains(key.name) })?.shortcut else { return false }
@@ -256,8 +288,13 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
         guard isEnabled, let window = event.window, window.attachedSheet == nil else { return false }
         if event.keyCode == Self.escapeKeyCode { return onEscape() }
         guard let key = EpisodePlayerKey(event: event) else { return false }
-        // A focused control uses the key first; what it leaves comes back through onKeyPress.
-        if key.isUsedByControls, !isFocused, window.firstResponder !== window { return false }
+        // A focused control uses the key first, and what it leaves comes back through onKeyPress. It goes to the window
+        // from here, since the menu, which shows the same key, would take it on the way.
+        let isControlFocused = window.firstResponder is NSControl || (!isFocused && window.firstResponder !== window)
+        if key.isUsedByControls, isControlFocused {
+            window.sendEvent(event)
+            return true
+        }
         return handle(key, isRepeat: event.isARepeat)
     }
     #endif
@@ -286,6 +323,24 @@ extension EpisodePlayerKey {
 #endif
 
 extension View {
+    /// Escape on an iPad's or an iPhone's keyboard, which reaches no `onKeyPress` and closes no sheet by itself there.
+    /// The Mac closes its sheets and popovers with it.
+    @ViewBuilder
+    func onEscapeKey(isEnabled: Bool = true, perform action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        background {
+            if isEnabled {
+                Button(action: action) { EmptyView() }
+                    .keyboardShortcut(.escape, modifiers: [])
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
+        #else
+        self
+        #endif
+    }
+
     func episodePlayerKeys(
         shortcuts: [EpisodePlayerShortcutUiModel],
         onPress: @escaping (EpisodePlayerShortcut, _ isRepeat: Bool) -> Void,
@@ -298,19 +353,6 @@ extension View {
             onPercentPress: onPercentPress,
             onEscape: onEscape
         ))
-    }
-}
-
-extension EpisodePlayerShortcut {
-    /// How far the key skips, back when negative; nil for a key that doesn't.
-    var skippedSeconds: Int? {
-        switch self {
-        case .skipBackwardShort: -5
-        case .skipForwardShort: 5
-        case .skipBackward: -10
-        case .skipForward: 10
-        default: nil
-        }
     }
 }
 

@@ -94,6 +94,8 @@ class JsEpisodePlayerShortcut internal constructor(
     val shortcut: String,
     val group: String,
     val keys: Array<String>,
+    // Why: how far the key skips, back when negative; null for a key that doesn't skip.
+    val skippedSeconds: Int?,
 )
 
 // Why: what the stage draws at this instant: the scenes under, the elements over them.

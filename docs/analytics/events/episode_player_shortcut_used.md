@@ -21,4 +21,5 @@ The first time each shortcut is pressed while an episode player is open: with a 
 ## Notes
 
 - It tells who uses the keyboard and for what. How often a key is used is not in it: a shortcut also sends the event of the button it stands for (`episode_player_control_clicked`, `episode_player_speed_changed`, and so on), on every press but the repeats of a held key.
+- In full screen on Android and Apple, `R` with the transcript already open behind the closed panel only shows the panel, and isn't counted.
 - `mute`, `volume_up` and `volume_down` only come from the web: elsewhere the volume belongs to the device.

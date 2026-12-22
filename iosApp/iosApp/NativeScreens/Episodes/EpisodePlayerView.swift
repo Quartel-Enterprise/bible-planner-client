@@ -317,7 +317,7 @@ struct EpisodePlayerView: View {
             isFullScreenPanelOpen = true
             return
         }
-        if let seconds = shortcut.skippedSeconds, loaded.canSkip {
+        if let seconds = shortcut.skippedSeconds?.intValue, loaded.canSkip {
             keySkip = EpisodeKeySkip(seconds: seconds, id: (keySkip?.id ?? 0) + 1)
         }
         model.send(EpisodePlayerUiEventOnShortcutPress(shortcut: shortcut, isRepeat: isRepeat))

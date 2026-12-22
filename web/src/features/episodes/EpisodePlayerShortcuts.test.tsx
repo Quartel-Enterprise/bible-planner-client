@@ -80,6 +80,28 @@ describe("the player's keys", () => {
     expect(events.handleVolumeChange).toHaveBeenCalledExactlyOnceWith(60)
   })
 
+  it('waits for the volume key itself to be let go, not another one', () => {
+    const { events } = renderLoaded()
+
+    fireEvent.keyDown(stage(), { key: 'ArrowUp' })
+    fireEvent.keyUp(stage(), { key: 'k' })
+    expect(events.handleVolumeChange).not.toHaveBeenCalled()
+
+    fireEvent.keyUp(stage(), { key: 'ArrowUp' })
+    expect(events.handleVolumeChange).toHaveBeenCalledExactlyOnceWith(55)
+  })
+
+  it('keeps the volume to go back to, and counts nothing, when Down is pressed while muted', () => {
+    setEpisodeVolume({ percent: 80, isMuted: true })
+    const { events } = renderLoaded()
+
+    fireEvent.keyDown(stage(), { key: 'ArrowDown' })
+    fireEvent.keyUp(stage(), { key: 'ArrowDown' })
+
+    expect(getEpisodeVolume()).toEqual({ percent: 80, isMuted: true })
+    expect(events.handleVolumeChange).not.toHaveBeenCalled()
+  })
+
   it('leaves Up and Down to the page anywhere but on the video', () => {
     renderLoaded()
 
@@ -93,6 +115,7 @@ describe("the player's keys", () => {
     renderLoaded({ openSheet: 'shortcuts' })
 
     const list = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    expect(within(list).getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(within(list).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
       'Playback',
       'Picture and sound',

@@ -641,10 +641,14 @@ with the SwiftUI screens, without Compose:
   - On Apple (`Episodes/EpisodePlayerKeys.swift`) the page takes the focus and reads `onKeyPress`; the Mac also listens
     to the window's key events (`WindowKeyMonitor`), which come before the menu and work after a click took the focus.
     `EpisodePlayerCommands` lists them in the Mac's and the iPad's menu bar, and so in the overlay of a held Command key,
-    through `EpisodePlayerCommandTarget`, which the page on screen fills and empties.
+    through `EpisodePlayerCommandTarget`, which the page on screen fills and empties. A menu item has its key only while
+    the player can use it, and hands an arrow or Space back to a focused control: the menu comes before the focus, and
+    even a disabled item would take the arrows from every text field of the app.
+    On iOS, where Escape reaches no `onKeyPress`, `onEscapeKey` gives it to a hidden button.
   - On Android (`EpisodePlayerKeysBox`) the page holds the focus, taking it again when nothing inside it has it, and gives
     its keys to the system's shortcuts helper through `KeyboardShortcutsHelper` (`:core:provider:platform`), which
-    `MainActivity.onProvideKeyboardShortcuts` reads.
+    `MainActivity.onProvideKeyboardShortcuts` reads. Escape isn't the system back there, so the box gives it to the
+    full screen's panel, then to the full screen, and `WindowEscapeKeyEffect` closes every `SheetOrSidePanel` sheet.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
   (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and

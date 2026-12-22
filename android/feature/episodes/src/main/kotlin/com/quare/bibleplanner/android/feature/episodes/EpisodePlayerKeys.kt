@@ -20,7 +20,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +78,7 @@ internal fun EpisodePlayerKeysBox(
     shortcuts: List<EpisodePlayerShortcutUiModel>,
     onPress: (shortcut: EpisodePlayerShortcut, isRepeat: Boolean) -> Unit,
     onPercentPress: (percent: Int) -> Unit,
+    onEscape: (() -> Unit)?,
     content: @Composable () -> Unit,
 ) {
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -91,6 +94,7 @@ internal fun EpisodePlayerKeysBox(
             .fillMaxSize()
             .focusRequester(focusRequester)
             .onFocusChanged { focusState -> isFocusInside = focusState.hasFocus }
+            .onEscapeKey(onEscape.takeIf { isEnabled })
             .onKeyEvent { event ->
                 val name = event.nativeKeyEvent.toShortcutKeyOrNull()
                 val shortcut = shortcuts.firstOrNull { model -> name in model.keys }?.shortcut
@@ -109,6 +113,16 @@ internal fun EpisodePlayerKeysBox(
     ) {
         content()
     }
+}
+
+/*
+ * Why: a keyboard's Escape isn't the system back on Android, so what it closes has to listen for it. With nothing to
+ * close (null) the key goes on.
+ */
+private fun Modifier.onEscapeKey(onEscape: (() -> Unit)?): Modifier = onKeyEvent { event ->
+    val isEscape = onEscape != null && event.key == Key.Escape
+    if (isEscape && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) onEscape()
+    isEscape
 }
 
 /*

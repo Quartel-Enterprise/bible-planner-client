@@ -57,10 +57,12 @@ struct ReadingRulerKeys: View {
 /// Listens to the key presses of the window it is in for as long as it is shown, while they go to the window or to the
 /// SwiftUI page the monitor is in, not to one of its controls. The reading ruler and the episode player use it.
 struct WindowKeyMonitor: NSViewRepresentable {
+    /// Also while a control that isn't a text field has the focus: `onKey` then leaves it the keys it uses.
+    var includesControls = false
     let onKey: (NSEvent) -> Bool
 
     func makeNSView(context: Context) -> MonitorView {
-        MonitorView(onKey: onKey)
+        MonitorView(includesControls: includesControls, onKey: onKey)
     }
 
     func updateNSView(_ view: MonitorView, context: Context) {
@@ -68,10 +70,12 @@ struct WindowKeyMonitor: NSViewRepresentable {
     }
 
     final class MonitorView: NSView {
+        private let includesControls: Bool
         var onKey: (NSEvent) -> Bool
         private var monitor: Any?
 
-        init(onKey: @escaping (NSEvent) -> Bool) {
+        init(includesControls: Bool, onKey: @escaping (NSEvent) -> Bool) {
+            self.includesControls = includesControls
             self.onKey = onKey
             super.init(frame: .zero)
         }
@@ -98,7 +102,8 @@ struct WindowKeyMonitor: NSViewRepresentable {
         private var hasPageTheKeys: Bool {
             guard let window, let responder = window.firstResponder else { return true }
             if responder === window { return true }
-            guard let view = responder as? NSView, !(view is NSControl), !(view is NSText) else { return false }
+            guard let view = responder as? NSView, !(view is NSText), !(view is NSTextField) else { return false }
+            if view is NSControl, !includesControls { return false }
             return page.map { view === $0 || view.isDescendant(of: $0) } ?? false
         }
 
