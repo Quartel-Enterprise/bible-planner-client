@@ -10,7 +10,7 @@ The user taps a verse row. Selecting a verse in a different chapter (vertical re
 
 ## Trigger source
 
-`feature/read/.../presentation/ReadViewModel.kt` — `ReadUiEvent.OnVerseClick`
+`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadUiEvent.OnVerseClick`, and `ReadPhraseUiEvent.OnVerseTextClick` when no phrase is open and the tapped word has no highlight to select again
 
 ## Parameters
 

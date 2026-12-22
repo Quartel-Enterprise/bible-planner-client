@@ -48,6 +48,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
+import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionsModel
@@ -60,17 +61,22 @@ import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.fake.FakeObserveReadData
+import com.quare.bibleplanner.feature.read.fake.FakePhraseHighlights
+import com.quare.bibleplanner.feature.read.fake.FakePhraseHintRepository
 import com.quare.bibleplanner.feature.read.fake.FakeVerseSelectionStore
 import com.quare.bibleplanner.feature.read.fake.RecordingBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.read.fake.ThrowingBibleVersionDownloaderFacade
+import com.quare.bibleplanner.feature.read.fixture.readSelectionUseCases
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.PhraseSelectionUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBadgeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadDataUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
@@ -78,6 +84,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseFocusUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkPosition
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyBadgeLoader
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyOpener
@@ -92,6 +99,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -103,8 +111,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 internal class ReadViewModelTest {
     private val chapterStudyCoordinator = FakeChapterStudyGenerationCoordinator()
@@ -131,6 +141,14 @@ internal class ReadViewModelTest {
         bibleVersionId = "ACF",
         bookId = BookId.GEN,
         chapterNumber = 3,
+    )
+
+    private val wordHold = ReadPhraseUiEvent.OnVerseTextHold(
+        chapter = testChapter,
+        position = VersePosition(
+            verseNumber = 2,
+            offset = 1,
+        ),
     )
 
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -372,6 +390,7 @@ internal class ReadViewModelTest {
                             chapterNumber = testChapter.chapterNumber,
                             verseNumbers = listOf(2, 3, 5),
                             noteId = "note-1",
+                            phraseQuote = null,
                         ),
                     ),
                 ),
@@ -2755,6 +2774,94 @@ internal class ReadViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN an open chapter WHEN holding a word THEN selects it and opens the panel`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(wordHold)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = PhraseSelectionUiModel(
+                chapter = testChapter,
+                start = VersePosition(
+                    verseNumber = 2,
+                    offset = 0,
+                ),
+                end = VersePosition(
+                    verseNumber = 2,
+                    offset = 5,
+                ),
+            ),
+            actual = viewModel.uiState.value.phraseSelection,
+        )
+        assertTrue(selectedVerseNumbers().isEmpty())
+        assertEquals(
+            expected = listOf<NavigationCommand>(NavigationCommand.Navigate(VerseSelectionNavRoute)),
+            actual = commands,
+        )
+    }
+
+    @Test
+    fun `GIVEN a pending phrase hint WHEN holding a word THEN the hint leaves for good`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isPhraseHintPending = true)
+        val isShownBefore = viewModel.uiState.value.isPhraseHintShown
+
+        // When
+        viewModel.onEvent(wordHold)
+        selectionStore.clear()
+        runCurrent()
+
+        // Then
+        assertTrue(isShownBefore)
+        assertFalse(viewModel.uiState.value.isPhraseHintShown)
+    }
+
+    @Test
+    fun `GIVEN a pending phrase hint WHEN the chapter is still loading THEN does not show it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                content = ReadContentUiState.Loading,
+                isPhraseHintPending = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertFalse(viewModel.uiState.value.isPhraseHintShown)
+        }
+
+    @Test
+    fun `GIVEN an open chapter WHEN stroking with the stylus THEN shows a notice for a while and no panel`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(
+                ReadPhraseUiEvent.OnStylusStroke(
+                    chapter = testChapter,
+                    start = wordHold.position,
+                    end = wordHold.position.copy(offset = 4),
+                ),
+            )
+            runCurrent()
+            val noticeAfterStroke = viewModel.uiState.value.phraseHighlightNotice
+            advanceTimeBy(7.seconds)
+
+            // Then
+            assertNotNull(noticeAfterStroke)
+            assertNull(viewModel.uiState.value.phraseHighlightNotice)
+            assertNull(selectionStore.selection.value)
+            assertTrue(commands.isEmpty())
+        }
+
     private fun TestScope.prepareScenario(
         toggleWholeChapterReadStatus: ToggleWholeChapterReadStatus = ToggleWholeChapterReadStatus {
             _,
@@ -2784,6 +2891,7 @@ internal class ReadViewModelTest {
         getSelectedVersionIdFlow: GetSelectedVersionIdFlow = GetSelectedVersionIdFlow { error("unused") },
         getChapterStudyAccess: GetChapterStudyAccess = GetChapterStudyAccess { error("unused") },
         prefetchChapterStudyStatus: PrefetchChapterStudyStatus = PrefetchChapterStudyStatus { },
+        isPhraseHintPending: Boolean = false,
     ) {
         pendingVerseFocusStore = PendingVerseFocusStore()
         chapterStudyAccessTargets = mutableListOf()
@@ -2808,6 +2916,8 @@ internal class ReadViewModelTest {
                     highlightColor = null,
                     isSaved = false,
                     noteMark = null,
+                    highlightRanges = emptyList(),
+                    selectedPhrase = null,
                 )
             },
         )
@@ -2913,14 +3023,15 @@ internal class ReadViewModelTest {
                             setReaderVerticalReading = { isEnabled -> verticalReadingWrites += isEnabled },
                             trackEvent = trackEvent,
                         ),
-                        observeVerseSelection = { selectionStore.selection },
-                        toggleVerseSelection = { chapter, verseNumber ->
-                            selectionStore.toggle(
-                                chapter = chapter,
-                                verseNumber = verseNumber,
-                            )
-                        },
-                        clearVerseSelection = { selectionStore.clear() },
+                        selectionHandlerFactory = ReadSelectionHandlerFactory(
+                            selectionUseCases = readSelectionUseCases(
+                                selectionStore = selectionStore,
+                                phraseHighlights = FakePhraseHighlights(),
+                            ),
+                            phraseHintRepository = FakePhraseHintRepository(isPhraseHintPending),
+                            navigator = navigator,
+                            trackEvent = trackEvent,
+                        ),
                         navigator = navigator,
                         trackEvent = trackEvent,
                         platform = Platform.Android,

@@ -734,6 +734,7 @@ internal class NoteMarginViewModelTest {
                         chapterNumber = testChapter.chapterNumber,
                         verseNumbers = listOf(1, 2),
                         noteId = EXISTING_NOTE_ID,
+                        phraseQuote = null,
                     ),
                 ),
             ),

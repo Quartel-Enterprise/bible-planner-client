@@ -1,13 +1,16 @@
 package com.quare.bibleplanner.feature.read.di
 
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetAdjacentListeningChapter
+import com.quare.bibleplanner.feature.read.data.repository.PhraseHintRepositoryImpl
 import com.quare.bibleplanner.feature.read.data.repository.ReaderSettingsRepositoryImpl
+import com.quare.bibleplanner.feature.read.domain.repository.PhraseHintRepository
 import com.quare.bibleplanner.feature.read.domain.repository.ReaderSettingsRepository
 import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
+import com.quare.bibleplanner.feature.read.domain.usecase.ReadSelectionUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderFont
@@ -41,6 +44,7 @@ import com.quare.bibleplanner.feature.read.presentation.listening.miniplayer.Lis
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerViewModel
 import com.quare.bibleplanner.feature.read.presentation.mapper.ChapterVersesUiModelMapper
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
+import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import com.quare.bibleplanner.feature.read.presentation.shortcuts.ReadShortcutsHandler
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyBadgeLoader
 import com.quare.bibleplanner.feature.read.presentation.study.ReadChapterStudyOpener
@@ -66,7 +70,10 @@ val featureReadModule = module {
     factoryOf(::SetReaderNoteIconUseCase).bind<SetReaderNoteIcon>()
 
     factoryOf(::GetReadNavigationSuggestionsModelUseCase)
+    singleOf(::PhraseHintRepositoryImpl).bind<PhraseHintRepository>()
     factoryOf(::ReadStudyUseCases)
+    factoryOf(::ReadSelectionUseCases)
+    factoryOf(::ReadSelectionHandlerFactory)
     factoryOf(::ReadChapterUseCases)
     factoryOf(::ChapterVersesUiModelMapper)
     factoryOf(::ReadUiStateMapper)

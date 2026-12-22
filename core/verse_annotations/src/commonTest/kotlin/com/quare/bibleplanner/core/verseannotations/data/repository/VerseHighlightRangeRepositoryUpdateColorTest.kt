@@ -43,7 +43,7 @@ internal class VerseHighlightRangeRepositoryUpdateColorTest {
             )
             assertEquals(
                 expected = mapOf(verseRef(1) to emptyList()),
-                actual = previous,
+                actual = previous.mapValues { (_, change) -> change.previousRanges },
             )
         }
 
@@ -86,7 +86,7 @@ internal class VerseHighlightRangeRepositoryUpdateColorTest {
                         ),
                     ),
                 ),
-                actual = previous,
+                actual = previous.mapValues { (_, change) -> change.previousRanges },
             )
         }
 
@@ -186,7 +186,7 @@ internal class VerseHighlightRangeRepositoryUpdateColorTest {
         )
         assertEquals(
             expected = mapOf(verseRef(1) to listOf(range("Deus criou"))),
-            actual = previous,
+            actual = previous.mapValues { (_, change) -> change.previousRanges },
         )
     }
 
@@ -240,7 +240,7 @@ internal class VerseHighlightRangeRepositoryUpdateColorTest {
         // Then
         assertEquals(
             expected = mapOf(verseRef(2) to emptyList()),
-            actual = previous,
+            actual = previous.mapValues { (_, change) -> change.previousRanges },
         )
     }
 
@@ -464,7 +464,7 @@ internal class VerseHighlightRangeRepositoryUpdateColorTest {
                         ),
                     ),
                 ),
-                actual = previous,
+                actual = previous.mapValues { (_, change) -> change.previousRanges },
             )
         }
 

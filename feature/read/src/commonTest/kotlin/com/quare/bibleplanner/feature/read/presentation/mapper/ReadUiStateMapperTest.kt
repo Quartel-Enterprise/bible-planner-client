@@ -85,6 +85,9 @@ internal class ReadUiStateMapperTest {
                 isStudyPaneToggleShown = false,
                 chapterStudyBadge = null,
                 chapterStudyBadges = emptyList(),
+                phraseSelection = null,
+                phraseHighlightNotice = null,
+                isPhraseHintShown = false,
             ),
             actual = state,
         )
@@ -166,6 +169,7 @@ internal class ReadUiStateMapperTest {
         val selection = VerseSelection(
             chapter = secondChapter.chapter,
             verseNumbers = listOf(1, 3),
+            phrase = emptyList(),
         )
 
         // When
@@ -198,6 +202,7 @@ internal class ReadUiStateMapperTest {
                 chapterNumber = 1,
             ),
             verseNumbers = listOf(1),
+            phrase = emptyList(),
         )
 
         // When
@@ -379,6 +384,9 @@ internal class ReadUiStateMapperTest {
                 isStudyPaneToggleShown = false,
                 chapterStudyBadge = null,
                 chapterStudyBadges = emptyList(),
+                phraseSelection = null,
+                phraseHighlightNotice = null,
+                isPhraseHintShown = false,
             ),
             actual = state,
         )

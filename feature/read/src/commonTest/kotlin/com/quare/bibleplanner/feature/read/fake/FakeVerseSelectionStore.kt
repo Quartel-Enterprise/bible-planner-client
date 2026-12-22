@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.read.fake
 
 import com.quare.bibleplanner.core.model.book.ChapterRef
+import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +20,7 @@ internal class FakeVerseSelectionStore {
         verseNumber: Int,
     ): VerseSelection? {
         val previousNumbers = selection.value
-            ?.takeIf { it.chapter == chapter }
+            ?.takeIf { it.chapter == chapter && !it.isPhrase }
             ?.verseNumbers
             .orEmpty()
         val verseNumbers = if (verseNumber in previousNumbers) {
@@ -33,9 +34,19 @@ internal class FakeVerseSelectionStore {
                 VerseSelection(
                     chapter = chapter,
                     verseNumbers = it,
+                    phrase = emptyList(),
                 )
             }
         return selection.value
+    }
+
+    fun selectPhrase(phrase: List<PhraseFragment>) {
+        if (phrase.isEmpty()) return
+        selection.value = VerseSelection(
+            chapter = phrase.first().ref.chapter,
+            verseNumbers = phrase.map { fragment -> fragment.ref.verseNumber },
+            phrase = phrase,
+        )
     }
 
     fun clear() {

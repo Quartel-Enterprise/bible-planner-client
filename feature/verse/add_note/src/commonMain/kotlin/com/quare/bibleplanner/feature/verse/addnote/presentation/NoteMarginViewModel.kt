@@ -284,6 +284,7 @@ class NoteMarginViewModel internal constructor(
                 chapterNumber = chapter.chapterNumber,
                 verseNumbers = note.verseNumbers,
                 noteId = note.id,
+                phraseQuote = null,
             ),
         )
     }

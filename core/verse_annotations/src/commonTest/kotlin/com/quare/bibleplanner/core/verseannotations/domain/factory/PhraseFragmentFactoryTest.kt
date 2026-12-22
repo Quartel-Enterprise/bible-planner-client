@@ -154,16 +154,37 @@ internal class PhraseFragmentFactoryTest {
     }
 
     @Test
-    fun `GIVEN a press on a space WHEN creating the fragments THEN gives none`() {
+    fun `GIVEN a press right after the last letter of a word WHEN creating the fragments THEN takes that word`() {
         // Given
-        val space = position("bebeu") - 1
+        val afterWord = position("bebeu") - 1
 
         // When
         val fragments = create(
             selection(
-                start = space,
-                end = space,
+                start = afterWord,
+                end = afterWord,
             ),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(secondVerseFragment("Ele")),
+            actual = fragments,
+        )
+    }
+
+    @Test
+    fun `GIVEN a press on a dash between spaces WHEN creating the fragments THEN gives none`() {
+        // Given
+        val text = "Vem — disse"
+
+        // When
+        val fragments = factory.create(
+            selection = selection(
+                start = text.indexOf("—"),
+                end = text.indexOf("—"),
+            ),
+            textByVerse = mapOf(2 to text),
         )
 
         // Then

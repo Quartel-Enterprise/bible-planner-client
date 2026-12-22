@@ -43,6 +43,7 @@ internal class ToggleVerseSelectionUseCaseTest {
             expected = VerseSelection(
                 chapter = testChapter,
                 verseNumbers = listOf(2),
+                phrase = emptyList(),
             ),
             actual = selection,
         )

@@ -35,6 +35,7 @@ object AppScreens {
                 bookId = imageRoute.bookId,
                 chapterNumber = imageRoute.chapterNumber,
                 verseNumbers = imageRoute.verseNumbers,
+                phraseQuote = imageRoute.phraseQuote,
             )
         },
     )

@@ -240,6 +240,10 @@ export interface ReadMessages {
   markAsUnreadHint: string
   highlighted: string
   openNote: string
+  phraseHighlighted: string
+  undoPhraseHighlight: string
+  phraseHint: string
+  dismissPhraseHint: string
   studyCardTitle: string
   studyCardSubtitle: string
   studyCardSubtitleWithChapter: (chapter: string) => string
@@ -497,6 +501,8 @@ export interface AnnotationsMessages {
 export interface VerseSelectionMessages {
   reference: (book: string, chapter: number, verses: string) => string
   close: string
+  phraseSelected: string
+  wholeVerse: string
   palette: string
   saveVerses: string
   savedVerses: string
@@ -537,6 +543,7 @@ export interface DeleteHighlightColorMessages {
 export interface VerseNoteMessages {
   title: string
   editTitle: string
+  phraseReference: (passage: string) => string
   delete: string
   deleteTitle: (passage: string) => string
   deleteBody: string
@@ -922,6 +929,10 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marks the chapter as unread',
       highlighted: 'Highlighted',
       openNote: 'Open note',
+      phraseHighlighted: 'Phrase highlighted',
+      undoPhraseHighlight: 'Undo',
+      phraseHint: 'Hold a word to highlight just a phrase.',
+      dismissPhraseHint: 'Got it',
       studyCardTitle: 'Study this chapter',
       studyCardSubtitle: 'Summary, context and reflections · AI',
       studyCardSubtitleWithChapter: (chapter) => `${chapter} · Summary, context and reflections · AI`,
@@ -1532,6 +1543,8 @@ export const messages: Record<Locale, Messages> = {
     verseSelection: {
       reference: (book, chapter, verses) => `${book} ${String(chapter)}:${verses}`,
       close: 'Close',
+      phraseSelected: 'Phrase selected',
+      wholeVerse: 'Whole verse',
       palette: 'Highlight color',
       saveVerses: 'Save',
       savedVerses: 'Saved',
@@ -1568,6 +1581,7 @@ export const messages: Record<Locale, Messages> = {
     verseNote: {
       title: 'Note',
       editTitle: 'Edit note',
+      phraseReference: (passage) => `${passage} · phrase`,
       delete: 'Delete note',
       deleteTitle: (passage) => `Delete the note on ${passage}?`,
       deleteBody: 'The text of this note will be deleted. The verses stay available in the reader.',
@@ -2499,6 +2513,10 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marca o capítulo como não lido',
       highlighted: 'Destacado',
       openNote: 'Abrir anotação',
+      phraseHighlighted: 'Trecho destacado',
+      undoPhraseHighlight: 'Desfazer',
+      phraseHint: 'Segure numa palavra para destacar só um trecho.',
+      dismissPhraseHint: 'Entendi',
       studyCardTitle: 'Estudar este capítulo',
       studyCardSubtitle: 'Resumo, contexto e reflexões · IA',
       studyCardSubtitleWithChapter: (chapter) => `${chapter} · Resumo, contexto e reflexões · IA`,
@@ -3116,6 +3134,8 @@ export const messages: Record<Locale, Messages> = {
     verseSelection: {
       reference: (book, chapter, verses) => `${book} ${String(chapter)}:${verses}`,
       close: 'Fechar',
+      phraseSelected: 'Trecho selecionado',
+      wholeVerse: 'Versículo inteiro',
       palette: 'Cor do destaque',
       saveVerses: 'Salvar',
       savedVerses: 'Salvo',
@@ -3158,6 +3178,7 @@ export const messages: Record<Locale, Messages> = {
     verseNote: {
       title: 'Anotação',
       editTitle: 'Editar anotação',
+      phraseReference: (passage) => `${passage} · trecho`,
       delete: 'Excluir anotação',
       deleteTitle: (passage) => `Excluir a anotação de ${passage}?`,
       deleteBody: 'O texto desta anotação será excluído. Os versículos continuam disponíveis na leitura.',
@@ -4092,6 +4113,10 @@ export const messages: Record<Locale, Messages> = {
       markAsUnreadHint: 'Marca el capítulo como no leído',
       highlighted: 'Resaltado',
       openNote: 'Abrir nota',
+      phraseHighlighted: 'Fragmento resaltado',
+      undoPhraseHighlight: 'Deshacer',
+      phraseHint: 'Mantén pulsada una palabra para resaltar solo un fragmento.',
+      dismissPhraseHint: 'Entendido',
       studyCardTitle: 'Estudiar este capítulo',
       studyCardSubtitle: 'Resumen, contexto y reflexiones · IA',
       studyCardSubtitleWithChapter: (chapter) => `${chapter} · Resumen, contexto y reflexiones · IA`,
@@ -4711,6 +4736,8 @@ export const messages: Record<Locale, Messages> = {
     verseSelection: {
       reference: (book, chapter, verses) => `${book} ${String(chapter)}:${verses}`,
       close: 'Cerrar',
+      phraseSelected: 'Fragmento seleccionado',
+      wholeVerse: 'Versículo completo',
       palette: 'Color del destacado',
       saveVerses: 'Guardar',
       savedVerses: 'Guardado',
@@ -4753,6 +4780,7 @@ export const messages: Record<Locale, Messages> = {
     verseNote: {
       title: 'Nota',
       editTitle: 'Editar nota',
+      phraseReference: (passage) => `${passage} · fragmento`,
       delete: 'Eliminar nota',
       deleteTitle: (passage) => `¿Eliminar la nota de ${passage}?`,
       deleteBody: 'El texto de esta nota se eliminará. Los versículos siguen disponibles en la lectura.',

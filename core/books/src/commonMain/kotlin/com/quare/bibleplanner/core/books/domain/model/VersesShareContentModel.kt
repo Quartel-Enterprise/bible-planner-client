@@ -7,4 +7,7 @@ data class VersesShareContentModel(
 ) {
     val shareText: String
         get() = "$reference $versionAbbreviation\n$text"
+
+    // Why: a phrase goes out as it was selected, with the reference of the verses it belongs to.
+    fun withPhrase(phraseQuote: String?): VersesShareContentModel = copy(text = phraseQuote ?: text)
 }
