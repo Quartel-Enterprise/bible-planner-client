@@ -1,5 +1,5 @@
 import { Copy, Mail } from 'lucide-react'
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SheetDialog } from '@/components/SheetDialog'
@@ -9,14 +9,23 @@ import { useOnce } from '@/lib/useOnce'
 import { diagnosticsRows } from './format'
 import type { ContactSupport, ContactSupportEvents } from './model'
 
+/** A titled section, its label over the box so it doesn't read as part of what the box holds. */
+function LabeledSection({ label, children }: { label: string; children: ReactNode }) {
+  const labelId = useId()
+  return (
+    <section aria-labelledby={labelId} className="flex flex-col gap-2">
+      <h3 id={labelId} className="px-1 text-sm font-semibold text-muted-foreground">
+        {label}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
 function Diagnostics({ state }: { state: ContactSupport }) {
   const messages = useMessages()
-  const titleId = useId()
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h3 id={titleId} className="px-1 text-sm font-semibold text-muted-foreground">
-        {messages.contactSupport.diagnosticsHeader}
-      </h3>
+    <LabeledSection label={messages.contactSupport.diagnosticsHeader}>
       <dl className="divide-y rounded-xl border bg-card text-sm text-card-foreground">
         {diagnosticsRows(state, messages).map((row) => (
           <div key={row.label} className="flex justify-between gap-4 px-4 py-2.5">
@@ -25,7 +34,7 @@ function Diagnostics({ state }: { state: ContactSupport }) {
           </div>
         ))}
       </dl>
-    </section>
+    </LabeledSection>
   )
 }
 
@@ -58,21 +67,21 @@ export function ContactSupportContent({ state, events, isEmailCopied }: Props) {
       </p>
       {state ? (
         <>
-          <p className="flex items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 text-sm text-card-foreground">
-            <span>
-              {strings.emailTo} <span className="font-medium break-all">{state.supportEmail}</span>
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={strings.copyEmail}
-              onClick={() => {
-                events.handleCopyEmailClick()
-              }}
-            >
-              <Copy aria-hidden />
-            </Button>
-          </p>
+          <LabeledSection label={strings.emailTo}>
+            <p className="flex items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 text-sm text-card-foreground">
+              <span className="font-medium break-all">{state.supportEmail}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={strings.copyEmail}
+                onClick={() => {
+                  events.handleCopyEmailClick()
+                }}
+              >
+                <Copy aria-hidden />
+              </Button>
+            </p>
+          </LabeledSection>
           <Diagnostics state={state} />
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button

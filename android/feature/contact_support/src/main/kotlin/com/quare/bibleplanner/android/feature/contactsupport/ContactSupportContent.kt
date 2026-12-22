@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -94,17 +96,13 @@ internal fun ContactSupportContent(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(20.dp))
+                SectionLabel(textRes = R.string.contact_support_email_to_label)
+                Spacer(modifier = Modifier.height(8.dp))
                 InfoCard {
                     EmailToRow(onCopyClick = { onEvent(ContactSupportUiEvent.OnCopyEmailClick) })
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.contact_support_diagnostics_header).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SectionLabel(textRes = R.string.contact_support_diagnostics_header)
                 Spacer(modifier = Modifier.height(8.dp))
                 DiagnosticsCard(uiState = uiState)
                 Spacer(modifier = Modifier.height(24.dp))
@@ -149,6 +147,21 @@ internal fun ContactSupportContent(
             )
         }
     }
+}
+
+@Composable
+private fun SectionLabel(
+    @StringRes textRes: Int,
+) {
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { heading() },
+        text = stringResource(textRes).uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -213,18 +226,12 @@ private fun EmailToRow(onCopyClick: () -> Unit) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.contact_support_email_to_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = SupportContact.EMAIL,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-            )
-        }
+        Text(
+            modifier = Modifier.weight(1f),
+            text = SupportContact.EMAIL,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+        )
         IconButton(onClick = onCopyClick) {
             Icon(
                 imageVector = Icons.Rounded.ContentCopy,

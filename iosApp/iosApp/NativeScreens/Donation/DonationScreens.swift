@@ -16,6 +16,7 @@ enum DonationScreens {
         }
         return SwiftUISheetScreen(
             rootView: DonationView(model: model),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(DonationUiEventDismiss.shared)
             },
@@ -38,6 +39,7 @@ enum DonationScreens {
         }
         return SwiftUISheetScreen(
             rootView: PixQrView(qrImage: qrImage, onEvent: model.send),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(PixQrUiEventDismiss.shared)
             },

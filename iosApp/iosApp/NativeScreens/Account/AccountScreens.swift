@@ -11,6 +11,7 @@ enum AccountScreens {
         let model = AccountDetailsScreenModel()
         let screen = SwiftUISheetScreen(
             rootView: AccountDetailsView(model: model),
+            style: .fullHeightSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel, model.close),
             onDispose: model.clear
         )
@@ -93,7 +94,7 @@ enum AccountScreens {
         let model = DeleteAccountScreenModel()
         let screen = SwiftUISheetScreen(
             rootView: DeleteAccountView(model: model),
-            style: .sheet(detents: [.large()]),
+            style: .fullHeightSheet,
             canUserDismiss: { model.isIdle },
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(DeleteAccountUiEventOnDismiss.shared)
