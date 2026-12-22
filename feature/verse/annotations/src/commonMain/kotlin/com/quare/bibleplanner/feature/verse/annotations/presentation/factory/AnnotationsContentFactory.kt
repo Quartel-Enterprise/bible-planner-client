@@ -14,6 +14,7 @@ import com.quare.bibleplanner.feature.verse.annotations.presentation.model.Annot
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationGroupUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationItemUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPeriod
+import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationPhraseUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationTypeFilter
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsContentUiModel
 import com.quare.bibleplanner.feature.verse.annotations.presentation.model.AnnotationsFilters
@@ -209,6 +210,12 @@ internal class AnnotationsContentFactory(
         key = passage.toKey(),
         passage = passage,
         text = text,
+        phrases = passage.highlightRanges.map { range ->
+            AnnotationPhraseUiModel(
+                quote = range.quote,
+                color = range.color,
+            )
+        },
         versionAbbreviation = passage.chapter.bibleVersionId.uppercase(),
     )
 

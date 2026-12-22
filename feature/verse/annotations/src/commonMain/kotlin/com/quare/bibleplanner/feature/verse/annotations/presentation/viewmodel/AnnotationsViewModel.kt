@@ -321,6 +321,7 @@ class AnnotationsViewModel internal constructor(
                         chapterNumber = passage.chapter.chapterNumber,
                         verseNumbers = passage.note?.verseNumbers ?: passage.verseNumbers,
                         noteId = passage.note?.id,
+                        phraseQuote = null,
                     ),
                 )
             }
@@ -361,6 +362,7 @@ class AnnotationsViewModel internal constructor(
                 bookId = passage.chapter.bookId.name,
                 chapterNumber = passage.chapter.chapterNumber,
                 verseNumbers = passage.verseNumbers,
+                phraseQuote = null,
             ),
         )
     }

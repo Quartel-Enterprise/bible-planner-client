@@ -14,7 +14,7 @@ internal class ApplyPhraseHighlightUseCase(
         color: HighlightColor,
     ): PhraseHighlightEdit = PhraseHighlightEdit(
         isApplied = true,
-        previousRangesByVerse = verseHighlightRangeRepository.updateColor(
+        changesByVerse = verseHighlightRangeRepository.updateColor(
             fragments = fragments,
             color = color,
         ),

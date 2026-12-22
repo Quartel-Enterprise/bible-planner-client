@@ -159,6 +159,51 @@ internal class ShareVerseViewModelTest {
                         bookId = BookId.GEN.name,
                         chapterNumber = 3,
                         verseNumbers = verseNumbers,
+                        phraseQuote = null,
+                    ),
+                ),
+                actual = commands.single(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a selected phrase WHEN opening the share sheet THEN shares it with the reference of its verses`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(phraseQuote = "Primeiro")
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = "Primeiro",
+                actual = viewModel.uiState.value.quote,
+            )
+            assertEquals(
+                expected = "Gênesis 3:1-2 ARC\nPrimeiro",
+                actual = viewModel.uiState.value.shareText,
+            )
+        }
+
+    @Test
+    fun `GIVEN a selected phrase WHEN sharing as an image THEN opens the composer with the phrase`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(phraseQuote = "Primeiro")
+
+            // When
+            viewModel.onEvent(ShareVerseUiEvent.OnShareAsImageClick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = NavigationCommand.Navigate(
+                    ShareVerseImageNavRoute(
+                        bookId = BookId.GEN.name,
+                        chapterNumber = 3,
+                        verseNumbers = verseNumbers,
+                        phraseQuote = "Primeiro",
                     ),
                 ),
                 actual = commands.single(),
@@ -1038,6 +1083,7 @@ internal class ShareVerseViewModelTest {
         readingStreak: GetReadingStreak = GetReadingStreak { 0 },
         readResult: Result<EncodedImage> = Result.failure(IllegalStateException("unused")),
         verseNumbers: List<Int> = this@ShareVerseViewModelTest.verseNumbers,
+        phraseQuote: String? = null,
     ) {
         trackedEvents = mutableListOf()
         isProUser = MutableSharedFlow<Boolean>(replay = 1).apply { isPro?.let(::tryEmit) }
@@ -1048,6 +1094,7 @@ internal class ShareVerseViewModelTest {
                 bookId = BookId.GEN.name,
                 chapterNumber = 3,
                 verseNumbers = verseNumbers,
+                phraseQuote = phraseQuote,
             ),
             getVersesShareContent = { _, _, _ ->
                 VersesShareContentModel(

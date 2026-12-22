@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 import com.quare.bibleplanner.core.verseannotations.domain.model.PhraseFragment
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseHighlightRange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePhraseHighlights
+import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRangesChange
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseRef
 import com.quare.bibleplanner.core.verseannotations.domain.repository.VerseHighlightRangeRepository
 import kotlinx.coroutines.flow.Flow
@@ -49,23 +50,11 @@ internal class VerseHighlightRangeRepositoryImpl(
     override suspend fun loadPhrases(refs: List<VerseRef>): Map<VerseRef, VersePhraseHighlights> =
         toPhrases(getStoredRanges(refs)).associateBy(VersePhraseHighlights::ref)
 
-    override suspend fun loadVerseTexts(
-        chapter: ChapterRef,
-        verseNumbers: IntRange,
-    ): Map<Int, String> = verseHighlightRangeDao
-        .getVerseTexts(
-            bibleVersionId = chapter.bibleVersionId,
-            bookId = chapter.bookId.name,
-            chapterNumber = chapter.chapterNumber,
-            firstVerse = verseNumbers.first,
-            lastVerse = verseNumbers.last,
-        ).associate { verse -> verse.verseNumber to verse.text }
-
     override suspend fun updateColor(
         fragments: List<PhraseFragment>,
         color: HighlightColor?,
-    ): Map<VerseRef, List<VerseHighlightRange>> {
-        val previousRangesByVerse = mutableMapOf<VerseRef, List<VerseHighlightRange>>()
+    ): Map<VerseRef, VerseRangesChange> {
+        val changesByVerse = mutableMapOf<VerseRef, VerseRangesChange>()
         val now = currentTimestampProvider.getCurrentTimestamp()
         runInTransaction {
             val refs = fragments.map(PhraseFragment::ref)
@@ -90,38 +79,53 @@ internal class VerseHighlightRangeRepositoryImpl(
                     ref = ref,
                     stored = stored,
                 ).ranges
+                val edited = matching.fold(current) { ranges, fragment ->
+                    getEditedRanges(
+                        text = text,
+                        current = ranges,
+                        fragment = fragment,
+                        color = color,
+                        now = now,
+                    )
+                }
                 getChanges(
                     stored = stored,
-                    target = matching.fold(current) { ranges, fragment ->
-                        getEditedRanges(
-                            text = text,
-                            current = ranges,
-                            fragment = fragment,
-                            color = color,
-                            now = now,
-                        )
-                    },
+                    target = edited,
                     now = now,
                 ).also { verseChanges ->
-                    if (verseChanges.isNotEmpty()) previousRangesByVerse[ref] = current
+                    if (verseChanges.isNotEmpty()) {
+                        changesByVerse[ref] = VerseRangesChange(
+                            previousRanges = current,
+                            appliedRanges = edited,
+                        )
+                    }
                 }
             }
             upsert(changes)
         }
-        return previousRangesByVerse
+        return changesByVerse
     }
 
-    override suspend fun restore(rangesByVerse: Map<VerseRef, List<VerseHighlightRange>>) {
+    override suspend fun restore(changesByVerse: Map<VerseRef, VerseRangesChange>) {
         val now = currentTimestampProvider.getCurrentTimestamp()
         runInTransaction {
-            val storedByRef = getStoredRanges(rangesByVerse.keys.toList()).toRangesByRef()
+            val storedByRef = getStoredRanges(changesByVerse.keys.toList()).toRangesByRef()
             upsert(
-                rangesByVerse.flatMap { (ref, ranges) ->
-                    getChanges(
-                        stored = storedByRef[ref].orEmpty(),
-                        target = ranges,
-                        now = now,
-                    )
+                changesByVerse.flatMap { (ref, change) ->
+                    val stored = storedByRef[ref].orEmpty()
+                    val current = createPhrases(
+                        ref = ref,
+                        stored = stored,
+                    ).ranges
+                    if (current isSameAs change.appliedRanges) {
+                        getChanges(
+                            stored = stored,
+                            target = change.previousRanges,
+                            now = now,
+                        )
+                    } else {
+                        emptyList()
+                    }
                 },
             )
         }
@@ -270,6 +274,13 @@ internal class VerseHighlightRangeRepositoryImpl(
         return written + removed.toTombstones(now)
     }
 
+    // Why: the time of the edit is left out, since the server stamps its own when the range comes back from a sync.
+    private infix fun List<VerseHighlightRange>.isSameAs(other: List<VerseHighlightRange>): Boolean =
+        toTimelessSet() == other.toTimelessSet()
+
+    private fun List<VerseHighlightRange>.toTimelessSet(): Set<VerseHighlightRange> =
+        map { range -> range.copy(updatedAtEpochMillis = 0) }.toSet()
+
     private suspend fun remove(
         stored: List<VerseHighlightRangeWithText>,
         now: Long,
@@ -304,15 +315,19 @@ internal class VerseHighlightRangeRepositoryImpl(
         .groupBy(VerseRef::chapter)
         .flatMap { (chapter, chapterRefs) ->
             val verseNumbers = chapterRefs.map(VerseRef::verseNumber)
-            loadVerseTexts(
-                chapter = chapter,
-                verseNumbers = verseNumbers.min()..verseNumbers.max(),
-            ).map { (verseNumber, text) ->
-                VerseRef(
-                    chapter = chapter,
-                    verseNumber = verseNumber,
-                ) to text
-            }
+            verseHighlightRangeDao
+                .getVerseTexts(
+                    bibleVersionId = chapter.bibleVersionId,
+                    bookId = chapter.bookId.name,
+                    chapterNumber = chapter.chapterNumber,
+                    firstVerse = verseNumbers.min(),
+                    lastVerse = verseNumbers.max(),
+                ).map { verse ->
+                    VerseRef(
+                        chapter = chapter,
+                        verseNumber = verse.verseNumber,
+                    ) to verse.text
+                }
         }.toMap()
 
     private fun List<VerseHighlightRangeWithText>.toRangesByRef(): Map<VerseRef, List<VerseHighlightRangeWithText>> =

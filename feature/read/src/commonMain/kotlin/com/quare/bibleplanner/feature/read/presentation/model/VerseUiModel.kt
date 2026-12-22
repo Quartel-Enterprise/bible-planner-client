@@ -8,6 +8,10 @@ data class VerseUiModel(
     val text: String,
     val isSelected: Boolean,
     val highlightColor: HighlightColor?,
+    // Why: in text order and never overlapping; each one paints over the colour of the whole verse.
+    val highlightRanges: List<VerseHighlightRangeUiModel>,
+    // Why: a selected phrase leaves isSelected false, since only its words are selected.
+    val selectedPhrase: VersePhraseSpanUiModel?,
     val isSaved: Boolean,
     val noteMark: VerseNoteMarkUiModel?,
 )

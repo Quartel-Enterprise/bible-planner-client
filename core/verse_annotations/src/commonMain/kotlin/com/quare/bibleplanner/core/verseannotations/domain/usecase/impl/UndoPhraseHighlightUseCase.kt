@@ -8,6 +8,6 @@ internal class UndoPhraseHighlightUseCase(
     private val verseHighlightRangeRepository: VerseHighlightRangeRepository,
 ) : UndoPhraseHighlight {
     override suspend fun invoke(edit: PhraseHighlightEdit) {
-        verseHighlightRangeRepository.restore(edit.previousRangesByVerse)
+        verseHighlightRangeRepository.restore(edit.changesByVerse)
     }
 }

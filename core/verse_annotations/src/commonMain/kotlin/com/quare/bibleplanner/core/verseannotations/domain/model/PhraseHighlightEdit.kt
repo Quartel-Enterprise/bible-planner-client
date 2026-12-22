@@ -7,5 +7,5 @@ package com.quare.bibleplanner.core.verseannotations.domain.model
  */
 data class PhraseHighlightEdit(
     val isApplied: Boolean,
-    val previousRangesByVerse: Map<VerseRef, List<VerseHighlightRange>>,
+    val changesByVerse: Map<VerseRef, VerseRangesChange>,
 )

@@ -7,6 +7,8 @@ import com.quare.bibleplanner.core.verseannotations.domain.model.HighlightColor
 data class VerseSelectionUiState(
     val chapter: ChapterRef,
     val verseNumbers: List<Int>,
+    // Why: null while whole verses are selected; the verses above are then the ones the phrase runs through.
+    val phraseQuote: String?,
     val customColors: List<HighlightColor.Custom>,
     val activeColor: HighlightColor?,
     val isSelectionSaved: Boolean,

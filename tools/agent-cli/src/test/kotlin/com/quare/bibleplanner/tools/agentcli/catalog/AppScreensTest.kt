@@ -80,6 +80,7 @@ internal class AppScreensTest {
             bookId = "PSA",
             chapterNumber = 23,
             verseNumbers = listOf(1, 2),
+            phraseQuote = null,
         )
 
         // When
@@ -91,6 +92,7 @@ internal class AppScreensTest {
                 bookId = "PSA",
                 chapterNumber = 23,
                 verseNumbers = listOf(1, 2),
+                phraseQuote = null,
             ),
             actual = parameter,
         )
