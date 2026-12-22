@@ -4,9 +4,9 @@
       "kind": "fixed",
       "platforms": ["mac"],
       "text": {
-        "en": "Zooming or resizing the window no longer closes the app on the Plans, Books and Profile tabs.",
-        "pt": "Ampliar ou redimensionar a janela não fecha mais o app nas abas Planos, Livros e Perfil.",
-        "es": "Ampliar o cambiar el tamaño de la ventana ya no cierra la app en las pestañas Planes, Libros y Perfil."
+        "en": "Zooming or resizing the window no longer closes the app on the Profile and Plans tabs.",
+        "pt": "Ampliar ou redimensionar a janela não fecha mais o app nas abas Perfil e Planos.",
+        "es": "Ampliar o cambiar el tamaño de la ventana ya no cierra la app en las pestañas Perfil y Planes."
       }
     }
   ]
