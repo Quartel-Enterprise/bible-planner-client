@@ -230,15 +230,24 @@ private struct PhraseHandleGesture: UIGestureRecognizerRepresentable {
 final class PhraseMouseDrag {
     static let shared = PhraseMouseDrag()
 
-    /// Shows what waited.
+    /// Shows the panel that waited. A drag that held none back doesn't call it.
     var onEnd: (() -> Void)?
+
+    private var hasPanelWaiting = false
 
     fileprivate(set) var isActive = false {
         didSet {
-            if oldValue, !isActive {
+            if !isActive, hasPanelWaiting {
+                hasPanelWaiting = false
                 onEnd?()
             }
         }
+    }
+
+    /// Whether a panel about to open has to wait for the drag to end.
+    func holdsBackPanel() -> Bool {
+        hasPanelWaiting = isActive
+        return isActive
     }
 }
 

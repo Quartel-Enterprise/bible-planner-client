@@ -44,7 +44,7 @@ struct VerseSelectionView: View {
     /// Command-C is the panel's copy button, unless a text with the focus has its own copy.
     private func copyWithCommandC(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
-              event.charactersIgnoringModifiers == "c", model.state != nil
+              event.charactersIgnoringModifiers?.lowercased() == "c", model.state != nil
         else { return false }
         model.send(VerseSelectionUiEventOnCopyClick.shared)
         return true
